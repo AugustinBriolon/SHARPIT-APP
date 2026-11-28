@@ -133,3 +133,9 @@ Résumé kept (`DayReadCache.lastKnown`); with none, the section holds its place
 (`SanteDayState.placeholder`) until the read answers, and goes only if it fails with nothing kept.
 Figures change in place; the gauges alone move, filling from empty on appear and to each new reading
 (`SanteGauge`, `SharpitMotion.gaugeFill`). Written without Xcode: not built or seen yet.
+
+**The exercise sheet's body (the athlete's call, 2026-11-28).** The zone picker and the zones page draw
+`MuscleFigure` — the body map of an exercise's « À propos », muscle by muscle — instead of the two plain
+silhouettes; the athlete preferred it. A marked zone fills the muscles under it on its side, in the
+mark's tint (`SensitiveZoneBody.muscles(of:on:)`). One body for everyone: the spots no longer move with
+the declared sex. `everySpotSitsOnTheBody` checks every spot lands on a muscle or the skin.

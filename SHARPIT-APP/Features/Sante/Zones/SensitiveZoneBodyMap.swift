@@ -48,8 +48,8 @@ nonisolated enum SensitiveZoneBody {
         spots.append(single("Cou", .front, y: 0.135))
         spots += pair("Épaule", .front, x: 0.29, y: 0.2)
         spots += pair("Pectoraux", .front, x: 0.41, y: 0.23)
-        spots += pair("Bras", .front, x: 0.272, y: 0.27)
-        spots += pair("Poignet", .front, x: 0.215, y: 0.48)
+        spots += pair("Bras", .front, x: 0.272, y: 0.29)
+        spots += pair("Poignet", .front, x: 0.19, y: 0.5)
         spots.append(single("Abdominaux", .front, y: 0.34))
         spots += pair("Hanche", .front, x: 0.36, y: 0.47)
         spots += pair("Psoas", .front, x: 0.44, y: 0.45)
@@ -61,12 +61,12 @@ nonisolated enum SensitiveZoneBody {
         spots += pair("Genou", .front, x: 0.425, y: 0.725)
         spots += pair("Tibia", .front, x: 0.425, y: 0.81)
         spots += pair("Cheville", .front, x: 0.43, y: 0.905)
-        spots += pair("Pied", .front, x: 0.415, y: 0.97)
+        spots += pair("Pied", .front, x: 0.41, y: 0.95)
         // Dos: the back of the body.
         spots.append(single("Cou", .back, y: 0.135))
-        spots += pair("Trapèzes", .back, x: 0.41, y: 0.19)
+        spots += pair("Trapèzes", .back, x: 0.44, y: 0.19)
         spots += pair("Épaule", .back, x: 0.29, y: 0.2)
-        spots.append(single("Dos", .back, y: 0.26))
+        spots.append(single("Dos", .back, y: 0.23))
         spots += pair("Coude", .back, x: 0.262, y: 0.33)
         spots.append(single("Lombaires", .back, y: 0.4))
         spots += pair("Fessier", .back, x: 0.42, y: 0.49)
@@ -76,18 +76,9 @@ nonisolated enum SensitiveZoneBody {
         return spots
     }()
 
-    /// The spots placed on a figure: a woman's arms hang narrower and closer to the body, so the
-    /// spots on them move in.
-    static func spots(for figure: SensitiveZoneFigure) -> [Spot] {
-        guard figure == .female else { return spots }
-        return spots.map { spot in
-            guard armParts.contains(spot.part) else { return spot }
-            let inward = spot.x < 0.5 ? 0.015 : -0.015
-            return Spot(part: spot.part, side: spot.side, face: spot.face, x: spot.x + inward, y: spot.y)
-        }
-    }
-
-    private static let armParts: Set<String> = ["Épaule", "Bras", "Coude", "Poignet"]
+    /// The spots placed on a figure. One body is drawn for everyone now (`MuscleFigure`), so the
+    /// spots no longer move with the declared sex.
+    static func spots(for figure: SensitiveZoneFigure) -> [Spot] { spots }
 
     static let mappedParts: Set<String> = Set(spots.map(\.part))
 
@@ -170,6 +161,30 @@ nonisolated enum SensitiveZoneBody {
         }
     }
 
+    /// The muscles a part covers on one face, coloured on the body map when a zone is there.
+    static func muscles(of part: String, on face: Face) -> [Muscle] {
+        switch part {
+        case "Cou": [.levator]
+        case "Épaule": [.delts]
+        case "Pectoraux": [.pectorals]
+        case "Bras": face == .front ? [.biceps] : [.triceps]
+        case "Coude": [.triceps]
+        case "Poignet": [.forearms]
+        case "Abdominaux": [.abs]
+        case "Hanche": [.abductors]
+        case "Psoas", "Bassin": [.adductors]
+        case "Adducteurs": [.adductors]
+        case "Quadriceps", "Cuisse": [.quads]
+        case "Tibia", "Mollet", "Tendon d'Achille": [.calves]
+        case "Trapèzes": [.traps]
+        case "Dos": [.upperBack, .lats]
+        case "Lombaires": [.spine]
+        case "Fessier": [.glutes]
+        case "Ischio": [.hamstrings]
+        default: []
+        }
+    }
+
     static func label(_ spot: Spot) -> String {
         switch spot.side {
         case .left: String(localized: "\(spot.part), côté gauche")
@@ -179,87 +194,20 @@ nonisolated enum SensitiveZoneBody {
     }
 }
 
-/// A standing athlete's figure, one fill, drawn as the athlete declared themself: built, not thin
-/// (deltoids, arms, quadriceps and calves that show). A man's broader shoulders and V-shaped
-/// back, a woman's narrower shoulders and waist and wider hips. Anything else, or
-/// nothing declared, draws the man's figure.
+/// The athlete's figure as declared: it moves the arm spots in for a woman. The body itself is the
+/// exercise sheet's muscle map (`MuscleFigure`), the same for everyone since 2026-11-28 — the
+/// athlete preferred it to the two plain silhouettes. Anything else, or nothing declared, is the man's.
 nonisolated enum SensitiveZoneFigure: Sendable {
     case male, female
 
     init(sex: AthleteSex?) {
         self = sex == .female ? .female : .male
     }
-
-    /// The right half of the outline as the viewer sees it, from the crown down the arm and back up
-    /// its inside, then the flank and the leg and back up its inside to the crotch — in shares of
-    /// the figure's width (`x`, 0.5 the centre line) and height (`y`). The left half is its mirror.
-    var halfOutline: [CGPoint] {
-        let points: [(Double, Double)] = switch self {
-        case .male: [
-            (0.5, 0.0), (0.56, 0.008), (0.59, 0.035), (0.595, 0.065), (0.585, 0.095), (0.562, 0.12),
-            (0.552, 0.132), (0.556, 0.146), (0.60, 0.158), (0.66, 0.168), (0.74, 0.180), (0.80, 0.205),
-            (0.825, 0.245), (0.83, 0.29), (0.825, 0.33), (0.84, 0.375), (0.845, 0.43), (0.835, 0.47),
-            (0.835, 0.50), (0.835, 0.535), (0.815, 0.56), (0.792, 0.555), (0.782, 0.53), (0.772, 0.48),
-            (0.76, 0.43), (0.735, 0.37), (0.725, 0.33), (0.705, 0.29), (0.69, 0.25), (0.68, 0.27),
-            (0.685, 0.31), (0.655, 0.37), (0.636, 0.41), (0.655, 0.45), (0.672, 0.49), (0.682, 0.53),
-            (0.68, 0.58), (0.675, 0.64), (0.665, 0.70), (0.632, 0.735), (0.655, 0.775), (0.645, 0.82),
-            (0.612, 0.88), (0.595, 0.92), (0.605, 0.95), (0.622, 0.975), (0.615, 0.99), (0.56, 0.995),
-            (0.545, 0.985), (0.545, 0.95), (0.55, 0.90), (0.54, 0.835), (0.545, 0.79), (0.54, 0.74),
-            (0.527, 0.68), (0.512, 0.60), (0.505, 0.548), (0.5, 0.54),
-        ]
-        case .female: [
-            (0.5, 0.0), (0.555, 0.008), (0.583, 0.035), (0.588, 0.065), (0.578, 0.095), (0.556, 0.12),
-            (0.543, 0.132), (0.542, 0.15), (0.575, 0.163), (0.63, 0.174), (0.71, 0.187), (0.762, 0.21),
-            (0.782, 0.248), (0.79, 0.29), (0.79, 0.33), (0.80, 0.38), (0.805, 0.43), (0.80, 0.47),
-            (0.805, 0.50), (0.805, 0.53), (0.79, 0.555), (0.77, 0.55), (0.76, 0.525), (0.752, 0.48),
-            (0.732, 0.43), (0.712, 0.37), (0.70, 0.33), (0.685, 0.29), (0.665, 0.25), (0.668, 0.27),
-            (0.662, 0.30), (0.638, 0.34), (0.628, 0.37), (0.642, 0.41), (0.667, 0.45), (0.69, 0.49),
-            (0.695, 0.53), (0.685, 0.58), (0.672, 0.64), (0.655, 0.70), (0.635, 0.735), (0.65, 0.775),
-            (0.635, 0.82), (0.605, 0.88), (0.59, 0.92), (0.598, 0.95), (0.614, 0.975), (0.607, 0.99),
-            (0.555, 0.995), (0.542, 0.985), (0.542, 0.95), (0.547, 0.90), (0.538, 0.835), (0.54, 0.79),
-            (0.533, 0.74), (0.522, 0.68), (0.51, 0.60), (0.503, 0.55), (0.5, 0.54),
-        ]
-        }
-        return points.map { CGPoint(x: $0.0, y: $0.1) }
-    }
-
-    /// The whole outline, closed: the right half, then its mirror from the crotch back to the crown.
-    var outline: [CGPoint] {
-        let right = halfOutline
-        return right + right.dropFirst().dropLast().reversed().map { CGPoint(x: 1 - $0.x, y: $0.y) }
-    }
 }
 
-/// The figure's outline smoothed through its points (Catmull-Rom as cubic Béziers), on the same
-/// unit square as the spots.
-nonisolated struct SensitiveZoneSilhouette: Shape {
-    var figure: SensitiveZoneFigure = .male
-
-    func path(in rect: CGRect) -> Path {
-        let points = figure.outline.map {
-            CGPoint(x: rect.minX + rect.width * $0.x, y: rect.minY + rect.height * $0.y)
-        }
-        var path = Path()
-        guard let first = points.first else { return path }
-        path.move(to: first)
-        for index in points.indices {
-            let p0 = points[(index - 1 + points.count) % points.count]
-            let p1 = points[index]
-            let p2 = points[(index + 1) % points.count]
-            let p3 = points[(index + 2) % points.count]
-            path.addCurve(
-                to: p2,
-                control1: CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6),
-                control2: CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6)
-            )
-        }
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// The silhouette with its spots. In the form every offered spot can be touched and the chosen
-/// ones fill lime; on the zones page only the open zones show, in what they do to the plan.
+/// The body with its spots. In the form every offered spot can be touched and the chosen ones fill
+/// lime, the muscles under them too; on the zones page only the open zones show, in what they do
+/// to the plan.
 struct SensitiveZoneBodyMap: View {
     let face: SensitiveZoneBody.Face
     let spots: [SensitiveZoneBody.Spot]
@@ -277,8 +225,11 @@ struct SensitiveZoneBodyMap: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            SensitiveZoneSilhouette(figure: figure)
-                .fill(SharpitColor.slate.opacity(0.14))
+            // The exercise sheet's body, muscle by muscle (the athlete's call, 2026-11-28): a zone
+            // marked fills the muscles under it, on its side, in the mark's tint.
+            MuscleFigure(front: face == .front) { muscle, viewerLeft in
+                muscleTint(muscle, viewerLeft: viewerLeft)
+            }
                 .frame(width: width, height: height)
                 .contentShape(.rect)
                 // Anywhere on the figure, not only on a dot: the nearest part is the one meant.
@@ -296,6 +247,16 @@ struct SensitiveZoneBodyMap: View {
         .frame(width: width, height: height)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(face == .front ? String(localized: "Silhouette de face") : String(localized: "Silhouette de dos"))
+    }
+
+    /// The tint of the marked spot over a muscle, on that side (a centred part covers both).
+    private func muscleTint(_ muscle: Muscle, viewerLeft: Bool) -> Color? {
+        let marked = spots.first { spot in
+            tint(spot) != nil
+                && (spot.side == .none || (spot.x < 0.5) == viewerLeft)
+                && SensitiveZoneBody.muscles(of: spot.part, on: face).contains(muscle)
+        }
+        return marked.flatMap(tint)?.opacity(0.55)
     }
 
     @ViewBuilder

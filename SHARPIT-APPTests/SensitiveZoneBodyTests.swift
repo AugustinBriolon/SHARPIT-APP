@@ -85,15 +85,23 @@ private func spot(_ part: String, _ side: SensitiveZoneBody.Side, _ face: Sensit
     #expect(SensitiveZoneFigure(sex: nil) == .male)
 }
 
-/// A spot off the body reads as a misplaced dot: every one sits inside both figures.
+/// A spot off the body reads as a misplaced dot: every one sits on the body map's drawing — a
+/// muscle or the skin of its face (`MuscleFigure`, 100 × 200).
 @Test(arguments: [SensitiveZoneFigure.male, .female])
 func everySpotSitsOnTheBody(figure: SensitiveZoneFigure) {
-    let rect = CGRect(x: 0, y: 0, width: 200, height: 400)
-    let body = SensitiveZoneSilhouette(figure: figure).path(in: rect)
     for spot in SensitiveZoneBody.spots(for: figure) {
+        let front = spot.face == .front
+        let shapes = MuscleOutlines.skin(front: front) + MuscleOutlines.muscles(front: front).map(\.1)
+        let point = CGPoint(x: spot.x * 100, y: spot.y * 200)
         #expect(
-            body.contains(CGPoint(x: spot.x * rect.width, y: spot.y * rect.height)),
+            shapes.contains { $0.path { $0 }.contains(point) },
             "\(spot.part) \(spot.side.rawValue) on the \(spot.face.rawValue)"
         )
     }
+}
+
+@Test func aZoneColoursTheMusclesUnderIt() {
+    #expect(SensitiveZoneBody.muscles(of: "Ischio", on: .back) == [.hamstrings])
+    #expect(SensitiveZoneBody.muscles(of: "Bras", on: .front) == [.biceps])
+    #expect(SensitiveZoneBody.muscles(of: "Bras", on: .back) == [.triceps])
 }
