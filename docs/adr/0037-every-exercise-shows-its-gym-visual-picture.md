@@ -4,7 +4,7 @@ Date: 2026-11-24
 
 ## Status
 
-Accepted. The licence question below is open and must be settled before the next App Store submission.
+Superseded by [0042](0042-every-exercise-is-drawn-by-the-app.md): no Gym Visual picture is shown or fetched any more, so the licence question no longer arises.
 
 ## Context
 

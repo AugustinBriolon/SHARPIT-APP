@@ -186,9 +186,8 @@ import Testing
     #expect(session.targets[0].exerciseCatalogId == "0025")
     #expect(session.exerciseGroups[0].exerciseCatalogId == "0025")
 
-    let gif = try #require(ExerciseMediaCatalog.gifURL(catalogId: "0025"))
-    #expect(gif.absoluteString.contains("/videos/0025-"))
-    #expect(gif.pathExtension == "gif")
+    // The catalog id finds the app's own demonstration: nothing is fetched from a third party.
+    #expect(ExerciseMotionLibrary.key(catalogId: "0025") == "bench-press")
 
     session.addSet(toExercise: "Développé couché barre")
     #expect(session.targets.last?.exerciseCatalogId == "0025")
@@ -212,7 +211,7 @@ import Testing
         prescription: prescription
     ))
     #expect(session.targets[0].exerciseCatalogId == "0662")
-    #expect(ExerciseMediaCatalog.thumbURL(name: "Pompe") != nil)
+    #expect(ExerciseMotionLibrary.key(name: "Pompe") == "push-up")
     #expect(ExerciseMediaCatalog.resolveCatalogId(name: "Développé couché barre") == "0025")
 }
 
@@ -307,4 +306,140 @@ import Testing
     #expect(session.nextSet(ofExercise: "Deadlift") == nil)
     // A hold has its own page, so it is never the set in hand.
     #expect(session.nextSet(ofExercise: "Planche") == nil)
+}
+
+@Test func anExerciseIsInsertedBeforeOrAfterAnotherOrAtTheEnd() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([
+            .object(["exercise": .string("Squat"), "sets": .number(1), "reps": .number(5), "order": .number(0)]),
+            .object(["exercise": .string("Bench Press"), "sets": .number(1), "reps": .number(5), "order": .number(1)]),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Push", plannedSessionId: nil, prescription: prescription))
+
+    let changed1 = session.insertExercise(ExercisePick(name: "Row"), .before("Bench Press"))
+    #expect(changed1)
+    #expect(session.exerciseGroups.map(\.name) == ["Squat", "Row", "Bench Press"])
+
+    let changed2 = session.insertExercise(ExercisePick(name: "Plank"), .after("Squat"))
+    #expect(changed2)
+    #expect(session.exerciseGroups.map(\.name) == ["Squat", "Plank", "Row", "Bench Press"])
+
+    let changed3 = session.insertExercise(ExercisePick(name: "Dip"), .end)
+    #expect(changed3)
+    #expect(session.exerciseGroups.last?.name == "Dip")
+    #expect(session.targets.map(\.setNumber).allSatisfy { $0 >= 1 })
+}
+
+@Test func insertingAnExerciseAlreadyInTheSessionChangesNothing() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([.object(["exercise": .string("Squat"), "sets": .number(2), "reps": .number(5), "order": .number(0)])]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Legs", plannedSessionId: nil, prescription: prescription))
+    let before = session.targets.count
+
+    let changed4 = session.insertExercise(ExercisePick(name: "squat"), .end)
+    #expect(!changed4)
+    #expect(session.targets.count == before)
+}
+
+@Test func replacingAnExerciseKeepsItsSetsAndTakesTheNewName() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([.object(["exercise": .string("Squat"), "sets": .number(3), "reps": .number(5), "weightKg": .number(80), "order": .number(0)])]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Legs", plannedSessionId: nil, prescription: prescription))
+    session.completeSet(id: session.targets[0].id)
+
+    let changed5 = session.replaceExercise("Squat", with: ExercisePick(name: "Leg Press", note: "Pieds hauts"))
+    #expect(changed5)
+    #expect(session.exerciseGroups.map(\.name) == ["Leg Press"])
+    #expect(session.targets.count == 3)
+    #expect(session.targets.map(\.targetWeightKg) == [80, 80, 80])
+    #expect(session.targets[0].isDone)
+    #expect(session.targets[0].notes == "Pieds hauts")
+}
+
+@Test func replacingWithAnExerciseAlreadyInTheSessionIsRefused() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([
+            .object(["exercise": .string("Squat"), "sets": .number(1), "reps": .number(5), "order": .number(0)]),
+            .object(["exercise": .string("Row"), "sets": .number(1), "reps": .number(5), "order": .number(1)]),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Legs", plannedSessionId: nil, prescription: prescription))
+
+    let changed6 = session.replaceExercise("Squat", with: ExercisePick(name: "Row"))
+    #expect(!changed6)
+    #expect(session.exerciseGroups.map(\.name) == ["Squat", "Row"])
+}
+
+@Test func removingAnExerciseTakesAllItsSetsAndNoOthers() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([
+            .object(["exercise": .string("Squat"), "sets": .number(3), "reps": .number(5), "order": .number(0)]),
+            .object(["exercise": .string("Row"), "sets": .number(2), "reps": .number(8), "order": .number(1)]),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Legs", plannedSessionId: nil, prescription: prescription))
+
+    session.removeExercise("Squat")
+    #expect(session.exerciseGroups.map(\.name) == ["Row"])
+    #expect(session.targets.count == 2)
+}
+
+@Test func severalExercisesAreInsertedInTheOrderChosen() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([
+            .object(["exercise": .string("Squat"), "sets": .number(1), "reps": .number(5), "order": .number(0)]),
+            .object(["exercise": .string("Row"), "sets": .number(1), "reps": .number(5), "order": .number(1)]),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Legs", plannedSessionId: nil, prescription: prescription))
+
+    session.insertExercises([ExercisePick(name: "Plank"), ExercisePick(name: "Dip")], .after("Squat"))
+    #expect(session.exerciseGroups.map(\.name) == ["Squat", "Plank", "Dip", "Row"])
+
+    session.insertExercises([ExercisePick(name: "Curl"), ExercisePick(name: "Lunge")], .before("Squat"))
+    #expect(session.exerciseGroups.map(\.name) == ["Curl", "Lunge", "Squat", "Plank", "Dip", "Row"])
+
+    session.insertExercises([ExercisePick(name: "Crunch"), ExercisePick(name: "squat")], .end)
+    #expect(session.exerciseGroups.last?.name == "Crunch")
+    #expect(session.exerciseGroups.count == 7)
+}
+
+@Test func thePickerConfirmsWithWhatItWillDo() {
+    #expect(ExercisePickerReadout.confirmTitle(count: 1, isReplacing: false) == "Ajouter")
+    #expect(ExercisePickerReadout.confirmTitle(count: 3, isReplacing: false) == "Ajouter 3")
+    #expect(ExercisePickerReadout.confirmTitle(count: 1, isReplacing: true) == "Remplacer")
+}
+
+@Test func aPauseIsLeftOutOfTheSessionLength() throws {
+    let start = Date(timeIntervalSince1970: 1_000_000)
+    var session = GuidedStrengthSession(title: "Push", plannedSessionId: nil, targets: [], startedAt: start)
+    session.pause(at: start.addingTimeInterval(600))
+    #expect(session.isPaused)
+    #expect(session.elapsed(at: start.addingTimeInterval(900)) == 600, "the clock stands still while paused")
+    session.resume(at: start.addingTimeInterval(1_200))
+    #expect(session.elapsed(at: start.addingTimeInterval(1_800)) == 1_200)
+    #expect(session.activityDraft(finishedAt: start.addingTimeInterval(1_800)).durationMin == 20)
+}
+
+@Test func exercisesMoveWithTheirSets() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([
+            .object(["exercise": .string("Squat"), "sets": .number(2), "reps": .number(5), "order": .number(0)]),
+            .object(["exercise": .string("Row"), "sets": .number(1), "reps": .number(5), "order": .number(1)]),
+            .object(["exercise": .string("Plank"), "sets": .number(1), "reps": .number(1), "order": .number(2)]),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Mix", plannedSessionId: nil, prescription: prescription))
+    session.moveExercises(fromOffsets: IndexSet(integer: 0), toOffset: 3)
+    #expect(session.exerciseGroups.map(\.name) == ["Row", "Plank", "Squat"])
+    #expect(session.targets.filter { $0.exerciseName == "Squat" }.map(\.setNumber) == [1, 2])
+}
+
+@Test func abandoningSaysWhatIsLost() {
+    #expect(GuidedStrengthReadout.abandonMessage(done: 0) == "Rien ne sera enregistré.")
+    #expect(GuidedStrengthReadout.abandonMessage(done: 1) == "La série faite ne sera pas enregistrée.")
+    #expect(GuidedStrengthReadout.abandonMessage(done: 7) == "Les 7 séries faites ne seront pas enregistrées.")
 }

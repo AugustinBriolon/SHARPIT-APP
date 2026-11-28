@@ -128,8 +128,9 @@ struct ActivityStrengthSection: View {
         if let volume = exercise.volumeKg {
             volumeFigure(volume)
         }
-        if let thumb = ExerciseMediaCatalog.thumbURL(name: exercise.exercise) {
-            GuidedExerciseThumbView(url: thumb, size: 40)
+        if ExerciseMotionLibrary.motion(name: exercise.exercise) != nil
+            || ExerciseMediaCatalog.resolveCatalogId(name: exercise.exercise) != nil {
+            ExerciseThumbView(name: exercise.exercise, size: 40)
         }
     }
 

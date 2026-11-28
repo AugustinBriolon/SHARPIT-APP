@@ -48,7 +48,7 @@ struct PlannedStepTable: View {
     /// A table with illustrated exercises gives every line its slot — a quiet glyph where an
     /// exercise has no picture — so the names and doses line up down the page.
     private var hasPictures: Bool {
-        steps.contains { ExerciseMediaCatalog.thumbURL(name: $0.label) != nil }
+        steps.contains { ExerciseMotionLibrary.key(name: $0.label) != nil }
     }
 
     var body: some View {
@@ -147,8 +147,9 @@ private struct PlannedStepLine: View {
     /// The exercise's picture, or the same slot with a quiet glyph.
     @ViewBuilder
     private var picture: some View {
-        if let thumb = ExerciseMediaCatalog.thumbURL(name: step.label) {
-            GuidedExerciseThumbView(url: thumb, size: 40)
+        if ExerciseMotionLibrary.motion(name: step.label) != nil
+            || ExerciseMediaCatalog.resolveCatalogId(name: step.label) != nil {
+            ExerciseThumbView(name: step.label, size: 40)
         } else {
             Image(systemName: "figure.strengthtraining.traditional")
                 .font(.system(size: 16, weight: .regular))

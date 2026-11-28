@@ -667,7 +667,7 @@ struct ScreenDemoHost: View {
                 }
             case "activity":
                 TabView {
-                    Tab("Activité", systemImage: "chart.line.uptrend.xyaxis") {
+                    Tab(ShellDestination.activity.title, systemImage: ShellDestination.activity.systemImage) {
                         ActivityView(client: DemoActivities(), tokenProvider: { "demo" })
                     }
                 }
@@ -724,6 +724,40 @@ struct ScreenDemoHost: View {
                     finish: nil,
                     logging: GuidedStrengthLogging(tokenProvider: { "demo" }) { _ in }
                 )
+            case "exercise-motions":
+                // Every bundled motion in one scene, to check them at a glance (-SharpitMotionPhase 0…1).
+                ExerciseMotionsGallery(phase: UserDefaults.standard.object(forKey: "SharpitMotionPhase").map { _ in UserDefaults.standard.double(forKey: "SharpitMotionPhase") })
+            case "exercise-thumbs":
+                // Fifteen motions' stills a page, in name order, each a 120 pt cell from (21, 100):
+                // what `scripts/exercise-thumbs.sh` captures and cuts (-SharpitThumbPage n).
+                let names = ExerciseMotionLibrary.file.motions.keys.sorted()
+                let page = Array(names.dropFirst(UserDefaults.standard.integer(forKey: "SharpitThumbPage") * 15).prefix(15))
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(0..<5, id: \.self) { row in
+                        HStack(spacing: 0) {
+                            ForEach(page.dropFirst(row * 3).prefix(3), id: \.self) { name in
+                                if let motion = ExerciseMotionLibrary.file.motions[name] {
+                                    ExerciseMannequinView(motion: motion, frozenPhase: motion.still ?? 0.5, isInteractive: false)
+                                        .frame(width: 120, height: 120)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.leading, 21)
+                .padding(.top, 100)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.white)
+                .ignoresSafeArea()
+            case "exercise-3d":
+                // One exercise's mannequin as its sheet shows it (-SharpitMotion <name>, default the bench press).
+                ExerciseMannequinView(
+                    motion: ExerciseMotionLibrary.file.motions[UserDefaults.standard.string(forKey: "SharpitMotion") ?? "bench-press"]
+                        ?? ExerciseMotionLibrary.file.motions.values.first!,
+                    frozenPhase: UserDefaults.standard.object(forKey: "SharpitMotionPhase").map { _ in UserDefaults.standard.double(forKey: "SharpitMotionPhase") }
+                )
+                .frame(height: 320)
+                .padding(SharpitSpacing.pageInset)
             case "exercise-progression":
                 NavigationStack {
                     ExerciseProgressionPage(name: "Développé couché", tokenProvider: { "demo" }, preloaded: [
@@ -847,8 +881,8 @@ struct ScreenDemoHost: View {
                             activityClient: DemoActivities(), tokenProvider: { "demo" }
                         )
                     } label: { SharpitTabLabel(String(localized: "Plan"), systemImage: "calendar") }
-                    Tab { Color.clear } label: { SharpitTabLabel(String(localized: "Coach"), systemImage: "bubble.left") }
-                    Tab { Color.clear } label: { SharpitTabLabel(String(localized: "Activité"), systemImage: "chart.line.uptrend.xyaxis") }
+                    Tab { Color.clear } label: { SharpitTabLabel(ShellDestination.coach.title, systemImage: ShellDestination.coach.systemImage) }
+                    Tab { Color.clear } label: { SharpitTabLabel(ShellDestination.activity.title, systemImage: ShellDestination.activity.systemImage) }
                     Tab { Color.clear } label: { SharpitTabLabel(String(localized: "Santé"), systemImage: "heart") }
                 }
             }

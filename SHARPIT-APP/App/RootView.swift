@@ -147,6 +147,11 @@ struct RootView: View {
         .environment(\.displayMode, displayMode)
         .environment(\.features, features)
         .environment(pro)
+        // A session's activity left by a launch that died mid-session would stay on the lock screen.
+        .onAppear {
+            ExerciseMotionLibrary.warmUp()
+            GuidedStrengthRestLiveActivityController.shared.endOrphans(sessionIsActive: workoutDock.active != nil)
+        }
         .task {
             let store = pro ?? ProStore(tokenProvider: liveToken)
             pro = store

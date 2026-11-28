@@ -99,8 +99,16 @@ asked before replacing unless the day moved. Pro-only: a Free athlete's tap open
 
 **Guided strength session.** « Lancer la séance » closes the drawer and hands the session to
 `GuidedWorkoutDock` (`RootView`'s, in the environment; `docs/adr/0030`): the same
-`GuidedStrengthWorkoutView` is mounted over the tabs (`GuidedWorkoutDockHost`) and « Réduire la séance »
-(a ⌄ at the top left, and on every pushed page; « Terminer la séance » and « Abandonner » sit in the « … » at the right) only slides it away — sets, rest, clock and heart rate keep running — while the tab
+`GuidedStrengthWorkoutView` is mounted over the tabs (`GuidedWorkoutDockHost`) as a sheet — rounded top,
+a grabber, the app dimmed behind — and « Réduire la séance » is its header dragged down (past 140 pt or
+flung, `GuidedWorkoutSheetDrag`; VoiceOver keeps the action and the escape gesture). It is a view that
+slides, not a system `.sheet`, which would destroy the running session when closed. The « … » carries
+« Terminer la séance », « Mettre en pause » / « Reprendre » (the clock and the rest stop, an « En pause »
+line with « Reprendre » under the title, the Live Activity says it, the saved length leaves the pause
+out: `GuidedStrengthSession.pausedSeconds`), « Réordonner les exercices » (`ExerciseReorderSheet`, a
+list held in edit mode; `moveExercises` moves each exercise's sets together) and « Abandonner ». Ending the session ends every guided-session Live Activity, and a launch with no
+session running ends any left by an earlier one (`endOrphans`): one stayed on the lock screen. No
+« Terminer » button or « Séries faites » bar at the page's foot (the athlete's call, 2026-11-28). Reduced, it only slides away — sets, rest, clock and heart rate keep running — while the tab
 bar's bottom accessory (« Push day · 12:34 », a glass capsule before iOS 26.1) brings it back. One
 session at a time: a second launch reopens the running one. The summary offers « Reprendre la séance ».
 A hold set has a ▶ that pushes `GuidedHoldPage` (`GuidedHoldClock`): « Mets-toi en place » (5 s), then
@@ -261,7 +269,10 @@ took, and an event is read as moved by the athlete only when it left the slot th
 the session back to the event's slot, undoing a move made in the app.
 
 **The exercise picker browses (the athlete's request, 2026-11-24).** With nothing typed,
-`ExercisePickerSheet` lists « Tes exercices » (most recent first) then the whole catalog from A to Z
+`ExercisePickerSheet` lists « Tes exercices » (one line per key, most recent first: two spellings of
+one exercise shared an identity and vanished from the lazy list; the five latest, then « Voir tous mes
+exercices (N) »; `StrengthLibraryStore` opens on the list kept on disk) then, under « Tous les
+exercices », the whole catalog from A to Z
 (`ExercisePickerReadout.browseSections`, a letter pinned over its exercises, « # » after Z), and
 `ExerciseIndexBar` stands at the trailing edge — ★ for the athlete's own, then the letters: a tap or
 a finger sliding on it jumps to the letter, a notch at each one crossed. The field is no longer
@@ -278,11 +289,15 @@ dimmed in dark mode, as Matériel's tiles.
 **Exercises as cards, a sheet per exercise (the athlete's call, 2026-11-28; supersedes the set in
 hand's card of « Bilan, générateur, renfo » and « Guided session, exercises and history »).** The
 session's page lists each exercise as a bordered card holding its sets: its picture (or the strength
-glyph), its name and « 1 sur 3 séries » (`GuidedStrengthReadout.setsLine`) with a chevron, a « … »
-(the sheet, « Compter en durée / en répétitions » for the sets still to do, « Retirer la dernière
-série »), then each set as a line — its number in a ring, « 12 rép. » and « 10 kg » each in a hairline
+glyph) and its name with a chevron (« 1 sur 3 séries » left the card on the athlete's call,
+2026-11-28: the ticks say it), a « … » (the sheet, « Compter en durée / en répétitions » for the sets
+still to do, « Retirer la dernière série », « Remplacer l'exercice » — the sets kept, the name, picture
+and note changed —, « Ajouter un exercice au-dessus / en dessous », « Supprimer l'exercice » after an
+alert), then each set as a line — its number in a ring, « 12 rép. » and « 10 kg » each in a hairline
 capsule typed in place (« 45 s » and a ▶ for a hold, « /côté » for a set covering both sides), the
-tick — and at its foot « Évolution » (an exercise already logged) and « Ajouter une série ». No
+tick; a line slides left to reveal « Supprimer » (`SharpitSwipeToDelete`, a UIKit pan that only
+begins sideways, so the page still scrolls and the tick it starts on never fires), asked in an alert
+before the set goes, and never on an exercise's last set — and at its foot « Évolution » (an exercise already logged) and « Ajouter une série ». No
 stepper card, no « Valider la série », no per-exercise page to type the sets on. The name opens
 `ExerciseGuidePage`: « Guide » — the catalog's GIF, « Voir l'exécution sur YouTube » (a search for
 « <name> technique », `ExerciseGuideReadout`), the figures strip (last time, best, today's volume:
@@ -327,3 +342,117 @@ is told (its toast, its refresh) only when the recap closes. The recap opens und
 one-time fall of confetti (`GuidedConfetti`, 3 s, none under Reduce Motion). The dial and the
 confetti are the athlete's exception to the root rules (2026-11-28).
 
+
+**The exercise shown by a 3D mannequin (the athlete's call, 2026-11-28; docs/spikes/exercise-animation-spike.md).**
+The catalog's GIFs are 180 px (a condition of the dataset's licence) and their licence for SharpIt is
+not settled (`docs/adr/0037`); buying Gym Visual's originals is out of budget. Where an exercise has a
+motion, `ExerciseGuidePage` shows `ExerciseMannequinView` instead of the GIF: a mannequin the app
+builds from RealityKit primitives (`MannequinRig`: cylinders, spheres, boxes — no model file, no
+licence), the worked segments in ink, the rest grey, the equipment drawn with it (bench, mat, barbell,
+dumbbells, kettlebell, rings, bars), turned with a finger (`.realityViewCameraControls(.orbit)`),
+framed from the repetition's own bounds (`Mannequin.bounds`), still at its hardest point under Reduce
+Motion. A motion (`ExerciseMotion`) is a few key poses — the pelvis and each segment's direction, the
+right side mirroring the left unless written with « R » — in `Resources/exercise-motions.json`
+(`ExerciseMotionLibrary`: catalog id → motion, one motion for every variant drawn alike), about 2 KB
+each, shipped in the bundle. `scripts/exercise-motions.py` writes that file and checks every pose with
+the same kinematics: nothing under the floor, planted feet and hands solved key by key (two-bone IK)
+so they do not slide — those motions are sampled and marked `linear`. The first 26 motions cover the
+catalog ids the French aliases name (the athlete's own exercises). `SharpitScreenDemo exercise-3d`
+(`-SharpitMotion <name> -SharpitMotionPhase 0…1`) shows one; `exercise-motions` all of them.
+Second pass the same day (the athlete's remarks on the iPhone): limbs of one thickness ending round, no
+hands or feet (`Mannequin.limbRadius`); the scene's own frame clock (`SceneEvents.Update`) moves the
+figure — driven by a SwiftUI `TimelineView` it stood still on the device; equipment that does not move
+holds the hands, not the reverse (`planted(hand_target:)` in the script: the pull-up bar and the dip
+bars stay put and the body moves, the head passing behind the bar; a bar on the back or the hips is
+held all the way); and a list's picture is the mannequin too, still at the exercise's hardest point
+(`ExerciseThumbView`), the catalog's drawing only where no motion exists.
+
+**The picker ticks several, and shows the exercise first (the athlete's call, 2026-11-28).** In
+`ExercisePickerSheet` a line opens the exercise's sheet inside the picker (`ExerciseGuidePage`, « Retour »,
+« Sélectionner » docked); its « + » at the end ticks it (a check in ink once ticked) — beside the
+alphabet index, which the lines now clear, the athlete's request outweighing the HIG note of 2026-11-24.
+Once one is ticked the cross becomes the confirmation (« Ajouter », « Ajouter 3 », « Remplacer » —
+`ExercisePickerReadout.confirmTitle`), the only way anything is added: a sheet swiped away adds nothing.
+`insertExercises` keeps the order ticked; replacing takes a single tick. Pictures are 56 pt there.
+The sheet is pushed in the picker's own `NavigationStack` (a plain page transition, swiped back; the
+in-place fade read as odd — the athlete's remark), carries the athlete's history (`tokenProvider`:
+« Dernière fois », « Évolution ») but not the pinned note (`allowsNote: false`), and shows the
+confirmation in its bar. Second batch of motions the same day: 49 motions for 72 catalog ids, plus the
+motions' own `aliases` (folded French names the catalog does not spell — « développé militaire »,
+« soulevé de terre roumain »…), read before the catalog id in `ExerciseMotionLibrary.motion`.
+
+**Motions checked, pictures rendered ahead (the athlete's remarks, 2026-11-28).** `scripts/exercise-motions.py`
+now refuses a motion that passes through something (`collisions`): a bar, a plate, a dumbbell, a
+kettlebell or a dip bar against every body capsule, a limb sunk in a bench, a hand inside the head,
+the trunk or a thigh, a loop that does not close, a joint that jumps — 25 samples a repetition. It
+found the held equipment drawn inside the thighs: a bar now follows a path in front of the legs
+(`hanging`, `held`), dumbbells hang handles forward beside them (`grip: "neutral"`), and the arms are
+solved to it. Lime is the load, what is lifted (plates, dumbbells, a kettlebell); what is held or
+stood on — bars, rings, benches — is the frame's grey. A list's picture is no longer a live scene
+(49 of them made the picker's scroll stutter) but a still rendered by the same mannequin
+(`scripts/exercise-thumbs.sh`, the `exercise-thumbs` demo's grid, `Resources/exercise-thumb-<motion>.png`,
+192 px, dimmed in the dark); `everyMotionHasItsBundledPicture` fails when one is missing. The picker
+keeps one navigation bar on its list and on the sheet pushed over it (close or confirm in the bar):
+hidden on the list, the bar appeared during the push and shoved the sheet down. « Voir l'exécution sur
+YouTube » carries YouTube's mark (`YouTubeMark`, drawn), and the sheet read from the picker drops
+today's volume.
+
+**The whole catalog, and how to do it (the athlete's request, 2026-11-28).** `scripts/exercise_coverage.py`
+reads all 1,324 catalog exercises by English name and equipment and files each under a motion
+(ordered rules, the specific first: « upright row » before « row », a stretch only under a stretch),
+excludes what the figure cannot draw — cardio machines, balls and rollers, gymnastics holds, Olympic
+lifts, wrist curls (no hands) — and `exercise-motions.py` writes its answer into `catalog`, the
+hand-picked ids first: 92 motions now draw 995 exercises (`python3 scripts/exercise_coverage.py`
+prints the count). New equipment: a bench or block tilted (`angle`: the incline press, the 45° back
+extension), `block` for a machine's seat, pad, box or wall, `cable` (a pulley on its column, its cable
+to the hands or to a bar; off the middle it stands twice, a crossover) and `footplate` (a pad that
+moves with the feet: the leg press's plate, the leg curl's roller). A shrug raises the shoulders with
+the key's `lift`. Smith-machine and lever variants reuse the free-weight motion. Every motion has its
+« Comment faire » in the Guide tab (`ExerciseHowTo`, `Resources/exercise-guides.json`, French and
+English, our own text): the start position, three or four steps, the breathing and two mistakes with
+their fix — so every exercise a motion draws has its instructions.
+
+**Motions held to invariants, a body map (the athlete's remarks, 2026-11-28).** A segment now turns
+about its joint (`Mannequin.arc`, slerp, the same in the script), so a limb sweeps an arc. A bar is
+rigid: `exercise-motions.py` refuses a motion whose hands change width on a bar or leave its line
+(the bench press slid 77–100 cm), and the bars are solved on a path (`bar_path`, a J for the bench, round
+the chin for the press); the cable handle, the pulley's column, a foot plate and an elastic are checked
+against the body too. A dumbbell turns with the forearm holding it (`Mannequin.handleAxis`: across the
+forearm, along the body in a hammer grip). Each exercise gets its own equipment and arms: an elastic
+(`band`, stood on or tied where the pulley was) for a band exercise, the arms half a repetition apart for
+an alternating one, one arm and one dumbbell for a one-arm one (`-band`, `-alternating`, `-one-arm`
+variants, sharing their movement's « Comment faire »). « À propos » opens on a body map, face and back
+(`MuscleMap`, our own outlines): the catalog's target in red, what the movement also recruits paler
+(`MuscleSecondary`). « Comment faire » closes the Guide tab, under YouTube and the figures.
+
+**Every catalog exercise drawn (the athlete's call, 2026-11-28).** All 1,324: `exercise_coverage.py` reads
+its `FIRST` rules (the equipment and skills added last) before the general ones, and files the few it
+cannot name under the plain motion of the muscle the catalog says they work (`FALLBACK`, 11 of them, 6
+nameless in the dataset). Added: a written « hand » bends the wrist and carries what is held (wrist
+curls); a gym ball (`ball`, fixed, or rolling under the feet with `grip: "feet"`), a medicine ball, an ab
+wheel, a pole (a flag, a rope climb), battling ropes (`band` with `grip: "rope"`); motions on the ball
+(press, fly, pullover, crunch, back extension, pull-in, leg curl, seated curl, push-up), the Olympic lifts
+(power clean, push jerk, thruster, snatch — the bar round the chin, 97 samples so the hands stay on it),
+gymnastics (handstand and its push-up, planche, front lever, muscle-up, human flag, rope climb), cardio
+(run, skater, jump rope, bike, ropes, ski erg, sledgehammer, bear crawl, farmer's walk), shoulder
+rotation, woodchop, Pallof press, windmill and the stretches left. 194 motions with their variants.
+
+**No third-party picture, and the exercise data read cheaply (the performance pass, 2026-11-28).** The
+dataset's GIFs, its thumbnails, the CDN and the « © Gym visual » notice are gone from the code
+(`ExerciseMediaCatalog` keeps ids, names and what each works; « Évolution » shows the mannequin). Measured
+first: the poses file was decoded whole on the main thread at the first picture of a list. Now
+`exercise-catalog.json` (32 KB: which motion draws an exercise) is read apart from
+`exercise-motions.json` (the poses, 840 KB), which `ExerciseMotionLibrary.warmUp` decodes off the main
+thread once the first screen is up, with the « Comment faire » texts. The pictures are HEIC (2.57 MB of
+PNG → 0.41 MB), decoded once each off the main thread and kept ready to draw
+(`ExerciseThumbCache`, `preparingForDisplay`); a row shows its tile until then.
+`aListsPictureNeedsOnlyTheSmallCatalogFile` holds the budgets. A destructive line in a menu goes through
+`SharpitDeleteMenuButton` (its glyph in the system's red, as its title: the house red beside it read as
+two reds); « Retirer la dernière série » is gone (a set is swiped away), and the swipe reveals a small
+bin on a round tile, not a red slab (`SharpitSwipeToDelete`).
+
+
+**Fixes of 2026-11-28, late.** A swiped set reveals the bin alone. « Évolution » opened again shows the
+days already read on its first frame and reads behind them (`StrengthLibraryStore.cachedProgression`).
+« Terminer la séance » is never greyed out: ended before a first set, the session just closes. The
+bundled index is `exercises-index.json`, without the dataset's media ids (`docs/adr/0042`).

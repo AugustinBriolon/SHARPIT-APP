@@ -70,7 +70,7 @@ private func day(_ date: String, kg: Double) -> V1ExerciseSession {
     #expect(ExerciseMediaCatalog.resolveCatalogId(name: "Abdos jackknife") == "0507")
     #expect(ExerciseMediaCatalog.resolveCatalogId(name: "Pont fessier") != nil)
     #expect(ExerciseMediaCatalog.resolveCatalogId(name: "Élévations latérales") != nil)
-    #expect(ExerciseMediaCatalog.gifURL(name: "Gainage planche (poids du corps)") != nil)
+    #expect(ExerciseMotionLibrary.motion(name: "Gainage planche (poids du corps)") != nil)
     // A name that shares too little with any of the catalog's stays without one.
     #expect(ExerciseMediaCatalog.resolveCatalogId(name: "Respiration diaphragmatique") == nil)
 }
@@ -116,7 +116,7 @@ private func day(_ date: String, kg: Double) -> V1ExerciseSession {
 
 @Test func theSheetSaysWhatTheExerciseWorksInFrench() throws {
     let details = try #require(ExerciseMediaCatalog.details(name: "Abdos jackknife"))
-    #expect(details == .init(muscle: "Abdominaux", zone: "Tronc", equipment: "Poids du corps"))
+    #expect(details == .init(muscle: "Abdominaux", zone: "Tronc", equipment: "Poids du corps", target: .abs))
     #expect(ExerciseAnatomy.equipment("tire") == "Tire")
 }
 
@@ -124,4 +124,13 @@ private func day(_ date: String, kg: Double) -> V1ExerciseSession {
     #expect(GuidedStrengthReadout.effortMeaning(nil) == nil)
     #expect((1...10).allSatisfy { GuidedStrengthReadout.effortMeaning($0) != nil })
     #expect(GuidedStrengthReadout.effortMeaning(9) == "Une répétition en réserve, pas plus.")
+}
+
+@MainActor @Test func evolutionOpenedAgainShowsTheDaysAlreadyRead() async throws {
+    // The athlete's remark (2026-11-28): « Évolution » loaded again every time it was opened.
+    let client = SpellingProgressionClient(library: [logged("Squat")], days: ["Squat": [day("2026-11-10", kg: 80)]])
+    let store = StrengthLibraryStore(client: client)
+    #expect(store.cachedProgression(of: "Squat") == nil)
+    _ = try await store.progression(of: "Squat", tokenProvider: { "t" })
+    #expect(store.cachedProgression(of: "squat")?.map(\.date) == ["2026-11-10"], "kept by the exercise's key")
 }

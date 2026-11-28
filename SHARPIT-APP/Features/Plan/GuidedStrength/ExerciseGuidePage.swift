@@ -3,7 +3,7 @@ import SwiftUI
 /// An exercise's sheet, pushed from its card in the guided session (the athlete's call,
 /// 2026-11-28): the sets are done on the card, the sheet says how to do the movement.
 ///
-/// « Guide » holds the demonstration, a search for its technique on YouTube, the figures — the
+/// « Guide » holds the demonstration, « Comment faire » (`ExerciseHowTo`), a search for its technique on YouTube, the figures — the
 /// last session, the best, today's volume: the load lives here, not in the lists — the coach's
 /// instruction and the athlete's pinned note. « À propos » names the muscle, the zone and the
 /// equipment as the catalog describes them. « Évolution » is the exercise's curve over the days it
@@ -26,6 +26,8 @@ struct ExerciseGuidePage: View {
     /// Nil when nothing can be read from the server: no note, no history.
     var tokenProvider: (() async throws -> String)?
     var onEditNote: () -> Void = {}
+    /// Whether the pinned note is offered: not where the sheet is only read (the picker).
+    var allowsNote = true
 
     @State private var tab: Tab
     @Environment(\.openURL) private var openURL
@@ -38,8 +40,10 @@ struct ExerciseGuidePage: View {
         volume: String? = nil,
         tokenProvider: (() async throws -> String)? = nil,
         opening tab: Tab = .guide,
+        allowsNote: Bool = true,
         onEditNote: @escaping () -> Void = {}
     ) {
+        self.allowsNote = allowsNote
         self.name = name
         self.catalogId = catalogId
         self.position = position
@@ -105,18 +109,27 @@ struct ExerciseGuidePage: View {
 
     private var guide: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-            if let gif = ExerciseMediaCatalog.gifURL(catalogId: catalogId, name: name) {
-                VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-                    GuidedExerciseMediaView(url: gif, height: 240)
-                    Text(ExerciseMediaCatalog.attribution)
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                }
+            // The app's own mannequin: sharp, turned with a finger, no third-party picture.
+            if let motion = ExerciseMotionLibrary.motion(catalogId: catalogId, name: name) {
+                ExerciseMannequinView(motion: motion)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 260)
+                    .clipShape(RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
+                    )
             }
 
             youTubeLink
 
-            ExerciseFiguresStrip(history: StrengthLibraryStore.shared.history(of: name), volume: volume)
+            // Today's volume belongs to a session under way: a sheet only read (the picker) shows
+            // the strip for what was done before, or not at all.
+            if allowsNote || StrengthLibraryStore.shared.history(of: name) != nil {
+                ExerciseFiguresStrip(
+                    history: StrengthLibraryStore.shared.history(of: name), volume: volume, showsVolume: allowsNote
+                )
+            }
 
             if let coachNotes, !coachNotes.isEmpty {
                 section(String(localized: "Consigne du coach")) {
@@ -127,21 +140,35 @@ struct ExerciseGuidePage: View {
                 }
             }
 
-            if tokenProvider != nil {
+            if tokenProvider != nil, allowsNote {
                 section(String(localized: "Note épinglée")) { pinnedNote }
+            }
+
+            // The instructions close the sheet: in a session the figures and the note come first
+            // (the athlete's call, 2026-11-28).
+            if let howTo = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name) {
+                section(String(localized: "Comment faire")) { ExerciseHowToContent(howTo: howTo) }
             }
         }
     }
 
-    /// What the movement works and with what, as lines on the sheet. The catalog names one target
-    /// muscle and its zone; it draws no body map, so none is drawn.
+    /// What the movement works and with what: the body map (the catalog's target in red, what the
+    /// movement also recruits paler), then the lines.
     private func about(_ details: ExerciseMediaCatalog.Details) -> some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
+            if let target = details.target {
+                MuscleMap(primary: [target], secondary: Set(secondaryMuscles).subtracting([target]))
+            }
             section(String(localized: "Muscles")) {
                 VStack(spacing: 0) {
                     CliniqueDivider()
                     aboutRow(symbol: "figure.strengthtraining.traditional", title: details.muscle, detail: String(localized: "Principal"))
                     CliniqueDivider()
+                    let secondary = secondaryMuscles.filter { $0 != details.target }
+                    if !secondary.isEmpty {
+                        aboutRow(symbol: "figure.mixed.cardio", title: secondary.map { ExerciseAnatomy.muscle($0.rawValue) }.formatted(.list(type: .and)), detail: String(localized: "Secondaires"))
+                        CliniqueDivider()
+                    }
                     aboutRow(symbol: "figure.stand", title: details.zone, detail: String(localized: "Zone"))
                     CliniqueDivider()
                 }
@@ -154,6 +181,11 @@ struct ExerciseGuidePage: View {
                 }
             }
         }
+    }
+
+    private var secondaryMuscles: [Muscle] {
+        guard let key = ExerciseMotionLibrary.key(catalogId: catalogId, name: name) else { return [] }
+        return MuscleSecondary.byMotion[ExerciseHowToLibrary.baseMotion(key)] ?? []
     }
 
     private func aboutRow(symbol: String, title: String, detail: String?) -> some View {
@@ -183,9 +215,7 @@ struct ExerciseGuidePage: View {
             if let url = ExerciseGuideReadout.youTubeSearchURL(name) { openURL(url) }
         } label: {
             HStack(spacing: SharpitSpacing.sm) {
-                Image(systemName: "play.rectangle")
-                    .font(.system(size: 20, weight: .regular))
-                    .foregroundStyle(SharpitColor.foreground)
+                YouTubeMark()
                     .frame(width: 44, height: 44)
                     .sharpitConcentricBackground(SharpitColor.tile, minimum: SharpitRadius.small)
                     .accessibilityHidden(true)
@@ -271,6 +301,7 @@ enum ExerciseGuideReadout {
 struct ExerciseFiguresStrip: View {
     let history: V1StrengthExercise?
     let volume: String?
+    var showsVolume = true
 
     private var columns: [(label: String, value: String?)] {
         var columns: [(String, String?)] = []
@@ -278,7 +309,7 @@ struct ExerciseFiguresStrip: View {
             columns.append((String(localized: "Dernière fois"), StrengthHistoryReadout.lastFigure(history)))
             if let best = StrengthHistoryReadout.bestFigure(history) { columns.append((String(localized: "Meilleur"), best)) }
         }
-        columns.append((String(localized: "Volume"), volume))
+        if showsVolume { columns.append((String(localized: "Volume"), volume)) }
         return columns
     }
 
@@ -304,6 +335,27 @@ struct ExerciseFiguresStrip: View {
             }
             .padding(.vertical, 10)
             CliniqueDivider()
+        }
+    }
+}
+
+/// YouTube's mark — the red rounded screen and its white play triangle — drawn rather than
+/// bundled, where a line leads to YouTube.
+struct YouTubeMark: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color(red: 1, green: 0, blue: 0))
+                .frame(width: 28, height: 20)
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 0))
+                path.addLine(to: CGPoint(x: 8, y: 4.5))
+                path.addLine(to: CGPoint(x: 0, y: 9))
+                path.closeSubpath()
+            }
+            .fill(Color.white)
+            .frame(width: 8, height: 9)
+            .offset(x: 1)
         }
     }
 }

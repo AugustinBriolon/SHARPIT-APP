@@ -3,9 +3,10 @@ import Foundation
 /// One prescribed set the athlete ticks off on the phone — Strong's CellSet, without the grid.
 struct GuidedStrengthSetTarget: Identifiable, Equatable, Sendable {
     let id: UUID
-    let exerciseName: String
-    /// Stable catalog handle for form media (Gym Visual via exercises-dataset).
-    let exerciseCatalogId: String?
+    /// Changes when the athlete replaces the exercise, its sets kept (`replaceExercise`).
+    var exerciseName: String
+    /// Stable catalog handle: the exercise's motion, muscles and equipment are found by it.
+    var exerciseCatalogId: String?
     var setNumber: Int
     var setCount: Int
     let targetReps: Int
@@ -13,7 +14,7 @@ struct GuidedStrengthSetTarget: Identifiable, Equatable, Sendable {
     let targetDurationSec: Int?
     let restSec: Int?
     let restIsTimed: Bool
-    let notes: String?
+    var notes: String?
     /// Done one side then the other: the reps or the hold are per side, each set covers both.
     var perSide = false
 
@@ -112,6 +113,41 @@ struct GuidedStrengthSession: Equatable, Sendable {
     let plannedSessionId: String?
     var targets: [GuidedStrengthSetTarget]
     let startedAt: Date
+    /// Set while the session is paused: its clock stands still.
+    var pausedAt: Date? = nil
+    /// The time spent paused before `pausedAt`, left out of the session's length.
+    var pausedSeconds: TimeInterval = 0
+
+    var isPaused: Bool { pausedAt != nil }
+
+    /// How long the session has run at `date`, its pauses left out.
+    func elapsed(at date: Date) -> TimeInterval {
+        let end = pausedAt.map { min($0, date) } ?? date
+        return max(end.timeIntervalSince(startedAt) - pausedSeconds, 0)
+    }
+
+    mutating func pause(at date: Date = .now) {
+        guard pausedAt == nil else { return }
+        pausedAt = date
+    }
+
+    mutating func resume(at date: Date = .now) {
+        guard let pausedAt else { return }
+        pausedSeconds += max(date.timeIntervalSince(pausedAt), 0)
+        self.pausedAt = nil
+    }
+
+    /// Moves whole exercises, their sets with them, as a list's drag reorders its lines.
+    mutating func moveExercises(fromOffsets source: IndexSet, toOffset destination: Int) {
+        let names = exerciseGroups.map(\.name)
+        var order = names.enumerated().filter { !source.contains($0.offset) }.map(\.element)
+        order.insert(contentsOf: source.sorted().map { names[$0] }, at: destination - source.filter { $0 < destination }.count)
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        // A stable sort keeps each exercise's sets in their own order.
+        targets = targets.enumerated()
+            .sorted { (rank[$0.element.exerciseName] ?? 0, $0.offset) < (rank[$1.element.exerciseName] ?? 0, $1.offset) }
+            .map(\.element)
+    }
 
     /// Expands each prescribed exercise into N set rows. Nil when there is nothing to follow.
     static func make(
@@ -173,8 +209,10 @@ struct GuidedStrengthSession: Equatable, Sendable {
     static func logging(title: String, exercises: [StrengthExerciseDraft], startedAt: Date = .now) -> GuidedStrengthSession {
         var session = GuidedStrengthSession(title: title, plannedSessionId: nil, targets: [], startedAt: startedAt)
         for exercise in exercises where exercise.isNamed {
-            session.addExercise(
-                name: exercise.name, catalogId: exercise.exerciseCatalogId, note: exercise.notes,
+            // Written by hand: its sets as they were, all done.
+            session.targets += Self.block(
+                name: exercise.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                catalogId: exercise.exerciseCatalogId, note: exercise.notes,
                 sets: exercise.sets, reps: exercise.reps, weightKg: exercise.weightKg,
                 durationSec: exercise.durationSec, isDone: true
             )
@@ -186,37 +224,91 @@ struct GuidedStrengthSession: Equatable, Sendable {
     /// sets open on what the athlete last did (`history`), else on three sets of ten. An exercise
     /// already in the session gets one more set instead of a second block.
     mutating func addExercise(name rawName: String, catalogId: String? = nil, note: String? = nil, history: V1StrengthExercise? = nil) {
-        let last = history?.last
-        addExercise(
-            name: rawName, catalogId: catalogId ?? history?.catalogId, note: note ?? history?.note,
-            sets: last?.sets ?? 3, reps: last?.reps ?? 10, weightKg: last?.weightKg,
-            durationSec: last?.durationSec, isDone: false
-        )
-    }
-
-    private mutating func addExercise(
-        name rawName: String, catalogId: String?, note: String?,
-        sets: Int, reps: Int, weightKg: Double?, durationSec: Int?, isDone: Bool
-    ) {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
         if let existing = targets.first(where: { StrengthExerciseKey.of($0.exerciseName) == StrengthExerciseKey.of(name) }) {
             addSet(toExercise: existing.exerciseName)
             return
         }
+        insertExercise(ExercisePick(name: name, catalogId: catalogId, note: note, history: history), .end)
+    }
+
+    /// Puts an exercise's block at a place in the session: at the end, or just before or after
+    /// another exercise's. One block per exercise, so one already in the session is left alone
+    /// (false). Its sets open on what the athlete last did, else on three sets of ten.
+    @discardableResult
+    mutating func insertExercise(_ pick: ExercisePick, _ placement: GuidedStrengthPlacement) -> Bool {
+        let name = pick.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !contains(exercise: name) else { return false }
+        let last = pick.history?.last
+        let block = Self.block(
+            name: name, catalogId: pick.catalogId ?? pick.history?.catalogId, note: pick.note ?? pick.history?.note,
+            sets: last?.sets ?? 3, reps: last?.reps ?? 10, weightKg: last?.weightKg,
+            durationSec: last?.durationSec, isDone: false
+        )
+        targets.insert(contentsOf: block, at: index(for: placement))
+        return true
+    }
+
+    /// Several at once, kept in the order given: each goes after the one before it.
+    mutating func insertExercises(_ picks: [ExercisePick], _ placement: GuidedStrengthPlacement) {
+        var next = placement
+        for pick in picks where insertExercise(pick, next) {
+            if case .before = placement { continue }
+            next = .after(pick.name.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
+    /// Swaps an exercise for another, its sets kept: the name, picture and note change, not the
+    /// figures. Refused (false) when the new one is already in the session or the name is empty.
+    @discardableResult
+    mutating func replaceExercise(_ name: String, with pick: ExercisePick) -> Bool {
+        let newName = pick.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !newName.isEmpty, !contains(exercise: newName) else { return false }
+        let resolved = ExerciseMediaCatalog.resolveCatalogId(catalogId: pick.catalogId, name: newName)
+        for index in targets.indices where targets[index].exerciseName == name {
+            targets[index].exerciseName = newName
+            targets[index].exerciseCatalogId = resolved
+            if targets[index].setNumber == 1 { targets[index].notes = pick.note }
+        }
+        return true
+    }
+
+    /// Takes an exercise out of the session with all its sets, done or not. The caller asks first.
+    mutating func removeExercise(_ name: String) {
+        targets.removeAll { $0.exerciseName == name }
+    }
+
+    private func contains(exercise name: String) -> Bool {
+        targets.contains { StrengthExerciseKey.of($0.exerciseName) == StrengthExerciseKey.of(name) }
+    }
+
+    /// Where a block lands: the end, or the first set of the exercise beside which it goes.
+    private func index(for placement: GuidedStrengthPlacement) -> Int {
+        switch placement {
+        case .end:
+            return targets.endIndex
+        case let .before(name):
+            return targets.firstIndex { $0.exerciseName == name } ?? targets.endIndex
+        case let .after(name):
+            return (targets.lastIndex { $0.exerciseName == name }.map { $0 + 1 }) ?? targets.endIndex
+        }
+    }
+
+    private static func block(
+        name: String, catalogId: String?, note: String?,
+        sets: Int, reps: Int, weightKg: Double?, durationSec: Int?, isDone: Bool
+    ) -> [GuidedStrengthSetTarget] {
         let count = max(sets, 1)
         let usesDuration = GuidedStrengthSetTarget.defaultUsesDuration(reps: reps <= 1 && (durationSec ?? 0) > 0 ? 0 : reps, durationSec: durationSec)
         let resolved = ExerciseMediaCatalog.resolveCatalogId(catalogId: catalogId, name: name)
-        for number in 1...count {
-            targets.append(
-                GuidedStrengthSetTarget(
-                    id: UUID(), exerciseName: name, exerciseCatalogId: resolved,
-                    setNumber: number, setCount: count,
-                    targetReps: usesDuration ? 0 : reps, targetWeightKg: weightKg, targetDurationSec: durationSec,
-                    restSec: nil, restIsTimed: false, notes: number == 1 ? note : nil,
-                    loggedReps: usesDuration ? 0 : max(reps, 1), loggedWeightKg: weightKg, loggedDurationSec: durationSec,
-                    usesDuration: usesDuration, isDone: isDone, isSkipped: false
-                )
+        return (1...count).map { number in
+            GuidedStrengthSetTarget(
+                id: UUID(), exerciseName: name, exerciseCatalogId: resolved,
+                setNumber: number, setCount: count,
+                targetReps: usesDuration ? 0 : reps, targetWeightKg: weightKg, targetDurationSec: durationSec,
+                restSec: nil, restIsTimed: false, notes: number == 1 ? note : nil,
+                loggedReps: usesDuration ? 0 : max(reps, 1), loggedWeightKg: weightKg, loggedDurationSec: durationSec,
+                usesDuration: usesDuration, isDone: isDone, isSkipped: false
             )
         }
     }
@@ -425,7 +517,7 @@ struct GuidedStrengthSession: Equatable, Sendable {
     }
 
     func activityDraft(finishedAt: Date = .now, rpe: Int? = nil, feeling: SessionFeeling? = nil) -> ActivityDraft {
-        let elapsed = max(Int(finishedAt.timeIntervalSince(startedAt) / 60), 1)
+        let elapsed = max(Int(self.elapsed(at: finishedAt) / 60), 1)
         var draft = ActivityDraft(date: startedAt)
         draft.sport = .strength
         draft.title = title
@@ -435,6 +527,13 @@ struct GuidedStrengthSession: Equatable, Sendable {
         draft.feeling = feeling
         return draft
     }
+}
+
+/// Where an exercise's block goes in a session: at the end, or beside another exercise's.
+enum GuidedStrengthPlacement: Equatable, Sendable {
+    case end
+    case before(String)
+    case after(String)
 }
 
 nonisolated enum GuidedStrengthReadout {
@@ -476,6 +575,15 @@ nonisolated enum GuidedStrengthReadout {
 
     /// What the overview's button says: nothing to end before a first set, the session to end
     /// when it is run live, the exercises to hand back when it is logged by hand.
+    /// What abandoning loses: the sets done, said in figures; nothing when none is done yet.
+    static func abandonMessage(done: Int) -> String {
+        switch done {
+        case 0: String(localized: "Rien ne sera enregistré.")
+        case 1: String(localized: "La série faite ne sera pas enregistrée.")
+        default: String(localized: "Les \(done) séries faites ne seront pas enregistrées.")
+        }
+    }
+
     static func finishTitle(done: Int, isLogging: Bool) -> String {
         if done == 0 { return String(localized: "Aucune série encore") }
         return isLogging ? String(localized: "Valider les exercices") : String(localized: "Terminer la séance")
@@ -531,7 +639,7 @@ struct GuidedStrengthRecap {
 
     init(session: GuidedStrengthSession, endedAt: Date) {
         let done = session.targets.filter(\.isDone)
-        duration = Self.length(Int(endedAt.timeIntervalSince(session.startedAt)))
+        duration = Self.length(Int(session.elapsed(at: endedAt)))
         when = "\(session.startedAt.formatted(.dateTime.day().month(.abbreviated))) · \(session.startedAt.formatted(date: .omitted, time: .shortened))"
         sets = done.count
         reps = done.filter { !$0.isHold }.reduce(0) { $0 + $1.loggedReps }

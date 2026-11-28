@@ -50,8 +50,8 @@ struct ExerciseNoteSheet: View {
             .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
             .lineLimit(3...8)
             .focused($isFocused)
-            .padding(14)
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(SharpitColor.outline, lineWidth: 1))
+            .padding(.vertical, 14)
+            .sharpitFieldWell(isActive: isFocused)
             .padding(.horizontal, 24)
             .onChange(of: text) { _, value in
                 if value.count > Self.limit { text = String(value.prefix(Self.limit)) }
@@ -75,17 +75,13 @@ struct ExerciseNoteSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(SharpitColor.card)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button { Task { await save() } } label: {
-                Group {
-                    if isSaving { ProgressView().tint(SharpitColor.primaryForeground) } else { Text("Enregistrer") }
+            // A sheet's action in the glass bar every Clinique sheet docks.
+            SharpitActionDock {
+                SharpitPrimaryButton(title: String(localized: "Enregistrer"), isBusy: isSaving) {
+                    Task { await save() }
                 }
-                .frame(maxWidth: .infinity)
+                .disabled(isSaving || text.trimmingCharacters(in: .whitespacesAndNewlines) == initial)
             }
-            .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-            .disabled(isSaving || text.trimmingCharacters(in: .whitespacesAndNewlines) == initial)
-            .padding(.horizontal, 16)
-            .padding(.vertical, SharpitSpacing.xs)
-            .background(SharpitColor.card)
         }
         .cliniqueSheetCross { dismiss() }
         .presentationDetents([.medium, .large])

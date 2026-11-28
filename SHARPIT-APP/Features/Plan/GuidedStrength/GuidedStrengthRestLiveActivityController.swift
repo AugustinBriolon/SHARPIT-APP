@@ -118,15 +118,32 @@ final class GuidedStrengthRestLiveActivityController {
         upsert(state: state, staleDate: nil)
     }
 
+    /// Ends every guided-session activity, not only the one this process requested: one left by
+    /// an earlier launch (the app killed mid-session) otherwise stays on the lock screen.
     func end() {
         cancelNotification()
-        guard let activity else { return }
-        let box = GuidedStrengthRestActivityBox(activity: activity)
-        self.activity = nil
+        activity = nil
         kind = .active
         nextExercise = ""
         nextSetLine = ""
-        Task { await Self.dismiss(box: box) }
+        endAll()
+    }
+
+    /// At launch: with no session running, any guided-session activity on screen is an orphan.
+    func endOrphans(sessionIsActive: Bool) {
+        guard Self.shouldEndOrphans(sessionIsActive: sessionIsActive, tracked: activity != nil) else { return }
+        endAll()
+    }
+
+    nonisolated static func shouldEndOrphans(sessionIsActive: Bool, tracked: Bool) -> Bool {
+        !sessionIsActive && !tracked
+    }
+
+    private func endAll() {
+        for activity in Activity<GuidedStrengthRestAttributes>.activities {
+            let box = GuidedStrengthRestActivityBox(activity: activity)
+            Task { await Self.dismiss(box: box) }
+        }
     }
 
     private func upsert(

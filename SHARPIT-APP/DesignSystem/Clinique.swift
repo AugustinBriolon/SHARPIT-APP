@@ -299,11 +299,13 @@ struct CliniqueSportTile: View {
     }
 }
 
-/// Capsule buttons: ink for the one main action, an outline for a second one, plain text for a way out.
+/// Capsule buttons: ink for the one main action, an outline for a second one, a filled tile for a
+/// second one over a wash or a busy page (an outline read as see-through there), plain text for a way out.
 struct CliniqueButtonStyle: ButtonStyle {
     enum Kind {
         case primary
         case outline
+        case secondary
         case plain
     }
 
@@ -317,9 +319,9 @@ struct CliniqueButtonStyle: ButtonStyle {
             .font(SharpitTypography.system(size: isLarge ? 16 : 15, weight: .semibold, relativeTo: .body))
             .foregroundStyle(foreground)
             .lineLimit(1)
-            .padding(.horizontal, kind == .plain ? 0 : (kind == .primary ? 22 : 16))
+            .padding(.horizontal, kind == .plain ? 0 : (kind == .primary || kind == .secondary ? 22 : 16))
             .frame(minHeight: isLarge ? SharpitTokens.controlHeight : SharpitSpacing.minimumTouchTarget)
-            .background(kind == .primary ? SharpitColor.primary : .clear, in: Capsule())
+            .background(background, in: Capsule())
             .overlay {
                 if kind == .outline {
                     Capsule().strokeBorder(SharpitColor.outline, lineWidth: 1)
@@ -335,8 +337,16 @@ struct CliniqueButtonStyle: ButtonStyle {
     private var foreground: Color {
         switch kind {
         case .primary: SharpitColor.primaryForeground
-        case .outline: SharpitColor.foreground
+        case .outline, .secondary: SharpitColor.foreground
         case .plain: SharpitColor.slate
+        }
+    }
+
+    private var background: Color {
+        switch kind {
+        case .primary: SharpitColor.primary
+        case .secondary: SharpitColor.tile
+        case .outline, .plain: .clear
         }
     }
 }
@@ -369,8 +379,10 @@ nonisolated enum CliniqueWash: CaseIterable, Sendable {
     }
 }
 
-/// A tab's name and glyph, drawn in outline: the bar fills its symbols by default, and the
-/// Clinique tab bar keeps them as lines, the selected one told by its pill.
+/// A tab's label: a real SF Symbol the tab bar draws itself — outline when idle, filled and tinted
+/// when selected, scaled with the bar, as Apple's own apps do (HIG, Tab bars). It used to be drawn
+/// into a fixed outline bitmap, which kept it thin and still in every state and read as dated (the
+/// athlete's remark, 2026-11-28).
 struct SharpitTabLabel: View {
     let title: String
     let systemImage: String
@@ -381,21 +393,7 @@ struct SharpitTabLabel: View {
     }
 
     var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(uiImage: Self.outline(systemImage))
-        }
-    }
-
-    /// The symbol drawn into a plain template image: the tab bar swaps a symbol for its filled
-    /// variant, whatever the environment says, and cannot do so with a bitmap.
-    private static func outline(_ name: String) -> UIImage {
-        let configuration = UIImage.SymbolConfiguration(pointSize: 19, weight: .regular)
-        guard let symbol = UIImage(systemName: name, withConfiguration: configuration) else { return UIImage() }
-        return UIGraphicsImageRenderer(size: symbol.size)
-            .image { _ in symbol.draw(at: .zero) }
-            .withRenderingMode(.alwaysTemplate)
+        Label(title, systemImage: systemImage)
     }
 }
 

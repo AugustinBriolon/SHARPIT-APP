@@ -8,14 +8,14 @@ app's bundled index (`details`: id -> [bodyPart, equipment, target]), for the ex
 import json
 import sys
 
-INDEX = "SHARPIT-APP/Resources/exercises-media-index.json"
+INDEX = "SHARPIT-APP/Resources/exercises-index.json"
 
 catalog = json.load(open(sys.argv[1]))
 index = json.load(open(INDEX))
 index["details"] = {
     entry["id"]: [entry["bodyPart"], entry["equipment"], entry["target"]]
     for entry in catalog
-    if entry["id"] in index["media"]
+    if entry["id"] in index["details"] or entry["id"] in index["names"].values()
 }
 with open(INDEX, "w") as out:
     json.dump(index, out, separators=(",", ":"), ensure_ascii=False)

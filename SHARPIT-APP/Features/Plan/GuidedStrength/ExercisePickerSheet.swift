@@ -2,12 +2,15 @@ import SwiftUI
 import TipKit
 
 /// What the picker hands back: an exercise to add to the session.
-struct ExercisePick: Equatable {
+struct ExercisePick: Hashable {
     let name: String
     var catalogId: String?
     /// For an exercise of the athlete's own: « Zone travaillée : Épaules ».
     var note: String?
     var history: V1StrengthExercise?
+
+    /// Hashed by its name alone (its history is not hashable): equal picks share a name.
+    func hash(into hasher: inout Hasher) { hasher.combine(name) }
 }
 
 /// « Ajouter un exercice »: the athlete's own exercises first — each with what they last did —
@@ -16,9 +19,26 @@ struct ExercisePick: Equatable {
 /// become an exercise of their own once the zone it works is named.
 struct ExercisePickerSheet: View {
     let library: [V1StrengthExercise]
-    let onPick: (ExercisePick) -> Void
+    /// The sheet's question: « Ajouter un exercice », « Remplacer l’exercice »…
+    var title: String = String(localized: "Ajouter un exercice")
+    /// Names already in the session, by `StrengthExerciseKey`: each shows as taken and cannot be picked.
+    var taken: Set<String> = []
+    /// Reads the athlete's history for the exercise's sheet (« Dernière fois », « Évolution »).
+    var tokenProvider: (() async throws -> String)? = nil
+    /// One exercise takes another's place: a single choice, confirmed as « Remplacer ».
+    var isReplacing = false
+    /// The exercises chosen, in the order they were ticked — only when the athlete confirms.
+    /// Closing the sheet any other way adds nothing.
+    let onPick: ([ExercisePick]) -> Void
 
     @State private var query = ""
+    /// Browsing lists the athlete's most recent exercises until asked for all of them.
+    @State private var showsAllOwn = false
+    @State private var selected: [ExercisePick] = []
+    /// The exercise whose sheet is open inside the picker, to look at it before choosing.
+    @State private var guide: ExercisePick?
+    /// Ticks the exercise whose sheet is open, as its line's « + » would (its history included).
+    @State private var toggleGuide: () -> Void = {}
     /// The name being created, once « Créer » is tapped: the sheet then asks for its zone.
     @State private var creating: String?
     @FocusState private var isSearching: Bool
@@ -30,20 +50,30 @@ struct ExercisePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CliniqueSheetTitle(creating == nil ? String(localized: "Ajouter un exercice") : String(localized: "Quelle zone travaille-t-il ?"))
-                .padding(.horizontal, 24)
-                .padding(.top, 30)
-                .padding(.bottom, 14)
-            if let creating {
-                zoneStep(creating)
-            } else {
-                searchStep
+        // A navigation stack, so an exercise's sheet is pushed and swiped back as any page is.
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 0) {
+                CliniqueSheetTitle(creating == nil ? title : String(localized: "Quelle zone travaille-t-il ?"))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 4)
+                    .padding(.bottom, 14)
+                if let creating {
+                    zoneStep(creating)
+                } else {
+                    searchStep
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(SharpitColor.card)
+            // The same bar on the list and on the sheet pushed over it: hidden here and shown
+            // there, it appeared during the push and shoved the sheet's content down.
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .primaryAction) { closeOrConfirm } }
+            .navigationDestination(item: $guide) { guidePage($0) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(SharpitColor.card)
-        .cliniqueSheetCross { dismiss() }
+        .animation(SharpitMotion.selection, value: selected.isEmpty)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .sharpitSheet()
@@ -85,12 +115,35 @@ struct ExercisePickerSheet: View {
                             ForEach([ExercisePickerReadout.ownIndexTitle], id: \.self) { _ in
                                 section(String(localized: "Tes exercices"))
                             }
-                            ForEach(results.own) { exercise in
+                            let hidesSome = results.isBrowsing && !showsAllOwn
+                                && results.own.count > ExercisePickerReadout.recentOwnCount
+                            ForEach(hidesSome ? Array(results.own.prefix(ExercisePickerReadout.recentOwnCount)) : results.own) { exercise in
                                 row(exercise.name, detail: ExercisePickerReadout.detail(exercise), catalogId: exercise.catalogId) {
                                     pick(ExercisePick(name: exercise.name, catalogId: exercise.catalogId, note: exercise.note, history: exercise))
                                 }
                                 CliniqueDivider()
                             }
+                            if hidesSome {
+                                Button {
+                                    SharpitMotion.run { showsAllOwn = true }
+                                } label: {
+                                    HStack {
+                                        Text("Voir tous mes exercices (\(results.own.count))")
+                                        Spacer(minLength: SharpitSpacing.xs)
+                                        Image(systemName: "chevron.down").foregroundStyle(SharpitColor.slate)
+                                    }
+                                    .font(SharpitTypography.bodyEmphasis)
+                                    .foregroundStyle(SharpitColor.foreground)
+                                    .frame(minHeight: SharpitSpacing.rowHeight)
+                                    .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                CliniqueDivider()
+                            }
+                        }
+                        if !browsed.isEmpty, !results.own.isEmpty {
+                            section(String(localized: "Tous les exercices"))
+                                .padding(.top, SharpitSpacing.sm)
                         }
                         ForEach(browsed) { letter in
                             Section {
@@ -124,13 +177,6 @@ struct ExercisePickerSheet: View {
                     }
                     .padding(.horizontal, 24)
                     .padding(.bottom, SharpitSpacing.xs)
-                    // The pictures are Gym Visual's: their notice stands under the list that shows them.
-                    Text(ExerciseMediaCatalog.attribution)
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 24)
-                        .padding(.bottom, SharpitSpacing.lg)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .overlay(alignment: .trailing) {
@@ -193,45 +239,133 @@ struct ExercisePickerSheet: View {
             .padding(.bottom, 4)
     }
 
-    /// A zone answer carries no picture; an exercise shows its demonstration's still, or the
-    /// strength glyph when the catalog has none.
-    private func row(_ title: String, detail: String?, catalogId: String? = nil, isExercise: Bool = true, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: SharpitSpacing.sm) {
-                if isExercise {
-                    GuidedExerciseThumbView(url: ExerciseMediaCatalog.thumbURL(catalogId: catalogId, name: title), size: 44)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .multilineTextAlignment(.leading)
-                    if let detail {
-                        Text(detail)
-                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
-                            .foregroundStyle(SharpitColor.slate)
-                            .multilineTextAlignment(.leading)
-                    }
-                }
-                Spacer(minLength: SharpitSpacing.xs)
-                // No « + » beside the index: letters and a trailing glyph compete for the same
-                // edge (HIG, Lists and tables). The whole line is the button either way.
-                if showsAddGlyph {
-                    Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(SharpitColor.slate)
-                        .accessibilityHidden(true)
-                }
+    /// The sheet's top-right control: the cross while nothing is chosen, then the confirmation —
+    /// the only way anything is added (the athlete's call, 2026-11-28).
+    @ViewBuilder private var closeOrConfirm: some View {
+        if selected.isEmpty {
+            Button("Fermer", systemImage: "xmark") { dismiss() }
+        } else {
+            Button(ExercisePickerReadout.confirmTitle(count: selected.count, isReplacing: isReplacing)) {
+                onPick(selected)
+                dismiss()
             }
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(.rect)
+            .buttonStyle(.borderedProminent)
+            .fontWeight(.semibold)
         }
-        .buttonStyle(.sharpitPressable)
     }
 
+    private func isSelected(_ name: String) -> Bool {
+        selected.contains { StrengthExerciseKey.of($0.name) == StrengthExerciseKey.of(name) }
+    }
+
+    /// Ticks or unticks an exercise. Replacing takes one: a new tick takes the previous one's place.
+    private func toggle(_ exercise: ExercisePick) {
+        if isSelected(exercise.name) {
+            selected.removeAll { StrengthExerciseKey.of($0.name) == StrengthExerciseKey.of(exercise.name) }
+        } else if isReplacing {
+            selected = [exercise]
+        } else {
+            selected.append(exercise)
+        }
+    }
+
+    /// The exercise's own sheet, pushed inside the picker — its demonstration, what it works, the
+    /// athlete's history — with the tick docked.
+    private func guidePage(_ exercise: ExercisePick) -> some View {
+        // The note is written from the session, not from a list being browsed.
+        ExerciseGuidePage(name: exercise.name, catalogId: exercise.catalogId, tokenProvider: tokenProvider, allowsNote: false)
+            .background(SharpitColor.card)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !selected.isEmpty {
+                    ToolbarItem(placement: .primaryAction) { closeOrConfirm }
+                }
+            }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SharpitActionDock {
+                SharpitPrimaryButton(
+                    title: isSelected(exercise.name) ? String(localized: "Retirer de la sélection") : String(localized: "Sélectionner"),
+                    style: isSelected(exercise.name) ? .secondary : .primary
+                ) {
+                    toggleGuide()
+                    guide = nil
+                }
+            }
+        }
+    }
+
+    /// A zone answer carries no picture and is one button. An exercise's line opens its sheet; its
+    /// « + » at the end ticks it, so several can be added at once.
+    @ViewBuilder
+    private func row(_ name: String, detail: String?, catalogId: String? = nil, isExercise: Bool = true, action: @escaping () -> Void) -> some View {
+        let isTaken = taken.contains(StrengthExerciseKey.of(name))
+        if isExercise {
+            HStack(spacing: SharpitSpacing.xs) {
+                Button {
+                    isSearching = false
+                    toggleGuide = action
+                    guide = ExercisePick(name: name, catalogId: catalogId)
+                } label: {
+                    rowLabel(name, detail: detail, catalogId: catalogId, isTaken: isTaken)
+                }
+                .buttonStyle(.sharpitPressable)
+                .accessibilityHint("Ouvre la fiche de l’exercice")
+                if !isTaken {
+                    let ticked = isSelected(name)
+                    Button(action: action) {
+                        Image(systemName: ticked ? "checkmark" : "plus")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(ticked ? SharpitColor.primaryForeground : SharpitColor.foreground)
+                            .frame(width: 34, height: 34)
+                            .background(ticked ? SharpitColor.primary : SharpitColor.tile, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(ticked ? "Retirer \(name) de la sélection" : "Sélectionner \(name)")
+                }
+            }
+            // Clear of the alphabet index while it stands at the edge.
+            .padding(.trailing, showsAddGlyph ? 0 : 14)
+        } else {
+            Button(action: action) {
+                rowLabel(name, detail: detail, catalogId: nil, isTaken: false, showsPicture: false)
+            }
+            .buttonStyle(.sharpitPressable)
+        }
+    }
+
+    private func rowLabel(_ name: String, detail: String?, catalogId: String?, isTaken: Bool, showsPicture: Bool = true) -> some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            if showsPicture {
+                ExerciseThumbView(catalogId: catalogId, name: name, size: 56)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                    .foregroundStyle(isTaken ? SharpitColor.slate : SharpitColor.foreground)
+                    .multilineTextAlignment(.leading)
+                if isTaken {
+                    Text("Déjà dans la séance")
+                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                        .foregroundStyle(SharpitColor.slate)
+                } else if let detail {
+                    Text(detail)
+                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
+                        .foregroundStyle(SharpitColor.slate)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            Spacer(minLength: SharpitSpacing.xs)
+        }
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    /// Ticks the exercise; a zone answered for a new exercise goes back to the list, ticked.
     private func pick(_ exercise: ExercisePick) {
-        onPick(exercise)
-        dismiss()
+        toggle(exercise)
+        creating = nil
     }
 }
 
@@ -296,6 +430,12 @@ struct ExerciseIndexBar: View {
 }
 
 enum ExercisePickerReadout {
+    /// The confirmation at the sheet's top: « Ajouter », « Ajouter 3 », or « Remplacer ».
+    static func confirmTitle(count: Int, isReplacing: Bool) -> String {
+        if isReplacing { return String(localized: "Remplacer") }
+        return count > 1 ? String(localized: "Ajouter \(count)") : String(localized: "Ajouter")
+    }
+
     struct Results: Equatable {
         var own: [V1StrengthExercise] = []
         var catalog: [ExerciseMediaCatalog.Entry] = []
@@ -359,6 +499,21 @@ enum ExercisePickerReadout {
         [StrengthHistoryReadout.lastSets(exercise), exercise.athleteNote].compactMap { $0 }.joined(separator: "\n")
     }
 
+    /// Browsing shows this many of the athlete's exercises before « Voir tous mes exercices ».
+    static let recentOwnCount = 5
+
+    /// One line per exercise, most recently done first. Two spellings that fold to one key
+    /// (« Dips lestés », « Dips  lestés ») are one exercise here, and shared one identity in the
+    /// lazy list, which dropped both rows on scrolling (the athlete's remark, 2026-11-28).
+    static func ownExercises(_ library: [V1StrengthExercise]) -> [V1StrengthExercise] {
+        var seen = Set<String>()
+        return library
+            .enumerated()
+            .sorted { ($0.element.last.date, -$0.offset) > ($1.element.last.date, -$1.offset) }
+            .map(\.element)
+            .filter { seen.insert($0.id).inserted }
+    }
+
     static func zoneNote(_ zone: String) -> String { String(localized: "Zone travaillée : \(zone)") }
 
     /// The athlete's exercises first (all of them before anything is typed), then the catalog's
@@ -366,6 +521,7 @@ enum ExercisePickerReadout {
     static func results(query: String, library: [V1StrengthExercise]) -> Results {
         let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let words = ExerciseMediaCatalog.normalize(typed).split(separator: " ")
+        let library = ownExercises(library)
         guard !words.isEmpty else { return Results(own: library, isBrowsing: true) }
         let own = library.filter { exercise in words.allSatisfy { exercise.id.contains($0) } }
         let ownCatalogIds = Set(own.compactMap(\.catalogId))

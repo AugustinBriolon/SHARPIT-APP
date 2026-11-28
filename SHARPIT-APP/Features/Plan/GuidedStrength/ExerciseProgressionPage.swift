@@ -18,11 +18,11 @@ struct ExerciseProgressionPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                if let gif = ExerciseMediaCatalog.gifURL(name: name) {
-                    GuidedExerciseMediaView(url: gif, height: 180)
-                    Text(ExerciseMediaCatalog.attribution)
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
+                if let motion = ExerciseMotionLibrary.motion(name: name) {
+                    ExerciseMannequinView(motion: motion)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 180)
+                        .clipShape(RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous))
                 }
                 Text(name)
                     .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
@@ -47,11 +47,15 @@ struct ExerciseProgressionContent: View {
     let tokenProvider: () async throws -> String
 
     @State private var phase: Phase
+    private var preloaded: [V1ExerciseSession]?
 
     init(name: String, tokenProvider: @escaping () async throws -> String, preloaded: [V1ExerciseSession]? = nil) {
         self.name = name
         self.tokenProvider = tokenProvider
-        _phase = State(initialValue: preloaded.map(Phase.loaded) ?? .loading)
+        // What was read before shows at once; the server is asked again behind it.
+        let known = preloaded ?? StrengthLibraryStore.shared.cachedProgression(of: name)
+        _phase = State(initialValue: known.map(Phase.loaded) ?? .loading)
+        self.preloaded = preloaded
     }
 
     enum Phase: Equatable {
@@ -74,7 +78,7 @@ struct ExerciseProgressionContent: View {
             }
         }
         .task {
-            guard phase == .loading else { return }
+            guard preloaded == nil else { return }
             await load()
         }
     }
@@ -164,10 +168,13 @@ struct ExerciseProgressionContent: View {
 
     private func load() async {
         do {
-            phase = .loaded(try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider))
+            let fresh = try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider)
+            if phase != .loaded(fresh) { phase = .loaded(fresh) }
         } catch is CancellationError {
             return
         } catch {
+            // Days already on screen stay; only a page with nothing yet says it failed.
+            if case .loaded = phase { return }
             phase = .failed(SharpitErrorGuidance.message(for: error, subject: String(localized: "La progression")))
         }
     }

@@ -1,14 +1,9 @@
 import Foundation
 
-/// CDN media for the exercises-dataset catalog (same IDs / aliases as the web app).
+/// The exercise catalog: ids, names, aliases and what each works (same ids as the web app). It
+/// carries no picture: the app draws every exercise itself (`ExerciseMotionLibrary`).
 enum ExerciseMediaCatalog {
-    /// The notice the pictures must carry wherever they are shown (the dataset's `NOTICE.md`).
-    static let attribution = "© Gym visual — https://gymvisual.com/"
-
-    private static let cdnRoot = "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main"
-
     private struct Index: Decodable {
-        var media: [String: String]
         var names: [String: String]
         var aliases: [String: String]
         /// id → [body part, equipment, target muscle], the dataset's English words
@@ -22,35 +17,35 @@ enum ExerciseMediaCatalog {
             let data = try? Data(contentsOf: url),
             let decoded = try? JSONDecoder().decode(Index.self, from: data)
         else {
-            return Index(media: [:], names: [:], aliases: [:])
+            return Index(names: [:], aliases: [:])
         }
         return decoded
     }()
 
     private static func indexURL() -> URL? {
-        if let url = Bundle.main.url(forResource: "exercises-media-index", withExtension: "json") {
+        if let url = Bundle.main.url(forResource: "exercises-index", withExtension: "json") {
             return url
         }
         return Bundle.allBundles.lazy
-            .compactMap { $0.url(forResource: "exercises-media-index", withExtension: "json") }
+            .compactMap { $0.url(forResource: "exercises-index", withExtension: "json") }
             .first
     }
 
     /// Prefer a persisted catalog id; otherwise match the French/English label like the web resolver.
     static func resolveCatalogId(catalogId: String? = nil, name: String? = nil) -> String? {
-        if let catalogId, !catalogId.isEmpty, index.media[catalogId] != nil {
+        if let catalogId, !catalogId.isEmpty, index.details?[catalogId] != nil {
             return catalogId
         }
         guard let name, !name.isEmpty else { return nil }
         let key = normalize(name)
         if key.isEmpty { return nil }
-        if let id = index.aliases[key] ?? index.names[key], index.media[id] != nil {
+        if let id = index.aliases[key] ?? index.names[key], index.details?[id] != nil {
             return id
         }
         // Strip a leading "exercise type " (Garmin-ish labels).
         if key.hasPrefix("exercise type ") {
             let stripped = String(key.dropFirst("exercise type ".count))
-            if let id = index.aliases[stripped] ?? index.names[stripped], index.media[id] != nil {
+            if let id = index.aliases[stripped] ?? index.names[stripped], index.details?[id] != nil {
                 return id
             }
         }
@@ -77,7 +72,7 @@ enum ExerciseMediaCatalog {
         var best: (id: String, score: Double, length: Int, rank: Int, name: String)?
         if !units.isEmpty {
             for source in [index.aliases, index.names] {
-                for (name, id) in source where index.media[id] != nil {
+                for (name, id) in source where index.details?[id] != nil {
                     let padded = " \(name) "
                     // Each unit found counts once, and so does each word of the name left over:
                     // « pull up » is one unit for « traction », not two words of which one is missed.
@@ -119,6 +114,8 @@ enum ExerciseMediaCatalog {
         let zone: String
         /// « Poids du corps »
         let equipment: String
+        /// The muscle as the catalog names it (« pectorals »): what the body map colours.
+        var target: Muscle? = nil
     }
 
     static func details(catalogId: String? = nil, name: String? = nil) -> Details? {
@@ -128,22 +125,9 @@ enum ExerciseMediaCatalog {
         return Details(
             muscle: ExerciseAnatomy.muscle(words[2]),
             zone: ExerciseAnatomy.zone(words[0]),
-            equipment: ExerciseAnatomy.equipment(words[1])
+            equipment: ExerciseAnatomy.equipment(words[1]),
+            target: Muscle(rawValue: words[2])
         )
-    }
-
-    static func gifURL(catalogId: String? = nil, name: String? = nil) -> URL? {
-        guard let id = resolveCatalogId(catalogId: catalogId, name: name),
-              let mediaId = index.media[id]
-        else { return nil }
-        return URL(string: "\(cdnRoot)/videos/\(id)-\(mediaId).gif")
-    }
-
-    static func thumbURL(catalogId: String? = nil, name: String? = nil) -> URL? {
-        guard let id = resolveCatalogId(catalogId: catalogId, name: name),
-              let mediaId = index.media[id]
-        else { return nil }
-        return URL(string: "\(cdnRoot)/images/\(id)-\(mediaId).jpg")
     }
 
     /// An exercise the catalog knows, as the search lists it.

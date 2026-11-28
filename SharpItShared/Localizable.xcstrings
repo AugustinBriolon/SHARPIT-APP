@@ -4,6 +4,86 @@
     "" : {
 
     },
+    "Abandonner la séance ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit the session?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner la séance ?"
+          }
+        }
+      }
+    },
+    "Comment faire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to do it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment faire"
+          }
+        }
+      }
+    },
+    "Continuer la séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep going"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer la séance"
+          }
+        }
+      }
+    },
+    "La série faite ne sera pas enregistrée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The set done won’t be saved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La série faite ne sera pas enregistrée."
+          }
+        }
+      }
+    },
+    "Les %lld séries faites ne seront pas enregistrées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %lld sets done won’t be saved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les %lld séries faites ne seront pas enregistrées."
+          }
+        }
+      }
+    },
     "Où, et depuis quand ?" : {
       "localizations" : {
         "en" : {
@@ -68,6 +148,38 @@
         }
       }
     },
+    "Rien ne sera enregistré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing will be saved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ne sera enregistré."
+          }
+        }
+      }
+    },
+    "Réordonner les exercices" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reorder exercises"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réordonner les exercices"
+          }
+        }
+      }
+    },
     "Ta question sur ton alimentation" : {
       "localizations" : {
         "en" : {
@@ -80,6 +192,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta question sur ton alimentation"
+          }
+        }
+      }
+    },
+    "Tous les exercices" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All exercises"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les exercices"
+          }
+        }
+      }
+    },
+    "Voir tous mes exercices (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all my exercises (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir tous mes exercices (%lld)"
           }
         }
       }
@@ -18052,6 +18196,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarrer une demande"
+          }
+        }
+      }
+    },
+    "Démarrer une séance de muscu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a strength session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer une séance de muscu"
           }
         }
       }

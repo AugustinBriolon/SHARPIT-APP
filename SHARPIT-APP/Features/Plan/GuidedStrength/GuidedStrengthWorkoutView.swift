@@ -26,7 +26,14 @@ struct GuidedStrengthWorkoutView: View {
     /// Nil when the session is only being logged (`logging`).
     let finish: GuidedStrengthFinishContext?
     var logging: GuidedStrengthLogging?
-    @State private var showingExercisePicker = false
+    /// The exercise picker is open for a new exercise (at the end, or beside another) or a swap.
+    @State private var pickerIntent: PickerIntent?
+    /// Asked before it goes: an exercise's sets and a single set each wait for a confirmation.
+    @State private var exerciseToRemove: String?
+    @State private var setToRemove: UUID?
+    @State private var isReordering = false
+    /// « Abandonner » asks first: the sets done so far are lost (the athlete's call, 2026-11-29).
+    @State private var isConfirmingAbandon = false
     @State private var noteTarget: ExerciseNoteTarget?
 
     @Environment(\.dismiss) private var dismiss
@@ -61,6 +68,33 @@ struct GuidedStrengthWorkoutView: View {
         case reps(UUID)
         case weight(UUID)
         case duration(UUID)
+    }
+
+    private enum PickerIntent: Identifiable, Equatable {
+        case add(GuidedStrengthPlacement)
+        case replace(String)
+
+        var id: String {
+            switch self {
+            case let .add(placement): "add-\(placement)"
+            case let .replace(name): "replace-\(name)"
+            }
+        }
+
+        var isReplacing: Bool {
+            if case .replace = self { return true }
+            return false
+        }
+
+        /// The picker's question for this intent.
+        var title: String {
+            switch self {
+            case .add(.end): String(localized: "Ajouter un exercice")
+            case .add(.before): String(localized: "Ajouter au-dessus")
+            case .add(.after): String(localized: "Ajouter en dessous")
+            case .replace: String(localized: "Remplacer l’exercice")
+            }
+        }
     }
 
     private enum Phase: Equatable {
@@ -111,7 +145,9 @@ struct GuidedStrengthWorkoutView: View {
                 }
             }
             .animation(SharpitMotion.reveal, value: phase)
-            .cliniqueSheet(wash: .coach, height: 220)
+            // A wash names a state: a session under way is neutral, a saved one is good. The coach's
+            // purple belongs to the coach.
+            .cliniqueSheet(wash: isRecap ? .good : .neutral, height: 220)
             .navigationTitle(session.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
@@ -124,14 +160,11 @@ struct GuidedStrengthWorkoutView: View {
                     case let .evolution(name): exerciseGuide(name: name, opening: .evolution)
                     }
                 }
-                .cliniqueSheet(wash: .coach, height: 220)
+                .cliniqueSheet(wash: .neutral, height: 220)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     if !isLogging {
                         ToolbarItem(placement: .principal) { sessionStatus }
-                        if dock != nil {
-                            ToolbarItem(placement: .primaryAction) { minimizeButton }
-                        }
                     }
                 }
             }
@@ -142,12 +175,64 @@ struct GuidedStrengthWorkoutView: View {
         .sheet(isPresented: $showingHeartRatePicker) {
             GuidedHeartRatePickerSheet(monitor: heartRate)
         }
-        .sheet(isPresented: $showingExercisePicker) {
-            ExercisePickerSheet(library: StrengthLibraryStore.shared.exercises) { pick in
+        .sheet(isPresented: $isReordering) {
+            ExerciseReorderSheet(names: session.exerciseGroups.map(\.name)) { source, destination in
+                SharpitMotion.run { session.moveExercises(fromOffsets: source, toOffset: destination) }
+            }
+        }
+        .sheet(item: $pickerIntent) { intent in
+            ExercisePickerSheet(
+                library: StrengthLibraryStore.shared.exercises,
+                title: intent.title,
+                taken: Set(session.exerciseGroups.map { StrengthExerciseKey.of($0.name) }),
+                tokenProvider: tokenProvider,
+                isReplacing: intent.isReplacing
+            ) { picks in
                 SharpitMotion.run {
-                    session.addExercise(name: pick.name, catalogId: pick.catalogId, note: pick.note, history: pick.history)
+                    switch intent {
+                    case let .add(placement): session.insertExercises(picks, placement)
+                    case let .replace(name):
+                        if let pick = picks.first { session.replaceExercise(name, with: pick) }
+                    }
                 }
             }
+        }
+        .alert(
+            exerciseToRemove.map { String(localized: "Supprimer « \($0) » ?") } ?? "",
+            isPresented: Binding(get: { exerciseToRemove != nil }, set: { if !$0 { exerciseToRemove = nil } })
+        ) {
+            Button("Supprimer l’exercice", role: .destructive) {
+                if let name = exerciseToRemove {
+                    SharpitMotion.run { session.removeExercise(name) }
+                }
+                exerciseToRemove = nil
+            }
+            Button("Annuler", role: .cancel) { exerciseToRemove = nil }
+        } message: {
+            Text("Ses séries disparaissent de la séance, cochées ou non.")
+        }
+        .alert(String(localized: "Abandonner la séance ?"), isPresented: $isConfirmingAbandon) {
+            Button("Abandonner", role: .destructive) {
+                stopTimers()
+                close()
+            }
+            Button("Continuer la séance", role: .cancel) {}
+        } message: {
+            Text(GuidedStrengthReadout.abandonMessage(done: session.completedCount))
+        }
+        .alert(
+            String(localized: "Retirer cette série ?"),
+            isPresented: Binding(get: { setToRemove != nil }, set: { if !$0 { setToRemove = nil } })
+        ) {
+            Button("Retirer la série", role: .destructive) {
+                if let id = setToRemove {
+                    SharpitMotion.run { session.removeSet(id: id) }
+                }
+                setToRemove = nil
+            }
+            Button("Annuler", role: .cancel) { setToRemove = nil }
+        } message: {
+            Text("La série disparaît de la séance.")
         }
         .sheet(item: $noteTarget) { target in
             ExerciseNoteSheet(
@@ -164,6 +249,8 @@ struct GuidedStrengthWorkoutView: View {
             session.applyHistory(await StrengthLibraryStore.shared.load(tokenProvider: tokenProvider))
         }
         .onAppear {
+            // Nothing planned (a free session): the first thing to do is pick an exercise.
+            if session.targets.isEmpty { pickerIntent = .add(.end) }
             guard !isLogging else { return }
             publishLiveActivityIfNeeded()
             heartRate.startIfEnabled()
@@ -201,13 +288,10 @@ struct GuidedStrengthWorkoutView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        // « Réduire » stays one tap away, in the open; finishing and quitting are rarer and
-        // one tap further, in « … » (a Menu, not a confirmationDialog: it opens from the button).
+        // « Réduire » is the header dragged down (`GuidedWorkoutDockHost`); finishing, pausing and
+        // quitting sit in « … » (a Menu, not a confirmationDialog: it opens from the button).
         // Saved, the session has nothing left to hide or to quit: the recap's own buttons close it.
         if !isRecap {
-            if dock != nil, !isLogging {
-                ToolbarItem(placement: .topBarLeading) { minimizeButton }
-            }
             if phase == .overview, !isLogging {
                 ToolbarItem(placement: .principal) { sessionStatus }
             }
@@ -219,25 +303,28 @@ struct GuidedStrengthWorkoutView: View {
         Menu {
             // Only on the session overview — never on a single exercise's sets.
             if phase == .overview, !isLogging {
+                // Never greyed out (the athlete's remark, 2026-11-28): ended before a first set, the
+                // session has nothing to save and simply closes from the recap.
                 Button("Terminer la séance", systemImage: "checkmark.circle") {
-                    stopTimers()
-                    endedAt = .now
-                    SharpitMotion.run { phase = .summary }
+                    finishSession()
                 }
-                .disabled(session.completedCount == 0)
-            }
-            Section("Les séries cochées ne seront pas enregistrées") {
-                // One word, so the line never wraps; the section says what is lost. The glyph is
-                // drawn red itself: a menu renders a template image in its own tint.
-                Button(role: .destructive) {
-                    stopTimers()
-                    close()
-                } label: {
-                    Label {
-                        Text("Abandonner")
-                    } icon: {
-                        Image(uiImage: Self.abandonGlyph)
+                Button(
+                    session.isPaused ? String(localized: "Reprendre la séance") : String(localized: "Mettre en pause"),
+                    systemImage: session.isPaused ? "play.circle" : "pause.circle"
+                ) {
+                    togglePause()
+                }
+                if session.exerciseGroups.count > 1 {
+                    Button("Réordonner les exercices", systemImage: "arrow.up.arrow.down") {
+                        focusedField = nil
+                        isReordering = true
                     }
+                }
+            }
+            Section {
+                // One word, so the line never wraps.
+                SharpitDeleteMenuButton(title: String(localized: "Abandonner"), symbol: "xmark.circle") {
+                    isConfirmingAbandon = true
                 }
             }
         } label: {
@@ -246,11 +333,6 @@ struct GuidedStrengthWorkoutView: View {
         .disabled(isSaving)
         .accessibilityLabel("Plus d'actions")
     }
-
-    private static let abandonGlyph: UIImage = {
-        let symbol = UIImage(systemName: "xmark.circle") ?? UIImage()
-        return symbol.withTintColor(UIColor(SharpitColor.destructive), renderingMode: .alwaysOriginal)
-    }()
 
     private var sessionStatus: some View {
         HStack(spacing: SharpitSpacing.sm) {
@@ -261,7 +343,7 @@ struct GuidedStrengthWorkoutView: View {
 
     private var sessionElapsedClock: some View {
         TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
-            Text(PlannedSessionFormat.elapsedClock(Int(context.date.timeIntervalSince(session.startedAt))))
+            Text(PlannedSessionFormat.elapsedClock(Int(session.elapsed(at: context.date))))
                 .font(SharpitTypography.bodyEmphasis)
                 .monospacedDigit()
                 .foregroundStyle(SharpitColor.foreground)
@@ -322,7 +404,8 @@ struct GuidedStrengthWorkoutView: View {
     }
 
     private var heartRateChipColor: Color {
-        if heartRate.status == .connected {
+        // Red only beside a figure: connected but silent, the red heart said nothing.
+        if heartRate.status == .connected, heartRate.bpm != nil {
             return SharpitColor.destructive
         }
         return SharpitColor.slate
@@ -353,6 +436,16 @@ struct GuidedStrengthWorkoutView: View {
                         .accessibilityAddTraits(.isHeader)
                 }
 
+                if session.isPaused {
+                    HStack(spacing: SharpitSpacing.sm) {
+                        CliniqueStatusPill(String(localized: "En pause"), status: .watch)
+                        Spacer(minLength: 0)
+                        Button("Reprendre") { togglePause() }
+                            .buttonStyle(CliniqueButtonStyle(kind: .primary))
+                    }
+                    .transition(.opacity)
+                }
+
                 // Each exercise a card holding its sets, done in place; its name opens its sheet.
                 VStack(spacing: SharpitSpacing.sm) {
                     ForEach(Array(session.exerciseGroups.enumerated()), id: \.element.id) { offset, group in
@@ -362,32 +455,23 @@ struct GuidedStrengthWorkoutView: View {
 
                 // Outside the plan if need be: what was done on top is better noted than left out.
                 SharpitDashedAddButton(title: String(localized: "Ajouter un exercice")) {
-                    showingExercisePicker = true
+                    pickerIntent = .add(.end)
                 }
 
-                if !session.targets.isEmpty {
-                    SharpitProgressBar(
-                        label: String(localized: "Séries faites"),
-                        value: "\(session.completedCount) / \(session.targets.count)",
-                        fraction: Double(session.completedCount) / Double(session.targets.count)
-                    )
-                }
-
-                Button {
-                    stopTimers()
-                    if let logging {
+                // A session followed live ends from « … » (the athlete's call, 2026-11-28); a session
+                // logged by hand has no « … » to end it, so it keeps its button.
+                if let logging {
+                    Button {
+                        stopTimers()
                         logging.onLogged(session.activityExercises())
                         dismiss()
-                    } else {
-                        endedAt = .now
-                        SharpitMotion.run { phase = .summary }
+                    } label: {
+                        Text(GuidedStrengthReadout.finishTitle(done: session.completedCount, isLogging: true))
+                            .frame(maxWidth: .infinity)
                     }
-                } label: {
-                    Text(GuidedStrengthReadout.finishTitle(done: session.completedCount, isLogging: isLogging))
-                        .frame(maxWidth: .infinity)
+                    .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
+                    .disabled(session.completedCount == 0)
                 }
-                .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-                .disabled(session.completedCount == 0)
             }
             .padding(.horizontal, SharpitSpacing.pageInset)
             .padding(.vertical, SharpitSpacing.md)
@@ -414,19 +498,13 @@ struct GuidedStrengthWorkoutView: View {
             HStack(spacing: SharpitSpacing.sm) {
                 NavigationLink(value: Route.exercise(group.name)) {
                     HStack(spacing: SharpitSpacing.sm) {
-                        GuidedExerciseThumbView(
-                            url: ExerciseMediaCatalog.thumbURL(catalogId: group.exerciseCatalogId, name: group.name),
-                            size: 48
-                        )
+                        ExerciseThumbView(catalogId: group.exerciseCatalogId, name: group.name, size: 48)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.name)
                                 .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
                                 .foregroundStyle(SharpitColor.foreground)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(GuidedStrengthReadout.setsLine(done: done, total: total))
-                                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
-                                .foregroundStyle(SharpitColor.slate)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
@@ -456,10 +534,21 @@ struct GuidedStrengthWorkoutView: View {
                             session.setUsesDuration(id: id, !usesDuration)
                         }
                     }
-                    if let last = setIds.last, session.canRemoveSet(id: last) {
-                        Button("Retirer la dernière série", systemImage: "minus.circle", role: .destructive) {
-                            SharpitMotion.run { session.removeSet(id: last) }
-                        }
+                    Button("Remplacer l’exercice", systemImage: "arrow.left.arrow.right") {
+                        focusedField = nil
+                        pickerIntent = .replace(group.name)
+                    }
+                    Button("Ajouter un exercice au-dessus", systemImage: "arrow.up.to.line") {
+                        focusedField = nil
+                        pickerIntent = .add(.before(group.name))
+                    }
+                    Button("Ajouter un exercice en dessous", systemImage: "arrow.down.to.line") {
+                        focusedField = nil
+                        pickerIntent = .add(.after(group.name))
+                    }
+                    SharpitDeleteMenuButton(title: String(localized: "Supprimer l’exercice")) {
+                        focusedField = nil
+                        exerciseToRemove = group.name
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -475,7 +564,16 @@ struct GuidedStrengthWorkoutView: View {
 
             VStack(spacing: 0) {
                 ForEach(setIds, id: \.self) { id in
-                    setRow(id: id)
+                    if session.canRemoveSet(id: id) {
+                        SharpitSwipeToDelete(actionTitle: String(localized: "Supprimer")) {
+                            focusedField = nil
+                            setToRemove = id
+                        } content: {
+                            setRow(id: id)
+                        }
+                    } else {
+                        setRow(id: id)
+                    }
                 }
             }
             .padding(.top, SharpitSpacing.xs)
@@ -651,6 +749,9 @@ struct GuidedStrengthWorkoutView: View {
                 .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
                 .foregroundStyle(SharpitColor.foreground)
                 .multilineTextAlignment(.trailing)
+                // Sized to its figure, so figure and unit sit together in the middle of the capsule
+                // instead of against its right edge.
+                .fixedSize()
                 .focused($focusedField, equals: focus)
                 .accessibilityLabel(accessibility)
             Text(unit)
@@ -667,18 +768,6 @@ struct GuidedStrengthWorkoutView: View {
         )
         .contentShape(Capsule())
         .onTapGesture { focusedField = focus }
-    }
-
-    /// Out of sight, still running: the bar above the tabs brings it back.
-    private var minimizeButton: some View {
-        Button {
-            focusedField = nil
-            dock?.minimize()
-        } label: {
-            Image(systemName: "chevron.down")
-        }
-        .accessibilityLabel("Réduire la séance")
-        .accessibilityHint("La séance continue ; la barre au-dessus des onglets la rouvre")
     }
 
     @ViewBuilder
@@ -706,9 +795,10 @@ struct GuidedStrengthWorkoutView: View {
             VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Repos")
-                        .font(SharpitTypography.cardTitle)
-                        .tracking(SharpitTypography.cardTitleTracking)
+                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
+                        .tracking(-0.5)
                         .foregroundStyle(SharpitColor.foreground)
+                        .accessibilityAddTraits(.isHeader)
                     Text(restSubtitle(next: next))
                         .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
                         .foregroundStyle(SharpitColor.slate)
@@ -747,24 +837,25 @@ struct GuidedStrengthWorkoutView: View {
                     SharpitPrimaryButton(title: "+15 s", style: .secondary) {
                         extendRest(by: 15)
                     }
+                    // One ink action (« Passer »), the others neutral; glyphs stroked, as in content.
                     SharpitPrimaryButton(
                         title: restPaused ? String(localized: "Reprendre") : String(localized: "Pause"),
-                        style: .accent,
-                        trailingSymbol: restPaused ? "play.circle.fill" : "pause.circle.fill"
+                        style: .secondary,
+                        trailingSymbol: restPaused ? "play" : "pause"
                     ) {
                         toggleRestPause()
                     }
-                    SharpitPrimaryButton(title: String(localized: "Passer"), trailingSymbol: "forward.circle.fill") {
+                    SharpitPrimaryButton(title: String(localized: "Passer"), trailingSymbol: "forward.end") {
                         endRest()
                     }
                 }
             }
-            .padding(SharpitSpacing.cardPadding)
-            .sharpitSurface(.panel)
 
             Spacer(minLength: 0)
         }
-        .padding(SharpitSpacing.pageInset)
+        // The page is the sheet: no card on it, the margins of the session's other pages.
+        .padding(.horizontal, 24)
+        .padding(.vertical, SharpitSpacing.lg)
     }
 
     /// « Dernière  102,5 kg × 8 »: the word muted, the set bold.
@@ -834,7 +925,7 @@ struct GuidedStrengthWorkoutView: View {
                 feelingPicker
 
                 if let failure {
-                    Label(failure, systemImage: "exclamationmark.triangle.fill")
+                    Label(failure, systemImage: "exclamationmark.triangle")
                         .font(SharpitTypography.meta)
                         .foregroundStyle(SharpitColor.signalRisk)
                 }
@@ -921,10 +1012,7 @@ struct GuidedStrengthWorkoutView: View {
                     ForEach(recap.exercises) { exercise in
                         CliniqueDivider()
                         HStack(alignment: .top, spacing: SharpitSpacing.sm) {
-                            GuidedExerciseThumbView(
-                                url: ExerciseMediaCatalog.thumbURL(catalogId: exercise.catalogId, name: exercise.name),
-                                size: 44
-                            )
+                            ExerciseThumbView(catalogId: exercise.catalogId, name: exercise.name, size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(exercise.name)
                                     .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
@@ -960,7 +1048,7 @@ struct GuidedStrengthWorkoutView: View {
                         } label: {
                             Text("Voir l’activité").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(CliniqueButtonStyle(kind: .outline, isLarge: true))
+                        .buttonStyle(CliniqueButtonStyle(kind: .secondary, isLarge: true))
                     }
                     Button {
                         leaveRecap(activityId: activityId, opening: false)
@@ -1066,6 +1154,27 @@ struct GuidedStrengthWorkoutView: View {
         scheduleRestWake(at: nextEnds)
     }
 
+    /// « Terminer la séance »: the clocks stop and the session asks how it went.
+    private func finishSession() {
+        if session.isPaused { session.resume() }
+        stopTimers()
+        endedAt = .now
+        SharpitMotion.run { phase = .summary }
+    }
+
+    /// A pause stops the session's clock and any rest under way; resuming starts both again.
+    private func togglePause() {
+        if session.isPaused {
+            session.resume()
+            if restPaused { toggleRestPause() }
+            publishLiveActivityIfNeeded(forceActive: true)
+        } else {
+            if restEndsAt != nil, !restPaused { toggleRestPause() }
+            session.pause()
+            publishLiveActivityIfNeeded(forceActive: true)
+        }
+    }
+
     private func toggleRestPause() {
         if restPaused {
             startRest(seconds: max(restPausedRemaining, 1))
@@ -1136,6 +1245,7 @@ struct GuidedStrengthWorkoutView: View {
         let current = session.current
         let exercise = focus ?? current?.exerciseName ?? ""
         let detail: String = {
+            if session.isPaused { return String(localized: "En pause") }
             if let current, current.exerciseName == exercise {
                 return String(localized: "série \(current.setNumber) · \(current.readoutLine)")
             }

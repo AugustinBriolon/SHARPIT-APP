@@ -68,13 +68,23 @@ nonisolated protocol StrengthExerciseServing: Sendable {
     func exercises(token: String) async throws -> [V1StrengthExercise]
     func saveNote(name: String, note: String, token: String) async throws
     func progression(name: String, token: String) async throws -> [V1ExerciseSession]
+    /// The list as last answered, kept on the iPhone, shown before the server is asked again.
+    func storedExercises() -> [V1StrengthExercise]?
+}
+
+extension StrengthExerciseServing {
+    nonisolated func storedExercises() -> [V1StrengthExercise]? { nil }
 }
 
 actor StrengthExerciseClient: StrengthExerciseServing {
     private let session: URLSession
     private let baseURL: URL
+    private nonisolated let disk: ActivityDiskCache?
 
-    init(session: URLSession = .shared, baseURL: URL = APIConfiguration.baseURL) {
+    static let storedKey = "strength-exercises"
+
+    init(session: URLSession = .shared, baseURL: URL = APIConfiguration.baseURL, disk: ActivityDiskCache? = .shared) {
+        self.disk = disk
         self.session = session
         self.baseURL = baseURL
     }
@@ -86,7 +96,14 @@ actor StrengthExerciseClient: StrengthExerciseServing {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 { throw SharpitAPIError.unauthorized }
         guard (200...299).contains(status) else { throw SharpitAPIError.server }
-        return try JSONDecoder().decode(V1StrengthExercisesResponse.self, from: data).exercises
+        let exercises = try JSONDecoder().decode(V1StrengthExercisesResponse.self, from: data).exercises
+        disk?.write(data, .listRead, id: Self.storedKey)
+        return exercises
+    }
+
+    nonisolated func storedExercises() -> [V1StrengthExercise]? {
+        guard let stored = disk?.read(.listRead, id: Self.storedKey) else { return nil }
+        return try? JSONDecoder().decode(V1StrengthExercisesResponse.self, from: stored.data).exercises
     }
 
     func progression(name: String, token: String) async throws -> [V1ExerciseSession] {
@@ -126,11 +143,19 @@ final class StrengthLibraryStore {
     private(set) var exercises: [V1StrengthExercise] = []
     /// Standing notes by exercise key — also those on an exercise not saved yet, written this launch.
     private(set) var athleteNotes: [String: String] = [:]
+    /// Each exercise's days as last read, by key.
+    private var progressions: [String: [V1ExerciseSession]] = [:]
     private var isLoaded = false
     private let client: any StrengthExerciseServing
 
+    /// Built with the list kept on the iPhone, so « Ajouter un exercice » shows the athlete's own
+    /// exercises at once; the first `load` still asks the server.
     init(client: any StrengthExerciseServing = StrengthExerciseClient()) {
         self.client = client
+        if let stored = client.storedExercises() {
+            exercises = stored
+            for exercise in stored { athleteNotes[exercise.id] = exercise.athleteNote }
+        }
     }
 
     /// The exercises as last read; asks the server the first time, and again when `fresh`.
@@ -167,7 +192,15 @@ final class StrengthLibraryStore {
         for spelling in StrengthProgressionMerge.spellings(of: name, in: exercises) {
             sessions += try await client.progression(name: spelling, token: token)
         }
-        return StrengthProgressionMerge.merged(sessions)
+        let merged = StrengthProgressionMerge.merged(sessions)
+        progressions[StrengthExerciseKey.of(name)] = merged
+        return merged
+    }
+
+    /// The days last read for an exercise, this launch: « Évolution » opened again shows them on its
+    /// first frame and reads behind them (the athlete's remark, 2026-11-28: it loaded every time).
+    func cachedProgression(of name: String) -> [V1ExerciseSession]? {
+        progressions[StrengthExerciseKey.of(name)]
     }
 
     /// Saves the note, then keeps it here so the page shows it at once; a failure is thrown.
