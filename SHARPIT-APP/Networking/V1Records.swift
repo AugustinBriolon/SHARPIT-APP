@@ -265,15 +265,30 @@ nonisolated struct LossyRecordArray<Element: Decodable & Sendable>: Decodable, S
 
 nonisolated protocol RecordsServing: Sendable {
     func records(token: String) async throws -> V1Records
+    /// The last answer kept on the iPhone, painted before the server is asked again.
+    func storedRecords() -> V1Records?
+}
+
+extension RecordsServing {
+    nonisolated func storedRecords() -> V1Records? { nil }
 }
 
 actor RecordsClient: RecordsServing {
     private let session: URLSession
     private let baseURL: URL
+    private nonisolated let disk: ActivityDiskCache?
 
-    init(session: URLSession = .shared, baseURL: URL = APIConfiguration.baseURL) {
+    static let storedKey = "records"
+
+    init(session: URLSession = .shared, baseURL: URL = APIConfiguration.baseURL, disk: ActivityDiskCache? = .shared) {
         self.session = session
         self.baseURL = baseURL
+        self.disk = disk
+    }
+
+    nonisolated func storedRecords() -> V1Records? {
+        guard let stored = disk?.read(.listRead, id: Self.storedKey) else { return nil }
+        return try? JSONDecoder().decode(V1Records.self, from: stored.data)
     }
 
     func records(token: String) async throws -> V1Records {
@@ -292,10 +307,13 @@ actor RecordsClient: RecordsServing {
         case 429: throw SharpitAPIError.rateLimited
         default: throw SharpitAPIError.server
         }
+        let records: V1Records
         do {
-            return try JSONDecoder().decode(V1Records.self, from: data)
+            records = try JSONDecoder().decode(V1Records.self, from: data)
         } catch {
             throw SharpitAPIError.server
         }
+        disk?.write(data, .listRead, id: Self.storedKey)
+        return records
     }
 }

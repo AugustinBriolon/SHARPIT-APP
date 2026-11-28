@@ -4,7 +4,8 @@ import Observation
 /// Activité → Records: the athlete's best performances, read from `/api/v1/records`.
 ///
 /// Owned by `ActivityView`, so reopening the page shows the records at once and refreshes them
-/// quietly — a refresh that fails keeps what is on screen.
+/// quietly — a refresh that fails keeps what is on screen. Built, it holds the last answer kept on
+/// the iPhone, so a relaunch shows the records on Activité's first frame.
 @MainActor
 @Observable
 final class RecordsStore {
@@ -24,6 +25,7 @@ final class RecordsStore {
     init(client: any RecordsServing = RecordsClient(), tokenProvider: @escaping () async throws -> String) {
         self.client = client
         self.tokenProvider = tokenProvider
+        if let stored = client.storedRecords() { phase = .loaded(stored) }
     }
 
     var records: V1Records? {

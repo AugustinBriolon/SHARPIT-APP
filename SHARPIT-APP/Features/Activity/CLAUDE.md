@@ -65,8 +65,9 @@ opening the zone's own `ZoneCheckinSheet`.
 
 **Records.** A trophy at the bar's leading edge (no tile in the list) pushes `RecordsView` in Activité's stack — the web keeps records in
 Progression › Performance, and the app has no Progression tab, so they sit with the sessions they
-come from. `RecordsStore` (owned by `ActivityView`, created on the first open, so a reopen shows at
-once and refreshes quietly; a failed refresh keeps what is shown) reads `/api/v1/records`
+come from. `RecordsStore` (owned by `ActivityView`, created before Activité's first frame with the last answer
+kept on disk — `RecordsClient.storedRecords`, `.listRead` — so the records strip shows at once, even
+after a relaunch, and refreshes quietly; a failed refresh keeps what is shown) reads `/api/v1/records`
 (`RecordsClient`, `V1Records`) and draws a board (the athlete's call, 2026-11-21, replacing a tab
 per sport and a card per category): one section per sport on the sheet — its glyph and name, then
 each category of the web's `PR_DEFS` as a cell between hairlines, two a row: the server's label, the
@@ -166,7 +167,7 @@ Strava's merges into the same row (`garminEnrichmentUpdate`) and the reading is 
 row « Non analysée : reçue de Strava seul » opens a notice that says so (`stravaOnlyNotice`).
 
 **Séance libre (2026-11-23).** Activité's « + » is a menu where the guided session dock exists:
-« Démarrer une séance de renfo » starts an empty strength session followed live — clock, rest,
-heart rate, « Réduire » — run by `GuidedWorkoutDock` like a planned one, the athlete adding exercises
-as they go; saved, it is a STRENGTH activity linked to nothing (`GuidedStrengthFinishContext.linker`
+« Démarrer une séance de muscu » (« muscu », as its toast says) starts an empty strength session followed live — clock, rest,
+heart rate, « Réduire » — run by `GuidedWorkoutDock` like a planned one; it opens on the exercise
+picker, the athlete adding exercises as they go; saved, it is a STRENGTH activity linked to nothing (`GuidedStrengthFinishContext.linker`
 nil). « Saisir une séance passée » is the hand log as before.

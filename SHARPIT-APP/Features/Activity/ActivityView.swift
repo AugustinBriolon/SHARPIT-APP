@@ -53,7 +53,7 @@ struct ActivityView: View {
                             Button("Saisir une séance", systemImage: "plus") { isLogging = true }
                         } else {
                             Menu("Ajouter", systemImage: "plus") {
-                                Button("Démarrer une séance de renfo", systemImage: "figure.strengthtraining.traditional") {
+                                Button("Démarrer une séance de muscu", systemImage: "figure.strengthtraining.traditional") {
                                     startFreeStrengthSession()
                                 }
                                 Button("Saisir une séance passée", systemImage: "square.and.pencil") { isLogging = true }
@@ -90,9 +90,11 @@ struct ActivityView: View {
                 }
             }
             // The history as last read, before the first frame: the server is asked behind it.
-            .onAppear(perform: showStoredHistory)
-            .task {
+            .onAppear {
+                showStoredHistory()
                 if records == nil { records = RecordsStore(tokenProvider: tokenProvider) }
+            }
+            .task {
                 async let history: Void = load()
                 async let bests: Void? = records?.load()
                 _ = await (history, bests)
