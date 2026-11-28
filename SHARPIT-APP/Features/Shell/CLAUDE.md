@@ -2,7 +2,10 @@
 
 Feature notes, loaded when working in this directory. Repo-wide rules live in the root `CLAUDE.md`.
 
-**Shell.** `RootView` is a five-tab `TabView` (Résumé / Plan / Coach / Activité / Santé).
+**Shell.** `RootView` is a five-tab `TabView` (Résumé / Plan / Coach / Activité / Santé). The tabs'
+glyphs are real SF Symbols the bar draws itself — outline idle, filled and tinted selected, as Apple's
+apps do (`SharpitTabLabel`, `ShellDestination.systemImage`: house, calendar, bubble.left, figure.run,
+heart); drawn into fixed outline bitmaps they read as dated (the athlete's remark, 2026-11-28).
 Paramètres is not a tab: it is a sheet (`SettingsView`) opened through `ShellRouter.openSettings()`
 from the avatar (`AccountAvatarButton`, the Clerk photo or the initials) in Résumé's header, or a
 `/settings` link. Résumé's date is its large title, folding into the centre of the bar on scroll as Santé's does;

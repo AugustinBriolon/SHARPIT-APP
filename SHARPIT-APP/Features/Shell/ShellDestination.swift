@@ -25,7 +25,7 @@ enum ShellDestination: String, CaseIterable, Sendable {
         switch self {
         case .plan: "calendar"
         case .coach: "bubble.left"
-        case .activity: "chart.line.uptrend.xyaxis"
+        case .activity: "figure.run"
         case .body: "heart"
         }
     }
