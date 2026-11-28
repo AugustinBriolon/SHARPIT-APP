@@ -447,6 +447,33 @@ call (2026-11-28): the end of a guided strength session asks its effort on a dia
 (`GuidedEffortDial`) and its recap opens under a one-time fall of confetti (`GuidedConfetti`, off
 under Reduce Motion). Nowhere else.
 
+<!-- BEGIN:app-review-gate -->
+## App Review gate (before every upload)
+
+Before any build leaves this machine for Apple — TestFlight internal or external, App Store, a review resubmission —
+check the changes since the last uploaded build against the App Review Guidelines, and say the result in chat first.
+
+1. **Scope.** Find the last uploaded build (`asc builds list --app <APP_ID> --limit 1`) and list what changed since
+   (`git log --since=<its upload date>`): features, permissions, background modes, network calls, data sent off the
+   device, purchases, metadata.
+2. **Read the current guidelines**, not memory: https://developer.apple.com/app-store/review/guidelines/ (they change).
+3. **Check each change**, at least:
+   - 2.1 completeness: no crash, placeholder or dead end; the review demo account still signs in and reaches the change.
+   - 2.3 / 2.3.1 accurate metadata, no hidden features: anything a reviewer cannot see (debug screens, diagnostics,
+     automatic uploads, server switches) is either visible and named, or written in the review notes.
+   - 2.5.1 public APIs only; 2.5.2 no code downloaded and run; 2.5.4 each background mode used only for its purpose.
+   - 3.1.1 digital goods through in-app purchase, no outside payment link or call to action.
+   - 5.1.1 data collection: every new kind of data sent off the device is declared in App Privacy (the privacy JSON
+     below, then published in App Store Connect before an App Store submission), named in the privacy policy, and
+     every new permission has a purpose string saying what it is for. 5.1.2: no tracking without App Tracking
+     Transparency.
+   - 4.2 minimum functionality and 5.2 intellectual property when screens or content are added.
+4. **Verdict per change: pass, risk or blocker**, with the guideline number. A blocker stops the upload; a risk is
+   fixed or written in the review notes. Uploading anyway, or publishing App Privacy, needs the owner's explicit go.
+
+**Here:** Privacy manifests: `SHARPIT-APP/PrivacyInfo.xcprivacy`, `SharpItWidgets/PrivacyInfo.xcprivacy` (checked by `PrivacyManifestTests`). HealthKit data is under 5.1.3: never used for advertising or sent to third parties.
+<!-- END:app-review-gate -->
+
 ## Related specs
 
 `docs/superpowers/specs/` holds the design and parity specs. Read the most recent one on a
