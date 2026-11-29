@@ -144,10 +144,9 @@ struct SharpitDashedAddButton: View {
     }
 }
 
-/// A sheet's actions, docked at its foot in one glass bar floating over the scrolled content,
-/// as every Clinique sheet docks them.
 /// A page's action at its foot with nothing around it: the button alone, across the width.
-/// Nutrition's pages use it (the athlete's call, 2026-11-17: no glass bar behind « Ajouter »).
+/// One action never takes a container (the athlete's call, 2026-11-29, extending Nutrition's of
+/// 2026-11-17): only two or more share a glass bar (`SharpitActionDock`).
 struct SharpitBareActions<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -158,15 +157,25 @@ struct SharpitBareActions<Content: View>: View {
     }
 }
 
+/// Two actions or more, docked at a sheet's foot in one glass bar floating over the scrolled
+/// content. A single action goes in `SharpitBareActions` instead.
+/// It counts what it is given: a content that comes down to one view (a phase showing a single
+/// button) stands bare, as `SharpitBareActions` would.
 struct SharpitActionDock<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(spacing: SharpitSpacing.xs) { content }
-            .padding(8)
-            .sharpitGlassControl(in: RoundedRectangle(cornerRadius: 34, style: .continuous), fallback: SharpitColor.tile)
-            .padding(.horizontal, SharpitSpacing.md)
-            .padding(.bottom, SharpitSpacing.xs)
+        Group(subviews: content) { subviews in
+            if subviews.count > 1 {
+                VStack(spacing: SharpitSpacing.xs) { subviews }
+                    .padding(8)
+                    .sharpitGlassControl(in: RoundedRectangle(cornerRadius: 34, style: .continuous), fallback: SharpitColor.tile)
+                    .padding(.horizontal, SharpitSpacing.md)
+                    .padding(.bottom, SharpitSpacing.xs)
+            } else {
+                SharpitBareActions { subviews }
+            }
+        }
     }
 }
 
@@ -206,5 +215,14 @@ private struct PlaceholderPulse: ViewModifier {
                 .easeInOut(duration: 0.9).delay(Double(index) * 0.15)
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// The glass capsule behind a row of actions, only when the row holds more than one.
+struct SharpitGroupedActions: ViewModifier {
+    let isGrouped: Bool
+
+    func body(content: Content) -> some View {
+        if isGrouped { content.sharpitGlassCapsule() } else { content }
     }
 }

@@ -128,7 +128,7 @@ struct PrivacyConsentWallView: View {
     }
 
     private var actionBar: some View {
-        VStack(spacing: 4) {
+        SharpitActionDock {
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(SharpitTypography.meta)
@@ -157,10 +157,6 @@ struct PrivacyConsentWallView: View {
                 .disabled(!canSubmit)
         }
         .animation(SharpitMotion.reveal, value: error)
-        .padding(.horizontal, 24)
-        .padding(.top, SharpitSpacing.sm)
-        .padding(.bottom, SharpitSpacing.xs)
-        .background(SharpitColor.card)
     }
 
     // MARK: - Copy (the web's `consentWallCopy`)

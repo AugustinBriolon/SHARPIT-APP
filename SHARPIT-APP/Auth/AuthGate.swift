@@ -225,7 +225,7 @@ private struct SignInWelcome: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 6) {
+            SharpitActionDock {
                 Button(action: onStart) {
                     Text("Commencer").frame(maxWidth: .infinity)
                 }
@@ -233,9 +233,6 @@ private struct SignInWelcome: View {
                 Button("J'ai déjà un compte", action: onSignIn)
                     .buttonStyle(CliniqueButtonStyle(kind: .plain))
             }
-            .padding(.horizontal, SharpitSpacing.md)
-            .padding(.bottom, SharpitSpacing.xs)
-            .background(SharpitColor.card)
             .revealed(hasAppeared, index: SharpitMotion.maxStaggeredItems)
         }
         .background(alignment: .top) {

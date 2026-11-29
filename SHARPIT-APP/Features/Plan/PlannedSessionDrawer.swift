@@ -270,6 +270,8 @@ struct PlannedSessionDrawer: View {
     /// The day just sent, until the plan read again brings the server's copy.
     @State private var watchSentDay: String?
     @State private var isTitleInBar = false
+    /// The déroulé's exercise tapped, pushed as its sheet.
+    @State private var openedExercise: V1PlannedSessionStep?
 
     /// Roughly the sport line and the title: past it, the title is out of sight.
     private static let headerHeight: CGFloat = 96
@@ -358,6 +360,17 @@ struct PlannedSessionDrawer: View {
             withAnimation(SharpitMotion.fade) { isTitleInBar = isPast }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { dock }
+        .environment(\.openPlannedExercise) { openedExercise = $0 }
+        // Pushed in whichever stack holds the page: the drawer's own, or a brick's for a leg.
+        .navigationDestination(item: $openedExercise) { step in
+            ExerciseGuidePage(
+                name: step.label,
+                catalogId: ExerciseMediaCatalog.resolveCatalogId(name: step.label),
+                coachNotes: step.notes,
+                tokenProvider: guidedFinish?.tokenProvider,
+                allowsNote: false
+            )
+        }
         .animation(SharpitMotion.reveal, value: steps.count)
         .animation(SharpitMotion.reveal, value: canFollowOnPhone)
         .task { await fetchBreakdownIfMissing() }
@@ -435,12 +448,13 @@ struct PlannedSessionDrawer: View {
         return watch == nil ? nil : .watch
     }
 
-    /// The session's actions in one glass bar: the one that readies it in ink, « Déplacer »
-    /// where the plan can be written, and the coach.
+    /// The session's actions: the one that readies it in ink, « Déplacer » where the plan can be
+    /// written, and the coach — in one glass bar when there are two or more, alone otherwise.
     @ViewBuilder
     private var dock: some View {
         let moving = editing
-        if dockAction != nil || moving != nil || preview.sessionId != nil {
+        let count = [dockAction != nil, moving != nil, preview.sessionId != nil].filter { $0 }.count
+        if count > 0 {
             HStack(spacing: 8) {
                 if let dockAction {
                     dockButton(dockAction)
@@ -457,6 +471,7 @@ struct PlannedSessionDrawer: View {
                             .padding(.horizontal, 18)
                             .frame(maxWidth: dockAction == nil ? .infinity : nil, minHeight: 52)
                             .background(SharpitColor.card, in: Capsule())
+                            .overlay { if count == 1 { Capsule().strokeBorder(SharpitColor.divider) } }
                     }
                 }
                 // Without an id the coach cannot be told *which* session, and a tag naming the
@@ -472,14 +487,15 @@ struct PlannedSessionDrawer: View {
                             .foregroundStyle(SharpitColor.foreground)
                             .frame(width: 52, height: 52)
                             .background(SharpitColor.card, in: Circle())
+                            .overlay { if count == 1 { Circle().strokeBorder(SharpitColor.divider) } }
                     }
                     .buttonStyle(.sharpitPressable)
                     .accessibilityLabel("Discuter de cette séance")
                     .accessibilityHint("Ouvre le coach avec ce sujet")
                 }
             }
-            .padding(6)
-            .sharpitGlassCapsule()
+            .padding(count > 1 ? 6 : 0)
+            .modifier(SharpitGroupedActions(isGrouped: count > 1))
             .padding(.horizontal, 16)
             .padding(.bottom, 4)
             .transition(.opacity)

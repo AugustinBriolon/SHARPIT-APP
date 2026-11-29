@@ -215,17 +215,17 @@ struct JournalView: View {
             if !store.priorNightTrackables.isEmpty {
                 JournalGroup(title: String(localized: "Nuit dernière"), hue: SharpitColor.pillarSleep) {
                     ForEach(store.priorNightTrackables) { trackable in
-                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.symbolName, pending: pending)
+                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.emoji, pending: pending)
                     }
                 }
             }
             if !store.dayTrackables.isEmpty || !store.visibleCustomItems.isEmpty {
                 JournalGroup(title: String(localized: "Signaux du jour"), hue: SharpitColor.pillarCoach) {
                     ForEach(store.dayTrackables) { trackable in
-                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.symbolName, pending: pending)
+                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.emoji, pending: pending)
                     }
                     ForEach(store.visibleCustomItems) { item in
-                        factorLine(id: item.id, label: item.label, symbol: "pencil.line", pending: pending)
+                        factorLine(id: item.id, label: item.label, symbol: "✏️", pending: pending)
                     }
                 }
             }
@@ -245,7 +245,7 @@ struct JournalView: View {
     private func metricLine(_ trackable: JournalTrackable) -> some View {
         switch trackable.kind {
         case .mood:
-            JournalLine(title: trackable.label, symbol: trackable.symbolName, detail: String(localized: "Lu de ton ressenti du matin"), onOpen: { showsWellness = true }) {
+            JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Lu de ton ressenti du matin"), onOpen: { showsWellness = true }) {
                 Button { showsWellness = true } label: {
                     if let mood = store.moodLabel {
                         JournalValuePill(text: mood)
@@ -259,7 +259,7 @@ struct JournalView: View {
             }
         case .caffeine:
             // Caffeine and water read alike: the words open the sheet, the stepper adds a usual portion.
-            JournalLine(title: trackable.label, symbol: trackable.symbolName, detail: String(localized: "Un café ≈ 80 mg"), onOpen: { showsCaffeine = true }) {
+            JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Un café ≈ 80 mg"), onOpen: { showsCaffeine = true }) {
                 JournalStepper(
                     value: JournalAmountFormat.milligrams(store.entry.caffeineMg ?? 0),
                     label: trackable.label,
@@ -268,7 +268,7 @@ struct JournalView: View {
                 )
             }
         case .hydration:
-            JournalLine(title: trackable.label, symbol: trackable.symbolName, detail: String(localized: "Un verre ≈ 25 cl"), onOpen: { showsHydration = true }) {
+            JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Un verre ≈ 25 cl"), onOpen: { showsHydration = true }) {
                 JournalStepper(
                     value: JournalAmountFormat.volume(store.entry.hydrationMl ?? 0),
                     label: trackable.label,
@@ -277,7 +277,7 @@ struct JournalView: View {
                 )
             }
         case .driving:
-            JournalLine(title: trackable.label, symbol: trackable.symbolName, detail: String(localized: "Par quarts d'heure"), onOpen: { showsDriving = true }) {
+            JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Par quarts d'heure"), onOpen: { showsDriving = true }) {
                 Button { showsDriving = true } label: {
                     if (store.entry.drivingMinutes ?? 0) == 0 {
                         JournalCapsule(text: JournalReadout.answer(.unset), style: .outline)
@@ -339,10 +339,10 @@ struct JournalView: View {
 }
 
 extension JournalCatalogue {
-    /// A measured line's own glyph — steps, sleep, stress — by the id the server sends; a plain
-    /// pulse when the id is one the app does not know.
-    static func symbolName(forAuto id: String) -> String {
-        all.first { $0.id == id }?.symbolName ?? "waveform.path.ecg"
+    /// A measured line's own emoji — steps, sleep, stress — by the id the server sends; a plain
+    /// chart when the id is one the app does not know.
+    static func emoji(forAuto id: String) -> String {
+        all.first { $0.id == id }?.emoji ?? "📈"
     }
 }
 
@@ -441,13 +441,13 @@ private struct JournalLoadingRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
             JournalGroup(title: String(localized: "Journée")) {
-                JournalLine(title: String(localized: "Humeur"), symbol: "face.smiling", detail: String(localized: "Lu de ton ressenti du matin")) {
+                JournalLine(title: String(localized: "Humeur"), symbol: "🙂", detail: String(localized: "Lu de ton ressenti du matin")) {
                     JournalCapsule(text: JournalReadout.answer(.unset), style: .outline)
                 }
             }
             JournalGroup(title: String(localized: "Signaux du jour")) {
                 ForEach([String(localized: "Alcool"), String(localized: "Écrans tard"), String(localized: "Sieste")], id: \.self) { label in
-                    JournalFactorLine(label: label, symbol: "circle", state: .unset) { _ in }
+                    JournalFactorLine(label: label, symbol: "⚪️", state: .unset) { _ in }
                 }
             }
         }
@@ -524,17 +524,16 @@ struct JournalGroup<Content: View>: View {
     }
 }
 
-/// A row's glyph in the signals' drawer and the check-in: ink on the chip tone.
+/// A row's emoji in the signals' drawer and the check-in (`docs/adr/0044`), on its group's faint
+/// wash so the groups still read apart.
 struct JournalRowIcon: View {
     static let tile: CGFloat = 32
-    let symbolName: String
-    /// The group's hue, as a glyph on its own faint wash — a mark, never the line's text.
+    let emoji: String
+    /// The group's hue, as the tile's faint wash — a mark, never the line's text.
     var hue: Color? = nil
 
     var body: some View {
-        Image(systemName: symbolName)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(hue ?? SharpitColor.foreground)
+        SharpitEmoji(emoji, size: 17)
             .frame(width: Self.tile, height: Self.tile)
             .sharpitConcentricBackground(hue?.opacity(0.14) ?? SharpitColor.tile, minimum: 9)
             .accessibilityHidden(true)
@@ -567,7 +566,7 @@ struct JournalLine<Control: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: SharpitSpacing.sm) {
-            if let symbol { JournalRowIcon(symbolName: symbol, hue: hue).redacted(reason: nameRedaction) }
+            if let symbol { JournalRowIcon(emoji: symbol, hue: hue).redacted(reason: nameRedaction) }
             if let onOpen {
                 Button(action: onOpen) { words.contentShape(.rect) }
                     .buttonStyle(.sharpitPressable)
@@ -679,7 +678,7 @@ private struct JournalChecklistLine: View {
     let item: V1JournalAutoChecklistItem
 
     var body: some View {
-        JournalLine(title: item.label, symbol: JournalCatalogue.symbolName(forAuto: item.id), detail: item.detail?.isEmpty == false ? item.detail : nil) {
+        JournalLine(title: item.label, symbol: JournalCatalogue.emoji(forAuto: item.id), detail: item.detail?.isEmpty == false ? item.detail : nil) {
             Image(systemName: item.status == .done ? "checkmark.circle" : item.status == .missed ? "minus.circle" : "circle.dashed")
                 .font(.system(size: 22, weight: .regular))
                 // Only a met threshold takes a tone: a missed one stays quiet, the journal never scolds.

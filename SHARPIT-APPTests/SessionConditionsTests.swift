@@ -58,7 +58,7 @@ private let hotWetContext = #"""
     for advisory in V1SessionAdvisory.allCases {
         #expect(!advisory.headline.isEmpty)
         #expect(!advisory.rationale.isEmpty)
-        #expect(UIImage(systemName: advisory.symbolName) != nil, "\(advisory) has no SF Symbol")
+        #expect(advisory.emoji.unicodeScalars.contains { $0.properties.isEmoji && $0.value > 0x238C }, "\(advisory) has no emoji")
     }
 }
 

@@ -21,7 +21,7 @@ struct JournalPrefsDrawer: View {
                             ForEach(JournalCatalogue.inCategory(category)) { trackable in
                                 JournalPrefsToggleRow(
                                     label: trackable.label,
-                                    symbolName: trackable.symbolName,
+                                    symbolName: trackable.emoji,
                                     hue: category.hue,
                                     isOn: store.prefs.isEnabled(trackable.id),
                                     isBlocked: isBlocked(enabled: store.prefs.isEnabled(trackable.id))
@@ -122,7 +122,7 @@ struct JournalPrefsDrawer: View {
             ForEach(store.prefs.customItems) { item in
                 JournalPrefsToggleRow(
                     label: item.label,
-                    symbolName: JournalCatalogue.customSymbolName,
+                    symbolName: JournalCatalogue.customEmoji,
                     hue: JournalCategory.bienEtre.hue,
                     isOn: item.enabled,
                     isBlocked: isBlocked(enabled: item.enabled)
@@ -217,7 +217,7 @@ private struct JournalPrefsToggleRow: View {
     var body: some View {
         Toggle(isOn: $toggleValue) {
             HStack(spacing: SharpitSpacing.sm) {
-                JournalRowIcon(symbolName: symbolName, hue: hue)
+                JournalRowIcon(emoji: symbolName, hue: hue)
                 Text(label)
                     .font(SharpitTypography.body)
                     .foregroundStyle(SharpitColor.foreground)

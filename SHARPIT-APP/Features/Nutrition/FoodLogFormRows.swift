@@ -181,7 +181,7 @@ struct FoodMealPicker: View {
     var body: some View {
         Picker("Repas", selection: $meal) {
             ForEach(FoodLogMeal.allCases) { meal in
-                Label(meal.label, systemImage: NutritionReadout.mealSymbol(meal.storedName)).tag(meal)
+                Text("\(NutritionReadout.mealEmoji(meal.storedName)) \(meal.label)").tag(meal)
             }
         }
         .pickerStyle(.menu)

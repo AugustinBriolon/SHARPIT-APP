@@ -282,7 +282,7 @@ struct ExercisePickerSheet: View {
                 }
             }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SharpitActionDock {
+            SharpitBareActions {
                 SharpitPrimaryButton(
                     title: isSelected(exercise.name) ? String(localized: "Retirer de la sélection") : String(localized: "Sélectionner"),
                     style: isSelected(exercise.name) ? .secondary : .primary

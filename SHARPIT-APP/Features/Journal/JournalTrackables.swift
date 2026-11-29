@@ -100,7 +100,8 @@ nonisolated struct JournalTrackable: Identifiable, Equatable, Sendable {
     let id: String
     let label: String
     let category: JournalCategory
-    let symbolName: String
+    /// The line's Apple emoji (the athlete's call, 2026-11-29, `docs/adr/0044`).
+    let emoji: String
     var kind: Kind = .factor
     var window: JournalDayWindow = .calendarDay
 }
@@ -113,56 +114,56 @@ nonisolated enum JournalCatalogue {
             id: "steps_10k",
             label: String(localized: "Pas (objectif)"),
             category: .automatique,
-            symbolName: "figure.walk",
+            emoji: "👣",
             kind: .auto
         ),
         JournalTrackable(
             id: "stress_ok",
             label: String(localized: "Stress sous cible"),
             category: .automatique,
-            symbolName: "waveform.path.ecg",
+            emoji: "😌",
             kind: .auto
         ),
         JournalTrackable(
             id: "nap",
             label: String(localized: "Sieste"),
             category: .automatique,
-            symbolName: "moon",
+            emoji: "💤",
             kind: .auto
         ),
         JournalTrackable(
             id: "cardio_20",
             label: String(localized: "Cardio"),
             category: .automatique,
-            symbolName: "heart.fill",
+            emoji: "❤️",
             kind: .auto
         ),
         JournalTrackable(
             id: "strength_20",
             label: String(localized: "Force"),
             category: .automatique,
-            symbolName: "dumbbell",
+            emoji: "🏋️",
             kind: .auto
         ),
         JournalTrackable(
             id: "sleep_target",
             label: String(localized: "Sommeil ≥ cible"),
             category: .automatique,
-            symbolName: "bed.double",
+            emoji: "🛏️",
             kind: .auto
         ),
         JournalTrackable(
             id: "body_battery_ok",
             label: String(localized: "Body Battery"),
             category: .automatique,
-            symbolName: "battery.75percent",
+            emoji: "🔋",
             kind: .auto
         ),
         JournalTrackable(
             id: "hydration_sync",
             label: String(localized: "Hydratation (sync)"),
             category: .automatique,
-            symbolName: "drop.triangle",
+            emoji: "💧",
             kind: .auto
         ),
         // Shown although nothing feeds it yet: the web lists it too, always as "Données
@@ -171,7 +172,7 @@ nonisolated enum JournalCatalogue {
             id: "outdoor_minutes",
             label: String(localized: "Temps outdoor"),
             category: .automatique,
-            symbolName: "sun.max",
+            emoji: "🌳",
             kind: .auto
         ),
 
@@ -180,95 +181,95 @@ nonisolated enum JournalCatalogue {
             id: "metric_caffeine",
             label: String(localized: "Caféine"),
             category: .bienEtre,
-            symbolName: "cup.and.saucer",
+            emoji: "☕️",
             kind: .caffeine
         ),
         JournalTrackable(
             id: "metric_mood",
             label: String(localized: "Humeur"),
             category: .bienEtre,
-            symbolName: "face.smiling",
+            emoji: "🙂",
             kind: .mood
         ),
         JournalTrackable(
             id: "metric_hydration",
             label: String(localized: "Hydratation"),
             category: .bienEtre,
-            symbolName: "drop",
+            emoji: "💧",
             kind: .hydration
         ),
         JournalTrackable(
             id: "metric_driving",
             label: String(localized: "Conduite"),
             category: .styleVie,
-            symbolName: "car",
+            emoji: "🚗",
             kind: .driving
         ),
 
         // État de santé
-        JournalTrackable(id: "fever", label: String(localized: "Fièvre"), category: .sante, symbolName: "thermometer.medium"),
-        JournalTrackable(id: "menstruation", label: String(localized: "Menstruation"), category: .sante, symbolName: "drop.circle"),
-        JournalTrackable(id: "tobacco", label: String(localized: "Tabac"), category: .sante, symbolName: "smoke"),
-        JournalTrackable(id: "headache", label: String(localized: "Maux de tête"), category: .sante, symbolName: "brain.head.profile"),
-        JournalTrackable(id: "pain", label: String(localized: "Douleur"), category: .sante, symbolName: "bandage"),
-        JournalTrackable(id: "allergies", label: String(localized: "Allergies"), category: .sante, symbolName: "wind"),
-        JournalTrackable(id: "cold_congestion", label: "Rhume / congestion", category: .sante, symbolName: "humidity"),
-        JournalTrackable(id: "cramps", label: String(localized: "Crampes"), category: .sante, symbolName: "bolt"),
+        JournalTrackable(id: "fever", label: String(localized: "Fièvre"), category: .sante, emoji: "🤒"),
+        JournalTrackable(id: "menstruation", label: String(localized: "Menstruation"), category: .sante, emoji: "🩸"),
+        JournalTrackable(id: "tobacco", label: String(localized: "Tabac"), category: .sante, emoji: "🚬"),
+        JournalTrackable(id: "headache", label: String(localized: "Maux de tête"), category: .sante, emoji: "🤕"),
+        JournalTrackable(id: "pain", label: String(localized: "Douleur"), category: .sante, emoji: "🩹"),
+        JournalTrackable(id: "allergies", label: String(localized: "Allergies"), category: .sante, emoji: "🤧"),
+        JournalTrackable(id: "cold_congestion", label: "Rhume / congestion", category: .sante, emoji: "😷"),
+        JournalTrackable(id: "cramps", label: String(localized: "Crampes"), category: .sante, emoji: "⚡️"),
         JournalTrackable(
             id: "abdominal_cramps",
             label: String(localized: "Crampes abdominales"),
             category: .sante,
-            symbolName: "exclamationmark.circle"
+            emoji: "😣"
         ),
-        JournalTrackable(id: "pregnant", label: String(localized: "Enceinte"), category: .sante, symbolName: "figure.child"),
-        JournalTrackable(id: "sexual_activity", label: String(localized: "Activité sexuelle"), category: .sante, symbolName: "heart"),
+        JournalTrackable(id: "pregnant", label: String(localized: "Enceinte"), category: .sante, emoji: "🤰"),
+        JournalTrackable(id: "sexual_activity", label: String(localized: "Activité sexuelle"), category: .sante, emoji: "❤️‍🔥"),
 
         // Médicament
-        JournalTrackable(id: "medication", label: String(localized: "Médicament"), category: .medicament, symbolName: "pills"),
-        JournalTrackable(id: "antibiotic", label: String(localized: "Antibiotique"), category: .medicament, symbolName: "syringe"),
-        JournalTrackable(id: "contraception", label: String(localized: "Contraception"), category: .medicament, symbolName: "pill"),
-        JournalTrackable(id: "cbd", label: "CBD", category: .medicament, symbolName: "leaf"),
+        JournalTrackable(id: "medication", label: String(localized: "Médicament"), category: .medicament, emoji: "💊"),
+        JournalTrackable(id: "antibiotic", label: String(localized: "Antibiotique"), category: .medicament, emoji: "💉"),
+        JournalTrackable(id: "contraception", label: String(localized: "Contraception"), category: .medicament, emoji: "💊"),
+        JournalTrackable(id: "cbd", label: "CBD", category: .medicament, emoji: "🌿"),
 
         // Nutrition
-        JournalTrackable(id: "added_sugar", label: String(localized: "Sucre ajouté"), category: .nutrition, symbolName: "birthday.cake"),
-        JournalTrackable(id: "alcohol", label: String(localized: "Alcool"), category: .nutrition, symbolName: "wineglass"),
-        JournalTrackable(id: "meal_out", label: String(localized: "Repas hors domicile"), category: .nutrition, symbolName: "fork.knife"),
+        JournalTrackable(id: "added_sugar", label: String(localized: "Sucre ajouté"), category: .nutrition, emoji: "🍰"),
+        JournalTrackable(id: "alcohol", label: String(localized: "Alcool"), category: .nutrition, emoji: "🍷"),
+        JournalTrackable(id: "meal_out", label: String(localized: "Repas hors domicile"), category: .nutrition, emoji: "🍽️"),
         JournalTrackable(
             id: "skipped_meal",
             label: String(localized: "Repas sauté"),
             category: .nutrition,
-            symbolName: "fork.knife.circle"
+            emoji: "🚫"
         ),
         // The web's diet trackables: its keys, labels and order.
-        JournalTrackable(id: "diet_low_carb", label: String(localized: "Pauvre en glucides"), category: .nutrition, symbolName: "carrot", kind: .diet),
-        JournalTrackable(id: "diet_keto", label: String(localized: "Cétogène"), category: .nutrition, symbolName: "flame", kind: .diet),
-        JournalTrackable(id: "diet_gluten_free", label: String(localized: "Sans gluten"), category: .nutrition, symbolName: "nosign", kind: .diet),
-        JournalTrackable(id: "diet_dairy_free", label: String(localized: "Sans produits laitiers"), category: .nutrition, symbolName: "drop.triangle", kind: .diet),
-        JournalTrackable(id: "diet_vegetarian", label: String(localized: "Végétarien"), category: .nutrition, symbolName: "leaf", kind: .diet),
-        JournalTrackable(id: "diet_vegan", label: String(localized: "Végétalien"), category: .nutrition, symbolName: "leaf.circle", kind: .diet),
+        JournalTrackable(id: "diet_low_carb", label: String(localized: "Pauvre en glucides"), category: .nutrition, emoji: "🥕", kind: .diet),
+        JournalTrackable(id: "diet_keto", label: String(localized: "Cétogène"), category: .nutrition, emoji: "🥑", kind: .diet),
+        JournalTrackable(id: "diet_gluten_free", label: String(localized: "Sans gluten"), category: .nutrition, emoji: "🌾", kind: .diet),
+        JournalTrackable(id: "diet_dairy_free", label: String(localized: "Sans produits laitiers"), category: .nutrition, emoji: "🥛", kind: .diet),
+        JournalTrackable(id: "diet_vegetarian", label: String(localized: "Végétarien"), category: .nutrition, emoji: "🥗", kind: .diet),
+        JournalTrackable(id: "diet_vegan", label: String(localized: "Végétalien"), category: .nutrition, emoji: "🌱", kind: .diet),
 
         // Compléments
-        JournalTrackable(id: "omega3", label: "Oméga-3", category: .complement, symbolName: "pill"),
-        JournalTrackable(id: "creatine", label: String(localized: "Créatine"), category: .complement, symbolName: "pill"),
-        JournalTrackable(id: "vitamin_d", label: String(localized: "Vitamine D"), category: .complement, symbolName: "pill"),
-        JournalTrackable(id: "magnesium", label: String(localized: "Magnésium"), category: .complement, symbolName: "pill"),
-        JournalTrackable(id: "ashwagandha", label: String(localized: "Ashwagandha"), category: .complement, symbolName: "pill"),
-        JournalTrackable(id: "multivitamin", label: String(localized: "Multivitamines"), category: .complement, symbolName: "pills"),
-        JournalTrackable(id: "zinc", label: String(localized: "Zinc"), category: .complement, symbolName: "pill"),
-        JournalTrackable(id: "probiotic", label: String(localized: "Probiotique"), category: .complement, symbolName: "pill"),
-        JournalTrackable(id: "electrolytes", label: String(localized: "Électrolytes"), category: .complement, symbolName: "drop"),
-        JournalTrackable(id: "collagen", label: String(localized: "Collagène"), category: .complement, symbolName: "pill"),
+        JournalTrackable(id: "omega3", label: "Oméga-3", category: .complement, emoji: "🐟"),
+        JournalTrackable(id: "creatine", label: String(localized: "Créatine"), category: .complement, emoji: "💪"),
+        JournalTrackable(id: "vitamin_d", label: String(localized: "Vitamine D"), category: .complement, emoji: "☀️"),
+        JournalTrackable(id: "magnesium", label: String(localized: "Magnésium"), category: .complement, emoji: "🧲"),
+        JournalTrackable(id: "ashwagandha", label: String(localized: "Ashwagandha"), category: .complement, emoji: "🌿"),
+        JournalTrackable(id: "multivitamin", label: String(localized: "Multivitamines"), category: .complement, emoji: "💊"),
+        JournalTrackable(id: "zinc", label: String(localized: "Zinc"), category: .complement, emoji: "🔩"),
+        JournalTrackable(id: "probiotic", label: String(localized: "Probiotique"), category: .complement, emoji: "🦠"),
+        JournalTrackable(id: "electrolytes", label: String(localized: "Électrolytes"), category: .complement, emoji: "🧂"),
+        JournalTrackable(id: "collagen", label: String(localized: "Collagène"), category: .complement, emoji: "🦴"),
         JournalTrackable(
             id: "protein_powder",
             label: String(localized: "Protéine en poudre"),
             category: .complement,
-            symbolName: "pills"
+            emoji: "🥤"
         ),
         JournalTrackable(
             id: "hydration_quality",
             label: String(localized: "Bonne hydratation (ressenti)"),
             category: .complement,
-            symbolName: "drop.fill"
+            emoji: "🚰"
         ),
 
         // Sommeil — the seven the web files in the prior-night window. They describe the
@@ -277,49 +278,49 @@ nonisolated enum JournalCatalogue {
             id: "late_meal",
             label: String(localized: "Repas tardif"),
             category: .sommeil,
-            symbolName: "fork.knife.circle",
+            emoji: "🌙",
             window: .priorNight
         ),
         JournalTrackable(
             id: "device_in_bed",
             label: String(localized: "Écran au lit"),
             category: .sommeil,
-            symbolName: "iphone",
+            emoji: "📱",
             window: .priorNight
         ),
         JournalTrackable(
             id: "shared_bed",
             label: String(localized: "Lit partagé"),
             category: .sommeil,
-            symbolName: "person.2",
+            emoji: "👥",
             window: .priorNight
         ),
         JournalTrackable(
             id: "earplugs",
             label: String(localized: "Bouchons d'oreille"),
             category: .sommeil,
-            symbolName: "ear",
+            emoji: "👂",
             window: .priorNight
         ),
         JournalTrackable(
             id: "sleep_mask",
             label: String(localized: "Masque de sommeil"),
             category: .sommeil,
-            symbolName: "eye.slash",
+            emoji: "😴",
             window: .priorNight
         ),
         JournalTrackable(
             id: "pet_in_room",
             label: String(localized: "Animal dans la chambre"),
             category: .sommeil,
-            symbolName: "pawprint",
+            emoji: "🐾",
             window: .priorNight
         ),
         JournalTrackable(
             id: "melatonin",
             label: String(localized: "Mélatonine"),
             category: .sommeil,
-            symbolName: "moon.zzz",
+            emoji: "🌜",
             window: .priorNight
         ),
 
@@ -328,35 +329,35 @@ nonisolated enum JournalCatalogue {
             id: "intermittent_fasting",
             label: String(localized: "Jeûne intermittent"),
             category: .styleVie,
-            symbolName: "alarm"
+            emoji: "⏳"
         ),
-        JournalTrackable(id: "sun_exposure", label: String(localized: "Exposition au soleil"), category: .styleVie, symbolName: "sun.max"),
-        JournalTrackable(id: "massage", label: String(localized: "Massage"), category: .styleVie, symbolName: "hand.raised"),
+        JournalTrackable(id: "sun_exposure", label: String(localized: "Exposition au soleil"), category: .styleVie, emoji: "🌞"),
+        JournalTrackable(id: "massage", label: String(localized: "Massage"), category: .styleVie, emoji: "💆"),
         JournalTrackable(
             id: "mobility",
             label: String(localized: "Étirements / mobilité"),
             category: .styleVie,
-            symbolName: "figure.flexibility"
+            emoji: "🤸"
         ),
-        JournalTrackable(id: "meditation", label: String(localized: "Méditation"), category: .styleVie, symbolName: "brain.head.profile"),
-        JournalTrackable(id: "easy_walk", label: String(localized: "Marche légère"), category: .styleVie, symbolName: "figure.walk"),
+        JournalTrackable(id: "meditation", label: String(localized: "Méditation"), category: .styleVie, emoji: "🧘"),
+        JournalTrackable(id: "easy_walk", label: String(localized: "Marche légère"), category: .styleVie, emoji: "🚶"),
         JournalTrackable(
             id: "pneumatic_recovery",
             label: String(localized: "Récupération pneumatique"),
             category: .styleVie,
-            symbolName: "waveform.path"
+            emoji: "🦵"
         ),
 
         // Comportement
-        JournalTrackable(id: "night_work", label: String(localized: "Travail de nuit"), category: .comportement, symbolName: "moon.stars"),
+        JournalTrackable(id: "night_work", label: String(localized: "Travail de nuit"), category: .comportement, emoji: "🌃"),
 
         // Bien-être — recovery practices
-        JournalTrackable(id: "sauna", label: String(localized: "Sauna"), category: .bienEtre, symbolName: "flame"),
-        JournalTrackable(id: "cold_shower", label: String(localized: "Douche froide"), category: .bienEtre, symbolName: "snowflake"),
-        JournalTrackable(id: "ice_bath", label: String(localized: "Bain de glace"), category: .bienEtre, symbolName: "snowflake.circle"),
-        JournalTrackable(id: "cupping", label: String(localized: "Cupping"), category: .bienEtre, symbolName: "circle.grid.2x2"),
-        JournalTrackable(id: "chiropractor", label: String(localized: "Chiropracteur"), category: .bienEtre, symbolName: "stethoscope"),
-        JournalTrackable(id: "yoga", label: String(localized: "Yoga"), category: .bienEtre, symbolName: "figure.yoga")
+        JournalTrackable(id: "sauna", label: String(localized: "Sauna"), category: .bienEtre, emoji: "🔥"),
+        JournalTrackable(id: "cold_shower", label: String(localized: "Douche froide"), category: .bienEtre, emoji: "🚿"),
+        JournalTrackable(id: "ice_bath", label: String(localized: "Bain de glace"), category: .bienEtre, emoji: "🧊"),
+        JournalTrackable(id: "cupping", label: String(localized: "Cupping"), category: .bienEtre, emoji: "⭕️"),
+        JournalTrackable(id: "chiropractor", label: String(localized: "Chiropracteur"), category: .bienEtre, emoji: "🩺"),
+        JournalTrackable(id: "yoga", label: String(localized: "Yoga"), category: .bienEtre, emoji: "🧘‍♀️")
     ]
 
     private static let byId = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
@@ -373,7 +374,7 @@ nonisolated enum JournalCatalogue {
         all.filter { $0.window == window }
     }
 
-    static let customSymbolName = "sparkles"
+    static let customEmoji = "✨"
 }
 
 /// « 45 min », « 1 h 30 », « — min » — the web's `formatDrivingMinutes`.

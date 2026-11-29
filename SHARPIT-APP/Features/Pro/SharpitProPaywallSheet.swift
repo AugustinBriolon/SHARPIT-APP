@@ -206,7 +206,7 @@ struct SharpitProPaywallSheet: View {
     }
 
     private var actionDock: some View {
-        SharpitActionDock {
+        SharpitBareActions {
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
                     .font(SharpitTypography.meta)

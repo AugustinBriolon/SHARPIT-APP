@@ -596,7 +596,6 @@ struct ZoneCheckinSheet: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, SharpitSpacing.xs)
-        .background(SharpitColor.card)
     }
 }
 

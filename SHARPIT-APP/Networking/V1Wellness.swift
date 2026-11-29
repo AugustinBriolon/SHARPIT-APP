@@ -97,6 +97,17 @@ nonisolated enum WellnessDimension: String, CaseIterable, Identifiable, Sendable
         Self.labels(for: self)[score.rawValue - 1]
     }
 
+    /// The step's face (`docs/adr/0044`), read the way the question runs: a high stress is a bad face.
+    func emoji(for score: WellnessScore) -> String {
+        let faces: [String] = switch self {
+        case .mood: ["😞", "😕", "😐", "🙂", "😄"]
+        case .energy: ["🪫", "😴", "😐", "🙂", "⚡️"]
+        case .soreness: ["😌", "🙂", "😐", "😣", "😫"]
+        case .stress: ["😌", "🙂", "😐", "😟", "😫"]
+        }
+        return faces[score.rawValue - 1]
+    }
+
     private static func labels(for dimension: WellnessDimension) -> [String] {
         switch dimension {
         case .mood: [String(localized: "Très bas"), String(localized: "Bas"), String(localized: "Correct"), String(localized: "Bien"), String(localized: "Top")]

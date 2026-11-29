@@ -85,7 +85,6 @@ struct WeeklyReviewView: View {
                     .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
                     .padding(.horizontal, 16)
                     .padding(.vertical, SharpitSpacing.xs)
-                    .background(SharpitColor.card)
             }
         }
         .navigationTitle("Bilan de la semaine")

@@ -192,12 +192,9 @@ struct PlanAdapterSheet: View {
         }
     }
 
+    /// One action alone, two in the glass bar (`SharpitActionDock` counts them).
     private func dock<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(spacing: 4) { content() }
-            .padding(.horizontal, 24)
-            .padding(.top, SharpitSpacing.xs)
-            .padding(.bottom, SharpitSpacing.xs)
-            .background(SharpitColor.card)
+        SharpitActionDock { content() }
     }
 
     private func apply() async {

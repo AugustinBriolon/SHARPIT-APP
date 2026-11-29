@@ -110,7 +110,7 @@ and its foods after asking (`FoodLogStore.deleteGroup`, `DELETE /food-log/groups
 to one food is shown as that food. A server older than ADR-134 ignores the name: the foods log ungrouped.
 
 **Meal glyphs, a named meal kept, the pinned filter (the athlete's remarks, 2026-11-17).** A meal's
-line starts with its glyph (`NutritionMealGlyph`, `NutritionReadout.mealSymbol`: sunrise, sun, moon,
+line starts with its glyph (`NutritionMealGlyph`, `NutritionReadout.mealEmoji`: 🥐 🍽️ 🌙 🍎 since 2026-11-29, before: sunrise, sun, moon,
 leaf), on the day's log and on an imported day. A long press on a named meal's line offers
 « Enregistrer dans Mes repas » — `saveMeal(_:name:groupId:)` sends `groupId`, so only that meal's foods
 are kept, under its name by default — and « Supprimer ». A meal's page ends on « Ajouter un aliment »

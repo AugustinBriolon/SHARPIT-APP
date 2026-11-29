@@ -113,7 +113,9 @@ Signed out, the welcome (`SignInWelcome` in `AuthGate`) is Clinique like the res
 the sheet under the brand's wash, the mark and the name, what SharpIt reads as four lines with a
 pillar's ring each, « Commencer » and « J'ai déjà un compte » docked. No dial, glow, particle or
 floating card. The drawer (`SharpitAuthDrawer`) opens on a title, takes the e-mail in a hairline
-capsule and continues with an ink capsule; Apple's and Google's buttons take the same capsule and
+capsule and continues with an ink capsule; the e-mailed code (and Clerk's second factor) is typed in six boxes
+(`SharpitOTPField`: digits only, the keyboard's code suggestion or a paste fills them, the sixth sends it,
+a refused code shakes and clears); Apple's and Google's buttons take the same capsule and
 keep their brands' own colours. Neither has a mock-up: they follow the system's rules.
 The welcome is the one screen that spends on delight, being seen once: on the hand-over from the
 launch splash the mark, the name and each line arrive in turn (`.revealed`), each ring drawn as its
@@ -281,6 +283,12 @@ softened in dark mode. The rules:
 - **A status is a pill with a word** (`CliniqueStatusPill`: good, watch, alert, unknown, protect, pro).
 - **One wash per screen**, at the top of the sheet (`cliniqueSheet(wash:)`); everything below is white.
 - **A sport has its own hue** (`docs/adr/0043`): its glyph, tile, route and wash take it; its text stays ink.
+- **An Apple emoji names a thing** (`docs/adr/0044`, `SharpitEmoji`): food, weather, the body, a habit,
+  a feeling — the journal, the forecast, the meals, the check-in scales. Controls keep SF Symbols.
+- **One action stands alone; two or more share one glass bar** (the athlete's call, 2026-11-29):
+  `SharpitActionDock` counts what it holds and draws the glass only for two or more, `SharpitBareActions`
+  is the single button, and a conditional row says the same with `SharpitGroupedActions`. No card band
+  behind a lone button.
 
 The shared components draw it (`sharpitSurface`, `SharpitCardHeader`, `SharpitPill`,
 `SharpitPrimaryButton`, …) beside the Clinique primitives of `DesignSystem/Clinique.swift`

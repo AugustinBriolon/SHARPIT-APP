@@ -68,7 +68,7 @@ plus). Every line's control is a button: the mood and driving capsules open thei
 and water read alike — a stepper (a coffee, a glass) and a line « Un café ≈ 80 mg » / « Un verre ≈
 25 cl »; their sheets, and the driving one, are one light sheet (`JournalAmountSheet`: the figure
 between − and +, the usual portions to add, « Remettre à zéro »). « Mesuré pour toi » takes each
-line's own glyph from the catalogue (`JournalCatalogue.symbolName(forAuto:)`). « Mes signaux » keeps
+line's own glyph from the catalogue (`JournalCatalogue.emoji(forAuto:)`). « Mes signaux » keeps
 its sheet as it was (the athlete's call): only each signal's glyph takes its category's hue
 (`JournalCategory.hue`) — no mark or rule on the titles.
 

@@ -151,13 +151,14 @@ enum NutritionReadout {
     }
 
     /// The SF Symbol for a meal, by the food log's meal key.
-    static func mealSymbol(_ name: String) -> String {
+    /// A meal's Apple emoji (`docs/adr/0044`).
+    static func mealEmoji(_ name: String) -> String {
         switch name.lowercased() {
-        case "breakfast": "sunrise"
-        case "lunch": "sun.max"
-        case "dinner": "moon.stars"
-        case "snacks", "snack": "leaf"
-        default: "fork.knife"
+        case "breakfast": "🥐"
+        case "lunch": "🍽️"
+        case "dinner": "🌙"
+        case "snacks", "snack": "🍎"
+        default: "🍴"
         }
     }
 

@@ -293,9 +293,10 @@ struct ComplianceDetailSheet: View {
                             .buttonStyle(CliniqueButtonStyle(kind: .outline))
                     }
                 }
+                .padding(onDiscuss != nil && onReanalyze != nil ? 6 : 0)
+                .modifier(SharpitGroupedActions(isGrouped: onDiscuss != nil && onReanalyze != nil))
                 .padding(.horizontal, 16)
                 .padding(.vertical, SharpitSpacing.xs)
-                .background(SharpitColor.card)
             }
         }
         .confirmationDialog(

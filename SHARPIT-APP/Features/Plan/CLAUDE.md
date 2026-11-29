@@ -467,3 +467,9 @@ the earlier déroulé. « Météo prévue » opens on the window's figures (`env
 the forecast asks nothing. Rain was never said: the server's `RAIN_RISK` needed 1.5 mm in one hour;
 it now also fires on 2 mm over the window or a 60 % chance (`isRainExpected`), the chance read from
 Open-Meteo's `precipitation_probability`. `SharpitScreenDemo session-weather` shows both.
+
+**A planned exercise opens its sheet (the athlete's call, 2026-11-29).** In a planned session's
+déroulé, a line naming an exercise the app knows (`PlannedExerciseLink`: a motion or a catalog id)
+carries a chevron and pushes `ExerciseGuidePage` (read only, the coach's note as its instruction) in the
+drawer's stack, or a brick's for a leg, through the `openPlannedExercise` environment action. Its
+actions: one alone stands bare, two or more share the glass capsule (`SharpitGroupedActions`).

@@ -101,11 +101,31 @@ private struct RepeatedSet: View {
 private struct PlannedStepLine: View {
     let step: V1PlannedSessionStep
     let hasPictures: Bool
+    @Environment(\.openPlannedExercise) private var openExercise
 
     /// One width for the dose or duration column down the whole table: « 15 min », « 4 × 8 ».
     @ScaledMetric(relativeTo: .callout) private var doseWidth: CGFloat = 64
 
     var body: some View {
+        if let openExercise, PlannedExerciseLink.opens(step) {
+            Button { openExercise(step) } label: {
+                HStack(spacing: 8) {
+                    line
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(SharpitColor.slate)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.sharpitPressable)
+            .accessibilityHint(String(localized: "Ouvre la fiche de l’exercice"))
+        } else {
+            line
+        }
+    }
+
+    private var line: some View {
         HStack(alignment: .center, spacing: 12) {
             if let detail = step.detail {
                 Text(detail)
@@ -147,8 +167,7 @@ private struct PlannedStepLine: View {
     /// The exercise's picture, or the same slot with a quiet glyph.
     @ViewBuilder
     private var picture: some View {
-        if ExerciseMotionLibrary.motion(name: step.label) != nil
-            || ExerciseMediaCatalog.resolveCatalogId(name: step.label) != nil {
+        if PlannedExerciseLink.opens(step) {
             ExerciseThumbView(name: step.label, size: 40)
         } else {
             Image(systemName: "figure.strengthtraining.traditional")
@@ -159,6 +178,19 @@ private struct PlannedStepLine: View {
                 .accessibilityHidden(true)
         }
     }
+}
+
+/// A strength step names an exercise the app can show — its sheet, its mannequin, how to do it.
+@MainActor enum PlannedExerciseLink {
+    static func opens(_ step: V1PlannedSessionStep) -> Bool {
+        ExerciseMotionLibrary.motion(name: step.label) != nil
+            || ExerciseMediaCatalog.resolveCatalogId(name: step.label) != nil
+    }
+}
+
+extension EnvironmentValues {
+    /// Set by a screen that can show an exercise's sheet: the déroulé's exercise lines become taps.
+    @Entry var openPlannedExercise: ((V1PlannedSessionStep) -> Void)?
 }
 
 private extension V1PlannedSessionStep {

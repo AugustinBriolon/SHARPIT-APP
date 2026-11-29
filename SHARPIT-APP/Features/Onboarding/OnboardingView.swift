@@ -255,7 +255,7 @@ private struct OnboardingActionBar: View {
 
     var body: some View {
         // The generator's dock and button: a fade to the bottom edge, a button a touch taller.
-        SharpitActionDock {
+        SharpitBareActions {
             if let error = store.error {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(SharpitTypography.meta)

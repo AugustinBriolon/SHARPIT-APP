@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// « Météo prévue »: what the forecast asks of a session still to do, one line per advisory — a
-/// glyph, what to do, why. Ink only: the advice is the content, not a status. Absent when the
+/// emoji, what to do, why. The advice is the content, not a status. Absent when the
 /// forecast asks nothing (`docs/adr/0041`).
 struct SessionConditionsSection: View {
     let advisories: [V1SessionAdvisory]
@@ -37,11 +37,13 @@ struct SessionConditionsSection: View {
                         Rectangle().fill(SharpitColor.divider).frame(width: 1, height: 34)
                     }
                     VStack(spacing: 4) {
-                        Label(figure.label, systemImage: figure.symbol)
-                            .labelStyle(.titleAndIcon)
-                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
-                            .foregroundStyle(SharpitColor.slate)
-                            .lineLimit(1)
+                        HStack(spacing: 4) {
+                            SharpitEmoji(figure.emoji, size: 13, relativeTo: .footnote)
+                            Text(figure.label)
+                                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
+                                .foregroundStyle(SharpitColor.slate)
+                                .lineLimit(1)
+                        }
                         Text(figure.value)
                             .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
                             .foregroundStyle(SharpitColor.foreground)
@@ -59,11 +61,8 @@ struct SessionConditionsSection: View {
 
     private func line(_ advisory: V1SessionAdvisory) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
-            Image(systemName: advisory.symbolName)
-                .font(SharpitTypography.bodyEmphasis)
-                .foregroundStyle(SharpitColor.foreground)
-                .frame(width: 24)
-                .accessibilityHidden(true)
+            SharpitEmoji(advisory.emoji, size: 20)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(advisory.headline)
                     .font(SharpitTypography.bodyEmphasis)
@@ -112,15 +111,16 @@ extension V1SessionAdvisory {
         }
     }
 
-    var symbolName: String {
+    /// The advice's Apple emoji (`docs/adr/0044`): weather and the body are named, not drawn.
+    var emoji: String {
         switch self {
-        case .reduceIntensity: "gauge.with.dots.needle.33percent"
-        case .shiftEarlier: "sunrise"
-        case .hydration: "drop"
-        case .indoorAlternative: "house"
-        case .recoveryDemand: "bed.double"
-        case .rainRisk: "cloud.rain"
-        case .coldRisk: "thermometer.snowflake"
+        case .reduceIntensity: "🥵"
+        case .shiftEarlier: "🌅"
+        case .hydration: "💧"
+        case .indoorAlternative: "🏠"
+        case .recoveryDemand: "🛌"
+        case .rainRisk: "☔️"
+        case .coldRisk: "🥶"
         }
     }
 }
@@ -131,19 +131,19 @@ nonisolated enum SessionWeatherReadout {
     struct Figure: Hashable {
         let label: String
         let value: String
-        let symbol: String
+        let emoji: String
     }
 
     static func figures(_ weather: V1SessionWeather) -> [Figure] {
         var figures: [Figure] = []
         if let temperature = temperature(weather) {
-            figures.append(Figure(label: String(localized: "Temp."), value: temperature, symbol: "thermometer.medium"))
+            figures.append(Figure(label: String(localized: "Temp."), value: temperature, emoji: "🌡️"))
         }
         if let rain = rain(weather) {
-            figures.append(Figure(label: String(localized: "Pluie"), value: rain, symbol: "cloud.rain"))
+            figures.append(Figure(label: String(localized: "Pluie"), value: rain, emoji: "🌧️"))
         }
         if let wind = weather.maxWindMps, wind >= 1, let kmh = Int(exactly: (wind * 3.6).rounded()) {
-            figures.append(Figure(label: String(localized: "Vent"), value: "\(kmh) km/h", symbol: "wind"))
+            figures.append(Figure(label: String(localized: "Vent"), value: "\(kmh) km/h", emoji: "💨"))
         }
         return figures
     }

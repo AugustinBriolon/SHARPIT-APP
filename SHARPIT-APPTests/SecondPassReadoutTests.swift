@@ -94,9 +94,9 @@ private func week(_ start: Date, _ index: Int, _ phase: V1PlanPhase, load: Doubl
 }
 
 @Test func eachMeasuredLineHasItsOwnGlyph() {
-    #expect(JournalCatalogue.symbolName(forAuto: "steps_10k") == "figure.walk")
-    #expect(JournalCatalogue.symbolName(forAuto: "sleep_target") != JournalCatalogue.symbolName(forAuto: "steps_10k"))
-    #expect(JournalCatalogue.symbolName(forAuto: "unknown_line") == "waveform.path.ecg")
+    #expect(JournalCatalogue.emoji(forAuto: "steps_10k") == "👣")
+    #expect(JournalCatalogue.emoji(forAuto: "sleep_target") != JournalCatalogue.emoji(forAuto: "steps_10k"))
+    #expect(JournalCatalogue.emoji(forAuto: "unknown_line") == "📈")
 }
 
 @Test func routinesAreReadFromTheLinkedPlanSession() {

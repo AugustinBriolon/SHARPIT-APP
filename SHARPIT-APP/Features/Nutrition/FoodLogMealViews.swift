@@ -106,18 +106,16 @@ struct FoodLogMealsSection: View {
     }
 }
 
-/// A meal's glyph before its name — sunrise, sun, moon, leaf — on the day's log and on an imported day.
+/// A meal's emoji before its name — 🥐 🍽️ 🌙 🍎 — on the day's log and on an imported day.
 struct NutritionMealGlyph: View {
     /// The meal's key (`breakfast`, `lunch`, `dinner`, `snacks`).
     let meal: String
     var isMuted = false
 
     var body: some View {
-        Image(systemName: NutritionReadout.mealSymbol(meal))
-            .font(.system(size: 17, weight: .regular))
-            .foregroundStyle(isMuted ? SharpitColor.slate : SharpitColor.foreground)
-            .frame(width: 24)
-            .accessibilityHidden(true)
+        SharpitEmoji(NutritionReadout.mealEmoji(meal), size: 18)
+            .opacity(isMuted ? 0.45 : 1)
+            .frame(width: 26)
     }
 }
 

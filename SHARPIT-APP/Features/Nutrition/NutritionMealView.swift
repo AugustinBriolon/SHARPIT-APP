@@ -43,9 +43,7 @@ struct NutritionMealView: View {
         HStack(alignment: .center, spacing: SharpitSpacing.md) {
             ZStack {
                 Circle().fill(SharpitColor.primary.opacity(0.12)).frame(width: 52, height: 52)
-                Image(systemName: NutritionReadout.mealSymbol(meal.name))
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(SharpitColor.primary)
+                SharpitEmoji(NutritionReadout.mealEmoji(meal.name), size: 26)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(NutritionReadout.kcal(meal.calories))

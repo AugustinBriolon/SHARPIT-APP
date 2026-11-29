@@ -111,7 +111,6 @@ struct MorningWellnessSheet: View {
                 .disabled(!store.canSubmit)
                 .padding(.horizontal, 16)
                 .padding(.vertical, SharpitSpacing.xs)
-                .background(SharpitColor.card)
             }
         }
     }
@@ -128,7 +127,7 @@ struct WellnessDimensionRow: View {
             title: dimension.title,
             values: WellnessScore.allCases.map(\.rawValue),
             selection: selected?.rawValue,
-            word: { WellnessScore(rawValue: $0).map(dimension.label(for:)) },
+            word: { WellnessScore(rawValue: $0).map { "\(dimension.emoji(for: $0)) \(dimension.label(for: $0))" } },
             ends: WellnessReadout.ends(dimension)
         ) { raw in
             if let score = WellnessScore(rawValue: raw) { onPick(score) }

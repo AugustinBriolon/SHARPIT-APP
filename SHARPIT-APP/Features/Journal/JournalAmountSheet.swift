@@ -53,9 +53,7 @@ struct JournalAmountSheet<Detail: View>: View {
                 ForEach(amount.portions) { portion in
                     Button { onAdjust(portion.delta) } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: portion.symbol)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(amount.hue)
+                            SharpitEmoji(portion.symbol, size: 17)
                                 .frame(width: 32, height: 32)
                                 .background(amount.hue.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                                 .accessibilityHidden(true)

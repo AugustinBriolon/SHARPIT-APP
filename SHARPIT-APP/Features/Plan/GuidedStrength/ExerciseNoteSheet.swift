@@ -75,8 +75,8 @@ struct ExerciseNoteSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(SharpitColor.card)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // A sheet's action in the glass bar every Clinique sheet docks.
-            SharpitActionDock {
+            // One action stands alone: no bar behind a single button.
+            SharpitBareActions {
                 SharpitPrimaryButton(title: String(localized: "Enregistrer"), isBusy: isSaving) {
                     Task { await save() }
                 }

@@ -58,7 +58,7 @@ struct RessentiDuJourSheet: View {
                 header
 
                 RessentiStepPicker(
-                    steps: SessionFeeling.allCases.map { ($0.rawValue, $0.storedValue) },
+                    steps: SessionFeeling.allCases.map { ($0.rawValue, $0.storedValue, $0.emoji) },
                     selection: store.feeling?.rawValue
                 ) { raw in
                     store.feeling = SessionFeeling(rawValue: raw)
@@ -181,7 +181,7 @@ struct RessentiDuJourSheet: View {
     }
 
     private var saveBar: some View {
-        VStack(spacing: 4) {
+        SharpitActionDock {
             Button(action: save) {
                 Group {
                     if store.phase == .submitting {
@@ -202,9 +202,6 @@ struct RessentiDuJourSheet: View {
             }
             .buttonStyle(CliniqueButtonStyle(kind: .plain))
         }
-        .padding(.horizontal, 24)
-        .padding(.top, SharpitSpacing.xs)
-        .background(SharpitColor.card)
     }
 
     /// Closes at once; the write continues behind. Input stays in the protected draft file.
@@ -229,10 +226,10 @@ struct RessentiDuJourSheet: View {
     }
 }
 
-/// Five named steps in a row: as many bars as the step, its word under them. The chosen one is
-/// ink; the others are bordered tiles. No hue per step — a feeling is not a warning.
+/// Five named steps in a row: the step's face, its word under it (`docs/adr/0044`). The chosen one
+/// is ink; the others are bordered tiles. No hue per step — a feeling is not a warning.
 struct RessentiStepPicker: View {
-    let steps: [(value: Int, label: String)]
+    let steps: [(value: Int, label: String, emoji: String)]
     let selection: Int?
     let onPick: (Int) -> Void
 
@@ -245,13 +242,8 @@ struct RessentiStepPicker: View {
                     withAnimation(SharpitMotion.selection) { onPick(step.value) }
                 } label: {
                     VStack(spacing: 8) {
-                        HStack(alignment: .bottom, spacing: 2.5) {
-                            ForEach(0..<step.value, id: \.self) { index in
-                                RoundedRectangle(cornerRadius: 1.5).frame(width: 3.5, height: 5 + CGFloat(index) * 4)
-                            }
-                        }
-                        .frame(height: 22, alignment: .bottom)
-                        .accessibilityHidden(true)
+                        SharpitEmoji(step.emoji, size: 24)
+                            .frame(height: 28)
                         Text(step.label)
                             .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
                             .lineLimit(1)

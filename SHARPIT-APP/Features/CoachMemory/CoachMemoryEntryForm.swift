@@ -69,7 +69,6 @@ struct CoachMemoryEntryForm: View {
             .disabled(isSaving || !draft.isComplete || draft == initial)
             .padding(.horizontal, 16)
             .padding(.vertical, SharpitSpacing.xs)
-            .background(SharpitColor.card)
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
