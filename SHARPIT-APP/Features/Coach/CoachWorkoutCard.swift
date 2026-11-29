@@ -137,33 +137,33 @@ private struct CoachWorkoutLine: View {
 }
 
 /// The questions the coach offers next. A tap sends one as the athlete's own question.
+///
+/// Lines, as the empty thread's ways in are: a reply glyph and the question, split by hairlines.
+/// The grey capsules they replace read as tags stuck under the answer (the athlete's remark, 2026-11-29).
 struct CoachFollowUpsView: View {
     let suggestions: [String]
     let onSelect: (String) -> Void
 
     var body: some View {
-        // Set apart from the answer they follow, and small: a way on, not more of the answer.
         VStack(alignment: .leading, spacing: 0) {
             ForEach(suggestions, id: \.self) { suggestion in
+                CliniqueDivider()
                 Button {
                     onSelect(suggestion)
                 } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xxs) {
+                    HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                        Image(systemName: "arrow.turn.down.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(SharpitColor.pillarCoach)
+                            .accessibilityHidden(true)
                         Text(suggestion)
-                            .font(SharpitTypography.meta)
+                            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
                             .foregroundStyle(SharpitColor.foreground)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
-                        Image(systemName: "arrow.up.right")
-                            .font(SharpitTypography.label)
-                            .foregroundStyle(SharpitColor.slate)
-                            .accessibilityHidden(true)
+                        Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, SharpitSpacing.sm)
-                    .padding(.vertical, 6)
-                    .background(SharpitColor.tile, in: Capsule())
-                    // The chip draws small; the tap keeps a full target around it.
-                    .padding(.vertical, SharpitSpacing.xxs)
+                    .padding(.vertical, 12)
                     .frame(minHeight: SharpitSpacing.minimumTouchTarget)
                     .contentShape(Rectangle())
                 }

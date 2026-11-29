@@ -601,6 +601,11 @@ struct ScreenDemoHost: View {
                                 CoachDataCardView(card: card)
                             }
                         }
+                        CoachFollowUpsView(suggestions: [
+                            String(localized: "Pourquoi ma VFC baisse cette semaine ?"),
+                            String(localized: "Décale ma sortie longue à dimanche"),
+                            String(localized: "Que manger avant la séance de seuil ?"),
+                        ]) { _ in }
                     }
                     .padding(24)
                 }

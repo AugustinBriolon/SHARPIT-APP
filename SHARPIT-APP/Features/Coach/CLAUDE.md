@@ -70,6 +70,20 @@ entry a line — the athlete's sentence, its kind and when it was kept, « Pèse
 constrains training — that opens to be corrected, with a cross that erases it; « Dire quelque chose au
 coach » floats at the bottom; the athlete's own profile text closes the page.
 
+**Dire quelque chose au coach (the athlete's remark, 2026-11-29).** The button opened on « Blessure »
+asking for an end date and « Tu t'entraînes ? » — what nobody knows on the day they get hurt — and a
+« Préférence » no one could tell from a « Note ». It now opens on « Que veux-tu dire au coach ? »:
+« Une douleur ou une blessure » or « Une info pour le coach » (a preference and a note read the same
+to the server's coach, ADR-080: neither narrows the plan, so a new one is a NOTE; an old preference
+still opens as itself). An injury asks where, since when, and what it changes — « Je ne sais pas »
+first, which leaves the coach to decide (`InjuryEffect`); its return date only behind « Je connais ma
+date de reprise », else it stays open (31 Dec 2099, as a note) and reads « Depuis le … ». An open
+injury carries « C'est guéri », which ends it today. A note is its sentence, the title optional.
+
+**Questions suivantes.** The questions the coach offers after an answer (`CoachFollowUpsView`) are
+lines split by hairlines, a reply glyph in the coach's purple, as the empty thread's ways in — not grey
+capsules, which read as tags (the athlete's remark, 2026-11-29). `SharpitScreenDemo coachcards` shows them.
+
 **Cartes de données, Clinique.** A data card in the conversation (`CoachDataCardView`) keeps its
 border and opens on a quiet line — what it reads and for which day (`CoachCardCaption`), a pill at
 the trailing edge — never a section title or an icon tile. `SharpitScreenDemo coachcards` shows the
