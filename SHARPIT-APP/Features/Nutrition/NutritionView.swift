@@ -561,30 +561,52 @@ private struct NutritionRegularitySection: View {
     private let ceiling = 1.4
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            SharpitEyebrow(String(localized: "Régularité · \(history.count) \(history.count == 1 ? "jour" : "jours")"))
-            VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                if let regularity {
-                    HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
-                        Text("\(regularity.onTarget)")
-                            .font(SharpitTypography.gaugeScore)
-                            .tracking(SharpitTypography.gaugeScoreTracking)
-                            .foregroundStyle(SharpitColor.foreground)
-                        Text("jours dans l'objectif")
-                            .font(SharpitTypography.bodyEmphasis)
-                            .foregroundStyle(SharpitColor.foreground)
-                        Spacer(minLength: 0)
-                        Text("\(regularity.logged) notés sur \(regularity.days)")
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                }
-                columns
-                legend
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Régularité")
+                    .font(SharpitTypography.sectionTitle)
+                    .tracking(SharpitTypography.sectionTitleTracking)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: SharpitSpacing.xs)
+                Text(NutritionRegularityReadout.span(logged: regularity?.logged, days: history.count))
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
             }
-            .padding(SharpitSpacing.md)
-            .sharpitSurface(.panel)
+            .padding(.bottom, 12)
+            CliniqueDivider()
+            counts.padding(.vertical, 14)
+            CliniqueDivider()
+            columns.padding(.top, 16)
         }
+    }
+
+    /// The days on target, under and over: the figures and, by their marks, the strip's legend.
+    private var counts: some View {
+        let tally = NutritionRegularityReadout.tally(history)
+        return HStack(alignment: .top, spacing: 14) {
+            count(String(localized: "Dans l'objectif"), tally.onTarget, tone(.onTarget))
+            count(String(localized: "En dessous"), tally.under, tone(.under))
+            count(String(localized: "Au-dessus"), tally.over, tone(.over))
+        }
+    }
+
+    private func count(_ label: String, _ value: Int, _ color: Color) -> some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 5) {
+                Circle().fill(color).frame(width: 7, height: 7)
+                Text(label)
+                    .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                    .foregroundStyle(SharpitColor.slate)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            Text(NutritionRegularityReadout.days(value))
+                .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                .foregroundStyle(SharpitColor.foreground)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private var columns: some View {
@@ -636,27 +658,10 @@ private struct NutritionRegularitySection: View {
         .opacity(isSelected || day.adherence == .none ? 1 : 0.85)
     }
 
-    private var legend: some View {
-        HStack(spacing: SharpitSpacing.md) {
-            legendItem(String(localized: "Dans l'objectif"), tone(.onTarget))
-            legendItem(String(localized: "En dessous"), tone(.under))
-            legendItem("Au-dessus", tone(.over))
-        }
-    }
-
-    private func legendItem(_ text: String, _ color: Color) -> some View {
-        HStack(spacing: 4) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(text)
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-        }
-    }
-
     private func tone(_ adherence: V1CalorieAdherence) -> Color {
         switch adherence {
         case .onTarget: SharpitColor.primary
-        case .under: SharpitColor.signalTempo
+        case .under: SharpitColor.slate.opacity(0.4)
         case .over: SharpitColor.signalCaution
         case .none: SharpitColor.divider
         }

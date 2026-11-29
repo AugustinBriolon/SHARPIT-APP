@@ -166,3 +166,9 @@ four meals are drawn by name at once; while a day never read is on its way only 
 redacted (`FoodLogMealRow.isLoading`). `FoodLogStore` keeps each day (`ResponseCacheKey.foodLogDay`),
 paints it in `init` and on a change of day, and writes it again after the server's answer and after
 every write — a page left and opened again shows the day on its first frame.
+
+**Régularité like the other sections (the athlete's remark, 2026-11-29).** « Régularité » is a section
+title as « Repas » is, with « 10 jours notés sur 14 » on its trailing side; under it, between
+hairlines as the macros, the days on target, under and over, each led by its colour's dot — the
+strip's legend (`NutritionRegularityReadout`); then the fourteen columns, ink on target, grey under,
+caution over. No bordered panel, no eyebrow.

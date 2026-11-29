@@ -241,3 +241,35 @@ enum NutritionReadout {
         names.enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercased() }.joined(separator: ", ")
     }
 }
+
+/// How the regularity strip words its days.
+enum NutritionRegularityReadout {
+    struct Tally: Equatable {
+        var onTarget = 0
+        var under = 0
+        var over = 0
+    }
+
+    /// The days of the strip by adherence; a day not noted counts in none.
+    static func tally(_ history: [V1NutritionHistoryDay]) -> Tally {
+        history.reduce(into: Tally()) { tally, day in
+            switch day.adherence {
+            case .onTarget: tally.onTarget += 1
+            case .under: tally.under += 1
+            case .over: tally.over += 1
+            case .none: break
+            }
+        }
+    }
+
+    /// « 1 jour », « 3 jours »; French keeps zero singular.
+    static func days(_ count: Int) -> String {
+        count <= 1 ? String(localized: "\(count) jour") : String(localized: "\(count) jours")
+    }
+
+    /// « 10 jours notés sur 14 », or the span alone while the count is unknown.
+    static func span(logged: Int?, days: Int) -> String {
+        guard let logged else { return String(localized: "\(days) derniers jours") }
+        return String(localized: "\(logged) jours notés sur \(days)")
+    }
+}
