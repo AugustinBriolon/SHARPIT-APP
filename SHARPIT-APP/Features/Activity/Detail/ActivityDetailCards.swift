@@ -306,7 +306,7 @@ struct ActivityMuscleSplitCard: View {
 
     var body: some View {
         ActivityCard(title: String(localized: "Muscles travaillés"), trailing: unit == .volume ? String(localized: "par volume") : String(localized: "par séries")) {
-            VStack(spacing: 16) {
+            VStack(spacing: 20) {
                 HStack(spacing: 20) {
                     CliniqueSegmentedRing(
                         fractions: split.map(\.share),
@@ -346,8 +346,9 @@ struct ActivityMuscleSplitCard: View {
                 }
                 let muscles = split.compactMap(\.muscle)
                 if !muscles.isEmpty {
+                    // At its own height, under the ring: squeezed, its figures ran into the legend.
                     MuscleMap(primary: Set(muscles.prefix(2)), secondary: Set(muscles.dropFirst(2)))
-                        .frame(height: 190)
+                        .padding(.top, 8)
                 }
             }
         }

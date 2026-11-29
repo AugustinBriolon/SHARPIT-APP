@@ -43,11 +43,12 @@ struct ActivityRoutinesSection: View {
 
     var body: some View {
         if let routines = session?.breakdown?.routines, SessionRoutinesReadout.hasMoves(routines) {
-            CliniqueDivider()
+            CliniqueDivider().padding(.leading, 54)
             ActivityContextRow(
                 title: String(localized: "Échauffement et étirements"),
                 value: ActivityRoutinesReadout.line(routines, said: said),
-                action: { isShowingRoutines = true }
+                action: { isShowingRoutines = true },
+                symbol: "figure.flexibility"
             )
             .accessibilityHint("Ouvre l'échauffement et les étirements")
             .sheet(isPresented: $isShowingRoutines) {

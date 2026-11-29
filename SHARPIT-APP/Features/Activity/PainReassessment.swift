@@ -42,31 +42,41 @@ struct PainReassessmentSection: View {
     let onAnswer: (PainReassessment) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Zones à réévaluer")
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 4)
+        VStack(alignment: .leading, spacing: 4) {
+            ActivitySectionHeader(
+                title: String(localized: "Zones à réévaluer"),
+                trailing: items.count > 1 ? String(localized: "\(items.count) zones") : nil
+            )
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                if index > 0 { CliniqueDivider() }
-                HStack(spacing: SharpitSpacing.sm) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.zone.title)
-                            .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                if index > 0 { CliniqueDivider().padding(.leading, 54) }
+                // The whole line asks the question: one tap, the zone's own check-in.
+                Button { onAnswer(item) } label: {
+                    HStack(spacing: 14) {
+                        SharpitEmoji("🩹", size: 18)
+                            .frame(width: 40, height: 40)
+                            .background(SharpitColor.tile, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.zone.title)
+                                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                                .foregroundStyle(SharpitColor.foreground)
+                                .multilineTextAlignment(.leading)
+                            Text(item.standing)
+                                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
+                                .foregroundStyle(SharpitColor.slate)
+                        }
+                        Spacer(minLength: SharpitSpacing.xs)
+                        Text("Faire le point")
+                            .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
                             .foregroundStyle(SharpitColor.foreground)
-                            .multilineTextAlignment(.leading)
-                        Text(item.standing)
-                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
-                            .foregroundStyle(SharpitColor.slate)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 34)
+                            .background(SharpitColor.tile, in: Capsule())
                     }
-                    .accessibilityElement(children: .combine)
-                    Spacer(minLength: SharpitSpacing.xs)
-                    Button("Faire le point") { onAnswer(item) }
-                        .buttonStyle(CliniqueButtonStyle(kind: .outline))
+                    .padding(.vertical, 10)
+                    .contentShape(.rect)
                 }
-                .padding(.vertical, 12)
+                .buttonStyle(.sharpitPressable)
+                .accessibilityHint(String(localized: "Ouvre le point sur cette zone"))
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }

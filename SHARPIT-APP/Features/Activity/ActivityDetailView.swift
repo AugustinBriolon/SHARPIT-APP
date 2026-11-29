@@ -1152,13 +1152,13 @@ private struct ActivityDetailContent: View {
     /// What the athlete said about the session and how it matched the plan, side by side:
     /// two short readouts share one row instead of each leaving half a line empty.
     private var contextSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ActivitySectionTitle(String(localized: "Ta séance"))
-                .padding(.bottom, 4)
+        VStack(alignment: .leading, spacing: 4) {
+            ActivitySectionHeader(title: String(localized: "Ta séance"))
             contextRow(
                 String(localized: "Effort · Ressenti"),
                 value: ActivitySheetReadout.feedback(rpe: detail.rpe, feeling: SessionFeeling(stored: detail.feeling)),
-                action: onShowSubjective
+                action: onShowSubjective,
+                symbol: "gauge.with.needle"
             )
             .accessibilityHint("Ouvre l'évaluation de la séance")
             if let sessionId = detail.plannedSession?.id, let tokenProvider {
@@ -1166,20 +1166,20 @@ private struct ActivityDetailContent: View {
             }
             // A session done from a goal's plan belongs to that goal already: said, not asked.
             if detail.goal == nil, let prepared = detail.plannedSession?.goal {
-                CliniqueDivider()
-                contextRow(String(localized: "Prépare l'objectif"), value: prepared.title, action: nil)
+                CliniqueDivider().padding(.leading, 54)
+                contextRow(String(localized: "Prépare l'objectif"), value: prepared.title, action: nil, symbol: "flag.checkered")
             }
             if let planned = detail.plannedSession, planned.analysis == nil {
-                CliniqueDivider()
+                CliniqueDivider().padding(.leading, 54)
                 if detail.isStravaOnly {
                     // Never read by the coach: said, with no wait and nothing to tap.
-                    contextRow(String(localized: "Conformité au plan"), value: String(localized: "Non analysée : reçue de Strava seul"), action: onExplainStravaOnly)
+                    contextRow(String(localized: "Conformité au plan"), value: String(localized: "Non analysée : reçue de Strava seul"), action: onExplainStravaOnly, symbol: "checkmark.seal")
                         .accessibilityHint("Explique pourquoi")
                 } else if planned.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) {
-                    contextRow(String(localized: "Conformité au plan"), value: String(localized: "Calcul en cours…"), action: nil)
+                    contextRow(String(localized: "Conformité au plan"), value: String(localized: "Calcul en cours…"), action: nil, symbol: "checkmark.seal")
                 } else {
                     // Hours later it will not come by itself: the row asks for it.
-                    contextRow(String(localized: "Conformité au plan"), value: String(localized: "Analyser"), action: planned.id.map { id in { onAnalyze(id) } })
+                    contextRow(String(localized: "Conformité au plan"), value: String(localized: "Analyser"), action: planned.id.map { id in { onAnalyze(id) } }, symbol: "checkmark.seal")
                         .accessibilityHint("Demande au coach de lire la séance")
                 }
             }
@@ -1191,8 +1191,8 @@ private struct ActivityDetailContent: View {
         detail.plannedSession?.analysis?.verdict.flatMap(SessionVerdict.init(rawValue:))
     }
 
-    private func contextRow(_ title: String, value: String, action: (() -> Void)?) -> some View {
-        ActivityContextRow(title: title, value: value, action: action)
+    private func contextRow(_ title: String, value: String, action: (() -> Void)?, symbol: String? = nil) -> some View {
+        ActivityContextRow(title: title, value: value, action: action, symbol: symbol)
     }
 
     private var coachAnalysis: some View {
@@ -1632,24 +1632,37 @@ struct ActivityContextRow: View {
     let title: String
     let value: String
     let action: (() -> Void)?
+    /// The line's glyph on a quiet round tile, as the page's other lines lead.
+    var symbol: String? = nil
 
     var body: some View {
-        let line = HStack(spacing: SharpitSpacing.sm) {
-            Text(title)
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .body))
-                .foregroundStyle(SharpitColor.foreground)
+        let line = HStack(spacing: 14) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .frame(width: 40, height: 40)
+                    .background(SharpitColor.tile, in: Circle())
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                    .foregroundStyle(SharpitColor.slate)
+                Text(value)
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer(minLength: SharpitSpacing.xs)
-            Text(value)
-                .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body, digits: true))
-                .foregroundStyle(SharpitColor.foreground)
             if action != nil {
-                Image(systemName: "arrow.right")
+                Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(SharpitColor.slate)
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, 13)
+        .padding(.vertical, 10)
         .contentShape(.rect)
         if let action {
             Button(action: action) { line }.buttonStyle(.sharpitPressable)

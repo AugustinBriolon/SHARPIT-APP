@@ -47,9 +47,10 @@ nonisolated struct StrengthExerciseReadout: Equatable, Identifiable, Sendable {
     }
 }
 
-/// The session's exercises as the workout-summary reference card (ADR-085): a header with the
-/// total volume, then one white row per exercise in the grey group — its ordinal, its name and
-/// blocks of sets, its volume.
+/// The session's exercises in the page's language (the athlete's call, 2026-11-29): a section head
+/// with the count and the total volume, then a line per exercise — its picture leading (the
+/// mannequin, or the sport's glyph where none exists), its name over its blocks of sets, its volume
+/// trailing — between hairlines. No ordinal: the order reads down the page.
 struct ActivityStrengthSection: View {
     let exercises: [StrengthExerciseReadout]
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -59,86 +60,75 @@ struct ActivityStrengthSection: View {
         return volumes.isEmpty ? nil : volumes.reduce(0, +)
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-            SharpitCardHeader(
-                title: String(localized: "Exercices"),
-                symbol: "dumbbell.fill",
-                subtitle: exercises.count == 1 ? String(localized: "1 exercice") : "\(exercises.count) exercices",
-                showsChevron: false
-            ) {
-                if let totalVolume {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("Volume")
-                            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
-                            .foregroundStyle(SharpitColor.slate)
-                        volumeFigure(totalVolume)
-                    }
-                }
-            }
+    private var summary: String {
+        let count = exercises.count == 1 ? String(localized: "1 exercice") : String(localized: "\(exercises.count) exercices")
+        guard let totalVolume else { return count }
+        return "\(count) · \(GuidedStrengthSetTarget.volumeFigure(totalVolume)) kg"
+    }
 
-            SharpitInsetGroup {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ActivitySectionHeader(title: String(localized: "Exercices"), trailing: summary)
+            VStack(spacing: 0) {
                 ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
-                    row(exercise, number: index + 1)
+                    if index > 0 { CliniqueDivider().padding(.leading, 68) }
+                    row(exercise)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The ordinal beside the exercise; above it at the accessibility sizes, where beside it the
-    /// name broke inside its words.
-    private var rowLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: SharpitSpacing.xs))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: SharpitSpacing.sm))
-    }
-
-    private func row(_ exercise: StrengthExerciseReadout, number: Int) -> some View {
-        rowLayout {
-            // The order always leads, so every row lines up; a picture, when the catalogue has one, trails.
-            SharpitNumberChip(number: number)
-            VStack(alignment: .leading, spacing: 2) {
+    private func row(_ exercise: StrengthExerciseReadout) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            picture(exercise)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(exercise.exercise)
-                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
                     .foregroundStyle(SharpitColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(exercise.lines.joined(separator: " · "))
                     .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .subheadline, digits: true))
                     .foregroundStyle(SharpitColor.slate)
                     .fixedSize(horizontal: false, vertical: true)
-                // At the accessibility sizes the volume goes under the sets, with the rest of the row.
-                if dynamicTypeSize.isAccessibilitySize {
-                    HStack(spacing: SharpitSpacing.sm) { trailing(exercise) }
+                if dynamicTypeSize.isAccessibilitySize, let volume = exercise.volumeKg {
+                    volumeFigure(volume)
                 }
             }
-            if !dynamicTypeSize.isAccessibilitySize {
-                Spacer(minLength: SharpitSpacing.sm)
-                trailing(exercise)
+            Spacer(minLength: 8)
+            if !dynamicTypeSize.isAccessibilitySize, let volume = exercise.volumeKg {
+                volumeFigure(volume)
             }
         }
-        .padding(.horizontal, SharpitSpacing.rowPaddingX)
-        .padding(.vertical, SharpitSpacing.sm)
-        .frame(minHeight: SharpitSpacing.rowHeight)
-        .sharpitSurface(.row)
+        .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func trailing(_ exercise: StrengthExerciseReadout) -> some View {
-        if let volume = exercise.volumeKg {
-            volumeFigure(volume)
-        }
+    /// The exercise's mannequin on its tile, or the strength glyph in the sport's hue in the same slot,
+    /// so every name starts at the same x.
+    @ViewBuilder
+    private func picture(_ exercise: StrengthExerciseReadout) -> some View {
         if ExerciseMotionLibrary.motion(name: exercise.exercise) != nil
             || ExerciseMediaCatalog.resolveCatalogId(name: exercise.exercise) != nil {
-            ExerciseThumbView(name: exercise.exercise, size: 40)
+            ExerciseThumbView(name: exercise.exercise, size: 54)
+        } else {
+            Image(systemName: V1ActivityType.strength.symbolName)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(SharpitSportTone.hue(for: .strength))
+                .frame(width: 54, height: 54)
+                .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
         }
     }
 
-    /// « 3 590 kg »: the figure bold, its unit muted, as the references write a load.
+    /// « 600 kg »: the figure bold, its unit muted.
     private func volumeFigure(_ kilograms: Double) -> some View {
-        SharpitRowFigure(
-            value: GuidedStrengthSetTarget.volumeFigure(kilograms),
-            unit: "kg"
-        )
+        (Text(GuidedStrengthSetTarget.volumeFigure(kilograms))
+            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
+            .foregroundStyle(SharpitColor.foreground)
+            + Text(" kg")
+            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+            .foregroundStyle(SharpitColor.slate))
+            .lineLimit(1)
     }
 }

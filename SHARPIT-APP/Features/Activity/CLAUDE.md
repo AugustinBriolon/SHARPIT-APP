@@ -203,3 +203,9 @@ up): the figures two to a row between hairlines, the load, the zones, the muscle
 coach, the splits, the curves. The curves follow: the same head (the moment under the finger on its
 trailing side), the measures as pills tinted by their hue when drawn, the first one on a wash of its
 hue, a solid rule under the finger, and each measure's average and best as a line between hairlines.
+« Ta séance » and « Zones à réévaluer » read as the page's other lines: a glyph on a round tile
+(`ActivityContextRow(symbol:)`; 🩹 for a zone), the name small over its value, a chevron, the whole
+line one tap (« Faire le point » a filled capsule on it, never an outline button). The exercises lead
+with their mannequin (or the strength glyph) on a 54 pt tile, no ordinal, their volume trailing, and
+the section's head carries the count and total. The body map sits under the muscle ring at its own
+height.
