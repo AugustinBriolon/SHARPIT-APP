@@ -34,12 +34,14 @@ private struct DemoReviewClient: WeeklyReviewServing {
             - Seuil de jeudi tenu à 4:05/km du début à la fin
             - Quatre séances sur cinq, sans trou dans la semaine
 
-            ## À surveiller
+            ## Écarts à surveiller
             - Nuit courte mercredi avant la séance de seuil
 
-            ## Plan pour la semaine prochaine
-            - Une sortie longue de 1 h 30 en endurance
-            - Garder le renforcement du mardi
+            ## Focus semaine prochaine
+            Reprise du **volume aérobie** : une sortie longue en endurance, le renforcement gardé.
+
+            ## Une action
+            - Cale la sortie longue de 1 h 30 jeudi midi
             """),
             stats: V1WeeklyStats(
                 weekStart: "2026-09-21",
@@ -48,6 +50,7 @@ private struct DemoReviewClient: WeeklyReviewServing {
                 byType: [.init(type: "RUN", count: 3, durationMin: 190), .init(type: "STRENGTH", count: 1, durationMin: 45), .init(type: "BIKE", count: 1, durationMin: 55)],
                 sessionsDone: 4,
                 sessionsPlanned: 5,
+                sessionsCompleted: 4,
                 totalLoad: 312,
                 totalDurationMin: 290,
                 prevTotalLoad: 278,

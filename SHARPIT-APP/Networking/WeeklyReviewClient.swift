@@ -26,6 +26,8 @@ nonisolated struct V1WeeklyStats: Codable, Equatable, Sendable {
     var byType: [SportShare]?
     var sessionsDone: Int?
     var sessionsPlanned: Int?
+    /// Planned sessions of the week marked done; nil on reviews written before it was sent.
+    var sessionsCompleted: Int?
     var totalLoad: Double?
     var totalDurationMin: Double?
     var prevTotalLoad: Double?

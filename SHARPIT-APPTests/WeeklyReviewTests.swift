@@ -153,3 +153,59 @@ private extension StubReviewClient {
     #expect(WeeklyReviewReadout.title(weekStart: "2026-11-02", locale: french) == "Bilan du 2 au 8 novembre")
     #expect(WeeklyReviewReadout.title(weekStart: "2026-09-28", locale: french) == "Bilan du 28 septembre au 4 octobre")
 }
+
+@Test func theFocusParagraphAndTheActionReadAsTheWeekAhead() {
+    let sections = WeeklyReviewSections(markdown: """
+    ## Bilan d'entraînement
+    Semaine légère.
+
+    ## Écarts à surveiller
+    - Volume faible
+
+    ## Focus semaine prochaine
+    La priorité sera la **reprise du volume aérobie**.
+
+    ## Une action
+    * Réalise ta séance de vélo jeudi midi.
+    """)
+
+    #expect(sections.watch == ["Volume faible"])
+    #expect(sections.nextWeek == ["La priorité sera la reprise du volume aérobie."])
+    #expect(sections.actions == ["Réalise ta séance de vélo jeudi midi."])
+    #expect(sections.mixed.isEmpty)
+    #expect(sections.narrative.map(\.title) == ["Bilan d'entraînement"])
+}
+
+@Test func theSessionsCountThePlanWhenTheServerSendsIt() {
+    // A session done the day before still counts for the plan: 2 activities, 4 of 4 planned done.
+    let stats = V1WeeklyStats(sessionsDone: 2, sessionsPlanned: 4, sessionsCompleted: 4)
+    #expect(WeeklyReviewReadout.sessions(stats)! == (4, 4))
+    #expect(WeeklyReviewReadout.isFull(stats))
+    #expect(WeeklyReviewReadout.strip(stats).first == ReviewHeroFigure(caption: "Séances", value: "4", unit: "/ 4"))
+}
+
+@Test func aSportShareIsReadByKeyOrByItsFrenchName() {
+    #expect(WeeklyReviewReadout.sport("BIKE") == .bike)
+    #expect(WeeklyReviewReadout.sport("Renfo") == .strength)
+    #expect(WeeklyReviewReadout.sport("Natation") == .swim)
+    #expect(WeeklyReviewReadout.sport("Yoga") == nil)
+    #expect(WeeklyReviewReadout.duration(minutes: 52) == "52 min")
+    #expect(WeeklyReviewReadout.duration(minutes: 77) == "1 h 17")
+}
+
+@Test func theRegularityStripCountsItsDaysByAdherence() {
+    func day(_ adherence: V1CalorieAdherence) -> V1NutritionHistoryDay {
+        V1NutritionHistoryDay(date: "2026-11-20", calories: 2000, goalCalories: 2000, adherence: adherence)
+    }
+    let tally = NutritionRegularityReadout.tally([day(.onTarget), day(.under), day(.under), day(.over), day(.none)])
+    #expect(tally == .init(onTarget: 1, under: 2, over: 1))
+    #expect(NutritionRegularityReadout.days(0) == "0 jour")
+    #expect(NutritionRegularityReadout.days(3) == "3 jours")
+    #expect(NutritionRegularityReadout.span(logged: 10, days: 14) == "10 jours notés sur 14")
+}
+
+@Test func theCoachsReadingBreathesTwoSentencesAParagraph() {
+    let text = "Tu as tenu 4:41/km. Le bloc n'a pas dérivé. Ta nuit t'a aidé. Garde ce rythme."
+    #expect(ActivityNarrativeReadout.paragraphs(text) == ["Tu as tenu 4:41/km. Le bloc n'a pas dérivé.", "Ta nuit t'a aidé. Garde ce rythme."])
+    #expect(ActivityNarrativeReadout.paragraphs("Une phrase") == ["Une phrase"])
+}

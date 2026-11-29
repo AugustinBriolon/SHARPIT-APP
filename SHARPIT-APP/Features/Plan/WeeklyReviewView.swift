@@ -219,12 +219,12 @@ private struct WeeklyReviewContent: View {
                 ReviewSportShares(shares: shares)
             }
 
-            let highlights = ReviewHighlight.all(from: sections)
-            if !highlights.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    ReviewSectionTitle(String(localized: "À retenir"))
-                    ForEach(highlights) { highlight in
-                        ReviewHighlightRow(highlight: highlight)
+            ForEach(ReviewHighlightGroup.all(from: sections)) { group in
+                VStack(alignment: .leading, spacing: 0) {
+                    ReviewSectionTitle(group.title).padding(.bottom, 4)
+                    ForEach(Array(group.items.enumerated()), id: \.offset) { index, text in
+                        if index > 0 { CliniqueDivider() }
+                        ReviewHighlightRow(kind: group.kind, text: text)
                     }
                 }
             }
@@ -233,19 +233,8 @@ private struct WeeklyReviewContent: View {
                 WeeklyReviewMetrics(stats: stats)
             }
 
-            if !sections.nextWeek.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("La semaine qui vient")
-                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
-                        .foregroundStyle(SharpitColor.slate)
-                    ForEach(Array(sections.nextWeek.enumerated()), id: \.offset) { _, item in
-                        Text(item)
-                            .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                            .foregroundStyle(SharpitColor.foreground)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .cliniqueCard()
+            if !sections.nextWeek.isEmpty || !sections.actions.isEmpty {
+                ReviewNextWeek(focus: sections.nextWeek, actions: sections.actions)
             }
 
             if !sections.narrative.isEmpty {
@@ -293,18 +282,25 @@ nonisolated enum WeeklyReviewReadout {
         return String(localized: "Bilan du \(from) au \(to)")
     }
 
+    /// The week's sessions against its plan: the planned ones marked done when the server says
+    /// so (a session done the day before still counts for its plan), else every activity.
+    static func sessions(_ stats: V1WeeklyStats?) -> (done: Int, planned: Int)? {
+        if let planned = stats?.sessionsPlanned, planned > 0, let completed = stats?.sessionsCompleted {
+            return (completed, planned)
+        }
+        guard let done = stats?.sessionsDone else { return nil }
+        return (done, max(stats?.sessionsPlanned ?? done, done))
+    }
+
     /// Every planned session done.
     static func isFull(_ stats: V1WeeklyStats?) -> Bool {
-        guard let done = stats?.sessionsDone else { return false }
-        let planned = max(stats?.sessionsPlanned ?? done, done)
+        guard let (done, planned) = sessions(stats) else { return false }
         return planned > 0 && done >= planned
     }
 
     /// How full the week was against its plan; nil when the sessions are not counted.
     static func standing(_ stats: V1WeeklyStats?) -> (text: String, status: CliniqueStatus)? {
-        guard let done = stats?.sessionsDone else { return nil }
-        let planned = max(stats?.sessionsPlanned ?? done, done)
-        guard planned > 0 else { return nil }
+        guard let (done, planned) = sessions(stats), planned > 0 else { return nil }
         if isFull(stats) { return (String(localized: "Semaine pleine"), .good) }
         return Double(done) / Double(planned) >= 0.5
             ? (String(localized: "Semaine presque pleine"), .good)
@@ -314,18 +310,40 @@ nonisolated enum WeeklyReviewReadout {
     /// The strip under the title: sessions against the plan, the volume, the load.
     static func strip(_ stats: V1WeeklyStats) -> [ReviewHeroFigure] {
         var figures: [ReviewHeroFigure] = []
-        if let done = stats.sessionsDone {
-            let planned = max(stats.sessionsPlanned ?? done, done)
+        if let (done, planned) = sessions(stats) {
             figures.append(.init(caption: String(localized: "Séances"), value: "\(done)", unit: "/ \(planned)"))
         }
         if let minutes = stats.totalDurationMin, minutes > 0 {
             let whole = Int(minutes.rounded())
-            figures.append(.init(caption: String(localized: "Volume"), value: "\(whole / 60) h \(String(format: "%02d", whole % 60))", unit: nil))
+            figures.append(.init(caption: String(localized: "Volume"), value: duration(minutes: Double(whole)), unit: nil))
         }
         if let load = stats.totalLoad {
             figures.append(.init(caption: String(localized: "Charge"), value: "\(Int(load.rounded()))", unit: nil))
         }
         return figures
+    }
+
+    /// The sport a share names: the server sends some by key, older reviews in French words.
+    static func sport(_ type: String) -> V1ActivityType? {
+        if let sport = V1ActivityType(rawValue: type.uppercased()) { return sport }
+        switch type.lowercased() {
+        case "course": return .run
+        case "vélo": return .bike
+        case "natation": return .swim
+        case "renfo", "musculation": return .strength
+        case "randonnée": return .hike
+        default: return nil
+        }
+    }
+
+    static func sessions(_ count: Int) -> String {
+        count <= 1 ? String(localized: "\(count) séance") : String(localized: "\(count) séances")
+    }
+
+    /// « 52 min », « 1 h 17 ».
+    static func duration(minutes: Double) -> String {
+        let whole = Int(minutes.rounded())
+        return whole >= 60 ? "\(whole / 60) h \(String(format: "%02d", whole % 60))" : String(localized: "\(whole) min")
     }
 }
 
@@ -337,51 +355,105 @@ struct ReviewHeroFigure: Identifiable, Equatable {
     var id: String { caption }
 }
 
-/// One fact of the week, its kind told by the mark: a lime check for what went well, a caution
-/// mark for what to watch, a neutral dot for the rest.
-struct ReviewHighlight: Identifiable, Equatable {
+/// The week's facts by kind, each list under its own title: what went well, then what to watch;
+/// a review written before the split keeps its one list under « À retenir ».
+struct ReviewHighlightGroup: Identifiable, Equatable {
     enum Kind: Equatable { case win, watch, note }
     let kind: Kind
-    let text: String
-    var id: String { "\(kind)-\(text)" }
+    let items: [String]
+    var id: Kind { kind }
 
-    static func all(from sections: WeeklyReviewSections) -> [ReviewHighlight] {
-        sections.wins.map { .init(kind: .win, text: $0) }
-            + sections.watch.map { .init(kind: .watch, text: $0) }
-            + sections.mixed.map { .init(kind: .note, text: $0) }
-    }
-}
-
-private struct ReviewHighlightRow: View {
-    let highlight: ReviewHighlight
-
-    var body: some View {
-        Text(highlight.text)
-            .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-            .foregroundStyle(SharpitColor.foreground)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, 18)
-            .overlay(alignment: .leading) {
-                Capsule().fill(tone).frame(width: 4).padding(.vertical, 2)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(label) : \(highlight.text)")
-    }
-
-    private var label: String {
-        switch highlight.kind {
+    var title: String {
+        switch kind {
         case .win: String(localized: "Bien joué")
         case .watch: String(localized: "À surveiller")
         case .note: String(localized: "À retenir")
         }
     }
 
+    static func all(from sections: WeeklyReviewSections) -> [ReviewHighlightGroup] {
+        [ReviewHighlightGroup(kind: .win, items: sections.wins),
+         ReviewHighlightGroup(kind: .watch, items: sections.watch),
+         ReviewHighlightGroup(kind: .note, items: sections.mixed)]
+            .filter { !$0.items.isEmpty }
+    }
+}
+
+/// A fact as a line, its kind told by a glyph in its status hue — never a coloured bar.
+private struct ReviewHighlightRow: View {
+    let kind: ReviewHighlightGroup.Kind
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(tone)
+                .frame(width: 18)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                .foregroundStyle(SharpitColor.foreground)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var symbol: String {
+        switch kind {
+        case .win: "checkmark.circle.fill"
+        case .watch: "exclamationmark.circle.fill"
+        case .note: "circle.fill"
+        }
+    }
+
     private var tone: Color {
-        switch highlight.kind {
+        switch kind {
         case .win: CliniqueStatus.good.mark
         case .watch: CliniqueStatus.watch.mark
         case .note: SharpitColor.outline
         }
+    }
+}
+
+/// The week ahead: the quality to aim for, then the one action, marked as the next step.
+private struct ReviewNextWeek: View {
+    let focus: [String]
+    let actions: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ReviewSectionTitle(String(localized: "La semaine qui vient"))
+            ForEach(Array(focus.enumerated()), id: \.offset) { _, item in
+                Text(item)
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .frame(width: 32, height: 32)
+                        .background(SharpitColor.tile, in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("À faire en premier")
+                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
+                            .foregroundStyle(SharpitColor.slate)
+                        Text(action)
+                            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .cliniqueCard()
     }
 }
 
@@ -478,38 +550,32 @@ private struct ReviewDayBars: View {
     }
 }
 
-/// Where the time went, as a table: each sport, its sessions, its time.
+/// Where the time went: a line a sport, told by its tile in its hue, its sessions and its time.
 private struct ReviewSportShares: View {
     let shares: [V1WeeklyStats.SportShare]
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Sport").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Séances").frame(width: 80, alignment: .leading)
-                Text("Temps").frame(width: 80, alignment: .trailing)
-            }
-            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
-            .foregroundStyle(SharpitColor.slate)
-            .padding(.bottom, 8)
-            ForEach(shares, id: \.type) { share in
-                CliniqueDivider()
-                // The server names some sports by key, others in words.
-                let minutes = Int(share.durationMin.rounded())
-                HStack {
-                    Text(V1ActivityType(rawValue: share.type)?.label ?? share.type.capitalized)
-                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("\(share.count)")
-                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
-                        .foregroundStyle(SharpitColor.slate)
-                        .frame(width: 80, alignment: .leading)
-                    Text(minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))" : "\(minutes) min")
+        VStack(alignment: .leading, spacing: 0) {
+            ReviewSectionTitle(String(localized: "Par sport")).padding(.bottom, 4)
+            ForEach(Array(shares.enumerated()), id: \.element.type) { index, share in
+                if index > 0 { CliniqueDivider() }
+                let sport = WeeklyReviewReadout.sport(share.type)
+                HStack(spacing: 12) {
+                    CliniqueSportTile(symbol: (sport ?? .other).symbolName, size: 36, sport: sport)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(sport?.label ?? share.type.capitalized)
+                            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                            .foregroundStyle(SharpitColor.foreground)
+                        Text(WeeklyReviewReadout.sessions(share.count))
+                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote, digits: true))
+                            .foregroundStyle(SharpitColor.slate)
+                    }
+                    Spacer(minLength: SharpitSpacing.xs)
+                    Text(WeeklyReviewReadout.duration(minutes: share.durationMin))
                         .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
-                        .frame(width: 80, alignment: .trailing)
+                        .foregroundStyle(SharpitColor.foreground)
                 }
-                .foregroundStyle(SharpitColor.foreground)
-                .padding(.vertical, 14)
+                .padding(.vertical, 10)
                 .accessibilityElement(children: .combine)
             }
         }

@@ -489,3 +489,15 @@ déroulé, a line naming an exercise the app knows (`PlannedExerciseLink`: a mot
 carries a chevron and pushes `ExerciseGuidePage` (read only, the coach's note as its instruction) in the
 drawer's stack, or a brick's for a leg, through the `openPlannedExercise` environment action. Its
 actions: one alone stands bare, two or more share the glass capsule (`SharpitGroupedActions`).
+
+**Bilan, second pass (the athlete's remarks, 2026-11-29; supersedes the bilan of « Bilan, générateur, renfo »).**
+« Séances » counts the plan: the planned sessions marked done over those planned (`sessionsCompleted`,
+`WeeklyReviewReadout.sessions`), so a session done the day before still counts; an older review
+without it falls back to every activity. The time by sport is a line a sport — its tile in its hue,
+« 3 séances », the time (`ReviewSportShares`, `WeeklyReviewReadout.sport` reads a key or the
+server's French word). « Bien joué » and « À surveiller » are two titled lists, each fact led by a
+glyph in its status hue (`ReviewHighlightGroup`) — no coloured bar. « La semaine qui vient » reads the
+coach's « Focus » paragraph and « Une action » as « À faire en premier » (`WeeklyReviewSections.actions`):
+before, the focus was a paragraph the screen dropped and the action landed in « À retenir ». The
+server counts every session in the figures (SHARPIT ADR-126 amendment); the model's copy leaves out
+Strava-only ones and is told the volume is incomplete. `-SharpitWeeklyReviewDemo` shows it.
