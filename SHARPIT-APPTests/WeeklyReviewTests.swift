@@ -226,3 +226,18 @@ private extension StubReviewClient {
     #expect(SwimReadout.headline(lengths: lengths, intervals: sets) == "5 longueurs · 2 séries")
     #expect(SwimReadout.clock(45) == "45 s" && SwimReadout.clock(104) == "1:44")
 }
+
+@Test func aSwimLeavesTheWatchsMisfiresOutOfItsSets() {
+    func length(_ seconds: Double, _ strokes: Int?, active: Bool = true) -> V1SwimLength {
+        V1SwimLength(startSec: 0, durationSec: seconds, distanceM: active ? 50 : 0, active: active, strokes: strokes, stroke: active ? "freestyle" : nil)
+    }
+    // A 50 m set, a 1.4 s misfire off the wall, then a set with one length cut too fast to be true.
+    let lengths = [length(49, 11), length(4, nil, active: false), length(1.4, 0), length(3, nil, active: false),
+                   length(52, 24), length(12, 6), length(50, 22), length(20, nil, active: false)]
+    let sets = SwimReadout.intervals(lengths)
+    #expect(sets.count == 2)
+    #expect(sets[0].restSec == 8.4) // its rest, the misfire and the rest after it
+    #expect(sets[1].distanceM == 150) // the mis-cut length still counts in the distance
+    #expect(sets[1].swolf == 74) // (52 + 24 + 50 + 22) / 2: the 12 s length is out
+    #expect(SwimReadout.pacePoints(lengths).count == 3)
+}

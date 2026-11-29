@@ -109,22 +109,29 @@ struct ActivitySwimSection: View {
 }
 
 /// A set of a pool swim: active lengths in a row, and the rest that follows.
-struct SwimInterval: Identifiable, Equatable {
+nonisolated struct SwimInterval: Identifiable, Equatable {
     let id: Int
     let distanceM: Double
     let durationSec: Double
     let restSec: Double
-    let strokes: Int?
+    /// Seconds and strokes of the lengths the swolf can trust, and how many.
+    let swolfSeconds: Double
+    let swolfStrokes: Int
+    let swolfLengths: Int
     /// The stroke of most of its lengths.
     let stroke: String?
-    let lengthCount: Int
 
     var paceSecPer100m: Double? { distanceM > 0 ? durationSec / distanceM * 100 : nil }
 
+    func adding(rest more: Double) -> SwimInterval {
+        SwimInterval(id: id, distanceM: distanceM, durationSec: durationSec, restSec: restSec + more,
+                     swolfSeconds: swolfSeconds, swolfStrokes: swolfStrokes, swolfLengths: swolfLengths, stroke: stroke)
+    }
+
     /// Seconds plus strokes per length, averaged.
     var swolf: Int? {
-        guard let strokes, lengthCount > 0 else { return nil }
-        return Int(((durationSec + Double(strokes)) / Double(lengthCount)).rounded())
+        guard swolfLengths > 0 else { return nil }
+        return Int(((swolfSeconds + Double(swolfStrokes)) / Double(swolfLengths)).rounded())
     }
 }
 
@@ -138,37 +145,46 @@ nonisolated enum SwimReadout {
     }
 
     static func intervals(_ lengths: [V1SwimLength]) -> [SwimInterval] {
-        var result: [SwimInterval] = []
-        var run: [V1SwimLength] = []
-        var rest = 0.0
-
-        func close() {
-            guard !run.isEmpty else { return }
-            let strokes = run.allSatisfy { $0.strokes != nil } ? run.compactMap(\.strokes).reduce(0, +) : nil
-            let strokeCounts = Dictionary(grouping: run.compactMap(\.stroke), by: { $0 }).mapValues(\.count)
-            result.append(SwimInterval(
-                id: result.count,
-                distanceM: run.map(\.distanceM).reduce(0, +),
-                durationSec: run.map(\.durationSec).reduce(0, +),
-                restSec: rest,
-                strokes: strokes,
-                stroke: strokeCounts.max { $0.value < $1.value }?.key,
-                lengthCount: run.count
-            ))
-            run = []
-            rest = 0
-        }
-
+        // Runs of active lengths, each with the rest that follows it.
+        var runs: [(lengths: [V1SwimLength], rest: Double)] = []
         for length in lengths {
             if length.active {
-                if rest > 0 { close() }
-                run.append(length)
-            } else {
-                rest += length.durationSec
+                if runs.isEmpty || runs[runs.count - 1].rest > 0 { runs.append(([], 0)) }
+                runs[runs.count - 1].lengths.append(length)
+            } else if !runs.isEmpty {
+                runs[runs.count - 1].rest += length.durationSec
             }
         }
-        close()
+        var result: [SwimInterval] = []
+        for run in runs {
+            let duration = run.lengths.map(\.durationSec).reduce(0, +)
+            // A run under 10 s is the watch misfiring off the wall: it and its rest join the rest before.
+            guard duration >= minSetSec else {
+                if let last = result.popLast() { result.append(last.adding(rest: duration + run.rest)) }
+                continue
+            }
+            let trusted = run.lengths.filter(isPlausible)
+            let strokeCounts = Dictionary(grouping: run.lengths.compactMap(\.stroke), by: { $0 }).mapValues(\.count)
+            result.append(SwimInterval(
+                id: result.count,
+                distanceM: run.lengths.map(\.distanceM).reduce(0, +),
+                durationSec: duration,
+                restSec: run.rest,
+                swolfSeconds: trusted.map(\.durationSec).reduce(0, +),
+                swolfStrokes: trusted.compactMap(\.strokes).reduce(0, +),
+                swolfLengths: trusted.count,
+                stroke: strokeCounts.max { $0.value < $1.value }?.key
+            ))
+        }
         return result
+    }
+
+    /// The watch's misfires (SHARPIT `garmin-fit-swim.ts`): a set under 10 s is noise, and a length
+    /// faster than 40 s per 100 m was cut in two — counted in the distance, left out of the pace.
+    static let minSetSec = 10.0
+
+    static func isPlausible(_ length: V1SwimLength) -> Bool {
+        length.active && (length.strokes ?? 0) > 0 && length.distanceM > 0 && length.durationSec >= length.distanceM * 0.4
     }
 
     /// One point a length swum, its pace per 100 m; a rest starts a new line.
@@ -179,7 +195,7 @@ nonisolated enum SwimReadout {
         for length in lengths {
             guard length.active else { resting = true; continue }
             if resting { set += 1; resting = false }
-            guard length.distanceM > 0, length.durationSec > 0 else { continue }
+            guard isPlausible(length) else { continue }
             points.append(PacePoint(index: points.count, set: set, pace: length.durationSec / length.distanceM * 100))
         }
         return points
