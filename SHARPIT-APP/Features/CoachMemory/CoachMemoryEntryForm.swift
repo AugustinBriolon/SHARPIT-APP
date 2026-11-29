@@ -16,6 +16,11 @@ struct CoachMemoryEntryForm: View {
     let store: CoachMemoryStore
     let kinds: [CoachMemoryType]
     let entry: CoachMemoryEntry?
+    /// Pushed from « Que veux-tu dire au coach ? »: the way out is the bar's back, to the choice —
+    /// not « Annuler » (the athlete's call, 2026-11-29).
+    let isPickedKind: Bool
+    /// Closes the choice page with the form once saved, back to the list.
+    let onSaved: (() -> Void)?
 
     @State private var draft: MemoryEntryDraft
     private let initial: MemoryEntryDraft
@@ -24,22 +29,32 @@ struct CoachMemoryEntryForm: View {
     @State private var showingDeleteConfirmation = false
     @State private var completer = LocationSearchCompleter()
     @State private var isSelectingSuggestion = false
-    /// A new entry with more than one kind opens on the choice of kind, alone.
-    @State private var hasChosenKind: Bool
+    /// The kind picked on the choice page, pushed as its own form.
+    @State private var pickedKind: CoachMemoryType?
     @Environment(\.dismiss) private var dismiss
 
-    init(store: CoachMemoryStore, kinds: [CoachMemoryType], entry: CoachMemoryEntry?) {
+    init(
+        store: CoachMemoryStore,
+        kinds: [CoachMemoryType],
+        entry: CoachMemoryEntry?,
+        isPickedKind: Bool = false,
+        onSaved: (() -> Void)? = nil
+    ) {
         self.store = store
         self.kinds = kinds
         self.entry = entry
+        self.isPickedKind = isPickedKind
+        self.onSaved = onSaved
         let start = entry.map { MemoryEntryDraft(entry: $0) } ?? MemoryEntryDraft(type: kinds.first ?? .travel)
         initial = start
         _draft = State(initialValue: start)
-        _hasChosenKind = State(initialValue: entry != nil || kinds.count < 2 || kinds.contains(.travel))
     }
 
+    /// A new entry with more than one kind, outside Plan's trips, opens on the choice of kind.
+    private var opensOnChoice: Bool { entry == nil && kinds.count > 1 && !kinds.contains(.travel) }
+
     var body: some View {
-        if hasChosenKind { form } else { kindPicker }
+        if opensOnChoice { kindPicker } else { form }
     }
 
     /// « Que veux-tu dire au coach ? » — two plain answers, each with an example, instead of a
@@ -55,10 +70,7 @@ struct CoachMemoryEntryForm: View {
                 VStack(spacing: 0) {
                     ForEach(kinds) { kind in
                         if kind != kinds.first { CliniqueDivider() }
-                        Button {
-                            draft = MemoryEntryDraft(type: kind)
-                            withAnimation(SharpitMotion.reveal) { hasChosenKind = true }
-                        } label: { kindRow(kind) }
+                        Button { pickedKind = kind } label: { kindRow(kind) }
                         .buttonStyle(.sharpitPressable)
                     }
                 }
@@ -69,6 +81,9 @@ struct CoachMemoryEntryForm: View {
         .background(SharpitColor.card)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $pickedKind) { kind in
+            CoachMemoryEntryForm(store: store, kinds: [kind], entry: nil, isPickedKind: true) { dismiss() }
+        }
     }
 
     private func kindRow(_ kind: CoachMemoryType) -> some View {
@@ -143,11 +158,14 @@ struct CoachMemoryEntryForm: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        // A half-typed entry is not thrown away by a swipe back: « Annuler » says it.
-        .navigationBarBackButtonHidden(true)
+        // A half-typed entry is not thrown away by a swipe back: « Annuler » says it — except when
+        // the form was picked on the choice page, whose back is the way out.
+        .navigationBarBackButtonHidden(!isPickedKind)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Annuler") { dismiss() }
+            if !isPickedKind {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") { dismiss() }
+                }
             }
         }
         .confirmationDialog(
@@ -410,7 +428,7 @@ struct CoachMemoryEntryForm: View {
             await store.createEntry(input)
         }
         if saved {
-            dismiss()
+            if let onSaved { onSaved() } else { dismiss() }
         } else {
             failure = store.errorMessage
         }
