@@ -1179,6 +1179,7 @@ private struct DemoActivities: ActivityServing {
         {"id":"demo-map","type":"RUN","date":"2026-11-12T07:30:00Z","title":"Tempo 3 × 10 min","duration":3480,"load":72,
          "weather":"{\\"city\\":\\"Annecy\\",\\"avgTempC\\":4}",
          "loadImpact":{"ratio":1.4,"ctl":51,"band":"HIGH"},
+         "narrativeAnalysis":{"headline":"Un tempo tenu de bout en bout, porté par une bonne fraîcheur.","narrative":"Tu as tenu 4:41/km sur les trois blocs avec une fréquence cardiaque stable autour de 154 bpm. Le troisième bloc n'a pas dérivé : ton endurance au seuil progresse. Ta nuit de 7 h 35 t'a laissé de la marge. Garde ce rythme jeudi, sans chercher à aller plus vite."},
          "runMetrics":{"distanceM":12400,"elevationM":68,"paceSecPerKm":281,"avgHr":154,"calories":780}}
         """.utf8))
     }

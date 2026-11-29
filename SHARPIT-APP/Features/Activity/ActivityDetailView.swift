@@ -1259,95 +1259,38 @@ private struct ActivityDetailContent: View {
     }
 
     private var coachAnalysis: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+        VStack(alignment: .leading, spacing: 14) {
             ActivitySectionHeader(title: String(localized: "Analyse du coach"))
             if let narrative = detail.narrativeAnalysis {
-                // The headline opens the body, whole: too long for a card title, and cut there.
-                VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-                    Text(narrative.headline)
-                        .font(SharpitTypography.bodyEmphasis)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(narrative.narrative)
-                        .font(SharpitTypography.body)
-                        .foregroundStyle(SharpitColor.slate)
-                        .lineSpacing(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .textSelection(.enabled)
+                ActivityCoachReading(narrative: narrative)
             } else if narrativeNeedsPro {
                 SharpitProTeaser(
                     title: String(localized: "Analyse de séance"),
                     message: String(localized: "Le coach lit cette séance : ce qui a marché, ce qui a coûté, ce que ça change pour la suite.")
                 )
             } else {
-                Text("SharpIt croise ta séance, ton ressenti et les données disponibles pour te donner une lecture claire et actionnable.")
-                    .font(SharpitTypography.body)
-                    .foregroundStyle(SharpitColor.slate)
-                SharpitPrimaryButton(
-                    title: isGeneratingNarrative ? String(localized: "Analyse en cours…") : String(localized: "Générer l’analyse"),
-                    trailingSymbol: isGeneratingNarrative ? nil : "arrow.up.right",
-                    isBusy: isGeneratingNarrative,
-                    action: onGenerateNarrative
-                )
-                .disabled(isGeneratingNarrative)
+                ActivityCoachAskRow(isBusy: isGeneratingNarrative, action: onGenerateNarrative)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The athlete's own words on the session; the figures all read in the head.
     private var sessionSummary: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            let signals = summarySignals
-            if !signals.isEmpty {
-                ActivitySectionHeader(title: String(localized: "Lecture de séance"))
-                ActivityHeroCard(
-                    metrics: signals.map { ActivityHeroMetricData(label: $0.caption, value: $0.value, unit: $0.unit) },
-                    hue: SharpitSportTone.hue(for: detail.type)
-                )
-            }
-            if let notes = detail.notes, !notes.isEmpty {
-                SharpitExpandableText(text: notes)
-            }
+            ActivitySectionHeader(title: String(localized: "Tes notes"))
+            SharpitExpandableText(text: detail.notes ?? "")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The session's figures beyond the hero grid, per sport.
-    private var summarySignals: [(caption: String, value: String, unit: String?)] {
-        switch detail.type {
-        case .strength:
-            return [(String(localized: "Exercices"), "\(exerciseCount)", nil), (String(localized: "Séries"), "\(totalStrengthSets)", nil)]
-                + (strengthVolume.map { [(String(localized: "Volume"), "\(Int($0.rounded()))", "kg")] } ?? [])
-        case .swim:
-            return (detail.swimSets.map { [(String(localized: "Séries"), "\(Int($0.rounded()))", nil)] } ?? [])
-                + (detail.swolf.map { [(String(localized: "Swolf"), "\(Int($0.rounded()))", nil)] } ?? [])
-        case .triathlon:
-            return []
-        default:
-            // Elevation, power and calories now read in the hero card.
-            return []
-        }
     }
 
     private var hasSessionSummaryData: Bool {
-        detail.notes?.isEmpty == false ||
-        detail.type == .strength && !detail.strengthSets.isEmpty ||
-        detail.type == .swim && (detail.swimSets != nil || detail.swolf != nil) ||
-        false
-    }
-
-    private var exerciseCount: Int {
-        Set(detail.strengthSets.map(\.exercise)).count
+        detail.notes?.isEmpty == false
     }
 
     private var strengthExercises: [StrengthExerciseReadout] {
         StrengthExerciseReadout.exercises(from: detail.strengthSets)
     }
-
-    private var totalStrengthSets: Int { detail.strengthSetCount }
-
-    private var strengthVolume: Double? { detail.strengthVolumeKg }
 
     private var tone: Color {
         activityTone(detail.type)
@@ -1846,6 +1789,10 @@ extension ActivityHeroMetricData {
             metrics.append(.init(label: String(localized: "Vitesse"), value: ActivityFormat.speedKmh(distanceM: distance, duration: duration), unit: "km/h", symbol: "speedometer"))
         } else if detail.type != .strength, let pace = detail.paceSecPerKm {
             metrics.append(.init(label: String(localized: "Allure"), value: ActivityFormat.paceClock(pace), unit: "/km", symbol: "speedometer"))
+        }
+        if detail.type == .swim {
+            if let sets = detail.swimSets { metrics.append(.init(label: String(localized: "Séries"), value: "\(Int(sets.rounded()))", unit: nil, symbol: "square.stack.3d.up")) }
+            if let swolf = detail.swolf { metrics.append(.init(label: String(localized: "Swolf"), value: "\(Int(swolf.rounded()))", unit: nil, symbol: "water.waves")) }
         }
         if let heartRate = detail.avgHr, heartRate > 0 {
             metrics.append(.init(label: String(localized: "FC moyenne"), value: "\(Int(heartRate.rounded()))", unit: "bpm", symbol: "heart.fill"))

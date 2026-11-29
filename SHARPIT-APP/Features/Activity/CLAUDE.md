@@ -213,3 +213,12 @@ Check-ins (the athlete's call, 2026-11-29): every scale — effort, feeling, pai
 `CliniqueScale`: a continuous track with a white knob that follows the finger and settles on the
 nearest step, a notch per step, the answer on the header. The save line is said only while saving or
 refused. A zone's « Ce que tu as pu faire » answers are rows with a round tick, ink when chosen.
+
+**The coach's reading, no « Lecture de séance » (the athlete's remarks, 2026-11-29).** « Analyse du
+coach » opens on the coach's mark (sparkles in its hue on a round tile) beside the headline, then the
+text in ink, two sentences a paragraph (`ActivityCoachReading`, `ActivityNarrativeReadout`). Not yet
+written, it is one line like « Ta séance »'s — « Demander l'analyse », what it says, a chevron, a
+spinner while the coach reads (`ActivityCoachAskRow`); no paragraph over an ink button. « Lecture de
+séance » is gone: it repeated the head's figures (sets, volume) — a swim's sets and swolf join the
+head — and the athlete's notes read under « Tes notes ». `SharpitScreenDemo map` shows a reading,
+`activity-strength` the line.

@@ -463,3 +463,94 @@ struct CliniqueSegmentedRing: View, Animatable {
         return palette[min(index, palette.count - 1)]
     }
 }
+
+/// The coach's reading of a session: its mark in the coach's hue beside the headline, then the
+/// text a few sentences a paragraph, in ink — it is the point of the section, not a footnote.
+struct ActivityCoachReading: View {
+    let narrative: V1ActivityNarrative
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 14) {
+                ActivityCoachMark()
+                Text(narrative.headline)
+                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ForEach(Array(ActivityNarrativeReadout.paragraphs(narrative.narrative).enumerated()), id: \.offset) { _, paragraph in
+                Text(paragraph)
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .textSelection(.enabled)
+    }
+}
+
+/// No reading yet: one line, as the page's other lines, that asks the coach for it.
+struct ActivityCoachAskRow: View {
+    let isBusy: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                ActivityCoachMark()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isBusy ? String(localized: "Le coach lit ta séance…") : String(localized: "Demander l'analyse"))
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                        .foregroundStyle(SharpitColor.foreground)
+                    Text("Ce qui a marché, ce qui a coûté, ce que ça change pour la suite.")
+                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                        .foregroundStyle(SharpitColor.slate)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: SharpitSpacing.xs)
+                if isBusy {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(SharpitColor.slate)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.vertical, 10)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+        .disabled(isBusy)
+        .accessibilityHint("Demande au coach de lire la séance")
+    }
+}
+
+/// The coach's glyph on a round tile of its hue.
+private struct ActivityCoachMark: View {
+    var body: some View {
+        Image(systemName: "sparkles")
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(SharpitColor.pillarCoach)
+            .frame(width: 40, height: 40)
+            .background(SharpitColor.pillarCoach.opacity(0.14), in: Circle())
+            .accessibilityHidden(true)
+    }
+}
+
+/// How the coach's text is laid out.
+enum ActivityNarrativeReadout {
+    /// Two sentences a paragraph, so a long reading breathes.
+    static func paragraphs(_ text: String) -> [String] {
+        var sentences: [String] = []
+        text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { sentence, _, _, _ in
+            if let sentence = sentence?.trimmingCharacters(in: .whitespacesAndNewlines), !sentence.isEmpty {
+                sentences.append(sentence)
+            }
+        }
+        guard !sentences.isEmpty else { return [text] }
+        return stride(from: 0, to: sentences.count, by: 2).map { sentences[$0..<min($0 + 2, sentences.count)].joined(separator: " ") }
+    }
+}
