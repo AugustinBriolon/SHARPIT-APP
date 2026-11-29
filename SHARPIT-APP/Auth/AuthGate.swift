@@ -225,7 +225,8 @@ private struct SignInWelcome: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            SharpitActionDock {
+            // Two words to start, no container: the welcome's actions stand on the sheet.
+            SharpitBareActions {
                 Button(action: onStart) {
                     Text("Commencer").frame(maxWidth: .infinity)
                 }

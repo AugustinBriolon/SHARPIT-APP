@@ -1197,7 +1197,7 @@ private struct ActivityDetailContent: View {
 
     private var coachAnalysis: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            ActivitySectionTitle(String(localized: "Analyse du coach"))
+            ActivitySectionHeader(title: String(localized: "Analyse du coach"))
             if let narrative = detail.narrativeAnalysis {
                 // The headline opens the body, whole: too long for a card title, and cut there.
                 VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
@@ -1237,9 +1237,10 @@ private struct ActivityDetailContent: View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
             let signals = summarySignals
             if !signals.isEmpty {
-                ActivityMetricGrid(
-                    title: String(localized: "Lecture de séance"),
-                    metrics: signals.map { ActivityHeroMetricData(label: $0.caption, value: $0.value, unit: $0.unit) }
+                ActivitySectionHeader(title: String(localized: "Lecture de séance"))
+                ActivityHeroCard(
+                    metrics: signals.map { ActivityHeroMetricData(label: $0.caption, value: $0.value, unit: $0.unit) },
+                    hue: SharpitSportTone.hue(for: detail.type)
                 )
             }
             if let notes = detail.notes, !notes.isEmpty {

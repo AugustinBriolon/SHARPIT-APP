@@ -209,3 +209,7 @@ line one tap (« Faire le point » a filled capsule on it, never an outline butt
 with their mannequin (or the strength glyph) on a 54 pt tile, no ordinal, their volume trailing, and
 the section's head carries the count and total. The body map sits under the muscle ring at its own
 height.
+Check-ins (the athlete's call, 2026-11-29): every scale — effort, feeling, pain, wellness — is one
+`CliniqueScale`: a continuous track with a white knob that follows the finger and settles on the
+nearest step, a notch per step, the answer on the header. The save line is said only while saving or
+refused. A zone's « Ce que tu as pu faire » answers are rows with a round tick, ink when chosen.

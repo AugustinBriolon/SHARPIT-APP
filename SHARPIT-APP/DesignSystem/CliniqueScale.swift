@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// A scale answered with one finger: its name, the answer in words, then one track of steps
-/// that fills up to the answer. A tap or a slide along the track sets it — the whole row is
-/// the target, never a small tile to aim at. Ink only: an answer is not a warning.
+/// A scale answered with one finger, as Apple's own sliders answer (WWDC 2018, fluid interfaces): its
+/// name and the answer at the top, a continuous track with a knob that follows the finger one to one
+/// and settles on the nearest step when it lets go. A tap or a slide sets it; a notch per step under
+/// the finger. Ink only: an answer is not a warning.
 struct CliniqueScale: View {
     let title: String
     let values: [Int]
@@ -13,8 +14,12 @@ struct CliniqueScale: View {
     let ends: (low: String, high: String)
     let onPick: (Int) -> Void
 
+    /// The knob's x while the finger is down; nil at rest, when the knob sits on the answer.
+    @State private var dragX: CGFloat?
+    private static let knob: CGFloat = 28
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
@@ -48,21 +53,44 @@ struct CliniqueScale: View {
         }
     }
 
-    /// The steps as one track, 44 pt tall under the finger though the marks are thin.
+    /// The track, 44 pt tall under the finger: a hairline groove, the ink up to the knob, the knob
+    /// itself — a white disc on a hairline, the one raised control of the scale.
     private var track: some View {
         GeometryReader { geo in
-            HStack(spacing: 4) {
-                ForEach(values, id: \.self) { value in
-                    Capsule()
-                        .fill(value <= (selection ?? Int.min) ? SharpitColor.foreground : SharpitColor.divider)
-                        .frame(height: 10)
+            let width = geo.size.width
+            let index = selection.flatMap(values.firstIndex(of:))
+            let rest = index.map { CliniqueScaleReadout.center(of: $0, width: width, count: values.count) }
+            let knobX = dragX ?? rest
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(SharpitColor.divider)
+                    .frame(height: 8)
+                Capsule()
+                    .fill(SharpitColor.foreground)
+                    .frame(width: max(knobX ?? 0, 0), height: 8)
+                if let knobX {
+                    Circle()
+                        .fill(SharpitColor.card)
+                        .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
+                        .sharpitShadow(.control)
+                        .frame(width: Self.knob, height: Self.knob)
+                        .offset(x: knobX - Self.knob / 2)
+                        .transition(.opacity)
                 }
             }
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { pick(at: CliniqueScaleReadout.step(at: $0.location.x, width: geo.size.width, count: values.count)) }
+                    .onChanged { value in
+                        let x = min(max(value.location.x, 0), width)
+                        // The knob follows the finger as it is; the answer takes the step under it.
+                        dragX = x
+                        pick(at: CliniqueScaleReadout.step(at: x, width: width, count: values.count))
+                    }
+                    .onEnded { _ in
+                        withAnimation(SharpitMotion.selection) { dragX = nil }
+                    }
             )
         }
         .frame(height: 44)
@@ -81,6 +109,12 @@ nonisolated enum CliniqueScaleReadout {
     static func step(at x: CGFloat, width: CGFloat, count: Int) -> Int {
         guard width > 0, count > 0 else { return 0 }
         return min(max(Int(x / width * CGFloat(count)), 0), count - 1)
+    }
+
+    /// Where a step's knob rests: the middle of its band of the track.
+    static func center(of index: Int, width: CGFloat, count: Int) -> CGFloat {
+        guard count > 0 else { return 0 }
+        return (CGFloat(index) + 0.5) * width / CGFloat(count)
     }
 
     /// « 7 / 10 · Dur », « 4 / 5 », or « À noter » before any answer.

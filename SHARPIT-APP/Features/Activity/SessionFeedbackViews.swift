@@ -146,7 +146,8 @@ struct SubjectiveEditorSheet: View {
                     .padding(.top, 10)
             }
             Spacer(minLength: SharpitSpacing.md)
-            SaveStatusLine(status: store.status)
+            // Said only when it matters: a save in progress or refused, never « each touch is saved ».
+            if store.status != .idle { SaveStatusLine(status: store.status) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 30)
@@ -181,8 +182,7 @@ struct SaveStatusLine: View {
         Group {
             switch status {
             case .idle:
-                Text("Chaque touche est enregistrée.")
-                    .foregroundStyle(SharpitColor.slate)
+                EmptyView()
             case .saving:
                 Label("Enregistrement…", systemImage: "arrow.triangle.2.circlepath")
                     .foregroundStyle(SharpitColor.slate)

@@ -546,11 +546,18 @@ struct ZoneCheckinSheet: View {
                             .foregroundStyle(SharpitColor.foreground)
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(SharpitColor.foreground)
-                            .opacity(isSelected ? 1 : 0)
-                            .accessibilityHidden(true)
+                        // A round tick, ink when chosen: the same mark a selected list row carries.
+                        ZStack {
+                            Circle().strokeBorder(SharpitColor.divider, lineWidth: 1.5)
+                            if isSelected {
+                                Circle().fill(SharpitColor.foreground)
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(SharpitColor.primaryForeground)
+                            }
+                        }
+                        .frame(width: 24, height: 24)
+                        .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                     .contentShape(.rect)
