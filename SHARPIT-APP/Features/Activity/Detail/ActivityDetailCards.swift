@@ -107,9 +107,8 @@ struct ActivityHeroCard: View {
                         .accessibilityHidden(true)
                 }
             }
-            // The figure counts up from zero the first time the page shows it.
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                SharpitCountUpText(text: metric.value)
+                Text(metric.value)
                     .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title2, digits: true))
                     .foregroundStyle(SharpitColor.foreground)
                 if let unit = metric.unit {

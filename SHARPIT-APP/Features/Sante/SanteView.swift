@@ -250,24 +250,18 @@ struct SanteWatchSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SanteSectionTitle(String(localized: "À surveiller"))
-            // Lines on the sheet, each behind a bar in the watch status' hue — as the weekly
-            // review's « À retenir ». The tinted plate read as a warning box (2026-11-16).
+            // Plain lines on the sheet: the tinted plate read as a warning box (2026-11-16), the side
+            // bar that replaced it as decoration (2026-11-29).
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 if index > 0 { CliniqueDivider() }
-                HStack(alignment: .top, spacing: 12) {
-                    Capsule()
-                        .fill(CliniqueStatus.watch.mark)
-                        .frame(width: 3)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
-                            .font(SharpitTypography.bodyEmphasis)
-                            .foregroundStyle(SharpitColor.foreground)
-                        Text(item.detail)
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title)
+                        .font(SharpitTypography.bodyEmphasis)
+                        .foregroundStyle(SharpitColor.foreground)
+                    Text(item.detail)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

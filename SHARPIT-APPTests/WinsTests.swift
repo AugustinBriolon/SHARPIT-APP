@@ -75,11 +75,3 @@ private func listed(_ id: String, _ type: String, daysAgo: Int, duration: Int, d
     #expect(count == 3)
     #expect(day(0) == today)
 }
-
-@Test func onlyAWholeFigureCountsUp() {
-    #expect(SharpitCountUp.number(in: "5 150") == 5_150)
-    #expect(SharpitCountUp.number(in: "154") == 154)
-    #expect(SharpitCountUp.number(in: "4'41\"") == nil)
-    #expect(SharpitCountUp.number(in: "58 min") == nil)
-    #expect(SharpitCountUp.number(in: "12,4") == nil)
-}

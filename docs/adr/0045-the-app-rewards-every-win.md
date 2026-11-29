@@ -22,7 +22,9 @@ rules that stood in the way.
   before the sheet closes (`SharpitDoneSeal`).
 - The journal says « ✅ Journée complète » and the days in a row with something noted.
 - `SharpitHaptics.success` (a rising double tap) plays with each of these; notches stay for the
-  finger dialling. Hero figures count up on arrival; zones fill in turn.
+  finger dialling. Zones fill in turn. Hero figures show at once: the count-up on arrival was
+  dropped the same day, the athlete read it as a gimmick. The journal says the streak in words,
+  beside the day, not as a badge, and no longer counts signals noted.
 - Every figure stays true: a gain is said only past a threshold (2 s/km, 0.3 km/h, 3 % of volume),
   a step back is said too, neutrally.
 

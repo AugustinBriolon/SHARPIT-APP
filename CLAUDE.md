@@ -379,8 +379,8 @@ What makes a surface feel finished, applied everywhere new work lands:
   earns is said and felt: a record on a session (« 🏆 Record · … », confetti the first time a fresh
   one is seen), its progress on the last of its sport (« ↑ 6 s/km plus vite que le 21 nov. »), an
   exercise at its best load, a saved check-in (`SharpitDoneSeal`), a full journal day and the days in
-  a row (« 🔥 4 jours d'affilée »), a kept day's seal (`NutritionGoalSeal`). Figures count up when a
-  page opens (`SharpitCountUpText`). Never a nag: no reminder of a streak lost. The App Store rating is asked only after a win the screen already shows — a full
+  a row (« 🔥 4 jours d'affilée »), a kept day's seal (`NutritionGoalSeal`). Figures show at once, never
+  counted up. Never a nag: no reminder of a streak lost. The App Store rating is asked only after a win the screen already shows — a full
   week in the weekly review, a goal marked reached, a guided strength session saved — through
   `ReviewPrompt.askAfterWin`: never before two weeks and three days of use, once a version, never
   twice in 120 days, and no SharpIt text before Apple's window (`ReviewPromptPolicy`).
