@@ -24,6 +24,8 @@ struct CoachMemoryEntryForm: View {
     @State private var showingDeleteConfirmation = false
     @State private var completer = LocationSearchCompleter()
     @State private var isSelectingSuggestion = false
+    /// A new entry with more than one kind opens on the choice of kind, alone.
+    @State private var hasChosenKind: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(store: CoachMemoryStore, kinds: [CoachMemoryType], entry: CoachMemoryEntry?) {
@@ -33,18 +35,87 @@ struct CoachMemoryEntryForm: View {
         let start = entry.map { MemoryEntryDraft(entry: $0) } ?? MemoryEntryDraft(type: kinds.first ?? .travel)
         initial = start
         _draft = State(initialValue: start)
+        _hasChosenKind = State(initialValue: entry != nil || kinds.count < 2 || kinds.contains(.travel))
     }
 
     var body: some View {
+        if hasChosenKind { form } else { kindPicker }
+    }
+
+    /// « Que veux-tu dire au coach ? » — two plain answers, each with an example, instead of a
+    /// segmented control that opened on « Blessure » with dates to fill (the athlete's remark, 2026-11-29).
+    private var kindPicker: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Que veux-tu dire au coach ?")
+                    .font(SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title2))
+                    .tracking(-0.4)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 0) {
+                    ForEach(kinds) { kind in
+                        if kind != kinds.first { CliniqueDivider() }
+                        Button {
+                            draft = MemoryEntryDraft(type: kind)
+                            withAnimation(SharpitMotion.reveal) { hasChosenKind = true }
+                        } label: { kindRow(kind) }
+                        .buttonStyle(.sharpitPressable)
+                    }
+                }
+            }
+            .padding(.horizontal, SharpitSpacing.pageInset)
+            .padding(.vertical, SharpitSpacing.md)
+        }
+        .background(SharpitColor.card)
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func kindRow(_ kind: CoachMemoryType) -> some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            SharpitIconTile(symbol: kind.symbol)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(MemoryKindReadout.choice(kind))
+                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
+                    .foregroundStyle(SharpitColor.foreground)
+                Text(MemoryKindReadout.example(kind))
+                    .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
+                    .foregroundStyle(SharpitColor.slate)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: SharpitSpacing.xs)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(SharpitColor.slate.opacity(0.6))
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 14)
+        .contentShape(.rect)
+    }
+
+    private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                if entry == nil, kinds.count > 1 {
+                if entry == nil, kinds.contains(.travel), kinds.count > 1 {
                     question(String(localized: "Qu'est-ce qui change ?")) { kindChoice }
                 }
-                question(nameQuestion) { nameField }
-                if draft.hasDates { question(String(localized: "Quand ?")) { dates } }
-                if draft.hasTraining { question(String(localized: "Tu t'entraînes ?")) { training } }
-                question(String(localized: "Un mot pour le coach"), isOptional: true) { noteField }
+                switch draft.type {
+                case .injury:
+                    question(nameQuestion) { nameField }
+                    question(String(localized: "Depuis quand ?")) { injuryDates }
+                    question(String(localized: "Ça change ton entraînement ?")) { injuryEffect }
+                    question(String(localized: "Un mot pour le coach"), isOptional: true) { noteField }
+                case .preference, .note:
+                    if !(entry?.label ?? "").isEmpty { question(String(localized: "Titre")) { nameField } }
+                    question(String(localized: "Qu'est-ce que le coach doit savoir ?")) { noteField }
+                case .travel, .constraint:
+                    question(nameQuestion) { nameField }
+                    if draft.hasDates { question(String(localized: "Quand ?")) { dates } }
+                    if draft.hasTraining { question(String(localized: "Tu t'entraînes ?")) { training } }
+                    question(String(localized: "Un mot pour le coach"), isOptional: true) { noteField }
+                }
+                if isOngoingInjury { healedButton }
                 if let failure {
                     Text(failure)
                         .font(SharpitTypography.meta)
@@ -105,14 +176,68 @@ struct CoachMemoryEntryForm: View {
 
     private var saveTitle: String {
         guard entry == nil else { return String(localized: "Enregistrer") }
-        return draft.hasDates ? String(localized: "Ajouter au plan") : String(localized: "Ajouter")
+        switch draft.type {
+        case .travel, .constraint: return String(localized: "Ajouter au plan")
+        case .injury, .preference, .note: return String(localized: "Prévenir le coach")
+        }
+    }
+
+    /// An injury the athlete has not said is over: open, or ending later.
+    private var isOngoingInjury: Bool {
+        guard let entry, entry.type == .injury else { return false }
+        return MemoryEntryDraft.isOpenEnd(entry.endDate) || entry.endDate > .now
+    }
+
+    /// « C'est guéri »: the injury ends today, and stops weighing on the plan.
+    private var healedButton: some View {
+        Button {
+            draft.hasKnownEnd = true
+            draft.endDay = max(Date(), draft.startDay)
+            Task { await save() }
+        } label: {
+            Text("C'est guéri").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(CliniqueButtonStyle(kind: .outline, isLarge: true))
+        .disabled(isSaving)
+    }
+
+    /// The day it started, and the return only once it is known.
+    private var injuryDates: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+            DatePicker(String(localized: "Depuis"), selection: $draft.startDay, in: ...Date(), displayedComponents: .date)
+                .font(SharpitTypography.body)
+                .onChange(of: draft.startDay) { _, newStart in
+                    if draft.endDay < newStart { draft.endDay = newStart }
+                }
+            Toggle(String(localized: "Je connais ma date de reprise"), isOn: $draft.hasKnownEnd.animation(SharpitMotion.reveal))
+                .font(SharpitTypography.body)
+            if draft.hasKnownEnd {
+                DatePicker(String(localized: "Reprise le"), selection: $draft.endDay, in: draft.startDay..., displayedComponents: .date)
+                    .font(SharpitTypography.body)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var injuryEffect: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+            SharpitSegmentedChoice(
+                options: Array(InjuryEffect.allCases),
+                label: \.label,
+                selection: Binding(get: { draft.injuryEffect }, set: { if let effect = $0 { draft.injuryEffect = effect } })
+            )
+            Text(draft.injuryEffect.outcome)
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var nameQuestion: String {
         switch draft.type {
         case .travel: String(localized: "Où vas-tu ?")
         case .constraint: String(localized: "Qu'est-ce qui te prend du temps ?")
-        case .injury: String(localized: "Où ça gêne ?")
+        case .injury: String(localized: "Où ça fait mal ?")
         case .preference, .note: String(localized: "De quoi s'agit-il ?")
         }
     }
@@ -156,7 +281,7 @@ struct CoachMemoryEntryForm: View {
             }
         } else {
             SharpitFormField(
-                draft.type == .injury ? String(localized: "Gène ou blessure") : String(localized: "Titre"),
+                draft.type == .injury ? String(localized: "Gêne ou blessure") : String(localized: "Titre"),
                 placeholder: placeholder,
                 text: $draft.title
             )
@@ -250,11 +375,20 @@ struct CoachMemoryEntryForm: View {
 
     private var noteField: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            TextField(String(localized: "Hôtel avec petite salle…"), text: $draft.note, axis: .vertical)
+            TextField(notePlaceholder, text: $draft.note, axis: .vertical)
                 .font(SharpitTypography.body)
-                .lineLimit(2...5)
+                .lineLimit(draft.type.isOpenEnded ? 4...10 : 2...5)
                 .padding(.vertical, SharpitSpacing.sm)
                 .sharpitFieldWell()
+        }
+    }
+
+    private var notePlaceholder: String {
+        switch draft.type {
+        case .travel: String(localized: "Hôtel avec petite salle…")
+        case .injury: String(localized: "Ça tire en descente, pas sur le plat…")
+        case .constraint: String(localized: "Réunions tard le mardi…")
+        case .preference, .note: String(localized: "Je préfère m'entraîner le soir, pas de piscine le lundi…")
         }
     }
 
@@ -387,5 +521,26 @@ struct CoachMemoryEntryRow: View {
     private var sports: [AllowedDiscipline] {
         let listed = (entry.allowedDisciplines ?? []).compactMap(AllowedDiscipline.init(rawValue:))
         return listed.count < AllowedDiscipline.allCases.count ? listed : []
+    }
+}
+
+/// How the « Que veux-tu dire au coach ? » choice words each kind.
+nonisolated enum MemoryKindReadout {
+    static func choice(_ kind: CoachMemoryType) -> String {
+        switch kind {
+        case .injury: String(localized: "Une douleur ou une blessure")
+        case .preference, .note: String(localized: "Une info pour le coach")
+        case .travel: String(localized: "Un déplacement")
+        case .constraint: String(localized: "Une contrainte d'agenda")
+        }
+    }
+
+    static func example(_ kind: CoachMemoryType) -> String {
+        switch kind {
+        case .injury: String(localized: "Genou, cheville, dos… Pas besoin de savoir quand ça ira mieux.")
+        case .preference, .note: String(localized: "Une habitude, une envie, ton matériel, ce qu'il doit garder en tête.")
+        case .travel: String(localized: "Le coach adapte le plan sur ces dates.")
+        case .constraint: String(localized: "Une semaine chargée, un créneau qui saute.")
+        }
     }
 }

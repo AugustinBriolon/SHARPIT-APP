@@ -113,6 +113,44 @@ nonisolated struct TripTraining: Equatable, Sendable {
     }
 }
 
+/// What an injury does to training, asked of someone who may have just got hurt: « Je ne sais
+/// pas » is a real answer — the coach reads the injury and decides (the athlete's remark, 2026-11-29).
+nonisolated enum InjuryEffect: Hashable, CaseIterable, Sendable {
+    case unsure, lighter, pause
+
+    init(constraint: TravelTrainingConstraint) {
+        switch constraint {
+        case .none: self = .pause
+        case .reduced, .mobilityOnly: self = .lighter
+        default: self = .unsure
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .unsure: String(localized: "Je ne sais pas")
+        case .lighter: String(localized: "J'allège")
+        case .pause: String(localized: "Pause")
+        }
+    }
+
+    var constraint: TravelTrainingConstraint {
+        switch self {
+        case .unsure: .full
+        case .lighter: .reduced
+        case .pause: .none
+        }
+    }
+
+    var outcome: String {
+        switch self {
+        case .unsure: String(localized: "Le coach en tient compte et adapte ce qu'il prévoit.")
+        case .lighter: String(localized: "Tous tes sports, volume et intensité réduits.")
+        case .pause: String(localized: "Le coach ne prévoit plus de séance tant que ce n'est pas guéri.")
+        }
+    }
+}
+
 /// The form's answers, and the single place they become what the server accepts.
 nonisolated struct MemoryEntryDraft: Equatable, Sendable {
     var type: CoachMemoryType
@@ -122,13 +160,18 @@ nonisolated struct MemoryEntryDraft: Equatable, Sendable {
     var endDay: Date
     var note = ""
     var training = TripTraining()
+    var injuryEffect = InjuryEffect.unsure
+    /// An injury's return is rarely known on the day it happens: until it is, the entry stays open
+    /// and the athlete says « C'est guéri ». Trips and constraints always have their end.
+    var hasKnownEnd: Bool
 
     private var originalLocation: String?
 
     init(type: CoachMemoryType, today: Date = Date(), calendar: Calendar = .current) {
         self.type = type
         startDay = today
-        endDay = calendar.date(byAdding: .day, value: 3, to: today) ?? today
+        endDay = calendar.date(byAdding: .day, value: type == .injury ? 7 : 3, to: today) ?? today
+        hasKnownEnd = type != .injury
     }
 
     init(entry: CoachMemoryEntry, calendar: Calendar = .current) {
@@ -140,19 +183,33 @@ nonisolated struct MemoryEntryDraft: Equatable, Sendable {
         endDay = Self.localDay(fromServerDay: entry.endDate, calendar: calendar)
         note = entry.note ?? ""
         training = TripTraining(constraint: entry.trainingConstraint, allowedDisciplines: entry.allowedDisciplines)
+        injuryEffect = InjuryEffect(constraint: entry.trainingConstraint)
+        hasKnownEnd = !Self.isOpenEnd(entry.endDate)
+        if !hasKnownEnd { endDay = calendar.date(byAdding: .day, value: 7, to: startDay) ?? startDay }
     }
 
     var hasDates: Bool { !type.isOpenEnded }
-    var hasTraining: Bool { !type.isOpenEnded }
+    /// Trips and constraints narrow the sports; an injury says what it does in three words.
+    var hasTraining: Bool { type == .travel || type == .constraint }
+
+    /// The server's « no end »: 31 Dec 2099, as a note's.
+    static func isOpenEnd(_ day: Date) -> Bool {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return utc.component(.year, from: day) >= 2099
+    }
 
     /// The server asks a trip for a place of two characters at least, and a fin after the début.
     var isComplete: Bool {
         if type == .travel {
             guard trimmed(location).count >= 2 else { return false }
+        } else if type.isOpenEnded {
+            // A note is its sentence: the title is optional.
+            guard !trimmed(title).isEmpty || !trimmed(note).isEmpty else { return false }
         } else if trimmed(title).isEmpty {
             return false
         }
-        if hasDates, Self.dayKey(endDay) < Self.dayKey(startDay) { return false }
+        if hasDates, hasKnownEnd, Self.dayKey(endDay) < Self.dayKey(startDay) { return false }
         return !hasTraining || training.isComplete
     }
 
@@ -162,11 +219,11 @@ nonisolated struct MemoryEntryDraft: Equatable, Sendable {
             label: type == .travel ? tripLabel : trimmed(title).nilIfEmpty,
             locationLabel: type == .travel ? trimmed(location) : nil,
             startDate: Self.noon(of: startDay, calendar: calendar),
-            endDate: hasDates
+            endDate: hasDates && hasKnownEnd
                 ? Self.noon(of: endDay, calendar: calendar)
                 : calendar.date(from: DateComponents(year: 2099, month: 12, day: 31, hour: 12)) ?? endDay,
             note: trimmed(note).nilIfEmpty,
-            trainingConstraint: hasTraining ? training.constraint : .full,
+            trainingConstraint: hasTraining ? training.constraint : type == .injury ? injuryEffect.constraint : .full,
             allowedDisciplines: hasTraining ? training.allowedDisciplines : nil
         )
     }

@@ -70,7 +70,8 @@ struct CoachMemoryView: View {
                 .padding(.bottom, 4)
         }
         .navigationDestination(item: $route) { route in
-            CoachMemoryEntryForm(store: store, kinds: Self.kinds, entry: route.entry)
+            // A preference and a note read the same to the coach: a new one is one kind, « une info ».
+            CoachMemoryEntryForm(store: store, kinds: route.entry.map { [$0.type] } ?? [.injury, .note], entry: route.entry)
         }
         .task { await store.load() }
         .refreshable { await store.load() }

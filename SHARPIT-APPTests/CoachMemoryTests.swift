@@ -404,3 +404,32 @@ private final class RefusingCoachMemoryClient: CoachMemoryServing, @unchecked Se
     #expect(CoachMemoryReadout.kept(injury, locale: Locale(identifier: "fr_FR")) == "Blessure · retenu le 18 mars")
     #expect(CoachMemoryReadout.lead(14) == "14 choses retenues de vos échanges. Tu peux tout corriger ou effacer.")
 }
+
+/// 2026-11-29: an injury is said on the day it happens, when its end and its effect are not known.
+@Test func anInjuryCanBeSaidWithoutItsEndOrItsEffect() throws {
+    var injury = MemoryEntryDraft(type: .injury)
+    #expect(!injury.hasKnownEnd)
+    #expect(injury.injuryEffect == .unsure)
+    #expect(!injury.isComplete)
+    injury.title = "Genou droit"
+    #expect(injury.isComplete)
+
+    let input = injury.input()
+    #expect(MemoryEntryDraft.isOpenEnd(input.endDate))
+    #expect(input.trainingConstraint == .full, "the coach decides from what it reads")
+
+    injury.injuryEffect = .pause
+    #expect(injury.input().trainingConstraint == TravelTrainingConstraint.none)
+
+    let stored = CoachMemoryEntry(type: .injury, label: "Genou droit", startDate: input.startDate, endDate: input.endDate)
+    #expect(stored.formattedDateRange.hasPrefix("Depuis le"))
+    #expect(!MemoryEntryDraft(entry: stored).hasKnownEnd)
+}
+
+@Test func aNoteIsItsSentence() {
+    var note = MemoryEntryDraft(type: .note)
+    #expect(!note.isComplete)
+    note.note = "Pas de piscine le lundi"
+    #expect(note.isComplete)
+    #expect(note.input().label == nil)
+}
