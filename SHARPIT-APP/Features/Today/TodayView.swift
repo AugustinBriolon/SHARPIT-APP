@@ -476,6 +476,7 @@ extension TodayView {
 }
 
 private struct TodayFoldView: View {
+    @Environment(\.isExpertReading) private var isExpertReading
     /// How far above its row the date's backdrop reaches: more than any pull can travel.
     private static let pullReach: CGFloat = 1_600
 
@@ -799,7 +800,7 @@ private struct TodayFoldView: View {
         let day = TrainingDayId.date(fold.trainingDayId) ?? .now
         return {
             guard let token = try? await tokenProvider(),
-                  let sessions = try? await PlannedSessionClient().plannedSessions(from: day, to: day, token: token)
+                  let sessions = await PlannedDayRead.shared.sessions(on: day, token: token)
             else { return nil }
             let breakdown = PlannedSessionPreview.breakdown(of: sessionId, in: sessions)
             if let breakdown, let data = try? JSONEncoder().encode(breakdown) {
@@ -817,7 +818,7 @@ private struct TodayFoldView: View {
         let day = TrainingDayId.date(fold.trainingDayId) ?? .now
         return {
             guard let token = try? await tokenProvider(),
-                  let sessions = try? await PlannedSessionClient().plannedSessions(from: day, to: day, token: token)
+                  let sessions = await PlannedDayRead.shared.sessions(on: day, token: token)
             else { return nil }
             return sessions.first(where: { $0.id == sessionId })?.strengthPrescription
         }
@@ -851,10 +852,20 @@ private struct TodayFoldView: View {
         let day = TrainingDayId.date(fold.trainingDayId) ?? .now
         return {
             guard let token = try? await tokenProvider(),
-                  let sessions = try? await PlannedSessionClient().plannedSessions(from: day, to: day, token: token)
+                  let sessions = await PlannedDayRead.shared.sessions(on: day, token: token)
             else { return nil }
             return brick.refreshed(from: sessions)
         }
+    }
+
+    /// Today's line holds the session's display only; the plan as last kept holds all of it —
+    /// steps, weather, prescription — so the drawer opens whole (the athlete's remark, 2026-11-29).
+    private func wholePreview(_ preview: PlannedSessionPreview) -> PlannedSessionPreview {
+        guard let sessionId = preview.sessionId else { return preview }
+        let day = TrainingDayId.date(fold.trainingDayId) ?? .now
+        guard let stored = PlannedSessionClient().storedPlannedSessions(from: day, to: day)?.first(where: { $0.id == sessionId })
+        else { return preview }
+        return PlannedSessionPreview(session: stored, isExpertReading: isExpertReading)
     }
 
     private func storedBreakdown(for preview: PlannedSessionPreview) -> V1PlannedSessionBreakdown? {
@@ -997,7 +1008,7 @@ private struct TodayFoldView: View {
                         ),
                         celebrateDone: sessionDoneCelebrations.contains(session.id),
                         tokenProvider: tokenProvider,
-                        onOpenPreview: { selectedPreview = $0 },
+                        onOpenPreview: { selectedPreview = wholePreview($0) },
                         onOpenBrick: { selectedBrick = $0 },
                         onOpenDoneBrick: { selectedDoneBrick = $0 }
                     )
@@ -1170,4 +1181,21 @@ private enum NutritionDestination: Hashable, Identifiable {
     case scan
 
     var id: Self { self }
+}
+
+/// One read of a day's plan shared by everything Résumé's drawer asks of it at once (its steps,
+/// its prescription, a brick's legs): they used to ask the same question two or three times.
+actor PlannedDayRead {
+    static let shared = PlannedDayRead()
+    private var inFlight: [String: Task<[V1PlannedSessionItem]?, Never>] = [:]
+
+    func sessions(on day: Date, token: String) async -> [V1PlannedSessionItem]? {
+        let key = APIDate.dayString(day)
+        if let running = inFlight[key] { return await running.value }
+        let task = Task { try? await PlannedSessionClient().plannedSessions(from: day, to: day, token: token) }
+        inFlight[key] = task
+        let sessions = await task.value
+        inFlight[key] = nil
+        return sessions
+    }
 }

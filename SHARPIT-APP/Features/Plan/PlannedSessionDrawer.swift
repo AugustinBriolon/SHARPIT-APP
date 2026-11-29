@@ -34,6 +34,10 @@ struct PlannedSessionPreview: Identifiable, Hashable {
 
     /// What the forecast asks of the session, most pressing first; empty once it is done or past.
     let conditions: [V1SessionAdvisory]
+    /// The forecast's figures for a session still to do, nil once it is done or past.
+    let weather: V1SessionWeather?
+    /// The accepted proposal that rewrote the session, said under its title.
+    let change: V1PlannedSessionChange?
 
     var id: String { sessionId ?? title }
 
@@ -57,9 +61,13 @@ struct PlannedSessionPreview: Identifiable, Hashable {
         routines: V1SessionRoutines? = nil,
         strengthPrescription: JSONValue? = nil,
         isKey: Bool = false,
-        conditions: [V1SessionAdvisory] = []
+        conditions: [V1SessionAdvisory] = [],
+        weather: V1SessionWeather? = nil,
+        change: V1PlannedSessionChange? = nil
     ) {
         self.conditions = conditions
+        self.weather = weather
+        self.change = change
         self.routines = routines
         self.isKey = isKey
         self.sessionId = sessionId
@@ -128,16 +136,20 @@ extension PlannedSessionPreview {
             routines: session.breakdown?.routines,
             strengthPrescription: session.strengthPrescription,
             isKey: session.isKey,
-            conditions: Self.conditions(of: session)
+            conditions: Self.conditions(of: session),
+            weather: Self.isAhead(session) ? session.conditions?.weather : nil,
+            change: session.change
         )
     }
 
     /// A forecast speaks of a session still to do: one done or past has its activity's weather.
     static func conditions(of session: V1PlannedSessionItem, now: Date = .now) -> [V1SessionAdvisory] {
-        guard session.completed != true,
-              Calendar.current.startOfDay(for: session.date) >= Calendar.current.startOfDay(for: now)
-        else { return [] }
-        return session.conditions?.advisories ?? []
+        isAhead(session, now: now) ? session.conditions?.advisories ?? [] : []
+    }
+
+    static func isAhead(_ session: V1PlannedSessionItem, now: Date = .now) -> Bool {
+        session.completed != true
+            && Calendar.current.startOfDay(for: session.date) >= Calendar.current.startOfDay(for: now)
     }
 
     /// Today's own line. Its metrics are already resolved for display, so they travel as

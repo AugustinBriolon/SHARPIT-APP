@@ -139,7 +139,8 @@ extension V1PlannedSessionItem {
             garminWorkoutId: garminWorkoutId,
             garminWorkoutScheduledDate: garminWorkoutScheduledDate,
             // A forecast holds for one day and one sport: the server reads it again after the write.
-            conditions: sportChanged || !Calendar.current.isDate(draft.day, inSameDayAs: date) ? nil : conditions
+            conditions: sportChanged || !Calendar.current.isDate(draft.day, inSameDayAs: date) ? nil : conditions,
+            change: change
         )
     }
 }

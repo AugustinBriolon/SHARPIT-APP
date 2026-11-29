@@ -40,6 +40,9 @@ nonisolated struct V1PlannedSessionItem: Decodable, Sendable, Hashable, Identifi
     let garminWorkoutScheduledDate: String?
     /// What the forecast asks of the session (`environmentContext`), nil until the server read it.
     let conditions: V1SessionConditions?
+    /// The newest accepted change that rewrote this session (a morning recalibration), nil when
+    /// none did or on older payloads.
+    let change: V1PlannedSessionChange?
 
     enum CodingKeys: String, CodingKey {
         case id, date, startTime, title, type, durationMin, intensity, load, notes, breakdown
@@ -47,6 +50,7 @@ nonisolated struct V1PlannedSessionItem: Decodable, Sendable, Hashable, Identifi
         case goalId, completed, activityId, activity, brickGroupId, brickOrder, isKey, rationale
         case garminWorkoutId, garminWorkoutScheduledDate
         case conditions = "environmentContext"
+        case change
     }
 
     init(
@@ -73,7 +77,8 @@ nonisolated struct V1PlannedSessionItem: Decodable, Sendable, Hashable, Identifi
         rationale: String? = nil,
         garminWorkoutId: String? = nil,
         garminWorkoutScheduledDate: String? = nil,
-        conditions: V1SessionConditions? = nil
+        conditions: V1SessionConditions? = nil,
+        change: V1PlannedSessionChange? = nil
     ) {
         self.id = id
         self.date = date
@@ -99,6 +104,7 @@ nonisolated struct V1PlannedSessionItem: Decodable, Sendable, Hashable, Identifi
         self.garminWorkoutId = garminWorkoutId
         self.garminWorkoutScheduledDate = garminWorkoutScheduledDate
         self.conditions = conditions
+        self.change = change
     }
 
     init(from decoder: Decoder) throws {
@@ -130,6 +136,7 @@ nonisolated struct V1PlannedSessionItem: Decodable, Sendable, Hashable, Identifi
         garminWorkoutId = try? container.decodeIfPresent(String.self, forKey: .garminWorkoutId)
         garminWorkoutScheduledDate = try? container.decodeIfPresent(String.self, forKey: .garminWorkoutScheduledDate)
         conditions = try? container.decodeIfPresent(V1SessionConditions.self, forKey: .conditions)
+        change = try? container.decodeIfPresent(V1PlannedSessionChange.self, forKey: .change)
     }
 
     /// A JSON `null` read as absent, so « has a prescription » is one nil check.

@@ -5,6 +5,7 @@ import SwiftUI
 /// forecast asks nothing (`docs/adr/0041`).
 struct SessionConditionsSection: View {
     let advisories: [V1SessionAdvisory]
+    var weather: V1SessionWeather?
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
@@ -13,6 +14,9 @@ struct SessionConditionsSection: View {
                 .tracking(SharpitTypography.sectionTitleTracking)
                 .foregroundStyle(SharpitColor.foreground)
                 .accessibilityAddTraits(.isHeader)
+            if let weather, !SessionWeatherReadout.figures(weather).isEmpty {
+                figures(SessionWeatherReadout.figures(weather))
+            }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(advisories.enumerated()), id: \.element) { index, advisory in
                     if index > 0 { CliniqueDivider() }
@@ -21,6 +25,36 @@ struct SessionConditionsSection: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The window's figures side by side between hairlines, as the session's own.
+    private func figures(_ figures: [SessionWeatherReadout.Figure]) -> some View {
+        VStack(spacing: 0) {
+            CliniqueDivider()
+            HStack(spacing: 0) {
+                ForEach(Array(figures.enumerated()), id: \.element.label) { index, figure in
+                    if index > 0 {
+                        Rectangle().fill(SharpitColor.divider).frame(width: 1, height: 34)
+                    }
+                    VStack(spacing: 4) {
+                        Label(figure.label, systemImage: figure.symbol)
+                            .labelStyle(.titleAndIcon)
+                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
+                            .foregroundStyle(SharpitColor.slate)
+                            .lineLimit(1)
+                        Text(figure.value)
+                            .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            CliniqueDivider()
+        }
     }
 
     private func line(_ advisory: V1SessionAdvisory) -> some View {
@@ -88,5 +122,53 @@ extension V1SessionAdvisory {
         case .rainRisk: "cloud.rain"
         case .coldRisk: "thermometer.snowflake"
         }
+    }
+}
+
+/// The forecast's figures as the drawer reads them: the temperature over the window, the chance of
+/// rain and what falls, the wind — each only when the server read it.
+nonisolated enum SessionWeatherReadout {
+    struct Figure: Hashable {
+        let label: String
+        let value: String
+        let symbol: String
+    }
+
+    static func figures(_ weather: V1SessionWeather) -> [Figure] {
+        var figures: [Figure] = []
+        if let temperature = temperature(weather) {
+            figures.append(Figure(label: String(localized: "Temp."), value: temperature, symbol: "thermometer.medium"))
+        }
+        if let rain = rain(weather) {
+            figures.append(Figure(label: String(localized: "Pluie"), value: rain, symbol: "cloud.rain"))
+        }
+        if let wind = weather.maxWindMps, wind >= 1, let kmh = Int(exactly: (wind * 3.6).rounded()) {
+            figures.append(Figure(label: String(localized: "Vent"), value: "\(kmh) km/h", symbol: "wind"))
+        }
+        return figures
+    }
+
+    /// « 4 °C », or « 4–7 °C » when the window warms.
+    static func temperature(_ weather: V1SessionWeather) -> String? {
+        let low = weather.minTemperatureC.flatMap { Int(exactly: $0.rounded()) }
+        let high = weather.maxTemperatureC.flatMap { Int(exactly: $0.rounded()) }
+        switch (low, high) {
+        case let (low?, high?) where high > low: return "\(low)–\(high) °C"
+        case let (low?, _): return "\(low) °C"
+        case let (nil, high?): return "\(high) °C"
+        default: return nil
+        }
+    }
+
+    /// « 70 % · 1,2 mm », the chance first; « 0 % » never said, nor a trace under 0,1 mm.
+    static func rain(_ weather: V1SessionWeather) -> String? {
+        var parts: [String] = []
+        if let chance = weather.maxPrecipitationProbabilityPct.flatMap({ Int(exactly: $0.rounded()) }), chance > 0 {
+            parts.append("\(chance) %")
+        }
+        if let total = weather.totalPrecipitationMm, total >= 0.1 {
+            parts.append("\(total.formatted(.number.precision(.fractionLength(0...1)))) mm")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

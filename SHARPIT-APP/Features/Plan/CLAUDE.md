@@ -456,3 +456,14 @@ bin on a round tile, not a red slab (`SharpitSwipeToDelete`).
 days already read on its first frame and reads behind them (`StrengthLibraryStore.cachedProgression`).
 « Terminer la séance » is never greyed out: ended before a first set, the session just closes. The
 bundled index is `exercises-index.json`, without the dataset's media ids (`docs/adr/0042`).
+
+**A changed session says so, and the forecast gives its figures (the athlete's remarks, 2026-11-29).**
+A session rewritten by an accepted morning recalibration (endurance → tempo) carries the server's
+`change` (SHARPIT `session-change.ts`: the before and after the proposal froze, its summary and why):
+under the title a bordered line « Modifiée ce matin · Endurance 45 min → Seuil 50 min » opens
+`SessionChangeSheet` — « Allégée » / « Renforcée », the figures before (struck) and after, « Pourquoi »,
+the earlier déroulé. « Météo prévue » opens on the window's figures (`environmentContext.weather`,
+`SessionWeatherReadout`: « 4–5 °C », « 70 % · 1,4 mm », the wind) above its advice, and shows even when
+the forecast asks nothing. Rain was never said: the server's `RAIN_RISK` needed 1.5 mm in one hour;
+it now also fires on 2 mm over the window or a 60 % chance (`isRainExpected`), the chance read from
+Open-Meteo's `precipitation_probability`. `SharpitScreenDemo session-weather` shows both.

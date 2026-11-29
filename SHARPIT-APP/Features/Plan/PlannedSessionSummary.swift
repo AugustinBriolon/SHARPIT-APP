@@ -16,13 +16,16 @@ struct PlannedSessionSummary<Actions: View>: View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
             VStack(alignment: .leading, spacing: 20) {
                 header
+                if let change = preview.change {
+                    SessionChangeLine(change: change)
+                }
                 if !preview.metrics.isEmpty {
                     figures
                 }
             }
             actions
-            if !preview.conditions.isEmpty {
-                SessionConditionsSection(advisories: preview.conditions)
+            if !preview.conditions.isEmpty || preview.weather != nil {
+                SessionConditionsSection(advisories: preview.conditions, weather: preview.weather)
             }
             VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
                 if !steps.isEmpty {

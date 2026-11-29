@@ -17,15 +17,33 @@ nonisolated enum V1SessionAdvisory: String, Sendable, Hashable, CaseIterable {
     case coldRisk = "COLD_RISK"
 }
 
-/// The advisories of a session's `environmentContext`, in the server's order (most pressing first).
+/// The forecast's figures over a session's window (`environmentContext.weather`), so the drawer
+/// can say « 4 °C · pluie 70 % » and not only the advice drawn from them. Each nil when unread.
+nonisolated struct V1SessionWeather: Decodable, Sendable, Hashable {
+    var minTemperatureC: Double?
+    var maxTemperatureC: Double?
+    var totalPrecipitationMm: Double?
+    var maxPrecipitationProbabilityPct: Double?
+    var maxWindMps: Double?
+
+    var isEmpty: Bool {
+        minTemperatureC == nil && maxTemperatureC == nil && totalPrecipitationMm == nil
+            && maxPrecipitationProbabilityPct == nil && maxWindMps == nil
+    }
+}
+
+/// The advisories of a session's `environmentContext`, in the server's order (most pressing first),
+/// and the figures they were drawn from.
 nonisolated struct V1SessionConditions: Decodable, Sendable, Hashable {
     let advisories: [V1SessionAdvisory]
+    let weather: V1SessionWeather?
 
-    init(advisories: [V1SessionAdvisory]) {
+    init(advisories: [V1SessionAdvisory], weather: V1SessionWeather? = nil) {
         self.advisories = advisories
+        self.weather = weather
     }
 
-    private enum CodingKeys: String, CodingKey { case advisories }
+    private enum CodingKeys: String, CodingKey { case advisories, weather }
     private struct RawAdvisory: Decodable { let kind: String }
 
     init(from decoder: Decoder) throws {
@@ -33,5 +51,7 @@ nonisolated struct V1SessionConditions: Decodable, Sendable, Hashable {
         let raw = (try? container.decodeIfPresent([RawAdvisory].self, forKey: .advisories)) ?? []
         var seen = Set<V1SessionAdvisory>()
         advisories = raw.compactMap { V1SessionAdvisory(rawValue: $0.kind) }.filter { seen.insert($0).inserted }
+        let weather = try? container.decodeIfPresent(V1SessionWeather.self, forKey: .weather)
+        self.weather = weather?.isEmpty == false ? weather : nil
     }
 }

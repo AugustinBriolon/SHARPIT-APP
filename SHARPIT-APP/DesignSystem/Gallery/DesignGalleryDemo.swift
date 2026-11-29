@@ -820,7 +820,7 @@ struct ScreenDemoHost: View {
             case "session", "session-weather":
                 // Full screen rather than in its sheet: the simulator cannot drag a detent open.
                 PlannedSessionDrawer(
-                    preview: screen == "session" ? .demo : .demo(conditions: [.reduceIntensity, .hydration, .rainRisk]),
+                    preview: screen == "session" ? .demo : .demoRainyRecalibrated,
                     watch: SessionWatchContext(
                         session: V1PlannedSessionItem(id: "demo", date: PlannedSessionPreview.demoDate, type: "RUN"),
                         client: GarminWorkoutClient(),
@@ -1371,7 +1371,11 @@ extension PlannedSessionPreview {
     static var demo: PlannedSessionPreview { demo(conditions: []) }
 
     /// The same run on a hot, wet day (`SharpitScreenDemo session-weather`).
-    static func demo(conditions: [V1SessionAdvisory]) -> PlannedSessionPreview {
+    static func demo(
+        conditions: [V1SessionAdvisory],
+        weather: V1SessionWeather? = nil,
+        change: V1PlannedSessionChange? = nil
+    ) -> PlannedSessionPreview {
         func move(_ name: String, _ dose: String, _ cue: String? = nil) -> V1RoutineMove {
             V1RoutineMove(name: name, dose: dose, cue: cue)
         }
@@ -1410,7 +1414,25 @@ extension PlannedSessionPreview {
                 ], minutes: 3, source: "coach", optional: true)
             ),
             isKey: true,
-            conditions: conditions
+            conditions: conditions,
+            weather: weather,
+            change: change
+        )
+    }
+
+    /// A cold, wet morning and the recalibration accepted at breakfast (`session-weather`).
+    static var demoRainyRecalibrated: PlannedSessionPreview {
+        demo(
+            conditions: [.rainRisk, .coldRisk],
+            weather: V1SessionWeather(minTemperatureC: 3.6, maxTemperatureC: 5.2, totalPrecipitationMm: 1.4, maxPrecipitationProbabilityPct: 70, maxWindMps: 4.2),
+            change: V1PlannedSessionChange(
+                at: Calendar.current.date(bySettingHour: 7, minute: 40, second: 0, of: .now) ?? .now,
+                direction: .up,
+                summary: String(localized: "Endurance 45 min → Seuil 50 min"),
+                why: String(localized: "Ta VFC est revenue dans ta moyenne et ta nuit a été longue : tu as la marge pour un peu d'intensité."),
+                from: .init(intensity: "ENDURANCE", durationMin: 45, load: 41, description: String(localized: "45 min en aisance respiratoire, terrain plat.")),
+                to: .init(intensity: "THRESHOLD", durationMin: 50, load: 62)
+            )
         )
     }
 }
