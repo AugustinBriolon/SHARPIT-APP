@@ -107,14 +107,19 @@ struct ActivityHeroCard: View {
                         .accessibilityHidden(true)
                 }
             }
-            (Text(metric.value)
-                .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title2, digits: true))
-                .foregroundStyle(SharpitColor.foreground)
-                + Text(metric.unit.map { " \($0)" } ?? "")
-                .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
-                .foregroundStyle(SharpitColor.slate))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            // The figure counts up from zero the first time the page shows it.
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                SharpitCountUpText(text: metric.value)
+                    .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title2, digits: true))
+                    .foregroundStyle(SharpitColor.foreground)
+                if let unit = metric.unit {
+                    Text(unit)
+                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
+                        .foregroundStyle(SharpitColor.slate)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 14)
@@ -231,6 +236,8 @@ struct ActivityZonesCard: View {
                                     .fill(SharpitZoneTone.color(index))
                                     .opacity(picked == nil || picked == zone.id ? 1 : 0.3)
                                     .frame(width: max((proxy.size.width - 12) * fraction * (shown ? 1 : 0), 2))
+                                    // Zone after zone, blue to red, as the effort climbed.
+                                    .animation(reduceMotion ? nil : .easeOut(duration: 0.35).delay(Double(index) * 0.09), value: shown)
                                     .onTapGesture { toggle(zone.id) }
                             }
                         }
@@ -248,7 +255,7 @@ struct ActivityZonesCard: View {
             }
         }
         .onAppear {
-            if reduceMotion { shown = true } else { withAnimation(SharpitMotion.gaugeFill) { shown = true } }
+            shown = true  // each segment carries its own delayed animation
         }
     }
 
@@ -302,6 +309,8 @@ struct ActivityMuscleSplitCard: View {
     let split: [MuscleSplitReadout.Slice]
     let unit: MuscleSplitReadout.Unit
     @State private var shown = false
+    /// The slice tapped in the legend: it stands out on the ring and alone on the body.
+    @State private var picked: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -310,14 +319,17 @@ struct ActivityMuscleSplitCard: View {
                 HStack(spacing: 20) {
                     CliniqueSegmentedRing(
                         fractions: split.map(\.share),
-                        colors: split.indices.map(MuscleSplitReadout.color),
+                        colors: split.indices.map { index in
+                            MuscleSplitReadout.color(index).opacity(picked == nil || picked == index ? 1 : 0.25)
+                        },
                         progress: shown ? 1 : 0
                     )
                     .frame(width: 112, height: 112)
                     .overlay {
-                        if let first = split.first {
+                        if let first = picked.map({ split[$0] }) ?? split.first {
                             VStack(spacing: 0) {
                                 Text("\(Int((first.share * 100).rounded())) %")
+                                    .contentTransition(.numericText())
                                     .font(SharpitTypography.system(size: 20, weight: .semibold, relativeTo: .title3, digits: true))
                                 Text(first.name)
                                     .font(SharpitTypography.system(size: 11, weight: .regular, relativeTo: .caption2))
@@ -330,6 +342,9 @@ struct ActivityMuscleSplitCard: View {
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(split.enumerated()), id: \.offset) { index, slice in
+                            Button {
+                                withAnimation(SharpitMotion.selection) { picked = picked == index ? nil : index }
+                            } label: {
                             HStack(spacing: 8) {
                                 Circle().fill(MuscleSplitReadout.color(index)).frame(width: 9, height: 9)
                                 Text(slice.name)
@@ -341,18 +356,26 @@ struct ActivityMuscleSplitCard: View {
                                     .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
                                     .foregroundStyle(SharpitColor.foreground)
                             }
+                            .opacity(picked == nil || picked == index ? 1 : 0.4)
+                            .contentShape(.rect)
+                            }
+                            .buttonStyle(.sharpitPressable)
                         }
                     }
                 }
                 let muscles = split.compactMap(\.muscle)
                 if !muscles.isEmpty {
                     // At its own height, under the ring: squeezed, its figures ran into the legend.
-                    MuscleMap(primary: Set(muscles.prefix(2)), secondary: Set(muscles.dropFirst(2)))
+                    // A slice picked lights its muscle alone.
+                    let lit = picked.flatMap { split[$0].muscle }
+                    MuscleMap(
+                        primary: lit.map { [$0] } ?? Set(muscles.prefix(2)),
+                        secondary: lit == nil ? Set(muscles.dropFirst(2)) : []
+                    )
                         .padding(.top, 8)
                 }
             }
         }
-        .accessibilityElement(children: .combine)
         .onAppear {
             if reduceMotion { shown = true } else { withAnimation(SharpitMotion.gaugeFill) { shown = true } }
         }

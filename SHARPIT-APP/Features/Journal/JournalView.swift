@@ -119,7 +119,12 @@ struct JournalView: View {
     private var entries: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                JournalHeader(store: store, progress: store.phase == .ready && !store.isReadingDay ? progress : nil)
+                JournalHeader(
+                    store: store,
+                    progress: store.phase == .ready && !store.isReadingDay ? progress : nil,
+                    isComplete: store.phase == .ready && !store.isReadingDay && isDayComplete,
+                    streak: JournalStreak.count(endingOn: .now) { store.hasAnswer(on: $0) }
+                )
                     .padding(.bottom, 14)
                 TipView(DaySwipeTip())
                     .sharpitTipStyle()
@@ -158,7 +163,7 @@ struct JournalView: View {
             // pending — only the very first read draws the whole skeleton.
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    JournalHeader(store: store, progress: nil).padding(.bottom, 14)
+                    JournalHeader(store: store, progress: nil, isComplete: false, streak: 0).padding(.bottom, 14)
                     if store.hasReadPrefs {
                         dayLines(pending: true)
                     } else {
@@ -175,6 +180,17 @@ struct JournalView: View {
 
     /// The signals that take an answer, and how many carry one: « 3 signaux sur 5 notés ».
     private var progress: String? {
+        let counts = noted
+        return JournalReadout.progress(noted: counts.noted, of: counts.total)
+    }
+
+    /// Every signal of the day answered.
+    private var isDayComplete: Bool {
+        let counts = noted
+        return counts.total > 0 && counts.noted == counts.total
+    }
+
+    private var noted: (noted: Int, total: Int) {
         let entry = store.entry
         var noted = 0, total = 0
         for trackable in store.visibleTrackables {
@@ -191,7 +207,7 @@ struct JournalView: View {
             total += 1
             noted += entry.state(of: item.id) == .unset ? 0 : 1
         }
-        return JournalReadout.progress(noted: noted, of: total)
+        return (noted, total)
     }
 
     /// The day in the order it was lived, a titled group each: the day's values, what the
@@ -381,6 +397,10 @@ nonisolated enum JournalReadout {
 private struct JournalHeader: View {
     @Bindable var store: JournalStore
     let progress: String?
+    /// Every signal of the shown day answered: the seal lands, felt once.
+    let isComplete: Bool
+    /// Days in a row with something noted, ending today or yesterday.
+    let streak: Int
     private let weeks = SharpitWeeks(offsets: SharpitWeeks.history)
     @State private var showingCalendar = false
 
@@ -401,6 +421,22 @@ private struct JournalHeader: View {
             }
             .buttonStyle(.sharpitPressable)
             .accessibilityHint("Ouvre le calendrier")
+            if isComplete || streak >= 2 {
+                HStack(spacing: 6) {
+                    if isComplete {
+                        JournalWinPill(text: String(localized: "✅ Journée complète"))
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    }
+                    if streak >= 2 {
+                        JournalWinPill(text: String(localized: "🔥 \(streak) jours d’affilée"))
+                    }
+                }
+                .padding(.top, 6)
+            }
+        }
+        .animation(.spring(duration: 0.35, bounce: 0), value: isComplete)
+        .onChange(of: isComplete) { _, complete in
+            if complete { SharpitHaptics.play(.success) }
         }
         .sheet(isPresented: $showingCalendar) {
             SharpitCalendarSheet(
@@ -726,5 +762,38 @@ struct JournalFactorLine: View {
         .buttonStyle(.sharpitPressable)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityHint(isChosen ? String(localized: "Touche de nouveau pour retirer ta réponse") : "")
+    }
+}
+
+/// A win said on the journal's head: an emoji and its words on a quiet capsule.
+private struct JournalWinPill: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .footnote, digits: true))
+            .foregroundStyle(SharpitColor.foreground)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 26)
+            .background(SharpitColor.tile, in: Capsule())
+    }
+}
+
+/// Days in a row with something noted (the athlete's call, 2026-11-29, lifting the ban on streak
+/// counters): counted back from today, or from yesterday while today is still empty; a day not
+/// known yet ends the count rather than being guessed.
+nonisolated enum JournalStreak {
+    static func count(endingOn day: Date, calendar: Calendar = .current, answered: (Date) -> Bool?) -> Int {
+        var date = day
+        if answered(date) != true, let yesterday = calendar.date(byAdding: .day, value: -1, to: date) {
+            date = yesterday
+        }
+        var count = 0
+        while answered(date) == true, count < 400 {
+            count += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: date) else { break }
+            date = previous
+        }
+        return count
     }
 }

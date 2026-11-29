@@ -473,6 +473,7 @@ struct ZoneCheckinSheet: View {
     @State private var draft = ZoneCheckinDraft()
     @State private var isSaving = false
     @State private var failed = false
+    @State private var showsSeal = false
     @Environment(\.dismiss) private var dismiss
 
     private var isCorrective: Bool { SensitiveZoneOptions.isCorrective(zone.category) }
@@ -507,6 +508,7 @@ struct ZoneCheckinSheet: View {
         .scrollDismissesKeyboard(.interactively)
         .background(SharpitColor.card)
         .cliniqueSheetCross { dismiss() }
+        .sharpitDoneSeal(showsSeal)
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -589,7 +591,10 @@ struct ZoneCheckinSheet: View {
                 Task {
                     let saved = await onSave(draft)
                     isSaving = false
-                    if saved { dismiss() } else { failed = true }
+                    guard saved else { failed = true; return }
+                    showsSeal = true
+                    try? await Task.sleep(for: SharpitWinTiming.seal)
+                    dismiss()
                 }
             } label: {
                 HStack {

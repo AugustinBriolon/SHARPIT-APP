@@ -22,6 +22,7 @@ struct RessentiDuJourSheet: View {
     let onDismissLater: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var showsSeal = false
     @Environment(SharpitToastCenter.self) private var toastCenter: SharpitToastCenter?
 
     init(
@@ -85,6 +86,7 @@ struct RessentiDuJourSheet: View {
         }
         .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
+        .sharpitDoneSeal(showsSeal)
         .sharpitSheet()
         .onChange(of: store.detailsExpanded) { _, expanded in
             if expanded {
@@ -221,8 +223,12 @@ struct RessentiDuJourSheet: View {
             }
         )
         guard started else { return }
-        onOptimisticClose()
-        dismiss()
+        showsSeal = true
+        Task {
+            try? await Task.sleep(for: SharpitWinTiming.seal)
+            onOptimisticClose()
+            dismiss()
+        }
     }
 }
 

@@ -53,6 +53,8 @@ nonisolated struct StrengthExerciseReadout: Equatable, Identifiable, Sendable {
 /// trailing — between hairlines. No ordinal: the order reads down the page.
 struct ActivityStrengthSection: View {
     let exercises: [StrengthExerciseReadout]
+    /// The exercises that reached their best load ever this session: a gold « Record » under them.
+    var records: Set<String> = []
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var totalVolume: Double? {
@@ -91,6 +93,15 @@ struct ActivityStrengthSection: View {
                     .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .subheadline, digits: true))
                     .foregroundStyle(SharpitColor.slate)
                     .fixedSize(horizontal: false, vertical: true)
+                if records.contains(exercise.exercise) {
+                    Text("🏆 Record")
+                        .font(SharpitTypography.system(size: 12, weight: .semibold, relativeTo: .caption))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .padding(.horizontal, 8)
+                        .frame(minHeight: 22)
+                        .background(SharpitSportTone.hue(for: .bike).opacity(0.18), in: Capsule())
+                        .padding(.top, 2)
+                }
                 if dynamicTypeSize.isAccessibilitySize, let volume = exercise.volumeKg {
                     volumeFigure(volume)
                 }

@@ -371,8 +371,12 @@ What makes a surface feel finished, applied everywhere new work lands:
   and foreground, `ProviderSyncStore`) and says it quietly, never with a blocking state.
 - **Announce news, not work.** After a sync, say what came in (« 3 aliments ajoutés »); say « à jour »
   only when the athlete asked.
-- **Reward, don't nag.** A kept day earns its seal (`NutritionGoalSeal`), found by opening it. No
-  streak counters. The App Store rating is asked only after a win the screen already shows — a full
+- **Reward, don't nag** (`docs/adr/0045`, the athlete's call, 2026-11-29). Every win the athlete
+  earns is said and felt: a record on a session (« 🏆 Record · … », confetti the first time a fresh
+  one is seen), its progress on the last of its sport (« ↑ 6 s/km plus vite que le 21 nov. »), an
+  exercise at its best load, a saved check-in (`SharpitDoneSeal`), a full journal day and the days in
+  a row (« 🔥 4 jours d'affilée »), a kept day's seal (`NutritionGoalSeal`). Figures count up when a
+  page opens (`SharpitCountUpText`). Never a nag: no reminder of a streak lost. The App Store rating is asked only after a win the screen already shows — a full
   week in the weekly review, a goal marked reached, a guided strength session saved — through
   `ReviewPrompt.askAfterWin`: never before two weeks and three days of use, once a version, never
   twice in 120 days, and no SharpIt text before Apple's window (`ReviewPromptPolicy`).
@@ -387,10 +391,10 @@ What makes a surface feel finished, applied everywhere new work lands:
   A read that fails under content already on screen (read before, or cached) keeps it and says so
   in the toast (`SharpitWriteFailures.reportStaleRead`, once per outage) — an error state only
   stands where there is nothing to show.
-- **Haptics: a notch under the finger, nothing else.** A ruler's units, days painted, a curve
-  scrubbed — the finger dialling. Never a tap, a choice, a toggle, a send, a success or navigation:
-  the screen already shows it, and felt everywhere it read as noise (the athlete's call,
-  2026-10-05). `SharpitHaptics` has no other kind, on purpose. The picker's alphabet index is such
+- **Haptics: a notch under the finger, and a win.** A ruler's units, days painted, a curve
+  scrubbed — the finger dialling — and, since `docs/adr/0045`, a win the screen shows (`.success`:
+  a record, a check-in saved, a full day). Never a tap, a choice, a toggle, a send or navigation:
+  felt everywhere it read as noise (the athlete's call, 2026-10-05). The picker's alphabet index is such
   a dial (a notch per letter crossed); a stepper's − / + counts as one too. The two that are not
   under the finger are the guided strength session's — a set done, a rest over — felt with their
   sound because the iPhone is not being looked at then.
@@ -449,11 +453,11 @@ Notifications speak as a coach who knows the athlete: « tu », warm and plain (
 remark at most, every figure true — never hype, emoji, praise for its own sake or guilt. The server
 writes the pushes (`session-alerts.ts`, `athlete-notifications.ts`); the app its local reminders.
 
-Forbidden, on both platforms: streak counters, radial gauges dominating a hero, sparkle /
-chatbot chrome, colored glow shadows, invented metrics, motivational micro-copy. One exception, the athlete's
-call (2026-11-28): the end of a guided strength session asks its effort on a dial
-(`GuidedEffortDial`) and its recap opens under a one-time fall of confetti (`GuidedConfetti`, off
-under Reduce Motion). Nowhere else.
+Forbidden, on both platforms: radial gauges dominating a hero, sparkle / chatbot chrome, colored
+glow shadows, invented metrics. Streak counters and celebration are allowed since `docs/adr/0045`
+(the athlete's call, 2026-11-29): confetti (`GuidedConfetti`, off under Reduce Motion) falls on a
+guided strength session's recap and the first time a fresh record is seen; a win's words may cheer,
+as long as every figure in them is true.
 
 <!-- BEGIN:app-review-gate -->
 ## App Review gate (before every upload)

@@ -125,7 +125,7 @@ struct SubjectiveEditorSheet: View {
                 title: String(localized: "Effort perçu"),
                 values: Array(1...10),
                 selection: store.rpe,
-                word: SessionEffortReadout.word,
+                word: { rpe in SessionEffortReadout.word(rpe).map { "\(SessionEffortReadout.emoji(rpe)) \($0)" } },
                 ends: (String(localized: "Très facile"), String(localized: "Maximal"))
             ) { store.setRPE($0) }
             CliniqueDivider().padding(.vertical, 18)
@@ -133,7 +133,7 @@ struct SubjectiveEditorSheet: View {
                 title: String(localized: "Ressenti"),
                 values: SessionFeeling.allCases.map(\.rawValue),
                 selection: store.feeling?.rawValue,
-                word: { SessionFeeling(rawValue: $0)?.storedValue },
+                word: { SessionFeeling(rawValue: $0).map { "\($0.emoji) \($0.storedValue)" } },
                 ends: (SessionFeeling.veryBad.storedValue, SessionFeeling.veryGood.storedValue)
             ) { raw in
                 if let feeling = SessionFeeling(rawValue: raw) { store.setFeeling(feeling) }
@@ -160,6 +160,17 @@ struct SubjectiveEditorSheet: View {
 }
 
 nonisolated enum SessionEffortReadout {
+    /// The effort's face, changing as the knob climbs (`docs/adr/0044`).
+    static func emoji(_ rpe: Int) -> String {
+        switch rpe {
+        case ...3: "😌"
+        case 4...5: "🙂"
+        case 6: "😤"
+        case 7...8: "🥵"
+        default: "🔥"
+        }
+    }
+
     /// The word a perceived effort stands for, on the 1–10 scale.
     static func word(_ rpe: Int) -> String? {
         switch rpe {

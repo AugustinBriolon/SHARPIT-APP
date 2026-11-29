@@ -8,6 +8,7 @@ struct MorningWellnessSheet: View {
     let onCompleted: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var showsSeal = false
     @Environment(SharpitToastCenter.self) private var toastCenter: SharpitToastCenter?
 
     init(
@@ -33,6 +34,7 @@ struct MorningWellnessSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(SharpitColor.card)
             .cliniqueSheetCross { dismiss() }
+            .sharpitDoneSeal(showsSeal)
             .presentationDetents([.large])
             .sharpitSheet()
             .presentationDragIndicator(.visible)
@@ -103,7 +105,12 @@ struct MorningWellnessSheet: View {
                 Button {
                     guard let label = store.submit() else { return }
                     onCompleted(label)
-                    dismiss()
+                    // The check lands, then the sheet goes: the answer is seen to be kept.
+                    showsSeal = true
+                    Task {
+                        try? await Task.sleep(for: SharpitWinTiming.seal)
+                        dismiss()
+                    }
                 } label: {
                     Text("Enregistrer").frame(maxWidth: .infinity)
                 }

@@ -16,6 +16,7 @@ struct SharpitAuthDrawer: View {
     @State private var password = ""
     /// Codes refused so far: each shakes the boxes.
     @State private var codeFailures = 0
+    @State private var showsSeal = false
     @State private var step: AuthStep = .identifier
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -81,6 +82,7 @@ struct SharpitAuthDrawer: View {
                 }
             }
         }
+        .sharpitDoneSeal(showsSeal)
         .sharpitSheet()
         .presentationDetents([.fraction(0.62), .large])
         .presentationDragIndicator(.visible)
@@ -510,6 +512,12 @@ struct SharpitAuthDrawer: View {
         isLoading = false
     }
 
+    /// The code was right: the check lands before the drawer goes.
+    private func landSeal() async {
+        showsSeal = true
+        try? await Task.sleep(for: SharpitWinTiming.seal)
+    }
+
     private func handleVerifyCode() async {
         let cleanCode = verificationCode
         guard SharpitOTPReadout.isComplete(cleanCode), !isLoading else { return }
@@ -527,6 +535,7 @@ struct SharpitAuthDrawer: View {
                     if let sessionId = result.createdSessionId {
                         try await clerk.auth.setActive(sessionId: sessionId)
                     }
+                    await landSeal()
                     dismiss()
                 } else if result.status.rawValue == "missing_requirements" {
                     errorMessage = String(localized: "Inscription incomplète : des informations complémentaires sont requises.")
@@ -540,6 +549,7 @@ struct SharpitAuthDrawer: View {
                     if let sessionId = result.createdSessionId {
                         try await clerk.auth.setActive(sessionId: sessionId)
                     }
+                    await landSeal()
                     dismiss()
                 } else if result.status.rawValue == "missing_requirements" {
                     errorMessage = String(localized: "Inscription incomplète : des informations complémentaires sont requises.")

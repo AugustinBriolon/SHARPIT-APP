@@ -903,6 +903,11 @@ private struct ActivityDetailContent: View {
     var bottomInset: CGFloat = 0
     @State private var selectedChartMetrics: [ActivityChartMetric] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The records this session holds and how it compares with the last of its sport, read from
+    /// what the iPhone keeps when the page opens.
+    @State private var recordWins: [ActivityRecordWin] = []
+    @State private var progressWin: ActivityWinsReadout.Progress?
+    @State private var showsConfetti = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.section) {
@@ -946,6 +951,7 @@ private struct ActivityDetailContent: View {
                         .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
                         .foregroundStyle(SharpitColor.slate)
                         .fixedSize(horizontal: false, vertical: true)
+                    winPills
                     // Said once, here: the score and the way into its reading sit among the figures below.
                     if let verdict {
                         CliniqueStatusPill(verdict.label, status: ActivitySheetReadout.status(verdict))
@@ -1001,6 +1007,63 @@ private struct ActivityDetailContent: View {
         )
         .environment(\.sharpitElevation, clearsBackButton ? .base : .sheet)
         .foregroundStyle(SharpitColor.foreground)
+        .overlay(alignment: .top) {
+            if showsConfetti { GuidedConfetti().frame(height: 700) }
+        }
+        .task(id: detail.id) { readWins() }
+    }
+
+    /// What the session won: its records, its progress on the last of its sport. Gold for a record,
+    /// the good status for a gain, neutral for a step back — said either way.
+    @ViewBuilder
+    private var winPills: some View {
+        let record = ActivityWinsReadout.recordPill(recordWins)
+        if record != nil || progressWin != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                if let record {
+                    Text(record)
+                        .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .footnote))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 26)
+                        .background(SharpitSportTone.hue(for: .bike).opacity(0.18), in: Capsule())
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                }
+                if let progressWin {
+                    CliniqueStatusPill(progressWin.text, status: progressWin.isBetter ? .good : .unknown)
+                        .transition(.opacity)
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    /// Reads the wins once the page is up; a fresh record bursts into confetti once on this iPhone.
+    private func readWins() {
+        let wins = ActivityWinsReadout.records(of: detail.id, in: RecordsClient().storedRecords())
+        let list = ActivityClient().storedActivityPage(limit: 120) ?? []
+        let previous = ActivityWinsReadout.previous(of: detail.id, type: detail.type, date: detail.date, in: list)
+        let progress = ActivityWinsReadout.progress(
+            type: detail.type, duration: detail.duration, distanceM: effectiveDistanceM,
+            volumeKg: detail.strengthVolumeKg, previous: previous
+        )
+        withAnimation(.spring(duration: 0.35, bounce: 0)) {
+            recordWins = wins
+            progressWin = progress
+        }
+        if ActivityWinsReadout.isFresh(wins), ActivityCelebrations.claim(detail.id) {
+            SharpitHaptics.play(.success)
+            showsConfetti = true
+        }
+    }
+
+    /// The exercises that reach their best load ever, from the library the picker keeps.
+    private var strengthRecords: Set<String> {
+        ActivityWinsReadout.strengthRecords(detail.strengthSets) { name in
+            StrengthLibraryStore.shared.history(of: name).flatMap { exercise in
+                exercise.best.weightKg.map { ($0, exercise.sessions) }
+            }
+        }
     }
 
     /// A leg's reading slides up as it fades in; under Reduce Motion it only fades. Any other
@@ -1041,7 +1104,7 @@ private struct ActivityDetailContent: View {
             }
 
             if detail.type == .strength, !strengthExercises.isEmpty {
-                ActivityStrengthSection(exercises: strengthExercises)
+                ActivityStrengthSection(exercises: strengthExercises, records: strengthRecords)
                     .opacity(appeared ? 1 : 0)
                     .offset(y: appeared ? 0 : 12)
                     .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 3)), value: appeared)

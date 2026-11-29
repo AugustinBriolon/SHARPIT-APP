@@ -1,8 +1,9 @@
 import CoreHaptics
 import Foundation
 
-/// The app's haptics, played through Core Haptics — a notch under the finger, and nothing else.
-/// A tap, a choice, a success or a send is seen on screen; felt as well, it was noise.
+/// The app's haptics, played through Core Haptics: a notch under the finger, and a win — a record,
+/// a check-in done, a full day — felt as a short rising double tap (the athlete's call, 2026-11-29,
+/// lifting « a success is only seen »). A tap, a choice or a send stays silent.
 ///
 /// Not `UIFeedbackGenerator`, nor SwiftUI's `sensoryFeedback` which rides on it: on the athlete's
 /// iPhone neither played anything, anywhere in the app — the value under the height ruler changed
@@ -13,11 +14,14 @@ enum SharpitHaptics {
         /// A notch passed under the finger — a ruler, painted days, a curve scrubbed; `major` on
         /// the tens.
         case notch(major: Bool)
+        /// A win the screen is showing: two taps, the second firmer.
+        case success
     }
 
     static func play(_ kind: Kind) {
         switch kind {
         case .notch(let major): HapticEngine.shared.transient(intensity: major ? 1 : 0.7, sharpness: major ? 0.8 : 0.6)
+        case .success: HapticEngine.shared.pattern([(0, 0.55, 0.4), (0.11, 1, 0.7)])
         }
     }
 
@@ -62,18 +66,25 @@ private final class HapticEngine {
     }
 
     func transient(intensity: Float, sharpness: Float) {
+        pattern([(0, intensity, sharpness)])
+    }
+
+    /// Transients at their times (seconds), each with its intensity and sharpness.
+    func pattern(_ taps: [(time: Double, intensity: Float, sharpness: Float)]) {
         guard let engine else { return }
         start()
-        let event = CHHapticEvent(
-            eventType: .hapticTransient,
-            parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
-            ],
-            relativeTime: 0
-        )
+        let events = taps.map { tap in
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: tap.intensity),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: tap.sharpness),
+                ],
+                relativeTime: tap.time
+            )
+        }
         do {
-            let pattern = try CHHapticPattern(events: [event], parameters: [])
+            let pattern = try CHHapticPattern(events: events, parameters: [])
             try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
         } catch {
             // Stopped between the check and the play: start again for the next one.

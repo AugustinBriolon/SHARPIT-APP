@@ -25,10 +25,7 @@ struct CliniqueScale: View {
                     .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(SharpitColor.foreground)
                 Spacer(minLength: SharpitSpacing.xs)
-                Text(CliniqueScaleReadout.answer(selection, outOf: values.last ?? 0, word: selection.flatMap(word)))
-                    .font(SharpitTypography.system(size: 15, weight: selection == nil ? .regular : .semibold, relativeTo: .subheadline, digits: true))
-                    .foregroundStyle(selection == nil ? SharpitColor.slate : SharpitColor.foreground)
-                    .contentTransition(.opacity)
+                answer
             }
             track
             HStack {
@@ -53,30 +50,52 @@ struct CliniqueScale: View {
         }
     }
 
+    /// « 7 / 10 · 🥵 Dur »: the figure rolls to its new value, the word and its emoji blur into the
+    /// next one; « – / 10 » before any answer, so the empty track reads as a question.
+    private var answer: some View {
+        let outOf = values.last ?? 0
+        let said = selection.flatMap(word)
+        return HStack(spacing: 4) {
+            Text(CliniqueScaleReadout.figure(selection, outOf: outOf))
+                .contentTransition(.numericText(value: Double(selection ?? 0)))
+            if let said {
+                Text("·")
+                Text(said)
+                    .id(said)
+                    .transition(.blurReplace)
+            }
+        }
+        .font(SharpitTypography.system(size: 15, weight: selection == nil ? .regular : .semibold, relativeTo: .subheadline, digits: true))
+        .foregroundStyle(selection == nil ? SharpitColor.slate : SharpitColor.foreground)
+        .animation(.spring(duration: 0.3, bounce: 0), value: selection)
+    }
+
     /// The track, 44 pt tall under the finger: a hairline groove, the ink up to the knob, the knob
     /// itself — a white disc on a hairline, the one raised control of the scale.
     private var track: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let index = selection.flatMap(values.firstIndex(of:))
-            let rest = index.map { CliniqueScaleReadout.center(of: $0, width: width, count: values.count) }
-            let knobX = dragX ?? rest
+            // Unanswered, the knob waits at the start: something to take, not a bare line.
+            let rest = CliniqueScaleReadout.center(of: index ?? 0, width: width, count: values.count, inset: Self.knob / 2)
+            let knobX = dragX.map { min(max($0, Self.knob / 2), width - Self.knob / 2) } ?? rest
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(SharpitColor.divider)
                     .frame(height: 8)
                 Capsule()
                     .fill(SharpitColor.foreground)
-                    .frame(width: max(knobX ?? 0, 0), height: 8)
-                if let knobX {
-                    Circle()
-                        .fill(SharpitColor.card)
-                        .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
-                        .sharpitShadow(.control)
-                        .frame(width: Self.knob, height: Self.knob)
-                        .offset(x: knobX - Self.knob / 2)
-                        .transition(.opacity)
-                }
+                    .frame(width: index == nil && dragX == nil ? 0 : knobX, height: 8)
+                Circle()
+                    .fill(SharpitColor.card)
+                    .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
+                    .sharpitShadow(.control)
+                    .frame(width: Self.knob, height: Self.knob)
+                    // Grows under the finger, as the system's own slider knob does.
+                    .scaleEffect(dragX == nil ? 1 : 1.18)
+                    .animation(.spring(duration: 0.25, bounce: 0), value: dragX == nil)
+                    .offset(x: knobX - Self.knob / 2)
+                    .transition(.opacity)
             }
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
@@ -86,7 +105,7 @@ struct CliniqueScale: View {
                         let x = min(max(value.location.x, 0), width)
                         // The knob follows the finger as it is; the answer takes the step under it.
                         dragX = x
-                        pick(at: CliniqueScaleReadout.step(at: x, width: width, count: values.count))
+                        pick(at: CliniqueScaleReadout.step(at: x, width: width, count: values.count, inset: Self.knob / 2))
                     }
                     .onEnded { _ in
                         withAnimation(SharpitMotion.selection) { dragX = nil }
@@ -105,21 +124,28 @@ struct CliniqueScale: View {
 }
 
 nonisolated enum CliniqueScaleReadout {
-    /// The step under the finger, held inside the track when the finger slides past an end.
-    static func step(at x: CGFloat, width: CGFloat, count: Int) -> Int {
-        guard width > 0, count > 0 else { return 0 }
-        return min(max(Int(x / width * CGFloat(count)), 0), count - 1)
+    /// The step nearest the finger, the first and last at the track's two ends (`inset` keeps the
+    /// knob inside), held there when the finger slides past.
+    static func step(at x: CGFloat, width: CGFloat, count: Int, inset: CGFloat = 14) -> Int {
+        guard width > 2 * inset, count > 1 else { return 0 }
+        let fraction = (x - inset) / (width - 2 * inset)
+        return min(max(Int((fraction * CGFloat(count - 1)).rounded()), 0), count - 1)
     }
 
-    /// Where a step's knob rests: the middle of its band of the track.
-    static func center(of index: Int, width: CGFloat, count: Int) -> CGFloat {
-        guard count > 0 else { return 0 }
-        return (CGFloat(index) + 0.5) * width / CGFloat(count)
+    /// Where a step's knob rests: the first at the start, the last at the end, the rest evenly between.
+    static func center(of index: Int, width: CGFloat, count: Int, inset: CGFloat = 14) -> CGFloat {
+        guard count > 1 else { return width / 2 }
+        return inset + CGFloat(index) / CGFloat(count - 1) * (width - 2 * inset)
     }
 
-    /// « 7 / 10 · Dur », « 4 / 5 », or « À noter » before any answer.
+    /// « 7 / 10 », or « – / 10 » before any answer.
+    static func figure(_ value: Int?, outOf: Int) -> String {
+        "\(value.map(String.init) ?? "–") / \(outOf)"
+    }
+
+    /// « 7 / 10 · Dur », « 4 / 5 », or « – / 10 » before any answer (what VoiceOver reads).
     static func answer(_ value: Int?, outOf: Int, word: String?) -> String {
-        guard let value else { return String(localized: "À noter") }
-        return ["\(value) / \(outOf)", word].compactMap { $0 }.joined(separator: " · ")
+        guard value != nil else { return figure(nil, outOf: outOf) }
+        return [figure(value, outOf: outOf), word].compactMap { $0 }.joined(separator: " · ")
     }
 }

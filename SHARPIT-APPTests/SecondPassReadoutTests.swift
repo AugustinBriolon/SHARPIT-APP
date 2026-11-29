@@ -117,7 +117,9 @@ private func week(_ start: Date, _ index: Int, _ phase: V1PlanPhase, load: Doubl
 @Test func aScaleSaysItsAnswerInFiguresAndWords() {
     #expect(CliniqueScaleReadout.answer(7, outOf: 10, word: SessionEffortReadout.word(7)) == "7 / 10 · Dur")
     #expect(CliniqueScaleReadout.answer(4, outOf: 5, word: nil) == "4 / 5")
-    #expect(CliniqueScaleReadout.answer(nil, outOf: 5, word: nil) == "À noter")
+    #expect(CliniqueScaleReadout.answer(nil, outOf: 5, word: nil) == "– / 5")
+    #expect(CliniqueScaleReadout.center(of: 0, width: 300, count: 10) == 14)
+    #expect(CliniqueScaleReadout.center(of: 9, width: 300, count: 10) == 286)
     #expect((1...10).allSatisfy { SessionEffortReadout.word($0) != nil })
     #expect(SessionEffortReadout.word(11) == nil)
     #expect(WellnessReadout.ends(.energy) == ("Épuisé", "Plein"))
