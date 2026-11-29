@@ -1432,9 +1432,9 @@ extension PlannedSessionPreview {
             symbolName: "figure.run",
             date: demoDate,
             metrics: [
-                PlannedSessionMetric(label: String(localized: "Durée"), value: "50 min"),
-                PlannedSessionMetric(label: String(localized: "Intensité"), value: String(localized: "Seuil")),
-                PlannedSessionMetric(label: String(localized: "Charge"), value: "62"),
+                PlannedSessionMetric(label: String(localized: "Durée"), value: "50 min", symbol: "clock"),
+                PlannedSessionMetric(label: String(localized: "Intensité"), value: String(localized: "Seuil"), symbol: "flame"),
+                PlannedSessionMetric(label: String(localized: "Charge"), value: "62", symbol: "bolt"),
             ],
             durationMin: 50,
             notes: nil,
