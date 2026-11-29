@@ -169,6 +169,11 @@ private struct SignInWelcome: View {
     @State private var ringsDrawn = 0
     /// The wash breathes while the page waits; still under Reduce Motion.
     @State private var washIsFull = true
+    /// The mark is the splash's on a cold launch: this one shows as that one lands on it.
+    @State private var arrivedUnderSplash = false
+    @State private var markIsShown = false
+    /// It turns slowly while the page waits; still under Reduce Motion.
+    @State private var markTurns = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
 
@@ -179,9 +184,10 @@ private struct SignInWelcome: View {
                     Image(systemName: "circle.hexagonpath.fill")
                         .font(.system(size: 40, weight: .regular))
                         .foregroundStyle(SharpitColor.brandMarkGradient)
-                        .symbolEffect(.breathe, isActive: !reduceMotion)
+                        .rotationEffect(.degrees(markTurns ? 360 : 0))
+                        .launchMarkLanding()
+                        .opacity(markIsShown ? 1 : 0)
                         .accessibilityHidden(true)
-                        .revealed(hasAppeared, index: 0)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(verbatim: "SharpIt")
                             .font(SharpitTypography.system(size: 34, weight: .semibold, relativeTo: .largeTitle))
@@ -247,10 +253,18 @@ private struct SignInWelcome: View {
         }
         // Under the launch splash nothing would be seen: the page composes itself on the hand-over.
         .task(id: launchCurtain?.isUp ?? false) {
+            if launchCurtain?.isUp == true { arrivedUnderSplash = true }
             guard launchCurtain?.isUp != true, !hasAppeared else { return }
+            // The splash's mark crosses a bare page: the words wait until it is home.
+            if arrivedUnderSplash, !reduceMotion {
+                try? await Task.sleep(for: .seconds(LaunchMarkFlight.duration))
+            }
+            withAnimation(arrivedUnderSplash ? nil : SharpitMotion.arrival) { markIsShown = true }
             hasAppeared = true
             if !reduceMotion {
                 withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { washIsFull = false }
+                // One turn in 40 s: slow enough to be noticed only by someone looking at it.
+                withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { markTurns = true }
             }
             // Each ring starts as its line lands, a beat after the one above it.
             for drawn in 1...promises.count {

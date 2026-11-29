@@ -118,8 +118,9 @@ capsule and continues with an ink capsule; the e-mailed code (and Clerk's second
 a refused code shakes and clears); Apple's and Google's buttons take the same capsule and
 keep their brands' own colours. Neither has a mock-up: they follow the system's rules.
 The welcome is the one screen that spends on delight, being seen once: on the hand-over from the
-launch splash the mark, the name and each line arrive in turn (`.revealed`), each ring drawn as its
-line lands, then the mark breathes and the wash drifts (8 s, off under Reduce Motion). The drawer's
+launch splash the splash's mark flies to the welcome's own place (`LaunchMarkFlight`) over a bare
+page, then the name and each line arrive in turn (`.revealed`), each ring drawn as its line lands, then the mark turns slowly
+(one turn in 40 s) and the wash drifts (8 s) — both off under Reduce Motion. The drawer's
 steps slide in from the side and its error line drops in, instead of swapping in place.
 
 Feature-specific behaviour (screens, flows, the web routes they mirror) lives in a `CLAUDE.md`
@@ -354,8 +355,11 @@ yet. The web's favicons and PWA icons carry the same mark. A cold launch shows o
 `SharpitLaunchSplash` (the mark breathing, nothing else), held by
 `LaunchCurtain` until the landing screen can be drawn whole — Résumé's read answered (the snapshot
 alone is the plate without its sessions, so it only shows at the ceiling), or the sign-in, the wall,
-the wizard or another tab — for at least 0.6 s and at most 3.5 s; it leaves growing as it fades on a critically damped spring, and
-Résumé's arrival waits for it so it plays on the hand-over. The system launch screen draws the same
+the wizard or another tab — for at least 0.6 s and at most 3.5 s; it leaves with the backdrop fading and the mark growing a touch
+as it fades. Onto the welcome alone the mark flies to that screen's own (`LaunchMarkFlight`, an arc of
+0.55 s eased hard at both ends, `.launchMarkLanding()`): the same object, on a screen seen once. A
+flight to Résumé's avatar was tried and dropped: it crossed the day on every launch.
+Résumé's arrival waits for the lift so it plays on the hand-over. The system launch screen draws the same
 mark (`LaunchMark`, rendered from `SharpitLaunchSplash.mark`; `LaunchBackground` is the canvas) at the
 screen's centre, where the splash puts it, so the hand-over from iOS shows no jump; re-render the
 asset if the mark changes. Never shown again on a return from the background.

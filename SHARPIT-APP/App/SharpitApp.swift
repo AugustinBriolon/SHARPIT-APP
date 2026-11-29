@@ -103,11 +103,8 @@ struct SharpitApp: App {
                     RootView()
                 }
             }
-            if launchCurtain.isUp {
-                SharpitLaunchSplash()
-                    .transition(.sharpitLaunchExit)
-                    .zIndex(1)
-            }
+            SharpitLaunchSplash(curtain: launchCurtain)
+                .zIndex(1)
         }
         .environment(launchCurtain)
         .task {

@@ -16,6 +16,10 @@ final class LaunchCurtain {
 
     private(set) var isUp = true
 
+    /// Where the splash's mark flies as the curtain lifts, in global coordinates: the welcome's
+    /// own mark (`launchMarkLanding`). Nil: the mark leaves where it stands.
+    var markLanding: CGRect?
+
     @ObservationIgnored private var isReady = false
     @ObservationIgnored private var hasShownMinimum = false
     @ObservationIgnored private var hasTimedOut = false
