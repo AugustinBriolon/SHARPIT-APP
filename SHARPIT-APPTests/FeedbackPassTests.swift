@@ -44,6 +44,15 @@ struct FeedbackPassTests {
         #expect(PlanTimelineReadout.lead(day, rank: 2) == "3ᵉ séance")
     }
 
+    /// 2026-11-29: the line's tile shows the sport, so its name no longer repeats it.
+    @Test func aPlanLineDropsTheSportItsTileShows() {
+        #expect(PlanTimelineReadout.name("Course · Tempo Seuil", sport: .run) == "Tempo Seuil")
+        #expect(PlanTimelineReadout.name("Natation Technique", sport: .swim) == "Natation Technique")
+        #expect(PlanTimelineReadout.name("Vélo · ", sport: .bike) == "Vélo ·")
+        #expect(PlanTimelineReadout.name(nil, sport: .bike) == "Vélo")
+        #expect(PlanTimelineReadout.name("  ", sport: .swim) == "Natation")
+    }
+
     @Test func aTrendIsReadAtTheDayUnderTheFinger() {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         let points = (0..<5).map { CorpsPoint(date: start.addingTimeInterval(Double($0) * 86_400), value: 50 + Double($0)) }

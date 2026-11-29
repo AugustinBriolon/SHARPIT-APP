@@ -960,7 +960,9 @@ private struct PlanTimeline: View {
 
     private func railMark(_ row: Row) -> PlanRailMark.Mark {
         guard let line = row.line else { return .stop(row.trip?.type.symbol ?? CoachMemoryType.travel.symbol) }
-        return .day(PlanTimelineReadout.mark(for: line.entry, on: line.day))
+        let mark = PlanTimelineReadout.mark(for: line.entry, on: line.day)
+        guard let entry = line.entry else { return .day(mark) }
+        return .session(PlanTimelineReadout.sport(of: entry), mark)
     }
 
     var body: some View {
@@ -1024,6 +1026,24 @@ enum PlanTimelineReadout {
         }
     }
 
+    /// The sport a line shows as its tile: a brick, legs chained, reads as triathlon.
+    static func sport(of entry: PlanEntry) -> V1ActivityType {
+        switch entry {
+        case .executed(let executed): executed.activity.type
+        case .planned(let session), .missed(let session): session.activityType
+        case .brick, .doneBrick: .triathlon
+        }
+    }
+
+    /// A session's own name on its line, without the sport its tile already shows: « Course · Tempo »
+    /// reads « Tempo »; a session named only by its sport keeps it.
+    static func name(_ title: String?, sport: V1ActivityType) -> String {
+        guard let title = title.named else { return sport.label }
+        let prefix = "\(sport.label) · "
+        guard title.lowercased().hasPrefix(prefix.lowercased()), title.count > prefix.count else { return title }
+        return String(title.dropFirst(prefix.count))
+    }
+
     /// « Lun. 10 », or « Aujourd'hui » on the day itself.
     /// What opens a line: the day for its first session, « 2ᵉ séance » for the ones that share it.
     static func lead(_ day: Date, rank: Int, calendar: Calendar = .current) -> String {
@@ -1047,7 +1067,11 @@ enum PlanRail {
 
 private struct PlanRailMark: View {
     enum Mark {
+        /// A rest day: a small hollow dot.
         case day(PlanTimelineReadout.Mark)
+        /// A session: its sport's tile, standing for how the day went (the athlete's call, 2026-11-29 —
+        /// the sport is seen before it is read).
+        case session(V1ActivityType, PlanTimelineReadout.Mark)
         /// A trip's stop: its glyph, where a day has its dot.
         case stop(String)
     }
@@ -1055,17 +1079,27 @@ private struct PlanRailMark: View {
     let mark: Mark
     let above: PlanRail
     let below: PlanRail
-    /// A day's second session and after: a smaller dot, so the first one stays the day's.
+    /// A day's second session and after: a smaller tile, so the first one stays the day's.
     var isFollowUp = false
 
+    static let width: CGFloat = 36
+
+    private var size: CGFloat {
+        switch mark {
+        case .session: isFollowUp ? 28 : 36
+        case .day: 10
+        case .stop: 14
+        }
+    }
+
     var body: some View {
-        let size: CGFloat = isFollowUp ? 8 : 14
         VStack(spacing: 0) {
-            segment(above).frame(height: 20 + (14 - size) / 2)
-            dot.frame(width: size, height: size)
+            // Centred on the line's text: a 36 pt tile from 14 pt down, a small mark at its middle.
+            segment(above).frame(height: 32 - size / 2)
+            node.frame(width: size, height: size)
             segment(below).frame(maxHeight: .infinity)
         }
-        .frame(width: 14)
+        .frame(width: Self.width)
         .accessibilityHidden(true)
     }
 
@@ -1076,18 +1110,55 @@ private struct PlanRailMark: View {
     }
 
     @ViewBuilder
-    private var dot: some View {
+    private var node: some View {
         switch mark {
         case .stop(let symbol):
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(SharpitColor.foreground)
-        case .day(.done): Circle().fill(SharpitColor.statusGoodMark)
-        case .day(.missed): Circle().fill(SharpitColor.statusWatchMark)
-        case .day(.today):
-            Circle().strokeBorder(SharpitColor.foreground, lineWidth: isFollowUp ? 2.5 : 4)
-        case .day(.ahead): Circle().strokeBorder(SharpitColor.slate, lineWidth: 1.5)
-        case .day(.rest): Circle().strokeBorder(SharpitColor.outline, lineWidth: 1.5)
+        case .day:
+            Circle().strokeBorder(SharpitColor.outline, lineWidth: 1.5)
+        case .session(let sport, let state):
+            PlanSportNode(sport: sport, state: state, size: size)
+        }
+    }
+}
+
+/// A session's tile on the rail. Done: the sport's hue filled, the glyph white. Ahead: the hue
+/// light, the glyph in it. Today: an ink ring around it. Missed: grey. No tag says it — the tile does.
+private struct PlanSportNode: View {
+    let sport: V1ActivityType
+    let state: PlanTimelineReadout.Mark
+    let size: CGFloat
+
+    private var hue: Color { SharpitSportTone.hue(for: sport) }
+
+    var body: some View {
+        Image(sharpitSymbol: sport.symbolName)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(glyph)
+            .frame(width: size, height: size)
+            .background(fill, in: Circle())
+            .overlay {
+                if state == .today {
+                    Circle().strokeBorder(SharpitColor.foreground, lineWidth: 2).padding(-4)
+                }
+            }
+    }
+
+    private var glyph: Color {
+        switch state {
+        case .done: .white
+        case .missed, .rest: SharpitColor.slate
+        case .today, .ahead: hue
+        }
+    }
+
+    private var fill: Color {
+        switch state {
+        case .done: hue
+        case .missed, .rest: SharpitColor.tile
+        case .today, .ahead: hue.opacity(0.14)
         }
     }
 }
@@ -1152,17 +1223,20 @@ private struct PlanTimelineLine: View {
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
-    /// « Natation · Technique 2 400 m »: the sport, then the session's own name.
+    /// « Technique 2 400 m »: the session's own name — the tile already says the sport.
     private var title: String {
         switch entry {
         case .executed(let executed):
-            ActivitySheetReadout.title(sport: executed.activity.type.label, title: executed.activity.title)
+            PlanTimelineReadout.name(executed.activity.title, sport: executed.activity.type)
         case .planned(let session), .missed(let session):
-            ActivitySheetReadout.title(sport: session.displayType, title: session.title)
+            PlanTimelineReadout.name(session.title, sport: session.activityType)
         case .brick(let brick): brick.chain
         case .doneBrick(let brick): brick.chain
         }
     }
+
+    /// Said before the line, since the tile is not read out.
+    private var sportLabel: String { PlanTimelineReadout.sport(of: entry).label }
 
     /// « Lun. 10 », with the start time today and « séance clé » where they are known.
     private var overline: String {
@@ -1202,7 +1276,21 @@ private struct PlanTimelineLine: View {
         .padding(.vertical, 12)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("\(sportLabel), \(overline), \(title)"))
+        .accessibilityValue(Text(trailingWords ?? ""))
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// The trailing figure or status, read out after the line.
+    private var trailingWords: String? {
+        switch entry {
+        case .executed(let executed): ActivityRowReadout.standing(executed.activity).word
+        case .doneBrick: String(localized: "Fait")
+        case .missed: String(localized: "Non réalisée")
+        case .brick(let brick) where brick.isMissed: String(localized: "Non réalisé")
+        case .planned(let session): session.durationMin.map { PlanWeekTotals.duration(minutes: $0) }
+        case .brick(let brick): brick.totalDurationMin.map { PlanWeekTotals.duration(minutes: $0) }
+        }
     }
 
     @ViewBuilder
