@@ -104,6 +104,18 @@ nonisolated struct V1ActivityMetricBundle: Codable, Sendable, Equatable {
     let sets: Double?
     let swolf: Double?
     let calories: Double?
+    /// A pool swim's lengths, read from the watch's FIT (SHARPIT `garmin-fit-swim.ts`); nil elsewhere.
+    var lengths: [V1SwimLength]? = nil
+}
+
+/// One length of a pool swim; an inactive one is a rest at the wall.
+nonisolated struct V1SwimLength: Codable, Sendable, Equatable {
+    let startSec: Double
+    let durationSec: Double
+    let distanceM: Double
+    let active: Bool
+    let strokes: Int?
+    let stroke: String?
 }
 
 nonisolated struct V1ActivityStrengthSet: Decodable, Sendable, Hashable {
@@ -388,6 +400,8 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     /// The session's load against the athlete's usual one; nil without a load or a history, and
     /// from older servers.
     var loadImpact: V1LoadImpact? = nil
+    /// A pool swim's lengths, rests included; empty where the watch's file gave none.
+    var swimLengths: [V1SwimLength] = []
 
     var goalId: String? { goal?.id }
 
@@ -493,7 +507,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     /// The fields the edit sheet changes, as typed, before the server answers.
     @MainActor
     func applying(_ draft: ActivityDraft) -> V1ActivityDetail {
-        V1ActivityDetail(
+        var shown = V1ActivityDetail(
             id: id, type: draft.sport, date: draft.date, title: draft.title.isEmpty ? nil : draft.title,
             duration: draft.durationMin.map { Double($0 * 60) }, load: load,
             rpe: draft.rpe.map(Double.init), feeling: draft.feeling?.storedValue,
@@ -505,10 +519,12 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             narrativeAnalysis: narrativeAnalysis, stream: stream, multisportLegs: multisportLegs,
             goal: goal, raceAnalysis: raceAnalysis
         )
+        shown.swimLengths = swimLengths
+        return shown
     }
 
     func withGoal(_ goal: V1ActivityGoal?) -> V1ActivityDetail {
-        V1ActivityDetail(
+        var linked = V1ActivityDetail(
             id: id, type: type, date: date, title: title, duration: duration, load: load,
             rpe: rpe, feeling: feeling, weather: weather, notes: notes,
             distanceM: distanceM, elevationM: elevationM, paceSecPerKm: paceSecPerKm,
@@ -518,6 +534,8 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             narrativeAnalysis: narrativeAnalysis, stream: stream, multisportLegs: multisportLegs,
             goal: goal, raceAnalysis: raceAnalysis
         )
+        linked.swimLengths = swimLengths
+        return linked
     }
 
     private init(
@@ -629,6 +647,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         swimSets = metrics?.sets
         swolf = metrics?.swolf
         calories = metrics?.calories
+        swimLengths = metrics?.lengths ?? []
         strengthSets = (try? container.decodeIfPresent([V1ActivityStrengthSet].self, forKey: .strengthSets)) ?? []
     }
 }

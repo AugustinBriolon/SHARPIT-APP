@@ -209,3 +209,20 @@ private extension StubReviewClient {
     #expect(ActivityNarrativeReadout.paragraphs(text) == ["Tu as tenu 4:41/km. Le bloc n'a pas dérivé.", "Ta nuit t'a aidé. Garde ce rythme."])
     #expect(ActivityNarrativeReadout.paragraphs("Une phrase") == ["Une phrase"])
 }
+
+@Test func aPoolSwimReadsAsSetsSplitByItsRests() {
+    func length(_ seconds: Double, _ strokes: Int?, _ stroke: String? = "freestyle", active: Bool = true) -> V1SwimLength {
+        V1SwimLength(startSec: 0, durationSec: seconds, distanceM: active ? 25 : 0, active: active, strokes: strokes, stroke: stroke)
+    }
+    let lengths = [length(25, 15), length(27, 16), length(20, nil, nil, active: false),
+                   length(30, 18, "drill"), length(32, 18, "drill"), length(30, 17)]
+    let sets = SwimReadout.intervals(lengths)
+    #expect(sets.count == 2)
+    #expect(sets[0].distanceM == 50 && sets[0].durationSec == 52 && sets[0].restSec == 20)
+    #expect(sets[0].paceSecPer100m == 104)
+    #expect(sets[0].swolf == 42) // (52 s + 31 strokes) / 2 lengths
+    #expect(sets[1].stroke == "drill" && sets[1].restSec == 0)
+    #expect(SwimReadout.pacePoints(lengths).map(\.set) == [0, 0, 1, 1, 1])
+    #expect(SwimReadout.headline(lengths: lengths, intervals: sets) == "5 longueurs · 2 séries")
+    #expect(SwimReadout.clock(45) == "45 s" && SwimReadout.clock(104) == "1:44")
+}

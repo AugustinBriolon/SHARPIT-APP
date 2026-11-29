@@ -1145,6 +1145,13 @@ private struct ActivityDetailContent: View {
                     .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 6)), value: appeared)
             }
 
+            if detail.type == .swim, detail.swimLengths.contains(where: \.active) {
+                ActivitySwimSection(lengths: detail.swimLengths)
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 12)
+                    .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 7)), value: appeared)
+            }
+
             if !splits.isEmpty {
                 ActivitySplitsSection(
                     splits: splits,

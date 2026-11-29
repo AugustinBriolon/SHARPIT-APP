@@ -496,6 +496,10 @@ struct ScreenDemoHost: View {
                 NavigationStack {
                     ActivityDetailView(activity: "demo-map", client: DemoActivities(), tokenProvider: { "demo" })
                 }
+            case "activity-swim":
+                NavigationStack {
+                    ActivityDetailView(activity: "demo-swim", client: DemoActivities(), tokenProvider: { "demo" })
+                }
             case "activity-strength":
                 NavigationStack {
                     ActivityDetailView(activity: "demo-strength", client: DemoActivities(), tokenProvider: { "demo" })
@@ -1163,6 +1167,27 @@ private struct DemoActivities: ActivityServing {
     /// A run with its recording (the map, the zones, the load) and a strength session (its
     /// muscles): the list's strength line opens the second, every other line the run.
     func activity(id: String, token: String) async throws -> V1ActivityDetail {
+        if id == "demo-swim" {
+            // 4 × 100 m, 2 × 200 m and 100 m of drills, in a 25 m pool.
+            var lengths: [String] = []
+            var clock = 0.0
+            func swim(_ count: Int, _ seconds: Double, _ strokes: Int, _ stroke: String, rest: Double) {
+                for index in 0..<count {
+                    let time = seconds + Double(index % 2) * 1.5
+                    lengths.append("{\"startSec\":\(clock),\"durationSec\":\(time),\"distanceM\":25,\"active\":true,\"strokes\":\(strokes),\"stroke\":\"\(stroke)\"}")
+                    clock += time
+                }
+                lengths.append("{\"startSec\":\(clock),\"durationSec\":\(rest),\"distanceM\":0,\"active\":false,\"strokes\":null,\"stroke\":null}")
+                clock += rest
+            }
+            for _ in 0..<4 { swim(4, 24, 15, "freestyle", rest: 20) }
+            for _ in 0..<2 { swim(8, 26, 16, "freestyle", rest: 30) }
+            swim(4, 32, 18, "drill", rest: 0)
+            return try JSONDecoder().decode(V1ActivityDetail.self, from: Data("""
+            {"id":"demo-swim","type":"SWIM","date":"2026-11-24T18:10:00Z","title":"Nat. piscine","duration":1475,"load":38,
+             "swimMetrics":{"distanceM":900,"avgPaceSecPer100m":104,"avgHr":136,"sets":7,"swolf":41,"lengths":[\(lengths.joined(separator: ","))]}}
+            """.utf8))
+        }
         if id == "demo-strength" || id == "a4" {
             return try JSONDecoder().decode(V1ActivityDetail.self, from: Data("""
             {"id":"demo-strength","type":"STRENGTH","date":"2026-11-23T18:10:00Z","title":"Push day","duration":3300,"load":48,
@@ -1186,7 +1211,7 @@ private struct DemoActivities: ActivityServing {
 
     /// A loop around a lake, harder in its middle third.
     func activityStream(id: String, token: String) async throws -> V1ActivityStreamPayload {
-        guard id != "demo-strength", id != "a4" else { throw SharpitAPIError.server }
+        guard id != "demo-strength", id != "a4", id != "demo-swim" else { throw SharpitAPIError.server }
         let count = 160
         let path = (0..<count).map { index -> String in
             let angle = Double(index) / Double(count - 1) * 2 * Double.pi

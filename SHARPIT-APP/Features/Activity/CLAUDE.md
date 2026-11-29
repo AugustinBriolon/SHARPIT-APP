@@ -222,3 +222,12 @@ spinner while the coach reads (`ActivityCoachAskRow`); no paragraph over an ink 
 séance » is gone: it repeated the head's figures (sets, volume) — a swim's sets and swolf join the
 head — and the athlete's notes read under « Tes notes ». `SharpitScreenDemo map` shows a reading,
 `activity-strength` the line.
+
+**A pool swim, length by length (the athlete's request, 2026-11-29).** Garmin's push gives a pool
+swim's heart rate and nothing else per second (speed, distance and cadence are 0 throughout). The
+server now reads the session's FIT file (SHARPIT `garmin-fit-swim.ts`): each length — its time, its
+strokes, its stroke, or a rest — stored on `swimMetrics.lengths` with the sets and swolf it gives.
+`ActivitySwimSection` shows « Longueurs » (« 41 longueurs · 18 séries »): the pace of each length as a
+line, faster up, a rest breaking the line, the average dashed; then one row a set — distance and
+stroke, time, pace per 100 m, swolf, the rest after it (`SwimReadout`). Nothing shows without lengths
+(Strava, Apple Health, open water). `SharpitScreenDemo activity-swim` shows it.
