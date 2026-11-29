@@ -17,6 +17,8 @@ struct SanteView: View {
     @State private var zones: SensitiveZonesStore
     /// The latest blood test heads the tables as « N biomarqueurs ».
     @State private var blood: BloodTestsStore
+    /// How recovered each muscle is (SHARPIT ADR-151), its card under « À surveiller ».
+    @State private var muscles: MuscleFreshnessStore
     @State private var isShowingBloodTests = false
     private let profileClient: any AthleteProfileServing
     private let tokenProvider: () async throws -> String
@@ -40,6 +42,7 @@ struct SanteView: View {
         _store = State(initialValue: SanteStore(tokenProvider: tokenProvider, modelContext: modelContext))
         _zones = State(initialValue: SensitiveZonesStore(tokenProvider: tokenProvider, modelContext: modelContext))
         _blood = State(initialValue: BloodTestsStore(tokenProvider: tokenProvider, modelContext: modelContext))
+        _muscles = State(initialValue: MuscleFreshnessStore(tokenProvider: tokenProvider, modelContext: modelContext))
         _history = State(initialValue: CorpsStore(
             profileClient: profileClient,
             bodyClient: profileClient,
@@ -117,7 +120,8 @@ struct SanteView: View {
             async let declared: Void = zones.load()
             async let day: Void = store.loadDay()
             async let tests: Void = blood.load()
-            _ = await (overview, corps, declared, day, tests)
+            async let freshness: Void = muscles.load()
+            _ = await (overview, corps, declared, day, tests, freshness)
             return true
         }
     }
@@ -145,6 +149,7 @@ struct SanteView: View {
                         if !overview.watch.isEmpty {
                             SanteWatchSection(items: overview.watch)
                         }
+                        MuscleFreshnessCard(store: muscles)
                         if !overview.allMarkers.isEmpty {
                             SanteTable(
                                 title: SanteReadout.markers(overview.allMarkers.count),

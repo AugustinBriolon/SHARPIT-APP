@@ -38,6 +38,7 @@ nonisolated enum ResponseCacheKey {
     static let sensitiveZones = "sensitive-zones"
     static let goals = "goals"
     static let bloodTests = "blood-tests"
+    static let muscleFreshness = "muscle-freshness"
 
     /// The day's food log as Résumé's nutrition card shows it.
     static func nutritionDay(_ trainingDayId: String) -> String { "nutrition:\(trainingDayId)" }

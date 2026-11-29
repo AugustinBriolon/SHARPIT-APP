@@ -644,6 +644,16 @@ struct ScreenDemoHost: View {
                             }
                     }
                 }
+            case "muscles":
+                NavigationStack {
+                    MuscleFreshnessView(store: MuscleFreshnessStore(client: DemoMuscleFreshness(), tokenProvider: { "demo" }))
+                }
+            case "muscles-card":
+                let store = MuscleFreshnessStore(client: DemoMuscleFreshness(), tokenProvider: { "demo" })
+                NavigationStack {
+                    ScrollView { MuscleFreshnessCard(store: store).padding(24) }
+                        .task { await store.load() }
+                }
             case "zones":
                 NavigationStack {
                     SensitiveZonesView(store: SensitiveZonesStore(client: DemoZones(), tokenProvider: { "demo" }))
@@ -1250,6 +1260,22 @@ private struct CheckinDemo: View {
 }
 
 /// Two open zones — one with readings going down and a question owed — and a resolved one.
+/// A lifter two days after a push session and a long run (SHARPIT ADR-151's payload).
+private struct DemoMuscleFreshness: MuscleFreshnessServing {
+    func muscleFreshnessData(trainingDayId: String, token: String) async throws -> Data {
+        let muscles: [(String, Int, String)] = [
+            ("pectorals", 55, "fatigued"), ("lats", 55, "fatigued"), ("triceps", 55, "fatigued"),
+            ("delts", 62, "fatigued"), ("quads", 89, "recovered"), ("glutes", 96, "recovered"),
+            ("hamstrings", 95, "recovered"), ("calves", 90, "recovered"), ("abs", 35, "exhausted"),
+            ("biceps", 100, "calibrating"), ("forearms", 100, "calibrating"), ("spine", 100, "calibrating"),
+            ("traps", 100, "calibrating"), ("adductors", 100, "calibrating"), ("abductors", 100, "calibrating"),
+            ("upper back", 72, "fatigued"),
+        ]
+        let rows = muscles.map { #"{"muscle":"\#($0.0)","freshnessPct":\#($0.1),"state":"\#($0.2)","lastLoadedAt":null}"# }
+        return Data(#"{"apiVersion":1,"trainingDayId":"\#(trainingDayId)","asOf":"","muscles":[\#(rows.joined(separator: ","))]}"#.utf8)
+    }
+}
+
 private struct DemoZones: SensitiveZoneServing {
     func sensitiveZonesData(token: String) async throws -> Data {
         Data(#"""
