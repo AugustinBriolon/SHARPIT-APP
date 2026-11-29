@@ -553,6 +553,20 @@ ALIASES = {
     "fentes marchees": "split-squat", "souleve de terre sumo": "deadlift", "pont fessier": "glute-bridge",
     "gainage": "plank",
 }
+# The coach's French names (the athlete's remarks, 2026-11-29): a face pull is « tirage face », a
+# goblet squat sometimes « gobelet squat », and an « oiseau » with a band is pulled apart standing.
+ALIASES.update({
+    "face pull": "face-pull", "tirage face": "face-pull", "tirage face a la poulie": "face-pull",
+    "tirage face avec rotation externe": "face-pull", "tirage face avec elastique": "face-pull-band",
+    "gobelet squat": "goblet-squat", "squat gobelet": "goblet-squat",
+    "oiseau avec elastique": "band-pull-apart", "band pull apart": "band-pull-apart",
+    "ecartement elastique": "band-pull-apart",
+    "chaise contre un mur": "wall-sit", "isometrie chaise contre un mur": "wall-sit", "chaise au mur": "wall-sit",
+    "marche contre un mur": "wall-march", "montees de genoux contre un mur": "wall-march",
+    "etirement pectoraux au mur": "chest-stretch-wall", "etirement pectoraux au mur ou sol": "chest-stretch-wall",
+    "etirement des pectoraux au mur": "chest-stretch-wall",
+    "pompes contre un mur": "wall-push-up", "pompes au mur": "wall-push-up",
+})
 
 
 
@@ -1197,7 +1211,53 @@ M["standing-hip-extension"] = planted(M["standing-hip-extension"], feet="R", kne
 # ---- the catalog: the hand-picked ids, then the coverage rules; then each exercise's own equipment ---
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from exercise_coverage import catalog as rule_catalog, load as load_catalog
+# ---- against a wall, and the band held between the hands (the athlete's remarks, 2026-11-29) --------
+# Band pull-apart (« oiseau avec élastique ») — standing, the arms straight ahead at shoulder height,
+# the band pulled apart until the arms make a T. The band runs from one hand to the other.
+M["band-pull-apart"] = m(2.4, [], [{"kind": "band", "grip": "hands"}], cycle(
+    w(STAND, upperArm=[1, 0, .12], forearm=[1, 0, .1]), w(STAND, upperArm=[.4, 0, .92], forearm=[.4, 0, .92]), STOOD, STOOD))
+
+# Chest stretch at a wall — side on to it, the right forearm up the wall (the side away from the
+# camera, so the wall does not hide the body), the body stepping past it.
+side_wall = {"kind": "block", "at": [0, .9, -.53], "size": [.9, 1.8, .06]}
+on_wall = [0, 1.67, -.47]
+csw = w(STAND, upperArmR=[0, 0, -1], forearmR=[0, 1, 0])
+M["chest-stretch-wall"] = planted(m(4.0, [], [side_wall], cycle(csw, w(csw, torso=[.08, 1, .05]), STOOD, [.1, .9, 0], hold=.15)),
+    elbow=(0, -.3, 1), knee=(1, 0, .1),
+    hand_target=lambda j, side, t: on_wall if side == -1 else add(j["shoulderL"], [0, -.55, .03]))
+
+def leaning(deg):
+    """The whole body one straight line from the ankles, leaning `deg` toward a wall in front."""
+    a = math.radians(deg); s_, c_ = math.sin(a), math.cos(a)
+    body = w(STAND, torso=[s_, c_, 0], neck=[s_, c_, 0], thigh=[-s_, -c_, .02], shin=[-s_, -c_, 0], foot=[1, 0, 0])
+    return body, [round(.84 * s_, 4), round(.84 * c_, 4), 0]
+
+# Wall push-up — hands on the wall at chest height, the straight body lowered toward it.
+front_wall = {"kind": "block", "at": [1.0, .9, 0], "size": [.08, 1.8, .9]}
+(wp_top, wp_pt), (wp_low, wp_pl) = leaning(20), leaning(29)
+M["wall-push-up"] = planted(m(2.4, [], [front_wall], cycle(wp_top, wp_low, wp_pt, wp_pl)),
+    feet=False, elbow=(-.2, -.3, 1), hand_target=fixed([.94, 1.25, 0], .26))
+
+# High knees against a wall (« marche contre un mur ») — leaning on the wall, arms long, one knee
+# then the other driven up under the hips.
+far_wall = {"kind": "block", "at": [1.19, .9, 0], "size": [.08, 1.8, .9]}
+wm_body, wm_p = leaning(35)
+knee_up = {"thigh": [.85, -.25, .05], "shin": [0, -1, 0]}
+left_up = w(wm_body, **knee_up)
+right_up = w(wm_body, thighR=knee_up["thigh"][:2] + [-.05], shinR=[0, -1, 0])
+right_up["thigh"], right_up["shin"] = wm_body["thigh"], wm_body["shin"]
+left_up["thighR"], left_up["shinR"] = wm_body["thigh"][:2] + [-.02], wm_body["shin"]
+# Between the two, both feet tucked under: the knee that drops and the one that rises cross with the
+# heels lifted, as a quick switch does, instead of the feet sweeping through the floor.
+switch = w(wm_body, thigh=[.3, -.95, .05], shin=[-.8, -.6, 0], thighR=[.3, -.95, -.05], shinR=[-.8, -.6, 0])
+M["wall-march"] = planted(m(1.2, [], [far_wall], keyed(
+    (0, wm_p, left_up), (.15, wm_p, left_up), (.35, wm_p, switch), (.5, wm_p, right_up), (.65, wm_p, right_up),
+    (.85, wm_p, switch), (1, wm_p, left_up))),
+    feet=False, elbow=(-.2, -.3, 1), hand_target=fixed([1.14, 1.3, 0], .2), samples=17)
+
 CATALOG = rule_catalog(set(M), CATALOG)
+# Exercises done at a wall: the wall drawn, not a mat or a run (2026-11-29).
+CATALOG.update({"0658": "wall-push-up", "0659": "wall-push-up", "1355": "chest-stretch-wall", "3636": "wall-march"})
 
 HELD = ("dumbbells", "barbell", "kettlebell", "cable")
 

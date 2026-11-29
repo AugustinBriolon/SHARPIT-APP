@@ -64,7 +64,8 @@ nonisolated struct ExerciseProp: Codable, Equatable, Sendable {
         case wheel
         /// A vertical pole or rope from the floor up to `size[1]` (a flag, a climb).
         case pole
-        /// An elastic band stretched from under the feet (or from `at`, where it is tied) to the hands.
+        /// An elastic band stretched from under the feet (or from `at`, where it is tied) to the hands;
+        /// « grip: hands »: held in both hands, one strand from one to the other (a pull-apart).
         case band
         /// A machine's pad or platform that moves with the feet (a leg press's plate, a leg curl's
         /// roller): `at` is its offset from the ankles' middle.
@@ -275,7 +276,8 @@ enum ExerciseMotionLibrary {
 
     /// The motion's name for an exercise: its own alias first, then its catalog id.
     static func key(catalogId: String? = nil, name: String? = nil) -> String? {
-        if let key = name.flatMap({ index.aliases?[ExerciseMediaCatalog.normalize($0)] }) { return key }
+        let names = name.map(ExerciseMediaCatalog.nameCandidates) ?? []
+        if let key = names.lazy.compactMap({ index.aliases?[ExerciseMediaCatalog.normalize($0)] }).first { return key }
         guard let id = ExerciseMediaCatalog.resolveCatalogId(catalogId: catalogId, name: name) else { return nil }
         return index.catalog[id]
     }
@@ -393,7 +395,7 @@ final class MannequinRig {
                 // Lime: the band is the load. One strand to each hand, placed every frame.
                 // A rope (« grip: rope », battling ropes) is held, not lifted: the frame's grey, thicker.
                 let rope = prop.grip == "rope"
-                for _ in 0..<(prop.hand == nil ? 2 : 1) {
+                for _ in 0..<(prop.hand == nil && prop.grip != "hands" ? 2 : 1) {
                     carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: rope ? 0.02 : 0.012), materials: [rope ? frame : load])))
                 }
             case .footplate:
@@ -564,9 +566,9 @@ final class MannequinRig {
                 }
             case .band:
                 let side = prop.hand == "R" ? 1 : min(index, 1)
-                let hand = handPoints[side]
-                // Tied at `at`, or stood on: under the foot on the hand's side.
-                let anchor: SIMD3<Float> = prop.at.map(Mannequin.vector)
+                let hand = prop.grip == "hands" ? handPoints[1] : handPoints[side]
+                // Held in both hands, tied at `at`, or stood on: under the foot on the hand's side.
+                let anchor: SIMD3<Float> = prop.grip == "hands" ? handPoints[0] : prop.at.map(Mannequin.vector)
                     ?? (byName[side == 0 ? "shinL" : "shinR"]?.to).map { SIMD3($0.x, 0.02, $0.z) } ?? SIMD3(hand.x, 0.02, hand.z)
                 let span = hand - anchor
                 let length = max(simd_length(span), 0.01)

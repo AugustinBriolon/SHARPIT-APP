@@ -326,6 +326,17 @@ covering at least 60 % of both kept — the web resolver's threshold. « Abdos j
 jackknife sit-up, « Pont fessier » the glute bridge. The coach still writes free names: making the
 generator name exercises from the catalog is a server task.
 
+**Brackets, « tirage face », the wall (the athlete's remarks, 2026-11-29).** A name is read outside its
+brackets first, then each bracket's words, then whole (`ExerciseMediaCatalog.nameCandidates`), an exact
+name on any of them before a near one: « Gobelet Squat (Tempo lent) » is the goblet squat, and
+« Oiseau avec élastique (Band Pull-Apart) » no longer lands on a band Romanian deadlift. The motions'
+aliases spell the coach's French (« tirage face », « chaise contre un mur », « étirement pectoraux au
+mur »…). An « oiseau » with a band is pulled apart standing (`band-pull-apart`, the band held between
+the hands: `grip: "hands"`). What is done at a wall draws it, a tall `block`: the calf stretch, the wall
+sit, and now the chest stretch (the wall on the far side, so it does not hide the body), the wall
+push-up and high knees against a wall (« marche contre un mur ») — the catalog's wall exercises,
+drawn on a mat or as a run before, point at them.
+
 **À propos, Évolution, the end of a session (the athlete's call, 2026-11-28).** The sheet's tabs are
 « Guide », « À propos » and « Évolution ». « À propos » names the target muscle (« Principal »), its
 zone and the equipment, in French (`ExerciseAnatomy`), from the dataset's words the web's catalog

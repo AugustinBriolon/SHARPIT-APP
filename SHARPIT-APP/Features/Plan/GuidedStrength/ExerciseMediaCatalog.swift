@@ -37,8 +37,12 @@ enum ExerciseMediaCatalog {
             return catalogId
         }
         guard let name, !name.isEmpty else { return nil }
-        let key = normalize(name)
-        if key.isEmpty { return nil }
+        let keys = nameCandidates(name).map(normalize).filter { !$0.isEmpty }
+        // An exact name anywhere beats a near one: « (Face Pull) » spells what « Tirage face » means.
+        return keys.lazy.compactMap(exactCatalogId).first ?? keys.lazy.compactMap(closestCatalogId).first
+    }
+
+    private static func exactCatalogId(_ key: String) -> String? {
         if let id = index.aliases[key] ?? index.names[key], index.details?[id] != nil {
             return id
         }
@@ -49,7 +53,32 @@ enum ExerciseMediaCatalog {
                 return id
             }
         }
-        return closestCatalogId(key)
+        return nil
+    }
+
+    /// The ways to read a coach's name, best first: the name outside its brackets, then each
+    /// bracket's words, then the whole. « Gobelet Squat (Tempo lent) » is a goblet squat whatever its
+    /// tempo; « Oiseau avec élastique (Band Pull-Apart) » names the movement twice. Read whole, the
+    /// bracket's words pulled the match toward another exercise (the athlete's remark, 2026-11-29).
+    nonisolated static func nameCandidates(_ name: String) -> [String] {
+        var outside = ""
+        var inside: [String] = []
+        var depth = 0
+        for character in name {
+            switch character {
+            case "(", "[":
+                if depth == 0 { inside.append("") }
+                depth += 1
+            case ")", "]":
+                depth = max(depth - 1, 0)
+            default:
+                if depth == 0 { outside.append(character) } else { inside[inside.count - 1].append(character) }
+            }
+        }
+        var seen = Set<String>()
+        return ([outside] + inside + [name])
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     /// Words of a French name that say nothing about the movement: « Abdos jackknife (poids du

@@ -199,3 +199,33 @@ import Testing
     #expect(first != nil)
     #expect(ExerciseThumbCache.shared.ready("bench-press") === first, "kept ready to draw")
 }
+
+/// The coach's own names, read from the athlete's sessions (2026-11-29): a bracket that named the
+/// tempo or the English name pulled the match to another exercise, « tirage face » was unknown, and
+/// what is done at a wall had no wall.
+@Test func theCoachsNamesFindTheirMovement() {
+    let expected: [String: String] = [
+        "Gobelet Squat (Tempo lent 3-0-3)": "goblet-squat",
+        "Oiseau avec élastique (Band Pull-Apart)": "band-pull-apart",
+        "Oiseau avec élastique": "band-pull-apart",
+        "Tirage face à la poulie (Face Pull)": "face-pull",
+        "Tirage face avec élastique (Face Pull)": "face-pull-band",
+        "Tirage face avec rotation externe": "face-pull",
+        "Chaise contre un mur": "wall-sit",
+        "Marche contre un mur": "wall-march",
+        "Étirement pectoraux au mur (ou cadre de porte)": "chest-stretch-wall",
+        "Étirement du mollet debout avec appui mur": "calf-stretch",
+    ]
+    for (name, key) in expected {
+        #expect(ExerciseMotionLibrary.key(name: name) == key, "\(name)")
+    }
+    for key in ["chest-stretch-wall", "wall-push-up", "wall-march", "calf-stretch", "wall-sit"] {
+        #expect(ExerciseMotionLibrary.file.motions[key]?.props.contains { $0.kind == .block } == true, "\(key) draws its wall")
+    }
+}
+
+@Test func aNameIsReadOutsideItsBracketsFirst() {
+    #expect(ExerciseMediaCatalog.nameCandidates("Oiseau avec élastique (Band Pull-Apart)")
+        == ["Oiseau avec élastique", "Band Pull-Apart", "Oiseau avec élastique (Band Pull-Apart)"])
+    #expect(ExerciseMediaCatalog.nameCandidates("Face pull") == ["Face pull"])
+}
