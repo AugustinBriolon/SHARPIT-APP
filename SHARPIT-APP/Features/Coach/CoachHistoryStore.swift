@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 /// The list of past conversations, and removing from it.
 @MainActor
@@ -18,15 +19,28 @@ final class CoachHistoryStore {
     private let conversations: any CoachConversationServing
     private let tokenProvider: () async throws -> String
     private let onDeleted: (String) -> Void
+    private let modelContext: ModelContext?
 
+    /// The list kept on the iPhone paints the history on its first frame; the read refreshes it
+    /// behind (the athlete's remark, 2026-11-29: the history always took a while to come).
     init(
         conversations: any CoachConversationServing,
         tokenProvider: @escaping () async throws -> String,
+        modelContext: ModelContext? = nil,
         onDeleted: @escaping (String) -> Void
     ) {
         self.conversations = conversations
         self.tokenProvider = tokenProvider
         self.onDeleted = onDeleted
+        self.modelContext = modelContext
+        if let kept = ResponseCache.read([CoachConversationSummary].self, key: ResponseCacheKey.coachConversations, context: modelContext) {
+            phase = .loaded(kept)
+        }
+    }
+
+    private func show(_ list: [CoachConversationSummary]) {
+        phase = .loaded(list)
+        ResponseCache.write(list, key: ResponseCacheKey.coachConversations, context: modelContext)
     }
 
     /// Reads the list. Conversations already shown stay while it is read again, and when the
@@ -35,7 +49,7 @@ final class CoachHistoryStore {
         let shown: [CoachConversationSummary]? = if case .loaded(let list) = phase { list } else { nil }
         if shown == nil { phase = .loading }
         do {
-            phase = .loaded(try await conversations.conversations(token: try await tokenProvider()))
+            show(try await conversations.conversations(token: try await tokenProvider()))
         } catch is CancellationError {
         } catch let error as SharpitAPIError where error == .unauthorized {
             phase = .failed(String(localized: "Session expirée. Reconnecte-toi."))
@@ -49,14 +63,14 @@ final class CoachHistoryStore {
     func delete(_ summary: CoachConversationSummary) async {
         guard case .loaded(let list) = phase else { return }
         deletionFailure = nil
-        phase = .loaded(list.filter { $0.id != summary.id })
+        show(list.filter { $0.id != summary.id })
         do {
             try await SharpitRetry.run {
                 try await conversations.delete(id: summary.id, token: try await tokenProvider())
             }
             onDeleted(summary.id)
         } catch {
-            phase = .loaded(list)
+            show(list)
             deletionFailure = String(localized: "La conversation n'a pas pu être supprimée.")
         }
     }

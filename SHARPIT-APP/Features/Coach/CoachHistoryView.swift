@@ -102,7 +102,13 @@ private struct CoachHistoryRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: SharpitSpacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                // The conversation on screen: a violet dot on its leading edge, not a tag.
+                Circle()
+                    .fill(isCurrent ? SharpitColor.pillarCoach : .clear)
+                    .frame(width: 8, height: 8)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(conversation.title)
                         .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
@@ -114,9 +120,6 @@ private struct CoachHistoryRow: View {
                         .foregroundStyle(SharpitColor.slate)
                 }
                 Spacer(minLength: 0)
-                if isCurrent {
-                    CliniqueStatusPill(String(localized: "Ouverte"), status: .pro)
-                }
             }
             .padding(.vertical, 14)
             CliniqueDivider()
@@ -124,6 +127,7 @@ private struct CoachHistoryRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(isCurrent ? String(localized: "Conversation ouverte") : "")
         .accessibilityAddTraits(.isButton)
     }
 }

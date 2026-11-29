@@ -1,7 +1,7 @@
 import Foundation
 
 /// A past conversation, as the history lists it.
-nonisolated struct CoachConversationSummary: Decodable, Sendable, Equatable, Identifiable {
+nonisolated struct CoachConversationSummary: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let title: String
     let updatedAt: Date
@@ -21,6 +21,14 @@ nonisolated struct CoachConversationSummary: Decodable, Sendable, Equatable, Ide
         id = try container.decode(String.self, forKey: .id)
         title = try container.decode(String.self, forKey: .title)
         updatedAt = try Date.fromAPI(container.decode(String.self, forKey: .updatedAt))
+    }
+
+    /// Written back as the server sends it, for the history kept on the iPhone.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(updatedAt.toAPI, forKey: .updatedAt)
     }
 }
 

@@ -1,4 +1,5 @@
 import ClerkKit
+import SwiftData
 import SwiftUI
 import UIKit
 
@@ -13,6 +14,7 @@ import UIKit
 struct CoachView: View {
     @Environment(ShellRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var modelContext
     /// Who to greet; absent in the Debug demos, which have no account.
     @Environment(Clerk.self) private var clerk: Clerk?
     @State private var store: CoachStore
@@ -95,13 +97,7 @@ struct CoachView: View {
                 ToolbarItem(placement: .principal) { Text("") }
                 ToolbarItem(placement: .topBarLeading) {
                     barButton("Conversations", symbol: "clock.arrow.circlepath") {
-                        if history == nil, let tokenProvider {
-                            history = CoachHistoryStore(
-                                conversations: conversations,
-                                tokenProvider: tokenProvider,
-                                onDeleted: { store.forget(conversationId: $0) }
-                            )
-                        }
+                        _ = historyStore()
                         showingHistory = true
                     }
                 }
@@ -179,12 +175,28 @@ struct CoachView: View {
         .task {
             try? await Task.sleep(for: .milliseconds(600))
             hasOpened = true
+            // Read ahead, behind the thread: the history is there when the button is tapped.
+            await historyStore()?.load()
         }
         .task(id: router.pendingCoachContext) {
             if let context = router.consumeCoachContext() {
                 store.attach(context)
             }
         }
+    }
+
+    /// The history's store, made once: kept on the iPhone, refreshed when the Coach tab opens.
+    @discardableResult
+    private func historyStore() -> CoachHistoryStore? {
+        if history == nil, let tokenProvider {
+            history = CoachHistoryStore(
+                conversations: conversations,
+                tokenProvider: tokenProvider,
+                modelContext: modelContext,
+                onDeleted: { store.forget(conversationId: $0) }
+            )
+        }
+        return history
     }
 
     /// The thread reads like a conversation, not a log: a question sent rises to the top of the
