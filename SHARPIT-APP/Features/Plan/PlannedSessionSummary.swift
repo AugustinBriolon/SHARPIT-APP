@@ -48,21 +48,27 @@ struct PlannedSessionSummary<Actions: View>: View {
         }
     }
 
-    /// « Clé » when the coach marked it, the sport before the title, then the day.
+    /// « Clé » when the coach marked it, then the sport's tile beside the title and the day — the
+    /// head a done activity wears, so the plan and what was done read alike (2026-11-29).
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             if preview.isKey {
                 CliniqueStatusPill(String(localized: "Clé"), status: .pro)
             }
-            Text(PlannedSessionReadout.title(sport: preview.sport, title: preview.title))
-                .font(SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title2, digits: true))
-                .tracking(-0.4)
-                .foregroundStyle(SharpitColor.foreground)
-                .fixedSize(horizontal: false, vertical: true)
-            if let date = preview.date {
-                Text(date.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst)
-                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
-                    .foregroundStyle(SharpitColor.slate)
+            HStack(alignment: .center, spacing: 14) {
+                CliniqueSportTile(symbol: preview.symbolName, size: 56, sport: V1ActivityType(sportLabel: preview.sport))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(PlannedSessionReadout.title(sport: preview.sport, title: preview.title))
+                        .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title2, digits: true))
+                        .tracking(-0.4)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let date = preview.date {
+                        Text(date.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst)
+                            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
+                            .foregroundStyle(SharpitColor.slate)
+                    }
+                }
             }
         }
         .accessibilityElement(children: .combine)
