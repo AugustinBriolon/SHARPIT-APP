@@ -19,13 +19,11 @@ nonisolated struct V1TrainingAvailability: Codable, Sendable, Equatable {
     /// (SHARPIT ADR-123); nil when only days were declared.
     var intensity: TrainingIntensity?
     /// The structured week (SHARPIT ADR-152), all optional: « 07:30 », « 20:00 », each weekday's
-    /// shape keyed by `Date#getDay` as a string, the gap between two sessions, the gym.
+    /// shape keyed by `Date#getDay` as a string, the gap between two sessions.
     var earliestStart: String?
     var latestEnd: String?
     var days: [String: V1DayPlan]?
     var minHoursBetweenSessions: Int?
-    var gymAccess: Bool?
-    var minGymStrengthPerWeek: Int?
 
     /// A training week starts on Monday, not Sunday.
     static let weekdaysMondayFirst = [1, 2, 3, 4, 5, 6, 0]
@@ -70,8 +68,6 @@ nonisolated struct V1TrainingAvailability: Codable, Sendable, Equatable {
         latestEnd = try? container.decodeIfPresent(String.self, forKey: .latestEnd)
         self.days = try? container.decodeIfPresent([String: V1DayPlan].self, forKey: .days)
         minHoursBetweenSessions = try? container.decodeIfPresent(Int.self, forKey: .minHoursBetweenSessions)
-        gymAccess = try? container.decodeIfPresent(Bool.self, forKey: .gymAccess)
-        minGymStrengthPerWeek = try? container.decodeIfPresent(Int.self, forKey: .minGymStrengthPerWeek)
     }
 
     /// The weekday's shape; nil when the athlete said nothing of it.
@@ -550,8 +546,6 @@ nonisolated struct AthleteProfilePatch: Equatable, Sendable {
             })
         }
         if let gap = availability.minHoursBetweenSessions { obj["minHoursBetweenSessions"] = .number(Double(gap)) }
-        if let gym = availability.gymAccess { obj["gymAccess"] = .bool(gym) }
-        if let strength = availability.minGymStrengthPerWeek { obj["minGymStrengthPerWeek"] = .number(Double(strength)) }
         fields[AthleteProfileField.trainingAvailability.rawValue] = .object(obj)
     }
 

@@ -1,6 +1,166 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Tout va bien : tu peux charger normalement." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All good: you can load as usual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout va bien : tu peux charger normalement."
+          }
+        }
+      }
+    },
+    "Aucun muscle épuisé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exhausted muscle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun muscle épuisé"
+          }
+        }
+      }
+    },
+    "Tout va bien de ce côté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All good on that side."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout va bien de ce côté."
+          }
+        }
+      }
+    },
+    "Aucun muscle fatigué" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tired muscle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun muscle fatigué"
+          }
+        }
+      }
+    },
+    "Ils se rechargent : laisse-leur un peu de temps." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They're recharging: give them a little time."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils se rechargent : laisse-leur un peu de temps."
+          }
+        }
+      }
+    },
+    "Aucun muscle récupéré pour l'instant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No muscle recovered yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun muscle récupéré pour l'instant"
+          }
+        }
+      }
+    },
+    "Après ta prochaine séance, chaque muscle aura son état ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your next session, each muscle will show its state here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après ta prochaine séance, chaque muscle aura son état ici."
+          }
+        }
+      }
+    },
+    "Rien à lire pour l'instant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to read yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à lire pour l'instant"
+          }
+        }
+      }
+    },
+    "Au moins %lld h entre la fin de la première et le début de la seconde." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least %lld h between the end of the first and the start of the second."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au moins %lld h entre la fin de la première et le début de la seconde."
+          }
+        }
+      }
+    },
+    "Deux séances peuvent s'enchaîner, un brick par exemple." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two sessions may follow each other, a brick for instance."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux séances peuvent s'enchaîner, un brick par exemple."
+          }
+        }
+      }
+    },
     "Au moins %lld séances de force par semaine" : {
       "localizations" : {
         "en" : {

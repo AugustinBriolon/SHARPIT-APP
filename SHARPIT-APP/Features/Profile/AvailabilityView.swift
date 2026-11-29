@@ -2,29 +2,21 @@ import SwiftData
 import SwiftUI
 
 /// Paramètres › Disponibilités (SHARPIT ADR-152): the structured week — hours, each day's shape, the
-/// gap between two sessions, the gym — which the coach reads and the Gate checks. « Remplir avec ce
-/// que le coach sait » reads the profile text and the notes into it, for the athlete to check and save.
+/// gap between two sessions — which the coach reads and the Gate checks. The gym is Matériel's.
 struct AvailabilityView: View {
     @State private var store: AthleteProfileStore
-    private let suggester: any AvailabilitySuggesting
-    private let tokenProvider: () async throws -> String
     @State private var week = V1TrainingAvailability()
     @State private var saved = V1TrainingAvailability()
     @State private var hasLoaded = false
     @State private var editingDay: Int?
-    @State private var isSuggesting = false
-    @State private var suggestionNote: String?
 
     init(
         client: any AthleteProfileServing,
-        suggester: any AvailabilitySuggesting = AvailabilitySuggestionClient(),
         tokenProvider: @escaping () async throws -> String,
         modelContext: ModelContext? = nil
     ) {
         let store = AthleteProfileStore(client: client, tokenProvider: tokenProvider, modelContext: modelContext)
         _store = State(initialValue: store)
-        self.suggester = suggester
-        self.tokenProvider = tokenProvider
         // A profile kept on the iPhone opens the page at once, declared week or not.
         if let kept = store.keptProfile() {
             let week = kept.trainingAvailability ?? V1TrainingAvailability()
@@ -42,11 +34,9 @@ struct AvailabilityView: View {
                     .tracking(-0.6)
                     .foregroundStyle(SharpitColor.foreground)
                     .accessibilityAddTraits(.isHeader)
-                suggestion
                 section(String(localized: "Horaires")) { hours }
                 section(String(localized: "Ta semaine")) { days }
                 section(String(localized: "Deux séances le même jour")) { gap }
-                section(String(localized: "Salle de sport")) { gym }
             }
             .padding(.horizontal, 24)
             .padding(.top, SharpitSpacing.xs)
@@ -97,50 +87,11 @@ struct AvailabilityView: View {
         }
     }
 
-    // MARK: - Suggestion
-
-    private var suggestion: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            Button { Task { await suggest() } } label: {
-                HStack(spacing: SharpitSpacing.xs) {
-                    if isSuggesting { ProgressView() }
-                    Text(isSuggesting ? String(localized: "Lecture de ce que le coach sait…") : String(localized: "Remplir avec ce que le coach sait"))
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(CliniqueButtonStyle(kind: .outline, isLarge: true))
-            .disabled(isSuggesting)
-            if let suggestionNote {
-                Text(suggestionNote)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func suggest() async {
-        isSuggesting = true
-        defer { isSuggesting = false }
-        do {
-            let proposed = try await suggester.suggestedAvailability(token: try await tokenProvider())
-            withAnimation(SharpitMotion.reveal) { week = proposed }
-            suggestionNote = proposed == saved
-                ? String(localized: "Le coach n'a rien lu de plus sur ta semaine.")
-                : String(localized: "Rempli d'après ce que le coach sait. Vérifie, puis enregistre.")
-        } catch SharpitAPIError.proRequired {
-            suggestionNote = String(localized: "Le coach lit ta semaine avec SharpIt Pro. Tu peux la remplir toi-même ci-dessous.")
-        } catch {
-            suggestionNote = String(localized: "Lecture impossible pour l'instant. Réessaie dans un instant.")
-        }
-    }
-
     private func save() {
         var patch = AthleteProfilePatch()
         patch.setTrainingAvailability(week)
         store.save(patch)
         saved = week
-        suggestionNote = nil
     }
 
     // MARK: - Sections
@@ -191,35 +142,24 @@ struct AvailabilityView: View {
         }
     }
 
+    /// The hours kept between two sessions of one day, on the page's one row of choices.
     private var gap: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            Toggle(String(localized: "Garder un écart"), isOn: Binding(
-                get: { week.minHoursBetweenSessions != nil },
-                set: { week.minHoursBetweenSessions = $0 ? 4 : nil }
-            ))
-            if let hours = week.minHoursBetweenSessions {
-                Stepper(value: Binding(get: { hours }, set: { week.minHoursBetweenSessions = $0 }), in: 1...12) {
-                    Text("Au moins \(hours) h entre les deux")
-                }
-            }
+        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
+            SharpitSegmentedChoice(
+                options: AvailabilityReadout.gapChoices,
+                label: AvailabilityReadout.gapLabel,
+                selection: Binding(
+                    get: { week.minHoursBetweenSessions ?? 0 },
+                    set: { week.minHoursBetweenSessions = ($0 ?? 0) > 0 ? $0 : nil }
+                )
+            )
+            Text(AvailabilityReadout.gapDetail(week.minHoursBetweenSessions))
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .font(SharpitTypography.body)
     }
 
-    private var gym: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            Toggle(String(localized: "J'ai accès à une salle"), isOn: Binding(
-                get: { week.gymAccess ?? false },
-                set: { week.gymAccess = $0 ? true : nil; if !$0 { week.minGymStrengthPerWeek = nil } }
-            ))
-            if week.gymAccess == true {
-                Stepper(value: Binding(get: { week.minGymStrengthPerWeek ?? 0 }, set: { week.minGymStrengthPerWeek = $0 > 0 ? $0 : nil }), in: 0...7) {
-                    Text(AvailabilityReadout.strength(week.minGymStrengthPerWeek))
-                }
-            }
-        }
-        .font(SharpitTypography.body)
-    }
 
     private func clockToggle(_ key: WritableKeyPath<V1TrainingAvailability, String?>, default value: String) -> Binding<Bool> {
         Binding(get: { week[keyPath: key] != nil }, set: { week[keyPath: key] = $0 ? value : nil })
@@ -393,11 +333,16 @@ nonisolated enum AvailabilityReadout {
         return parts.joined(separator: " · ")
     }
 
-    static func strength(_ count: Int?) -> String {
-        guard let count, count > 0 else { return String(localized: "Pas de minimum de force") }
-        return count == 1
-            ? String(localized: "Au moins 1 séance de force par semaine")
-            : String(localized: "Au moins \(count) séances de force par semaine")
+    /// 0 is « no gap kept ».
+    static let gapChoices = [0, 2, 3, 4, 6]
+
+    static func gapLabel(_ hours: Int) -> String {
+        hours == 0 ? String(localized: "Libre") : "\(hours) h"
+    }
+
+    static func gapDetail(_ hours: Int?) -> String {
+        guard let hours, hours > 0 else { return String(localized: "Deux séances peuvent s'enchaîner, un brick par exemple.") }
+        return String(localized: "Au moins \(hours) h entre la fin de la première et le début de la seconde.")
     }
 
     /// « 07:30 » as today's 07:30, for a picker.
