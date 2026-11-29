@@ -643,8 +643,9 @@ private struct TodayFoldView: View {
                 router.discussWithCoach(about: context)
             }
         }
-        .task(id: launchCurtain?.isUp ?? false) {
-            guard launchCurtain?.isUp != true else { return }
+        // Waits for the splash's mark to land, not the curtain to lift: under the flight nothing is seen.
+        .task(id: launchCurtain?.isHandedOver ?? true) {
+            guard launchCurtain?.isHandedOver ?? true else { return }
             if !hasCompletedArrival {
                 onArrival()
                 await TodayArrivalDirector.run(

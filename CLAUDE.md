@@ -356,10 +356,10 @@ yet. The web's favicons and PWA icons carry the same mark. A cold launch shows o
 `LaunchCurtain` until the landing screen can be drawn whole — Résumé's read answered (the snapshot
 alone is the plate without its sessions, so it only shows at the ceiling), or the sign-in, the wall,
 the wizard or another tab — for at least 0.6 s and at most 3.5 s; it leaves with the backdrop fading and the mark growing a touch
-as it fades. Onto the welcome alone the mark flies to that screen's own (`LaunchMarkFlight`, an arc of
-0.55 s eased hard at both ends, `.launchMarkLanding()`): the same object, on a screen seen once. A
-flight to Résumé's avatar was tried and dropped: it crossed the day on every launch.
-Résumé's arrival waits for the lift so it plays on the hand-over. The system launch screen draws the same
+as it fades. Onto Résumé's avatar or the welcome's mark, the mark flies there instead
+(`LaunchMarkFlight`, a straight line of 0.55 s, fast then slow, `.launchMarkLanding()`), the backdrop
+held until it lands.
+Résumé's arrival and the welcome's page wait for the mark to land (`LaunchCurtain.isHandedOver`) so they are seen. The system launch screen draws the same
 mark (`LaunchMark`, rendered from `SharpitLaunchSplash.mark`; `LaunchBackground` is the canvas) at the
 screen's centre, where the splash puts it, so the hand-over from iOS shows no jump; re-render the
 asset if the mark changes. Never shown again on a return from the background.

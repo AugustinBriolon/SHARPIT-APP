@@ -12,7 +12,10 @@ struct SharpitLaunchSplash: View {
     /// transition is fixed when the mark is inserted, before the welcome has said where it lands.
     @State private var markExit: MarkExit?
 
-    private enum MarkExit { case flying, fading, gone }
+    /// `landed`: the mark sits over its landing and fades as the backdrop does, so the real avatar shows through.
+    private enum MarkExit { case flying, landed, fading, gone }
+    /// The backdrop covers the screen under the splash until the mark has landed.
+    @State private var isBackdropUp = true
 
     private static let markSize: CGFloat = 52
     /// The curtain's own lift (`SharpitApp`): the mark fades in step with the backdrop.
@@ -20,7 +23,7 @@ struct SharpitLaunchSplash: View {
 
     var body: some View {
         ZStack {
-            if curtain?.isUp ?? true {
+            if isBackdropUp {
                 ZStack {
                     SharpitCanvasBackground()
                     // The welcome's and the sheets' wash: the launch opens on the app's own page.
@@ -34,10 +37,11 @@ struct SharpitLaunchSplash: View {
             }
             if markExit != .gone {
                 Self.mark
-                    .symbolEffect(.breathe, isActive: !reduceMotion && markExit == nil)
-                    .modifier(LaunchMarkFlight(progress: markExit == .flying ? 1 : 0, landing: curtain?.markLanding))
+                    // Stopped only once landed: switched off mid-flight, it left a pale copy at the centre.
+                    .symbolEffect(.breathe, isActive: !reduceMotion && (markExit == nil || markExit == .flying))
+                    .modifier(LaunchMarkFlight(progress: hasLanded ? 1 : 0, landing: curtain?.markLanding))
                     .scaleEffect(markExit == .fading ? 1.08 : 1)
-                    .opacity(markExit == .fading ? 0 : 1)
+                    .opacity(markExit == .fading || markExit == .landed ? 0 : 1)
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
                     .zIndex(1)
@@ -51,16 +55,37 @@ struct SharpitLaunchSplash: View {
         }
     }
 
+    private var hasLanded: Bool { markExit == .flying || markExit == .landed }
+
     private func dismissMark() {
         guard !reduceMotion else {
+            curtain?.finishHandOver()
+            isBackdropUp = false
             markExit = .gone
             return
         }
-        let flies = curtain?.markLanding != nil
-        withAnimation(flies ? LaunchMarkFlight.animation : Self.fadeOut) {
-            markExit = flies ? .flying : .fading
+        guard curtain?.markLanding != nil else {
+            curtain?.finishHandOver()
+            withAnimation(Self.fadeOut) {
+                isBackdropUp = false
+                markExit = .fading
+            } completion: {
+                markExit = .gone
+            }
+            return
+        }
+        // The backdrop holds over the screen for the whole flight: the screen under it is never seen
+        // through the mark, then the two fade into each other.
+        withAnimation(LaunchMarkFlight.animation) {
+            markExit = .flying
         } completion: {
-            markExit = .gone
+            curtain?.finishHandOver()
+            withAnimation(.easeOut(duration: 0.2)) {
+                isBackdropUp = false
+                markExit = .landed
+            } completion: {
+                markExit = .gone
+            }
         }
     }
 
@@ -75,14 +100,14 @@ struct SharpitLaunchSplash: View {
 /// The splash's mark leaving for the welcome's own: it shrinks to that frame as it travels, so
 /// the launch and the welcome show one mark, not two.
 struct LaunchMarkFlight: ViewModifier, Animatable {
-    /// The screen under the splash costs a frame or two as it is first drawn: the mark waits
-    /// them out, or its departure is never seen.
-    static let delay: TimeInterval = 0.1
+    /// The app stalls briefly after the lift (about 0.2 s on a Debug launch): the mark waits it out,
+    /// or it freezes on departure and jumps.
+    static let delay: TimeInterval = 0.3
     static let travel: TimeInterval = 0.55
     static let duration = delay + travel
 
-    /// Eased hard at both ends: it moves from one place on screen to another.
-    static var animation: Animation { .timingCurve(0.77, 0, 0.175, 1, duration: travel).delay(delay) }
+    /// Fast then slow (the athlete's call): it leaves at once and settles onto the landing.
+    static var animation: Animation { .timingCurve(0.23, 1, 0.32, 1, duration: travel).delay(delay) }
 
     /// 0 where the splash drew it, 1 on the landing.
     var progress: CGFloat
@@ -104,10 +129,10 @@ struct LaunchMarkFlight: ViewModifier, Animatable {
         let endScale = start.height > 0 ? landing.height / start.height : 1
         return Pose(
             scale: 1 + (endScale - 1) * progress,
-            // An arc, not a line: its rise runs ahead of its drift sideways.
+            // A straight line: the animation's ease-in-out is the only easing.
             offset: CGSize(
                 width: (landing.midX - start.midX) * progress,
-                height: (landing.midY - start.midY) * (1 - (1 - progress) * (1 - progress))
+                height: (landing.midY - start.midY) * progress
             )
         )
     }

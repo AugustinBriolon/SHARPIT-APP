@@ -20,6 +20,13 @@ final class LaunchCurtain {
     /// own mark (`launchMarkLanding`). Nil: the mark leaves where it stands.
     var markLanding: CGRect?
 
+    /// True once the splash has handed the screen over: its mark has landed (or had nowhere to go)
+    /// and its backdrop starts to fade. The landing screen's own entrance starts here, so it is seen.
+    private(set) var isHandedOver = false
+
+    /// Called by the splash; once only.
+    func finishHandOver() { isHandedOver = true }
+
     @ObservationIgnored private var isReady = false
     @ObservationIgnored private var hasShownMinimum = false
     @ObservationIgnored private var hasTimedOut = false

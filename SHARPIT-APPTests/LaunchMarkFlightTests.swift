@@ -16,8 +16,11 @@ import Testing
         #expect(pose == .init(scale: 0.5, offset: CGSize(width: -161, height: -355)))
     }
 
-    @Test func risesAheadOfItsDriftSideways() {
-        let half = LaunchMarkFlight.pose(at: 0.5, from: start, to: landing)
-        #expect(half.offset == CGSize(width: -161 * 0.5, height: -355 * 0.75))
+    @Test func travelsInAStraightLine() {
+        let total = LaunchMarkFlight.pose(at: 1, from: start, to: landing).offset
+        for progress in [0.25, 0.5, 0.75] as [CGFloat] {
+            let offset = LaunchMarkFlight.pose(at: progress, from: start, to: landing).offset
+            #expect(offset == CGSize(width: total.width * progress, height: total.height * progress))
+        }
     }
 }

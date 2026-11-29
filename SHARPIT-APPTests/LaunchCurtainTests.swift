@@ -19,6 +19,15 @@ import Testing
         #expect(!curtain.isUp)
     }
 
+    @Test func theHandOverIsItsOwnMomentAfterTheLift() {
+        let curtain = LaunchCurtain()
+        curtain.timedOut()
+        #expect(!curtain.isUp)
+        #expect(!curtain.isHandedOver)
+        curtain.finishHandOver()
+        #expect(curtain.isHandedOver)
+    }
+
     @Test func timeoutLiftsWithoutReady() {
         let curtain = LaunchCurtain()
         curtain.timedOut()

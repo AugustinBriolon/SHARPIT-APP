@@ -252,13 +252,9 @@ private struct SignInWelcome: View {
             .ignoresSafeArea()
         }
         // Under the launch splash nothing would be seen: the page composes itself on the hand-over.
-        .task(id: launchCurtain?.isUp ?? false) {
+        .task(id: launchCurtain?.isHandedOver ?? true) {
             if launchCurtain?.isUp == true { arrivedUnderSplash = true }
-            guard launchCurtain?.isUp != true, !hasAppeared else { return }
-            // The splash's mark crosses a bare page: the words wait until it is home.
-            if arrivedUnderSplash, !reduceMotion {
-                try? await Task.sleep(for: .seconds(LaunchMarkFlight.duration))
-            }
+            guard launchCurtain?.isHandedOver ?? true, !hasAppeared else { return }
             withAnimation(arrivedUnderSplash ? nil : SharpitMotion.arrival) { markIsShown = true }
             hasAppeared = true
             if !reduceMotion {

@@ -20,6 +20,7 @@ struct AccountAvatarButton: View {
             AccountAvatar(size: size)
         }
         .buttonStyle(.sharpitPressable)
+        .launchMarkLanding()
         .accessibilityLabel("Paramètres")
         .accessibilityHint("Compte, abonnement et réglages")
     }

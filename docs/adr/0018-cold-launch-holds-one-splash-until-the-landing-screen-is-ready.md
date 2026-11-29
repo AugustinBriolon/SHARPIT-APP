@@ -31,11 +31,18 @@ environment).
   surfaces calls `markReady()`.
 - It stays up at least 0.6 s (none under Reduce Motion), so a fast launch does not flicker, and
   at most 3.5 s, after which it lifts whatever the network is doing.
-- While up, the mark only breathes; no spinner. It leaves with a fade and an 8 % grow
-  (`AnyTransition.sharpitLaunchExit`) on a critically damped spring (response 0.35 s), through
-  `SharpitMotion.run`, so Reduce Motion swaps it without animation. An orbiting-dots loader
-  that closed into a dot and burst open onto Résumé was tried and dropped as too busy. Résumé's arrival
-  (`TodayArrivalDirector`) waits for the lift, so it plays during the hand-over.
+- While up, the mark only breathes; no spinner. An orbiting-dots loader that closed into a dot
+  and burst open onto Résumé was tried and dropped as too busy.
+- Amended 2026-11-29 (the athlete's call): as the curtain lifts, the mark flies to where the landing
+  screen keeps it — Résumé's avatar or the welcome's mark (`LaunchMarkFlight`,
+  `.launchMarkLanding()`) — in a straight line, fast then slow (cubic-bezier 0.23, 1, 0.32, 1,
+  0.55 s after a 0.3 s wait for the app's stall at the lift). The backdrop holds until it lands, so
+  the screen is never read through the flight. With nowhere to land (the wall, the wizard, another
+  tab) it fades with an 8 % grow; under Reduce Motion it goes without animation.
+- Résumé's arrival (`TodayArrivalDirector`) and the welcome's page wait for the hand-over
+  (`LaunchCurtain.isHandedOver`), not the lift, so they are seen. This adds about a second to a
+  cold launch once the screen is ready. An arced path and a flight over the screen as it arrived
+  were both tried and dropped.
 - A return from the background never shows it again.
 - The cached snapshot does not lift it: it holds the verdict plate without sessions or gauges, so
   lifting on it showed a half-filled Résumé. It still paints Résumé when the ceiling is reached.
