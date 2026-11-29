@@ -139,3 +139,11 @@ Figures change in place; the gauges alone move, filling from empty on appear and
 silhouettes; the athlete preferred it. A marked zone fills the muscles under it on its side, in the
 mark's tint (`SensitiveZoneBody.muscles(of:on:)`). One body for everyone: the spots no longer move with
 the declared sex. `everySpotSitsOnTheBody` checks every spot lands on a muscle or the skin.
+
+**Fraîcheur musculaire (2026-11-29).** Under « À surveiller », `MuscleFreshnessCard` shows the six most
+tired muscles that carry a reading (`MuscleFreshnessReadout.highlights`: icon on its face of the body,
+name, figure, five-step bar in the state's status hue); none until two sessions calibrate one. It
+pushes `MuscleFreshnessView`: the day in the bar (`DayDetailDatePicker`), both faces of `MuscleFigure`
+coloured by state, a filter (Tous, Récupérés, Fatigués, Épuisés), every muscle most tired first,
+« Étalonnage » last. `MuscleFreshnessStore` reads `/api/v1/muscle-freshness` (SHARPIT ADR-151: the web
+computes every figure, from strength sets and endurance TSS) and keeps today's answer. Free.
