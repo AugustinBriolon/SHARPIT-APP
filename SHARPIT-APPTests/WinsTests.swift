@@ -4,7 +4,8 @@ import Testing
 
 private func listed(_ id: String, _ type: String, daysAgo: Int, duration: Int, distance: Int?, volume: Double? = nil) throws -> V1ActivityListItem {
     let date = Date(timeIntervalSince1970: 1_795_694_400 - Double(daysAgo) * 86_400).ISO8601Format()
-    let distanceField = distance.map { #","distanceM":\#($0)"# } ?? ""
+    let key = type == "BIKE" ? "bikeMetrics" : "runMetrics"
+    let distanceField = distance.map { #","\#(key)":{"distanceM":\#($0)}"# } ?? ""
     var item = try JSONDecoder().decode(V1ActivityListItem.self, from: Data(#"{"id":"\#(id)","type":"\#(type)","date":"\#(date)","duration":\#(duration)\#(distanceField)}"#.utf8))
     item.strengthVolumeKg = volume
     return item
