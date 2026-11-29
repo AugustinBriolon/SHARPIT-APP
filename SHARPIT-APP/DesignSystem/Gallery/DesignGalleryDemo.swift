@@ -496,6 +496,10 @@ struct ScreenDemoHost: View {
                 NavigationStack {
                     ActivityDetailView(activity: "demo-map", client: DemoActivities(), tokenProvider: { "demo" })
                 }
+            case "activity-strength":
+                NavigationStack {
+                    ActivityDetailView(activity: "demo-strength", client: DemoActivities(), tokenProvider: { "demo" })
+                }
             case "meal":
                 NavigationStack { DemoMealPage() }
             case "meals":
@@ -1141,18 +1145,32 @@ private struct DemoActivities: ActivityServing {
         return try JSONDecoder().decode([V1ActivityListItem].self, from: Data(json.utf8))
     }
 
-    /// One run with its recording, for the map: every other session has no detail.
+    /// A run with its recording (the map, the zones, the load) and a strength session (its
+    /// muscles): the list's strength line opens the second, every other line the run.
     func activity(id: String, token: String) async throws -> V1ActivityDetail {
-        guard id == "demo-map" else { throw SharpitAPIError.server }
+        if id == "demo-strength" || id == "a4" {
+            return try JSONDecoder().decode(V1ActivityDetail.self, from: Data("""
+            {"id":"demo-strength","type":"STRENGTH","date":"2026-11-23T18:10:00Z","title":"Push day","duration":3300,"load":48,
+             "loadImpact":{"ratio":0.9,"ctl":53,"band":"MODERATE"},"calories":310,
+             "strengthSets":[
+              {"exercise":"Développé couché","sets":4,"reps":8,"weightKg":70},
+              {"exercise":"Développé militaire","sets":3,"reps":10,"weightKg":40},
+              {"exercise":"Dips","sets":3,"reps":12,"weightKg":10},
+              {"exercise":"Élévations latérales","sets":3,"reps":15,"weightKg":10},
+              {"exercise":"Extension triceps à la poulie","sets":3,"reps":12,"weightKg":25}]}
+            """.utf8))
+        }
         return try JSONDecoder().decode(V1ActivityDetail.self, from: Data("""
-        {"id":"demo-map","type":"RUN","date":"2026-11-12T07:30:00Z","title":"Tempo 3 × 10 min","duration":3480,
-         "runMetrics":{"distanceM":12400,"elevationM":68}}
+        {"id":"demo-map","type":"RUN","date":"2026-11-12T07:30:00Z","title":"Tempo 3 × 10 min","duration":3480,"load":72,
+         "weather":"{\\"city\\":\\"Annecy\\",\\"avgTempC\\":4}",
+         "loadImpact":{"ratio":1.4,"ctl":51,"band":"HIGH"},
+         "runMetrics":{"distanceM":12400,"elevationM":68,"paceSecPerKm":281,"avgHr":154,"calories":780}}
         """.utf8))
     }
 
     /// A loop around a lake, harder in its middle third.
     func activityStream(id: String, token: String) async throws -> V1ActivityStreamPayload {
-        guard id == "demo-map" else { throw SharpitAPIError.server }
+        guard id != "demo-strength", id != "a4" else { throw SharpitAPIError.server }
         let count = 160
         let path = (0..<count).map { index -> String in
             let angle = Double(index) / Double(count - 1) * 2 * Double.pi
@@ -1163,9 +1181,11 @@ private struct DemoActivities: ActivityServing {
             return "{\"t\":\(index * 22),\"d\":\(index * 78),\"hr\":\(128 + 43 * effort),\"speed\":\(3.2 + 0.8 * effort)}"
         }
         return try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(
-            "{\"available\":true,\"path\":[\(path.joined(separator: ","))],\"samples\":[\(samples.joined(separator: ","))]}".utf8
+            "{\"available\":true,\"path\":[\(path.joined(separator: ","))],\"samples\":[\(samples.joined(separator: ","))],\"analysis\":\(Self.analysis)}".utf8
         ))
     }
+    /// The run's time in each heart-rate zone, as the server words them.
+    private static let analysis = #"{"hr":{"zones":[{"id":"z1","label":"Récupération","shortLabel":"Z1","seconds":420,"percent":12},{"id":"z2","label":"Endurance","shortLabel":"Z2","seconds":1080,"percent":31},{"id":"z3","label":"Tempo","shortLabel":"Z3","seconds":1260,"percent":36},{"id":"z4","label":"Seuil","shortLabel":"Z4","seconds":600,"percent":17},{"id":"z5","label":"VO2max","shortLabel":"Z5","seconds":120,"percent":4}]}}"#
     func generateNarrative(id: String, token: String) async throws -> V1ActivityDetail { throw SharpitAPIError.server }
     func updateSubjective(id: String, rpe: Double?, feeling: String?, token: String) async throws {}
 }

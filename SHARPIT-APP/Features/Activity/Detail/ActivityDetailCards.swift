@@ -1,0 +1,409 @@
+import SwiftUI
+
+// The session page's cards (the athlete's call, 2026-11-29): each reading in a bordered card, its
+// figures big, the sport's hue as the accent and colour where a colour carries meaning — the zones'
+// blue to red, the load's green to red, a muscle a slice. Text stays ink.
+
+/// A card's title over its content, on the sheet's hairline card.
+struct ActivityCard<Content: View>: View {
+    let title: String
+    var trailing: String? = nil
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if let trailing {
+                    Text(trailing)
+                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
+                        .foregroundStyle(SharpitColor.slate)
+                }
+            }
+            content
+        }
+        .cliniqueCard()
+    }
+}
+
+// MARK: - Hero figures
+
+/// The session's figures two to a row, each under a small glyph in the sport's hue, read big.
+struct ActivityHeroCard: View {
+    let metrics: [ActivityHeroMetricData]
+    let hue: Color
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            ForEach(metrics) { metric in
+                if let action = metric.action {
+                    Button(action: action) { tile(metric) }
+                        .buttonStyle(.sharpitPressable)
+                        .accessibilityHint("Ouvre le détail")
+                } else {
+                    tile(metric)
+                }
+            }
+        }
+    }
+
+    private func tile(_ metric: ActivityHeroMetricData) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                if let symbol = metric.symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(hue)
+                        .accessibilityHidden(true)
+                }
+                Text(metric.label)
+                    .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                    .foregroundStyle(SharpitColor.slate)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if metric.action != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(SharpitColor.slate)
+                        .accessibilityHidden(true)
+                }
+            }
+            (Text(metric.value)
+                .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title2, digits: true))
+                .foregroundStyle(SharpitColor.foreground)
+                + Text(metric.unit.map { " \($0)" } ?? "")
+                .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
+                .foregroundStyle(SharpitColor.slate))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(hue.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(SharpitColor.divider))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Load against the usual
+
+/// « Charge de la séance »: the session's load on a green → red track, a marker where it sits
+/// against the athlete's usual day, the band in words.
+struct ActivityLoadImpactCard: View {
+    let impact: V1LoadImpact
+    let load: Double
+    var isExpertReading = false
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ActivityCard(title: String(localized: "Charge de la séance"), trailing: "\(isExpertReading ? "TSS" : String(localized: "charge")) \(Int(load.rounded()))") {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LoadImpactReadout.word(impact.band))
+                        .font(SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title2))
+                        .foregroundStyle(SharpitColor.foreground)
+                    Text(LoadImpactReadout.sentence(impact))
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+                GeometryReader { proxy in
+                    let x = proxy.size.width * (shown ? LoadImpactReadout.position(impact.ratio) : 0)
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(LinearGradient(
+                                colors: [SharpitColor.pillarRecovery, SharpitColor.pillarNutrition, SharpitZoneTone.color(4)],
+                                startPoint: .leading, endPoint: .trailing
+                            ))
+                            .frame(height: 10)
+                        // The usual day: a tick where the ratio is 1.
+                        Rectangle()
+                            .fill(SharpitColor.card)
+                            .frame(width: 2, height: 10)
+                            .offset(x: proxy.size.width * LoadImpactReadout.position(1) - 1)
+                        Circle()
+                            .fill(SharpitColor.card)
+                            .overlay(Circle().strokeBorder(SharpitColor.foreground, lineWidth: 3))
+                            .frame(width: 20, height: 20)
+                            .offset(x: min(max(x - 10, 0), proxy.size.width - 20))
+                    }
+                    .frame(height: 20)
+                }
+                .frame(height: 20)
+                HStack {
+                    Text("Légère")
+                    Spacer()
+                    Text("Habituelle")
+                    Spacer()
+                    Text("Très forte")
+                }
+                .font(SharpitTypography.system(size: 12, weight: .regular, relativeTo: .caption2))
+                .foregroundStyle(SharpitColor.slate)
+                .accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .onAppear {
+            if reduceMotion { shown = true } else { withAnimation(SharpitMotion.gaugeFill) { shown = true } }
+        }
+    }
+}
+
+nonisolated enum LoadImpactReadout {
+    /// The track runs from 0 to 2.5 × the usual day; beyond, the marker sits at the end.
+    static func position(_ ratio: Double) -> Double {
+        min(max(ratio / 2.5, 0), 1)
+    }
+
+    static func word(_ band: V1LoadImpact.Band) -> String {
+        switch band {
+        case .light: String(localized: "Légère")
+        case .moderate: String(localized: "Modérée")
+        case .high: String(localized: "Forte")
+        case .veryHigh: String(localized: "Très forte")
+        }
+    }
+
+    /// « 1,4 × ta charge habituelle ».
+    static func sentence(_ impact: V1LoadImpact) -> String {
+        let ratio = impact.ratio.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale))
+        return String(localized: "\(ratio) × ta charge habituelle d’une journée")
+    }
+}
+
+// MARK: - Zones
+
+/// Time in each zone: one bar cut by the share of each, blue to red, then a line per zone. A
+/// segment or a line tapped stands out; the rest fade.
+struct ActivityZonesCard: View {
+    let title: String
+    let zones: [V1ActivityAnalysis.Zone]
+    @State private var picked: String?
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ActivityCard(title: title, trailing: ActivityZoneReadout.dominant(zones).map { String(localized: "surtout \($0.shortLabel)") }) {
+            VStack(alignment: .leading, spacing: 12) {
+                GeometryReader { proxy in
+                    HStack(spacing: 3) {
+                        ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
+                            let fraction = ActivityZoneReadout.fraction(zone, of: zones)
+                            if fraction > 0 {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .fill(SharpitZoneTone.color(index))
+                                    .opacity(picked == nil || picked == zone.id ? 1 : 0.3)
+                                    .frame(width: max((proxy.size.width - 12) * fraction * (shown ? 1 : 0), 2))
+                                    .onTapGesture { toggle(zone.id) }
+                            }
+                        }
+                    }
+                }
+                .frame(height: 16)
+                .accessibilityHidden(true)
+                VStack(spacing: 0) {
+                    ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
+                        if index > 0 { CliniqueDivider() }
+                        Button { toggle(zone.id) } label: { line(zone, index: index) }
+                            .buttonStyle(.sharpitPressable)
+                    }
+                }
+            }
+        }
+        .onAppear {
+            if reduceMotion { shown = true } else { withAnimation(SharpitMotion.gaugeFill) { shown = true } }
+        }
+    }
+
+    private func toggle(_ id: String) {
+        withAnimation(SharpitMotion.selection) { picked = picked == id ? nil : id }
+    }
+
+    private func line(_ zone: V1ActivityAnalysis.Zone, index: Int) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(SharpitZoneTone.color(index)).frame(width: 10, height: 10)
+            Text(zone.shortLabel)
+                .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
+                .foregroundStyle(SharpitColor.foreground)
+                .frame(width: 28, alignment: .leading)
+            Text(zone.label)
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Text("\(Int(zone.percent.rounded())) %")
+                .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
+                .foregroundStyle(SharpitColor.foreground)
+            Text(ActivityFormat.duration(zone.seconds))
+                .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
+                .foregroundStyle(SharpitColor.slate)
+                .frame(width: 58, alignment: .trailing)
+        }
+        .padding(.vertical, 10)
+        .opacity(picked == nil || picked == zone.id ? 1 : 0.4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(zone.shortLabel), \(zone.label), \(Int(zone.percent.rounded())) %, \(ActivityFormat.duration(zone.seconds))")
+    }
+}
+
+nonisolated enum ActivityZoneReadout {
+    /// A zone's share of the time spent in all of them, 0…1 (the server's percents may not add to 100).
+    static func fraction(_ zone: V1ActivityAnalysis.Zone, of zones: [V1ActivityAnalysis.Zone]) -> Double {
+        let total = zones.reduce(0) { $0 + max($1.seconds, 0) }
+        return total > 0 ? max(zone.seconds, 0) / total : 0
+    }
+
+    static func dominant(_ zones: [V1ActivityAnalysis.Zone]) -> V1ActivityAnalysis.Zone? {
+        zones.max { $0.seconds < $1.seconds }.flatMap { $0.seconds > 0 ? $0 : nil }
+    }
+}
+
+// MARK: - Muscles worked
+
+/// A strength session's work by target muscle: a ring cut in slices, its legend, the body map.
+struct ActivityMuscleSplitCard: View {
+    let split: [MuscleSplitReadout.Slice]
+    let unit: MuscleSplitReadout.Unit
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ActivityCard(title: String(localized: "Muscles travaillés"), trailing: unit == .volume ? String(localized: "par volume") : String(localized: "par séries")) {
+            VStack(spacing: 16) {
+                HStack(spacing: 20) {
+                    CliniqueSegmentedRing(
+                        fractions: split.map(\.share),
+                        colors: split.indices.map(MuscleSplitReadout.color),
+                        progress: shown ? 1 : 0
+                    )
+                    .frame(width: 112, height: 112)
+                    .overlay {
+                        if let first = split.first {
+                            VStack(spacing: 0) {
+                                Text("\(Int((first.share * 100).rounded())) %")
+                                    .font(SharpitTypography.system(size: 20, weight: .semibold, relativeTo: .title3, digits: true))
+                                Text(first.name)
+                                    .font(SharpitTypography.system(size: 11, weight: .regular, relativeTo: .caption2))
+                                    .foregroundStyle(SharpitColor.slate)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .frame(width: 76)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(Array(split.enumerated()), id: \.offset) { index, slice in
+                            HStack(spacing: 8) {
+                                Circle().fill(MuscleSplitReadout.color(index)).frame(width: 9, height: 9)
+                                Text(slice.name)
+                                    .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
+                                    .foregroundStyle(SharpitColor.foreground)
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                Text("\(Int((slice.share * 100).rounded())) %")
+                                    .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
+                                    .foregroundStyle(SharpitColor.foreground)
+                            }
+                        }
+                    }
+                }
+                let muscles = split.compactMap(\.muscle)
+                if !muscles.isEmpty {
+                    MuscleMap(primary: Set(muscles.prefix(2)), secondary: Set(muscles.dropFirst(2)))
+                        .frame(height: 190)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .onAppear {
+            if reduceMotion { shown = true } else { withAnimation(SharpitMotion.gaugeFill) { shown = true } }
+        }
+    }
+}
+
+/// A ring cut into slices, each its fraction of the turn with a small gap between them, drawn
+/// up to `progress` of the turn (animatable, so the ring sweeps on arrival).
+struct CliniqueSegmentedRing: View, Animatable {
+    let fractions: [Double]
+    let colors: [Color]
+    var progress: Double
+    var lineWidth: CGFloat = 14
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let radius = min(size.width, size.height) / 2 - lineWidth / 2
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let gap = fractions.count > 1 ? 0.012 : 0
+            var start = 0.0
+            let limit = progress
+            for (index, fraction) in fractions.enumerated() where fraction > 0 {
+                let end = min(start + fraction, limit)
+                if end > start + gap {
+                    var path = Path()
+                    path.addArc(
+                        center: center, radius: radius,
+                        startAngle: .degrees(-90 + 360 * (start + gap / 2)),
+                        endAngle: .degrees(-90 + 360 * (end - gap / 2)),
+                        clockwise: false
+                    )
+                    context.stroke(path, with: .color(colors[index % colors.count]), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+                }
+                start += fraction
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+@MainActor enum MuscleSplitReadout {
+    enum Unit { case volume, sets }
+
+    struct Slice: Equatable {
+        let name: String
+        let muscle: Muscle?
+        let share: Double
+    }
+
+    /// The five muscles worked most, the rest gathered under « Autres ». By volume (kg) when
+    /// every exercise carried a load, by sets otherwise: a bodyweight exercise has no kilos.
+    static func split(_ sets: [V1ActivityStrengthSet], muscleOf: @MainActor (V1ActivityStrengthSet) -> Muscle? = muscle(of:)) -> (slices: [Slice], unit: Unit) {
+        let loaded = !sets.isEmpty && sets.allSatisfy { ($0.weightKg ?? 0) > 0 }
+        let unit: Unit = loaded ? .volume : .sets
+        var work: [Muscle?: Double] = [:]
+        for set in sets {
+            let amount = loaded ? Double(set.sets * max(set.reps, 1)) * (set.weightKg ?? 0) : Double(set.sets)
+            work[muscleOf(set), default: 0] += amount
+        }
+        let total = work.values.reduce(0, +)
+        guard total > 0 else { return ([], unit) }
+        let known = work.compactMap { key, value in key.map { ($0, value) } }.sorted { $0.1 > $1.1 }
+        var slices = known.prefix(5).map { Slice(name: ExerciseAnatomy.muscle($0.0.rawValue), muscle: $0.0, share: $0.1 / total) }
+        let rest = total - known.prefix(5).reduce(0) { $0 + $1.1 }
+        if rest / total > 0.005 {
+            slices.append(Slice(name: String(localized: "Autres"), muscle: nil, share: rest / total))
+        }
+        return (slices, unit)
+    }
+
+    @MainActor static func muscle(of set: V1ActivityStrengthSet) -> Muscle? {
+        ExerciseMediaCatalog.details(catalogId: set.exerciseCatalogId, name: set.exercise)?.target
+    }
+
+    /// The slices' colours: the sports' hues, distinct from one another; « Autres » slate.
+    static func color(_ index: Int) -> Color {
+        let palette: [Color] = [
+            SharpitSportTone.hue(for: .strength), SharpitSportTone.hue(for: .triathlon), SharpitSportTone.hue(for: .swim),
+            SharpitSportTone.hue(for: .bike), SharpitSportTone.hue(for: .hike), SharpitColor.slate,
+        ]
+        return palette[min(index, palette.count - 1)]
+    }
+}

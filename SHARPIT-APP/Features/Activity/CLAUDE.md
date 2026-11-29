@@ -178,5 +178,19 @@ board and the session's head; the route is drawn in it, and the sheet's wash is 
 verdict takes it. Text stays ink. Opening a session paints the detail and streams kept on disk on the
 first frame (`ActivityClient.storedActivity` / `storedStream`), the first five sessions of the list read
 ahead; a planned session's preview from Résumé is built whole from the plan kept on disk.
-Not built yet from the references: the heart-rate zones as one coloured bar in the session's head,
-a recovery gradient, a muscle split ring for strength.
+
+**The page as cards (the athlete's call, 2026-11-29, after the references).** Under the head the
+session reads as bordered cards (`Features/Activity/Detail/ActivityDetailCards.swift`): the figures two
+to a row, each under its glyph in the sport's hue on a faint wash of it (`ActivityHeroCard`: duration,
+distance or volume, pace or speed, average heart rate, power, elevation, calories — the last three left
+« Lecture de séance »); « Charge de la séance » (`ActivityLoadImpactCard`): the band in words
+(« Forte »), « 1,4 × ta charge habituelle d'une journée », a marker on a green → orange → red track with
+a tick at the usual day, from the detail's `loadImpact` (SHARPIT `load-impact.ts`: the load over the
+CTL on the session's eve; the load leaves the hero then); « Zones cardio » and « Zones de puissance »
+for everyone now (`ActivityZonesCard`: one bar cut by each zone's share, blue to red, a line per zone,
+a tap on either stands that zone out — the expert technical section keeps NP, IF, decoupling); and for
+strength « Muscles travaillés » (`ActivityMuscleSplitCard`, `CliniqueSegmentedRing`): the five muscles
+worked most by volume — by sets when an exercise carries no load — then « Autres », a legend in
+percent and the body map. Then « Ta séance », the coach's analysis, splits and curves, each a card. The
+rings and bars fill on arrival (none under Reduce Motion). Not built: the heart-rate curve coloured by
+zone. `SharpitScreenDemo map` (a run) and `activity-strength` show it.

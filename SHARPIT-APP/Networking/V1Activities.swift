@@ -112,6 +112,19 @@ nonisolated struct V1ActivityStrengthSet: Decodable, Sendable, Hashable {
     let reps: Int
     let durationSec: Int?
     let weightKg: Double?
+    /// The catalog exercise the set was logged as, when the server knows it: a sure match for
+    /// the muscles worked, where the name alone is a guess.
+    var exerciseCatalogId: String? = nil
+}
+
+/// How heavy a session was for the athlete (SHARPIT `load-impact.ts`): its load over the usual
+/// daily load (CTL) on its eve, and the band that ratio falls in.
+nonisolated struct V1LoadImpact: Decodable, Sendable, Hashable {
+    enum Band: String, Decodable, Sendable { case light = "LIGHT", moderate = "MODERATE", high = "HIGH", veryHigh = "VERY_HIGH" }
+
+    let ratio: Double
+    let ctl: Double
+    let band: Band
 }
 
 nonisolated struct V1ActivityPlannedSession: Decodable, Sendable, Hashable {
@@ -310,6 +323,20 @@ struct V1ActivityWeather: Sendable, Equatable {
                 temperature = object["avgTempC"] as? Double
             }
 
+            /// The temperature as an emoji (`docs/adr/0044`): the payload carries no sky, so none is guessed.
+            var emoji: String? {
+                guard let temperature else { return nil }
+                if temperature <= 3 { return "🥶" }
+                if temperature >= 27 { return "🥵" }
+                return "🌡️"
+            }
+
+            /// « 🌡️ Lyon · 12° », the label after its emoji.
+            var line: String? {
+                guard let label else { return nil }
+                return [emoji, label].compactMap { $0 }.joined(separator: " ")
+            }
+
             var label: String? {
                 switch (city, temperature) {
                 case let (city?, temperature?):
@@ -358,6 +385,9 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     /// Recorded by Strava alone: such a session is never read by the coach (SHARPIT ADR-126), so
     /// its page says so instead of waiting for a compliance reading.
     var isStravaOnly = false
+    /// The session's load against the athlete's usual one; nil without a load or a history, and
+    /// from older servers.
+    var loadImpact: V1LoadImpact? = nil
 
     var goalId: String? { goal?.id }
 
@@ -406,7 +436,15 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             calories: calories, strengthSets: strengthSets, plannedSession: plannedSession,
             narrativeAnalysis: narrativeAnalysis, stream: stream, multisportLegs: multisportLegs,
             goal: goal, raceAnalysis: raceAnalysis
-        )
+        ).keeping(self)
+    }
+
+    /// What a local copy carries over that the memberwise init does not take.
+    private func keeping(_ source: V1ActivityDetail) -> V1ActivityDetail {
+        var copy = self
+        copy.isStravaOnly = source.isStravaOnly
+        copy.loadImpact = source.loadImpact
+        return copy
     }
 
     /// The same session once the athlete delinked it from its planned session.
@@ -420,7 +458,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             calories: calories, strengthSets: strengthSets, plannedSession: nil,
             narrativeAnalysis: narrativeAnalysis, stream: stream, multisportLegs: multisportLegs,
             goal: goal, raceAnalysis: raceAnalysis
-        )
+        ).keeping(self)
     }
 
     /// One leg of this multisport session read as a session of its own sport, so the page's
@@ -546,7 +584,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         case id, type, date, title, duration, load, rpe, feeling, weather, notes
         case runMetrics, bikeMetrics, swimMetrics, hikeMetrics, plannedSession
         case narrativeAnalysis, stream
-        case strengthSets, multisportLegs, goal, raceAnalysis, source
+        case strengthSets, multisportLegs, goal, raceAnalysis, source, loadImpact
     }
 
     init(from decoder: Decoder) throws {
@@ -569,6 +607,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         goal = try? container.decodeIfPresent(V1ActivityGoal.self, forKey: .goal)
         raceAnalysis = try? container.decodeIfPresent(V1RaceAnalysis.self, forKey: .raceAnalysis)
         isStravaOnly = (try? container.decodeIfPresent(String.self, forKey: .source)) == "strava"
+        loadImpact = try? container.decodeIfPresent(V1LoadImpact.self, forKey: .loadImpact)
 
         let metrics: V1ActivityMetricBundle? = {
             switch decodedType {

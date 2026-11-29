@@ -103,22 +103,15 @@ struct ActivityTechnicalSection: View {
     let analysis: V1ActivityAnalysis
 
     private var rows: [ActivityTechnicalRow] { ActivityTechnicalReadout.rows(analysis) }
-    private var heartZones: [V1ActivityAnalysis.Zone] { ActivityTechnicalReadout.zones(analysis.hr?.zones) }
-    private var powerZones: [V1ActivityAnalysis.Zone] { ActivityTechnicalReadout.zones(analysis.power?.zones) }
 
-    var isEmpty: Bool { rows.isEmpty && heartZones.isEmpty && powerZones.isEmpty }
+    /// The zones read on their own cards, for everyone (the athlete's call, 2026-11-29).
+    var isEmpty: Bool { rows.isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
             SharpitEyebrow.title(String(localized: "Analyse technique"))
             if !rows.isEmpty {
                 ActivityTechnicalGrid(rows: rows)
-            }
-            if !heartZones.isEmpty {
-                ZoneDistribution(title: String(localized: "Zones cardiaques"), zones: heartZones)
-            }
-            if !powerZones.isEmpty {
-                ZoneDistribution(title: String(localized: "Zones de puissance"), zones: powerZones)
             }
             if let line = ActivityTechnicalReadout.thresholdsLine(analysis) {
                 Text(line)
@@ -157,46 +150,6 @@ struct ActivityTechnicalGrid: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
-/// Time in each zone, a line per zone as the mock-up draws it: its name, its range over a gauge
-/// filled to its share in the zone's hue, then its time.
-private struct ZoneDistribution: View {
-    let title: String
-    let zones: [V1ActivityAnalysis.Zone]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
-                .foregroundStyle(SharpitColor.foreground)
-                .padding(.bottom, SharpitSpacing.xs)
-            ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
-                HStack(spacing: 10) {
-                    Text(zone.shortLabel)
-                        .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .frame(width: 30, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(zone.label)
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                            .lineLimit(1)
-                        SharpitBarTrack(fraction: zone.percent / 100, tone: SharpitZoneTone.color(index))
-                            .frame(height: 6)
-                    }
-                    Text(ActivityFormat.duration(zone.seconds))
-                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .frame(width: 62, alignment: .trailing)
-                }
-                .frame(minHeight: 44)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(zone.shortLabel), \(zone.label), \(ActivityFormat.duration(zone.seconds)), \(Int(zone.percent.rounded())) %")
-                if index < zones.count - 1 { CliniqueDivider() }
             }
         }
     }

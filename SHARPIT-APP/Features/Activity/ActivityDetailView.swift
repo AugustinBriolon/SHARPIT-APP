@@ -945,7 +945,7 @@ private struct ActivityDetailContent: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .accessibilityAddTraits(.isHeader)
-                Text(ActivitySheetReadout.moment(detail.date, weather: detail.weather.flatMap { V1ActivityWeather(rawValue: $0).label }))
+                Text(ActivitySheetReadout.moment(detail.date, weather: detail.weather.flatMap { V1ActivityWeather(rawValue: $0).line }))
                     .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
                     .foregroundStyle(SharpitColor.slate)
                     .multilineTextAlignment(.center)
@@ -1016,12 +1016,17 @@ private struct ActivityDetailContent: View {
             }
 
             metricGrid
-                .padding(.horizontal, -SharpitSpacing.pageInset)
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 12)
                 .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 1)), value: appeared)
 
+            readingCards
+                .opacity(appeared ? 1 : 0)
+                .offset(y: appeared ? 0 : 12)
+                .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 2)), value: appeared)
+
             contextSection
+                .cliniqueCard()
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 12)
                 .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 2)), value: appeared)
@@ -1053,6 +1058,7 @@ private struct ActivityDetailContent: View {
 
             if detail.narrativeAnalysis != nil || detail.type.supportsCoachAnalysis {
                 coachAnalysis
+                    .cliniqueCard()
                     .opacity(appeared ? 1 : 0)
                     .offset(y: appeared ? 0 : 12)
                     .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 4)), value: appeared)
@@ -1080,6 +1086,7 @@ private struct ActivityDetailContent: View {
                     tone: tone,
                     segmentDistance: detail.type.splitDistance
                 )
+                    .cliniqueCard()
                     .opacity(appeared ? 1 : 0)
                     .offset(y: appeared ? 0 : 12)
                     .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 7)), value: appeared)
@@ -1091,6 +1098,7 @@ private struct ActivityDetailContent: View {
                     metrics: availableChartMetrics,
                     selection: $selectedChartMetrics
                 )
+                .cliniqueCard()
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 12)
                 .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 8)), value: appeared)
@@ -1098,10 +1106,44 @@ private struct ActivityDetailContent: View {
     }
 
     private var metricGrid: some View {
-        ActivityMetricGrid(
+        ActivityHeroCard(
             metrics: ActivityHeroMetricData.compliance(detail.plannedSession?.analysis, open: onShowCompliance)
-                + ActivityHeroMetricData.primary(for: detail, distanceM: effectiveDistanceM, isExpertReading: isExpertReading)
+                + ActivityHeroMetricData.primary(
+                    for: detail, distanceM: effectiveDistanceM, isExpertReading: isExpertReading,
+                    withLoad: detail.loadImpact == nil
+                ),
+            hue: SharpitSportTone.hue(for: detail.type)
         )
+    }
+
+    /// The cards that colour the page: the load against the usual, the zones, the muscles.
+    @ViewBuilder
+    private var readingCards: some View {
+        if let impact = detail.loadImpact, let load = detail.load {
+            ActivityLoadImpactCard(impact: impact, load: load, isExpertReading: isExpertReading)
+        }
+        if let zones = heartZones {
+            ActivityZonesCard(title: String(localized: "Zones cardio"), zones: zones)
+        }
+        if let zones = powerZones {
+            ActivityZonesCard(title: String(localized: "Zones de puissance"), zones: zones)
+        }
+        if detail.type == .strength {
+            let split = MuscleSplitReadout.split(detail.strengthSets)
+            if !split.slices.isEmpty {
+                ActivityMuscleSplitCard(split: split.slices, unit: split.unit)
+            }
+        }
+    }
+
+    private var heartZones: [V1ActivityAnalysis.Zone]? {
+        let zones = ActivityTechnicalReadout.zones(streamPayload?.analysis?.hr?.zones)
+        return zones.isEmpty ? nil : zones
+    }
+
+    private var powerZones: [V1ActivityAnalysis.Zone]? {
+        let zones = ActivityTechnicalReadout.zones(streamPayload?.analysis?.power?.zones)
+        return zones.isEmpty ? nil : zones
     }
 
     /// What the athlete said about the session and how it matched the plan. Both open a
@@ -1219,9 +1261,8 @@ private struct ActivityDetailContent: View {
         case .triathlon:
             return []
         default:
-            return (detail.elevationM.map { [(String(localized: "Dénivelé"), "\(Int($0.rounded()))", "m")] } ?? [])
-                + (detail.avgPower.map { [(String(localized: "Puissance"), "\(Int($0.rounded()))", "W")] } ?? [])
-                + (detail.calories.map { [(String(localized: "Calories"), "\(Int($0.rounded()))", "kcal")] } ?? [])
+            // Elevation, power and calories now read in the hero card.
+            return []
         }
     }
 
@@ -1229,7 +1270,7 @@ private struct ActivityDetailContent: View {
         detail.notes?.isEmpty == false ||
         detail.type == .strength && !detail.strengthSets.isEmpty ||
         detail.type == .swim && (detail.swimSets != nil || detail.swolf != nil) ||
-        detail.type != .strength && detail.type != .swim && (detail.elevationM != nil || detail.avgPower != nil || detail.calories != nil)
+        false
     }
 
     private var exerciseCount: Int {
@@ -1699,40 +1740,55 @@ struct ActivityHeroMetricData: Identifiable {
     let unit: String?
     /// Set when the figure opens its own reading: the cell is then a button.
     var action: (() -> Void)? = nil
+    /// The figure's glyph on the hero card, in the sport's hue.
+    var symbol: String? = nil
 }
 
 extension ActivityHeroMetricData {
     /// How the session matched the plan, first among its figures: the score opens its reading.
     static func compliance(_ analysis: V1PlannedSessionAnalysis?, open: @escaping () -> Void) -> [ActivityHeroMetricData] {
         guard let score = analysis?.complianceScore else { return [] }
-        return [.init(label: String(localized: "Conformité"), value: "\(Int(score.rounded()))", unit: "/ 100", action: open)]
+        return [.init(label: String(localized: "Conformité"), value: "\(Int(score.rounded()))", unit: "/ 100", action: open, symbol: "checkmark.seal")]
     }
 
-    /// « Résumé de séance »: what the session was, then what it cost (ADR 0006).
-    static func primary(for detail: V1ActivityDetail, distanceM: Double?, isExpertReading: Bool) -> [ActivityHeroMetricData] {
+    /// « Résumé de séance »: what the session was, then what it cost (ADR 0006). `withLoad` false
+    /// when the load has its own card (`ActivityLoadImpactCard`).
+    static func primary(for detail: V1ActivityDetail, distanceM: Double?, isExpertReading: Bool, withLoad: Bool = true) -> [ActivityHeroMetricData] {
         var metrics: [ActivityHeroMetricData] = []
-        if let duration = detail.duration { metrics.append(.init(label: String(localized: "Durée"), value: ActivityFormat.duration(duration), unit: nil)) }
+        if let duration = detail.duration { metrics.append(.init(label: String(localized: "Durée"), value: ActivityFormat.duration(duration), unit: nil, symbol: "clock")) }
         if detail.type == .strength {
-            if !detail.strengthSets.isEmpty { metrics.append(.init(label: String(localized: "Séries"), value: "\(detail.strengthSetCount)", unit: nil)) }
-            if let volume = detail.strengthVolumeKg { metrics.append(.init(label: String(localized: "Volume"), value: "\(Int(volume.rounded()))", unit: "kg")) }
+            if !detail.strengthSets.isEmpty { metrics.append(.init(label: String(localized: "Séries"), value: "\(detail.strengthSetCount)", unit: nil, symbol: "square.stack.3d.up")) }
+            if let volume = detail.strengthVolumeKg { metrics.append(.init(label: String(localized: "Volume"), value: "\(Int(volume.rounded()))", unit: "kg", symbol: "scalemass")) }
         } else if let distance = distanceM {
-            metrics.append(.init(label: String(localized: "Distance"), value: distance >= 1_000 ? String(format: "%.1f", distance / 1_000).replacingOccurrences(of: ".", with: ",") : "\(Int(distance.rounded()))", unit: distance >= 1_000 ? "km" : "m"))
+            metrics.append(.init(label: String(localized: "Distance"), value: distance >= 1_000 ? String(format: "%.1f", distance / 1_000).replacingOccurrences(of: ".", with: ",") : "\(Int(distance.rounded()))", unit: distance >= 1_000 ? "km" : "m", symbol: "point.topleft.down.to.point.bottomright.curvepath"))
         }
-        if let elevation = detail.elevationM, detail.type != .swim && detail.type != .strength { metrics.append(.init(label: String(localized: "Dénivelé"), value: "\(Int(elevation.rounded()))", unit: "m")) }
         if detail.type == .swim, let pace = detail.avgPaceSecPer100m {
-            metrics.append(.init(label: String(localized: "Allure"), value: ActivityFormat.paceClock(pace), unit: "/100 m"))
+            metrics.append(.init(label: String(localized: "Allure"), value: ActivityFormat.paceClock(pace), unit: "/100 m", symbol: "speedometer"))
         } else if detail.type == .bike, let distance = distanceM, let duration = detail.duration, duration > 0 {
             // A ride reads in km/h, never as a pace per km.
-            metrics.append(.init(label: String(localized: "Vitesse"), value: ActivityFormat.speedKmh(distanceM: distance, duration: duration), unit: "km/h"))
+            metrics.append(.init(label: String(localized: "Vitesse"), value: ActivityFormat.speedKmh(distanceM: distance, duration: duration), unit: "km/h", symbol: "speedometer"))
         } else if detail.type != .strength, let pace = detail.paceSecPerKm {
-            metrics.append(.init(label: String(localized: "Allure"), value: ActivityFormat.paceClock(pace), unit: "/km"))
+            metrics.append(.init(label: String(localized: "Allure"), value: ActivityFormat.paceClock(pace), unit: "/km", symbol: "speedometer"))
+        }
+        if let heartRate = detail.avgHr, heartRate > 0 {
+            metrics.append(.init(label: String(localized: "FC moyenne"), value: "\(Int(heartRate.rounded()))", unit: "bpm", symbol: "heart.fill"))
+        }
+        if let power = detail.avgPower, power > 0 {
+            metrics.append(.init(label: String(localized: "Puissance"), value: "\(Int(power.rounded()))", unit: "W", symbol: "bolt.fill"))
+        }
+        if let elevation = detail.elevationM, detail.type != .swim && detail.type != .strength {
+            metrics.append(.init(label: String(localized: "Dénivelé"), value: "\(Int(elevation.rounded()))", unit: "m", symbol: "mountain.2"))
+        }
+        if let calories = detail.calories, calories > 0 {
+            metrics.append(.init(label: String(localized: "Calories"), value: "\(Int(calories.rounded()))", unit: "kcal", symbol: "flame"))
         }
         // Last, because it is what the session cost rather than what it was (ADR 0006).
-        if let load = detail.load, load > 0 {
+        if withLoad, let load = detail.load, load > 0 {
             metrics.append(.init(
                 label: isExpertReading ? "TSS" : String(localized: "Charge"),
                 value: "\(Int(load.rounded()))",
-                unit: nil
+                unit: nil,
+                symbol: "gauge.with.needle"
             ))
         }
         return metrics
