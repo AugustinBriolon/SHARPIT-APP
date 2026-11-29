@@ -56,7 +56,7 @@ struct PlannedSessionSummary<Actions: View>: View {
                 CliniqueStatusPill(String(localized: "Clé"), status: .pro)
             }
             HStack(alignment: .center, spacing: 14) {
-                CliniqueSportTile(symbol: preview.symbolName, size: 56, sport: V1ActivityType(sportLabel: preview.sport))
+                CliniqueSportTile(symbol: preview.symbolName, size: 56, sport: preview.sportType)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(PlannedSessionReadout.title(sport: preview.sport, title: preview.title))
                         .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title2, digits: true))
@@ -74,33 +74,13 @@ struct PlannedSessionSummary<Actions: View>: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The figures between two hairlines, each centred under its label.
+    /// The figures two to a row between hairlines, each glyph in the sport's hue — the grid a done
+    /// activity opens on, so a session reads the same before and after it is done.
     private var figures: some View {
-        VStack(spacing: 0) {
-            CliniqueDivider()
-            HStack(spacing: 0) {
-                ForEach(Array(preview.metrics.enumerated()), id: \.element.label) { index, metric in
-                    if index > 0 {
-                        Rectangle().fill(SharpitColor.divider).frame(width: 1, height: 34)
-                    }
-                    VStack(spacing: 4) {
-                        Text(metric.label)
-                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
-                            .foregroundStyle(SharpitColor.slate)
-                            .lineLimit(1)
-                        Text(metric.value)
-                            .font(SharpitTypography.system(size: 19, weight: .semibold, relativeTo: .title3, digits: true))
-                            .foregroundStyle(SharpitColor.foreground)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.vertical, 14)
-            CliniqueDivider()
-        }
+        ActivityHeroCard(
+            metrics: preview.metrics.map { ActivityHeroMetricData(label: $0.label, value: $0.value, unit: nil, symbol: $0.symbol) },
+            hue: SharpitSportTone.hue(for: preview.sportType)
+        )
     }
 
     /// The coach's reason: a titled paragraph on the sheet, after the steps.
@@ -149,7 +129,7 @@ struct ProposedSessionPage: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, SharpitSpacing.md)
         }
-        .cliniqueSheet(wash: .neutral, height: 200)
+        .cliniqueSheet(washColor: SharpitSportTone.hue(for: session.type).opacity(0.16), height: 240)
         .navigationTitle("Séance proposée")
         .navigationBarTitleDisplayMode(.inline)
     }

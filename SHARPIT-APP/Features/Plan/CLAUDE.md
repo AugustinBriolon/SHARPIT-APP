@@ -125,20 +125,25 @@ stands as a status pill (`PlanWeekReadout`: « Dans les clous », « 2 à rattra
 bouclée », « Semaine libre ») whose wash the sheet takes, then three rings — Séances, Volume,
 Charge — each what was done over what the week holds (`PlanWeekTotals`, counted from the entries the
 list shows; a done session counts for what was recorded). « Semaine du … » opens the calendar; a
-swipe turns the week. The days run down a rail (`PlanTimeline`): a dot per line — filled for done,
-amber for missed, a bold ring for today, hollow ahead, grey for rest — the day and sport above the
-title, and at the end a status pill once behind, the length while ahead. The week strip and the
+swipe turns the week. The days run down a rail (`PlanTimeline`): each session is its sport's tile
+on the rail (`PlanSportNode`, the athlete's call, 2026-11-29 — the sport seen before it is read) —
+the hue filled with a white glyph once done, light ahead, ringed in ink today, grey when missed — and
+a rest day a small hollow dot. The day sits above the session's own name, without the sport the tile
+already shows (`PlanTimelineReadout.name`), and at the end a status pill once behind, the length
+while ahead. No tag is added for the sport. The week strip and the
 focus card are gone. `SharpitScreenDemo plan` shows the week on fixed prescriptions around today.
 
 **Chrome, phase, countdown.** The bar is its buttons only — « … » (add a session first) and
 « Adapter » — with no fill and no fade; « Plan » heads the week's page level with them and scrolls
 away with it (the athlete's call, 2026-11-14). Under it, beside the status pill, the week's place in the plan (« Spécifique · sem. 3
 sur 6 », `PlanPhaseReadout.line`, from the active plan's weeks) and, right of the week's name, the
-days to the race (`PlanPhaseReadout.countdown`). A line reads « Lun. 10 » over « Natation · Technique
-2 400 m ». The screen has one wash, under the bar too, following the week shown.
+days to the race (`PlanPhaseReadout.countdown`). A line reads « Lun. 10 » over « Technique 2 400 m »
+beside the swim tile. The screen has one wash, under the bar too, following the week shown.
 
 **Séance prévue, Clinique.** The drawer follows its mock-up (`docs/adr/0035`): « Clé » as a pill,
-« Sport · Titre » (`PlannedSessionReadout.title`), the day, the figures centred between two hairlines,
+the sport's tile beside « Sport · Titre » (`PlannedSessionReadout.title`) and the day, the sheet
+washed in the sport's hue, the figures two to a row with their glyphs in that hue (`ActivityHeroCard`,
+as a done activity opens — 2026-11-29),
 then « Météo prévue » when the server's forecast asks something of a session still to do
 (`SessionConditionsSection`: heat, an earlier slot, drink more, indoor option, recovery, rain, cold —
 `docs/adr/0041`; `SharpitScreenDemo session-weather`), then « Déroulé » as a table (`PlannedStepTable`: how long, what with its note, the target; a repeated

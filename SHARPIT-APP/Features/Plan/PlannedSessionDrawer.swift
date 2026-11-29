@@ -41,6 +41,9 @@ struct PlannedSessionPreview: Identifiable, Hashable {
 
     var id: String { sessionId ?? title }
 
+    /// The sport the session is, for its tile, its figures' glyphs and the sheet's wash.
+    var sportType: V1ActivityType { V1ActivityType(sportLabel: sport) }
+
     /// True when the prescription has at least one named exercise to follow on the phone.
     var canFollowOnPhone: Bool {
         StrengthExerciseDraft.exercises(in: strengthPrescription).contains(where: \.isNamed)
@@ -98,6 +101,8 @@ struct SessionEditingContext {
 struct PlannedSessionMetric: Hashable {
     let label: String
     let value: String
+    /// The figure's glyph, drawn in the sport's hue as a done activity's figures are.
+    var symbol: String? = nil
 }
 
 extension PlannedSessionPreview {
@@ -106,17 +111,18 @@ extension PlannedSessionPreview {
     init(session: V1PlannedSessionItem, isExpertReading: Bool = false) {
         var metrics: [PlannedSessionMetric] = []
         if let durationMin = session.durationMin {
-            metrics.append(PlannedSessionMetric(label: String(localized: "Durée"), value: SharpitFigureFormat.duration(minutes: Double(durationMin))))
+            metrics.append(PlannedSessionMetric(label: String(localized: "Durée"), value: SharpitFigureFormat.duration(minutes: Double(durationMin)), symbol: "clock"))
         }
         if let intensity = session.intensity, !intensity.isEmpty {
-            metrics.append(PlannedSessionMetric(label: String(localized: "Intensité"), value: intensity.capitalized))
+            metrics.append(PlannedSessionMetric(label: String(localized: "Intensité"), value: intensity.capitalized, symbol: "flame"))
         }
         // What the session is expected to cost. Shown in both readings, named for the one it
         // is read in (ADR 0006, reversing the omission this comment used to record).
         if let load = session.load, load > 0 {
             metrics.append(PlannedSessionMetric(
                 label: isExpertReading ? "TSS" : String(localized: "Charge"),
-                value: "\(Int(load.rounded()))"
+                value: "\(Int(load.rounded()))",
+                symbol: "bolt"
             ))
         }
 
@@ -170,16 +176,18 @@ extension PlannedSessionPreview {
     init(generated session: V1GeneratedSession, isExpertReading: Bool = false) {
         var metrics: [PlannedSessionMetric] = []
         if session.durationMin > 0 {
-            metrics.append(PlannedSessionMetric(label: String(localized: "Durée"), value: SharpitFigureFormat.duration(minutes: session.durationMin)))
+            metrics.append(PlannedSessionMetric(label: String(localized: "Durée"), value: SharpitFigureFormat.duration(minutes: session.durationMin), symbol: "clock"))
         }
         metrics.append(PlannedSessionMetric(
             label: String(localized: "Intensité"),
-            value: CoachProposal.intensityLabels[session.intensity] ?? session.intensity.capitalized
+            value: CoachProposal.intensityLabels[session.intensity] ?? session.intensity.capitalized,
+            symbol: "flame"
         ))
         if session.load > 0 {
             metrics.append(PlannedSessionMetric(
                 label: isExpertReading ? "TSS" : String(localized: "Charge"),
-                value: "\(Int(session.load.rounded()))"
+                value: "\(Int(session.load.rounded()))",
+                symbol: "bolt"
             ))
         }
         self.init(
@@ -352,7 +360,7 @@ struct PlannedSessionDrawer: View {
             .padding(.top, SharpitSpacing.xs)
             .padding(.bottom, SharpitSpacing.lg)
         }
-        .cliniqueSheet(wash: preview.isKey ? .coach : .neutral, height: 200)
+        .cliniqueSheet(washColor: SharpitSportTone.hue(for: preview.sportType).opacity(0.16), height: 240)
         // The title moves to the bar once the header has scrolled away, as a large title does.
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > Self.headerHeight
