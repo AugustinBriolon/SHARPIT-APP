@@ -29,6 +29,24 @@ enum MuscleFreshnessReadout {
         }
     }
 
+    /// What an empty list says: nothing tired is good news, nothing read yet says what fills it.
+    static func empty(_ filter: Filter, hasMuscles: Bool) -> (title: String, detail: String?) {
+        guard hasMuscles else {
+            return (
+                String(localized: "Rien à lire pour l'instant"),
+                String(localized: "Après ta prochaine séance, chaque muscle aura son état ici.")
+            )
+        }
+        switch filter {
+        case .all, .recovered:
+            return (String(localized: "Aucun muscle récupéré pour l'instant"), String(localized: "Ils se rechargent : laisse-leur un peu de temps."))
+        case .fatigued:
+            return (String(localized: "Aucun muscle fatigué"), String(localized: "Tout va bien de ce côté."))
+        case .exhausted:
+            return (String(localized: "Aucun muscle épuisé"), String(localized: "Tout va bien : tu peux charger normalement."))
+        }
+    }
+
     static func filterLabel(_ filter: Filter) -> String {
         switch filter {
         case .all: String(localized: "Tous")
@@ -277,11 +295,17 @@ struct MuscleFreshnessView: View {
                         .init(value: $0, label: MuscleFreshnessReadout.filterLabel($0))
                     }
                 )
-                VStack(spacing: 0) {
-                    let ranked = MuscleFreshnessReadout.ranked(muscles, filter: filter)
-                    ForEach(Array(ranked.enumerated()), id: \.element.id) { index, entry in
-                        if index > 0 { CliniqueDivider() }
-                        MuscleFreshnessRow(entry: entry)
+                let ranked = MuscleFreshnessReadout.ranked(muscles, filter: filter)
+                if ranked.isEmpty, store.reading != nil {
+                    let empty = MuscleFreshnessReadout.empty(filter, hasMuscles: !muscles.isEmpty)
+                    SharpitAllClear(title: empty.title, detail: empty.detail)
+                        .transition(.opacity)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(ranked.enumerated()), id: \.element.id) { index, entry in
+                            if index > 0 { CliniqueDivider() }
+                            MuscleFreshnessRow(entry: entry)
+                        }
                     }
                 }
             }

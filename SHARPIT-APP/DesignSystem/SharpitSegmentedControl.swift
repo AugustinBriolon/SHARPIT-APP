@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A choice among a few options, answered in place — appearance, reading density.
 ///
-/// Ink & Lime (ADR-085): a neutral chip track, the choice an ink capsule with white text that
-/// slides under the finger. VoiceOver sees a set of buttons with one selected.
+/// Ink & Lime (ADR-085): a Liquid Glass track (`sharpitGlassTrack`), the choice an ink capsule with
+/// white text that slides under the finger. VoiceOver sees a set of buttons with one selected.
 struct SharpitSegmentedControl<Value: Hashable>: View {
     struct Option: Identifiable {
         let value: Value
@@ -42,20 +42,19 @@ struct SharpitSegmentedControl<Value: Hashable>: View {
                     .frame(maxWidth: .infinity, minHeight: 38)
                     .background {
                         if isSelected {
-                            Color.clear
-                                .sharpitConcentricBackground(SharpitColor.primary, minimum: 12)
+                            Capsule()
+                                .fill(SharpitColor.primary)
                                 .matchedGeometryEffect(id: "pill", in: pill)
                         }
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
         .padding(4)
-        .sharpitContainerCorner(SharpitRadius.control)
-        .sharpitConcentricBackground(SharpitColor.tile, minimum: SharpitRadius.control)
+        .sharpitGlassTrack(in: Capsule())
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.5 : 1)
     }

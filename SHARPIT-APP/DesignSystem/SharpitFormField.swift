@@ -117,10 +117,7 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
             }
         }
         .padding(4)
-        .background(
-            RoundedRectangle(cornerRadius: typeSize.isAccessibilitySize ? 25 : 100, style: .continuous)
-                .fill(SharpitColor.tile)
-        )
+        .sharpitGlassTrack(in: RoundedRectangle(cornerRadius: typeSize.isAccessibilitySize ? 25 : 100, style: .continuous))
     }
 }
 

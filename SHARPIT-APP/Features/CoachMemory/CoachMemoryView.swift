@@ -85,8 +85,10 @@ struct CoachMemoryView: View {
                 .foregroundStyle(isOn ? SharpitColor.primaryForeground : SharpitColor.foreground)
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background(isOn ? SharpitColor.primary : SharpitColor.card, in: Capsule())
-                .overlay(Capsule().strokeBorder(SharpitColor.divider, lineWidth: isOn ? 0 : 1))
+                .background {
+                    // The chosen kind ink, the others Liquid Glass, as every row of choices.
+                    if isOn { Capsule().fill(SharpitColor.primary) } else { Color.clear.sharpitGlassTrack(in: Capsule()) }
+                }
         }
         .buttonStyle(.sharpitPressable)
         .accessibilityAddTraits(isOn ? .isSelected : [])

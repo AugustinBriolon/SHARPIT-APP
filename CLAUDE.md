@@ -307,7 +307,7 @@ source of figures for the app. Two Debug galleries show the components: `-Sharpi
 `-SharpitCliniqueGallery YES` (the primitives). Résumé, Plan, Coach, Activité, the session, Santé and the day screens (Sommeil, Récupération, Nutrition) are rebuilt on their mock-ups, checked side by side against them (`docs/adr/0035`); the screens without a mock-up followed have Clinique's colours inside their earlier structure. Apple chrome
 (tab bar, navigation, Liquid Glass) stays system.
 
-Liquid Glass is chrome only: the tab and navigation bars, toolbar controls — Plan's
+Liquid Glass is chrome and controls (`docs/adr/0046`): the app's own rows of choices and filter chips take a glass track (`sharpitGlassTrack`) under an ink choice, an empty list says so (`SharpitAllClear`); before that it was only the tab and navigation bars, toolbar controls — Plan's
 `SharpitTodayButton` sits there, left of its title; the day screens put « Aujourd'hui » beside
 the date instead (`SharpitTodayChip` in `DayDetailDatePicker`), since in the bar it merged into one
 glass pill with each screen's own actions — and controls floating over scrolled content (the coach's composer, the

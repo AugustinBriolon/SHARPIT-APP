@@ -61,6 +61,15 @@ extension View {
     }
 }
 
+extension View {
+    /// The track of a row of choices (`SharpitSegmentedChoice`, `SharpitSegmentedControl`): Liquid
+    /// Glass under the ink of the chosen one (the athlete's call, 2026-11-29 — home-made controls
+    /// take the system's material, as its own segmented control does). Flat under Reduce Transparency.
+    func sharpitGlassTrack<S: Shape>(in shape: S) -> some View {
+        modifier(SharpitGlassShapeModifier(shape: shape, fallback: SharpitColor.tile))
+    }
+}
+
 /// Groups glass controls so they share one sampling region and blend as they move —
 /// a button sliding in beside the field melts out of it rather than popping.
 struct SharpitGlassGroup<Content: View>: View {
