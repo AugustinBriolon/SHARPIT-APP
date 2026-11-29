@@ -14,6 +14,33 @@ struct ActivityRoutinesSection: View {
     @State private var said: [V1RoutinePart: V1RoutineStatus] = [:]
     @State private var isShowingRoutines = false
 
+    init(sessionId: String, around: Date, tokenProvider: @escaping () async throws -> String) {
+        self.sessionId = sessionId
+        self.around = around
+        self.tokenProvider = tokenProvider
+        // The plan as last read around that day paints the line on the first frame.
+        let window = Self.window(around: around)
+        let stored = window.flatMap { PlannedSessionClient().storedPlannedSessions(from: $0.from, to: $0.to) }?
+            .first { $0.id == sessionId }
+        _session = State(initialValue: stored)
+        _said = State(initialValue: Self.said(stored))
+    }
+
+    private static func window(around: Date) -> (from: Date, to: Date)? {
+        let calendar = Calendar.current
+        guard let from = calendar.date(byAdding: .day, value: -7, to: calendar.startOfDay(for: around)),
+              let to = calendar.date(byAdding: .day, value: 8, to: calendar.startOfDay(for: around))
+        else { return nil }
+        return (from, to)
+    }
+
+    private static func said(_ session: V1PlannedSessionItem?) -> [V1RoutinePart: V1RoutineStatus] {
+        var said: [V1RoutinePart: V1RoutineStatus] = [:]
+        said[.warmup] = session?.breakdown?.routines?.warmup.routineStatus
+        said[.cooldown] = session?.breakdown?.routines?.cooldown.routineStatus
+        return said
+    }
+
     var body: some View {
         if let routines = session?.breakdown?.routines, SessionRoutinesReadout.hasMoves(routines) {
             CliniqueDivider()
@@ -36,17 +63,12 @@ struct ActivityRoutinesSection: View {
     }
 
     private func load() async {
-        let calendar = Calendar.current
-        guard let from = calendar.date(byAdding: .day, value: -7, to: around),
-              let to = calendar.date(byAdding: .day, value: 7, to: around),
+        guard let window = Self.window(around: around),
               let token = try? await tokenProvider(),
-              let sessions = try? await PlannedSessionClient().plannedSessions(from: from, to: to, token: token)
+              let sessions = try? await PlannedSessionClient().plannedSessions(from: window.from, to: window.to, token: token)
         else { return }
         session = sessions.first { $0.id == sessionId }
-        let routines = session?.breakdown?.routines
-        said = [:]
-        said[.warmup] = routines?.warmup.routineStatus
-        said[.cooldown] = routines?.cooldown.routineStatus
+        said = Self.said(session)
     }
 
     private func record(_ status: V1RoutineStatus?, _ part: V1RoutinePart) {

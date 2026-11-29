@@ -29,6 +29,10 @@ protocol ActivityServing: Sendable {
     nonisolated func storedActivities(from: Date, to: Date) -> [V1ActivityListItem]?
     func activity(id: String, token: String) async throws -> V1ActivityDetail
     func activityStream(id: String, token: String) async throws -> V1ActivityStreamPayload
+    /// A session's detail and recording as last kept on the iPhone, whatever their age: the
+    /// detail screen paints them on its first frame and reads the server behind them.
+    nonisolated func storedActivity(id: String) -> V1ActivityDetail?
+    nonisolated func storedStream(id: String) -> V1ActivityStreamPayload?
     /// A multisport session's sport legs, each with its own recording.
     func multisportStreams(id: String, token: String) async throws -> [V1MultisportLegStream]
     /// Downsampled GPS paths for every streamed activity — one call for the Activité list cards.
@@ -53,6 +57,8 @@ protocol ActivityMutating: Sendable {
 
 extension ActivityServing {
     nonisolated func storedActivityPage(limit _: Int) -> [V1ActivityListItem]? { nil }
+    nonisolated func storedActivity(id _: String) -> V1ActivityDetail? { nil }
+    nonisolated func storedStream(id _: String) -> V1ActivityStreamPayload? { nil }
     nonisolated func storedActivities(from _: Date, to _: Date) -> [V1ActivityListItem]? { nil }
 
     func activities(forceRefresh: Bool, token: String) async throws -> [V1ActivityListItem] {
@@ -133,6 +139,14 @@ actor ActivityClient: ActivityServing, ActivityMutating {
 
     private nonisolated static func storedWindowKey(from: Date, to: Date) -> String {
         "activities?\(APIDate.dayString(from))..\(APIDate.dayString(to))"
+    }
+
+    nonisolated func storedActivity(id: String) -> V1ActivityDetail? {
+        disk?.read(.detail, id: id).flatMap { try? JSONDecoder().decode(V1ActivityDetail.self, from: $0.data) }
+    }
+
+    nonisolated func storedStream(id: String) -> V1ActivityStreamPayload? {
+        disk?.read(.stream, id: id).flatMap { try? JSONDecoder().decode(V1ActivityStreamPayload.self, from: $0.data) }
     }
 
     nonisolated func storedActivityPage(limit: Int) -> [V1ActivityListItem]? {

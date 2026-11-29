@@ -66,15 +66,18 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
     #expect(channels(SharpitColor.analysisBorder).alpha < 1)
 }
 
-@Test func everySportSharesTheSameMonochromeTone() {
-    for type in [V1ActivityType.run, .bike, .swim, .strength] {
-        #expect(hex(SharpitSportTone.accent(for: type)) == hex(SharpitColor.foreground))
-        #expect(
-            hex(SharpitSportTone.accent(for: type), style: .dark)
-                == hex(SharpitColor.foreground, style: .dark)
-        )
-        #expect(hex(SharpitSportTone.tile(for: type)) == hex(SharpitColor.tile))
-        #expect(hex(SharpitSportTone.tileGlyph(for: type)) == hex(SharpitColor.foreground))
+/// docs/adr/0043: each sport its own hue, apart from the others and from every pillar, its text ink.
+@Test func everySportHasItsOwnHueApartFromThePillars() {
+    let sports: [V1ActivityType] = [.run, .bike, .swim, .strength, .hike, .triathlon]
+    let pillars = [SharpitColor.pillarSleep, SharpitColor.pillarRecovery].map { hex($0) }
+    for style in [UIUserInterfaceStyle.light, .dark] {
+        let hues = sports.map { hex(SharpitSportTone.hue(for: $0), style: style) }
+        #expect(Set(hues).count == sports.count)
+        #expect(Set(hues).isDisjoint(with: pillars))
+    }
+    for type in sports {
+        #expect(hex(SharpitSportTone.tileGlyph(for: type)) == hex(SharpitSportTone.hue(for: type)))
+        #expect(hex(SharpitSportTone.label(for: type)) == hex(SharpitColor.foreground))
     }
 }
 

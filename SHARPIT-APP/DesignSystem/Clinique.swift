@@ -288,13 +288,16 @@ struct CliniqueSportTile: View {
     let symbol: String
     var size: CGFloat = SharpitTokens.tileSize
     var isDimmed = false
+    /// The sport whose hue the tile takes (`docs/adr/0043`); nil keeps the neutral tile.
+    var sport: V1ActivityType?
 
     var body: some View {
+        let hue = sport.map(SharpitSportTone.hue(for:))
         Image(sharpitSymbol: symbol)
-            .font(.system(size: size * 0.42, weight: .regular))
-            .foregroundStyle(isDimmed ? SharpitColor.slate : SharpitColor.foreground)
+            .font(.system(size: size * 0.42, weight: hue == nil ? .regular : .medium))
+            .foregroundStyle(isDimmed ? SharpitColor.slate : hue ?? SharpitColor.foreground)
             .frame(width: size, height: size)
-            .background(SharpitColor.tile, in: Circle())
+            .background(isDimmed ? SharpitColor.tile : hue?.opacity(0.14) ?? SharpitColor.tile, in: Circle())
             .accessibilityHidden(true)
     }
 }
@@ -457,10 +460,15 @@ extension View {
 
     /// The sheet surface with its one wash at the top; everything below is the card colour.
     func cliniqueSheet(wash: CliniqueWash, height: CGFloat = 150) -> some View {
+        cliniqueSheet(washColor: wash.color, height: height)
+    }
+
+    /// The same sheet under any hue's wash — a sport's, on an activity (`docs/adr/0043`).
+    func cliniqueSheet(washColor: Color, height: CGFloat = 150) -> some View {
         background(alignment: .top) {
             ZStack(alignment: .top) {
                 SharpitColor.card
-                LinearGradient(colors: [wash.color, SharpitColor.card], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [washColor, SharpitColor.card], startPoint: .top, endPoint: .bottom)
                     .frame(height: height)
             }
             .ignoresSafeArea()

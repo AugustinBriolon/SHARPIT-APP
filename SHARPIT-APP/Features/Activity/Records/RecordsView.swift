@@ -118,7 +118,7 @@ private struct RecordSportSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: SharpitSpacing.sm) {
-                CliniqueSportTile(symbol: sport.activityType.symbolName, size: 36)
+                CliniqueSportTile(symbol: sport.activityType.symbolName, size: 36, sport: sport.activityType)
                 Text(sport.label)
                     .font(SharpitTypography.sectionTitle)
                     .tracking(SharpitTypography.sectionTitleTracking)

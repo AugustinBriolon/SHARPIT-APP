@@ -280,7 +280,7 @@ softened in dark mode. The rules:
   ring, a glyph or a chart mark only, never as text.
 - **A status is a pill with a word** (`CliniqueStatusPill`: good, watch, alert, unknown, protect, pro).
 - **One wash per screen**, at the top of the sheet (`cliniqueSheet(wash:)`); everything below is white.
-- **A sport is told by its glyph** in a round neutral tile, never by a colour.
+- **A sport has its own hue** (`docs/adr/0043`): its glyph, tile, route and wash take it; its text stays ink.
 
 The shared components draw it (`sharpitSurface`, `SharpitCardHeader`, `SharpitPill`,
 `SharpitPrimaryButton`, …) beside the Clinique primitives of `DesignSystem/Clinique.swift`

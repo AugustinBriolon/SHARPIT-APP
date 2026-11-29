@@ -214,6 +214,9 @@ struct ActivityView: View {
     }
 
     @MainActor
+    /// How many of the newest sessions are read ahead of a tap.
+    static let readAhead = 5
+
     private func load(force: Bool = false) async {
         await loadGate.run(force: force) {
             do {
@@ -233,6 +236,16 @@ struct ActivityView: View {
                 let recorded = activities
                 Task(priority: .utility) {
                     await WidgetSnapshotPublisher.publishLatestActivity(from: recorded, client: client, token: token)
+                }
+                // The sessions most likely opened next are read ahead, detail and recording, so
+                // their page opens whole (the athlete's remark, 2026-11-29); each lands on disk.
+                let ahead = Array(activities.prefix(Self.readAhead).map(\.id))
+                let reader = client
+                Task(priority: .utility) {
+                    for id in ahead {
+                        _ = try? await reader.activity(id: id, token: token)
+                        _ = try? await reader.activityStream(id: id, token: token)
+                    }
                 }
                 // Only a list that changed is swapped in. Replacing an identical list while the
                 // pull-to-refresh gesture was ending left the scroll view stuck pulled down.
@@ -472,7 +485,7 @@ private struct ActivityRow: View {
     var body: some View {
         let standing = ActivityRowReadout.standing(activity)
         HStack(spacing: 12) {
-            CliniqueSportTile(symbol: activity.type.symbolName, size: 44)
+            CliniqueSportTile(symbol: activity.type.symbolName, size: 44, sport: activity.type)
             VStack(alignment: .leading, spacing: 3) {
                 Text(activity.title.named ?? activity.type.label)
                     .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))

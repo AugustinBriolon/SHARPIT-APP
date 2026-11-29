@@ -171,3 +171,12 @@ row « Non analysée : reçue de Strava seul » opens a notice that says so (`st
 heart rate, « Réduire » — run by `GuidedWorkoutDock` like a planned one; it opens on the exercise
 picker, the athlete adding exercises as they go; saved, it is a STRENGTH activity linked to nothing (`GuidedStrengthFinishContext.linker`
 nil). « Saisir une séance passée » is the hand log as before.
+
+**Colour per sport (the athlete's call, 2026-11-29, `docs/adr/0043`).** A session's glyph takes its
+sport's hue on a tile of the same hue at 14 % (`CliniqueSportTile(sport:)`) in the list, the records
+board and the session's head; the route is drawn in it, and the sheet's wash is the sport's until a
+verdict takes it. Text stays ink. Opening a session paints the detail and streams kept on disk on the
+first frame (`ActivityClient.storedActivity` / `storedStream`), the first five sessions of the list read
+ahead; a planned session's preview from Résumé is built whole from the plan kept on disk.
+Not built yet from the references: the heart-rate zones as one coloured bar in the session's head,
+a recovery gradient, a muscle split ring for strength.

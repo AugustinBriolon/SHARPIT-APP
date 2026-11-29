@@ -82,20 +82,27 @@ struct ActivityDetailView: View {
         self.linker = linker
         self.goalClient = goalClient
         self.tokenProvider = tokenProvider
-        _phase = State(initialValue: initialActivity.map { .loaded(.preview(from: $0)) } ?? .loading)
-        _appeared = State(initialValue: initialActivity != nil)
+        // The whole page as last kept, else the list row's figures: never an empty screen when the
+        // iPhone already knows the session (the athlete's remark, 2026-11-29). The server is read behind.
+        let stored = client.storedActivity(id: activity)
+        _phase = State(initialValue: stored.map { .loaded($0) } ?? initialActivity.map { .loaded(.preview(from: $0)) } ?? .loading)
+        _streamPayload = State(initialValue: client.storedStream(id: activity))
+        _appeared = State(initialValue: stored != nil || initialActivity != nil)
     }
 
     /// The sheet's wash says how the session went against its plan; neutral off plan.
-    private var sheetWash: CliniqueWash {
-        guard case .loaded(let detail) = phase,
-              let verdict = detail.plannedSession?.analysis?.verdict.flatMap(SessionVerdict.init(rawValue:))
-        else { return .neutral }
+    /// The verdict's wash when the coach read the session against its plan, else the sport's
+    /// (`docs/adr/0043`): a session is first what it was.
+    private var sheetWash: Color {
+        guard case .loaded(let detail) = phase else { return CliniqueWash.neutral.color }
+        guard let verdict = detail.plannedSession?.analysis?.verdict.flatMap(SessionVerdict.init(rawValue:)) else {
+            return SharpitSportTone.hue(for: detail.type).opacity(0.16)
+        }
         switch ActivitySheetReadout.status(verdict) {
-        case .good: return .good
-        case .watch: return .watch
-        case .alert: return .alert
-        default: return .neutral
+        case .good: return CliniqueWash.good.color
+        case .watch: return CliniqueWash.watch.color
+        case .alert: return CliniqueWash.alert.color
+        default: return SharpitSportTone.hue(for: detail.type).opacity(0.16)
         }
     }
 
@@ -115,7 +122,7 @@ struct ActivityDetailView: View {
                             if let intensity = routeIntensity {
                                 ActivityRouteHero(
                                     route: streamPayload?.route ?? route,
-                                    tone: activityTone(detail.type),
+                                    tone: SharpitSportTone.accent(for: detail.type),
                                     isExpanded: isMapExpanded,
                                     mapScope: mapScope,
                                     position: $mapCameraPosition,
@@ -128,7 +135,7 @@ struct ActivityDetailView: View {
                             } else if let stream = detail.stream, stream.available, !stream.route.isEmpty {
                                 ActivityRouteHero(
                                     route: stream.route,
-                                    tone: activityTone(detail.type),
+                                    tone: SharpitSportTone.accent(for: detail.type),
                                     isExpanded: isMapExpanded,
                                     mapScope: mapScope,
                                     position: $mapCameraPosition,
@@ -143,7 +150,7 @@ struct ActivityDetailView: View {
                             } else if !route.isEmpty {
                                 ActivityRouteHero(
                                     route: route,
-                                    tone: activityTone(detail.type),
+                                    tone: SharpitSportTone.accent(for: detail.type),
                                     isExpanded: isMapExpanded,
                                     mapScope: mapScope,
                                     position: $mapCameraPosition,
@@ -264,7 +271,7 @@ struct ActivityDetailView: View {
                 }
             }
         }
-        .cliniqueSheet(wash: sheetWash, height: 240)
+        .cliniqueSheet(washColor: sheetWash, height: 240)
         .modifier(ScrollUnderGlass())
         .toolbar(.hidden, for: .navigationBar)
         .enableInteractivePopGesture()
@@ -806,27 +813,23 @@ struct ActivityDetailView: View {
     @MainActor
     private func load() async {
         do {
-            isEnriching = initialActivity != nil
+            isEnriching = initialActivity != nil && streamPayload == nil
             let token = try await tokenProvider()
-            async let detailRequest = client.activity(id: activity, token: token)
+            // The figures show as soon as the detail answers; the recording, the heaviest read,
+            // fills the map and the curves when it lands — it no longer holds the page back.
             async let streamRequest = client.activityStream(id: activity, token: token)
-            let detail = try await detailRequest
-            streamPayload = try? await streamRequest
+            let detail = try await client.activity(id: activity, token: token)
+            if phase != .loaded(detail) {
+                withAnimation(SharpitMotion.reveal) { phase = .loaded(detail) }
+            }
+            if !appeared {
+                if SharpitMotion.reduceMotion { appeared = true } else { SharpitMotion.run { appeared = true } }
+            }
+            if let stream = try? await streamRequest { streamPayload = stream }
             isEnriching = false
             course = detail.type == .triathlon
                 ? TriathlonCourse.tracks(legs: detail.multisportLegs, parent: streamPayload, legStreams: [])
                 : []
-            withAnimation(SharpitMotion.reveal) {
-                phase = .loaded(detail)
-            }
-
-            if SharpitMotion.reduceMotion {
-                appeared = true
-            } else {
-                SharpitMotion.run {
-                    appeared = true
-                }
-            }
             await loadLegStreams(for: detail, token: token)
         } catch is CancellationError {
         } catch let error as SharpitAPIError where error == .unauthorized {
@@ -850,7 +853,7 @@ private struct ActivityNotice: Identifiable {
     let message: String
 }
 
-private enum DetailPhase {
+private enum DetailPhase: Equatable {
     case loading
     case loaded(V1ActivityDetail)
     case failed(String)
@@ -929,6 +932,8 @@ private struct ActivityDetailContent: View {
 
             // The session's head, centred: how it went against the plan, what it was, when.
             VStack(spacing: 8) {
+                CliniqueSportTile(symbol: detail.type.symbolName, size: 52, sport: detail.type)
+                    .padding(.bottom, 4)
                 // Said once, here: the score and the way into its reading sit among the figures below.
                 if let verdict {
                     CliniqueStatusPill(verdict.label, status: ActivitySheetReadout.status(verdict))
