@@ -28,6 +28,9 @@ protocol ActivityServing: Sendable {
     nonisolated func storedActivityPage(limit: Int) -> [V1ActivityListItem]?
     nonisolated func storedActivities(from: Date, to: Date) -> [V1ActivityListItem]?
     func activity(id: String, token: String) async throws -> V1ActivityDetail
+    /// The detail read from the server whatever the iPhone keeps: the page has already painted the
+    /// kept copy, and a copy under 12 h old hid what the server learned since (a swim's lengths).
+    func freshActivity(id: String, token: String) async throws -> V1ActivityDetail
     func activityStream(id: String, token: String) async throws -> V1ActivityStreamPayload
     /// A session's detail and recording as last kept on the iPhone, whatever their age: the
     /// detail screen paints them on its first frame and reads the server behind them.
@@ -56,6 +59,9 @@ protocol ActivityMutating: Sendable {
 }
 
 extension ActivityServing {
+    func freshActivity(id: String, token: String) async throws -> V1ActivityDetail {
+        try await activity(id: id, token: token)
+    }
     nonisolated func storedActivityPage(limit _: Int) -> [V1ActivityListItem]? { nil }
     nonisolated func storedActivity(id _: String) -> V1ActivityDetail? { nil }
     nonisolated func storedStream(id _: String) -> V1ActivityStreamPayload? { nil }
@@ -209,6 +215,15 @@ actor ActivityClient: ActivityServing, ActivityMutating {
             detailCache[id] = detail
             return detail
         }
+        return try await readDetail(id: id, token: token, fallback: stored)
+    }
+
+    func freshActivity(id: String, token: String) async throws -> V1ActivityDetail {
+        try await readDetail(id: id, token: token, fallback: disk?.read(.detail, id: id))
+    }
+
+    /// The server's answer, kept in memory and on disk; the kept copy when the network fails.
+    private func readDetail(id: String, token: String, fallback stored: (data: Data, savedAt: Date)?) async throws -> V1ActivityDetail {
         do {
             let data = try await fetch(path: "/api/v1/activities/\(id)", queryItems: [], token: token)
             let detail: V1ActivityDetail = try decode(data)

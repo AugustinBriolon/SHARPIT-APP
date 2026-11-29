@@ -231,3 +231,8 @@ strokes, its stroke, or a rest — stored on `swimMetrics.lengths` with the sets
 line, faster up, a rest breaking the line, the average dashed; then one row a set — distance and
 stroke, time, pace per 100 m, swolf, the rest after it (`SwimReadout`). Nothing shows without lengths
 (Strava, Apple Health, open water). `SharpitScreenDemo activity-swim` shows it.
+
+**A session's page always asks the server (the athlete's remark, 2026-11-30).** The page paints the
+copy kept on the iPhone on its first frame, then reads the server whatever that copy's age
+(`ActivityServing.freshActivity`): a 12-hour-fresh copy hid a swim's lengths written after it.
+The list's read-ahead still uses the kept copy (`activity(id:token:)`).

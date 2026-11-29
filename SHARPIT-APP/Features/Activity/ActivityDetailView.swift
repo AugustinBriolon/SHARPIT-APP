@@ -818,7 +818,8 @@ struct ActivityDetailView: View {
             // The figures show as soon as the detail answers; the recording, the heaviest read,
             // fills the map and the curves when it lands — it no longer holds the page back.
             async let streamRequest = client.activityStream(id: activity, token: token)
-            let detail = try await client.activity(id: activity, token: token)
+            // The kept copy is already painted: the server is always asked behind it.
+            let detail = try await client.freshActivity(id: activity, token: token)
             if phase != .loaded(detail) {
                 withAnimation(SharpitMotion.reveal) { phase = .loaded(detail) }
             }
