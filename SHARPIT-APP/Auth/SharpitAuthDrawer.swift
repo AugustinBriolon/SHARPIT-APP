@@ -13,6 +13,9 @@ struct SharpitAuthDrawer: View {
     // Form states
     @State private var email = ""
     @State private var verificationCode = ""
+    @State private var password = ""
+    /// Codes refused so far: each shakes the boxes.
+    @State private var codeFailures = 0
     @State private var step: AuthStep = .identifier
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -206,25 +209,12 @@ struct SharpitAuthDrawer: View {
                 errorBanner(message: errorMessage)
             }
 
-            // OTP Input
-            HStack {
-                TextField("Code à 6 chiffres", text: $verificationCode)
-                    .font(SharpitTypography.data)
-                    .tracking(SharpitTypography.dataTracking)
-                    .multilineTextAlignment(.center)
-                    .keyboardType(.numberPad)
-                    .textContentType(.oneTimeCode)
+            // Six boxes; the sixth digit sends the code, so « Valider » is only for a retry.
+            SharpitOTPField(code: $verificationCode, failures: codeFailures) {
+                Task { await handleVerifyCode() }
             }
-            .padding(.horizontal, SharpitSpacing.md)
-            .padding(.vertical, SharpitSpacing.md)
-            .background {
-                Capsule()
-                    .fill(SharpitColor.card)
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(SharpitColor.divider, lineWidth: 1)
-                    )
-            }
+            .disabled(isLoading)
+            .onChange(of: verificationCode) { _, code in if !code.isEmpty { errorMessage = nil } }
 
             Button {
                 Task { await handleVerifyCode() }
@@ -244,7 +234,7 @@ struct SharpitAuthDrawer: View {
                 .background(SharpitColor.primary, in: Capsule())
             }
             .buttonStyle(.sharpitPressable)
-            .disabled(verificationCode.trimmingCharacters(in: .whitespaces).isEmpty || isLoading)
+            .disabled(!SharpitOTPReadout.isComplete(verificationCode) || isLoading)
 
             HStack(spacing: SharpitSpacing.md) {
                 Button {
@@ -307,7 +297,7 @@ struct SharpitAuthDrawer: View {
             }
 
             passwordField
-                .onChange(of: verificationCode) { _, _ in errorMessage = nil }
+                .onChange(of: password) { _, _ in errorMessage = nil }
                 .onAppear { isPasswordFocused = true }
 
             Button {
@@ -328,7 +318,7 @@ struct SharpitAuthDrawer: View {
                 .background(SharpitColor.primary, in: Capsule())
             }
             .buttonStyle(.sharpitPressable)
-            .disabled(verificationCode.isEmpty || isLoading)
+            .disabled(password.isEmpty || isLoading)
 
             VStack(spacing: SharpitSpacing.sm) {
                 Button {
@@ -364,9 +354,9 @@ struct SharpitAuthDrawer: View {
         HStack(spacing: SharpitSpacing.xs) {
             Group {
                 if isPasswordVisible {
-                    TextField("Mot de passe", text: $verificationCode)
+                    TextField("Mot de passe", text: $password)
                 } else {
-                    SecureField("Mot de passe", text: $verificationCode)
+                    SecureField("Mot de passe", text: $password)
                 }
             }
             .focused($isPasswordFocused)
@@ -521,8 +511,8 @@ struct SharpitAuthDrawer: View {
     }
 
     private func handleVerifyCode() async {
-        let cleanCode = verificationCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanCode.isEmpty else { return }
+        let cleanCode = verificationCode
+        guard SharpitOTPReadout.isComplete(cleanCode), !isLoading else { return }
 
         isLoading = true
         errorMessage = nil
@@ -559,6 +549,8 @@ struct SharpitAuthDrawer: View {
             }
         } catch let err {
             let desc = err.localizedDescription
+            verificationCode = ""
+            codeFailures += 1
             if desc.lowercased().contains("already been verified") {
                 errorMessage = String(localized: "Ce code a déjà été validé. Demande un nouveau code pour continuer.")
             } else {
@@ -590,17 +582,18 @@ struct SharpitAuthDrawer: View {
     }
 
     private func handleVerifyPassword() async {
-        guard let activeSignIn, !verificationCode.isEmpty else { return }
+        guard let activeSignIn, !password.isEmpty else { return }
 
         isLoading = true
         errorMessage = nil
 
         do {
-            let result = try await activeSignIn.authenticateWithPassword(verificationCode)
+            let result = try await activeSignIn.authenticateWithPassword(password)
             self.activeSignIn = result
             if result.status.awaitsClientTrustCode, case .password(let email) = step {
                 self.activeSignIn = try await result.sendMfaEmailCode()
                 verificationCode = ""
+                password = ""
                 step = .codeVerification(email: email)
                 isLoading = false
                 return
@@ -616,7 +609,7 @@ struct SharpitAuthDrawer: View {
             errorMessage = String(localized: "Connexion impossible. Vérifie ton réseau et réessaie.")
         } catch {
             errorMessage = String(localized: "Mot de passe incorrect, ou compte introuvable. Réessaie.")
-            verificationCode = ""
+            password = ""
             isPasswordFocused = true
         }
         isLoading = false
