@@ -45,3 +45,15 @@ Under « Musculation », where the athlete lifts is two switch lines — « Acc�
 (`StrengthVenue.training(inGym:atHome:)`); neither is `bodyweight`, said in one line under them, never
 a third choice: the chips read as if a gym ruled bodyweight work out. `ScreenSnapshotTests` pins the
 section (`equipment-strength`).
+
+**Disponibilités (SHARPIT ADR-152, the athlete's call, 2026-11-29).** Paramètres › Disponibilités
+(`AvailabilityView`) edits the structured week the profile holds beside the days: hours (no session
+before, none after), each weekday's shape in a sheet (`DayPlanSheet`: free that day or not, long or short
+sessions, the sports it favours through the trip form's `TripSportGrid`, up to four preferred slots),
+the gap between two sessions of one day, the gym and the strength sessions wanted there. The coach
+reads it and the Gate warns against it. « Remplir avec ce que le coach sait » asks
+`/api/v1/availability-suggestion` (Pro) to read the profile text and the notes into it; the answer
+fills the page unsaved, and « Enregistrer » sends it. The page stays locked until the server's profile
+is in (or one is kept on the iPhone): `trainingAvailability` is replaced whole on PATCH, so a week saved
+without the stored one would erase it — `setTrainingAvailability` sends every field for the same
+reason, and the onboarding changes intensity and days in place rather than rebuilding the object.

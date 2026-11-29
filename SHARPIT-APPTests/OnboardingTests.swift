@@ -1508,3 +1508,20 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(ZoneQuestion.firstOpen(in: back, after: .kind) == .summary)
     #expect(ZoneQuestion.pain.answer(in: knee) == "4/10")
 }
+
+/// SHARPIT ADR-152: the onboarding asks intensity and days; the structured week the profile holds
+/// (hours, days' shapes, the gym) is not its to erase.
+@MainActor
+@Test func choosingTheIntensityKeepsTheStructuredWeek() {
+    let store = makeStore()
+    store.availability.earliestStart = "07:30"
+    store.availability.gymAccess = true
+    store.availability.setDayPlan(V1DayPlan(length: .long), for: 1)
+
+    store.setIntensity(.hard)
+
+    #expect(store.availability.intensity == .hard)
+    #expect(store.availability.earliestStart == "07:30")
+    #expect(store.availability.gymAccess == true)
+    #expect(store.availability.dayPlan(1)?.length == .long)
+}

@@ -366,11 +366,11 @@ final class OnboardingStore {
         let days = daysEdited
             ? Array(availability.availableWeekdays.prefix(sessions))
             : V1TrainingAvailability.spread(sessions)
-        availability = V1TrainingAvailability(
-            intensity: intensity,
-            sessionsPerWeek: sessions,
-            availableWeekdays: days
-        )
+        // Changed in place: the structured week the profile holds (hours, days' shapes, the
+        // gym — SHARPIT ADR-152) is not the onboarding's to erase.
+        availability.intensity = intensity
+        availability.targetSessionsPerWeek = sessions
+        availability.availableWeekdays = V1TrainingAvailability.ordered(days)
     }
 
     func toggleWeekday(_ day: Int) {

@@ -419,7 +419,7 @@ struct CoachMemoryEntryForm: View {
 
 /// The five sports, side by side: on is the ink tile every sport wears elsewhere, off the same
 /// glyph left on the plain well, so the row reads at a glance what can be done.
-private struct TripSportGrid: View {
+struct TripSportGrid: View {
     @Binding var sports: Set<AllowedDiscipline>
     @ScaledMetric(relativeTo: .caption) private var minimumWidth: CGFloat = 58
 

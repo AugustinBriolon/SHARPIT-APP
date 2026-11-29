@@ -86,6 +86,9 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.equipment) {
                         SharpitSettingsLabel(title: String(localized: "Matériel"), detail: sportsDetail, symbol: "bicycle")
                     }
+                    NavigationLink(value: SettingsRoute.availability) {
+                        SharpitSettingsLabel(title: String(localized: "Disponibilités"), symbol: "calendar.badge.clock")
+                    }
                     // A page of Paramètres like the others (the athlete's call, 2026-11-25): the row
                     // used to close the sheet and open the goals in Plan.
                     NavigationLink(value: SettingsRoute.goals) {
@@ -289,6 +292,8 @@ struct SettingsView: View {
             EquipmentView(client: profileClient, tokenProvider: tokenProvider, modelContext: modelContext)
         case .thresholds:
             ThresholdsView(client: profileClient, tokenProvider: tokenProvider, modelContext: modelContext)
+        case .availability:
+            AvailabilityView(client: profileClient, tokenProvider: tokenProvider, modelContext: modelContext)
         case .privacy:
             PrivacySettingsView(client: privacyClient, tokenProvider: tokenProvider)
         case .notifications:
@@ -319,6 +324,7 @@ enum SettingsRoute: Hashable {
     case pro
     case sources
     case equipment
+    case availability
     case thresholds
     case privacy
     case notifications

@@ -18,6 +18,14 @@ nonisolated struct V1TrainingAvailability: Codable, Sendable, Equatable {
     /// How hard the athlete wants the weeks — asked before the days in the onboarding
     /// (SHARPIT ADR-123); nil when only days were declared.
     var intensity: TrainingIntensity?
+    /// The structured week (SHARPIT ADR-152), all optional: « 07:30 », « 20:00 », each weekday's
+    /// shape keyed by `Date#getDay` as a string, the gap between two sessions, the gym.
+    var earliestStart: String?
+    var latestEnd: String?
+    var days: [String: V1DayPlan]?
+    var minHoursBetweenSessions: Int?
+    var gymAccess: Bool?
+    var minGymStrengthPerWeek: Int?
 
     /// A training week starts on Monday, not Sunday.
     static let weekdaysMondayFirst = [1, 2, 3, 4, 5, 6, 0]
@@ -58,6 +66,21 @@ nonisolated struct V1TrainingAvailability: Codable, Sendable, Equatable {
         availableWeekdays = Self.ordered(days)
         // A word this build does not know reads as undeclared, as the server does.
         intensity = (try? container.decodeIfPresent(String.self, forKey: .intensity)).flatMap(TrainingIntensity.init(rawValue:))
+        earliestStart = try? container.decodeIfPresent(String.self, forKey: .earliestStart)
+        latestEnd = try? container.decodeIfPresent(String.self, forKey: .latestEnd)
+        self.days = try? container.decodeIfPresent([String: V1DayPlan].self, forKey: .days)
+        minHoursBetweenSessions = try? container.decodeIfPresent(Int.self, forKey: .minHoursBetweenSessions)
+        gymAccess = try? container.decodeIfPresent(Bool.self, forKey: .gymAccess)
+        minGymStrengthPerWeek = try? container.decodeIfPresent(Int.self, forKey: .minGymStrengthPerWeek)
+    }
+
+    /// The weekday's shape; nil when the athlete said nothing of it.
+    func dayPlan(_ weekday: Int) -> V1DayPlan? { days?[String(weekday)] }
+
+    mutating func setDayPlan(_ plan: V1DayPlan?, for weekday: Int) {
+        var all = days ?? [:]
+        all[String(weekday)] = plan?.isEmpty == false ? plan : nil
+        days = all.isEmpty ? nil : all
     }
 
     /// Monday-first and deduplicated — storage order matches reading order, and a value
@@ -65,6 +88,38 @@ nonisolated struct V1TrainingAvailability: Codable, Sendable, Equatable {
     static func ordered(_ days: [Int]) -> [Int] {
         let present = Set(days)
         return weekdaysMondayFirst.filter { present.contains($0) }
+    }
+}
+
+/// A preferred slot of a day, « 12:00 » to « 14:00 ».
+nonisolated struct V1TimeWindow: Codable, Sendable, Equatable, Hashable {
+    var start: String
+    var end: String
+}
+
+/// What a weekday is for (SHARPIT ADR-152): its slots, long or short sessions, the sports it favours.
+nonisolated struct V1DayPlan: Codable, Sendable, Equatable {
+    enum Length: String, Codable, CaseIterable, Sendable {
+        case long, short
+    }
+
+    var slots: [V1TimeWindow]?
+    var length: Length?
+    var sports: [String]?
+
+    var isEmpty: Bool { (slots ?? []).isEmpty && length == nil && (sports ?? []).isEmpty }
+
+    init(slots: [V1TimeWindow]? = nil, length: Length? = nil, sports: [String]? = nil) {
+        self.slots = slots
+        self.length = length
+        self.sports = sports
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        slots = try? container.decodeIfPresent([V1TimeWindow].self, forKey: .slots)
+        length = (try? container.decodeIfPresent(String.self, forKey: .length)).flatMap(Length.init(rawValue:))
+        sports = try? container.decodeIfPresent([String].self, forKey: .sports)
     }
 }
 
@@ -479,6 +534,24 @@ nonisolated struct AthleteProfilePatch: Equatable, Sendable {
             "availableWeekdays": .array(availability.availableWeekdays.map { JSONValue.number(Double($0)) })
         ]
         if let intensity = availability.intensity { obj["intensity"] = .string(intensity.rawValue) }
+        // The structured week rides along whole: the server replaces the object, so a field
+        // left out here would be erased (SHARPIT ADR-152).
+        if let start = availability.earliestStart { obj["earliestStart"] = .string(start) }
+        if let end = availability.latestEnd { obj["latestEnd"] = .string(end) }
+        if let days = availability.days, !days.isEmpty {
+            obj["days"] = .object(days.mapValues { plan in
+                var day: [String: JSONValue] = [:]
+                if let slots = plan.slots, !slots.isEmpty {
+                    day["slots"] = .array(slots.map { .object(["start": .string($0.start), "end": .string($0.end)]) })
+                }
+                if let length = plan.length { day["length"] = .string(length.rawValue) }
+                if let sports = plan.sports, !sports.isEmpty { day["sports"] = .array(sports.map { .string($0) }) }
+                return .object(day)
+            })
+        }
+        if let gap = availability.minHoursBetweenSessions { obj["minHoursBetweenSessions"] = .number(Double(gap)) }
+        if let gym = availability.gymAccess { obj["gymAccess"] = .bool(gym) }
+        if let strength = availability.minGymStrengthPerWeek { obj["minGymStrengthPerWeek"] = .number(Double(strength)) }
         fields[AthleteProfileField.trainingAvailability.rawValue] = .object(obj)
     }
 
