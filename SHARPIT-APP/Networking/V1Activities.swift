@@ -334,13 +334,13 @@ struct V1ActivityWeather: Sendable, Equatable {
             /// « 🌡️ Lyon · 12° », the label after its emoji.
             var line: String? {
                 guard let label else { return nil }
-                return [emoji, label].compactMap { $0 }.joined(separator: " ")
+                return [emoji, label].compactMap { $0 }.joined(separator: "\u{00A0}")
             }
 
             var label: String? {
                 switch (city, temperature) {
                 case let (city?, temperature?):
-                    return "\(city) · \(Int(temperature.rounded()))°"
+                    return "\(city)\u{00A0}·\u{00A0}\(Int(temperature.rounded()))°"
                 case let (city?, nil):
                     return city
                 case let (nil, temperature?):

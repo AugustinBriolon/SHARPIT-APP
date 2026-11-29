@@ -1,10 +1,34 @@
 import SwiftUI
 
-// The session page's cards (the athlete's call, 2026-11-29): each reading in a bordered card, its
-// figures big, the sport's hue as the accent and colour where a colour carries meaning — the zones'
-// blue to red, the load's green to red, a muscle a slice. Text stays ink.
+// The session page's sections (the athlete's calls, 2026-11-29): each reading full width on the
+// sheet — no box, no border, no tint — its title, then its figures big. Colour only where it
+// carries meaning: the sport's glyphs, the zones' blue to red, the load's green to red, a muscle a
+// slice. Text stays ink.
 
-/// A card's title over its content, on the sheet's hairline card.
+/// A section's head: its title, and what it adds up to on the trailing side.
+struct ActivitySectionHeader: View {
+    let title: String
+    var trailing: String? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(SharpitTypography.sectionTitle)
+                .tracking(SharpitTypography.sectionTitleTracking)
+                .foregroundStyle(SharpitColor.foreground)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            if let trailing {
+                Text(trailing)
+                    .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
+                    .foregroundStyle(SharpitColor.slate)
+                    .contentTransition(.numericText())
+            }
+        }
+    }
+}
+
+/// A section of the page: its head over its content, across the sheet's width.
 struct ActivityCard<Content: View>: View {
     let title: String
     var trailing: String? = nil
@@ -12,62 +36,73 @@ struct ActivityCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline))
-                    .foregroundStyle(SharpitColor.foreground)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                if let trailing {
-                    Text(trailing)
-                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
-                        .foregroundStyle(SharpitColor.slate)
-                }
-            }
+            ActivitySectionHeader(title: title, trailing: trailing)
             content
         }
-        .cliniqueCard()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 // MARK: - Hero figures
 
-/// The session's figures two to a row, each under a small glyph in the sport's hue, read big.
+/// The session's figures two to a row between hairlines: a glyph in the sport's hue and the name,
+/// the figure read big under them. No box: the hairlines hold the grid, as Clinique's tables do.
 struct ActivityHeroCard: View {
     let metrics: [ActivityHeroMetricData]
     let hue: Color
 
+    private var rows: [[ActivityHeroMetricData]] {
+        stride(from: 0, to: metrics.count, by: 2).map { Array(metrics[$0..<min($0 + 2, metrics.count)]) }
+    }
+
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            ForEach(metrics) { metric in
-                if let action = metric.action {
-                    Button(action: action) { tile(metric) }
-                        .buttonStyle(.sharpitPressable)
-                        .accessibilityHint("Ouvre le détail")
-                } else {
-                    tile(metric)
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                CliniqueDivider()
+                HStack(spacing: 0) {
+                    ForEach(Array(row.enumerated()), id: \.element.id) { index, metric in
+                        if index > 0 {
+                            Rectangle().fill(SharpitColor.divider).frame(width: 1).padding(.vertical, 12).accessibilityHidden(true)
+                        }
+                        cell(metric)
+                            .padding(.leading, index > 0 ? 16 : 0)
+                    }
+                    if row.count == 1 { Spacer().frame(maxWidth: .infinity) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
+            CliniqueDivider()
         }
     }
 
-    private func tile(_ metric: ActivityHeroMetricData) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    @ViewBuilder
+    private func cell(_ metric: ActivityHeroMetricData) -> some View {
+        if let action = metric.action {
+            Button(action: action) { figure(metric).contentShape(.rect) }
+                .buttonStyle(.sharpitPressable)
+                .accessibilityHint("Ouvre le détail")
+        } else {
+            figure(metric)
+        }
+    }
+
+    private func figure(_ metric: ActivityHeroMetricData) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 if let symbol = metric.symbol {
                     Image(systemName: symbol)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(hue)
+                        .frame(width: 16)
                         .accessibilityHidden(true)
                 }
                 Text(metric.label)
                     .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
                     .foregroundStyle(SharpitColor.slate)
                     .lineLimit(1)
-                Spacer(minLength: 0)
                 if metric.action != nil {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(SharpitColor.slate)
                         .accessibilityHidden(true)
                 }
@@ -82,9 +117,7 @@ struct ActivityHeroCard: View {
                 .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(hue.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(SharpitColor.divider))
+        .padding(.vertical, 14)
         .accessibilityElement(children: .combine)
     }
 }

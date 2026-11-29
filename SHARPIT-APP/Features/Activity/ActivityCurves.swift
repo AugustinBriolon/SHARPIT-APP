@@ -157,18 +157,13 @@ struct ActivityChartsSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                ActivitySectionTitle(ActivityCurve.title(for: selection))
-                Spacer(minLength: SharpitSpacing.xs)
-                if let scrubbedMinute {
-                    Text(ActivityCurve.clock(scrubbedMinute * 60))
-                        .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .caption, digits: true))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .accessibilityLabel(String(localized: "Instant lu"))
-                        .accessibilityValue(ActivityCurve.clock(scrubbedMinute * 60))
-                }
-            }
+        VStack(alignment: .leading, spacing: 14) {
+            // The page's section head; under the finger its trailing side reads the moment.
+            ActivitySectionHeader(
+                title: ActivityCurve.title(for: selection),
+                trailing: scrubbedMinute.map { ActivityCurve.clock($0 * 60) }
+            )
+            .accessibilityValue(scrubbedMinute.map { ActivityCurve.clock($0 * 60) } ?? "")
 
             legend
 
@@ -195,22 +190,26 @@ struct ActivityChartsSection: View {
     /// not. Under the finger, the name gives way to the value at that moment.
     private var legend: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 14) {
+            HStack(spacing: 8) {
                 ForEach(metrics) { metric in
                     let isOn = selection.contains(metric)
                     Button { toggle(metric) } label: {
                         HStack(spacing: 6) {
-                            Capsule()
+                            Circle()
                                 .fill(isOn ? metric.tone : SharpitColor.outline)
-                                .frame(width: 12, height: 2.5)
+                                .frame(width: 8, height: 8)
                             Text(reading(metric) ?? metric.label)
-                                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
+                                .font(SharpitTypography.system(size: 13, weight: isOn ? .semibold : .regular, relativeTo: .caption, digits: true))
                                 .foregroundStyle(isOn ? SharpitColor.foreground : SharpitColor.slate)
+                                .contentTransition(.numericText())
                         }
+                        .padding(.horizontal, 12)
                         .frame(minHeight: 32)
-                        .contentShape(.rect)
+                        .background(isOn ? metric.tone.opacity(0.12) : Color.clear, in: Capsule())
+                        .overlay { if !isOn { Capsule().strokeBorder(SharpitColor.divider) } }
+                        .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.sharpitPressable)
                     .accessibilityLabel(metric.label)
                     .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
                 }
@@ -229,6 +228,22 @@ struct ActivityChartsSection: View {
     private var plot: some View {
         Chart {
             ForEach(shownCurves, id: \.metric) { curve in
+                // The first measure lies on a wash of its hue, as the sheet's own figures do.
+                if curve.metric == shownCurves.first?.metric {
+                    ForEach(curve.points) { point in
+                        AreaMark(
+                            x: .value(String(localized: "Temps"), point.minute),
+                            yStart: .value(String(localized: "Niveau"), 0),
+                            yEnd: .value(String(localized: "Niveau"), curve.level(of: point.value)),
+                            series: .value(String(localized: "Mesure"), "area-" + curve.metric.rawValue)
+                        )
+                        .interpolationMethod(.monotone)
+                        .foregroundStyle(LinearGradient(
+                            colors: [curve.metric.tone.opacity(0.22), curve.metric.tone.opacity(0)],
+                            startPoint: .top, endPoint: .bottom
+                        ))
+                    }
+                }
                 ForEach(curve.points) { point in
                     LineMark(
                         x: .value(String(localized: "Temps"), point.minute),
@@ -237,7 +252,7 @@ struct ActivityChartsSection: View {
                     )
                     .interpolationMethod(.monotone)
                     .foregroundStyle(curve.metric.tone)
-                    .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
                 }
                 if let scrubbedMinute, let point = curve.point(nearest: scrubbedMinute) {
                     PointMark(
@@ -245,13 +260,13 @@ struct ActivityChartsSection: View {
                         y: .value(String(localized: "Niveau"), curve.level(of: point.value))
                     )
                     .foregroundStyle(curve.metric.tone)
-                    .symbolSize(36)
+                    .symbolSize(60)
                 }
             }
             if let scrubbedMinute {
                 RuleMark(x: .value(String(localized: "Temps"), scrubbedMinute))
-                    .foregroundStyle(SharpitColor.outline)
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                    .foregroundStyle(SharpitColor.foreground.opacity(0.35))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
             }
         }
         .chartXScale(domain: minuteDomain)
@@ -271,24 +286,30 @@ struct ActivityChartsSection: View {
             }
         }
         .chartPlotStyle { $0.overlay(alignment: .bottom) { CliniqueDivider() } }
-        .frame(height: 150)
+        .frame(height: 180)
         .accessibilityLabel(ActivityCurve.title(for: selection))
     }
 
-    /// What each drawn measure adds up to: its average and its best.
+    /// What each drawn measure adds up to, as the page's figures read: its dot and name, then its
+    /// average and best, a line each between hairlines.
     private var summary: some View {
         VStack(spacing: 0) {
-            ForEach(Array(shownCurves.enumerated()), id: \.element.metric) { index, curve in
-                if index > 0 { CliniqueDivider() }
-                HStack(spacing: SharpitSpacing.sm) {
+            ForEach(Array(shownCurves.enumerated()), id: \.element.metric) { _, curve in
+                CliniqueDivider()
+                HStack(spacing: 10) {
+                    Circle().fill(curve.metric.tone).frame(width: 8, height: 8)
                     Text(curve.metric.label)
-                        .foregroundStyle(SharpitColor.foreground)
-                    Spacer(minLength: SharpitSpacing.xs)
-                    Text("\(curve.summary) \(curve.metric.unit)")
+                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
                         .foregroundStyle(SharpitColor.slate)
+                    Spacer(minLength: SharpitSpacing.xs)
+                    (Text(curve.summary)
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
+                        .foregroundStyle(SharpitColor.foreground)
+                        + Text(" \(curve.metric.unit)")
+                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                        .foregroundStyle(SharpitColor.slate))
                 }
-                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
-                .padding(.vertical, 9)
+                .padding(.vertical, 12)
                 .accessibilityElement(children: .combine)
             }
         }

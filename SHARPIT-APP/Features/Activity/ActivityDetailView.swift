@@ -930,27 +930,31 @@ private struct ActivityDetailContent: View {
                 )
             }
 
-            // The session's head, centred: how it went against the plan, what it was, when.
-            VStack(spacing: 8) {
-                CliniqueSportTile(symbol: detail.type.symbolName, size: 52, sport: detail.type)
-                    .padding(.bottom, 4)
-                // Said once, here: the score and the way into its reading sit among the figures below.
-                if let verdict {
-                    CliniqueStatusPill(verdict.label, status: ActivitySheetReadout.status(verdict))
+            // The session's head: its sport's tile on the leading side, then what it was, when, and
+            // how it went against the plan (the athlete's call, 2026-11-29).
+            HStack(alignment: .center, spacing: 14) {
+                CliniqueSportTile(symbol: detail.type.symbolName, size: 56, sport: detail.type)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(ActivitySheetReadout.title(sport: detail.type.label, title: detail.title))
+                        .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title2))
+                        .tracking(-0.4)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(ActivitySheetReadout.moment(detail.date, weather: detail.weather.flatMap { V1ActivityWeather(rawValue: $0).line }))
+                        .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
+                        .foregroundStyle(SharpitColor.slate)
+                        .fixedSize(horizontal: false, vertical: true)
+                    // Said once, here: the score and the way into its reading sit among the figures below.
+                    if let verdict {
+                        CliniqueStatusPill(verdict.label, status: ActivitySheetReadout.status(verdict))
+                            .padding(.top, 4)
+                    }
                 }
-                Text(ActivitySheetReadout.title(sport: detail.type.label, title: detail.title))
-                    .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title2))
-                    .tracking(-0.4)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
-                    .accessibilityAddTraits(.isHeader)
-                Text(ActivitySheetReadout.moment(detail.date, weather: detail.weather.flatMap { V1ActivityWeather(rawValue: $0).line }))
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
-                    .foregroundStyle(SharpitColor.slate)
-                    .multilineTextAlignment(.center)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture {
                 if isMapExpanded {
@@ -1026,7 +1030,6 @@ private struct ActivityDetailContent: View {
                 .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 2)), value: appeared)
 
             contextSection
-                .cliniqueCard()
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 12)
                 .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 2)), value: appeared)
@@ -1058,7 +1061,6 @@ private struct ActivityDetailContent: View {
 
             if detail.narrativeAnalysis != nil || detail.type.supportsCoachAnalysis {
                 coachAnalysis
-                    .cliniqueCard()
                     .opacity(appeared ? 1 : 0)
                     .offset(y: appeared ? 0 : 12)
                     .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 4)), value: appeared)
@@ -1086,7 +1088,6 @@ private struct ActivityDetailContent: View {
                     tone: tone,
                     segmentDistance: detail.type.splitDistance
                 )
-                    .cliniqueCard()
                     .opacity(appeared ? 1 : 0)
                     .offset(y: appeared ? 0 : 12)
                     .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 7)), value: appeared)
@@ -1098,7 +1099,6 @@ private struct ActivityDetailContent: View {
                     metrics: availableChartMetrics,
                     selection: $selectedChartMetrics
                 )
-                .cliniqueCard()
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 12)
                 .animation(SharpitMotion.reveal.delay(SharpitMotion.staggerDelay(index: 8)), value: appeared)

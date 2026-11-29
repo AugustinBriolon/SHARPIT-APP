@@ -194,3 +194,12 @@ worked most by volume — by sets when an exercise carries no load — then « A
 percent and the body map. Then « Ta séance », the coach's analysis, splits and curves, each a card. The
 rings and bars fill on arrival (none under Reduce Motion). Not built: the heart-rate curve coloured by
 zone. `SharpitScreenDemo map` (a run) and `activity-strength` show it.
+
+**Flat, full width (the athlete's call, 2026-11-29, later that day).** The tinted tiles and bordered
+cards are gone: the sport's colour stays on the glyphs only. The head puts the sport's tile on the
+leading side, the title beside it with the day, hour and weather under it, then the verdict's pill. Every
+section runs the sheet's width under its title (`ActivitySectionHeader`, a trailing figure where it adds
+up): the figures two to a row between hairlines, the load, the zones, the muscles, « Ta séance », the
+coach, the splits, the curves. The curves follow: the same head (the moment under the finger on its
+trailing side), the measures as pills tinted by their hue when drawn, the first one on a wash of its
+hue, a solid rule under the finger, and each measure's average and best as a line between hairlines.
