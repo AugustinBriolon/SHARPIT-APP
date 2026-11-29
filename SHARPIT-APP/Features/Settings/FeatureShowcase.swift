@@ -43,7 +43,7 @@ struct FeatureShowcase: View {
                 .sharpitGlassChip()
                 .padding(.bottom, SharpitSpacing.xs)
             JournalLines {
-                JournalLine(title: String(localized: "Humeur")) { JournalValuePill(text: String(localized: "Bien")) }
+                JournalLine(title: String(localized: "Humeur")) { JournalCapsule(text: String(localized: "Bien"), style: .quiet) }
                 JournalFactorLine(label: String(localized: "Alcool"), state: .no) { _ in }
                 JournalFactorLine(label: String(localized: "Écrans tard"), state: .yes) { _ in }
             }

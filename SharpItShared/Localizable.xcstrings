@@ -3862,6 +3862,22 @@
         }
       }
     },
+    "%lld jours d’affilée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days in a row"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld jours d’affilée"
+          }
+        }
+      }
+    },
     "%lld sem. d'affilée" : {
       "localizations" : {
         "en" : {

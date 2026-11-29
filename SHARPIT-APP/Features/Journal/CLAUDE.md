@@ -36,9 +36,10 @@ athlete enabled one.
 
 **Clinique.** The journal follows its mock-up (`docs/adr/0035`): « Choisir mes signaux » in the bar,
 « Journal » as the page's title, and under it the day (it opens the calendar; a swipe turns the day —
-the week strip is gone) with « 3 signaux sur 5 notés » (`JournalReadout.progress`). One table split by
+the week strip is gone) with, in words, « 5 jours d’affilée » once two days in a row are noted (no
+signal count, no streak badge — the athlete's call, 2026-11-29). One table split by
 hairlines (`JournalLines`, `JournalLine`), in the order the day was lived, without section names: the
-mood first (a pill, read from the morning), caffeine stepped in place by 80 mg (`JournalStepper`; the
+mood first (a capsule the size of an unanswered one, read from the morning), caffeine stepped in place by 80 mg (`JournalStepper`; the
 words still open the sheet with its presets), water with « + 25 cl », driving, the automatic checklist
 (a check, read-only), the night's signals (« Cette nuit ») then the day's. A yes / no signal is one
 capsule a tap walks through — « À noter », « Oui », « Non » (`JournalFactorLine`, `JournalStore.cycle`).

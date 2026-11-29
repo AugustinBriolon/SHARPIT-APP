@@ -121,7 +121,6 @@ struct JournalView: View {
             VStack(alignment: .leading, spacing: 0) {
                 JournalHeader(
                     store: store,
-                    progress: store.phase == .ready && !store.isReadingDay ? progress : nil,
                     isComplete: store.phase == .ready && !store.isReadingDay && isDayComplete,
                     streak: JournalStreak.count(endingOn: .now) { store.hasAnswer(on: $0) }
                 )
@@ -163,7 +162,7 @@ struct JournalView: View {
             // pending — only the very first read draws the whole skeleton.
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    JournalHeader(store: store, progress: nil, isComplete: false, streak: 0).padding(.bottom, 14)
+                    JournalHeader(store: store, isComplete: false, streak: 0).padding(.bottom, 14)
                     if store.hasReadPrefs {
                         dayLines(pending: true)
                     } else {
@@ -176,12 +175,6 @@ struct JournalView: View {
             }
             .scrollDisabled(true)
         }
-    }
-
-    /// The signals that take an answer, and how many carry one: « 3 signaux sur 5 notés ».
-    private var progress: String? {
-        let counts = noted
-        return JournalReadout.progress(noted: counts.noted, of: counts.total)
     }
 
     /// Every signal of the day answered.
@@ -264,7 +257,7 @@ struct JournalView: View {
             JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Lu de ton ressenti du matin"), onOpen: { showsWellness = true }) {
                 Button { showsWellness = true } label: {
                     if let mood = store.moodLabel {
-                        JournalValuePill(text: mood)
+                        JournalCapsule(text: mood, style: .quiet)
                     } else {
                         JournalCapsule(text: JournalReadout.answer(.unset), style: .outline)
                     }
@@ -298,7 +291,7 @@ struct JournalView: View {
                     if (store.entry.drivingMinutes ?? 0) == 0 {
                         JournalCapsule(text: JournalReadout.answer(.unset), style: .outline)
                     } else {
-                        JournalValuePill(text: JournalDrivingFormat.minutes(store.entry.drivingMinutes))
+                        JournalCapsule(text: JournalDrivingFormat.minutes(store.entry.drivingMinutes), style: .quiet)
                     }
                 }
                 .buttonStyle(.sharpitPressable)
@@ -364,14 +357,6 @@ extension JournalCatalogue {
 
 /// How the journal words what the server sends as numbers and states.
 nonisolated enum JournalReadout {
-    /// « 3 signaux sur 5 notés »; nil when nothing takes an answer.
-    static func progress(noted: Int, of total: Int) -> String? {
-        guard total > 0 else { return nil }
-        return total == 1
-            ? String(localized: "\(noted) signal sur 1 noté")
-            : String(localized: "\(noted) signaux sur \(total) notés")
-    }
-
     /// « 1,2 L »; nil while nothing was drunk or noted.
     static func litres(_ millilitres: Int?, locale: Locale = .current) -> String? {
         guard let millilitres, millilitres > 0 else { return nil }
@@ -393,16 +378,20 @@ nonisolated enum JournalReadout {
     }
 }
 
-/// « Journal », then the day it shows and how much of it is noted. The day opens the calendar.
+/// « Journal », then the day it shows and, in words, the days in a row noted. The day opens the calendar.
 private struct JournalHeader: View {
     @Bindable var store: JournalStore
-    let progress: String?
     /// Every signal of the shown day answered: the seal lands, felt once.
     let isComplete: Bool
     /// Days in a row with something noted, ending today or yesterday.
     let streak: Int
     private let weeks = SharpitWeeks(offsets: SharpitWeeks.history)
     @State private var showingCalendar = false
+
+    /// « 5 jours d’affilée », said once there are two.
+    private var streakWords: String? {
+        streak >= 2 ? String(localized: "\(streak) jours d’affilée") : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -412,7 +401,7 @@ private struct JournalHeader: View {
                 .foregroundStyle(SharpitColor.foreground)
                 .accessibilityAddTraits(.isHeader)
             Button { showingCalendar = true } label: {
-                Text([store.selectedDate.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst, progress].compactMap(\.self).joined(separator: " · "))
+                Text([store.selectedDate.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst, streakWords].compactMap(\.self).joined(separator: " · "))
                     .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
                     .foregroundStyle(SharpitColor.slate)
                     .multilineTextAlignment(.leading)
@@ -421,17 +410,10 @@ private struct JournalHeader: View {
             }
             .buttonStyle(.sharpitPressable)
             .accessibilityHint("Ouvre le calendrier")
-            if isComplete || streak >= 2 {
-                HStack(spacing: 6) {
-                    if isComplete {
-                        JournalWinPill(text: String(localized: "✅ Journée complète"))
-                            .transition(.scale(scale: 0.8).combined(with: .opacity))
-                    }
-                    if streak >= 2 {
-                        JournalWinPill(text: String(localized: "🔥 \(streak) jours d’affilée"))
-                    }
-                }
-                .padding(.top, 6)
+            if isComplete {
+                JournalWinPill(text: String(localized: "✅ Journée complète"))
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .padding(.top, 6)
             }
         }
         .animation(.spring(duration: 0.35, bounce: 0), value: isComplete)
@@ -655,20 +637,6 @@ struct JournalCapsule: View {
         case .ink: SharpitColor.primary
         case .quiet: SharpitColor.tile
         }
-    }
-}
-
-/// A value read elsewhere, said in a small pill (« Moyen », « 45 min »).
-struct JournalValuePill: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
-            .foregroundStyle(SharpitColor.foreground)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3)
-            .background(SharpitColor.tile, in: Capsule())
     }
 }
 
