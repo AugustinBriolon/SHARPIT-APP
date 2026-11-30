@@ -138,3 +138,41 @@ private func dataCardPart(_ name: String) throws -> JSONValue {
     """.utf8))
     #expect(CoachDataCard(part: part) == nil)
 }
+
+@Test func questionsDecodeWithTheirAnswers() throws {
+    let card = try #require(CoachQuestions(part: try cardPart("questions.json")))
+    #expect(card.questions.map(\.question) == ["Combien de temps as-tu cette semaine ?", "Un jour est-il pris ?"])
+    #expect(card.questions[1].choices == ["Aucun", "Mercredi", "Jeudi", "Le week-end"])
+}
+
+/// One question: the answer alone. Two: nothing until both are answered, then each with its question.
+@Test func questionsReplyOnlyOnceEveryQuestionIsAnswered() throws {
+    let card = try #require(CoachQuestions(part: try cardPart("questions.json")))
+    #expect(card.reply([0: "4 à 6 h"]) == nil)
+    #expect(card.reply([0: "4 à 6 h", 1: "Jeudi"]) == "Combien de temps as-tu cette semaine ? 4 à 6 h\nUn jour est-il pris ? Jeudi")
+
+    let single = CoachQuestions.Item(question: "Comment va ton genou ?", choices: ["Mieux", "Pareil", "Pire"])
+    let one = try #require(CoachQuestions(part: replacing(
+        "input",
+        with: .object(["questions": .array([.object([
+            "question": .string(single.question),
+            "choices": .array(single.choices.map(JSONValue.string)),
+        ])])]),
+        in: try cardPart("questions.json")
+    )))
+    #expect(one.reply([0: "Pire"]) == "Pire")
+}
+
+@Test func refusedQuestionsAreNotDrawn() throws {
+    let refused = replacing("output", with: .object(["ok": .bool(false), "error": .string("double")]), in: try cardPart("questions.json"))
+    #expect(CoachQuestions(part: refused) == nil)
+}
+
+@Test func questionsTakeTheirPlaceInTheTurn() throws {
+    let message = CoachMessage(role: .assistant, text: "", parts: [
+        .object(["type": .string("text"), "text": .string("Pour ajuster ta semaine, il me manque deux choses.")]),
+        try cardPart("questions.json"),
+    ])
+    #expect(CoachSegment.segments(of: message).map(\.id) == ["text-0", "questions-call-questions-1"])
+    #expect(CoachActivity.current(parts: message.parts ?? []) == nil)
+}

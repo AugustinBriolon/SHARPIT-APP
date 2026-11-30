@@ -57,7 +57,7 @@ nonisolated enum CoachActivity: Equatable {
 
     private static func drawsCard(_ part: JSONValue) -> Bool {
         guard part["state"]?.string == "output-available", part["output"]?["ok"] != .bool(false) else { return false }
-        return CoachWorkout(part: part) != nil || CoachDataCard(part: part) != nil
+        return CoachWorkout(part: part) != nil || CoachDataCard(part: part) != nil || CoachQuestions(part: part) != nil
     }
 
     /// One line, a noun and what it bears on, short enough for the narrowest iPhone.
@@ -90,6 +90,7 @@ nonisolated enum CoachActivity: Equatable {
         case "tool-setTravelContext", "tool-setTrainingConstraint":
             String(localized: "Prise en compte de ta contrainte")
         case "tool-logFoods": String(localized: "Estimation de ton repas")
+        case "tool-askQuestions": String(localized: "Préparation de mes questions")
         // A tool the app does not know yet still reads something of the athlete's.
         default: String(localized: "Lecture de tes données")
         }

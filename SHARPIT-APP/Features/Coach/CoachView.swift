@@ -787,6 +787,12 @@ private struct CoachMessageRow: View {
                             .sharpitStreamArrival(isStreaming: isStreaming)
                     case .dataCard(_, let card):
                         CoachDataCardView(card: card)
+                    case .questions(let id, let questions):
+                        // Answerable on the thread's last answer only, as the follow-ups.
+                        CoachQuestionsCard(id: id, questions: questions, onAnswer: onFollowUp.map { send in
+                            { answers in questions.reply(answers).map(send) }
+                        })
+                            .sharpitStreamArrival(isStreaming: isStreaming)
                     case .followUps(_, let suggestions):
                         if let onFollowUp {
                             CoachFollowUpsView(suggestions: suggestions, onSelect: onFollowUp)
@@ -928,6 +934,7 @@ nonisolated enum CoachSegment: Identifiable, Equatable {
     case foodLog(CoachFoodLogProposal)
     case workout(id: String, CoachWorkout)
     case followUps(id: String, [String])
+    case questions(id: String, CoachQuestions)
     case dataCard(id: String, CoachDataCard)
 
     var id: String {
@@ -937,6 +944,7 @@ nonisolated enum CoachSegment: Identifiable, Equatable {
         case .foodLog(let proposal): "food-\(proposal.id)"
         case .workout(let id, _): "workout-\(id)"
         case .followUps(let id, _): "follow-ups-\(id)"
+        case .questions(let id, _): "questions-\(id)"
         case .dataCard(let id, _): "data-card-\(id)"
         }
     }
@@ -967,6 +975,9 @@ nonisolated enum CoachSegment: Identifiable, Equatable {
             } else if let card = CoachDataCard(part: part) {
                 flush()
                 segments.append(.dataCard(id: part["toolCallId"]?.string ?? "\(segments.count)", card))
+            } else if let questions = CoachQuestions(part: part) {
+                flush()
+                segments.append(.questions(id: part["toolCallId"]?.string ?? "\(segments.count)", questions))
             } else if let followUps = CoachFollowUps(part: part) {
                 flush()
                 segments.append(.followUps(id: part["toolCallId"]?.string ?? "\(segments.count)", followUps.suggestions))

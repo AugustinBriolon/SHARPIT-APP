@@ -10,6 +10,7 @@ nonisolated enum CoachCards {
 
     static let workoutToolType = "tool-presentWorkout"
     static let followUpsToolType = "tool-suggestFollowUps"
+    static let questionsToolType = "tool-askQuestions"
 
     /// The part's input once the card is whole and the server did not refuse it; nil otherwise.
     static func decodedInput<Card: Decodable>(_ type: Card.Type, of part: JSONValue, toolType: String) -> Card? {
@@ -92,6 +93,40 @@ nonisolated struct CoachFollowUps: Decodable, Equatable, Sendable {
               !decoded.suggestions.isEmpty
         else { return nil }
         self = decoded
+    }
+}
+
+/// What the coach needs to know before it answers (SHARPIT ADR-154): one or two questions, each
+/// with two to four answers written in the athlete's voice. The answers tapped go back as the
+/// athlete's own message.
+nonisolated struct CoachQuestions: Decodable, Equatable, Sendable {
+    struct Item: Codable, Hashable, Sendable {
+        let question: String
+        let choices: [String]
+    }
+
+    let questions: [Item]
+
+    init(questions: [Item]) {
+        self.questions = questions
+    }
+
+    init?(part: JSONValue) {
+        guard let decoded = CoachCards.decodedInput(Self.self, of: part, toolType: CoachCards.questionsToolType),
+              !decoded.questions.isEmpty,
+              decoded.questions.allSatisfy({ !$0.choices.isEmpty })
+        else { return nil }
+        self = decoded
+    }
+
+    /// The message once every question has its answer, nil before: the answer alone for one
+    /// question; each question with its answer, one a line, for two — the coach reads what was
+    /// asked as well as what was tapped.
+    func reply(_ answers: [Int: String]) -> String? {
+        let given = questions.indices.compactMap { answers[$0] }
+        guard given.count == questions.count else { return nil }
+        guard questions.count > 1 else { return given.first }
+        return zip(questions, given).map { "\($0.question) \($1)" }.joined(separator: "\n")
     }
 }
 
