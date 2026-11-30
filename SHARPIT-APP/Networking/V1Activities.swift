@@ -129,6 +129,8 @@ nonisolated struct V1ActivityStrengthSet: Decodable, Sendable, Hashable {
     var exerciseCatalogId: String? = nil
     /// How hard the last sets were (SHARPIT ADR-158), kept through an edit.
     var rpe: Int? = nil
+    /// WARMUP | DROP | FAILURE, nil for a working block (SHARPIT ADR-163), kept through an edit.
+    var kind: String? = nil
 }
 
 /// How heavy a session was for the athlete (SHARPIT `load-impact.ts`): its load over the usual

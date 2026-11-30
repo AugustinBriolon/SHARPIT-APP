@@ -545,3 +545,12 @@ again with `answers` — it never asks twice. « Passer » sends « Je préfère
 the feeling, how each exercise's last sets were — « Tes exercices », a menu of five words
 (`StrengthSetEffort`: Sans effort, Facile, Juste bien, Dur, À bloc), each stored as the block's RPE
 (5, 6, 7, 9, 10). The muscle freshness reads it; an exercise left unrated sends none.
+
+**Blocks as done, set types (SHARPIT ADR-162, ADR-163, 2026-11-30).** A guided session saves one
+`StrengthSet` row per run of identical sets, in the order done (`activityExercises`): a warm-up at
+40 kg then two sets at 60 kg are two blocks, no longer three sets at 60 kg. A logged session reopened
+reads an exercise's blocks as one, its sets numbered through. A set's ring opens a menu of its kind
+(`StrengthSetKind`: normal, Échauffement, Série dégressive, Jusqu'à l'échec), shown in the ring as
+É / D / F in ink; a change of kind starts a new block. The server leaves a warm-up out of volume,
+muscle freshness, compliance, the last load and the bests; « Records » and « Évolution » skip it and
+list it as « · échauffement ».

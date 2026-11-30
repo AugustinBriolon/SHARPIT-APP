@@ -210,3 +210,14 @@ private extension Date {
     #expect(ActivityDraft.effortWord(1) != ActivityDraft.effortWord(10))
     #expect((1...10).allSatisfy { !ActivityDraft.effortWord($0).isEmpty })
 }
+
+@Test func aBlocksKindGoesOutWithItsSetsAndAWorkingOneSaysNothing() throws {
+    var draft = ActivityDraft(date: .now.addingTimeInterval(-600))
+    draft.sport = .strength
+    var warmup = StrengthExerciseDraft(name: "Squat", sets: 1, reps: 10, weightKg: 40)
+    warmup.kind = .warmup
+    draft.exercises = [warmup, StrengthExerciseDraft(name: "Squat", sets: 2, reps: 8, weightKg: 60)]
+    let sets = try #require(draft.creation()["strengthSets"]?.array)
+    #expect(sets[0]["kind"] == .string("WARMUP"))
+    #expect(sets[1]["kind"] == nil)
+}

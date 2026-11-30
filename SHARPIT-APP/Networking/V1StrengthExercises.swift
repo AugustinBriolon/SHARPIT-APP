@@ -48,6 +48,10 @@ nonisolated struct V1ExerciseSession: Decodable, Equatable, Sendable, Identifiab
         let reps: Int
         let weightKg: Double?
         let durationSec: Int?
+        /// WARMUP | DROP | FAILURE, nil for work (SHARPIT ADR-163): a warm-up sets no best.
+        var kind: String? = nil
+
+        var isWarmup: Bool { kind == StrengthSetKind.warmup.rawValue }
     }
 
     /// `yyyy-MM-dd`, the day it was done.

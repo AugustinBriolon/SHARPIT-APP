@@ -257,7 +257,7 @@ enum ExerciseProgressionReadout {
     /// What an exercise is drawn by: its one-rep max once any set was loaded, else its reps, else
     /// its holds.
     static func measure(_ sessions: [V1ExerciseSession]) -> Measure {
-        let blocks = sessions.flatMap(\.blocks)
+        let blocks = sessions.flatMap(\.blocks).filter { !$0.isWarmup }
         if blocks.contains(where: { ($0.weightKg ?? 0) > 0 && $0.reps > 0 }) { return .estimatedMax }
         if blocks.contains(where: { $0.reps > 1 && ($0.durationSec ?? 0) <= 0 }) { return .reps }
         return .hold
@@ -275,12 +275,12 @@ enum ExerciseProgressionReadout {
             guard let date = APIDate.day(session.date) else { return nil }
             let value: Double? = switch measure {
             case .estimatedMax:
-                session.blocks.compactMap { block in
+                session.workBlocks.compactMap { block in
                     guard let kg = block.weightKg, kg > 0, block.reps > 0 else { return nil }
                     return estimatedMax(kg: kg, reps: block.reps)
                 }.max()
             case .reps:
-                session.blocks.filter { ($0.durationSec ?? 0) <= 0 }.map { Double($0.reps) }.filter { $0 > 0 }.max()
+                session.workBlocks.filter { ($0.durationSec ?? 0) <= 0 }.map { Double($0.reps) }.filter { $0 > 0 }.max()
             case .hold:
                 session.bestDurationSec.flatMap { $0 > 0 ? Double($0) : nil }
             }
@@ -333,7 +333,7 @@ enum ExerciseProgressionReadout {
         guard measure(sessions) == .estimatedMax else { return [] }
         return Record.Kind.allCases.compactMap { kind in
             let best: [(date: String, value: Double, figure: String)] = sessions.compactMap { session in
-                let candidates: [(Double, String)] = session.blocks.compactMap { block in
+                let candidates: [(Double, String)] = session.workBlocks.compactMap { block in
                     guard let kg = block.weightKg, kg > 0, block.reps > 0 else { return nil }
                     switch kind {
                     case .heaviest:
@@ -363,8 +363,15 @@ enum ExerciseProgressionReadout {
 
     /// Each block of sets as the history writes it: « 3 × 8 · 60 kg ».
     static func lines(_ session: V1ExerciseSession) -> [String] {
-        session.blocks.map {
-            StrengthHistoryReadout.block(sets: $0.sets, reps: $0.reps, weightKg: $0.weightKg, durationSec: $0.durationSec)
+        session.blocks.map { block in
+            let line = StrengthHistoryReadout.block(sets: block.sets, reps: block.reps, weightKg: block.weightKg, durationSec: block.durationSec)
+            let kind = StrengthSetKind(server: block.kind)
+            return kind == .working ? line : "\(line) · \(kind.label.lowercased())"
         }
     }
+}
+
+extension V1ExerciseSession {
+    /// The day's blocks without its warm-ups: they set no best (SHARPIT ADR-163).
+    var workBlocks: [Block] { blocks.filter { !$0.isWarmup } }
 }

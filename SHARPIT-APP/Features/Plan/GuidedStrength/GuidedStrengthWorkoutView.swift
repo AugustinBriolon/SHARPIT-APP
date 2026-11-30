@@ -654,12 +654,29 @@ struct GuidedStrengthWorkoutView: View {
     private func setRow(id: UUID) -> some View {
         if let set = session.targets.first(where: { $0.id == id }) {
             HStack(spacing: SharpitSpacing.xs) {
-                Text("\(set.setNumber)")
-                    .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body, digits: true))
-                    .foregroundStyle(set.isDone ? SharpitColor.slate : SharpitColor.foreground)
-                    .frame(width: 32, height: 32)
-                    .overlay(Circle().strokeBorder(SharpitColor.outline, lineWidth: 1))
-                    .accessibilityLabel("Série \(set.setNumber)")
+                // The set's ring says what it is for: its number, or É / D / F; a tap picks it
+                // (SHARPIT ADR-163).
+                Menu {
+                    Picker(String(localized: "Type de série"), selection: Binding(
+                        get: { set.kind },
+                        set: { session.setKind($0, id: set.id) }
+                    )) {
+                        ForEach(StrengthSetKind.allCases, id: \.self) { kind in
+                            Text(kind.label).tag(kind)
+                        }
+                    }
+                } label: {
+                    Text(set.kind.badge ?? "\(set.setNumber)")
+                        .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body, digits: true))
+                        .foregroundStyle(set.isDone ? SharpitColor.slate : SharpitColor.foreground)
+                        .frame(width: 32, height: 32)
+                        .overlay(Circle().strokeBorder(set.kind == .working ? SharpitColor.outline : SharpitColor.foreground, lineWidth: 1))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(set.kind == .working ? String(localized: "Série \(set.setNumber)") : "\(String(localized: "Série \(set.setNumber)")), \(set.kind.label)")
+                .accessibilityHint(String(localized: "Choisir le type de série"))
 
                 if set.isHold {
                     setField(

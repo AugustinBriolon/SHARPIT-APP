@@ -93,3 +93,16 @@ private func day(_ date: String, _ blocks: [(kg: Double, reps: Int)]) -> V1Exerc
 @Test func anUnloadedExerciseHasNoLoadRecords() {
     #expect(ExerciseProgressionReadout.records([session("2026-10-01"), session("2026-10-08", hold: 60)]).isEmpty)
 }
+
+@Test func aWarmUpSetsNoRecordButStaysListed() {
+    let warm = V1ExerciseSession(
+        date: "2026-11-08",
+        blocks: [
+            .init(sets: 1, reps: 5, weightKg: 100, durationSec: nil, kind: "WARMUP"),
+            .init(sets: 3, reps: 5, weightKg: 80, durationSec: nil),
+        ],
+        bestWeightKg: 80, bestDurationSec: nil, volumeKg: 1200
+    )
+    #expect(ExerciseProgressionReadout.records([warm]).first?.entries.first?.figure == "80 kg × 5")
+    #expect(ExerciseProgressionReadout.lines(warm).first?.hasSuffix("· échauffement") == true)
+}

@@ -323,3 +323,30 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     #expect(back.map(\.sets) == [1, 2, 3])
     #expect(back.map(\.weightKg) == [40, 60, 30])
 }
+
+/// A warm-up is its own block and keeps its kind through a save and a reopen (SHARPIT ADR-163).
+@Test func aWarmUpSetIsSavedAsItsOwnBlockWithItsKind() {
+    var warmup = StrengthExerciseDraft(name: "Squat", sets: 1, reps: 10, weightKg: 60)
+    warmup.kind = .warmup
+    let session = GuidedStrengthSession.logging(title: "Libre", exercises: [
+        warmup,
+        StrengthExerciseDraft(name: "Squat", sets: 2, reps: 10, weightKg: 60),
+    ])
+    #expect(session.targets.map(\.kind) == [.warmup, .working, .working])
+    // Same reps and load, different kind: two blocks.
+    let back = session.activityExercises()
+    #expect(back.map(\.sets) == [1, 2])
+    #expect(back.map(\.kind) == [.warmup, .working])
+
+    var marked = session
+    marked.setKind(.failure, id: session.targets[2].id)
+    #expect(marked.activityExercises().map(\.kind) == [.warmup, .working, .failure])
+}
+
+@Test func aSetKindReadsTheServersWord() {
+    #expect(StrengthSetKind(server: "DROP") == .drop)
+    #expect(StrengthSetKind(server: nil) == .working)
+    #expect(StrengthSetKind(server: "SOMETHING") == .working)
+    #expect(StrengthSetKind.working.serverValue == nil)
+    #expect(StrengthSetKind.failure.serverValue == "FAILURE")
+}

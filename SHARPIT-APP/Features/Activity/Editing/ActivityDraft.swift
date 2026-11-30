@@ -48,6 +48,7 @@ struct ActivityDraft: Equatable {
         exercises = detail.strengthSets.map {
             var exercise = StrengthExerciseDraft(name: $0.exercise, sets: $0.sets, reps: $0.reps, weightKg: $0.weightKg, durationSec: $0.durationSec)
             exercise.rpe = $0.rpe
+            exercise.kind = StrengthSetKind(server: $0.kind)
             return exercise
         }
     }
@@ -228,6 +229,9 @@ struct ActivityDraft: Equatable {
             }
             if let rpe = exercise.rpe {
                 object["rpe"] = .number(Double(rpe))
+            }
+            if let kind = exercise.kind.serverValue {
+                object["kind"] = .string(kind)
             }
             // An exercise of the athlete's own says which zone it works: kept with its sets.
             if let notes = exercise.notes, !notes.isEmpty {

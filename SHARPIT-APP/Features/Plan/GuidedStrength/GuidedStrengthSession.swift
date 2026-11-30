@@ -25,6 +25,8 @@ struct GuidedStrengthSetTarget: Identifiable, Equatable, Sendable {
     var usesDuration: Bool
     var isDone: Bool
     var isSkipped: Bool
+    /// Warm-up, drop set or to failure (SHARPIT ADR-163); a working set otherwise.
+    var kind: StrengthSetKind = .working
 
     var isHold: Bool { usesDuration }
 
@@ -215,7 +217,11 @@ struct GuidedStrengthSession: Equatable, Sendable {
                 catalogId: exercise.exerciseCatalogId, note: exercise.notes,
                 sets: exercise.sets, reps: exercise.reps, weightKg: exercise.weightKg,
                 durationSec: exercise.durationSec, isDone: true
-            )
+            ).map { set in
+                var set = set
+                set.kind = exercise.kind
+                return set
+            }
         }
         // An exercise saved as several blocks (one per run of identical sets) reads as one, its
         // sets numbered through.
@@ -322,6 +328,12 @@ struct GuidedStrengthSession: Equatable, Sendable {
                 usesDuration: usesDuration, isDone: isDone, isSkipped: false
             )
         }
+    }
+
+    /// Marks one set as a warm-up, a drop set, to failure, or back to work (SHARPIT ADR-163).
+    mutating func setKind(_ kind: StrengthSetKind, id: UUID) {
+        guard let index = targets.firstIndex(where: { $0.id == id }) else { return }
+        targets[index].kind = kind
     }
 
     /// Opens each set not yet done on what the athlete last lifted or held, where the plan
@@ -529,7 +541,7 @@ struct GuidedStrengthSession: Equatable, Sendable {
             let note = targets.first { $0.exerciseName == name }?.notes
             return runs.enumerated().map { index, run in
                 let set = run[0]
-                return StrengthExerciseDraft(
+                var block = StrengthExerciseDraft(
                     name: name,
                     sets: run.count,
                     reps: set.usesDuration ? 0 : set.loggedReps,
@@ -537,12 +549,15 @@ struct GuidedStrengthSession: Equatable, Sendable {
                     durationSec: set.usesDuration ? set.loggedDurationSec : nil,
                     notes: index == 0 ? note : nil
                 )
+                block.kind = set.kind
+                return block
             }
         }
     }
 
     private static func sameBlock(_ a: GuidedStrengthSetTarget, _ b: GuidedStrengthSetTarget) -> Bool {
-        a.usesDuration == b.usesDuration
+        a.kind == b.kind
+            && a.usesDuration == b.usesDuration
             && (a.usesDuration
                 ? a.loggedDurationSec == b.loggedDurationSec
                 : a.loggedReps == b.loggedReps && a.loggedWeightKg == b.loggedWeightKg)
