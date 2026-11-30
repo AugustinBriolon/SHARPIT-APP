@@ -350,3 +350,11 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     #expect(StrengthSetKind.working.serverValue == nil)
     #expect(StrengthSetKind.failure.serverValue == "FAILURE")
 }
+
+/// A set's kind takes one status family: warm-up amber, failure red, drop set blue, work ink.
+@Test func aSetKindTakesItsStatusColour() {
+    #expect(StrengthSetKind.working.status == nil)
+    #expect(StrengthSetKind.warmup.status == .watch)
+    #expect(StrengthSetKind.failure.status == .alert)
+    #expect(StrengthSetKind.drop.status == .protect)
+}

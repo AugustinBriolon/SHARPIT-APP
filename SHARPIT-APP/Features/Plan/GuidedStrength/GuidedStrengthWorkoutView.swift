@@ -668,9 +668,10 @@ struct GuidedStrengthWorkoutView: View {
                 } label: {
                     Text(set.kind.badge ?? "\(set.setNumber)")
                         .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body, digits: true))
-                        .foregroundStyle(set.isDone ? SharpitColor.slate : SharpitColor.foreground)
+                        .foregroundStyle(set.kind.status?.foreground ?? (set.isDone ? SharpitColor.slate : SharpitColor.foreground))
                         .frame(width: 32, height: 32)
-                        .overlay(Circle().strokeBorder(set.kind == .working ? SharpitColor.outline : SharpitColor.foreground, lineWidth: 1))
+                        .background(Circle().fill(set.kind.status?.fill ?? .clear))
+                        .overlay(Circle().strokeBorder(set.kind.status?.foreground ?? SharpitColor.outline, lineWidth: set.kind == .working ? 1 : 1.5))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

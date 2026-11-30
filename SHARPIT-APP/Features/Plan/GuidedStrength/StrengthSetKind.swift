@@ -25,6 +25,20 @@ nonisolated enum StrengthSetKind: String, CaseIterable, Sendable {
         }
     }
 
+    /// The status family the set's ring takes (the athlete's call, 2026-11-30): a warm-up amber, a
+    /// set to failure red, a drop set blue — blue so the three stay apart for a colour-blind eye,
+    /// amber and red coming close, which is why the letter stays. Nil keeps the ring ink. The ring
+    /// and letter use the family's dark tone (≥ 5:1 on its tint, ≥ 3:1 on the card in both
+    /// appearances); its `mark` failed 3:1 on white for amber.
+    var status: CliniqueStatus? {
+        switch self {
+        case .working: nil
+        case .warmup: .watch
+        case .drop: .protect
+        case .failure: .alert
+        }
+    }
+
     /// In the set's circle, in place of its number; nil keeps the number.
     var badge: String? {
         switch self {

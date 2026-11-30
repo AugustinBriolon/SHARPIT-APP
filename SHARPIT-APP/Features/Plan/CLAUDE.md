@@ -554,3 +554,11 @@ reads an exercise's blocks as one, its sets numbered through. A set's ring opens
 É / D / F in ink; a change of kind starts a new block. The server leaves a warm-up out of volume,
 muscle freshness, compliance, the last load and the bests; « Records » and « Évolution » skip it and
 list it as « · échauffement ».
+
+**Set kinds in colour (the athlete's call, 2026-11-30, an exception to « no control takes a hue »).**
+A set's ring takes its kind's status family (`StrengthSetKind.status`): warm-up amber (watch), to
+failure red (alert), drop set blue (protect) — the tint as fill, the dark tone for the ring and the
+letter. Measured: the dark tone reads ≥ 5:1 on its tint and ≥ 3:1 on the card in both appearances,
+where amber's `mark` gave 2.46:1 on white. Under deuteranopia amber and red come close, so the letter
+É / D / F stays: the colour helps, the letter decides.
+
