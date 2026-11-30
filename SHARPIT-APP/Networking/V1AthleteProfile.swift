@@ -200,11 +200,13 @@ nonisolated struct V1NotificationPrefs: Codable, Sendable, Equatable {
     var targetStrain = true
     /// Local hydration / mood / caffeine check-in reminders (on-device).
     var dayCheckIns = true
+    /// The on-device evening reminder to wind down, the night before a planned session.
+    var windDown = true
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case morningVerdict, morningTime, weeklyReview, sessionReminder, sessionDone, missedSession, syncAlerts, targetStrain, dayCheckIns
+        case morningVerdict, morningTime, weeklyReview, sessionReminder, sessionDone, missedSession, syncAlerts, targetStrain, dayCheckIns, windDown
     }
 
     init(from decoder: Decoder) throws {
@@ -218,6 +220,7 @@ nonisolated struct V1NotificationPrefs: Codable, Sendable, Equatable {
         syncAlerts = (try? container.decodeIfPresent(Bool.self, forKey: .syncAlerts)) ?? true
         targetStrain = (try? container.decodeIfPresent(Bool.self, forKey: .targetStrain)) ?? true
         dayCheckIns = (try? container.decodeIfPresent(Bool.self, forKey: .dayCheckIns)) ?? true
+        windDown = (try? container.decodeIfPresent(Bool.self, forKey: .windDown)) ?? true
     }
 }
 

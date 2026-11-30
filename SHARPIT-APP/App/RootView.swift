@@ -178,6 +178,7 @@ struct RootView: View {
             pushManager.clearIconBadge()
             Task { await refreshSessionReminders() }
             Task { await refreshDayCheckIns() }
+            Task { await refreshWindDown() }
             Task { await pro?.drainUnfinished() }
             Task(priority: .utility) { await WidgetSnapshotPublisher.refreshLatestActivity(tokenProvider: liveToken) }
             Task { await coachInbox.refresh(token: liveToken) }
@@ -205,9 +206,13 @@ struct RootView: View {
             await coachInbox.refresh(token: liveToken)
             await refreshSessionReminders()
             await refreshDayCheckIns()
+            await refreshWindDown()
         }
         // The plan changed elsewhere (a coach proposal carried out): the reminders follow it.
-        .onChange(of: router.calendarRevision) { _, _ in Task { await refreshSessionReminders() } }
+        .onChange(of: router.calendarRevision) { _, _ in
+            Task { await refreshSessionReminders() }
+            Task { await refreshWindDown() }
+        }
         // Just linked: the plan lands in the calendar now, not at the next return to the app.
         .onChange(of: appleCalendar.linkRevision) { _, _ in Task { await refreshAppleCalendar() } }
         .onChange(of: pushManager.deviceToken) { _, newToken in
@@ -269,6 +274,15 @@ struct RootView: View {
     /// Callers: RootView. API: dayCheckIns prefs. User: fix all — P2 check-ins.
     private func refreshDayCheckIns() async {
         await DayCheckInReminderScheduler.shared.refresh(
+            isEnabledOnPhone: pushManager.isEnabledByAthlete,
+            profiles: profileClient,
+            tokenProvider: liveToken
+        )
+    }
+
+    /// Tonight's wind-down reminder, from the server's bedtime and tomorrow's session.
+    private func refreshWindDown() async {
+        await WindDownReminderScheduler.shared.refresh(
             isEnabledOnPhone: pushManager.isEnabledByAthlete,
             profiles: profileClient,
             tokenProvider: liveToken

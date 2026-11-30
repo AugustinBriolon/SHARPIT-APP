@@ -66,6 +66,9 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         await DayCheckInReminderScheduler.shared.refresh(
             isEnabledOnPhone: enabled, profiles: profiles, tokenProvider: token
         )
+        await WindDownReminderScheduler.shared.refresh(
+            isEnabledOnPhone: enabled, profiles: profiles, tokenProvider: token
+        )
     }
 
     func application(

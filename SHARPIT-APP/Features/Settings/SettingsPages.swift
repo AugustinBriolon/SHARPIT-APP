@@ -447,6 +447,7 @@ struct NotificationPrefsView: View {
                     await refreshStatus()
                     await refreshSessionReminders()
                     await refreshDayCheckIns()
+                    await refreshWindDown()
                 }
             }
         )
@@ -475,6 +476,14 @@ struct NotificationPrefsView: View {
         )
     }
 
+    private func refreshWindDown() async {
+        await WindDownReminderScheduler.shared.refresh(
+            isEnabledOnPhone: isOn,
+            profiles: profileClient,
+            tokenProvider: tokenProvider
+        )
+    }
+
     private var kinds: some View {
         Section(
             eyebrow: String(localized: "Ce que SharpIt t'envoie"),
@@ -488,6 +497,7 @@ struct NotificationPrefsView: View {
             toggle(String(localized: "Rappel de séance"), detail: String(localized: "Une heure avant une séance prévue."), symbol: "figure.run", key: "sessionReminder", value: prefs.sessionReminder)
             toggle(String(localized: "Séance faite"), detail: String(localized: "Après une séance synchronisée : sa part du plan et la suivante."), symbol: "checkmark.seal", key: "sessionDone", value: prefs.sessionDone)
             toggle(String(localized: "Cible du jour"), detail: String(localized: "Quand ton effort entre dans la bande cible du jour."), symbol: "target", key: "targetStrain", value: prefs.targetStrain)
+            toggle(String(localized: "Heure du coucher"), detail: String(localized: "La veille d'une séance, quand commencer à décompresser."), symbol: "moon.zzz", key: "windDown", value: prefs.windDown)
             toggle(String(localized: "Check-ins du jour"), detail: String(localized: "Rappels locaux : hydratation, humeur, caféine."), symbol: "checklist", key: "dayCheckIns", value: prefs.dayCheckIns)
             toggle(String(localized: "Séance manquée"), detail: String(localized: "Le lendemain, pour réorganiser ta semaine en un geste."), symbol: "arrow.uturn.forward", key: "missedSession", value: prefs.missedSession)
             toggle(String(localized: "Alertes de synchronisation"), detail: String(localized: "Quand une source doit être reconnectée."), symbol: "arrow.triangle.2.circlepath", key: "syncAlerts", value: prefs.syncAlerts)
@@ -598,6 +608,7 @@ struct NotificationPrefsView: View {
                 // The scheduler reads the server's prefs, so it waits for the write to land.
                 if key == "sessionReminder" { Task { await store.settle(); await refreshSessionReminders() } }
                 if key == "dayCheckIns" { Task { await store.settle(); await refreshDayCheckIns() } }
+                if key == "windDown" { Task { await store.settle(); await refreshWindDown() } }
             }
         )) {
             Label {

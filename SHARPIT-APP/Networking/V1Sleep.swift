@@ -36,6 +36,22 @@ nonisolated struct V1SleepResponse: Decodable, Sendable, Equatable {
     let history: [V1SleepNight]
     let insights: [V1SleepInsight]
     let confidencePct: Double?
+    /// Tonight's bedtime (moved earlier for an early session tomorrow) and wind-down start, for
+    /// the evening reminder. Absent from servers before it existed.
+    var tonight: V1SleepTonight? = nil
+}
+
+nonisolated struct V1SleepTonight: Decodable, Sendable, Equatable {
+    /// Minutes after midnight.
+    let bedtimeMin: Double
+    let windDownStartMin: Double
+    let tomorrow: Tomorrow?
+
+    nonisolated struct Tomorrow: Decodable, Sendable, Equatable {
+        let sportLabel: String
+        /// "HH:mm", or nil for a session without a time.
+        let startTime: String?
+    }
 }
 
 nonisolated enum V1SleepNightStatus: String, Decodable, Sendable {

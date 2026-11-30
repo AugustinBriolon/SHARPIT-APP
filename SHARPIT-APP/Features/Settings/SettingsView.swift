@@ -219,6 +219,7 @@ struct SettingsView: View {
             prefs.sessionDone ? String(localized: "séances faites") : nil,
             prefs.targetStrain ? String(localized: "cible du jour") : nil,
             prefs.dayCheckIns ? "check-ins" : nil,
+            prefs.windDown ? String(localized: "coucher") : nil,
             prefs.missedSession ? String(localized: "séances manquées") : nil,
             prefs.syncAlerts ? "alertes" : nil,
         ].compactMap { $0 }
