@@ -61,3 +61,35 @@ private func session(_ date: String, kg: Double? = nil, hold: Int? = nil) -> V1E
 @Test func oneDayHasNothingToCompare() {
     #expect(ExerciseProgressionReadout.change(ExerciseProgressionReadout.points([session("2026-11-08", kg: 60)])) == nil)
 }
+
+private func day(_ date: String, _ blocks: [(kg: Double, reps: Int)]) -> V1ExerciseSession {
+    V1ExerciseSession(
+        date: date,
+        blocks: blocks.map { .init(sets: 1, reps: $0.reps, weightKg: $0.kg, durationSec: nil) },
+        bestWeightKg: blocks.map(\.kg).max(),
+        bestDurationSec: nil,
+        volumeKg: 0
+    )
+}
+
+/// Records rank each day by its best set, three deep, ties to the day it was first done.
+@Test func anExercisesRecordsRankItsBestDaysThreeDeep() {
+    let records = ExerciseProgressionReadout.records([
+        day("2026-10-01", [(60, 8)]),
+        day("2026-10-15", [(70, 5), (50, 12)]),
+        day("2026-11-01", [(80, 2)]),
+        day("2026-11-08", [(70, 6)]),
+    ])
+    #expect(records.map(\.kind) == [.heaviest, .estimatedMax, .bestSet])
+    let heaviest = records[0].entries
+    #expect(heaviest.map(\.date) == ["2026-11-01", "2026-10-15", "2026-11-08"])
+    #expect(heaviest[0].figure == "80 kg × 2")
+    // Epley: 70 × 6 → 84, 80 × 2 → 85.3, 60 × 8 → 76, 50 × 12 → 70 (the 15th's best is 70 × 5 → 81.7).
+    #expect(records[1].entries.map(\.date) == ["2026-11-01", "2026-11-08", "2026-10-15"])
+    // Biggest set: 50 × 12 = 600 beats 70 × 6 = 420.
+    #expect(records[2].entries.first?.figure == "12 × 50 kg")
+}
+
+@Test func anUnloadedExerciseHasNoLoadRecords() {
+    #expect(ExerciseProgressionReadout.records([session("2026-10-01"), session("2026-10-08", hold: 60)]).isEmpty)
+}

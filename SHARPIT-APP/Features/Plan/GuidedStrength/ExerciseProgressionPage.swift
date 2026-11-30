@@ -107,6 +107,22 @@ struct ExerciseProgressionContent: View {
             if points.count >= 2 {
                 chart(points)
             }
+            let records = ExerciseProgressionReadout.records(sessions)
+            if !records.isEmpty {
+                Text("Records")
+                    .font(SharpitTypography.sectionTitle)
+                    .tracking(SharpitTypography.sectionTitleTracking)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .padding(.top, SharpitSpacing.xs)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 0) {
+                    CliniqueDivider()
+                    ForEach(records) { record in
+                        recordRow(record)
+                        CliniqueDivider()
+                    }
+                }
+            }
             if !sessions.isEmpty {
                 Text("Séances")
                     .font(SharpitTypography.sectionTitle)
@@ -145,6 +161,32 @@ struct ExerciseProgressionContent: View {
         .sharpitChartAxes()
         .frame(height: 180)
         .accessibilityLabel(ExerciseProgressionReadout.change(points) ?? String(localized: "Évolution"))
+    }
+
+    /// « Charge max · 🏆 80 kg × 5 · 12 nov. », then the 2nd and 3rd best under it.
+    private func recordRow(_ record: ExerciseProgressionReadout.Record) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                Text(record.title)
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                    .foregroundStyle(SharpitColor.foreground)
+                Spacer(minLength: SharpitSpacing.sm)
+                if let top = record.entries.first {
+                    Text("🏆 \(top.figure)")
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
+                        .foregroundStyle(SharpitColor.foreground)
+                }
+            }
+            Text(record.entries.enumerated().map { index, entry in
+                index == 0
+                    ? ExerciseProgressionReadout.day(entry.date)
+                    : String(localized: "\(index + 1)ᵉ \(entry.figure) · \(ExerciseProgressionReadout.day(entry.date))")
+            }.joined(separator: "   "))
+                .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
+                .foregroundStyle(SharpitColor.slate)
+        }
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 
     private func sessionRow(_ session: V1ExerciseSession) -> some View {
@@ -258,6 +300,59 @@ enum ExerciseProgressionReadout {
         case .estimatedMax: GuidedStrengthSetTarget.kilograms(point.value.rounded())
         case .reps: String(localized: "\(Int(point.value)) rép.")
         case .hold: PlannedSessionFormat.durationSeconds(Int(point.value))
+        }
+    }
+
+    /// One kind of record and its three best days, each day counted once by its best set.
+    struct Record: Equatable, Identifiable {
+        enum Kind: CaseIterable { case heaviest, estimatedMax, bestSet }
+        struct Entry: Equatable {
+            let date: String
+            let value: Double
+            let figure: String
+        }
+
+        let kind: Kind
+        let entries: [Entry]
+        var id: Kind { kind }
+
+        var title: String {
+            switch kind {
+            case .heaviest: String(localized: "Charge max")
+            case .estimatedMax: String(localized: "1 RM estimé")
+            case .bestSet: String(localized: "Meilleure série")
+            }
+        }
+    }
+
+    static let recordDepth = 3
+
+    /// The heaviest set, the best one-rep max and the biggest set (reps × kg), top three days each.
+    /// Only for a loaded exercise: an unloaded one has its curve and nothing to rank by load.
+    static func records(_ sessions: [V1ExerciseSession]) -> [Record] {
+        guard measure(sessions) == .estimatedMax else { return [] }
+        return Record.Kind.allCases.compactMap { kind in
+            let best: [(date: String, value: Double, figure: String)] = sessions.compactMap { session in
+                let candidates: [(Double, String)] = session.blocks.compactMap { block in
+                    guard let kg = block.weightKg, kg > 0, block.reps > 0 else { return nil }
+                    switch kind {
+                    case .heaviest:
+                        return (kg, String(localized: "\(GuidedStrengthSetTarget.kilograms(kg)) × \(block.reps)"))
+                    case .estimatedMax:
+                        let max = estimatedMax(kg: kg, reps: block.reps)
+                        return (max, GuidedStrengthSetTarget.kilograms(max.rounded()))
+                    case .bestSet:
+                        let volume = kg * Double(block.reps)
+                        return (volume, String(localized: "\(block.reps) × \(GuidedStrengthSetTarget.kilograms(kg))"))
+                    }
+                }
+                return candidates.max { $0.0 < $1.0 }.map { (session.date, $0.0, $0.1) }
+            }
+            // Ties go to the earlier day: a record is set once, then equalled.
+            let ranked = best.sorted { $0.value != $1.value ? $0.value > $1.value : $0.date < $1.date }
+                .prefix(recordDepth)
+                .map { Record.Entry(date: $0.date, value: $0.value, figure: $0.figure) }
+            return ranked.isEmpty ? nil : Record(kind: kind, entries: ranked)
         }
     }
 
