@@ -8,11 +8,17 @@ struct CoachMemoryView: View {
     @State private var route: CoachMemoryFormRoute?
     /// Nil shows every kind.
     @State private var filter: CoachMemoryType?
+    @State private var checkIns: CoachCheckInsStore
 
     private static let kinds: [CoachMemoryType] = [.injury, .preference, .note]
 
-    init(client: any CoachMemoryServing, tokenProvider: @escaping () async throws -> String) {
+    init(
+        client: any CoachMemoryServing,
+        checkInClient: any CoachCheckInServing = CoachCheckInClient(),
+        tokenProvider: @escaping () async throws -> String
+    ) {
         _store = State(initialValue: CoachMemoryStore(client: client, tokenProvider: tokenProvider))
+        _checkIns = State(initialValue: CoachCheckInsStore(client: checkInClient, tokenProvider: tokenProvider))
     }
 
     private var entries: [CoachMemoryEntry] { store.entries.filter { Self.kinds.contains($0.type) } }
@@ -52,6 +58,7 @@ struct CoachMemoryView: View {
                     }
                 }
                 context
+                checkInsSection
             }
             .padding(.horizontal, 24)
             .padding(.top, SharpitSpacing.xs)
@@ -70,11 +77,19 @@ struct CoachMemoryView: View {
                 .padding(.bottom, 4)
         }
         .navigationDestination(item: $route) { route in
-            // A preference and a note read the same to the coach: a new one is one kind, « une info ».
-            CoachMemoryEntryForm(store: store, kinds: route.entry.map { [$0.type] } ?? [.injury, .note], entry: route.entry)
+            if route == .newCheckIn {
+                CoachCheckInForm(store: checkIns)
+            } else {
+                // A preference and a note read the same to the coach: a new one is one kind, « une info ».
+                CoachMemoryEntryForm(store: store, kinds: route.entry.map { [$0.type] } ?? [.injury, .note], entry: route.entry)
+            }
         }
         .task { await store.load() }
-        .refreshable { await store.load() }
+        .task { await checkIns.load() }
+        .refreshable {
+            await store.load()
+            await checkIns.load()
+        }
     }
 
     private func chip(_ title: String, count: Int, kind: CoachMemoryType?) -> some View {
@@ -125,6 +140,67 @@ struct CoachMemoryView: View {
             }
             .buttonStyle(.sharpitPressable)
             .accessibilityLabel("Effacer")
+        }
+        .padding(.vertical, 12)
+    }
+
+    /// « Points de suivi » (SHARPIT ADR-164): what the athlete asked the coach to look at, on
+    /// which days; each paused with its switch or erased with its cross.
+    private var checkInsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Points de suivi")
+                .font(SharpitTypography.sectionTitle)
+                .tracking(SharpitTypography.sectionTitleTracking)
+                .foregroundStyle(SharpitColor.foreground)
+                .accessibilityAddTraits(.isHeader)
+            if checkIns.checkIns.isEmpty {
+                Text("Demande au coach de faire le point à heure fixe : il t’écrit ici, avec tes données du jour.")
+                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                    .foregroundStyle(SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(spacing: 0) {
+                ForEach(checkIns.checkIns) { checkIn in
+                    if checkIn.id != checkIns.checkIns.first?.id { CliniqueDivider() }
+                    checkInRow(checkIn)
+                }
+            }
+            if checkIns.checkIns.count < CoachCheckInReadout.maximum {
+                Button { route = .newCheckIn } label: {
+                    Label(String(localized: "Programmer un point"), systemImage: "plus")
+                }
+                .buttonStyle(CliniqueButtonStyle(kind: .outline))
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private func checkInRow(_ checkIn: V1CoachCheckIn) -> some View {
+        HStack(alignment: .center, spacing: SharpitSpacing.sm) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(checkIn.instruction)
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                    .foregroundStyle(checkIn.active ? SharpitColor.foreground : SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(CoachCheckInReadout.when(checkIn))
+                    .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
+                    .foregroundStyle(SharpitColor.slate)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle(String(localized: "Actif"), isOn: Binding(
+                get: { checkIn.active },
+                set: { on in Task { await checkIns.setActive(checkIn, on) } }
+            ))
+            .labelsHidden()
+            Button { Task { await checkIns.delete(checkIn) } } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(SharpitColor.slate)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.sharpitPressable)
+            .accessibilityLabel("Supprimer ce point")
         }
         .padding(.vertical, 12)
     }

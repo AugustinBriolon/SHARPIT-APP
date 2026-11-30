@@ -4,6 +4,8 @@ import SwiftUI
 enum CoachMemoryFormRoute: Hashable {
     case new
     case edit(CoachMemoryEntry)
+    /// « Programmer un point » (SHARPIT ADR-164), pushed in the same stack.
+    case newCheckIn
 
     var entry: CoachMemoryEntry? {
         if case .edit(let entry) = self { entry } else { nil }

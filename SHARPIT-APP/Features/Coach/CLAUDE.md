@@ -184,3 +184,11 @@ reloads the conversation and shows the whole answer. No word-by-word replay afte
 horizontally: a markdown table too wide for the screen is stacked row by row — its name, then each
 column's label beside its value (`SharpitMarkdownTable.stacked`) — and a food line's gram presets wrap
 (`SharpitFlowLayout`) instead of scrolling.
+
+**Points de suivi (SHARPIT ADR-164, 2026-11-30).** The coach's memory ends on « Points de suivi »:
+check-ins the athlete schedules — an instruction, days (none = every day), « Le matin » or « À midi »,
+optionally once (`CoachCheckInForm`, pushed through `CoachMemoryFormRoute.newCheckIn`: a second
+`navigationDestination` on the page never fired). Each line pauses with its switch and erases with
+its cross (`CoachCheckInsStore`, shown on the tap, put back with a toast if refused). Creating one is
+Pro; five at most. The server runs them at the morning and midday syncs and writes in the inbox with a
+push « Ton point de suivi » that opens Coach.

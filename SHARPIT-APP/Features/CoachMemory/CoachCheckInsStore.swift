@@ -1,0 +1,100 @@
+import Foundation
+import Observation
+
+/// The athlete's scheduled check-ins (SHARPIT ADR-164): read with the coach's memory, paused or
+/// removed on the tap, created once the server answers.
+@MainActor
+@Observable
+final class CoachCheckInsStore {
+    private(set) var checkIns: [V1CoachCheckIn] = []
+    /// Set when the server refused a creation for Pro; the form shows the Pro teaser.
+    private(set) var needsPro = false
+
+    private let client: any CoachCheckInServing
+    private let tokenProvider: () async throws -> String
+
+    init(client: any CoachCheckInServing, tokenProvider: @escaping () async throws -> String) {
+        self.client = client
+        self.tokenProvider = tokenProvider
+    }
+
+    func load() async {
+        guard let fresh = try? await client.checkIns(token: try await tokenProvider()) else { return }
+        checkIns = fresh
+    }
+
+    /// Nil when saved; the server's refusal otherwise, said under the form.
+    func create(_ draft: CoachCheckInDraft) async -> String? {
+        do {
+            let created = try await client.create(draft, token: try await tokenProvider())
+            checkIns.append(created)
+            return nil
+        } catch SharpitAPIError.proRequired {
+            needsPro = true
+            return String(localized: "Les points de suivi font partie de SharpIt Pro.")
+        } catch {
+            return SharpitErrorGuidance.message(for: error, subject: String(localized: "Ce point"))
+        }
+    }
+
+    func setActive(_ checkIn: V1CoachCheckIn, _ active: Bool) async {
+        guard let index = checkIns.firstIndex(where: { $0.id == checkIn.id }) else { return }
+        checkIns[index].active = active
+        do {
+            try await client.setActive(id: checkIn.id, active: active, token: try await tokenProvider())
+        } catch {
+            checkIns[index].active = !active
+            SharpitWriteFailures.shared.report(String(localized: "Ce point n’a pas pu être modifié."))
+        }
+    }
+
+    func delete(_ checkIn: V1CoachCheckIn) async {
+        let before = checkIns
+        checkIns.removeAll { $0.id == checkIn.id }
+        do {
+            try await client.delete(id: checkIn.id, token: try await tokenProvider())
+        } catch {
+            checkIns = before
+            SharpitWriteFailures.shared.report(String(localized: "Ce point n’a pas pu être supprimé."))
+        }
+    }
+}
+
+/// How a check-in reads: « Le vendredi · le matin », « Tous les jours · à midi ».
+nonisolated enum CoachCheckInReadout {
+    static let maximum = 5
+
+    /// « Lu », « Ma », … in Monday-first order, for the day chips.
+    static func dayInitial(_ weekday: Int) -> String {
+        [String(localized: "Lu"), String(localized: "Ma"),
+         String(localized: "Me"), String(localized: "Je"),
+         String(localized: "Ve"), String(localized: "Sa"),
+         String(localized: "Di")][weekday - 1]
+    }
+
+    static func dayName(_ weekday: Int) -> String {
+        [String(localized: "lundi"), String(localized: "mardi"), String(localized: "mercredi"), String(localized: "jeudi"),
+         String(localized: "vendredi"), String(localized: "samedi"), String(localized: "dimanche")][weekday - 1]
+    }
+
+    static func moment(_ moment: V1CoachCheckIn.Moment) -> String {
+        switch moment {
+        case .morning: String(localized: "le matin")
+        case .midday: String(localized: "à midi")
+        }
+    }
+
+    static func when(_ checkIn: V1CoachCheckIn) -> String {
+        let days: String
+        if checkIn.once {
+            days = String(localized: "Une fois")
+        } else if checkIn.weekdays.isEmpty || checkIn.weekdays.count == 7 {
+            days = String(localized: "Tous les jours")
+        } else if checkIn.weekdays.sorted() == [1, 2, 3, 4, 5] {
+            days = String(localized: "En semaine")
+        } else {
+            days = String(localized: "Le \(checkIn.weekdays.sorted().map(dayName).formatted(.list(type: .and)))")
+        }
+        return "\(days) · \(moment(checkIn.moment))"
+    }
+}
