@@ -21,11 +21,35 @@ nonisolated extension URLSession {
         .milliseconds(retry == 1 ? 400 : 1200)
     }
 
+    /// Reads go through `reads`, which joins and briefly remembers them; anything else empties it
+    /// first, so the reads that follow a write see it. Without `reads`, only the app's own session
+    /// shares: a session made for a test answers what that test set up, every time.
     func sharpitData(
         for request: URLRequest,
-        sleep: (Duration) async throws -> Void = SharpitRetry.defaultSleep
+        reads: SharpitReadShare? = nil,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = SharpitRetry.defaultSleep
     ) async throws -> (Data, URLResponse) {
         let isRead = (request.httpMethod ?? "GET").uppercased() == "GET"
+        guard let reads = reads ?? (self === URLSession.shared ? SharpitReadShare.shared : nil) else {
+            return try await send(request, isRead: isRead, sleep: sleep)
+        }
+        guard isRead, let key = SharpitReadShare.key(for: request, in: self) else {
+            await reads.forget()
+            return try await send(request, isRead: isRead, sleep: sleep)
+        }
+        let result = try await reads.read(key: key) { [self] in
+            try await send(request, isRead: true, sleep: sleep)
+        }
+        // The shared read outlives a screen that left; that screen still hears it left.
+        try Task.checkCancellation()
+        return result
+    }
+
+    private func send(
+        _ request: URLRequest,
+        isRead: Bool,
+        sleep: (Duration) async throws -> Void
+    ) async throws -> (Data, URLResponse) {
         var retry = 0
         while true {
             do {

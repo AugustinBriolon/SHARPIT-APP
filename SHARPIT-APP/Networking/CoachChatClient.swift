@@ -181,6 +181,8 @@ actor CoachChatClient: CoachChatServing {
             withJSONObject: chatRequest.body
         )
 
+        // A coach turn can write plans and memory while it streams: the reads after it go to the server.
+        defer { Task { await SharpitReadShare.shared.forget() } }
         let (bytes, response) = try await session.bytes(for: request)
         if let http = response as? HTTPURLResponse {
             if http.statusCode == 401 { throw SharpitAPIError.unauthorized }

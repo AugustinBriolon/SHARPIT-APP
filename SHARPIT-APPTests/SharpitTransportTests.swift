@@ -85,3 +85,95 @@ struct SharpitTransportTests {
         #expect(FlakyURLProtocol.hits == 1)
     }
 }
+
+// MARK: - Shared reads
+
+/// Answers 200 with a counter, after a short wait so concurrent reads overlap.
+private nonisolated final class CountingURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var hits = 0
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        Self.hits += 1
+        let hit = Self.hits
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { [self] in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data("\(hit)".utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private nonisolated final class Clock: @unchecked Sendable {
+    var now = Date(timeIntervalSince1970: 0)
+}
+
+@Suite(.serialized)
+struct SharpitReadShareTests {
+    private func session() -> URLSession {
+        CountingURLProtocol.hits = 0
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CountingURLProtocol.self]
+        return URLSession(configuration: configuration)
+    }
+
+    private func request(_ method: String, path: String = "/api/v1/athlete-profile", token: String = "a") -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://sharpit.app\(path)")!)
+        request.httpMethod = method
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    /// Ten places ask for the profile at launch: the server hears it once.
+    @Test func readsAskedTogetherAreSentOnce() async throws {
+        let session = session()
+        let reads = SharpitReadShare()
+        let request = request("GET")
+        try await withThrowingTaskGroup(of: Data.self) { group in
+            for _ in 0..<10 {
+                group.addTask { try await session.sharpitData(for: request, reads: reads, sleep: { _ in }).0 }
+            }
+            for try await data in group { #expect(data == Data("1".utf8)) }
+        }
+        #expect(CountingURLProtocol.hits == 1)
+    }
+
+    @Test func aReadAnsweredAMomentAgoIsAnsweredFromMemory() async throws {
+        let session = session()
+        let clock = Clock()
+        let reads = SharpitReadShare(now: { clock.now })
+        _ = try await session.sharpitData(for: request("GET"), reads: reads, sleep: { _ in })
+        clock.now += SharpitReadShare.reuseFor - 1
+        _ = try await session.sharpitData(for: request("GET"), reads: reads, sleep: { _ in })
+        #expect(CountingURLProtocol.hits == 1)
+
+        clock.now += 2
+        let (data, _) = try await session.sharpitData(for: request("GET"), reads: reads, sleep: { _ in })
+        #expect(data == Data("2".utf8))
+        #expect(CountingURLProtocol.hits == 2)
+    }
+
+    /// After a change, the next read must show it.
+    @Test func aWriteSendsTheNextReadToTheServer() async throws {
+        let session = session()
+        let reads = SharpitReadShare()
+        _ = try await session.sharpitData(for: request("GET"), reads: reads, sleep: { _ in })
+        _ = try await session.sharpitData(for: request("PATCH"), reads: reads, sleep: { _ in })
+        _ = try await session.sharpitData(for: request("GET"), reads: reads, sleep: { _ in })
+        #expect(CountingURLProtocol.hits == 3)
+    }
+
+    @Test func anotherAddressOrAccountIsItsOwnRead() async throws {
+        let session = session()
+        let reads = SharpitReadShare()
+        _ = try await session.sharpitData(for: request("GET"), reads: reads, sleep: { _ in })
+        _ = try await session.sharpitData(for: request("GET", path: "/api/v1/today"), reads: reads, sleep: { _ in })
+        _ = try await session.sharpitData(for: request("GET", token: "b"), reads: reads, sleep: { _ in })
+        #expect(CountingURLProtocol.hits == 3)
+    }
+}
