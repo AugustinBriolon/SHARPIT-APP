@@ -13,6 +13,8 @@ struct ThresholdsView: View {
     @State private var suggestions: ThresholdSuggestionStore?
     /// The guided tests (SHARPIT ADR-157): one to plan, or a result to apply.
     @State private var tests: ThresholdTestStore
+    /// A zone method picked and not yet applied: the dialog asks where it applies first.
+    @State private var pendingZoneMethod: HrZoneMethod?
 
     init(
         client: any AthleteProfileServing,
@@ -145,7 +147,85 @@ struct ThresholdsView: View {
                 hint: lthrHint,
                 onChange: scheduleAutoSave
             )
+            zoneMethodRow
         }
+    }
+
+    private var zoneMethod: HrZoneMethod { store.profile.hrZoneMethod ?? .lthr }
+
+    /// The method zones are bounded with. Never part of the auto-save: a change asks first
+    /// whether it rewrites the history (SHARPIT ADR-165).
+    private var zoneMethodRow: some View {
+        let method = pendingZoneMethod ?? zoneMethod
+        let maxHr = ProfileFieldFormat.parseInteger(form.maxHr)
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: SharpitSpacing.sm) {
+                Text("Zones cardiaques")
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                    .foregroundStyle(SharpitColor.foreground)
+                Spacer(minLength: SharpitSpacing.xs)
+                Picker(selection: Binding(
+                    get: { method },
+                    set: { if $0 != zoneMethod { pendingZoneMethod = $0 } }
+                )) {
+                    ForEach(HrZoneMethod.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Text("Zones cardiaques")
+                } currentValueLabel: {
+                    // The row is too narrow for « Seuil lactique (LTHR) »; the menu keeps it whole.
+                    Text(method == .lthr ? "LTHR" : method.label)
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .tint(SharpitColor.slate)
+                .fixedSize()
+            }
+            // shortcut: no resting HR is read on this screen, so the reserve shows in percentages.
+            Text(HrZoneBounds.line(method, maxHr: maxHr, lthr: ProfileFieldFormat.parseInteger(form.lthr), restingHr: nil))
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
+            if method != .lthr, maxHr == nil {
+                Text("Renseigne ta FC max pour utiliser cette méthode.")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if method == .hrReserve {
+                Text("La réserve part de ta FC de repos, lue sur ta montre.")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let since = HrZoneBounds.sinceLine(
+                since: store.profile.hrZoneMethodSince,
+                before: store.profile.hrZoneMethodBefore
+            ) {
+                Text(since)
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+            }
+        }
+        .padding(.vertical, 12)
+        .confirmationDialog(
+            "Appliquer les nouvelles zones",
+            isPresented: Binding(
+                get: { pendingZoneMethod != nil },
+                set: { if !$0 { pendingZoneMethod = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingZoneMethod
+        ) { picked in
+            Button("À tout l'historique") { applyZoneMethod(picked, scope: .history) }
+            Button("À partir d'aujourd'hui") { applyZoneMethod(picked, scope: .fromToday) }
+            Button("Annuler", role: .cancel) { pendingZoneMethod = nil }
+        }
+    }
+
+    private func applyZoneMethod(_ method: HrZoneMethod, scope: HrZoneMethodScope) {
+        var patch = AthleteProfilePatch()
+        patch.setHrZoneMethod(method, scope: scope)
+        store.save(patch)
+        pendingZoneMethod = nil
     }
 
     private var lthrHint: String {

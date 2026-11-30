@@ -166,6 +166,29 @@ nonisolated enum TrainingIntensity: String, CaseIterable, Identifiable, Codable,
     }
 }
 
+/// How heart-rate zones are bounded (SHARPIT ADR-165).
+nonisolated enum HrZoneMethod: String, CaseIterable, Identifiable, Codable, Sendable {
+    case lthr = "LTHR"
+    case maxHr = "MAX_HR"
+    case hrReserve = "HR_RESERVE"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .lthr: String(localized: "Seuil lactique (LTHR)")
+        case .maxHr: String(localized: "% FC max")
+        case .hrReserve: String(localized: "% FC de réserve")
+        }
+    }
+}
+
+/// Whether a new zone method rewrites the history or starts today.
+nonisolated enum HrZoneMethodScope: String, Sendable {
+    case history
+    case fromToday
+}
+
 /// Declared in Paramètres → Compte; biological age and HR norms depend on it.
 nonisolated enum AthleteSex: String, CaseIterable, Identifiable, Codable, Sendable {
     case female
@@ -256,6 +279,12 @@ nonisolated struct V1AthleteProfile: Codable, Sendable, Equatable {
     var vo2maxRunning: Int?
     var vo2maxCycling: Int?
     var thresholdsSyncedAt: Date?
+    /// How heart-rate zones are bounded (SHARPIT ADR-165); nil from a server before it — LTHR.
+    var hrZoneMethod: HrZoneMethod?
+    /// The training day (`YYYY-MM-DD`) the method applies from; nil = the whole history.
+    var hrZoneMethodSince: String?
+    /// The method before `hrZoneMethodSince`.
+    var hrZoneMethodBefore: HrZoneMethod?
     var equipment: V1AthleteEquipment?
     var practicedSports: V1AthletePracticedSports?
     var trainingAvailability: V1TrainingAvailability?
@@ -333,6 +362,7 @@ nonisolated struct V1AthleteProfile: Codable, Sendable, Equatable {
         case sleepTargetMinutes, sleepBedtimeTargetMin
         case ftpW, maxHr, lthr, runThresholdPaceSecPerKm, runEasyPaceSecPerKm, swimCssSecPer100m
         case defaultPoolLengthM, vo2maxRunning, vo2maxCycling, thresholdsSyncedAt
+        case hrZoneMethod, hrZoneMethodSince, hrZoneMethodBefore
         case equipment, practicedSports, trainingAvailability, onboardingCompletedAt
         case sex, notificationPrefs, featurePrefs
     }
@@ -357,6 +387,9 @@ nonisolated struct V1AthleteProfile: Codable, Sendable, Equatable {
         vo2maxRunning = try container.decodeIfPresent(Int.self, forKey: .vo2maxRunning)
         vo2maxCycling = try container.decodeIfPresent(Int.self, forKey: .vo2maxCycling)
         thresholdsSyncedAt = Self.date(in: container, forKey: .thresholdsSyncedAt)
+        hrZoneMethod = (try? container.decodeIfPresent(String.self, forKey: .hrZoneMethod)).flatMap(HrZoneMethod.init(rawValue:))
+        hrZoneMethodSince = try? container.decodeIfPresent(String.self, forKey: .hrZoneMethodSince)
+        hrZoneMethodBefore = (try? container.decodeIfPresent(String.self, forKey: .hrZoneMethodBefore)).flatMap(HrZoneMethod.init(rawValue:))
         equipment = try container.decodeIfPresent(V1AthleteEquipment.self, forKey: .equipment)
         practicedSports = try container.decodeIfPresent(V1AthletePracticedSports.self, forKey: .practicedSports)
         trainingAvailability = try? container.decodeIfPresent(
@@ -406,6 +439,9 @@ nonisolated struct V1AthleteProfile: Codable, Sendable, Equatable {
         try container.encodeIfPresent(vo2maxRunning, forKey: .vo2maxRunning)
         try container.encodeIfPresent(vo2maxCycling, forKey: .vo2maxCycling)
         try container.encodeIfPresent(thresholdsSyncedAt?.toAPI, forKey: .thresholdsSyncedAt)
+        try container.encodeIfPresent(hrZoneMethod?.rawValue, forKey: .hrZoneMethod)
+        try container.encodeIfPresent(hrZoneMethodSince, forKey: .hrZoneMethodSince)
+        try container.encodeIfPresent(hrZoneMethodBefore?.rawValue, forKey: .hrZoneMethodBefore)
         try container.encodeIfPresent(equipment, forKey: .equipment)
         try container.encodeIfPresent(practicedSports, forKey: .practicedSports)
         try container.encodeIfPresent(trainingAvailability, forKey: .trainingAvailability)
@@ -469,6 +505,7 @@ nonisolated enum AthleteProfileField: String, CaseIterable, Sendable {
     case runEasyPaceSecPerKm
     case swimCssSecPer100m
     case defaultPoolLengthM
+    case hrZoneMethod
     case equipment
     case practicedSports
     case trainingAvailability
@@ -575,6 +612,13 @@ nonisolated struct AthleteProfilePatch: Equatable, Sendable {
         var obj = changes
         obj["version"] = .number(1)
         fields[AthleteProfileField.notificationPrefs.rawValue] = .object(obj)
+    }
+
+    /// A new zone method and where it applies (SHARPIT ADR-165): always sent with its scope, so
+    /// the server never has to guess whether the history is rewritten.
+    mutating func setHrZoneMethod(_ method: HrZoneMethod, scope: HrZoneMethodScope) {
+        fields[AthleteProfileField.hrZoneMethod.rawValue] = .string(method.rawValue)
+        fields["hrZoneMethodScope"] = .string(scope.rawValue)
     }
 
     /// Records a field the athlete changed. `nil` clears it server-side.

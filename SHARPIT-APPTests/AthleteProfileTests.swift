@@ -66,7 +66,7 @@ import Testing
         "displayMode", "locale", "heightCm", "birthDate", "targetWeightKg",
         "sleepTargetMinutes", "sleepBedtimeTargetMin",
         "ftpW", "maxHr", "lthr",
-        "runThresholdPaceSecPerKm", "runEasyPaceSecPerKm", "swimCssSecPer100m", "defaultPoolLengthM",
+        "runThresholdPaceSecPerKm", "runEasyPaceSecPerKm", "swimCssSecPer100m", "defaultPoolLengthM", "hrZoneMethod",
         "equipment", "practicedSports", "trainingAvailability",
         "sex", "notificationPrefs",
     ])

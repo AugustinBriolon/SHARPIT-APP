@@ -219,6 +219,8 @@ nonisolated enum LoadImpactReadout {
 struct ActivityZonesCard: View {
     let title: String
     let zones: [V1ActivityAnalysis.Zone]
+    /// A quiet line under the zones, such as the method they were bounded with.
+    var footnote: String? = nil
     @State private var picked: String?
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -250,6 +252,11 @@ struct ActivityZonesCard: View {
                         Button { toggle(zone.id) } label: { line(zone, index: index) }
                             .buttonStyle(.sharpitPressable)
                     }
+                }
+                if let footnote {
+                    Text(footnote)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
                 }
             }
         }
@@ -290,6 +297,11 @@ struct ActivityZonesCard: View {
 }
 
 nonisolated enum ActivityZoneReadout {
+    /// « Zones : % FC max »; nil when the server named no method.
+    static func methodLine(_ method: HrZoneMethod?) -> String? {
+        method.map { String(localized: "Zones : \($0.label)") }
+    }
+
     /// A zone's share of the time spent in all of them, 0…1 (the server's percents may not add to 100).
     static func fraction(_ zone: V1ActivityAnalysis.Zone, of zones: [V1ActivityAnalysis.Zone]) -> Double {
         let total = zones.reduce(0) { $0 + max($1.seconds, 0) }

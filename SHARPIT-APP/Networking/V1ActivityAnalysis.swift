@@ -11,6 +11,9 @@ nonisolated struct V1ActivityAnalysis: Decodable, Sendable, Equatable {
         var ftp: Double?
         var maxHr: Double?
         var lthr: Double?
+        var restingHr: Double?
+        /// The zone method asked for, before any fallback (SHARPIT ADR-165).
+        var hrZoneMethod: String?
         /// `profile` when the athlete set them, `estimate` when the server inferred them.
         var source: String?
     }
@@ -35,23 +38,27 @@ nonisolated struct V1ActivityAnalysis: Decodable, Sendable, Equatable {
         var decouplingPct: Double?
         var efficiencyFactor: Double?
         var efficiencyLabel: String?
+        /// The method the zones were bounded with, after fallback; nil without zones.
+        var hrZoneMethod: HrZoneMethod?
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             zones = (try? container.decode([Zone].self, forKey: .zones)) ?? []
+            hrZoneMethod = (try? container.decodeIfPresent(String.self, forKey: .hrZoneMethod)).flatMap(HrZoneMethod.init(rawValue:))
             decouplingPct = try? container.decodeIfPresent(Double.self, forKey: .decouplingPct)
             efficiencyFactor = try? container.decodeIfPresent(Double.self, forKey: .efficiencyFactor)
             efficiencyLabel = try? container.decodeIfPresent(String.self, forKey: .efficiencyLabel)
         }
 
-        init(zones: [Zone] = [], decouplingPct: Double? = nil, efficiencyFactor: Double? = nil, efficiencyLabel: String? = nil) {
+        init(zones: [Zone] = [], decouplingPct: Double? = nil, efficiencyFactor: Double? = nil, efficiencyLabel: String? = nil, hrZoneMethod: HrZoneMethod? = nil) {
             self.zones = zones
+            self.hrZoneMethod = hrZoneMethod
             self.decouplingPct = decouplingPct
             self.efficiencyFactor = efficiencyFactor
             self.efficiencyLabel = efficiencyLabel
         }
 
-        enum CodingKeys: String, CodingKey { case zones, decouplingPct, efficiencyFactor, efficiencyLabel }
+        enum CodingKeys: String, CodingKey { case zones, decouplingPct, efficiencyFactor, efficiencyLabel, hrZoneMethod }
     }
 
     nonisolated struct Power: Decodable, Sendable, Equatable {

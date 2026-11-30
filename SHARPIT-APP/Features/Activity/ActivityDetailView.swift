@@ -1235,7 +1235,11 @@ private struct ActivityDetailContent: View {
             ActivityLoadImpactCard(impact: impact, load: load, isExpertReading: isExpertReading)
         }
         if let zones = heartZones {
-            ActivityZonesCard(title: String(localized: "Zones cardio"), zones: zones)
+            ActivityZonesCard(
+                title: String(localized: "Zones cardio"),
+                zones: zones,
+                footnote: ActivityZoneReadout.methodLine(streamPayload?.analysis?.hr?.hrZoneMethod)
+            )
         }
         if let zones = powerZones {
             ActivityZonesCard(title: String(localized: "Zones de puissance"), zones: zones)
