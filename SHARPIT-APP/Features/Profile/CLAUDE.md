@@ -56,3 +56,11 @@ there is no « read it from what the coach knows » step. The page stays locked 
 profile is in (or one is kept on the iPhone): `trainingAvailability` is replaced whole on PATCH, so a
 week saved without the stored one would erase it — `setTrainingAvailability` sends every field for the
 same reason, and the onboarding changes intensity and days in place rather than rebuilding the object.
+
+**Tests guidés (SHARPIT ADR-157, 2026-11-30).** Under the estimates card, « Tests guidés »
+(`ThresholdTestsSection`, `ThresholdTestStore`, `/api/v1/threshold-tests`) lists what the server says:
+a done test's result to apply (« 247 W · actuelle 230 W », « Appliquer à mes zones »; a swim test asks
+its 400 m and 200 m times as m:ss), the tests planned (« Prévu mardi 2 décembre »), and a test owed for
+a threshold only estimated — a tap opens its protocol and the next seven days, one tap puts it in the
+plan (`noteCalendarChanged`). Applied, the profile is read again and the cards show the new value. The
+protocols and the result are the server's; the app never computes a threshold.
