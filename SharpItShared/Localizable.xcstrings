@@ -64090,7 +64090,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ × %2$lld"
+            "value" : "%@ × %lld"
           }
         }
       }
@@ -64106,7 +64106,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld × %2$@"
+            "value" : "%lld × %@"
           }
         }
       }
@@ -64138,7 +64138,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lldᵉ %2$@ · %3$@"
+            "value" : "%lldᵉ %@ · %@"
           }
         }
       }
