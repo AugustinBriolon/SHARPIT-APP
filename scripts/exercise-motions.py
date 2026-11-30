@@ -19,6 +19,19 @@ def arc(s, t, e):
     ang = math.acos(c)
     return [(math.sin((1 - e) * ang) * a[i] + math.sin(e * ang) * b[i]) / math.sin(ang) for i in range(3)]
 
+def turn(v, axis, angle):
+    """`v` turned about `axis` by `angle` radians (Rodrigues; as the app's simd_quatf.act)."""
+    if not angle: return list(v)
+    k = norm(axis); c, s_ = math.cos(angle), math.sin(angle); kv = sum(k[i] * v[i] for i in range(3))
+    cr = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]]
+    return [v[i] * c + cr[i] * s_ + k[i] * kv * (1 - c) for i in range(3)]
+
+def rotate_with(v, a, b):
+    """`v` turned by the rotation taking unit `a` to unit `b` (as simd_quatf(from:to:))."""
+    axis = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    s_ = math.sqrt(dot(axis, axis))
+    return turn(v, axis, math.atan2(s_, dot(a, b))) if s_ > 1e-6 else list(v)
+
 def handle_axis(forearm, lat, neutral):
     """A dumbbell's handle across the forearm (as the app's Mannequin.handleAxis)."""
     f = norm(forearm)
@@ -36,7 +49,7 @@ def pose(m, phase):
     d = {}
     for n in set(a["d"]) | set(b["d"]):
         s = a["d"].get(n, b["d"].get(n)); t = b["d"].get(n, s)
-        d[n] = [s[i] + (t[i] - s[i]) * e for i in range(3)] if n == "lift" else arc(s, t, e)
+        d[n] = [s[i] + (t[i] - s[i]) * e for i in range(3)] if n in ("lift", "twist") else arc(s, t, e)
     return [a["p"][i] + (b["p"][i] - a["p"][i]) * e for i in range(3)], d
 
 def joints(m, phase):
@@ -51,10 +64,11 @@ def joints(m, phase):
     j = {"pelvis": p}
     chest = add(p, dirn("torso", False), L["torso"]); j["chest"] = chest
     lift = d.get("lift", [0])[0]  # a shrug: both shoulders raised along the trunk
+    across = turn(lat, dirn("torso", False), d.get("twist", [0])[0])  # a torso rotation: the shoulders turn, the hips stay
     j["head"] = add(chest, dirn("neck", False), .22)  # the head's centre, as MannequinRig places it
     for side, right in (("L", False), ("R", True)):
         s = -1 if right else 1
-        sh = add(add(chest, lat, s * SH), dirn("torso", False), lift); el = add(sh, dirn("upperArm", right), L["upperArm"]); j["shoulder" + side] = sh
+        sh = add(add(chest, across, s * SH), dirn("torso", False), lift); el = add(sh, dirn("upperArm", right), L["upperArm"]); j["shoulder" + side] = sh
         wr = add(el, dirn("forearm", right), L["forearm"]); j["wrist" + side] = wr; j["elbow" + side] = el
         # A written « hand » bends the wrist: what is held rides its end (the app's Mannequin.bones).
         j["hand" + side] = add(wr, dirn("hand", right), L["hand"]) if ("hand" in d or "handR" in d) else wr
@@ -175,8 +189,9 @@ M["barbell-lunge"] = m(2.6, ["thigh"], [{"kind": "barbellOnBack", "at": [-.06, .
                        cycle(w(split_top, **back_arms), w(split_low, **back_arms), [0, .8, 0], [0, .61, 0]))
 bulg_top = w(STAND, thigh=[.475, -.88, .04], shin=[.475, -.88, 0], thighR=[-.25, -.97, -.04], shinR=[-1, .1, 0], footR=[-.3, .95, 0])
 bulg_low = w(STAND, thigh=[.95, -.3, .04], shin=[0, -1, 0], thighR=[-.1, -1, -.04], shinR=[-.83, .55, 0], footR=[-.2, .98, 0])
+# The bottom goes low enough that the back knee nearly brushes the floor: the picture shows it.
 M["bulgarian-split-squat"] = m(2.6, ["thigh"], [{"kind": "bench", "at": [-.5, .42, 0], "size": [.4, .06, .35]}],
-                               cycle(bulg_top, bulg_low, [0, .8, 0], [0, .61, 0]))
+                               cycle(bulg_top, w(bulg_low, torso=[.15, .99, 0], neck=[.2, .98, 0]), [0, .8, 0], [.03, .54, 0]))
 
 # Dips — on parallel bars or rings, the body lowered by the elbows.
 dip_top = w(STAND, upperArm=[0, -1, .15], forearm=[0, -1, .05], thigh=[.1, -1, .05], shin=[-.6, -.8, 0], foot=[.2, -1, 0])
@@ -772,15 +787,24 @@ M["cobra"] = planted(m(3.6, [], [{"kind": "mat", "at": [.1, .01, 0], "size": [1.
     w(prone_legs, torso=[-.6, .8, 0], neck=[-.3, .95, 0], upperArm=[0, -1, .1], forearm=[0, -1, 0]), [0, .12, 0], [0, .12, 0], hold=.15)),
     feet=False, hand_target=fixed([-.45, .08, 0], .27), elbow=(1, 0, .3))
 
-# Standing hamstring stretch — legs straight, the trunk folded over them, arms hanging.
-fold = w(STAND, upperArm=[-.4, -.9, .15], forearm=[-.4, -.9, .1])
+# Standing hamstring stretch — legs long, the hips pushed back, the trunk folded from the hips, the
+# hands sliding from the knees down to the ankles (redone on the athlete's audit, 2026-11-30: the head
+# hung by the feet with the arms thrown back).
+fold = w(STAND, thigh=[.1, -1, .05], shin=[-.04, -1, 0], foot=[1, -.05, 0])
+fold_low = w(fold, torso=[.72, -.5, 0], neck=[.8, -.35, 0])
 M["hamstring-stretch"] = planted(m(4.0, [], [], cycle(
-    w(fold, torso=[.8, -.6, 0], neck=[.75, -.66, 0]), w(fold, torso=[.7, -.71, 0], neck=[.65, -.76, 0]), [-.14, .88, 0], [-.16, .87, 0], hold=.15)))
+    w(fold, torso=[.85, -.15, 0], neck=[.9, -.05, 0]), fold_low, [-.1, .86, 0], [-.14, .85, 0], hold=.15)),
+    hand_target=lambda j, side, t: (lambda p_: [p_[0] + .11, p_[1] + .02, side * .17])(lerp(j["kneeL"], j["ankleL"], .1 + .75 * beat(t))),
+    elbow=(.3, -.2, .35))
 
-# Standing quad stretch — on the right leg, the left heel pulled to the seat by the left hand.
-qs = w(STAND, thigh=[0, -1, .05], shin=[-.1, .99, 0], foot=[-.8, .6, 0], upperArm=[-.3, -.95, .2], forearm=[-.2, -.4, -.9],
-       thighR=[0, -1, -.04], shinR=[0, -1, 0], footR=[1, 0, 0], upperArmR=[.3, .2, -.93], forearmR=[.6, .3, -.75])
-M["quad-stretch"] = m(4.0, [], [], [(0, STOOD, qs), (.5, [0, .905, 0], w(qs, torso=[.08, 1, 0])), (1, STOOD, qs)])
+# Standing quad stretch — on the right leg, the left heel pulled to the seat by the left hand holding
+# the foot (the athlete's audit, 2026-11-30: the hand hung free beside it).
+# The left side faces the pictures' camera: the knee drawn a little out, so the hand on the foot shows.
+qs = w(STAND, thigh=[-.12, -1, .14], shin=[-.3, .94, .16], foot=[-.8, .6, 0], upperArmR=[.6, .55, -.3], forearmR=[.7, .6, -.2],
+       thighR=[0, -1, -.04], shinR=[0, -1, 0], footR=[1, 0, 0])
+M["quad-stretch"] = planted(m(4.0, [], [], [(0, STOOD, qs), (.5, [0, .895, 0], w(qs, torso=[-.02, 1, 0], neck=[.08, 1, 0])), (1, STOOD, qs)]),
+    feet="R", elbow=(-1, -.3, .4),
+    hand_target=lambda j, side, t: add(j["ankleL"], [-.05, .02, .04]) if side == 1 else j["handR"])
 
 # Calf stretch — hands on a wall, the back leg straight and its heel down, the front knee bent.
 cs = w(STAND, torso=[.45, .89, 0], neck=[.5, .87, 0], upperArm=[1, .15, .12], forearm=[1, .2, .05],
@@ -1034,22 +1058,23 @@ def rack(j): return add(j["chest"], on_front)
 def overhead(j): return add(j["chest"], [.02, .51, 0])
 def past_face(j): return add(j["chest"], [.27, .3, 0])  # the bar goes round the chin
 def past_hips(j): return add(j["pelvis"], [.25, .05, 0])
-def staged(points):
-    """A bar path through stages: [(t, f(joints)), …], eased between them."""
+def staged(points, half=.3):
+    """A bar path through stages: [(t, f(joints)), …], eased between them; the hands `half` out."""
     def target(j, side, t):
         for (t0, f0), (t1, f1) in zip(points, points[1:]):
             if t0 <= t <= t1:
                 k = (t - t0) / max(t1 - t0, 1e-6); k = k * k * (3 - 2 * k)
-                return add(lerp(f0(j), f1(j), k), [0, 0, 1], side * .3)
-        return add(points[-1][1](j), [0, 0, 1], side * .3)
+                return add(lerp(f0(j), f1(j), k), [0, 0, 1], side * half)
+        return add(points[-1][1](j), [0, 0, 1], side * half)
     return target
 front_rack = {"upperArm": [.9, -.25, .25], "forearm": [-.9, .35, -.15]}
 tall = w(STAND, foot=[.85, -.5, 0])
 catch_rack = w(SQ_LOW, torso=[.25, .97, 0], neck=[.3, .95, 0], thigh=[.8, -.55, .2], shin=[-.3, -.95, 0], **front_rack)
+CLEAN_PATH = [(0, hanging), (.25, hanging), (.42, rack), (.6, rack), (.8, hanging), (1, hanging)]
 M["power-clean"] = planted(m(3.6, [], [{"kind": "barbell"}], keyed(
     (0, [-.05, .6, 0], dl_floor), (.25, [.05, .95, 0], tall), (.42, [-.1, .72, 0], catch_rack), (.6, [0, .9, 0], w(STAND, **front_rack)),
     (.8, [0, .9, 0], w(STAND, upperArm=[0, -1, .1], forearm=[0, -1, .04])), (1, [-.05, .6, 0], dl_floor))),
-    hand_target=staged([(0, hanging), (.25, hanging), (.42, rack), (.6, rack), (.8, hanging), (1, hanging)]), elbow=(.35, -.1, 1), samples=97)
+    hand_target=staged(CLEAN_PATH), elbow=(.35, -.1, 1), samples=97)
 M["push-jerk"] = planted(m(2.6, [], [{"kind": "barbell"}], keyed(
     (0, STOOD, w(STAND, **front_rack)), (.15, [-.04, .82, 0], w(STAND, thigh=[.35, -.94, .1], shin=[-.25, -.97, 0], **front_rack)),
     (.35, [0, .93, 0], tall), (.5, [-.04, .84, 0], w(STAND, thigh=[.3, -.95, .1], shin=[-.2, -.98, 0])), (.65, STOOD, STAND), (1, STOOD, w(STAND, **front_rack)))),
@@ -1058,10 +1083,11 @@ M["thruster"] = planted(m(2.8, [], [{"kind": "barbell"}], keyed(
     (0, STOOD, w(STAND, **front_rack)), (.3, [-.2, .5, 0], w(SQ_LOW, torso=[.3, .95, 0], neck=[.3, .95, 0], **front_rack)),
     (.55, STOOD, STAND), (.7, STOOD, STAND), (1, STOOD, w(STAND, **front_rack)))),
     hand_target=staged([(0, rack), (.3, rack), (.45, rack), (.53, past_face), (.62, overhead), (.75, overhead), (.88, past_face), (1, rack)]), elbow=(.35, -.1, 1), samples=97)
+SNATCH_PATH = [(0, hanging), (.25, hanging), (.34, past_face), (.42, overhead), (.74, overhead), (.84, past_face), (.92, past_hips), (1, hanging)]
 M["snatch"] = planted(m(3.8, [], [{"kind": "barbell"}], keyed(
     (0, [-.05, .6, 0], dl_floor), (.25, [.05, .95, 0], tall), (.42, [-.15, .6, 0], w(SQ_LOW, torso=[.3, .95, 0], neck=[.3, .95, 0])),
     (.6, STOOD, STAND), (.8, STOOD, STAND), (1, [-.05, .6, 0], dl_floor))),
-    hand_target=staged([(0, hanging), (.25, hanging), (.34, past_face), (.42, overhead), (.74, overhead), (.84, past_face), (.92, past_hips), (1, hanging)]), elbow=(.35, -.1, 1), samples=97)
+    hand_target=staged(SNATCH_PATH), elbow=(.35, -.1, 1), samples=97)
 for lift in ("push-jerk", "thruster"):
     M[lift + "-dumbbell"] = variant(lift, [{"kind": "dumbbells"}])
 
@@ -1340,6 +1366,106 @@ M["shoulder-dislocate-band"] = m(4.0, [], [{"kind": "band", "grip": "hands"}], k
 M["good-morning-bodyweight"] = dict(json.loads(json.dumps(M["good-morning"])), props=[])
 M["step-up-bodyweight"] = dict(json.loads(json.dumps(M["step-up"])), props=[p_ for p_ in M["step-up"]["props"] if p_["kind"] != "dumbbells"])
 
+# ---- the audit's leftovers (the athlete's audit, 2026-11-30) ------------------------------------
+# L-sit (« L-sit », « équerre ») — on parallettes, the hands planted beside the hips, arms locked, the
+# legs long and level; held, breathing.
+# Parallettes: a handle under each hand (`dipBars`) on two short posts.
+PARALLETTES = [{"kind": "dipBars"}] + [{"kind": "pole", "at": [x, 0, z], "size": [.04, .3, .04]} for x in (-.22, .28) for z in (.36, -.36)]
+lsit = {"torso": [-.1, 1, 0], "neck": [-.02, 1, 0], "thigh": [1, .02, .05], "shin": [1, .02, 0], "foot": [.5, .87, 0]}
+M["l-sit"] = planted(m(3.0, [], PARALLETTES, [(0, [0, .36, 0], lsit), (.5, [0, .355, 0], w(lsit, thigh=[1, .07, .05], shin=[1, .07, 0])),
+                                             (1, [0, .36, 0], lsit)]),
+                     feet=False, hand_target=fixed([.03, .33, 0], .36), elbow=(-1, 0, .2))
+
+# Hollow body (« hollow body », « position creuse ») — on the back, the lower back pressed down, the
+# shoulders and the straight legs off the floor, the arms long past the head; held, breathing.
+hollow = {"torso": [-.95, .3, 0], "neck": [-.88, .46, 0], "upperArm": [-.97, .24, .1], "forearm": [-.97, .24, .06],
+          "thigh": [.96, .27, .04], "shin": [.96, .27, 0], "foot": [.85, .5, 0]}
+M["hollow-body"] = m(3.0, [], [MAT], [(0, FP, hollow), (.5, FP, w(hollow, torso=[-.93, .36, 0], thigh=[.94, .33, .04], shin=[.94, .33, 0])),
+                                      (1, FP, hollow)])
+
+# A loop above the knees (« avec élastique » on a bridge, a squat, an abduction): the knees push it apart.
+KNEE_BAND = {"kind": "band", "grip": "knees"}
+for name in ("glute-bridge", "bodyweight-squat"):
+    M[name + "-band"] = dict(json.loads(json.dumps(M[name])), props=M[name]["props"] + [KNEE_BAND])
+# Seated hip abduction with a band — sitting on a bench, the loop above the knees, the knees pushed apart.
+M["seated-hip-abduction-band"] = dict(json.loads(json.dumps(M["hip-abduction-machine"])), props=[machine_seat, KNEE_BAND])
+KNEE_BANDED = {"glute-bridge": "glute-bridge-band", "bodyweight-squat": "bodyweight-squat-band", "back-squat": "bodyweight-squat-band",
+               "hip-abduction-machine": "seated-hip-abduction-band", "clamshell": "seated-hip-abduction-band"}
+
+# The torso turned with a bar on the back (« rotation du buste avec barre »), standing or seated: the
+# shoulders turn (`twist`), the hips stay square, the hands hold the bar where it rests.
+def on_back_turned(j, side, t):
+    across = norm(sub(j["shoulderL"], j["shoulderR"]))
+    return add(add(j["chest"], rotate_with([-.06, .04, 0], [0, 0, 1], across)), across, side * .42)
+ON_BACK = {"kind": "barbellOnBack", "at": [-.06, .04, 0]}
+twist_stand = w(STAND, thigh=[0, -1, .12], shin=[0, -1, .02], **back_arms)
+M["barbell-twist"] = planted(m(2.8, [], [ON_BACK], cycle(w(twist_stand, twist=[-.6, 0, 0]), w(twist_stand, twist=[.6, 0, 0]), STOOD, STOOD)),
+                             hand_target=on_back_turned, elbow=(-.2, -1, .2))
+twist_seat = w(UPRIGHT_SEAT, torso=[0, 1, 0], neck=[.08, 1, 0], **back_arms)
+M["seated-barbell-twist"] = planted(m(2.8, [], [machine_seat, ON_BACK], cycle(
+    w(twist_seat, twist=[-.6, 0, 0]), w(twist_seat, twist=[.6, 0, 0]), SEATED, SEATED)), feet=False, hand_target=on_back_turned, elbow=(-.2, -1, .2))
+# The side bend with the bar on the back (« flexion latérale avec barre »).
+M["side-bend-barbell"] = planted(m(2.6, [], [ON_BACK], cycle(w(bend_l, **back_arms), w(bend_r, **back_arms), STOOD, STOOD)),
+                                 feet=False, hand_target=on_back_turned, elbow=(-.2, -1, .2))
+# A barbell on the back for the step-up and the wide (sumo) squat.
+M["step-up-barbell"] = planted(dict(json.loads(json.dumps(M["step-up"])), props=[ON_BACK, box]), feet="L", knee=(1, 0, .1),
+                               hand_target=on_back_turned, elbow=(-.2, -1, .2))
+M["sumo-squat-barbell"] = planted(dict(json.loads(json.dumps(M["sumo-squat"])), props=[ON_BACK]), knee=(.7, 0, .7),
+                                  hand_target=on_back_turned, elbow=(-.2, -1, .2))
+
+# Landmine 180 — the bar's end held in both hands at arm's length, swung in an arc from one hip to the
+# other over the head's height, the shoulders turning with it, the feet planted.
+LANDMINE = [1.4, .03, 0]
+def on_sphere(pivot, r2, x, z):
+    """The point at `x`, `z` on the sphere a bar of fixed length sweeps around its pivot."""
+    return [x, pivot[1] + math.sqrt(max(r2 - (x - pivot[0]) ** 2 - (z - pivot[2]) ** 2, .01)), z]
+lm_stance = w(STAND, torso=[.2, 1, 0], neck=[.2, 1, 0], thigh=[.1, -.97, .2], shin=[-.05, -1, .02], foot=[1, 0, .3])
+M["landmine-180"] = planted(m(2.4, [], [{"kind": "barbell", "grip": "landmine", "at": LANDMINE}], keyed(
+    (0, [-.03, .86, 0], w(lm_stance, twist=[-.8, 0, 0])), (.25, [-.03, .86, 0], lm_stance), (.5, [-.03, .86, 0], w(lm_stance, twist=[.8, 0, 0])),
+    (.75, [-.03, .86, 0], lm_stance), (1, [-.03, .86, 0], w(lm_stance, twist=[-.8, 0, 0])))),
+    hand_target=lambda j, side, t: add(on_sphere(LANDMINE, 2.41, .38, .3 * math.cos(2 * math.pi * t)), [0, 0, side * .05]),
+    elbow=(.2, -1, .3), samples=25)
+# Landmine lateral raise — side-on to the pivot, the bar's end in the right hand from in front of the
+# left hip up and out to shoulder height, the left arm at rest.
+LANDMINE_SIDE = [.22, .03, -1.0]
+M["landmine-lateral-raise"] = planted(m(2.4, [], [{"kind": "barbell", "grip": "landmine", "at": LANDMINE_SIDE, "hand": "R"}],
+                                        cycle(w(STAND, torso=[.12, 1, 0], thigh=[0, -1, .1]), w(STAND, torso=[.05, 1, 0], thigh=[0, -1, .1]), STOOD, STOOD)),
+    hand_target=lambda j, side, t: on_sphere(LANDMINE_SIDE, 1.94, .34 - .2 * beat(t), -.7 * beat(t)) if side == -1 else j["handL"],
+    elbow=(-.3, -.3, 1), samples=17)
+
+# Cleans, snatches and the high pull with dumbbells or kettlebells: the same lift, a weight in each
+# hand outside the legs instead of a bar in front of them.
+for lift, stages in (("power-clean", CLEAN_PATH), ("snatch", SNATCH_PATH)):
+    for suffix, props, half in (("-dumbbell", NEUTRAL, .3), ("-kettlebell", [{"kind": "kettlebell", "hand": "L"}, {"kind": "kettlebell", "hand": "R"}], .33)):
+        M[lift + suffix] = planted(dict(json.loads(json.dumps(M[lift])), props=props), hand_target=staged(stages, half), elbow=(.35, -.1, 1), samples=97)
+M["upright-row-kettlebell"] = variant("upright-row", [{"kind": "kettlebell"}])
+held("upright-row-kettlebell", lambda j, t: add(upright_path(j, t), [.2 * beat(t), 0, 0]), .06, (0, .5, 1))
+# A dumbbell in each hand swung across the body (a spell caster, a dumbbell chop): the woodchop's path,
+# the hands a dumbbell's width apart.
+M["woodchop-dumbbell"] = planted(dict(json.loads(json.dumps(M["woodchop"])), props=[{"kind": "dumbbells"}]), elbow=(0, -.5, 1), samples=21,
+    hand_target=lambda j, side, t: add(lerp([.35, 1.45, .2], [.4, .95, -.12], beat(t)), [0, 0, 1], side * .2))
+# The dumbbell deadlift: the dumbbells hang beside the legs, under the shoulders.
+M["deadlift-dumbbell"] = planted(dict(json.loads(json.dumps(M["deadlift"])), props=NEUTRAL), elbow=(0, 0, 1),
+    hand_target=lambda j, side, t: [j["shoulderL"][0], max(j["shoulderL"][1] - .52, .14), side * .3])
+
+ALIASES.update({
+    "l sit": "l-sit", "l sit au sol": "l-sit", "l sit sur parallettes": "l-sit", "l sit aux parallettes": "l-sit",
+    "equerre": "l-sit", "equerre au sol": "l-sit", "equerre sur parallettes": "l-sit", "maintien en equerre": "l-sit",
+    "hollow body": "hollow-body", "hollow body hold": "hollow-body", "hollow hold": "hollow-body", "hollow": "hollow-body",
+    "position creuse": "hollow-body", "gainage creuse": "hollow-body", "gainage hollow": "hollow-body", "gainage en position creuse": "hollow-body",
+    "pont fessier avec elastique": "glute-bridge-band", "pont fessier avec mini bande": "glute-bridge-band",
+    "pont fessier avec elastique aux genoux": "glute-bridge-band", "pont fessier elastique": "glute-bridge-band",
+    "squat avec elastique": "bodyweight-squat-band", "squat avec mini bande": "bodyweight-squat-band",
+    "squat avec elastique aux genoux": "bodyweight-squat-band", "squat elastique": "bodyweight-squat-band",
+    "abduction de hanche avec elastique": "seated-hip-abduction-band", "abduction de hanche assis avec elastique": "seated-hip-abduction-band",
+    "abduction assis avec elastique": "seated-hip-abduction-band", "abduction des hanches avec elastique": "seated-hip-abduction-band",
+    "abduction avec elastique": "seated-hip-abduction-band",
+    "landmine 180": "landmine-180", "rotation landmine": "landmine-180", "landmine rotation": "landmine-180",
+    "elevation laterale landmine": "landmine-lateral-raise", "landmine lateral raise": "landmine-lateral-raise",
+    "rotation du buste avec barre": "barbell-twist", "rotation du tronc avec barre": "barbell-twist",
+    "rotation du buste assis avec barre": "seated-barbell-twist", "flexion laterale avec barre": "side-bend-barbell",
+})
+
 # The athlete's own names the audit found drawn as something else or not at all (2026-11-30): the
 # equipment the name says wins (« aux anneaux », « avec haltère »), and a name with none is the
 # body-weight movement (« Squat », « Fente »), as the home sessions mean it.
@@ -1385,8 +1511,8 @@ ALIASES.update({
     "bras et jambe opposes en equilibre": "bird-dog", "bird dog": "bird-dog",
     "pont fessier unilateral": "single-leg-glute-bridge", "pont fessier a une jambe": "single-leg-glute-bridge",
     "pont fessier avec extension de jambe": "single-leg-glute-bridge",
-    "pont fessier isometrique": "glute-bridge", "pont fessier avec elastique": "glute-bridge", "pont avec elastique": "glute-bridge",
-    "pont fessier avec elastique et bascule du bassin": "glute-bridge", "glute bridge": "glute-bridge",
+    "pont fessier isometrique": "glute-bridge", "pont fessier avec elastique": "glute-bridge-band", "pont avec elastique": "glute-bridge-band",
+    "pont fessier avec elastique et bascule du bassin": "glute-bridge-band", "glute bridge": "glute-bridge",
     "glute bridge avec elastique": "glute-bridge",
     "good morning avec elastique": "good-morning-bodyweight",
     "montee": "step-up-bodyweight", "montee sur banc excentrique": "step-up-bodyweight",
@@ -1470,6 +1596,9 @@ for cid, key in list(CATALOG.items()):
         if key + suffix not in M: M[key + suffix] = build(M[key])
         key += suffix
     CATALOG[cid] = key
+# A band on a bridge, a squat or a seated abduction is a loop above the knees, not a load in the hands.
+for cid, key in list(CATALOG.items()):
+    if key in KNEE_BANDED and re.search(r"band|resist", names.get(cid, ("", ""))[1]): CATALOG[cid] = KNEE_BANDED[key]
 
 # ---- every key names the same segments --------------------------------------------------------
 # A key that writes a right-side segment (« thighR ») and its neighbour that leaves it to the mirror
@@ -1527,20 +1656,30 @@ def collisions(name, motion):
     for i in range(25):
         j = joints(motion, i / 24); parts = body(j)
         mid = lerp(j["handL"], j["handR"], .5)
-        def bar(center, half, r, skip=()):
-            a, b = add(center, lat, -half), add(center, lat, half)
+        across = norm(sub(j["shoulderL"], j["shoulderR"]))  # the lateral axis, turned with a twist
+        def bar(center, half, r, skip=(), axis=lat):
+            a, b = add(center, axis, -half), add(center, axis, half)
             for part, p1, p2, pr in parts:
                 if part.rstrip("LR") in skip: continue
                 if seg_seg(a, b, p1, p2) < r + pr - TOL: found.add(f"{name}: bar through the {part}")
-        def plates(center, skip=()):
+        def plates(center, skip=(), axis=lat):
             for side in (-.66, .66):
                 for part, p1, p2, pr in parts:
                     if part.rstrip("LR") in skip: continue
-                    if disc_hits(add(center, lat, side), lat, .2, .05, p1, p2, pr): found.add(f"{name}: plate through the {part}")
+                    if disc_hits(add(center, axis, side), axis, .2, .05, p1, p2, pr): found.add(f"{name}: plate through the {part}")
         # A bar held is in the hands: the forearms end on it.
-        if "barbell" in kinds: bar(mid, .85, .02, skip=("forearm",)); plates(mid)
+        if kinds.get("barbell", {}).get("grip") == "landmine":
+            # One end in the pivot, the other in the hands, its plate a hand's width below them.
+            lm = kinds["barbell"]; held_at = j["hand" + lm["hand"]] if lm.get("hand") else mid
+            pivot = lm["at"]; along = norm(sub(held_at, pivot)); plate = add(held_at, along, -.15)
+            for part, p1, p2, pr in parts:
+                if part.startswith("forearm"): continue
+                if seg_seg(pivot, add(held_at, along, -.05), p1, p2) < .02 + pr - TOL: found.add(f"{name}: bar through the {part}")
+                if disc_hits(plate, along, .2, .05, p1, p2, pr): found.add(f"{name}: plate through the {part}")
+        elif "barbell" in kinds: bar(mid, .85, .02, skip=("forearm",)); plates(mid)
         if "barbellOnBack" in kinds:
-            c = add(j["chest"], kinds["barbellOnBack"]["at"]); bar(c, .85, .02, skip=("forearm", "torso", "upperArm")); plates(c)
+            c = add(j["chest"], rotate_with(kinds["barbellOnBack"]["at"], lat, across))  # it turns with the shoulders
+            bar(c, .85, .02, skip=("forearm", "torso", "upperArm"), axis=across); plates(c, axis=across)
         if "barbellOnHips" in kinds:
             c = add(j["pelvis"], kinds["barbellOnHips"]["at"]); bar(c, .85, .02, skip=("forearm", "torso", "thigh")); plates(c)
         if "pullUpBar" in kinds: bar(mid, .65, .025, skip=("forearm",))
@@ -1554,7 +1693,7 @@ def collisions(name, motion):
                     if seg_seg([col_x, 0, pul[2]], [col_x, max(pul[1], .3) + .15, pul[2]], p1, p2) < .04 + pr - TOL:
                         found.add(f"{name}: the cable column through the {part}")
                     if seg_seg(pul, pul, p1, p2) < .045 + pr - TOL: found.add(f"{name}: the pulley through the {part}")
-        if "band" in kinds:
+        if "band" in kinds and kinds["band"].get("grip") != "knees":  # a loop round the knees touches only them
             bd = kinds["band"]
             for s_ in "LR":
                 anchor = bd.get("at") or [j["ankle" + s_][0], .02, j["ankle" + s_][2]]
@@ -1629,7 +1768,7 @@ def collisions(name, motion):
             for o in "LR":
                 if seg_seg(hand, hand, j["hip" + o], j["knee" + o]) < LIMB_R - .02: found.add(f"{name}: a hand inside a thigh")
     # A bar is rigid: the hands keep their width on it, side by side along it, all the way.
-    if any(k in kinds for k in ("barbell", "pullUpBar")) or kinds.get("cable", {}).get("grip") == "bar":
+    if (any(k in kinds for k in ("barbell", "pullUpBar")) and kinds.get("barbell", {}).get("grip") != "landmine") or kinds.get("cable", {}).get("grip") == "bar":
         widths, offsets = [], []
         for i in range(25):
             j = joints(motion, i / 24); dv = sub(j["handL"], j["handR"])
@@ -1644,7 +1783,7 @@ def collisions(name, motion):
     for i in range(1, 49):
         cur = joints(motion, i / 48)
         # A burpee is fast by nature: its hands travel further between two samples.
-        if max(math.dist(prev[k], cur[k]) for k in cur) > ({"burpee": .6, "snatch": .35}.get(name, .2)):
+        if max(math.dist(prev[k], cur[k]) for k in cur) > ({"burpee": .6, "snatch": .35}.get(name.split("-")[0], .2)):
             k = max(cur, key=lambda k: math.dist(prev[k], cur[k])); found.add(f"{name}: a joint jumps ({k} at t={i / 48:.2f})")
         prev = cur
     return found
@@ -1713,10 +1852,15 @@ def equipment_variant(base, gear):
     if props is None: return None
     out = json.loads(json.dumps(base)); out["props"] = props
     if gear == "barbell":
-        # A bar is rigid: only where both hands hold it at one width all the way.
+        # A bar is rigid: both hands hold it at one width all the way. Free hands that drift apart
+        # (a pullover, an overhead extension) are put back on one bar at their narrowest width.
         if hands_used(base): return None
         widths = [math.dist(joints(base, i / 24)["handL"], joints(base, i / 24)["handR"]) for i in range(25)]
-        if max(widths) - min(widths) > .03 or min(widths) < .25: return None
+        if min(widths) < .25: return None
+        if max(widths) - min(widths) > .03:
+            half = round(min(widths) / 2, 3)
+            out = planted(out, feet=False, samples=17, elbow=(0, -.3, 1),
+                          hand_target=lambda j, side, t: add(lerp(j["handL"], j["handR"], .5), [0, 0, 1], side * half))
     clear = lambda m_: not (collisions("variant", m_) - collisions("variant", base))
     cable = next((p_ for p_ in props if p_["kind"] == "cable"), None)
     if cable:
@@ -1811,4 +1955,7 @@ for name, motion in M.items(): problems += sorted(collisions(name, motion))
 print("\n".join(problems) or "no problems")
 mismatches = equipment_mismatches()
 print(len(mismatches), "exercises drawn with other equipment than the catalog's (list: EXERCISE_MISMATCHES=1)")
-if os.environ.get("EXERCISE_MISMATCHES"): print("\n".join(mismatches))
+if os.environ.get("EXERCISE_MISMATCHES") or mismatches: print("\n".join(mismatches))
+# Every catalog exercise is drawn with what the catalog says it is done with (the athlete's audit,
+# 2026-11-30): a new mismatch fails the run instead of shipping.
+if mismatches: sys.exit(1)

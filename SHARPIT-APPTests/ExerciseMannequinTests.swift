@@ -7,8 +7,8 @@ import Testing
 @Test func everyBundledMotionIsWellFormed() {
     let file = ExerciseMotionLibrary.file
     #expect(file.motions.count >= 20)
-    // « lift » raises the shoulders (a shrug); everything else is a segment's direction.
-    let known = Set(Mannequin.segments.flatMap { [$0, $0 + "R"] }).union(["lift"])
+    // « lift » raises the shoulders (a shrug), « twist » turns them; everything else is a segment's direction.
+    let known = Set(Mannequin.segments.flatMap { [$0, $0 + "R"] }).union(["lift", "twist"])
     for (name, motion) in file.motions {
         let times = motion.keys.map(\.t)
         #expect(times.first == 0, "\(name) starts at 0")
@@ -253,6 +253,12 @@ import Testing
         "Bras et jambe opposés en équilibre (Bird-dog)": "bird-dog",
         "Planche latérale": "side-plank",
         "Exercice de mollet debout": "calf-raise-bodyweight",
+        "L-sit": "l-sit",
+        "Équerre au sol": "l-sit",
+        "Hollow body": "hollow-body",
+        "Pont fessier avec élastique": "glute-bridge-band",
+        "Squat avec élastique": "bodyweight-squat-band",
+        "Abduction de hanche assis avec élastique": "seated-hip-abduction-band",
     ]
     for (name, motion) in expected {
         #expect(ExerciseMotionLibrary.key(name: name) == motion, "\(name)")
@@ -274,8 +280,8 @@ import Testing
 }
 
 @Test func catalogExercisesAreDrawnWithTheirOwnEquipment() {
-    // scripts/exercise-motions.py gives each exercise its equipment's variant; 43 rare ones are still
-    // drawn otherwise (`equipment_mismatches`: barbell pullovers, kettlebell cleans…). Never more.
+    // scripts/exercise-motions.py gives each exercise its equipment's variant and fails on any exercise
+    // still drawn otherwise (`equipment_mismatches`; the last 43 fixed on 2026-11-30).
     let held: [(String, [ExerciseProp.Kind])] = [
         ("cable", [.cable]), ("kettlebell", [.kettlebell]), ("dumbbell", [.dumbbells]),
         ("barbell", [.barbell, .barbellOnBack, .barbellOnHips]), ("smith", [.barbell, .barbellOnBack, .barbellOnHips]),
@@ -288,5 +294,25 @@ import Testing
         let drawsALoad = !kinds.isDisjoint(with: [.cable, .kettlebell, .dumbbells, .barbell, .barbellOnBack, .barbellOnHips])
         if drawsALoad && kinds.isDisjoint(with: wanted) { mismatches.append("\(id) \(equipment) → \(key)") }
     }
-    #expect(mismatches.count <= 43, "\(mismatches.sorted().joined(separator: "\n"))")
+    #expect(mismatches.isEmpty, "\(mismatches.sorted().joined(separator: "\n"))")
+}
+
+// The audit's leftovers (2026-11-30): a band looped above the knees, a torso that turns under a bar.
+@Test func aKneeBandLoopsTheThighsAndATwistTurnsTheShoulders() throws {
+    for key in ["glute-bridge-band", "bodyweight-squat-band", "seated-hip-abduction-band"] {
+        let motion = try #require(ExerciseMotionLibrary.file.motions[key])
+        #expect(motion.props.contains { $0.kind == .band && $0.grip == "knees" }, "\(key) draws its loop")
+        #expect(MannequinRig.bandStrands(try #require(motion.props.first { $0.kind == .band })) == 1)
+    }
+    let twist = try #require(ExerciseMotionLibrary.file.motions["barbell-twist"])
+    func shoulders(_ phase: Double) throws -> SIMD3<Float> {
+        let bones = Mannequin.bones(twist, at: phase)
+        let left = try #require(bones.first { $0.name == "upperArmL" }?.from)
+        let right = try #require(bones.first { $0.name == "upperArmR" }?.from)
+        return left - right
+    }
+    let start = try shoulders(0), turned = try shoulders(0.5)
+    #expect(start.x * turned.x < 0, "the shoulders turn from one side to the other")
+    let hips = Mannequin.bones(twist, at: 0.5).first { $0.name == "thighL" }?.from.x ?? 1
+    #expect(abs(hips) < 0.01, "the hips stay square")
 }

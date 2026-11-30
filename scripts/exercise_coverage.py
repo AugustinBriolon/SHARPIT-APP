@@ -19,6 +19,17 @@ EXCLUDED = []
 
 # Equipment and skills added for the rest of the catalog: read before the general rules below.
 FIRST = [
+    # The audit's leftovers (2026-11-30): drawn with their own equipment, or their own movement.
+    (r"\bl sit\b", None, "l-sit"),
+    (r"landmine 180|barbell skier", None, "landmine-180"),
+    (r"landmine lateral raise", None, "landmine-lateral-raise"),
+    (r"barbell seated twist", None, "seated-barbell-twist"),
+    (r"barbell standing twist", None, "barbell-twist"),
+    (r"rear delt raise", r"barbell", "barbell-row"),
+    (r"standing concentration curl", r"barbell|ez", "barbell-curl"),
+    (r"concentration curl", r"barbell|ez", "preacher-curl"),
+    (r"floor fly", r"barbell", "bench-press"),
+    (r"sumo pull through", r"dumbbell", "romanian-deadlift-dumbbell"),
     (r"wrist curl|finger curl|wrist roller|gripper|hand squeeze|wrist circles|pronation|supination|one arm rotate", r"dumbbell", "wrist-curl-dumbbell"),
     (r"wrist curl|finger curl|wrist roller|gripper|hand squeeze|wrist circles|pronation|supination", None, "wrist-curl"),
     (r"medicine ball (?:overhead )?slam|slam with medicine ball|catch and overhead throw", None, "medicine-ball-slam"),

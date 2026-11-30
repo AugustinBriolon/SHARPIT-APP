@@ -514,14 +514,26 @@ same equipment first), or to none, so « À propos » names what the picture sho
 « Fente » is the body-weight movement, as the home sessions mean it. `exercise-motions.py` gives each catalog
 exercise its equipment's variant (`-cable`, `-kettlebell`, `-dumbbell`, `-barbell`, `-bodyweight`: the load
 swapped, a pulley placed where it clears the body — below the hands, then to the sides, behind, above), kept
-only when it passes the collision checks; it prints what is still drawn otherwise (43 rare ones,
-`EXERCISE_MISMATCHES=1` lists them) and `catalogExercisesAreDrawnWithTheirOwnEquipment` holds that number.
+only when it passes the collision checks; it prints what is still drawn otherwise (`EXERCISE_MISMATCHES=1`
+lists them) and, since the leftovers below, fails on any (`catalogExercisesAreDrawnWithTheirOwnEquipment`: none).
 A cable may run to one hand (`hand`), a band to the ankle (`grip: "ankle"`), and a band tied off the floor
 hangs from a post. New motions for the athlete's own exercises: the half-kneeling hip flexor stretch, bird
 dog, quadruped hip extension, thoracic rotation, single-leg glute bridge, seated hamstring stretch,
 Bulgarian split squat with dumbbells or a barbell, overhead lunge, seated hip internal rotation with a band,
 band shoulder dislocates, the lateral lunge without a bar. The dips hang higher (the feet nearly touched the
 floor) and the ring row keeps its elbows in.
+
+**The audit's leftovers (2026-11-30).** The quad stretch's hand holds the foot, the standing hamstring
+stretch folds from the hips with the hands sliding down the shins, and the Bulgarian split squat's
+picture is its bottom. New motions: L-sit on parallettes and hollow body (French aliases « équerre »,
+« position creuse », and their guides). A band on a bridge, a squat or a seated abduction is a loop above
+the knees (`band` with `grip: "knees"`). The last 43 exercises drawn with other equipment now have their
+own: a bar the free hands drifted on is put back at one width (pullovers, overhead extensions), cleans and
+snatches with a dumbbell or a kettlebell in each hand, a dumbbell deadlift, chop and kettlebell high pull,
+a bar on the back for the step-up, the sumo squat and the side bend, and the landmine (`barbell` with
+`grip: "landmine"`: one end in a pivot at `at`, the loaded end in the hands) for the 180, the skier and the
+lateral raise. A key's `twist` turns the shoulders about the trunk, in radians, the hips staying square
+(the barbell twists, the landmine 180); a bar on the back turns with them.
 
 **Ajuster le planning asks first (web ADR-154, 2026-11-30).** The adjustment may come back with
 questions and no changes (`V1AdaptPlanResult.questions`): `PlanAdjustmentStore` goes to `.asking`, the

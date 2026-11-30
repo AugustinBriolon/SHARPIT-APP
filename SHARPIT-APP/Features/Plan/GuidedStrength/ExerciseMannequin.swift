@@ -28,7 +28,8 @@ nonisolated struct ExerciseMotion: Codable, Equatable, Sendable {
         /// Segment → direction, for the left side. A right-side segment mirrors the left unless the
         /// key writes it with an « R » (« thighR »), as an asymmetric exercise (a lunge) does.
         /// « lift » is not a direction: its first value raises both shoulders along the trunk, in
-        /// metres (a shrug), eased like the rest.
+        /// metres (a shrug), eased like the rest. « twist » neither: its first value turns the
+        /// shoulders about the trunk, in radians (a torso rotation).
         var d: [String: [Float]]
     }
 }
@@ -65,7 +66,10 @@ nonisolated struct ExerciseProp: Codable, Equatable, Sendable {
         /// A vertical pole or rope from the floor up to `size[1]` (a flag, a climb).
         case pole
         /// An elastic band stretched from under the feet (or from `at`, where it is tied) to the hands;
-        /// « grip: hands »: held in both hands, one strand from one to the other (a pull-apart).
+        /// « grip: hands »: held in both hands, one strand from one to the other (a pull-apart);
+        /// « grip: knees »: a loop round both thighs just above the knees (a banded squat or bridge).
+        /// A `barbell` with « grip: landmine » has one end in a pivot on the floor at `at`, the other
+        /// end, loaded, in the hands.
         case band
         /// A machine's pad or platform that moves with the feet (a leg press's plate, a leg curl's
         /// roller): `at` is its offset from the ankles' middle.
@@ -117,13 +121,15 @@ nonisolated enum Mannequin {
         }
         let chest = step(pelvis, "torso")
         let lift = direction("torso", right: false) * (directions["lift"]?.x ?? 0)
+        // « twist »: the shoulders turned about the trunk, in radians (a torso rotation); the hips stay.
+        let across = simd_quatf(angle: directions["twist"]?.x ?? 0, axis: direction("torso", right: false)).act(lateral)
         var bones = [
             Bone(name: "torso", segment: "torso", from: pelvis, to: chest),
             Bone(name: "neck", segment: "neck", from: chest, to: step(chest, "neck")),
         ]
         for (side, right) in [("L", false), ("R", true)] {
             let sign: Float = right ? -1 : 1
-            let shoulder = chest + lateral * sign * shoulderHalfWidth + lift
+            let shoulder = chest + across * sign * shoulderHalfWidth + lift
             let elbow = step(shoulder, "upperArm", right: right)
             let hip = pelvis + lateral * sign * hipHalfWidth
             let knee = step(hip, "thigh", right: right)
@@ -162,7 +168,7 @@ nonisolated enum Mannequin {
             let start = from.d[name].map(vector) ?? to.d[name].map(vector) ?? .zero
             let end = to.d[name].map(vector) ?? start
             // A segment turns about its joint: its direction sweeps an arc, not a chord.
-            directions[name] = name == "lift" ? simd_mix(start, end, eased) : arc(start, end, eased.x)
+            directions[name] = name == "lift" || name == "twist" ? simd_mix(start, end, eased) : arc(start, end, eased.x)
         }
         return (simd_mix(vector(from.p), vector(to.p), eased), directions)
     }
@@ -193,6 +199,11 @@ nonisolated enum Mannequin {
             let at = vector(prop.at ?? [0, 0, 0])
             low = simd_min(low, SIMD3(at.x, 0, -abs(at.z)))
             high = simd_max(high, SIMD3(at.x, at.y, abs(at.z)))
+        }
+        for prop in motion.props where prop.kind == .barbell && prop.grip == "landmine" {
+            let pivot = vector(prop.at ?? [1.5, 0.03, 0])
+            low = simd_min(low, pivot)
+            high = simd_max(high, pivot)
         }
         low.y = min(low.y, 0)
         let center = (low + high) / 2
@@ -388,6 +399,11 @@ final class MannequinRig {
                     handle.orientation = simd_quatf(from: [0, 1, 0], to: lateral)
                     carried.append((prop, handle))
                 }
+            case .barbell where prop.grip == "landmine":
+                carried.append((prop, Self.landmine(frame: frame, load: load)))
+                let base = ModelEntity(mesh: .generateBox(size: [0.14, 0.06, 0.14], cornerRadius: 0.015), materials: [frame])
+                base.position = Mannequin.vector(prop.at ?? [1.5, 0.03, 0])
+                root.addChild(base)
             case .barbell, .barbellOnBack, .barbellOnHips:
                 carried.append((prop, Self.barbell(along: lateral, frame: frame, load: load)))
             case .dumbbells:
@@ -399,8 +415,10 @@ final class MannequinRig {
                 // Lime: the band is the load. One strand to each hand, placed every frame.
                 // A rope (« grip: rope », battling ropes) is held, not lifted: the frame's grey, thicker.
                 let rope = prop.grip == "rope"
-                for _ in 0..<(prop.hand == nil && prop.grip != "hands" && prop.grip != "ankle" ? 2 : 1) {
-                    carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: rope ? 0.02 : 0.012), materials: [rope ? frame : load])))
+                for _ in 0..<Self.bandStrands(prop) {
+                    // A loop round the knees is wide and flat: thicker, so it reads at a thumbnail's size.
+                    let radius: Float = rope ? 0.02 : prop.grip == "knees" ? 0.03 : 0.012
+                    carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: radius), materials: [rope ? frame : load])))
                 }
             case .footplate:
                 let size = Mannequin.vector(prop.size ?? [0.5, 0.04, 0.6])
@@ -474,6 +492,12 @@ final class MannequinRig {
         pose(motion, at: 0)
     }
 
+    /// One strand between the hands, to the ankle, round the knees or to the one hand holding it,
+    /// else one to each hand.
+    nonisolated static func bandStrands(_ prop: ExerciseProp) -> Int {
+        prop.hand == nil && !["hands", "ankle", "knees"].contains(prop.grip ?? "") ? 2 : 1
+    }
+
     /// One cable to a bar or to the one hand holding it, else one to each hand.
     nonisolated static func cableLines(_ prop: ExerciseProp) -> Int {
         prop.grip == "bar" || prop.hand != nil ? 1 : 2
@@ -491,6 +515,19 @@ final class MannequinRig {
             plate.position = lateral * side
             holder.addChild(plate)
         }
+        return holder
+    }
+
+    /// A bar built along y from its pivot (the holder's origin), a plate on the end the hands hold;
+    /// placed and stretched every frame.
+    private static func landmine(frame: SimpleMaterial, load: SimpleMaterial) -> Entity {
+        let holder = Entity()
+        let shaft = ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.02), materials: [frame])
+        shaft.name = "shaft"
+        let plate = ModelEntity(mesh: .generateCylinder(height: 0.1, radius: 0.2), materials: [load])
+        plate.name = "plate"
+        holder.addChild(shaft)
+        holder.addChild(plate)
         return holder
     }
 
@@ -523,6 +560,10 @@ final class MannequinRig {
         let lateral = Mannequin.lateralAxis(motion)
         var byName: [String: Mannequin.Bone] = [:]
         for bone in bones { byName[bone.name] = bone }
+        // The shoulders' line: the lateral axis, turned when the trunk twists.
+        let shoulders = (byName["upperArmL"]?.from ?? lateral) - (byName["upperArmR"]?.from ?? .zero)
+        let across = simd_length(shoulders) > 0.01 ? simd_normalize(shoulders) : lateral
+        let turn = simd_quatf(from: lateral, to: across)
         for bone in bones {
             let span = bone.to - bone.from
             let length = simd_length(span)
@@ -531,9 +572,9 @@ final class MannequinRig {
             switch bone.segment {
             case "torso":
                 trunk.position = bone.from + direction * (length / 2 + 0.03)
-                trunk.orientation = Self.basis(along: direction, across: lateral)
+                trunk.orientation = Self.basis(along: direction, across: across)
                 pelvis.position = bone.from
-                pelvis.orientation = trunk.orientation
+                pelvis.orientation = Self.basis(along: direction, across: lateral)
             case "neck":
                 head.position = bone.from + direction * (Mannequin.headRadius + 0.07)
             case "foot", "hand":
@@ -557,10 +598,27 @@ final class MannequinRig {
             perKind[prop.kind] = index + 1
             let offset = Mannequin.vector(prop.at ?? [0, 0, 0])
             switch prop.kind {
+            case .barbell where prop.grip == "landmine":
+                // From the pivot to just past the hands, the plate a hand's width below them.
+                let pivot = Mannequin.vector(prop.at ?? [1.5, 0.03, 0])
+                let held = prop.hand == "L" ? handPoints[0] : prop.hand == "R" ? handPoints[1] : middle
+                let span = held - pivot
+                let reach = max(simd_length(span), 0.01)
+                let along = span / reach
+                entity.position = pivot
+                entity.orientation = simd_quatf(from: [0, 1, 0], to: along)
+                if let shaft = entity.findEntity(named: "shaft") {
+                    shaft.scale = [1, reach + 0.1, 1]
+                    shaft.position = [0, (reach + 0.1) / 2, 0]
+                }
+                entity.findEntity(named: "plate")?.position = [0, reach - 0.15, 0]
             case .barbell, .pullUpBar, .wheel: entity.position = middle
             case .medicineBall: entity.position = middle + offset
             case .kettlebell: entity.position = prop.hand == "R" ? handPoints[1] : prop.hand == "L" ? handPoints[0] : middle
-            case .barbellOnBack: entity.position = chest + offset
+            case .barbellOnBack:
+                // It turns with the shoulders it rests on.
+                entity.position = chest + turn.act(offset)
+                entity.orientation = turn
             case .barbellOnHips: entity.position = hips + offset
             case .dipBars: entity.position = handPoints[min(index, 1)]
             case .dumbbells:
@@ -577,10 +635,13 @@ final class MannequinRig {
                 let side = prop.hand == "R" ? 1 : min(index, 1)
                 // « grip: ankle »: tied at `at`, looped round the left ankle (a hip rotation).
                 let ankle = byName["shinL"]?.to
-                let hand = prop.grip == "ankle" ? (ankle ?? handPoints[0]) : prop.grip == "hands" ? handPoints[1] : handPoints[side]
+                // « grip: knees »: from one thigh to the other, just above the knees.
+                func aboveKnee(_ name: String) -> SIMD3<Float>? { byName[name].map { simd_mix($0.from, $0.to, SIMD3(repeating: 0.85)) } }
+                let knees = prop.grip == "knees" ? aboveKnee("thighL").flatMap { l in aboveKnee("thighR").map { (l, $0) } } : nil
+                let hand = knees?.1 ?? (prop.grip == "ankle" ? (ankle ?? handPoints[0]) : prop.grip == "hands" ? handPoints[1] : handPoints[side])
                 // Held in both hands, tied at `at`, or stood on: under the foot on the hand's side.
-                let anchor: SIMD3<Float> = prop.grip == "hands" ? handPoints[0] : prop.at.map(Mannequin.vector)
-                    ?? (byName[side == 0 ? "shinL" : "shinR"]?.to).map { SIMD3($0.x, 0.02, $0.z) } ?? SIMD3(hand.x, 0.02, hand.z)
+                let anchor: SIMD3<Float> = knees?.0 ?? (prop.grip == "hands" ? handPoints[0] : prop.at.map(Mannequin.vector)
+                    ?? (byName[side == 0 ? "shinL" : "shinR"]?.to).map { SIMD3($0.x, 0.02, $0.z) } ?? SIMD3(hand.x, 0.02, hand.z))
                 let span = hand - anchor
                 let length = max(simd_length(span), 0.01)
                 entity.position = anchor + span / 2
