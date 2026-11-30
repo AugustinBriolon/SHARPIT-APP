@@ -13,6 +13,7 @@ import UIKit
 /// come up in a fade (`sharpitStreamFade`) rather than being typed.
 struct CoachView: View {
     @Environment(ShellRouter.self) private var router
+    @Environment(CoachInboxStore.self) private var inbox: CoachInboxStore?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     /// Who to greet; absent in the Debug demos, which have no account.
@@ -182,6 +183,22 @@ struct CoachView: View {
             if let context = router.consumeCoachContext() {
                 store.attach(context)
             }
+        }
+        // Something new in the coach's inbox: an empty thread opens on it (web ADR-155), and the
+        // inbox on screen is read.
+        .task(id: inbox?.unreadCount) { await openInboxIfNew() }
+        .onChange(of: store.conversationId) { _, id in
+            if let inbox, id != nil, id == inbox.conversationId { inbox.markSeen() }
+        }
+    }
+
+    private func openInboxIfNew() async {
+        guard let inbox, inbox.unreadCount > 0, let id = inbox.conversationId else { return }
+        if store.conversationId == id {
+            // Already open: read again so the new message shows, unless an answer is arriving.
+            if !store.isReplying, await store.open(conversationId: id) { inbox.markSeen() }
+        } else if store.messages.isEmpty, router.pendingCoachContext == nil {
+            if await store.open(conversationId: id) { inbox.markSeen() }
         }
     }
 
@@ -724,6 +741,7 @@ struct CoachView: View {
 /// cross messages as one text. Long-press copies the labeled turn (not one markdown fragment).
 /// Proposal / food cards stay outside the selection path — a menu over them stole field taps.
 private struct CoachMessageRow: View {
+    @Environment(ShellRouter.self) private var router: ShellRouter?
     let message: CoachMessage
     let isStreaming: Bool
     let isReplying: Bool
@@ -799,6 +817,10 @@ private struct CoachMessageRow: View {
                                 .sharpitStreamArrival(isStreaming: isStreaming)
                         }
                     }
+                }
+                // A message the coach sent on its own opens what its push opens (web ADR-155).
+                if let action = CoachInboxAction(message: message), let router {
+                    CoachInboxActionLine(action: action) { router.open($0) }
                 }
                 if isStreaming {
                     // What the coach is doing while no words come; gone once they do.

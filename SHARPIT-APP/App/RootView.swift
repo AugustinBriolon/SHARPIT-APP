@@ -34,6 +34,8 @@ struct RootView: View {
     /// SharpIt Pro: the tier as the web states it, and every App Store transaction handed to
     /// the web to verify — listened to for as long as the app runs.
     @State private var pro: ProStore?
+    /// The coach's inbox (web ADR-155): its messages since the athlete last read it badge Coach.
+    @State private var coachInbox = CoachInboxStore()
     @Environment(\.scenePhase) private var scenePhase
     /// Nil in previews and demo hosts, which open no links.
     @Environment(IncomingLinkInbox.self) private var linkInbox: IncomingLinkInbox?
@@ -80,6 +82,7 @@ struct RootView: View {
             } label: {
                 SharpitTabLabel(ShellDestination.coach.title, systemImage: ShellDestination.coach.systemImage)
             }
+            .badge(coachInbox.unreadCount)
             Tab(value: ShellTab.activity) {
                 ActivityView(
                     client: ActivityClient(),
@@ -177,6 +180,7 @@ struct RootView: View {
             Task { await refreshDayCheckIns() }
             Task { await pro?.drainUnfinished() }
             Task(priority: .utility) { await WidgetSnapshotPublisher.refreshLatestActivity(tokenProvider: liveToken) }
+            Task { await coachInbox.refresh(token: liveToken) }
         }
         .task {
             // Open a cold-launch tap before any network work — otherwise the athlete sits on
@@ -198,6 +202,7 @@ struct RootView: View {
             _ = await (modeLoad, featuresLoad, languageSync, pushSetup)
 
             openPendingNotificationIfNeeded()
+            await coachInbox.refresh(token: liveToken)
             await refreshSessionReminders()
             await refreshDayCheckIns()
         }
@@ -215,6 +220,8 @@ struct RootView: View {
         // Token, not destination: two identical taps (e.g. `/plan`) must each open again.
         .onChange(of: pushManager.pendingDeliveryToken, initial: true) { _, _ in
             openPendingNotificationIfNeeded()
+            // A push the coach sent also lands in its inbox.
+            Task { await coachInbox.refresh(token: liveToken) }
         }
         // Heard by the app, so a link that arrived before the tabs did is still followed.
         .onChange(of: linkInbox?.pending, initial: true) { _, _ in
@@ -223,6 +230,7 @@ struct RootView: View {
         // Dates follow the app's language, not the device's: left to the device locale the
         // date strips rendered "M T W T F S S" under French copy.
         .environment(\.locale, AppLanguage.locale)
+        .environment(coachInbox)
         .modifier(LiquidTabBarModifier())
     }
 
