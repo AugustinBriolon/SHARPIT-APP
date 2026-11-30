@@ -1,6 +1,166 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Combien d’eau ce matin ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much water this morning?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien d’eau ce matin ?"
+          }
+        }
+      }
+    },
+    "Note-la dans ton journal, ça prend deux secondes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log it in your journal, it takes two seconds."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note-la dans ton journal, ça prend deux secondes."
+          }
+        }
+      }
+    },
+    "Comment tu te sens ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How are you feeling?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment tu te sens ?"
+          }
+        }
+      }
+    },
+    "Un mot dans ton journal, et je lis mieux ta journée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A word in your journal and I read your day better."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un mot dans ton journal, et je lis mieux ta journée."
+          }
+        }
+      }
+    },
+    "Un café cet après-midi ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffee this afternoon?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un café cet après-midi ?"
+          }
+        }
+      }
+    },
+    "Note ta dernière caféine : elle pèse sur ta nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log your last caffeine: it weighs on your night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note ta dernière caféine : elle pèse sur ta nuit."
+          }
+        }
+      }
+    },
+    "%@. Touche pour voir le déroulé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Tap to see the steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Touche pour voir le déroulé."
+          }
+        }
+      }
+    },
+    "Dès que ta nuit est lue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As soon as your night is read"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dès que ta nuit est lue"
+          }
+        }
+      }
+    },
+    "Heure du verdict" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verdict time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure du verdict"
+          }
+        }
+      }
+    },
+    "Jamais avant cette heure." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never before this time."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais avant cette heure."
+          }
+        }
+      }
+    },
     " · selon toi" : {
       "localizations" : {
         "en" : {

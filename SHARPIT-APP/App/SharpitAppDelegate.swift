@@ -1,3 +1,4 @@
+import ClerkKit
 import UIKit
 import UserNotifications
 
@@ -32,7 +33,8 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
     }
 
     /// A silent push after the server synced the athlete's sources: today is read again so the
-    /// widgets show what just came in, app open or not.
+    /// widgets show what just came in, app open or not, and the reminders are placed again — a
+    /// session the sync counted as done no longer rings, nor a check-in already noted.
     // On the main actor: UIKit's fetch completion handler must be called on the main thread,
     // otherwise UIKit asserts "Call must be made on main thread" while snapshotting (APPLE-IOS-7).
     func application(
@@ -46,8 +48,24 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         }
         Task { @MainActor in
             let success = await WidgetSnapshotPublisher.refreshInBackground()
+            await Self.refreshReminders()
             completionHandler(success ? .newData : .failed)
         }
+    }
+
+    @MainActor private static func refreshReminders() async {
+        let token: () async throws -> String = {
+            guard let token = try await Clerk.shared.auth.getToken() else { throw SharpitAPIError.unauthorized }
+            return token
+        }
+        let enabled = PushNotificationManager.shared.isEnabledByAthlete
+        let profiles = AthleteProfileClient()
+        await SessionReminderScheduler.shared.refresh(
+            isEnabledOnPhone: enabled, profiles: profiles, plan: PlannedSessionClient(), tokenProvider: token
+        )
+        await DayCheckInReminderScheduler.shared.refresh(
+            isEnabledOnPhone: enabled, profiles: profiles, tokenProvider: token
+        )
     }
 
     func application(

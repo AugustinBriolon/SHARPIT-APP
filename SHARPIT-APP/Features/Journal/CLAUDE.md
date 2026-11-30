@@ -89,3 +89,10 @@ l'heure ». A lower total keeps it, zero clears it. The server places the coffee
 journée » at that time and reads the last coffee against the next night's bedtime (« Café tardif »
 in the journal analyses). `JournalAmountSheet` takes an optional detail line for it. Written without
 Xcode: not built or seen yet.
+
+**Check-in reminders, day by day (SHARPIT ADR-159, 2026-11-30).** The 10 h / 14 h / 16 h reminders
+(water, mood, caffeine; `DayCheckInReminders.swift`) are no longer repeated blindly: `DayCheckInReminderPlanner`
+places each slot on each of the next seven days (`day-checkin-<kind>-<yyyy-MM-dd>`), leaves out today's once
+its entry holds the answer (read on refresh, and `JournalStore` cancels them after a save), and the silent push
+after a sync places them again with the session reminders. A mood answered only in the morning check-in still
+rings at 14 h: the entry does not echo it.

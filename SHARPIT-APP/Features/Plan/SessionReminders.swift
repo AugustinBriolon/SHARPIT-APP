@@ -49,13 +49,18 @@ enum SessionReminderPlanner {
                 id: identifierPrefix + session.id,
                 fireDate: start.addingTimeInterval(-leadTime),
                 title: String(localized: "Ta séance t’attend à \(session.startTime ?? "")"),
-                body: detail
+                body: body(detail)
             )
         }
         guard let morning = calendar.date(bySettingHour: morningHour, minute: morningMinute, second: 0, of: day) else {
             return nil
         }
-        return SessionReminder(id: identifierPrefix + session.id, fireDate: morning, title: String(localized: "Ta séance du jour t’attend"), body: detail)
+        return SessionReminder(id: identifierPrefix + session.id, fireDate: morning, title: String(localized: "Ta séance du jour t’attend"), body: body(detail))
+    }
+
+    /// « Seuil · 55 min. Touche pour voir le déroulé. »: what it is, then what a tap gives.
+    private static func body(_ detail: String) -> String {
+        String(localized: "\(detail). Touche pour voir le déroulé.")
     }
 
     private static func clock(_ value: String) -> (hour: Int, minute: Int)? {

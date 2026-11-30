@@ -481,6 +481,9 @@ struct NotificationPrefsView: View {
             footer: String(localized: "Les rappels de séance partent de cet appareil, depuis ton plan : une heure avant, ou à 7 h 30 le jour même si la séance n'a pas d'heure.")
         ) {
             toggle(String(localized: "Verdict du matin"), detail: String(localized: "Ta lecture du jour, une fois ta nuit synchronisée."), symbol: "sun.horizon", key: "morningVerdict", value: prefs.morningVerdict)
+            if prefs.morningVerdict {
+                morningTimePicker
+            }
             toggle(String(localized: "Bilan de la semaine"), detail: String(localized: "Le résumé de ta semaine d'entraînement."), symbol: "calendar", key: "weeklyReview", value: prefs.weeklyReview)
             toggle(String(localized: "Rappel de séance"), detail: String(localized: "Une heure avant une séance prévue."), symbol: "figure.run", key: "sessionReminder", value: prefs.sessionReminder)
             toggle(String(localized: "Séance faite"), detail: String(localized: "Après une séance synchronisée : sa part du plan et la suivante."), symbol: "checkmark.seal", key: "sessionDone", value: prefs.sessionDone)
@@ -545,6 +548,44 @@ struct NotificationPrefsView: View {
         // (`docs/adr/0038`). A failure says so below with a retry.
         .disabled(store.phase != .loaded)
         .transition(.opacity)
+    }
+
+    /// The half hours offered for the verdict, plus one set elsewhere.
+    private var morningTimes: [String] {
+        let slots = stride(from: 5 * 60 + 30, through: 9 * 60, by: 30).map {
+            String(format: "%02d:%02d", $0 / 60, $0 % 60)
+        }
+        guard let chosen = prefs.morningTime, !slots.contains(chosen) else { return slots }
+        return (slots + [chosen]).sorted()
+    }
+
+    /// The verdict waits for this time on the athlete's clock; « Dès que ta nuit est lue » is none.
+    private var morningTimePicker: some View {
+        Picker(selection: Binding(
+            get: { prefs.morningTime ?? "" },
+            set: { time in
+                var patch = AthleteProfilePatch()
+                patch.setNotificationPrefs(["morningTime": time.isEmpty ? .null : .string(time)])
+                store.save(patch)
+            }
+        )) {
+            Text("Dès que ta nuit est lue").tag("")
+            ForEach(morningTimes, id: \.self) { Text($0).tag($0) }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Heure du verdict")
+                        .font(SharpitTypography.bodyEmphasis)
+                    Text("Jamais avant cette heure.")
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+            } icon: {
+                SharpitRowIcon.tile("clock")
+            }
+        }
+        .pickerStyle(.menu)
+        .tint(SharpitColor.slate)
     }
 
     private func toggle(_ title: String, detail: String, symbol: String, key: String, value: Bool) -> some View {

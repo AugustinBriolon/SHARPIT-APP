@@ -964,3 +964,54 @@ func journalStatusesAreToldApart(status: Int, expected: SharpitAPIError?) {
     #expect(JournalReadout.tapped(.no, from: .yes) == .no)
     #expect(JournalReadout.tapped(.yes, from: .yes) == .unset)
 }
+
+// MARK: - Day check-in reminders
+
+private let checkInCalendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+    return calendar
+}()
+
+private func parisTime(day: Int, hour: Int, minute: Int = 0) -> Date {
+    checkInCalendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+}
+
+@Test func checkInsArePlacedDayByDayForAWeek() {
+    let reminders = DayCheckInReminderPlanner.reminders(now: parisTime(day: 1, hour: 8), today: nil, calendar: checkInCalendar)
+
+    #expect(reminders.count == 21)
+    #expect(reminders.first?.id == "day-checkin-hydration-2026-12-01")
+    #expect(reminders.first?.fireDate == parisTime(day: 1, hour: 10))
+    #expect(reminders.last?.id == "day-checkin-caffeine-2026-12-07")
+}
+
+@Test func aCheckInAlreadyPastTodayIsNotPlaced() {
+    let reminders = DayCheckInReminderPlanner.reminders(now: parisTime(day: 1, hour: 15), today: nil, calendar: checkInCalendar)
+    let today = reminders.filter { $0.id.hasSuffix("2026-12-01") }
+
+    #expect(today.map(\.reminder.kind) == [.caffeine])
+}
+
+@Test func aCheckInTodaysEntryAlreadyHoldsIsSkipped() {
+    let entry = V1DayJournalEntry(trainingDayId: "2026-12-01", moodLabel: "bien", hydrationMl: 500, caffeineMg: 0)
+    let reminders = DayCheckInReminderPlanner.reminders(now: parisTime(day: 1, hour: 8), today: entry, calendar: checkInCalendar)
+    let today = reminders.filter { $0.id.hasSuffix("2026-12-01") }
+
+    #expect(today.map(\.reminder.kind) == [.caffeine])
+    // Tomorrow asks again: each day is its own.
+    #expect(reminders.filter { $0.id.hasSuffix("2026-12-02") }.count == 3)
+}
+
+@Test func aCoffeeNotedWithItsTimeCountsAsLogged() {
+    let caffeine = DayCheckInReminderPlanner.slots.first { $0.kind == .caffeine }!
+    #expect(caffeine.isLogged(in: V1DayJournalEntry(trainingDayId: "2026-12-01", caffeineMg: 80)))
+    #expect(!caffeine.isLogged(in: V1DayJournalEntry(trainingDayId: "2026-12-01", caffeineMg: 0)))
+}
+
+@Test func anotherDaysEntryDoesNotSilenceToday() {
+    let yesterday = V1DayJournalEntry(trainingDayId: "2026-11-30", moodLabel: "bien", hydrationMl: 500, caffeineMg: 80)
+    let reminders = DayCheckInReminderPlanner.reminders(now: parisTime(day: 1, hour: 8), today: yesterday, calendar: checkInCalendar)
+
+    #expect(reminders.filter { $0.id.hasSuffix("2026-12-01") }.count == 3)
+}

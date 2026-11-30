@@ -446,6 +446,8 @@ final class JournalStore {
             // Written from the server's echo, so the cache holds what was accepted rather
             // than what was tapped.
             persistCache()
+            // What the day now holds is not asked for again today.
+            DayCheckInReminderScheduler.shared.cancelLogged(in: saved)
         } catch is CancellationError {
         } catch {
             saveFailure = Self.message(for: error, fallback: String(localized: "Journal non enregistré. Réessaie."))
