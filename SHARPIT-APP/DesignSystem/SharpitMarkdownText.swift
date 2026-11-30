@@ -147,7 +147,9 @@ private extension SharpitMarkdownBlock {
 }
 
 /// A coach's table on a panel: the header as labels, one row per line, the first column read as
-/// the row's name. Wider than the screen, it scrolls sideways rather than squeezing its figures.
+/// the row's name. Too wide for the screen, each row becomes a block — its name, then each column's
+/// label beside its value — rather than scrolling sideways: nothing on the coach's page moves
+/// horizontally (the athlete's call, 2026-11-30).
 private struct SharpitMarkdownTable: View {
     let header: [String]
     let rows: [[String]]
@@ -155,10 +157,10 @@ private struct SharpitMarkdownTable: View {
     private var columns: Int { max(header.count, rows.map(\.count).max() ?? 0) }
 
     var body: some View {
-        // Laid flat when it fits; scrolls sideways only when it does not.
+        // Laid flat when it fits; stacked row by row when it does not.
         ViewThatFits(in: .horizontal) {
             grid
-            ScrollView(.horizontal, showsIndicators: false) { grid }
+            stacked
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sharpitSurface(.panel)
@@ -188,6 +190,39 @@ private struct SharpitMarkdownTable: View {
                 }
             }
             .padding(SharpitSpacing.md)
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                if index > 0 {
+                    Divider().overlay(SharpitColor.divider)
+                }
+                VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
+                    Text(SharpitMarkdown.inline(cell(row, 0)))
+                        .font(SharpitTypography.bodyEmphasis)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(1..<max(columns, 1), id: \.self) { column in
+                        HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                            Text(cell(header, column))
+                                .font(SharpitTypography.meta)
+                                .foregroundStyle(SharpitColor.slate)
+                            Spacer(minLength: SharpitSpacing.xs)
+                            Text(SharpitMarkdown.inline(cell(row, column)))
+                                .font(SharpitTypography.body)
+                                .monospacedDigit()
+                                .foregroundStyle(SharpitColor.foreground)
+                                .multilineTextAlignment(.trailing)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(.vertical, SharpitSpacing.sm)
+            }
+        }
+        .padding(.horizontal, SharpitSpacing.md)
+        .padding(.vertical, SharpitSpacing.xs)
     }
 
     private func cell(_ row: [String], _ column: Int) -> String {

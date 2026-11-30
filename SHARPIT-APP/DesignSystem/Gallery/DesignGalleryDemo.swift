@@ -597,6 +597,30 @@ struct ScreenDemoHost: View {
                     .sharpitGroupedList()
                     .navigationTitle("Pâtes à la bolognaise")
                 }
+            case "coach-usage":
+                // The bar's gauge in its three states, the sheet when the budget runs low, and a
+                // table too wide for the screen, stacked rather than scrolled sideways.
+                NavigationStack {
+                    ScrollView {
+                        SharpitMarkdownText(markdown: """
+                        | Séance | Durée | Charge | Allure cible | Zone |
+                        | --- | --- | --- | --- | --- |
+                        | Tempo seuil | 45 min | 35 | 5:20–5:38/km | Z3 |
+                        | Sortie longue vélo | 2 h 30 | 120 | 170–185 W | Z2 |
+                        """)
+                        .padding(24)
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) { Button {} label: { CoachUsageBarIcon(level: .ample) } }
+                        ToolbarItem(placement: .topBarTrailing) { Button {} label: { CoachUsageBarIcon(level: .low) } }
+                        ToolbarItem(placement: .topBarTrailing) { Button {} label: { CoachUsageBarIcon(level: .spent) } }
+                    }
+                    .sheet(isPresented: .constant(true)) {
+                        CoachUsageSheet(
+                            quota: V1CoachQuota(isPro: true, dailyQuestions: 62, remainingQuestions: 9, usedRatio: 0.86, retryAfterSeconds: nil)
+                        ) {}
+                    }
+                }
             case "coachcards":
                 ScrollView {
                     VStack(alignment: .leading, spacing: SharpitSpacing.md) {

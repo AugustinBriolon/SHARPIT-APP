@@ -1,17 +1,66 @@
 import Foundation
 
-/// What the composer says about the coach budget. Nothing while more than half is left: the
-/// gauge only shows once the athlete has something to plan around.
+/// How the coach budget reads: on the bar's « Consommation » button (its needle and, once it
+/// runs low, a dot) and in the sheet it opens. Nothing under the composer: the budget is looked
+/// up, not announced (the athlete's call, 2026-11-30).
 nonisolated enum CoachQuotaReadout {
-    static func line(_ quota: V1CoachQuota, now: Date = .now) -> String? {
-        if let wait = quota.retryAfterSeconds {
-            return String(localized: "Plus d'échange pour l'instant · de nouveau \(eta(wait, now: now))")
+    enum Level: Equatable, Sendable {
+        case ample, low, spent
+    }
+
+    /// From this share spent, the button carries its dot.
+    static let lowThreshold = 0.8
+
+    static func level(_ quota: V1CoachQuota?) -> Level? {
+        guard let quota else { return nil }
+        if quota.retryAfterSeconds != nil || quota.remainingQuestions <= 0 { return .spent }
+        return quota.usedRatio >= lowThreshold ? .low : .ample
+    }
+
+    /// The gauge's needle follows the spend: a third, two thirds, full.
+    static func symbol(_ level: Level?) -> String {
+        switch level {
+        case .low: "gauge.with.dots.needle.67percent"
+        case .spent: "gauge.with.dots.needle.100percent"
+        case .ample, nil: "gauge.with.dots.needle.33percent"
         }
-        guard quota.usedRatio >= 0.5 else { return nil }
-        switch quota.remainingQuestions {
-        case 0: return String(localized: "Moins d'un échange restant sur 24 h")
-        case 1: return String(localized: "Environ 1 échange restant sur 24 h")
-        case let count: return String(localized: "Environ \(count) échanges restants sur 24 h")
+    }
+
+    /// What VoiceOver adds to « Consommation » when the dot shows.
+    static func accessibilityValue(_ level: Level?) -> String? {
+        switch level {
+        case .low: String(localized: "Budget presque épuisé")
+        case .spent: String(localized: "Budget épuisé")
+        case .ample, nil: nil
+        }
+    }
+
+    /// « échanges restants », agreed with the count read big beside it.
+    static func remainingCaption(_ quota: V1CoachQuota) -> String {
+        max(0, quota.remainingQuestions) == 1
+            ? String(localized: "échange restant")
+            : String(localized: "échanges restants")
+    }
+
+    /// « sur 62 · 24 h glissantes »: what the count is out of, and over which window.
+    static func window(_ quota: V1CoachQuota) -> String {
+        String(localized: "sur \(quota.dailyQuestions) · 24 h glissantes")
+    }
+
+    /// The share still to spend, for the bar.
+    static func remainingFraction(_ quota: V1CoachQuota) -> Double {
+        level(quota) == .spent ? 0 : 1 - min(max(quota.usedRatio, 0), 1)
+    }
+
+    /// The one sentence under the figure, only when the budget asks something of the athlete.
+    static func note(_ quota: V1CoachQuota, now: Date = .now) -> String? {
+        if let wait = quota.retryAfterSeconds {
+            return String(localized: "De nouveau disponible \(eta(wait, now: now))")
+        }
+        switch level(quota) {
+        case .spent: return String(localized: "Plus d'échange pour l'instant : le budget se libère au fil des 24 h.")
+        case .low: return String(localized: "Presque épuisé : chaque échange se libère 24 h après avoir été posé.")
+        case .ample, nil: return nil
         }
     }
 
@@ -22,28 +71,9 @@ nonisolated enum CoachQuotaReadout {
         return now < readAt.addingTimeInterval(TimeInterval(wait))
     }
 
-    /// Free athletes are told Pro buys more, once the gauge shows.
-    static func offersPro(_ quota: V1CoachQuota) -> Bool {
-        !quota.isPro && line(quota) != nil
-    }
-
     /// « 38 % » of the budget spent, for the Consommation sheet.
     static func usedPercent(_ quota: V1CoachQuota) -> String {
         "\(Int((min(max(quota.usedRatio, 0), 1) * 100).rounded())) %"
-    }
-
-    /// « 4 sur 6 » questions left — the web counts the token budget in questions (ADR-077).
-    static func questionsLeft(_ quota: V1CoachQuota) -> String {
-        "\(max(0, quota.remainingQuestions)) sur \(quota.dailyQuestions)"
-    }
-
-    /// When a spent budget comes back, by the server's wait; nil while there is budget left —
-    /// the window is rolling, so there is no reset date to give.
-    static func resetLine(_ quota: V1CoachQuota, now: Date = .now) -> String? {
-        quota.retryAfterSeconds.map { wait in
-            let text = eta(wait, now: now)
-            return text.prefix(1).uppercased() + text.dropFirst()
-        }
     }
 
     /// « dans 12 min », or the clock time past an hour: a relative wait goes stale on a screen

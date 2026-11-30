@@ -25,21 +25,16 @@ struct CoachView: View {
     /// What the coach keeps about the athlete — free context, trips, constraints — moved here
     /// from Moi, beside the conversation that reads it.
     @State private var showingMemory = false
-    /// The coach budget in full — the composer's gauge only shows past half.
+    /// The coach budget in full; the bar's gauge carries a dot once it runs low.
     @State private var showingUsage = false
     @FocusState private var composerIsFocused: Bool
     @State private var showsJumpToLatest = false
-    /// The quota card, closed by the athlete; it comes back with the next question typed.
     @State private var showsQuickActions = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scrollPosition = ScrollPosition(idType: String.self)
     @State private var dictation = CoachDictation()
     /// Set by a send, so only a question just asked rises to the top.
     @State private var risesOnSend = false
-    /// False while the page opens: what the composer learns then — the budget read, a subject
-    /// brought from another screen — is simply there, never animated in (the athlete's remark,
-    /// 2026-11-22: the field and the card over it moving on arrival read as ugly).
-    @State private var composerIsSettled = false
     /// The first moments on screen, while the composer is laid out: nothing moves then.
     @State private var hasOpened = false
 
@@ -118,7 +113,13 @@ struct CoachView: View {
                     barButton("Mémoire", symbol: "brain.head.profile") { showingMemory = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    barButton("Consommation", symbol: "gauge.with.dots.needle.33percent") { showingUsage = true }
+                    Button {
+                        composerIsFocused = false
+                        showingUsage = true
+                    } label: {
+                        CoachUsageBarIcon(level: CoachQuotaReadout.level(store.quota))
+                    }
+                    .disabled(tokenProvider == nil)
                 }
             }
             .sheet(isPresented: $showingMemory) {
@@ -171,9 +172,6 @@ struct CoachView: View {
         }
         .task {
             await store.refreshQuota()
-            // After the frame that drew what was read, so that frame is not animated either.
-            try? await Task.sleep(for: .milliseconds(300))
-            composerIsSettled = true
         }
         .task {
             try? await Task.sleep(for: .milliseconds(600))
@@ -376,36 +374,6 @@ struct CoachView: View {
         store.isReplying && message.role == .assistant && message.id == store.messages.last?.id
     }
 
-    /// What is left of the coach budget, once half of it is spent: an information card over the
-    /// composer — its own surface, so it never reads through the thread — with a thin bar of
-    /// what remains, « Passer Pro » for a Free athlete, and a close that holds until the next
-    /// keystroke, since the budget matters again the moment a question is being written.
-    /// The budget, said quietly under the field: a short gauge and one line, in the watch ink
-    /// once it is spent. No card, no cross: it takes a line, not the composer's place.
-    private func quotaLine(_ quota: V1CoachQuota, line: String) -> some View {
-        let spent = quota.retryAfterSeconds != nil
-        return HStack(spacing: SharpitSpacing.xs) {
-            ProgressView(value: 1 - quota.usedRatio)
-                .tint(spent ? SharpitColor.statusWatchMark : SharpitColor.foreground)
-                .frame(width: 36)
-                .accessibilityHidden(true)
-            Text(line)
-                .font(SharpitTypography.meta)
-                .foregroundStyle(spent ? SharpitColor.statusWatchForeground : SharpitColor.slate)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            if CoachQuotaReadout.offersPro(quota) {
-                Button("Passer Pro") { router.openSettings(on: .pro) }
-                    .font(SharpitTypography.meta.weight(.semibold))
-                    .foregroundStyle(SharpitColor.foreground)
-                    .buttonStyle(.sharpitPressable)
-            }
-        }
-        .padding(.horizontal, SharpitSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .transition(.opacity)
-    }
-
     /// The composer's one height — the smallest tappable size, for the field and both circles.
     private static let controlHeight = SharpitSpacing.minimumTouchTarget
 
@@ -438,10 +406,6 @@ struct CoachView: View {
     /// Only while nothing is said or being said: an empty thread, an empty field, nothing joined.
     private var showsSuggestions: Bool {
         store.isEmpty && store.draft.isEmpty && store.pendingContext == nil && !dictation.isListening
-    }
-
-    private var showsQuotaNotice: Bool {
-        store.quota.flatMap { CoachQuotaReadout.line($0) } != nil
     }
 
     /// The field opens into two floors — the words over the whole width, the controls on a row
@@ -479,10 +443,6 @@ struct CoachView: View {
                         }
                     }
                 }
-
-            if showsQuotaNotice, let quota = store.quota, let line = CoachQuotaReadout.line(quota) {
-                quotaLine(quota, line: line)
-            }
         }
         .padding(.horizontal, SharpitSpacing.pageInset)
         .padding(.top, SharpitSpacing.xs)
@@ -490,9 +450,6 @@ struct CoachView: View {
         .animation(SharpitMotion.reveal, value: composerIsExpanded)
         .animation(SharpitMotion.fade, value: showsSuggestions)
         .animation(SharpitMotion.reveal, value: dictation.isListening)
-        // The budget line fades in when an answer takes the budget past half — never as the
-        // page opens, and a subject is animated only by the tap that sets or drops it.
-        .animation(composerIsSettled ? SharpitMotion.fade : nil, value: showsQuotaNotice)
         .transaction { transaction in
             guard !hasOpened else { return }
             transaction.animation = nil

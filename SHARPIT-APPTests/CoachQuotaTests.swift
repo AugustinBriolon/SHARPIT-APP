@@ -17,30 +17,36 @@ private func quota(
     )
 }
 
-@Test func theGaugeStaysHiddenWhileMoreThanHalfIsLeft() {
-    #expect(CoachQuotaReadout.line(quota(remaining: 4, usedRatio: 0.3)) == nil)
-    #expect(!CoachQuotaReadout.offersPro(quota(remaining: 4, usedRatio: 0.3)))
+/// Nothing under the composer any more: the bar's gauge says it, its needle following the
+/// spend and a dot from 80 % (the athlete's call, 2026-11-30).
+@Test func theBarGaugeMarksABudgetRunningLow() {
+    #expect(CoachQuotaReadout.level(nil) == nil)
+    #expect(CoachQuotaReadout.level(quota(remaining: 20, usedRatio: 0.61)) == .ample)
+    #expect(CoachQuotaReadout.level(quota(remaining: 2, usedRatio: 0.8)) == .low)
+    #expect(CoachQuotaReadout.level(quota(remaining: 0, usedRatio: 0.97)) == .spent)
+    #expect(CoachQuotaReadout.level(quota(remaining: 3, usedRatio: 1, retryAfter: 60)) == .spent)
+    #expect(CoachQuotaReadout.symbol(.ample) == "gauge.with.dots.needle.33percent")
+    #expect(CoachQuotaReadout.symbol(.low) == "gauge.with.dots.needle.67percent")
+    #expect(CoachQuotaReadout.symbol(.spent) == "gauge.with.dots.needle.100percent")
+    #expect(CoachQuotaReadout.accessibilityValue(.ample) == nil)
+    #expect(CoachQuotaReadout.accessibilityValue(.low) == "Budget presque épuisé")
 }
 
-@Test func pastHalfTheGaugeCountsTheQuestionsLeft() {
-    #expect(CoachQuotaReadout.line(quota(remaining: 2, usedRatio: 0.6)) == "Environ 2 échanges restants sur 24 h")
-    #expect(CoachQuotaReadout.line(quota(remaining: 1, usedRatio: 0.9)) == "Environ 1 échange restant sur 24 h")
-    #expect(CoachQuotaReadout.line(quota(remaining: 0, usedRatio: 0.95)) == "Moins d'un échange restant sur 24 h")
+@Test func theUsageSheetCountsTheExchangesLeft() {
+    #expect(CoachQuotaReadout.remainingCaption(quota(remaining: 1, usedRatio: 0.9)) == "échange restant")
+    #expect(CoachQuotaReadout.remainingCaption(quota(remaining: 24, usedRatio: 0.6)) == "échanges restants")
+    #expect(CoachQuotaReadout.window(quota(isPro: true, remaining: 24, usedRatio: 0.6)) == "sur 62 · 24 h glissantes")
+    #expect(CoachQuotaReadout.remainingFraction(quota(remaining: 4, usedRatio: 0.25)) == 0.75)
+    #expect(CoachQuotaReadout.remainingFraction(quota(remaining: 0, usedRatio: 0.9)) == 0)
 }
 
-@Test func aSpentBudgetSaysWhenItComesBack() {
+@Test func theUsageSheetSpeaksOnlyWhenTheBudgetAsksSomething() {
     let now = Date(timeIntervalSince1970: 0)
-    #expect(
-        CoachQuotaReadout.line(quota(remaining: 0, usedRatio: 1, retryAfter: 600), now: now)
-            == "Plus d'échange pour l'instant · de nouveau dans 10 min"
-    )
+    #expect(CoachQuotaReadout.note(quota(remaining: 20, usedRatio: 0.5), now: now) == nil)
+    #expect(CoachQuotaReadout.note(quota(remaining: 1, usedRatio: 0.9), now: now)?.hasPrefix("Presque épuisé") == true)
+    #expect(CoachQuotaReadout.note(quota(remaining: 0, usedRatio: 1, retryAfter: 600), now: now) == "De nouveau disponible dans 10 min")
     #expect(CoachQuotaReadout.eta(30, now: now) == "dans 1 min")
     #expect(CoachQuotaReadout.eta(7200, now: now).hasPrefix("à "))
-}
-
-@Test func onlyFreeAthletesAreOfferedPro() {
-    #expect(CoachQuotaReadout.offersPro(quota(remaining: 1, usedRatio: 0.9)))
-    #expect(!CoachQuotaReadout.offersPro(quota(isPro: true, remaining: 10, usedRatio: 0.9)))
 }
 
 @Test func theQuotaDecodesAsTheWebSendsIt() throws {
@@ -77,15 +83,15 @@ private struct StubQuota: CoachQuotaServing {
     #expect(!CoachQuotaReadout.isSpent(nil, readAt: nil))
 }
 
-@Test func theUsageSheetReadsSpentShareAndQuestionsLeft() {
+@Test func settingsReadTheSpentShare() {
     #expect(CoachQuotaReadout.usedPercent(quota(remaining: 4, usedRatio: 0.384)) == "38 %")
     #expect(CoachQuotaReadout.usedPercent(quota(remaining: 0, usedRatio: 1.2)) == "100 %")
-    #expect(CoachQuotaReadout.questionsLeft(quota(remaining: 4, usedRatio: 0.3)) == "4 sur 6")
-    #expect(CoachQuotaReadout.questionsLeft(quota(remaining: -1, usedRatio: 1)) == "0 sur 6")
 }
 
-@Test func theUsageSheetGivesATimeOnlyOnceTheBudgetIsSpent() {
-    let now = Date(timeIntervalSince1970: 0)
-    #expect(CoachQuotaReadout.resetLine(quota(remaining: 3, usedRatio: 0.5), now: now) == nil)
-    #expect(CoachQuotaReadout.resetLine(quota(remaining: 0, usedRatio: 1, retryAfter: 600), now: now) == "Dans 10 min")
+/// Chips wrap onto a new row instead of scrolling sideways.
+@Test func aFlowLayoutWrapsWhatDoesNotFit() {
+    let sizes = Array(repeating: CGSize(width: 60, height: 32), count: 5)
+    let rows = SharpitFlowLayout.rows(of: sizes, width: 200, spacing: 8)
+    #expect(rows.map(\.indices) == [[0, 1, 2], [3, 4]])
+    #expect(SharpitFlowLayout.rows(of: [CGSize(width: 300, height: 10)], width: 200, spacing: 8).count == 1)
 }

@@ -37,15 +37,18 @@ The answer is not typed: `SharpitMarkdownText(isStreaming:)` reveals prose line 
 (`SharpitFadeFrontRenderer`, a `TextRenderer`): a line fades in whole as the stream reaches it and
 the words that then join it are simply there — glyph by glyph read as slow (the athlete's call,
 2026-11-24); a table, a code block or a list's marker fades in once. Text already there (history)
-never fades. Nothing in the composer animates as the page opens (`hasOpened`,
-`composerIsSettled`): the budget card and a subject brought from another screen are simply
-there; the card fades when an answer takes the budget past half, and nothing slides or scales.
+never fades. Nothing in the composer animates as the page opens (`hasOpened`): a subject
+brought from another screen is simply there, and nothing slides or scales.
 
 **Coach quota.** The coach is SharpIt Pro (SHARPIT ADR-097); the coach routes share a token budget
 per rolling 24 h (ADR-077: about 62 questions Pro). `CoachStore` reads `/api/v1/coach/quota`
-(`CoachQuotaClient`, `V1CoachQuota`) on open and after each answer; once half is spent, a thin gauge
-above the composer counts the questions left or says when the budget frees up
-(`CoachQuotaReadout`). A Free quota (or a `pro_required` refusal on send) sets `needsPro`, and
+(`CoachQuotaClient`, `V1CoachQuota`) on open and after each answer. Nothing about it sits under the
+composer (the athlete's call, 2026-11-30): the bar's « Consommation » gauge carries it
+(`CoachUsageBarIcon`) — its needle follows the spend, and from 80 % (`CoachQuotaReadout.lowThreshold`)
+a dot in the watch ink, the alert ink once spent. The sheet it opens (`CoachUsageSheet`) reads the
+exchanges left big, « sur 62 · 24 h glissantes », a bar of what remains in the coach's hue (watch,
+then alert ink as it runs out) and one sentence only when the budget asks something; no tier pill.
+`SharpitScreenDemo coach-usage` shows the three states. A Free quota (or a `pro_required` refusal on send) sets `needsPro`, and
 `SharpitProTeaser` takes the composer's place. The counts are the web's.
 
 **Coach history.** The server keeps the conversations and the client saves the whole thread
@@ -139,9 +142,7 @@ the glyph as the symbol morphs. « + » opens the starting points as one bordere
 its corner (`quickActionsPanel`, `CoachQuickActionList`: lines split by hairlines), no longer five
 floating pills. A subject brought from another screen sits inside the box, over the words
 (`CoachContextTag(isInline:)`). Dictation keeps the box: the wave and « Écoute… » take the « + »'s
-corner and the words land in the field. The budget is one quiet line under the box (`quotaLine`: a
-short gauge, the count, « Passer Pro » for a Free athlete), in the watch ink once spent; the card
-and its cross are gone. Every control in the box is pressable (`.sharpitPressable`) and the box in
+corner and the words land in the field. Every control in the box is pressable (`.sharpitPressable`) and the box in
 hand shows a hairline edge. An empty thread stays bare (the athlete's call, same day): its title and
 one sentence at the top, and three starting points (`CoachQuickAction.suggested`) as plain lines
 just over the box — no rule, no card — gone as soon as something is typed, joined or the « + » is
@@ -178,3 +179,8 @@ whatever the connection does and saves it; only the Stop ends it early, so `stop
 error but a stop or a `CoachChatError`) turns into « Le coach termine sa réponse » (`isRecovering`,
 `CoachActivity.finishing`): the store reads `GET /api/v1/coach/turn` every 2 s for up to 300 s, then
 reloads the conversation and shows the whole answer. No word-by-word replay after a cut.
+
+**Nothing moves sideways (the athlete's call, 2026-11-30).** The coach's page never scrolls
+horizontally: a markdown table too wide for the screen is stacked row by row — its name, then each
+column's label beside its value (`SharpitMarkdownTable.stacked`) — and a food line's gram presets wrap
+(`SharpitFlowLayout`) instead of scrolling.

@@ -324,8 +324,8 @@ struct CoachFoodLogCard: View {
 
             let presets = CoachFoodLogProposal.gramPresets(proposedGrams: line.wrappedValue.source.grams)
             if !presets.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: SharpitSpacing.xs) {
+                // Wrapped, never scrolled sideways: nothing on the coach's page moves horizontally.
+                SharpitFlowLayout(spacing: SharpitSpacing.xs) {
                         ForEach(presets) { preset in
                             Button {
                                 line.wrappedValue.gramsText = FoodPortion.editableFigure(preset.grams)
@@ -354,9 +354,8 @@ struct CoachFoodLogCard: View {
                                     : .isButton
                             )
                         }
-                    }
-                    .padding(.vertical, 2)
                 }
+                .padding(.vertical, 2)
             }
 
             HStack(spacing: SharpitSpacing.xxs) {

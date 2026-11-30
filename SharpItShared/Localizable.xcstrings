@@ -18531,38 +18531,6 @@
         }
       }
     },
-    "Coach gratuit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Free coach"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coach gratuit"
-          }
-        }
-      }
-    },
-    "Coach Pro" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coach Pro"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coach Pro"
-          }
-        }
-      }
-    },
     "Code à 6 chiffres" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -21698,22 +21666,6 @@
         }
       }
     },
-    "De nouveau disponible" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Available again"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De nouveau disponible"
-          }
-        }
-      }
-    },
     "De quoi s'agit-il ?" : {
       "localizations" : {
         "en" : {
@@ -24130,22 +24082,6 @@
         }
       }
     },
-    "du budget utilisé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of the budget used"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "du budget utilisé"
-          }
-        }
-      }
-    },
     "du volume facile pour construire l'endurance." : {
       "localizations" : {
         "en" : {
@@ -24481,22 +24417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écartée par le contrôle de sécurité."
-          }
-        }
-      }
-    },
-    "Échanges restants" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exchanges left"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Échanges restants"
           }
         }
       }
@@ -26502,22 +26422,6 @@
         }
       }
     },
-    "Environ %lld échanges restants sur 24 h" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About %lld exchanges left over 24 h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Environ %lld échanges restants sur 24 h"
-          }
-        }
-      }
-    },
     "Environ %lld séances par semaine." : {
       "localizations" : {
         "en" : {
@@ -26530,22 +26434,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Environ %lld séances par semaine."
-          }
-        }
-      }
-    },
-    "Environ 1 échange restant sur 24 h" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About 1 exchange left over 24 h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Environ 1 échange restant sur 24 h"
           }
         }
       }
@@ -39088,22 +38976,6 @@
         }
       }
     },
-    "Moins d'un échange restant sur 24 h" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Less than one exchange left over 24 h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moins d'un échange restant sur 24 h"
-          }
-        }
-      }
-    },
     "Moins de 2 semaines" : {
       "localizations" : {
         "en" : {
@@ -44707,22 +44579,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus d'actions"
-          }
-        }
-      }
-    },
-    "Plus d'échange pour l'instant · de nouveau %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No more exchanges for now · again %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus d'échange pour l'instant · de nouveau %@"
           }
         }
       }
@@ -63675,6 +63531,134 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zones, charge et seuils, avec les chiffres qui les fondent."
+          }
+        }
+      }
+    },
+    "Budget presque épuisé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget almost used up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget presque épuisé"
+          }
+        }
+      }
+    },
+    "Budget épuisé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget used up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget épuisé"
+          }
+        }
+      }
+    },
+    "échange restant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "exchange left"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "échange restant"
+          }
+        }
+      }
+    },
+    "échanges restants" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "exchanges left"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "échanges restants"
+          }
+        }
+      }
+    },
+    "sur %lld · 24 h glissantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %lld · rolling 24 h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sur %lld · 24 h glissantes"
+          }
+        }
+      }
+    },
+    "De nouveau disponible %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available again %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De nouveau disponible %@"
+          }
+        }
+      }
+    },
+    "Plus d'échange pour l'instant : le budget se libère au fil des 24 h." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exchanges left for now: the budget frees up over 24 h."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus d'échange pour l'instant : le budget se libère au fil des 24 h."
+          }
+        }
+      }
+    },
+    "Presque épuisé : chaque échange se libère 24 h après avoir été posé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almost used up: each exchange frees up 24 h after it was asked."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presque épuisé : chaque échange se libère 24 h après avoir été posé."
           }
         }
       }
