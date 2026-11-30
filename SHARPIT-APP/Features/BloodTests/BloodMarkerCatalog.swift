@@ -44,6 +44,8 @@ nonisolated enum BloodMarkerCatalog {
                     aliases: ["plaquettes"]),
         BloodMarker(key: "mean_platelet_volume", label: "Volume plaquettaire moyen", unit: "fL", plausible: 4...20,
                     aliases: ["volume plaquettaire moyen", "v.p.m.", "vpm"]),
+        BloodMarker(key: "albumin", label: "Albumine", unit: "g/L", plausible: 10...70,
+                    aliases: ["albumine", "albuminemie"]),
         BloodMarker(key: "creatinine", label: "Créatinine", unit: "mg/L", plausible: 1...200,
                     aliases: ["creatinine", "creatininemie"]),
         BloodMarker(key: "egfr", label: "DFG estimé (CKD-EPI)", unit: "mL/min/1,73m2", plausible: 2...200,
@@ -76,6 +78,8 @@ nonisolated enum BloodMarkerCatalog {
                     aliases: ["cholesterol non-hdl", "cholesterol non hdl"]),
         BloodMarker(key: "cholesterol_ldl", label: "Cholestérol LDL calculé", unit: "g/L", plausible: 0.05...8,
                     aliases: ["cholesterol ldl", "ldl cholesterol"]),
+        BloodMarker(key: "crp", label: "CRP", unit: "mg/L", plausible: 0.01...500,
+                    aliases: ["proteine c reactive", "proteine c-reactive", "crp ultrasensible", "crp us", "crp"]),
         BloodMarker(key: "tsh", label: "TSH", unit: "mUI/L", plausible: 0.001...500,
                     aliases: ["tsh"]),
     ]

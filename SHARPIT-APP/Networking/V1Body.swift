@@ -100,6 +100,22 @@ nonisolated struct V1BiologicalAge: Decodable, Sendable, Equatable {
     let method: String?
     let confidence: Double?
     let computedAt: String?
+    // v2 (SHARPIT ADR-166), absent from older payloads. Strings, not enums: an unknown band or key
+    // must not cost the whole age.
+    /// "low" | "medium" | "high".
+    var confidenceBand: String? = nil
+    var contributions: [Contribution]? = nil
+    /// Blood catalog keys PhenoAge still lacks; all nine when no usable test.
+    var missingBloodMarkers: [String]? = nil
+
+    /// One input of the estimate: `years` signed against the exact civil age (for `restingHr`, the
+    /// years it adds), `weight` its share of the blend.
+    nonisolated struct Contribution: Decodable, Sendable, Equatable {
+        let key: String
+        let years: Double
+        var weight: Double? = nil
+        var asOf: String? = nil
+    }
 }
 
 /// `GET /api/v1/body/series?metric=&range=` — one metric, oldest first, days as `YYYY-MM-DD`.

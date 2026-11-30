@@ -153,3 +153,11 @@ row opens « Comment le sens-tu ? » — Frais 100, Un peu fatigué 70, Fatigué
 « Revenir au calcul » once set (`MuscleFreshnessStore.adjust`, `PUT /api/v1/muscle-freshness`). The
 server holds it 48 h, then computes again; the row reads « · selon toi » meanwhile, and the plan spares
 the muscle. A past day only reads.
+
+**Âge biologique v2 (SHARPIT ADR-166, 2026-12-01).** The hero's age ring pushes `BiologicalAgeView`:
+the age over the civil one, « Confiance faible / moyenne / élevée » (`confidenceBand`), « Sur quoi il
+repose » — one line per `contributions` entry (VO₂max, PhenoAge, resting HR), its signed effect
+(« −7,3 ans », « +1,2 an »), the reading's day and its share when under 1 — then « Pour l'affiner »,
+the `missingBloodMarkers` by their catalog names, and the estimate-not-diagnosis line. The new fields
+are optional strings, so an older payload or an unknown key still decodes. The blood catalog carries
+`albumin` (g/L) and `crp` (mg/L) so an import can feed PhenoAge.

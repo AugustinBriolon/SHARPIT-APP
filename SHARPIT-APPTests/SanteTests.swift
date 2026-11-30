@@ -197,3 +197,53 @@ private actor StubHealthClient: HealthOverviewServing {
     #expect(SanteReadout.biomarkers(6) == "6 biomarqueurs")
     #expect(SanteReadout.markers(1) == "1 repère")
 }
+
+// MARK: - Biological age v2 (SHARPIT ADR-166)
+
+@Test func theAgeV2DecodesWhatItRestsOnAndAnOldPayloadStillDecodes() throws {
+    let v2 = """
+    { "years": 29, "chronologicalYears": 36.4, "method": "fitness+phenoage-v2", "confidence": 0.85,
+      "confidenceBand": "high", "missingBloodMarkers": ["albumin", "crp"],
+      "contributions": [
+        { "key": "vo2max", "years": -7.3, "weight": 0.5, "asOf": "2026-09-01T06:00:00.000Z" },
+        { "key": "restingHr", "years": 1.2, "weight": 1, "asOf": "2026-11-30T00:00:00.000Z" }
+      ] }
+    """
+    let age = try JSONDecoder().decode(V1BiologicalAge.self, from: Data(v2.utf8))
+    #expect(age.confidenceBand == "high")
+    #expect(age.contributions?.count == 2)
+    #expect(age.contributions?.first == V1BiologicalAge.Contribution(key: "vo2max", years: -7.3, weight: 0.5, asOf: "2026-09-01T06:00:00.000Z"))
+    #expect(age.missingBloodMarkers == ["albumin", "crp"])
+
+    let v1 = try JSONDecoder().decode(V1BiologicalAge.self, from: Data(#"{ "years": 31, "chronologicalYears": 35 }"#.utf8))
+    #expect(v1.contributions == nil && v1.confidenceBand == nil && v1.missingBloodMarkers == nil)
+}
+
+@Test func aContributionReadsAsASignedEffectWithItsDateAndShare() throws {
+    #expect(BiologicalAgeReadout.effect(-7.3) == "−7,3 ans")
+    #expect(BiologicalAgeReadout.effect(1.2) == "+1,2 an")
+    #expect(BiologicalAgeReadout.effect(-1.96) == "−2,0 ans")
+    #expect(BiologicalAgeReadout.effect(0.02) == "0,0 an")
+
+    let blended = V1BiologicalAge.Contribution(key: "phenoAge", years: -2.5, weight: 0.5, asOf: "2026-09-01T10:00:00.000Z")
+    let line = try #require(BiologicalAgeReadout.line(blended))
+    #expect(line.label == "Analyse de sang (PhenoAge)")
+    #expect(line.effect == "−2,5 ans")
+    #expect(line.detail?.hasPrefix("Mesurée le 1 sept.") == true)
+    #expect(line.detail?.contains("compte pour 50") == true)
+
+    let whole = V1BiologicalAge.Contribution(key: "restingHr", years: 1, weight: 1, asOf: nil)
+    #expect(BiologicalAgeReadout.line(whole)?.label == "FC au repos")
+    #expect(BiologicalAgeReadout.line(whole)?.detail == nil)
+    #expect(BiologicalAgeReadout.label("vo2max") == "Forme cardio (VO₂max)")
+    #expect(BiologicalAgeReadout.line(.init(key: "hrv", years: 1)) == nil)
+}
+
+@Test func theConfidenceAndTheMissingMarkersAreSaidInWords() {
+    #expect(BiologicalAgeReadout.confidence("low") == "Confiance faible")
+    #expect(BiologicalAgeReadout.confidence("medium") == "Confiance moyenne")
+    #expect(BiologicalAgeReadout.confidence("high") == "Confiance élevée")
+    #expect(BiologicalAgeReadout.confidence(nil) == nil)
+    #expect(BiologicalAgeReadout.markerLabels(["albumin", "crp", "glucose_fasting", "unknown"])
+        == ["Albumine", "CRP", "Glycémie à jeun", "unknown"])
+}

@@ -183,3 +183,17 @@ private let confirmedReport = ParsedBloodReport(sampledAt: nil, results: [
     #expect(store.draft != nil)
     #expect(store.errorMessage != nil)
 }
+
+// MARK: - PhenoAge markers (SHARPIT ADR-166)
+
+@Test func albuminAndCRPAreReadInTheServersUnitsUnderTheirLabNames() {
+    #expect(BloodMarkerCatalog.marker("albumin")?.unit == "g/L")
+    #expect(BloodMarkerCatalog.marker("albumin")?.label == "Albumine")
+    #expect(BloodMarkerCatalog.marker("crp")?.unit == "mg/L")
+    #expect(BloodMarkerCatalog.marker("crp")?.plausible == 0.01...500)
+
+    #expect(result("albumin", in: [line("Albumine** 45,2 g/L (35,0−52,0)", y: 300)])?.value == 45.2)
+    #expect(result("crp", in: [line("Protéine C réactive 1,4 mg/L (< 5,0)", y: 280)])?.value == 1.4)
+    #expect(result("crp", in: [line("CRP ultrasensible 0,8 mg/L", y: 260)])?.value == 0.8)
+    #expect(result("crp", in: [line("CRP 3 mg/L", y: 240)])?.refHigh == nil)
+}

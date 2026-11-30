@@ -68,16 +68,24 @@ struct SanteHero: View {
     private var ageColumn: some View {
         switch mode {
         case .age(let age):
-            CliniqueScoreColumn(
-                pillar: .nutrition,
-                // A closed ring too: the gap to the civil age is said in words under it.
-                fraction: 1,
-                symbol: "figure.stand",
-                title: String(localized: "Âge biologique"),
-                value: String(localized: "\(BiologicalAgeReadout.years(age.years)) ans"),
-                note: SanteHeroReadout.ageNote(age)
-            )
+            // The ring opens what the age rests on (SHARPIT ADR-166).
+            NavigationLink {
+                BiologicalAgeView(age: age)
+            } label: {
+                CliniqueScoreColumn(
+                    pillar: .nutrition,
+                    // A closed ring too: the gap to the civil age is said in words under it.
+                    fraction: 1,
+                    symbol: "figure.stand",
+                    title: String(localized: "Âge biologique"),
+                    value: String(localized: "\(BiologicalAgeReadout.years(age.years)) ans"),
+                    note: SanteHeroReadout.ageNote(age)
+                )
+                .contentShape(.rect)
+            }
+            .buttonStyle(.sharpitPressable)
             .accessibilityElement(children: .combine)
+            .accessibilityHint("Ce sur quoi il repose")
         case .locked:
             let column = CliniqueScoreColumn(
                 pillar: .nutrition, fraction: nil, symbol: "lock",
