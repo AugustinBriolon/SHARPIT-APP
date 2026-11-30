@@ -240,3 +240,15 @@ distance only. Nothing shows without lengths (Strava, Apple Health, open water).
 copy kept on the iPhone on its first frame, then reads the server whatever that copy's age
 (`ActivityServing.freshActivity`): a 12-hour-fresh copy hid a swim's lengths written after it.
 The list's read-ahead still uses the kept copy (`activity(id:token:)`).
+
+**The question after a session (web ADR-153, 2026-11-30).** « Séance dans la boîte » carries one
+question under its title — an open zone owed a reading after the session, else the session's feeling
+— with four buttons (`PostSessionCheckIn.swift`): « Rien senti / Légère gêne / Gêne nette / Douleur »
+(0, 2, 5, 8 on the zone's scale) or « Bien / Correct / Difficile / Très dur ». The categories are
+registered in `SharpitAppDelegate`; a button answers in the background (`POST /api/v1/post-session-check-in`)
+without opening the app. When the server's `adaptFocus` says the answer calls for it, a local
+notification « On allège la suite ? » opens « Ajuster le planning » with the reason said
+(`/plan/adapt`, `ShellRouter.pendingAdaptFocus`); a press that could not be sent posts « Ta réponse
+n'est pas passée », which opens the session. The page reads the same status for a session of the
+last week and after each answer given on it (zone check-in, feeling): « Après ta réponse · Alléger la
+suite » under « Zones à réévaluer » opens the adapter the same way.
