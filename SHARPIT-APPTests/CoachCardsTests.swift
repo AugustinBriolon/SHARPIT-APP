@@ -176,3 +176,9 @@ private func dataCardPart(_ name: String) throws -> JSONValue {
     #expect(CoachSegment.segments(of: message).map(\.id) == ["text-0", "questions-call-questions-1"])
     #expect(CoachActivity.current(parts: message.parts ?? []) == nil)
 }
+
+/// The coach may end a turn on its questions alone (seen 2026-11-30): that is an answer, not an empty one.
+@Test func aTurnOfQuestionsAloneIsAnAnswer() throws {
+    #expect(CoachUIParts.hasContent([try cardPart("questions.json")]))
+    #expect(!CoachUIParts.hasContent([.object(["type": .string("step-start")])]))
+}

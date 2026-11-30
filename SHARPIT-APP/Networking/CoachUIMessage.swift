@@ -212,9 +212,10 @@ nonisolated enum CoachUIParts {
             .joined(separator: "\n\n")
     }
 
-    /// Whether a turn has anything to show: words, or a proposal.
+    /// Whether a turn has anything to show: words, a proposal, or a card (questions alone end a turn).
     static func hasContent(_ parts: [JSONValue]) -> Bool {
-        !text(in: parts).isEmpty || parts.contains { calendarToolTypes.contains($0["type"]?.string ?? "") }
+        !text(in: parts).isEmpty
+            || parts.contains { calendarToolTypes.contains($0["type"]?.string ?? "") || CoachCards.draws($0) }
     }
 
     /// Records the athlete's answer on the part awaiting it.

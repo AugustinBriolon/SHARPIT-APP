@@ -12,6 +12,11 @@ nonisolated enum CoachCards {
     static let followUpsToolType = "tool-suggestFollowUps"
     static let questionsToolType = "tool-askQuestions"
 
+    /// Whether the part draws a card in the thread: a turn that is only a card is still an answer.
+    static func draws(_ part: JSONValue) -> Bool {
+        CoachWorkout(part: part) != nil || CoachDataCard(part: part) != nil || CoachQuestions(part: part) != nil
+    }
+
     /// The part's input once the card is whole and the server did not refuse it; nil otherwise.
     static func decodedInput<Card: Decodable>(_ type: Card.Type, of part: JSONValue, toolType: String) -> Card? {
         guard part["type"]?.string == toolType,

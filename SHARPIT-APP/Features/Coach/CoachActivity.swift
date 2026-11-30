@@ -59,7 +59,7 @@ nonisolated enum CoachActivity: Equatable {
 
     private static func drawsCard(_ part: JSONValue) -> Bool {
         guard part["state"]?.string == "output-available", part["output"]?["ok"] != .bool(false) else { return false }
-        return CoachWorkout(part: part) != nil || CoachDataCard(part: part) != nil || CoachQuestions(part: part) != nil
+        return CoachCards.draws(part)
     }
 
     /// One line, a noun and what it bears on, short enough for the narrowest iPhone.
