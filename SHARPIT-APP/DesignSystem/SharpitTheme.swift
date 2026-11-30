@@ -44,8 +44,8 @@ enum SharpitSpacing {
 
     /// System layout margin on iPhone; screen content aligns to it.
     static let pageInset: CGFloat = md
-    /// Cap on a regular-width window so a phone column does not stretch across an iPad.
-    static let regularColumn: CGFloat = 760
+    /// Reading width on a wide screen (an iPad, the iPhone Duo open): a phone column, centred.
+    static let regularColumn: CGFloat = 680
     /// Gap between the causal-column sections of a screen.
     static let section: CGFloat = lg
     /// Card padding (`--space-card`).
@@ -69,7 +69,7 @@ enum SharpitSpacing {
 }
 
 extension View {
-    /// Centers a phone-shaped page in a regular-width window without stretching it.
+    /// Centers a phone-shaped page in a wide window without stretching it.
     /// Fills the available height so the canvas and chrome stay edge-to-edge vertically.
     /// shortcut: one column; a screen gets its own iPad layout when it needs the width.
     func sharpitRegularColumn() -> some View {
@@ -78,14 +78,11 @@ extension View {
 }
 
 private struct SharpitRegularColumn: ViewModifier {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
+    // Capped by width, not size class: the iPhone Duo's open screen is wide yet compact, and a
+    // phone is narrower than the cap anyway.
     func body(content: Content) -> some View {
         content
-            .frame(
-                maxWidth: sizeClass == .regular ? SharpitSpacing.regularColumn : .infinity,
-                maxHeight: .infinity
-            )
+            .frame(maxWidth: SharpitSpacing.regularColumn, maxHeight: .infinity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

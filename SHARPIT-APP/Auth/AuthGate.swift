@@ -29,6 +29,7 @@ struct AuthGate<SignedIn: View>: View {
                 signedIn()
             } else if authSession.expiredNotice {
                 SessionExpiredSignIn(onSignIn: { signIn() })
+                    .sharpitRegularColumn()
             } else if let preAccountWizard {
                 OnboardingView(
                     store: preAccountWizard,
@@ -42,6 +43,7 @@ struct AuthGate<SignedIn: View>: View {
                     onStart: { startWizard() },
                     onSignIn: { signIn() }
                 )
+                .sharpitRegularColumn()
                 .transition(OnboardingStepSlide(direction: { wizardEntryForward }))
             }
         }

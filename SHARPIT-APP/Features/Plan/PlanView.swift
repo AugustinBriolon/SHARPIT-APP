@@ -571,6 +571,9 @@ private struct PlanWeekPager: View {
             }
             .scrollTargetLayout()
         }
+        // A page spans the pager's whole width: the iPhone Duo's open screen keeps a side rail
+        // whose inset made each week narrower than the pager, so the next one showed beside it.
+        .ignoresSafeArea(.container, edges: .horizontal)
         .coordinateSpace(.named(Self.space))
         .scrollTargetBehavior(.paging)
         .scrollIndicators(.hidden)

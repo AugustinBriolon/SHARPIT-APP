@@ -118,8 +118,10 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
     #expect(SharpitSpacing.pageInset == 16)
 }
 
-@Test func regularColumnCapsAnIPadWindow() {
-    #expect(SharpitSpacing.regularColumn == 760)
+@Test func theReadingColumnCapsAWideScreenButNeverAPhone() {
+    #expect(SharpitSpacing.regularColumn == 680)
+    // The widest iPhone in portrait (Pro Max, 440 pt) stays under the cap: a phone is never boxed.
+    #expect(SharpitSpacing.regularColumn > 440)
 }
 
 @Test func cardRadiusMatchesThePanelRadius() {

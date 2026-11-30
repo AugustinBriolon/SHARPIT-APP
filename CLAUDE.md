@@ -428,6 +428,12 @@ card's corner and read as a circle beside its neighbours. The token radius
 is the minimum; before iOS 26 it is the corner. Strokes keep a fixed shape (ConcentricRectangle is
 not insettable).
 
+**Wide screens (the iPhone Duo open, an iPad).** Every tab, the welcome and every sheet sit in one
+centred column of 680 pt (`sharpitRegularColumn()`, capped by width, not size class: the Duo's open
+screen is wide yet compact). A horizontal pager ignores the horizontal safe area
+(`PlanWeekPager`): the Duo's side rail otherwise made each page narrower than the pager, and the next
+one showed beside it. Checked closed, half open and open on the `Store iPhone Duo` simulator.
+
 A title stands out by its size, not its weight alone (`docs/adr/0047`): page 30, section 22, card 19,
 body 16, meta 12. A section title always uses `SharpitTypography.sectionTitle`, never a hand-written size.
 
