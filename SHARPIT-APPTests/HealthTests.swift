@@ -363,3 +363,60 @@ private func workout(_ id: String, endingDaysAgo days: Double) -> HealthWorkout 
     let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(workout)) as? [String: Any]
     #expect(json?["start"] as? String == "2026-09-30T06:23:34-04:00")
 }
+
+// MARK: - Days already sent
+
+private actor DayRecorder: HealthUploadServing, AppleHealthLinking {
+    private(set) var sentDates: [[String]] = []
+    func linkAppleHealth(_ linked: Bool, token: String) async throws {}
+    func uploadWorkouts(_ workouts: [HealthWorkout], token: String) async throws -> HealthWorkoutUploadResult {
+        HealthWorkoutUploadResult(acceptsWorkouts: true, imported: 0)
+    }
+    func uploadHealth(_ days: [HealthDailySummary], token: String) async throws -> Int {
+        sentDates.append(days.map(\.date))
+        return days.count
+    }
+}
+
+private func day(_ date: String, restingHr: Int) -> HealthDailySummary {
+    var day = HealthDailySummary(date: date)
+    day.restingHr = restingHr
+    return day
+}
+
+/// Every sync reads the week again; only the days that changed since go to the server.
+@MainActor
+@Test func aDayTheServerAlreadyHasIsNotSentAgain() async {
+    let today = TrainingDayId.today()
+    let yesterday = TrainingDayId.today(now: Date.now.addingTimeInterval(-86_400))
+    let reader = StubReader()
+    reader.days = [day(yesterday, restingHr: 48), day(today, restingHr: 50)]
+    let recorder = DayRecorder()
+    let defaults = UserDefaults(suiteName: "HealthTests-\(UUID().uuidString)")!
+    let apple = AppleHealthSource(reader: reader, client: recorder, defaults: defaults)
+    apple.bind(userId: "user_1")
+    await apple.enable(token: { "t" })
+
+    _ = await apple.send(token: { "t" })
+    reader.days = [day(yesterday, restingHr: 48), day(today, restingHr: 52)]
+    _ = await apple.send(token: { "t" })
+
+    #expect(await recorder.sentDates == [[yesterday, today], [today]])
+}
+
+/// Turned off then on, the source may meet a server that dropped its days: it sends them all.
+@MainActor
+@Test func switchingAppleHealthBackOnSendsTheWeekAgain() async {
+    let today = TrainingDayId.today()
+    let reader = StubReader()
+    reader.days = [day(today, restingHr: 50)]
+    let recorder = DayRecorder()
+    let defaults = UserDefaults(suiteName: "HealthTests-\(UUID().uuidString)")!
+    let apple = AppleHealthSource(reader: reader, client: recorder, defaults: defaults)
+    apple.bind(userId: "user_1")
+    await apple.enable(token: { "t" })
+    await apple.disable(token: { "t" })
+    await apple.enable(token: { "t" })
+
+    #expect(await recorder.sentDates == [[today], [today]])
+}

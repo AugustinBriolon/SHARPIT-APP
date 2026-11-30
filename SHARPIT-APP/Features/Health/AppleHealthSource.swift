@@ -95,6 +95,8 @@ final class AppleHealthSource {
             return
         }
         setEnabled(true)
+        // Switched back on, the source may meet a server that dropped what it had: send it all.
+        setSentDays([:])
         await link(true, token: token)
         if marker(.days) == nil { setMarker(.days, historyStart) }
         if marker(.workouts) == nil { setMarker(.workouts, historyStart) }
@@ -157,18 +159,44 @@ final class AppleHealthSource {
     private func sendDays(token: @escaping () async throws -> String) async throws -> Bool {
         let lastWeek = calendar.date(byAdding: .day, value: -Self.lookbackDays, to: now()) ?? now()
         let since = min(marker(.days) ?? lastWeek, lastWeek)
-        let days = await reader.dailySummaries(since: since)
+        var sent = sentDays()
+        // The week is read again on every sync so a night filled late still arrives; a day the
+        // server already has as it is now is not sent again (`docs/adr/0048`).
+        let days = await reader.dailySummaries(since: since).filter { sent[$0.date] != Self.encoded($0) }
         var changed = false
         for batch in days.chunked(by: Self.dayBatch) {
             let updated = try await SharpitRetry.run {
                 try await client.uploadHealth(batch, token: try await token())
             }
             changed = changed || updated > 0
+            for day in batch { sent[day.date] = Self.encoded(day) }
             if let last = batch.last, let date = TrainingDayId.date(last.date) {
                 setMarker(.days, max(marker(.days) ?? date, date))
             }
         }
+        // Only the week is read again: older days are never compared, so they are not kept.
+        let oldest = TrainingDayId.today(in: calendar, now: lastWeek)
+        setSentDays(sent.filter { $0.key >= oldest })
         return changed
+    }
+
+    /// A day as it was sent: field order fixed so the same values always read the same.
+    private static func encoded(_ day: HealthDailySummary) -> Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try? encoder.encode(day)
+    }
+
+    static func sentDaysKey(userId: String) -> String { "appleHealthSentDays.\(userId)" }
+
+    private func sentDays() -> [String: Data] {
+        guard let userId else { return [:] }
+        return defaults.dictionary(forKey: Self.sentDaysKey(userId: userId)) as? [String: Data] ?? [:]
+    }
+
+    private func setSentDays(_ days: [String: Data]) {
+        guard let userId else { return }
+        defaults.set(days, forKey: Self.sentDaysKey(userId: userId))
     }
 
     private func sendWorkouts(token: @escaping () async throws -> String) async throws -> Bool {
