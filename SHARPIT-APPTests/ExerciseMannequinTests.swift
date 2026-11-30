@@ -229,3 +229,64 @@ import Testing
         == ["Oiseau avec élastique", "Band Pull-Apart", "Oiseau avec élastique (Band Pull-Apart)"])
     #expect(ExerciseMediaCatalog.nameCandidates("Face pull") == ["Face pull"])
 }
+
+// The athlete's audit (2026-11-30): names from their own sessions drew another exercise or other
+// equipment — the ring row a barbell row, the psoas stretch a reverse crunch.
+@Test func theAthletesOwnNamesDrawTheirMovementWithTheirEquipment() {
+    let expected: [String: String] = [
+        "Tirage horizontal aux anneaux (Rowing)": "ring-row",
+        "Tractions horizontales aux anneaux": "ring-row",
+        "Dips en suspension (anneaux ou barres)": "ring-dip",
+        "Squat": "bodyweight-squat",
+        "Squat au poids du corps (focus alignement genou)": "bodyweight-squat",
+        "Squat gobelet avec haltère": "goblet-squat-dumbbell",
+        "Good morning avec élastique": "good-morning-bodyweight",
+        "Fente bulgare haltères": "bulgarian-split-squat-dumbbell",
+        "Fente latérale avec haltère": "lateral-lunge-dumbbell",
+        "Fente marchée avec haltère au-dessus de la tête": "overhead-lunge-dumbbell",
+        "Étirement des fléchisseurs de la hanche (Psoas)": "hip-flexor-stretch",
+        "Étirement des quadriceps debout": "quad-stretch",
+        "Rotation interne de hanche avec élastique (assis)": "hip-internal-rotation-band",
+        "Circumduction des épaules avec élastique léger": "shoulder-dislocate-band",
+        "Rotation thoracique à genoux": "thoracic-rotation",
+        "Pont fessier à une jambe": "single-leg-glute-bridge",
+        "Bras et jambe opposés en équilibre (Bird-dog)": "bird-dog",
+        "Planche latérale": "side-plank",
+        "Exercice de mollet debout": "calf-raise-bodyweight",
+    ]
+    for (name, motion) in expected {
+        #expect(ExerciseMotionLibrary.key(name: name) == motion, "\(name)")
+    }
+}
+
+@Test func aNameThatStatesItsEquipmentOpensAnExerciseDoneWithIt() throws {
+    #expect(ExerciseGear.stated(in: "tirage horizontal aux anneaux rowing") == .rings)
+    #expect(ExerciseGear.stated(in: "good morning avec elastique") == .band)
+    #expect(ExerciseGear.stated(in: "squat bulgare avec barre a disques") == .barbell)
+    #expect(ExerciseGear.stated(in: "suspension passive a la barre de traction") == nil)
+    #expect(ExerciseGear.stated(in: "dips poids du corps ou lestes") == nil)
+    // The sheet names what the picture shows.
+    let ringRow = try #require(ExerciseMediaCatalog.resolveCatalogId(name: "Tirage horizontal aux anneaux (Rowing)"))
+    #expect(ExerciseMotionLibrary.index.catalog[ringRow] == "ring-row")
+    #expect(ExerciseMediaCatalog.details(name: "Tirage face à la poulie (Face Pull)")?.equipment == ExerciseAnatomy.equipment("cable"))
+    // Without a stated equipment the catalog's own alias still answers.
+    #expect(ExerciseMediaCatalog.resolveCatalogId(name: "Rowing") == "0027")
+}
+
+@Test func catalogExercisesAreDrawnWithTheirOwnEquipment() {
+    // scripts/exercise-motions.py gives each exercise its equipment's variant; 43 rare ones are still
+    // drawn otherwise (`equipment_mismatches`: barbell pullovers, kettlebell cleans…). Never more.
+    let held: [(String, [ExerciseProp.Kind])] = [
+        ("cable", [.cable]), ("kettlebell", [.kettlebell]), ("dumbbell", [.dumbbells]),
+        ("barbell", [.barbell, .barbellOnBack, .barbellOnHips]), ("smith", [.barbell, .barbellOnBack, .barbellOnHips]),
+    ]
+    var mismatches: [String] = []
+    for (id, key) in ExerciseMotionLibrary.index.catalog {
+        guard let equipment = ExerciseMediaCatalog.equipment(id), let motion = ExerciseMotionLibrary.file.motions[key],
+              let wanted = held.first(where: { equipment.contains($0.0) })?.1 else { continue }
+        let kinds = Set(motion.props.map(\.kind))
+        let drawsALoad = !kinds.isDisjoint(with: [.cable, .kettlebell, .dumbbells, .barbell, .barbellOnBack, .barbellOnHips])
+        if drawsALoad && kinds.isDisjoint(with: wanted) { mismatches.append("\(id) \(equipment) → \(key)") }
+    }
+    #expect(mismatches.count <= 43, "\(mismatches.sorted().joined(separator: "\n"))")
+}

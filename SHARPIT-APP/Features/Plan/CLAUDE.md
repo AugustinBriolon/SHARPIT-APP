@@ -501,3 +501,24 @@ coach's « Focus » paragraph and « Une action » as « À faire en premier » 
 before, the focus was a paragraph the screen dropped and the action landed in « À retenir ». The
 server counts every session in the figures (SHARPIT ADR-126 amendment); the model's copy leaves out
 Strava-only ones and is told the volume is incomplete. `-SharpitWeeklyReviewDemo` shows it.
+
+**Every exercise drawn with its own equipment (the athlete's audit, 2026-11-30).** « Tirage horizontal aux
+anneaux (Rowing) » showed a barbell row: the bracket's « rowing » matched the barbell row's alias exactly.
+An audit of the athlete's 263 names and the 1,324 catalog exercises found about 30 names drawing another
+exercise and 283 exercises drawn with other equipment (a cable as dumbbells, dumbbells as a barbell…).
+Now: a name that states its equipment (`ExerciseGear`: « aux anneaux », « avec élastique », « haltère »,
+« barre » but not « barre de traction », « poulie », « kettlebell », « poids du corps »; none when it offers a
+choice) only matches a catalog exercise done with it; a name a motion's alias spells resolves to the catalog
+exercise that motion stands for (`exercise-catalog.json` `exercises`, written by the script: drawn with the
+same equipment first), or to none, so « À propos » names what the picture shows. A plain « Squat » or
+« Fente » is the body-weight movement, as the home sessions mean it. `exercise-motions.py` gives each catalog
+exercise its equipment's variant (`-cable`, `-kettlebell`, `-dumbbell`, `-barbell`, `-bodyweight`: the load
+swapped, a pulley placed where it clears the body — below the hands, then to the sides, behind, above), kept
+only when it passes the collision checks; it prints what is still drawn otherwise (43 rare ones,
+`EXERCISE_MISMATCHES=1` lists them) and `catalogExercisesAreDrawnWithTheirOwnEquipment` holds that number.
+A cable may run to one hand (`hand`), a band to the ankle (`grip: "ankle"`), and a band tied off the floor
+hangs from a post. New motions for the athlete's own exercises: the half-kneeling hip flexor stretch, bird
+dog, quadruped hip extension, thoracic rotation, single-leg glute bridge, seated hamstring stretch,
+Bulgarian split squat with dumbbells or a barbell, overhead lunge, seated hip internal rotation with a band,
+band shoulder dislocates, the lateral lunge without a bar. The dips hang higher (the feet nearly touched the
+floor) and the ring row keeps its elbows in.

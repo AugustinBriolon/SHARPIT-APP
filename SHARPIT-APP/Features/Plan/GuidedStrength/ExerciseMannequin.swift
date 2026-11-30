@@ -245,6 +245,9 @@ enum ExerciseMotionLibrary {
         /// Folded name → motion name, for exercises the catalog's own aliases do not spell
         /// (« développé militaire »).
         var aliases: [String: String]? = nil
+        /// Motion name → the catalog exercise it stands for (drawn with the same equipment), so a name
+        /// found by a motion's alias opens the sheet of what its picture shows.
+        var exercises: [String: String]? = nil
     }
 
     nonisolated private static func decoded<T: Decodable>(_ type: T.Type, resource: String) -> T? {
@@ -373,8 +376,9 @@ final class MannequinRig {
                     root.addChild(column)
                     root.addChild(wheel)
                 }
-                // The cables, placed every frame: one to the middle of the hands, or one per hand.
-                let lines = prop.grip == "bar" ? 1 : 2
+                // The cables, placed every frame: one to the middle of the hands, one per hand, or
+                // one to the hand that holds it (a one-arm exercise).
+                let lines = Self.cableLines(prop)
                 for _ in 0..<lines {
                     carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.008), materials: [frame])))
                 }
@@ -395,7 +399,7 @@ final class MannequinRig {
                 // Lime: the band is the load. One strand to each hand, placed every frame.
                 // A rope (« grip: rope », battling ropes) is held, not lifted: the frame's grey, thicker.
                 let rope = prop.grip == "rope"
-                for _ in 0..<(prop.hand == nil && prop.grip != "hands" ? 2 : 1) {
+                for _ in 0..<(prop.hand == nil && prop.grip != "hands" && prop.grip != "ankle" ? 2 : 1) {
                     carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: rope ? 0.02 : 0.012), materials: [rope ? frame : load])))
                 }
             case .footplate:
@@ -468,6 +472,11 @@ final class MannequinRig {
         shadow.position = [middle.x, 0.001, middle.z]
         shadow.scale = [(radius - 0.3) * 0.8, 1, (radius - 0.3) * 0.6]
         pose(motion, at: 0)
+    }
+
+    /// One cable to a bar or to the one hand holding it, else one to each hand.
+    nonisolated static func cableLines(_ prop: ExerciseProp) -> Int {
+        prop.grip == "bar" || prop.hand != nil ? 1 : 2
     }
 
     private static func barbell(along lateral: SIMD3<Float>, frame: SimpleMaterial, load: SimpleMaterial) -> Entity {
@@ -566,7 +575,9 @@ final class MannequinRig {
                 }
             case .band:
                 let side = prop.hand == "R" ? 1 : min(index, 1)
-                let hand = prop.grip == "hands" ? handPoints[1] : handPoints[side]
+                // « grip: ankle »: tied at `at`, looped round the left ankle (a hip rotation).
+                let ankle = byName["shinL"]?.to
+                let hand = prop.grip == "ankle" ? (ankle ?? handPoints[0]) : prop.grip == "hands" ? handPoints[1] : handPoints[side]
                 // Held in both hands, tied at `at`, or stood on: under the foot on the hand's side.
                 let anchor: SIMD3<Float> = prop.grip == "hands" ? handPoints[0] : prop.at.map(Mannequin.vector)
                     ?? (byName[side == 0 ? "shinL" : "shinR"]?.to).map { SIMD3($0.x, 0.02, $0.z) } ?? SIMD3(hand.x, 0.02, hand.z)
@@ -591,8 +602,8 @@ final class MannequinRig {
                     continue
                 }
                 let pulley = Mannequin.vector(prop.at ?? [0.6, 1.9, 0])
-                let lines = prop.grip == "bar" ? 1 : 2
-                let hand = lines == 1 ? middle : handPoints[min(index, 1)]
+                let lines = Self.cableLines(prop)
+                let hand = prop.hand == "R" ? handPoints[1] : prop.hand == "L" ? handPoints[0] : lines == 1 ? middle : handPoints[min(index, 1)]
                 // A crossover's second pulley is the first mirrored, on the right hand's side.
                 let from = index == 1 && pulley.z != 0 ? SIMD3(pulley.x, pulley.y, -pulley.z) : pulley
                 let span = hand - from

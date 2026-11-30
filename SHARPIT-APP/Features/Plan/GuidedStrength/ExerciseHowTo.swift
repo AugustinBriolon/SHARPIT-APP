@@ -35,10 +35,12 @@ enum ExerciseHowToLibrary {
         return candidates.first { file[$0] != nil }
     }
 
-    /// A variant shares its movement's text: « dumbbell-curl-alternating-band » reads « dumbbell-curl ».
+    /// A variant shares its movement's text: « dumbbell-curl-alternating-band » reads « dumbbell-curl »,
+    /// « dumbbell-row-one-arm-kettlebell » « dumbbell-row ».
     static func baseMotion(_ key: String) -> String {
+        let suffixes = ["-band", "-one-arm", "-alternating", "-cable", "-kettlebell", "-barbell", "-bodyweight"]
         var key = key
-        for suffix in ["-band", "-one-arm", "-alternating"] where key.hasSuffix(suffix) {
+        while let suffix = suffixes.first(where: { key.hasSuffix($0) }) {
             key.removeLast(suffix.count)
         }
         return key

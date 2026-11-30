@@ -38,9 +38,29 @@ enum ExerciseMediaCatalog {
         }
         guard let name, !name.isEmpty else { return nil }
         let keys = nameCandidates(name).map(normalize).filter { !$0.isEmpty }
+        // A name a motion spells (« tirage horizontal aux anneaux ») is the exercise that motion stands
+        // for, or none: the sheet names what the picture shows, never a near match drawn otherwise.
+        if let motion = keys.lazy.compactMap({ ExerciseMotionLibrary.index.aliases?[$0] }).first {
+            return ExerciseMotionLibrary.index.exercises?[motion].flatMap { index.details?[$0] != nil ? $0 : nil }
+        }
+        // The equipment the name says rules out the rest: « Tirage horizontal aux anneaux (Rowing) »
+        // matched « rowing », the barbell row, exactly (the athlete's audit, 2026-11-30).
+        let gear = ExerciseGear.stated(in: normalize(name))
+        let fits: (String) -> Bool = { id in gear.map { $0.fits(id) } ?? true }
         // An exact name anywhere beats a near one: « (Face Pull) » spells what « Tirage face » means.
-        return keys.lazy.compactMap(exactCatalogId).first ?? keys.lazy.compactMap(closestCatalogId).first
+        return keys.lazy.compactMap(exactCatalogId).first(where: fits)
+            ?? keys.lazy.compactMap { closestCatalogId($0, gear: gear) }.first
     }
+
+    /// The catalog's English name of an exercise, and its equipment (« body weight »).
+    static func englishName(_ id: String) -> String? { namesById[id] }
+    static func equipment(_ id: String) -> String? { index.details?[id].flatMap { $0.count == 3 ? $0[1] : nil } }
+
+    private static let namesById: [String: String] = {
+        var out: [String: String] = [:]
+        for (name, id) in index.names.sorted(by: { $0.key < $1.key }) where out[id] == nil { out[id] = name }
+        return out
+    }()
 
     private static func exactCatalogId(_ key: String) -> String? {
         if let id = index.aliases[key] ?? index.names[key], index.details?[id] != nil {
@@ -91,17 +111,20 @@ enum ExerciseMediaCatalog {
 
     private static var closestCache: [String: String?] = [:]
 
+    static func closestCatalogId(_ key: String) -> String? { closestCatalogId(key, gear: nil) }
+
     /// The catalog's exercise a coach's name means when no alias spells it (the coach writes
     /// French, the catalog English): every word read through `ExerciseFrenchGlossary`, the name
     /// holding the most of them kept when it covers at least 60 % of both — the web resolver's
     /// threshold. Most of the coach's names had no picture before (the athlete's remark, 2026-11-28).
-    static func closestCatalogId(_ key: String) -> String? {
-        if let cached = closestCache[key] { return cached }
+    static func closestCatalogId(_ key: String, gear: ExerciseGear?) -> String? {
+        let cacheKey = gear.map { "\(key)|\($0)" } ?? key
+        if let cached = closestCache[cacheKey] { return cached }
         let units = ExerciseFrenchGlossary.alternatives(for: key).filter { !fillerWords.contains($0[0]) }
         var best: (id: String, score: Double, length: Int, rank: Int, name: String)?
         if !units.isEmpty {
             for source in [index.aliases, index.names] {
-                for (name, id) in source where index.details?[id] != nil {
+                for (name, id) in source where index.details?[id] != nil && gear.map({ $0.fits(id) }) != false {
                     let padded = " \(name) "
                     // Each unit found counts once, and so does each word of the name left over:
                     // « pull up » is one unit for « traction », not two words of which one is missed.
@@ -131,7 +154,7 @@ enum ExerciseMediaCatalog {
             }
         }
         let found = best.flatMap { $0.score >= 0.6 ? $0.id : nil }
-        closestCache[key] = .some(found)
+        closestCache[cacheKey] = .some(found)
         return found
     }
 
