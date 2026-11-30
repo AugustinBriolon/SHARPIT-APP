@@ -163,3 +163,11 @@ there; `CoachQuestionsCard` draws them as the follow-ups are — hairline lines,
 and on the thread's last answer only. One question sends its answer on the tap; two send « question
 answer », a line each, once both are picked (`CoachQuestions.reply`). The fixture `questions.json` is
 the web's copy.
+
+**La boîte du coach (web ADR-155, 2026-11-30).** The morning proposal, a missed key session and the
+week in review also land as coach messages in one conversation, « Ton coach ». `CoachInboxStore`
+(RootView, in the environment) reads `/api/v1/coach/inbox` on launch, on each return and after a push,
+and counts what came since the inbox was last shown on this iPhone (`coachInboxSeenAt`): the Coach tab
+carries that badge. Coach opened on an empty thread with something new opens the inbox; the inbox on
+screen is read. Each such message ends on one line (`CoachInboxActionLine`) that opens what its push
+opens — « Rattraper ma semaine », « Voir le bilan », « Voir la proposition ».
