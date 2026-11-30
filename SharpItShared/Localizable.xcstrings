@@ -64769,6 +64769,134 @@
           }
         }
       }
+    },
+    "Douleurs et blessures" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pain and injuries"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Douleurs et blessures"
+          }
+        }
+      }
+    },
+    "En tes mots" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your words"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tes mots"
+          }
+        }
+      }
+    },
+    "Ajouter une info" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a note"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une info"
+          }
+        }
+      }
+    },
+    "Signaler une douleur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a pain"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler une douleur"
+          }
+        }
+      }
+    },
+    "Retenu le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept on %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retenu le %@"
+          }
+        }
+      }
+    },
+    "Le coach lit ce texte avant chaque réponse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach reads this before every answer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach lit ce texte avant chaque réponse."
+          }
+        }
+      }
+    },
+    "Le coach t’écrit à l’heure choisie, avec tes données du jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach writes to you at the time you chose, with the day’s data."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach t’écrit à l’heure choisie, avec tes données du jour."
+          }
+        }
+      }
+    },
+    "Ton métier, tes horaires, ton historique sportif…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your job, your hours, your sporting history…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton métier, tes horaires, ton historique sportif…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

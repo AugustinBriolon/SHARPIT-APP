@@ -3,6 +3,8 @@ import SwiftUI
 /// Where a list of dated entries goes next: a new one, or one to change.
 enum CoachMemoryFormRoute: Hashable {
     case new
+    /// A new entry of one kind, from that kind's own section: the form opens on it, no choice first.
+    case add(CoachMemoryType)
     case edit(CoachMemoryEntry)
     /// « Programmer un point » (SHARPIT ADR-164), pushed in the same stack.
     case newCheckIn

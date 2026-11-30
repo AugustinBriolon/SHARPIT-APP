@@ -401,8 +401,17 @@ private final class RefusingCoachMemoryClient: CoachMemoryServing, @unchecked Se
     #expect(CoachMemoryReadout.text(injury) == "Tendon d'Achille : pas de côtes deux jours de suite")
     #expect(CoachMemoryReadout.text(note) == "Je m'entraîne le matin.")
     #expect(CoachMemoryReadout.text(bare) == "Home trainer")
-    #expect(CoachMemoryReadout.kept(injury, locale: Locale(identifier: "fr_FR")) == "Blessure · retenu le 18 mars")
-    #expect(CoachMemoryReadout.lead(14) == "14 choses retenues de vos échanges. Tu peux tout corriger ou effacer.")
+    #expect(CoachMemoryReadout.kept(injury, locale: Locale(identifier: "fr_FR")) == "Retenu le 18 mars")
+}
+
+/// 2026-11-30: the coach's tool wrote « [Playbook CONTINUE] » before its rationale; the page
+/// reads the sentence alone.
+@Test func aCoachNoteReadsWithoutItsMachineTag() {
+    let day = Date(timeIntervalSince1970: 0)
+    let tagged = CoachMemoryEntry(type: .note, label: "Reprise progressive", startDate: day, endDate: day, note: "[Playbook CONTINUE] Ta fraîcheur est excellente.")
+    let bracketInside = CoachMemoryEntry(type: .note, startDate: day, endDate: day, note: "Genou [gauche] sensible")
+    #expect(CoachMemoryReadout.text(tagged) == "Reprise progressive : Ta fraîcheur est excellente.")
+    #expect(CoachMemoryReadout.text(bracketInside) == "Genou [gauche] sensible")
 }
 
 /// 2026-11-29: an injury is said on the day it happens, when its end and its effect are not known.

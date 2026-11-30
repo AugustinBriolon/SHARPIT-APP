@@ -1,16 +1,15 @@
 import SwiftUI
 
-/// Coach → Mémoire, on its mock-up (`docs/adr/0035`): what lasts about the athlete, in their
-/// words and as injuries, preferences and notes — each a line that can be corrected or erased.
-/// Dated trips and constraints shape the calendar, so they live in Plan (`PlanTripsView`).
+/// Coach → Mémoire: one grouped list answering the athlete's three questions — what the coach
+/// knows (their own words, pains, things to keep in mind), what it does on its own (check-ins),
+/// and how to tell it something (each section's add row, at its foot). No filters, no floating
+/// button: a section per kind says what a filter said, and its add row opens on that kind
+/// (the athlete's remark, 2026-11-30). Dated trips and constraints shape the calendar, so they
+/// live in Plan (`PlanTripsView`).
 struct CoachMemoryView: View {
     @State private var store: CoachMemoryStore
     @State private var route: CoachMemoryFormRoute?
-    /// Nil shows every kind.
-    @State private var filter: CoachMemoryType?
     @State private var checkIns: CoachCheckInsStore
-
-    private static let kinds: [CoachMemoryType] = [.injury, .preference, .note]
 
     init(
         client: any CoachMemoryServing,
@@ -21,67 +20,27 @@ struct CoachMemoryView: View {
         _checkIns = State(initialValue: CoachCheckInsStore(client: checkInClient, tokenProvider: tokenProvider))
     }
 
-    private var entries: [CoachMemoryEntry] { store.entries.filter { Self.kinds.contains($0.type) } }
+    private var pains: [CoachMemoryEntry] { store.entries.filter { $0.type == .injury } }
+    /// A preference and a note read the same to the coach: one section, « À retenir ».
+    private var notes: [CoachMemoryEntry] { store.entries.filter { $0.type == .preference || $0.type == .note } }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Mémoire du coach")
-                        .font(SharpitTypography.system(size: 32, weight: .semibold, relativeTo: .largeTitle))
-                        .tracking(-0.6)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(CoachMemoryReadout.lead(entries.count))
-                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
-                        .foregroundStyle(SharpitColor.slate)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if !entries.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            chip(String(localized: "Tout"), count: entries.count, kind: nil)
-                            ForEach(Self.kinds) { kind in
-                                let count = entries.filter { $0.type == kind }.count
-                                if count > 0 { chip(kind.shortLabel, count: count, kind: kind) }
-                            }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollClipDisabled()
-                }
-                let shown = entries.filter { filter == nil || $0.type == filter }
-                VStack(spacing: 0) {
-                    ForEach(shown) { entry in
-                        if entry.id != shown.first?.id { CliniqueDivider() }
-                        row(entry)
-                    }
-                }
-                context
-                checkInsSection
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, SharpitSpacing.xs)
-            .padding(.bottom, 110)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        List {
+            ownWords
+            entries(String(localized: "Douleurs et blessures"), pains, add: String(localized: "Signaler une douleur"), kind: .injury)
+            entries(String(localized: "À retenir"), notes, add: String(localized: "Ajouter une info"), kind: .note)
+            checkInsSection
         }
+        .sharpitGroupedList(wash: .coach)
         .scrollDismissesKeyboard(.interactively)
-        .cliniqueSheet(wash: .coach, height: 240)
         .navigationTitle("Mémoire du coach")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text("") } }
-        .overlay(alignment: .bottomTrailing) {
-            Button { route = .new } label: { Text("Dire quelque chose au coach") }
-                .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-                .padding(.trailing, 16)
-                .padding(.bottom, 4)
-        }
+        .navigationBarTitleDisplayMode(.large)
         .navigationDestination(item: $route) { route in
-            if route == .newCheckIn {
-                CoachCheckInForm(store: checkIns)
-            } else {
-                // A preference and a note read the same to the coach: a new one is one kind, « une info ».
-                CoachMemoryEntryForm(store: store, kinds: route.entry.map { [$0.type] } ?? [.injury, .note], entry: route.entry)
+            switch route {
+            case .newCheckIn: CoachCheckInForm(store: checkIns)
+            case .add(let kind): CoachMemoryEntryForm(store: store, kinds: [kind], entry: nil)
+            case .edit(let entry): CoachMemoryEntryForm(store: store, kinds: [entry.type], entry: entry)
+            case .new: CoachMemoryEntryForm(store: store, kinds: [.note], entry: nil)
             }
         }
         .task { await store.load() }
@@ -92,171 +51,147 @@ struct CoachMemoryView: View {
         }
     }
 
-    private func chip(_ title: String, count: Int, kind: CoachMemoryType?) -> some View {
-        let isOn = filter == kind
-        return Button { withAnimation(SharpitMotion.selection) { filter = kind } } label: {
-            Text("\(title) · \(count)")
-                .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
-                .foregroundStyle(isOn ? SharpitColor.primaryForeground : SharpitColor.foreground)
-                .padding(.horizontal, 16)
-                .frame(height: 40)
-                .background {
-                    // The chosen kind ink, the others Liquid Glass, as every row of choices.
-                    if isOn { Capsule().fill(SharpitColor.primary) } else { Color.clear.sharpitGlassTrack(in: Capsule()) }
-                }
-        }
-        .buttonStyle(.sharpitPressable)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    /// One thing kept: what it says, its kind and when it was kept, and the cross that erases it.
-    private func row(_ entry: CoachMemoryEntry) -> some View {
-        HStack(alignment: .center, spacing: SharpitSpacing.sm) {
-            Button { route = .edit(entry) } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    if entry.trainingConstraint != .full {
-                        CliniqueStatusPill(String(localized: "Pèse sur le plan"), status: .watch)
-                    }
-                    Text(CoachMemoryReadout.text(entry))
-                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(CoachMemoryReadout.kept(entry))
-                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
-                        .foregroundStyle(SharpitColor.slate)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.sharpitPressable)
-            .accessibilityHint("Ouvre pour corriger")
-            Button { Task { await store.deleteEntry(id: entry.id) } } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SharpitColor.slate)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.sharpitPressable)
-            .accessibilityLabel("Effacer")
-        }
-        .padding(.vertical, 12)
-    }
-
-    /// « Points de suivi » (SHARPIT ADR-164): what the athlete asked the coach to look at, on
-    /// which days; each paused with its switch or erased with its cross.
-    private var checkInsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Points de suivi")
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .accessibilityAddTraits(.isHeader)
-            if checkIns.checkIns.isEmpty {
-                Text("Demande au coach de faire le point à heure fixe : il t’écrit ici, avec tes données du jour.")
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
-                    .foregroundStyle(SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            VStack(spacing: 0) {
-                ForEach(checkIns.checkIns) { checkIn in
-                    if checkIn.id != checkIns.checkIns.first?.id { CliniqueDivider() }
-                    checkInRow(checkIn)
-                }
-            }
-            if checkIns.checkIns.count < CoachCheckInReadout.maximum {
-                Button { route = .newCheckIn } label: {
-                    Label(String(localized: "Programmer un point"), systemImage: "plus")
-                }
-                .buttonStyle(CliniqueButtonStyle(kind: .outline))
-            }
-        }
-        .padding(.top, 6)
-    }
-
-    private func checkInRow(_ checkIn: V1CoachCheckIn) -> some View {
-        HStack(alignment: .center, spacing: SharpitSpacing.sm) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(checkIn.instruction)
-                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                    .foregroundStyle(checkIn.active ? SharpitColor.foreground : SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(CoachCheckInReadout.when(checkIn))
-                    .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
-                    .foregroundStyle(SharpitColor.slate)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Toggle(String(localized: "Actif"), isOn: Binding(
-                get: { checkIn.active },
-                set: { on in Task { await checkIns.setActive(checkIn, on) } }
-            ))
-            .labelsHidden()
-            Button { Task { await checkIns.delete(checkIn) } } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SharpitColor.slate)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.sharpitPressable)
-            .accessibilityLabel("Supprimer ce point")
-        }
-        .padding(.vertical, 12)
-    }
-
     /// The athlete's own words about themselves, which the coach reads before anything else.
-    private var context: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Ce que le coach sait de toi")
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-                TextEditor(text: $store.profileContextText)
-                    .frame(minHeight: 120)
-                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                    .scrollContentBackground(.hidden)
+    private var ownWords: some View {
+        Section(eyebrow: String(localized: "En tes mots"), footer: String(localized: "Le coach lit ce texte avant chaque réponse.")) {
+            TextEditor(text: $store.profileContextText)
+                .frame(minHeight: 120)
+                .font(SharpitTypography.body)
+                .scrollContentBackground(.hidden)
+                .overlay(alignment: .topLeading) {
+                    if store.profileContextText.isEmpty {
+                        Text("Ton métier, tes horaires, ton historique sportif…")
+                            .font(SharpitTypography.body)
+                            .foregroundStyle(SharpitColor.slate)
+                            .padding(.top, 8)
+                            .padding(.leading, 5)
+                            .allowsHitTesting(false)
+                    }
+                }
+            if store.isContextDirty {
                 HStack {
+                    Button("Enregistrer") { Task { await store.saveContext() } }
+                        .font(SharpitTypography.bodyEmphasis)
+                    Spacer()
                     Text("\(store.profileContextText.count) / 4 000")
                         .font(SharpitTypography.meta)
                         .foregroundStyle(SharpitColor.slate)
                         .monospacedDigit()
-                    Spacer()
-                    if store.isContextDirty {
-                        Button("Enregistrer") { Task { await store.saveContext() } }
-                            .buttonStyle(CliniqueButtonStyle(kind: .outline))
-                    }
                 }
             }
-            .cliniqueCard()
         }
-        .padding(.top, 6)
+        .sharpitListRows()
+    }
+
+    /// One kind of kept entry: each line opens to be corrected, swipes to be erased, and the
+    /// section ends on the row that adds one more.
+    private func entries(_ title: String, _ entries: [CoachMemoryEntry], add: String, kind: CoachMemoryType) -> some View {
+        Section(eyebrow: title) {
+            ForEach(entries) { entry in
+                Button { route = .edit(entry) } label: { row(entry) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Ouvre pour corriger")
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        SharpitSwipeDeleteButton(title: String(localized: "Effacer")) {
+                            Task { await store.deleteEntry(id: entry.id) }
+                        }
+                    }
+            }
+            addRow(add) { route = .add(kind) }
+        }
+        .sharpitListRows()
+    }
+
+    private func row(_ entry: CoachMemoryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(CoachMemoryReadout.text(entry))
+                .font(SharpitTypography.body)
+                .foregroundStyle(SharpitColor.foreground)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: SharpitSpacing.xs) {
+                Text(CoachMemoryReadout.kept(entry))
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                    .monospacedDigit()
+                if entry.trainingConstraint != .full {
+                    CliniqueStatusPill(String(localized: "Pèse sur le plan"), status: .watch)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    /// « Points de suivi » (SHARPIT ADR-164): what the athlete asked the coach to look at, on
+    /// which days; each paused with its switch or erased with a swipe.
+    private var checkInsSection: some View {
+        Section(
+            eyebrow: String(localized: "Points de suivi"),
+            footer: String(localized: "Le coach t’écrit à l’heure choisie, avec tes données du jour.")
+        ) {
+            ForEach(checkIns.checkIns) { checkIn in
+                checkInRow(checkIn)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        SharpitSwipeDeleteButton { Task { await checkIns.delete(checkIn) } }
+                    }
+            }
+            if checkIns.checkIns.count < CoachCheckInReadout.maximum {
+                addRow(String(localized: "Programmer un point")) { route = .newCheckIn }
+            }
+        }
+        .sharpitListRows()
+    }
+
+    private func checkInRow(_ checkIn: V1CoachCheckIn) -> some View {
+        Toggle(isOn: Binding(
+            get: { checkIn.active },
+            set: { on in Task { await checkIns.setActive(checkIn, on) } }
+        )) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(checkIn.instruction)
+                    .font(SharpitTypography.body)
+                    .foregroundStyle(checkIn.active ? SharpitColor.foreground : SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(CoachCheckInReadout.when(checkIn))
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+            }
+        }
+    }
+
+    /// The section's way to add one more, at its foot, as a system list does.
+    private func addRow(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: "plus")
+                .font(SharpitTypography.bodyEmphasis)
+                .foregroundStyle(SharpitColor.foreground)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 
 /// How the coach's memory words an entry.
 nonisolated enum CoachMemoryReadout {
-    /// « 14 choses retenues de vos échanges. Tu peux tout corriger ou effacer. »
-    static func lead(_ count: Int) -> String {
-        switch count {
-        case 0: String(localized: "Rien de retenu pour l'instant. Dis au coach ce qui compte : il s'en souviendra.")
-        case 1: String(localized: "1 chose retenue de vos échanges. Tu peux la corriger ou l'effacer.")
-        default: String(localized: "\(count) choses retenues de vos échanges. Tu peux tout corriger ou effacer.")
-        }
-    }
-
-    /// The note when there is one — it is the athlete's sentence — else the entry's name.
+    /// The note when there is one — it is the athlete's sentence — else the entry's name. A
+    /// leading machine tag (« [Playbook CONTINUE] », written by the coach's tool before
+    /// 2026-11-30) is not the athlete's to read.
     static func text(_ entry: CoachMemoryEntry) -> String {
-        guard let note = entry.note, !note.isEmpty else { return entry.displayTitle }
+        guard let note = entry.note.map(withoutTag), !note.isEmpty else { return entry.displayTitle }
         guard let label = entry.label, !label.isEmpty, label != note else { return note }
         return "\(label) : \(note)"
     }
 
-    /// « Blessure · retenu le 18 mars ».
+    /// « Retenu le 18 mars »: the section already says the kind.
     @MainActor static func kept(_ entry: CoachMemoryEntry, locale: Locale = SharpitLocale.current) -> String {
         let day = entry.startDate.formatted(.dateTime.day().month(.abbreviated).locale(locale))
-        return String(localized: "\(entry.type.shortLabel) · retenu le \(day)")
+        return String(localized: "Retenu le \(day)")
+    }
+
+    private static func withoutTag(_ note: String) -> String {
+        guard note.hasPrefix("["), let close = note.firstIndex(of: "]") else { return note }
+        return note[note.index(after: close)...].trimmingCharacters(in: .whitespaces)
     }
 }
