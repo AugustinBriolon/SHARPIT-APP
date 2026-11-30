@@ -1,15 +1,19 @@
 import SwiftUI
 
-/// Coach → Mémoire: one grouped list answering the athlete's three questions — what the coach
-/// knows (their own words, pains, things to keep in mind), what it does on its own (check-ins),
-/// and how to tell it something (each section's add row, at its foot). No filters, no floating
-/// button: a section per kind says what a filter said, and its add row opens on that kind
-/// (the athlete's remark, 2026-11-30). Dated trips and constraints shape the calendar, so they
-/// live in Plan (`PlanTripsView`).
+/// Coach → Mémoire: what the coach keeps about the athlete, in sections that show only once
+/// they hold something — their own words, pains, things to keep in mind, check-ins. One « + »
+/// at the top right says it all: it offers the kinds of note, and a section appears with its
+/// first line (the athlete's call, 2026-11-30). With nothing kept, the page says what memory is
+/// for and offers the same choice. Dated trips and constraints shape the calendar, so they live
+/// in Plan (`PlanTripsView`).
 struct CoachMemoryView: View {
     @State private var store: CoachMemoryStore
     @State private var route: CoachMemoryFormRoute?
     @State private var checkIns: CoachCheckInsStore
+    @State private var hasLoaded = false
+    /// « En tes mots » picked from the menu: its section shows, empty, until saved or left.
+    @State private var isWritingContext = false
+    @FocusState private var isContextFocused: Bool
 
     init(
         client: any CoachMemoryServing,
@@ -23,38 +27,103 @@ struct CoachMemoryView: View {
     private var pains: [CoachMemoryEntry] { store.entries.filter { $0.type == .injury } }
     /// A preference and a note read the same to the coach: one section, « À retenir ».
     private var notes: [CoachMemoryEntry] { store.entries.filter { $0.type == .preference || $0.type == .note } }
+    private var showsContext: Bool { !store.lastSavedContext.isEmpty || isWritingContext }
+    private var isEmpty: Bool { !showsContext && pains.isEmpty && notes.isEmpty && checkIns.checkIns.isEmpty }
 
     var body: some View {
-        List {
-            ownWords
-            entries(String(localized: "Douleurs et blessures"), pains, add: String(localized: "Signaler une douleur"), kind: .injury)
-            entries(String(localized: "À retenir"), notes, add: String(localized: "Ajouter une info"), kind: .note)
-            checkInsSection
-        }
-        .sharpitGroupedList(wash: .coach)
-        .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Mémoire du coach")
-        .navigationBarTitleDisplayMode(.large)
-        .navigationDestination(item: $route) { route in
-            switch route {
-            case .newCheckIn: CoachCheckInForm(store: checkIns)
-            case .add(let kind): CoachMemoryEntryForm(store: store, kinds: [kind], entry: nil)
-            case .edit(let entry): CoachMemoryEntryForm(store: store, kinds: [entry.type], entry: entry)
-            case .new: CoachMemoryEntryForm(store: store, kinds: [.note], entry: nil)
+        content
+            .navigationTitle("Mémoire du coach")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                if !isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu { addChoices } label: { Image(systemName: "plus") }
+                            .accessibilityLabel("Dire quelque chose au coach")
+                    }
+                }
+            }
+            .navigationDestination(item: $route) { route in
+                switch route {
+                case .newCheckIn: CoachCheckInForm(store: checkIns)
+                case .add(let kind): CoachMemoryEntryForm(store: store, kinds: [kind], entry: nil)
+                case .edit(let entry): CoachMemoryEntryForm(store: store, kinds: [entry.type], entry: entry)
+                case .new: CoachMemoryEntryForm(store: store, kinds: [.note], entry: nil)
+                }
+            }
+            .task {
+                async let memory: Void = store.load()
+                async let points: Void = checkIns.load()
+                _ = await (memory, points)
+                hasLoaded = true
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if !hasLoaded {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .cliniqueSheet(wash: .coach, height: 240)
+        } else if isEmpty {
+            emptyState
+        } else {
+            List {
+                if showsContext { ownWords }
+                entries(String(localized: "Douleurs et blessures"), pains)
+                entries(String(localized: "À retenir"), notes)
+                if !checkIns.checkIns.isEmpty { checkInsSection }
+            }
+            .sharpitGroupedList(wash: .coach)
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable {
+                await store.load()
+                await checkIns.load()
             }
         }
-        .task { await store.load() }
-        .task { await checkIns.load() }
-        .refreshable {
-            await store.load()
-            await checkIns.load()
+    }
+
+    /// The kinds of note, each with its symbol; one already there or at its limit is left out.
+    @ViewBuilder private var addChoices: some View {
+        if !showsContext {
+            Button { writeContext() } label: { Label("Te présenter", systemImage: "person.text.rectangle") }
         }
+        Button { route = .add(.injury) } label: { Label("Signaler une douleur", systemImage: CoachMemoryType.injury.symbol) }
+        Button { route = .add(.note) } label: { Label("Ajouter une info", systemImage: CoachMemoryType.note.symbol) }
+        if checkIns.checkIns.count < CoachCheckInReadout.maximum {
+            Button { route = .newCheckIn } label: { Label("Programmer un point", systemImage: "clock") }
+        }
+    }
+
+    private func writeContext() {
+        isWritingContext = true
+        // The section has to be on screen before its editor can take the keyboard.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            isContextFocused = true
+        }
+    }
+
+    /// Nothing kept yet: what memory is for, and the same choices as the « + ».
+    private var emptyState: some View {
+        VStack(spacing: 26) {
+            SharpitStateMessage(
+                title: String(localized: "Le coach n’a encore rien retenu"),
+                symbol: "brain.head.profile",
+                detail: String(localized: "Une douleur, une habitude, ton emploi du temps : dis-le une fois, il s’en souviendra dans ses plans et ses réponses."),
+                showsBackground: false
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            Menu { addChoices } label: { Text("Dire quelque chose au coach").frame(maxWidth: 280) }
+                .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .cliniqueSheet(wash: .coach, height: 240)
     }
 
     /// The athlete's own words about themselves, which the coach reads before anything else.
     private var ownWords: some View {
         Section(eyebrow: String(localized: "En tes mots"), footer: String(localized: "Le coach lit ce texte avant chaque réponse.")) {
             TextEditor(text: $store.profileContextText)
+                .focused($isContextFocused)
                 .frame(minHeight: 120)
                 .font(SharpitTypography.body)
                 .scrollContentBackground(.hidden)
@@ -83,23 +152,24 @@ struct CoachMemoryView: View {
         .sharpitListRows()
     }
 
-    /// One kind of kept entry: each line opens to be corrected, swipes to be erased, and the
-    /// section ends on the row that adds one more.
-    private func entries(_ title: String, _ entries: [CoachMemoryEntry], add: String, kind: CoachMemoryType) -> some View {
-        Section(eyebrow: title) {
-            ForEach(entries) { entry in
-                Button { route = .edit(entry) } label: { row(entry) }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Ouvre pour corriger")
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        SharpitSwipeDeleteButton(title: String(localized: "Effacer")) {
-                            Task { await store.deleteEntry(id: entry.id) }
+    /// One kind of kept entry, shown once it holds one: each line opens to be corrected and
+    /// swipes to be erased.
+    @ViewBuilder private func entries(_ title: String, _ entries: [CoachMemoryEntry]) -> some View {
+        if !entries.isEmpty {
+            Section(eyebrow: title) {
+                ForEach(entries) { entry in
+                    Button { route = .edit(entry) } label: { row(entry) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Ouvre pour corriger")
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            SharpitSwipeDeleteButton(title: String(localized: "Effacer")) {
+                                Task { await store.deleteEntry(id: entry.id) }
+                            }
                         }
-                    }
+                }
             }
-            addRow(add) { route = .add(kind) }
+            .sharpitListRows()
         }
-        .sharpitListRows()
     }
 
     private func row(_ entry: CoachMemoryEntry) -> some View {
@@ -136,9 +206,6 @@ struct CoachMemoryView: View {
                         SharpitSwipeDeleteButton { Task { await checkIns.delete(checkIn) } }
                     }
             }
-            if checkIns.checkIns.count < CoachCheckInReadout.maximum {
-                addRow(String(localized: "Programmer un point")) { route = .newCheckIn }
-            }
         }
         .sharpitListRows()
     }
@@ -158,18 +225,6 @@ struct CoachMemoryView: View {
                     .foregroundStyle(SharpitColor.slate)
             }
         }
-    }
-
-    /// The section's way to add one more, at its foot, as a system list does.
-    private func addRow(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: "plus")
-                .font(SharpitTypography.bodyEmphasis)
-                .foregroundStyle(SharpitColor.foreground)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 }
 

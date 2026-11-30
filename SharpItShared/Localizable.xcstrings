@@ -64897,6 +64897,54 @@
           }
         }
       }
+    },
+    "Te présenter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce yourself"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te présenter"
+          }
+        }
+      }
+    },
+    "Le coach n’a encore rien retenu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach hasn’t kept anything yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach n’a encore rien retenu"
+          }
+        }
+      }
+    },
+    "Une douleur, une habitude, ton emploi du temps : dis-le une fois, il s’en souviendra dans ses plans et ses réponses." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pain, a habit, your schedule: say it once and the coach will remember it in its plans and answers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une douleur, une habitude, ton emploi du temps : dis-le une fois, il s’en souviendra dans ses plans et ses réponses."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
