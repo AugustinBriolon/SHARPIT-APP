@@ -35,6 +35,8 @@ final class CoachStore {
     /// The coach is SharpIt Pro (SHARPIT ADR-097): the quota says so on open, a refusal on send.
     /// The view then shows the Pro teaser where the composer was.
     private(set) var needsPro = false
+    /// « Pas utile » given on an answer, by message id: shown at once, sent behind (SHARPIT ADR-161).
+    private(set) var answerFeedback: [String: CoachAnswerFeedbackReason] = [:]
 
     /// Called when the server carried out an approved change, so Plan and Résumé reload.
     var onCalendarChanged: (() -> Void)?
@@ -49,6 +51,7 @@ final class CoachStore {
     private let tokenProvider: (() async throws -> String)?
     private let quotaClient: (any CoachQuotaServing)?
     private let turns: (any CoachTurnServing)?
+    private let feedbackClient: (any CoachAnswerFeedbackServing)?
     /// How often, and how long, a cut answer is waited for: the route's own limit is 300 s.
     private let recoveryPoll: Duration
     private let recoveryLimit: Duration
@@ -63,6 +66,7 @@ final class CoachStore {
         conversations: (any CoachConversationServing)? = nil,
         quota: (any CoachQuotaServing)? = nil,
         turns: (any CoachTurnServing)? = nil,
+        feedback: (any CoachAnswerFeedbackServing)? = nil,
         recoveryPoll: Duration = .seconds(2),
         recoveryLimit: Duration = .seconds(300),
         tokenProvider: (() async throws -> String)?
@@ -71,9 +75,30 @@ final class CoachStore {
         self.conversations = conversations
         self.quotaClient = quota
         self.turns = turns
+        self.feedbackClient = feedback
         self.recoveryPoll = recoveryPoll
         self.recoveryLimit = recoveryLimit
         self.tokenProvider = tokenProvider
+    }
+
+    /// Only an answer of a saved conversation can be rated: the server finds it there.
+    func canRate(_ message: CoachMessage) -> Bool {
+        feedbackClient != nil && conversationId != nil && message.role == .assistant
+    }
+
+    /// « Pas utile » on one answer: marked at once, sent behind, unmarked if it fails for good.
+    func markNotHelpful(messageId: String, reason: CoachAnswerFeedbackReason) async {
+        guard let feedbackClient, let conversationId, let tokenProvider else { return }
+        let previous = answerFeedback[messageId]
+        answerFeedback[messageId] = reason
+        do {
+            try await feedbackClient.send(
+                conversationId: conversationId, messageId: messageId, reason: reason, token: try await tokenProvider()
+            )
+        } catch {
+            answerFeedback[messageId] = previous
+            SharpitWriteFailures.shared.report(String(localized: "Ton avis n’a pas pu partir."))
+        }
     }
 
     func refreshQuota(force: Bool = false) async {

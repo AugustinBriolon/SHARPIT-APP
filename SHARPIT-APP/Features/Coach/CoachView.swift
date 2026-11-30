@@ -61,6 +61,7 @@ struct CoachView: View {
                 quota: quota,
                 // A cut answer is read back from the server's thread (ADR-156).
                 turns: CoachTurnClient(),
+                feedback: CoachAnswerFeedbackClient(),
                 tokenProvider: tokenProvider
             )
         )
@@ -327,7 +328,11 @@ struct CoachView: View {
             onRetry: retryHandler,
             onOpenNutrition: { router.openToday(.nutrition) },
             onOpenPlan: { router.openPlan(on: $0) },
-            onFollowUp: followUpHandler(for: message)
+            onFollowUp: followUpHandler(for: message),
+            feedback: store.answerFeedback[message.id],
+            onFeedback: store.canRate(message) ? { reason in
+                Task { await store.markNotHelpful(messageId: message.id, reason: reason) }
+            } : nil
         )
         .id(message.id)
     }
@@ -713,6 +718,10 @@ private struct CoachMessageRow: View {
     var onOpenPlan: ((Date) -> Void)? = nil
     /// Nil unless this is the thread's last answer, settled: older suggestions are spent.
     var onFollowUp: ((String) -> Void)? = nil
+    /// « Pas utile » already given on this answer.
+    var feedback: CoachAnswerFeedbackReason? = nil
+    /// Nil where the answer cannot be rated (a conversation not saved yet).
+    var onFeedback: ((CoachAnswerFeedbackReason) -> Void)? = nil
 
     var body: some View {
         switch message.role {
@@ -794,7 +803,12 @@ private struct CoachMessageRow: View {
                             .transition(.opacity)
                     }
                 } else if !CoachMessageCopy.plainText(of: message).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    CoachCopyButton(text: CoachMessageCopy.plainText(of: message))
+                    HStack(spacing: 0) {
+                        CoachCopyButton(text: CoachMessageCopy.plainText(of: message))
+                        if let onFeedback {
+                            CoachNotHelpfulButton(given: feedback, onPick: onFeedback)
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -839,6 +853,36 @@ private struct CoachCopyButton: View {
         .buttonStyle(.plain)
         .padding(.top, -SharpitSpacing.xs)
         .accessibilityLabel(copied ? String(localized: "Copié") : String(localized: "Copier la réponse"))
+    }
+}
+
+/// « Pas utile » beside « Copier »: why it missed, in one tap (SHARPIT ADR-161). Filled once given;
+/// a second choice replaces the first.
+private struct CoachNotHelpfulButton: View {
+    let given: CoachAnswerFeedbackReason?
+    let onPick: (CoachAnswerFeedbackReason) -> Void
+    @State private var asking = false
+
+    var body: some View {
+        Button {
+            asking = true
+        } label: {
+            Image(systemName: given == nil ? "hand.thumbsdown" : "hand.thumbsdown.fill")
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(given == nil ? SharpitColor.slate : SharpitColor.foreground)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: SharpitSpacing.minimumTouchTarget, height: SharpitSpacing.minimumTouchTarget, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, -SharpitSpacing.xs)
+        .accessibilityLabel(String(localized: "Pas utile"))
+        .accessibilityValue(given?.label ?? "")
+        .confirmationDialog(String(localized: "Qu’est-ce qui n’allait pas ?"), isPresented: $asking, titleVisibility: .visible) {
+            ForEach(CoachAnswerFeedbackReason.allCases, id: \.self) { reason in
+                Button(reason.label) { onPick(reason) }
+            }
+        }
     }
 }
 
