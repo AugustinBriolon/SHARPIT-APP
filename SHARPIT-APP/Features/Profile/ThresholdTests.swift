@@ -203,7 +203,7 @@ enum ThresholdTestReadout {
             let label = offset == 0
                 ? String(localized: "Aujourd'hui")
                 : offset == 1 ? String(localized: "Demain")
-                : day.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized
+                : day.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst
             return (id, label)
         }
     }

@@ -390,3 +390,18 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     #expect(GeneratedWeekReadout.title(week, locale: Locale(identifier: "fr_FR")) == "Semaine du 17 novembre")
     #expect(GeneratedWeekReadout.title([]) == nil)
 }
+
+/// The server sends the intensity as its enum (« THRESHOLD »); the drawer read it raw (seen 2026-11-30).
+@Test func aSessionsIntensityIsNamedInTheAthletesWords() {
+    let session = V1PlannedSessionItem(
+        id: "ps-2", date: Date(timeIntervalSince1970: 1_789_000_000), title: "Test FTP",
+        type: "BIKE", durationMin: 60, intensity: "THRESHOLD"
+    )
+    #expect(PlannedSessionPreview(session: session).metrics.contains { $0.label == "Intensité" && $0.value == "Seuil" })
+}
+
+/// A day of the threshold test's picker is « Mercredi 2 décembre », not « Mercredi 2 Décembre ».
+@Test func aTestDayCapitalisesOnlyItsFirstLetter() throws {
+    let day = try #require(ThresholdTestReadout.days().dropFirst(2).first)
+    #expect(day.label.dropFirst() == day.label.dropFirst().lowercased())
+}

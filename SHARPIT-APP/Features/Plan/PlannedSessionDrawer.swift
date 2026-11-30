@@ -114,7 +114,7 @@ extension PlannedSessionPreview {
             metrics.append(PlannedSessionMetric(label: String(localized: "Durée"), value: SharpitFigureFormat.duration(minutes: Double(durationMin)), symbol: "clock"))
         }
         if let intensity = session.intensity, !intensity.isEmpty {
-            metrics.append(PlannedSessionMetric(label: String(localized: "Intensité"), value: intensity.capitalized, symbol: "flame"))
+            metrics.append(PlannedSessionMetric(label: String(localized: "Intensité"), value: PlannedSessionIntensity(rawValue: intensity)?.label ?? intensity.capitalized, symbol: "flame"))
         }
         // What the session is expected to cost. Shown in both readings, named for the one it
         // is read in (ADR 0006, reversing the omission this comment used to record).
