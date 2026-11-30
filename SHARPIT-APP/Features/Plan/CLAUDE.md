@@ -522,3 +522,9 @@ dog, quadruped hip extension, thoracic rotation, single-leg glute bridge, seated
 Bulgarian split squat with dumbbells or a barbell, overhead lunge, seated hip internal rotation with a band,
 band shoulder dislocates, the lateral lunge without a bar. The dips hang higher (the feet nearly touched the
 floor) and the ring row keeps its elbows in.
+
+**Ajuster le planning asks first (web ADR-154, 2026-11-30).** The adjustment may come back with
+questions and no changes (`V1AdaptPlanResult.questions`): `PlanAdjustmentStore` goes to `.asking`, the
+sheet draws `CoachQuestionsCard` under the coach's summary, and the last answer picked asks the coach
+again with `answers` — it never asks twice. « Passer » sends « Je préfère ne pas répondre » for each.
+« Recommencer » forgets the answers.

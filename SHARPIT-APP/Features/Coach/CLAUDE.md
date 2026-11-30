@@ -156,3 +156,10 @@ glass group (two groups, HIG Toolbars; no `SharpitBarGap` here). An empty thread
 from 18:00 to 5:00, the word alone without a first name — Clerk's). The « + » card is an overlay
 anchored over the box, no longer a row of the composer: opening it covers the suggestions and never
 moves them.
+
+**Questions à réponses (web ADR-154, 2026-11-30).** When a missing fact changes its answer, the coach
+calls `askQuestions`: one or two questions, two to four answers in the athlete's voice. The turn ends
+there; `CoachQuestionsCard` draws them as the follow-ups are — hairline lines, the picked one checked —
+and on the thread's last answer only. One question sends its answer on the tap; two send « question
+answer », a line each, once both are picked (`CoachQuestions.reply`). The fixture `questions.json` is
+the web's copy.
