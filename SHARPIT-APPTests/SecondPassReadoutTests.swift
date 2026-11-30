@@ -305,3 +305,21 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     #expect(GuidedStrengthReadout.finishTitle(done: 2, isLogging: true) == "Valider les exercices")
     #expect(GuidedStrengthReadout.finishTitle(done: 2, isLogging: false) == "Terminer la séance")
 }
+
+/// Sets at different loads are saved as they were done, one block per run (SHARPIT ADR-162).
+@Test func aSessionSavesEachRunOfIdenticalSetsAsItsOwnBlock() {
+    let written = [
+        StrengthExerciseDraft(name: "Squat", sets: 1, reps: 10, weightKg: 40),
+        StrengthExerciseDraft(name: "Squat", sets: 2, reps: 8, weightKg: 60),
+        StrengthExerciseDraft(name: "Rowing", sets: 3, reps: 10, weightKg: 30),
+    ]
+    let session = GuidedStrengthSession.logging(title: "Libre", exercises: written)
+    // Reopened, the squat reads as one exercise of three sets.
+    #expect(session.exerciseGroups.map(\.name) == ["Squat", "Rowing"])
+    #expect(session.targets.filter { $0.exerciseName == "Squat" }.map(\.setNumber) == [1, 2, 3])
+    #expect(session.targets.first?.setCount == 3)
+    let back = session.activityExercises()
+    #expect(back.map(\.name) == ["Squat", "Squat", "Rowing"])
+    #expect(back.map(\.sets) == [1, 2, 3])
+    #expect(back.map(\.weightKg) == [40, 60, 30])
+}

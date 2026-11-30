@@ -964,7 +964,9 @@ struct GuidedStrengthWorkoutView: View {
     /// reps left in reserve, which the muscle freshness and the next loads read (SHARPIT ADR-158).
     @ViewBuilder
     private var exerciseEfforts: some View {
-        let names = session.activityExercises().map(\.name)
+        let names = session.exerciseGroups.map(\.name).filter { name in
+            session.targets.contains { $0.exerciseName == name && $0.isDone }
+        }
         if !names.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Tes exercices")

@@ -217,6 +217,17 @@ struct GuidedStrengthSession: Equatable, Sendable {
                 durationSec: exercise.durationSec, isDone: true
             )
         }
+        // An exercise saved as several blocks (one per run of identical sets) reads as one, its
+        // sets numbered through.
+        var counts: [String: Int] = [:]
+        for index in session.targets.indices {
+            let name = session.targets[index].exerciseName
+            counts[name, default: 0] += 1
+            session.targets[index].setNumber = counts[name] ?? 1
+        }
+        for index in session.targets.indices {
+            session.targets[index].setCount = counts[session.targets[index].exerciseName] ?? 1
+        }
         return session
     }
 
@@ -503,17 +514,38 @@ struct GuidedStrengthSession: Equatable, Sendable {
             }
             groups[target.exerciseName]?.append(target)
         }
-        return order.compactMap { name in
-            guard let done = groups[name], let last = done.last else { return nil }
-            return StrengthExerciseDraft(
-                name: name,
-                sets: done.count,
-                reps: last.usesDuration ? 0 : last.loggedReps,
-                weightKg: last.usesDuration ? nil : last.loggedWeightKg,
-                durationSec: last.usesDuration ? last.loggedDurationSec : nil,
-                notes: targets.first { $0.exerciseName == name }?.notes
-            )
+        // One block per run of identical sets, in the order done: 1 × 10 at 40 kg then 2 × 8 at
+        // 60 kg are two blocks, not three sets at the last load (SHARPIT ADR-162).
+        return order.flatMap { name -> [StrengthExerciseDraft] in
+            let done = groups[name] ?? []
+            var runs: [[GuidedStrengthSetTarget]] = []
+            for set in done {
+                if let previous = runs.last?.last, Self.sameBlock(previous, set) {
+                    runs[runs.count - 1].append(set)
+                } else {
+                    runs.append([set])
+                }
+            }
+            let note = targets.first { $0.exerciseName == name }?.notes
+            return runs.enumerated().map { index, run in
+                let set = run[0]
+                return StrengthExerciseDraft(
+                    name: name,
+                    sets: run.count,
+                    reps: set.usesDuration ? 0 : set.loggedReps,
+                    weightKg: set.usesDuration ? nil : set.loggedWeightKg,
+                    durationSec: set.usesDuration ? set.loggedDurationSec : nil,
+                    notes: index == 0 ? note : nil
+                )
+            }
         }
+    }
+
+    private static func sameBlock(_ a: GuidedStrengthSetTarget, _ b: GuidedStrengthSetTarget) -> Bool {
+        a.usesDuration == b.usesDuration
+            && (a.usesDuration
+                ? a.loggedDurationSec == b.loggedDurationSec
+                : a.loggedReps == b.loggedReps && a.loggedWeightKg == b.loggedWeightKg)
     }
 
     func activityDraft(
