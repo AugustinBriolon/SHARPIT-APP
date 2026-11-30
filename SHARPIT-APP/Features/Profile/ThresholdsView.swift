@@ -11,6 +11,8 @@ struct ThresholdsView: View {
     @State private var hasLoaded = false
     /// The records' estimates; nil for a client that offers none.
     @State private var suggestions: ThresholdSuggestionStore?
+    /// The guided tests (SHARPIT ADR-157): one to plan, or a result to apply.
+    @State private var tests: ThresholdTestStore
 
     init(
         client: any AthleteProfileServing,
@@ -25,6 +27,7 @@ struct ThresholdsView: View {
         _suggestions = State(initialValue: (client as? any ThresholdEstimating).map {
             ThresholdSuggestionStore(client: $0, tokenProvider: tokenProvider)
         })
+        _tests = State(initialValue: ThresholdTestStore(tokenProvider: tokenProvider))
     }
 
     private static let ownedFields: [ProfileFormField] = [
@@ -52,6 +55,14 @@ struct ThresholdsView: View {
                         onApply: applyEstimates
                     )
                     .transition(.opacity)
+                }
+
+                ThresholdTestsSection(store: tests) {
+                    // The applied result is the profile's now: the cards below show it.
+                    Task {
+                        await store.refresh()
+                        form = ProfileFormState(profile: store.profile)
+                    }
                 }
 
                 cardioSection
@@ -83,6 +94,7 @@ struct ThresholdsView: View {
             hasLoaded = true
             await store.loadHistory()
             await suggestions?.loadPreview()
+            await tests.load()
         }
         // The server's profile after an apply: the form takes the stored values,
         // even where the server wrote them differently from what was shown.

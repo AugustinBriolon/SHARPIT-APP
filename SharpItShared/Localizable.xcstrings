@@ -1,6 +1,54 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ · actuelle %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · now %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · actuelle %@"
+          }
+        }
+      }
+    },
+    "200 m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "200 m"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "200 m"
+          }
+        }
+      }
+    },
+    "400 m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "400 m"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "400 m"
+          }
+        }
+      }
+    },
     "Alléger la suite" : {
       "localizations" : {
         "en" : {
@@ -17,6 +65,22 @@
         }
       }
     },
+    "Appliquer à mes zones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to my zones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer à mes zones"
+          }
+        }
+      }
+    },
     "Après ta réponse" : {
       "localizations" : {
         "en" : {
@@ -29,6 +93,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Après ta réponse"
+          }
+        }
+      }
+    },
+    "Ce test n'a pas pu être lu. Il faut l'enregistrement de la montre, avec la puissance pour le vélo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This test couldn't be read. It needs the watch recording, with power for the bike."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce test n'a pas pu être lu. Il faut l'enregistrement de la montre, avec la puissance pour le vélo."
+          }
+        }
+      }
+    },
+    "Ces temps ne donnent pas de CSS : le 400 m doit être plus long que le 200 m." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These times give no CSS: the 400 m must take longer than the 200 m."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces temps ne donnent pas de CSS : le 400 m doit être plus long que le 200 m."
           }
         }
       }
@@ -77,6 +173,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le coach termine sa réponse"
+          }
+        }
+      }
+    },
+    "Le résultat n'a pas pu être appliqué. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The result couldn't be applied. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le résultat n'a pas pu être appliqué. Réessaie."
+          }
+        }
+      }
+    },
+    "Le test n'a pas pu être ajouté à ton plan. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The test couldn't be added to your plan. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le test n'a pas pu être ajouté à ton plan. Réessaie."
           }
         }
       }
@@ -337,6 +465,38 @@
         }
       }
     },
+    "Note tes deux temps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note your two times"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note tes deux temps"
+          }
+        }
+      }
+    },
+    "Note tes deux temps · actuelle %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note your two times · now %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note tes deux temps · actuelle %@"
+          }
+        }
+      }
+    },
     "On allège la suite ?" : {
       "localizations" : {
         "en" : {
@@ -353,6 +513,22 @@
         }
       }
     },
+    "Pas lisible : il faut la puissance (vélo) ou l'enregistrement complet (course)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't be read: it needs power (bike) or the full recording (run)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas lisible : il faut la puissance (vélo) ou l'enregistrement complet (course)"
+          }
+        }
+      }
+    },
     "Préparation de mes questions" : {
       "localizations" : {
         "en" : {
@@ -365,6 +541,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Préparation de mes questions"
+          }
+        }
+      }
+    },
+    "Prévu %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu %@"
+          }
+        }
+      }
+    },
+    "Quel jour ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which day?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel jour ?"
           }
         }
       }
@@ -401,6 +609,54 @@
         }
       }
     },
+    "Résultat · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résultat · %@"
+          }
+        }
+      }
+    },
+    "Ta CSS est estimée : mesure-la" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your CSS is estimated: measure it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta CSS est estimée : mesure-la"
+          }
+        }
+      }
+    },
+    "Ta FTP est estimée : mesure-la" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your FTP is estimated: measure it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta FTP est estimée : mesure-la"
+          }
+        }
+      }
+    },
     "Ta réponse n’est pas passée" : {
       "localizations" : {
         "en" : {
@@ -429,6 +685,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes notes"
+          }
+        }
+      }
+    },
+    "Test CSS · 400 + 200 m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSS test · 400 + 200 m"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test CSS · 400 + 200 m"
+          }
+        }
+      }
+    },
+    "Test FTP · 20 min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP test · 20 min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test FTP · 20 min"
+          }
+        }
+      }
+    },
+    "Test seuil · 30 min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threshold test · 30 min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test seuil · 30 min"
+          }
+        }
+      }
+    },
+    "Tests guidés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guided tests"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tests guidés"
+          }
+        }
+      }
+    },
+    "Ton allure seuil est estimée : mesure-la" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your threshold pace is estimated: measure it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton allure seuil est estimée : mesure-la"
           }
         }
       }
