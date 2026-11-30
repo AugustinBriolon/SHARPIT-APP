@@ -53,6 +53,8 @@ struct GuidedStrengthWorkoutView: View {
     @State private var restTask: Task<Void, Never>?
     @State private var rpe: Int?
     @State private var feeling: SessionFeeling?
+    /// How hard each exercise's last sets were (SHARPIT ADR-158), by exercise name.
+    @State private var efforts: [String: StrengthSetEffort] = [:]
     @State private var isSaving = false
     @State private var failure: String?
     @Environment(\.scenePhase) private var scenePhase
@@ -924,6 +926,8 @@ struct GuidedStrengthWorkoutView: View {
 
                 feelingPicker
 
+                exerciseEfforts
+
                 if let failure {
                     Label(failure, systemImage: "exclamationmark.triangle")
                         .font(SharpitTypography.meta)
@@ -954,6 +958,63 @@ struct GuidedStrengthWorkoutView: View {
                 .disabled(isSaving)
             }
         }
+    }
+
+    /// « Tes exercices »: one line per exercise done, its effort in words picked from a menu —
+    /// reps left in reserve, which the muscle freshness and the next loads read (SHARPIT ADR-158).
+    @ViewBuilder
+    private var exerciseEfforts: some View {
+        let names = session.activityExercises().map(\.name)
+        if !names.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Tes exercices")
+                    .font(SharpitTypography.sectionTitle)
+                    .tracking(SharpitTypography.sectionTitleTracking)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(Array(names.enumerated()), id: \.offset) { index, name in
+                    if index > 0 { CliniqueDivider() }
+                    Menu {
+                        Picker(name, selection: effortBinding(name)) {
+                            Text("Pas noté").tag(StrengthSetEffort?.none)
+                            ForEach(StrengthSetEffort.allCases) { effort in
+                                Text(effort.label).tag(StrengthSetEffort?.some(effort))
+                            }
+                        }
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(name)
+                                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                                    .foregroundStyle(SharpitColor.foreground)
+                                    .multilineTextAlignment(.leading)
+                                if let effort = efforts[name] {
+                                    Text(effort.hint)
+                                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                                        .foregroundStyle(SharpitColor.slate)
+                                        .multilineTextAlignment(.leading)
+                                }
+                            }
+                            Spacer(minLength: SharpitSpacing.xs)
+                            Text(efforts[name]?.label ?? String(localized: "Noter"))
+                                .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline))
+                                .foregroundStyle(efforts[name] == nil ? SharpitColor.slate : SharpitColor.foreground)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(SharpitColor.slate)
+                        }
+                        .padding(.vertical, 12)
+                        .frame(minHeight: SharpitSpacing.minimumTouchTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityHint(String(localized: "Dis comment étaient tes dernières séries"))
+                }
+            }
+        }
+    }
+
+    private func effortBinding(_ name: String) -> Binding<StrengthSetEffort?> {
+        Binding(get: { efforts[name] }, set: { efforts[name] = $0 })
     }
 
     /// The feeling on the same kind of track as the effort, as the session's own sheet asks it.
@@ -1285,7 +1346,7 @@ struct GuidedStrengthWorkoutView: View {
         failure = nil
         defer { isSaving = false }
         guard let finish else { return }
-        let draft = session.activityDraft(rpe: rpe, feeling: feeling)
+        let draft = session.activityDraft(rpe: rpe, feeling: feeling, efforts: efforts)
         guard draft.missingRequirement == nil else {
             failure = draft.missingRequirement
             return

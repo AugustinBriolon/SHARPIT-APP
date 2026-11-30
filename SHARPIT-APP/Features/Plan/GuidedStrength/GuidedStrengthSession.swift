@@ -516,13 +516,22 @@ struct GuidedStrengthSession: Equatable, Sendable {
         }
     }
 
-    func activityDraft(finishedAt: Date = .now, rpe: Int? = nil, feeling: SessionFeeling? = nil) -> ActivityDraft {
+    func activityDraft(
+        finishedAt: Date = .now,
+        rpe: Int? = nil,
+        feeling: SessionFeeling? = nil,
+        efforts: [String: StrengthSetEffort] = [:]
+    ) -> ActivityDraft {
         let elapsed = max(Int(self.elapsed(at: finishedAt) / 60), 1)
         var draft = ActivityDraft(date: startedAt)
         draft.sport = .strength
         draft.title = title
         draft.durationMin = elapsed
-        draft.exercises = activityExercises()
+        draft.exercises = activityExercises().map { exercise in
+            var rated = exercise
+            rated.rpe = efforts[exercise.name]?.rpe
+            return rated
+        }
         draft.rpe = rpe
         draft.feeling = feeling
         return draft

@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    " · selon toi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · your call"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · selon toi"
+          }
+        }
+      }
+    },
     "%@ · actuelle %@" : {
       "localizations" : {
         "en" : {
@@ -97,6 +113,22 @@
         }
       }
     },
+    "Aucune difficulté, ni de charge ni de souffle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trouble with the weight or the breathing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune difficulté, ni de charge ni de souffle"
+          }
+        }
+      }
+    },
     "Ce test n'a pas pu être lu. Il faut l'enregistrement de la montre, avec la puissance pour le vélo." : {
       "localizations" : {
         "en" : {
@@ -129,6 +161,102 @@
         }
       }
     },
+    "Comment le sens-tu ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How does it feel?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment le sens-tu ?"
+          }
+        }
+      }
+    },
+    "Dis comment tu sens ce muscle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say how this muscle feels"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dis comment tu sens ce muscle"
+          }
+        }
+      }
+    },
+    "Dis comment étaient tes dernières séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say how your last sets felt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dis comment étaient tes dernières séries"
+          }
+        }
+      }
+    },
+    "Encore 1 ou 2 répétitions en réserve" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 or 2 reps left in reserve"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 ou 2 répétitions en réserve"
+          }
+        }
+      }
+    },
+    "Encore 2 à 5 répétitions en réserve" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 to 5 reps left in reserve"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 2 à 5 répétitions en réserve"
+          }
+        }
+      }
+    },
+    "Frais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fresh"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frais"
+          }
+        }
+      }
+    },
     "Gêne nette" : {
       "localizations" : {
         "en" : {
@@ -145,6 +273,22 @@
         }
       }
     },
+    "Je n'ai pas pu finir la série" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I couldn't finish the set"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n'ai pas pu finir la série"
+          }
+        }
+      }
+    },
     "Je préfère ne pas répondre" : {
       "localizations" : {
         "en" : {
@@ -157,6 +301,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je préfère ne pas répondre"
+          }
+        }
+      }
+    },
+    "Juste bien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just right"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juste bien"
           }
         }
       }
@@ -529,6 +689,22 @@
         }
       }
     },
+    "Pas noté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not rated"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas noté"
+          }
+        }
+      }
+    },
     "Préparation de mes questions" : {
       "localizations" : {
         "en" : {
@@ -577,6 +753,22 @@
         }
       }
     },
+    "Revenir au calcul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the estimate"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir au calcul"
+          }
+        }
+      }
+    },
     "Rien senti" : {
       "localizations" : {
         "en" : {
@@ -621,6 +813,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résultat · %@"
+          }
+        }
+      }
+    },
+    "Sans effort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effortless"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans effort"
           }
         }
       }
@@ -781,6 +989,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touche pour la donner depuis ta séance."
+          }
+        }
+      }
+    },
+    "Très fatigué" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very tired"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Très fatigué"
+          }
+        }
+      }
+    },
+    "Un peu de brûlure sur les dernières répétitions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some burn on the last reps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un peu de brûlure sur les dernières répétitions"
+          }
+        }
+      }
+    },
+    "Un peu fatigué" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A little tired"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un peu fatigué"
+          }
+        }
+      }
+    },
+    "À bloc" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't finish"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À bloc"
           }
         }
       }

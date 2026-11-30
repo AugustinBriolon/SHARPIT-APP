@@ -71,4 +71,18 @@ final class MuscleFreshnessStore {
             }
         }
     }
+
+    /// The athlete says how a muscle feels (SHARPIT ADR-158): held 48 h by the server, read again
+    /// so the page shows it. Nil gives it back to the computation. False when it could not be said.
+    @discardableResult
+    func adjust(muscle: String, to freshnessPct: Int?) async -> Bool {
+        do {
+            try await client.setFreshness(muscle: muscle, freshnessPct: freshnessPct, token: try await tokenProvider())
+            await load()
+            return true
+        } catch {
+            SharpitWriteFailures.shared.report(String(localized: "Ton ressenti n'a pas pu être enregistré."))
+            return false
+        }
+    }
 }

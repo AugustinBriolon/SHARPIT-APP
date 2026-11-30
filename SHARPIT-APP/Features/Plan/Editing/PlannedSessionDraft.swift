@@ -169,6 +169,9 @@ struct StrengthExerciseDraft: Identifiable, Equatable {
     var weightKg: Double?
     /// Hold time for isometrics / mobility — nil when the set is counted in reps.
     var durationSec: Int?
+    /// How hard the last sets were, 1–10, said in words (`StrengthSetEffort`, SHARPIT ADR-158).
+    /// Only a done session's exercise carries one; the muscle freshness reads it.
+    var rpe: Int? = nil
     private var preserved: [String: JSONValue]
     private let originalName: String
 

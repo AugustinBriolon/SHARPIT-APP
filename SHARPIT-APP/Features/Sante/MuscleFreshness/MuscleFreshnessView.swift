@@ -11,6 +11,20 @@ enum MuscleFreshnessReadout {
 
     static func name(_ entry: V1MuscleFreshnessEntry) -> String { ExerciseAnatomy.muscle(entry.muscle) }
 
+    /// « Fatigué · 45 % », and « · selon toi » while the athlete's word holds.
+    static func line(_ entry: V1MuscleFreshnessEntry) -> String {
+        let base = "\(word(entry.state)) · \(entry.freshnessPct) %"
+        return entry.overriddenAt == nil ? base : base + String(localized: " · selon toi")
+    }
+
+    /// What the athlete can say of a muscle (SHARPIT ADR-158), and the freshness it stands for.
+    static let feelings: [(label: String, freshnessPct: Int)] = [
+        (String(localized: "Frais"), 100),
+        (String(localized: "Un peu fatigué"), 70),
+        (String(localized: "Fatigué"), 50),
+        (String(localized: "Très fatigué"), 25),
+    ]
+
     static func status(_ state: V1MuscleFreshnessEntry.State) -> CliniqueStatus {
         switch state {
         case .recovered: .good
@@ -152,7 +166,7 @@ struct MuscleFreshnessRow: View {
                     .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(SharpitColor.foreground)
                     .lineLimit(1)
-                Text("\(MuscleFreshnessReadout.word(entry.state)) · \(entry.freshnessPct) %")
+                Text(MuscleFreshnessReadout.line(entry))
                     .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
                     .foregroundStyle(SharpitColor.slate)
                     .lineLimit(1)
@@ -304,7 +318,30 @@ struct MuscleFreshnessView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(ranked.enumerated()), id: \.element.id) { index, entry in
                             if index > 0 { CliniqueDivider() }
-                            MuscleFreshnessRow(entry: entry)
+                            if store.isToday {
+                                // Today only: how a muscle feels is said for now, held 48 h.
+                                Menu {
+                                    Section(String(localized: "Comment le sens-tu ?")) {
+                                        ForEach(MuscleFreshnessReadout.feelings, id: \.freshnessPct) { feeling in
+                                            Button(feeling.label) {
+                                                Task { await store.adjust(muscle: entry.muscle, to: feeling.freshnessPct) }
+                                            }
+                                        }
+                                    }
+                                    if entry.overriddenAt != nil {
+                                        Button(String(localized: "Revenir au calcul")) {
+                                            Task { await store.adjust(muscle: entry.muscle, to: nil) }
+                                        }
+                                    }
+                                } label: {
+                                    MuscleFreshnessRow(entry: entry)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint(String(localized: "Dis comment tu sens ce muscle"))
+                            } else {
+                                MuscleFreshnessRow(entry: entry)
+                            }
                         }
                     }
                 }
