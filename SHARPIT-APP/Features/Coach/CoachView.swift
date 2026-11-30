@@ -64,6 +64,8 @@ struct CoachView: View {
                 client: client,
                 conversations: conversations,
                 quota: quota,
+                // A cut answer is read back from the server's thread (ADR-156).
+                turns: CoachTurnClient(),
                 tokenProvider: tokenProvider
             )
         )
@@ -321,6 +323,7 @@ struct CoachView: View {
         CoachMessageRow(
             message: message,
             isStreaming: isStreaming(message),
+            isRecovering: store.isRecovering && message.id == store.messages.last?.id,
             isReplying: store.isReplying,
             onAnswer: answerHandler,
             onRetry: retryHandler,
@@ -744,6 +747,8 @@ private struct CoachMessageRow: View {
     @Environment(ShellRouter.self) private var router: ShellRouter?
     let message: CoachMessage
     let isStreaming: Bool
+    /// The stream was cut and the answer is being read back once saved (ADR-156).
+    var isRecovering = false
     let isReplying: Bool
     let onAnswer: ((String, Bool, JSONValue?, String?) -> Void)?
     let onRetry: ((String, JSONValue?) -> Void)?
@@ -822,7 +827,10 @@ private struct CoachMessageRow: View {
                 if let action = CoachInboxAction(message: message), let router {
                     CoachInboxActionLine(action: action) { router.open($0) }
                 }
-                if isStreaming {
+                if isRecovering {
+                    CoachActivityLine(activity: .finishing)
+                        .transition(.opacity)
+                } else if isStreaming {
                     // What the coach is doing while no words come; gone once they do.
                     if let activity = CoachActivity.current(parts: message.parts ?? []) {
                         CoachActivityLine(activity: activity)

@@ -15,6 +15,8 @@ nonisolated enum CoachActivity: Equatable {
     case analysing
     /// An approved change is being carried out server-side.
     case applying
+    /// The connection was cut; the coach finishes server-side and the answer is read back.
+    case finishing
 
     /// The tools that only hand the answer its closing touches: saying so would flash a line
     /// for a few milliseconds under an answer already written.
@@ -67,6 +69,7 @@ nonisolated enum CoachActivity: Equatable {
         case .thinking: String(localized: "Réflexion")
         case .analysing: String(localized: "Analyse")
         case .applying: String(localized: "Application du changement")
+        case .finishing: String(localized: "Le coach termine sa réponse")
         case .tool(let type): Self.toolLabel(type)
         }
     }

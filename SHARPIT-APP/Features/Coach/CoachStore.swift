@@ -11,6 +11,9 @@ import Observation
 final class CoachStore {
     private(set) var messages: [CoachMessage] = []
     private(set) var isReplying = false
+    /// The stream was cut while the coach was writing; its answer is being read back from the
+    /// conversation once it is saved (SHARPIT ADR-156).
+    private(set) var isRecovering = false
     private(set) var failure: String?
     /// The server's id for this conversation, once it has been saved. Nil for a new one.
     private(set) var conversationId: String?
@@ -45,6 +48,10 @@ final class CoachStore {
     private let conversations: (any CoachConversationServing)?
     private let tokenProvider: (() async throws -> String)?
     private let quotaClient: (any CoachQuotaServing)?
+    private let turns: (any CoachTurnServing)?
+    /// How often, and how long, a cut answer is waited for: the route's own limit is 300 s.
+    private let recoveryPoll: Duration
+    private let recoveryLimit: Duration
     /// The in-flight SSE consume task — cancelled by the stop control on the composer.
     private var replyTask: Task<Void, Never>?
     /// True only when the athlete pressed stop — not when Approve cancels a winding-down stream.
@@ -55,11 +62,17 @@ final class CoachStore {
         client: any CoachChatServing,
         conversations: (any CoachConversationServing)? = nil,
         quota: (any CoachQuotaServing)? = nil,
+        turns: (any CoachTurnServing)? = nil,
+        recoveryPoll: Duration = .seconds(2),
+        recoveryLimit: Duration = .seconds(300),
         tokenProvider: (() async throws -> String)?
     ) {
         self.client = client
         self.conversations = conversations
         self.quotaClient = quota
+        self.turns = turns
+        self.recoveryPoll = recoveryPoll
+        self.recoveryLimit = recoveryLimit
         self.tokenProvider = tokenProvider
     }
 
@@ -90,6 +103,10 @@ final class CoachStore {
     func stopReply() {
         userStoppedReply = true
         replyTask?.cancel()
+        // Closing the connection no longer ends the answer on the server (ADR-156): say it.
+        if let turns, let conversationId, let tokenProvider {
+            Task { try? await turns.stop(conversationId: conversationId, token: try await tokenProvider()) }
+        }
     }
 
     var canSend: Bool {
@@ -282,11 +299,36 @@ final class CoachStore {
             failure = error.errorDescription
             CoachReplyLiveActivityController.shared.markFailed()
         } catch {
+            // The connection was cut, not the answer: it goes on and is saved server-side.
+            if await recoverCutAnswer() { return }
             markContinuationFailed(id: id, message: String(localized: "La réponse n'a pas abouti. Réessaie."))
             dropEmptyAnswer()
             failure = String(localized: "La réponse n'a pas abouti. Réessaie.")
             CoachReplyLiveActivityController.shared.markFailed()
         }
+    }
+
+    /// Waits for the answer the cut stream was carrying to be written and saved, then reads the
+    /// conversation back (ADR-156). True when the thread now holds an answer to show.
+    private func recoverCutAnswer() async -> Bool {
+        guard let turns, let conversationId, let tokenProvider, !userStoppedReply else { return false }
+        isRecovering = true
+        defer { isRecovering = false }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: recoveryLimit)
+        while clock.now < deadline {
+            guard !Task.isCancelled else { return false }
+            // A failed read (the network still down) is waited out like a running turn.
+            let running = (try? await turns.isRunning(conversationId: conversationId, token: try await tokenProvider())) ?? true
+            if !running { break }
+            try? await Task.sleep(for: recoveryPoll)
+        }
+        guard await load(conversationId: conversationId),
+              let last = messages.last, last.role == .assistant,
+              CoachUIParts.hasContent(last.parts ?? []) || !last.text.isEmpty
+        else { return false }
+        CoachReplyLiveActivityController.shared.markReady(preview: CoachReplyPreview.line(from: last.text))
+        return true
     }
 
     /// An approval left as `approval-responded` after a cut stream would stick on « Envoi… ».
@@ -317,7 +359,12 @@ final class CoachStore {
     /// Replaces the thread with a saved conversation. True when it is open.
     @discardableResult
     func open(conversationId id: String) async -> Bool {
-        guard !isReplying, let conversations, let tokenProvider else { return false }
+        guard !isReplying else { return false }
+        return await load(conversationId: id)
+    }
+
+    private func load(conversationId id: String) async -> Bool {
+        guard let conversations, let tokenProvider else { return false }
         do {
             let conversation = try await conversations.conversation(id: id, token: try await tokenProvider())
             messages = conversation.messages

@@ -65,6 +65,22 @@
         }
       }
     },
+    "Le coach termine sa réponse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach is finishing its answer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach termine sa réponse"
+          }
+        }
+      }
+    },
     "Légère gêne" : {
       "localizations" : {
         "en" : {
