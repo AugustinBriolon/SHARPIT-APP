@@ -486,6 +486,11 @@ private struct PlanAroundSection: View {
             )
             CliniqueDivider()
             line(String(localized: "Bilan de la semaine"), symbol: "doc.text.magnifyingglass", detail: nil, action: chrome.onOpenWeeklyReview)
+            CoachStarterList(
+                questions: CoachStarters.plan(hasRace: PlanPhaseReadout.countdown(chrome.plan) != nil),
+                context: CoachDiscuss.describe(.planning(horizonDays: 7))
+            )
+            .padding(.top, SharpitSpacing.section)
         }
     }
 

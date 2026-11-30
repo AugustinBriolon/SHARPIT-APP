@@ -48,7 +48,6 @@ struct EffortView: View {
 
 /// The column itself, apart from its scroll view so it can be rendered on its own.
 struct EffortSections: View {
-    @Environment(ShellRouter.self) private var router
     @Environment(\.isExpertReading) private var isExpertReading
     let effort: V1EffortResponse
 
@@ -84,9 +83,12 @@ struct EffortSections: View {
             if !effort.keyEvidence.isEmpty {
                 DayDetailEvidenceSection(evidence: effort.keyEvidence)
             }
-            CoachDiscussButton(title: String(localized: "Discuter de ma charge")) {
-                router.discussWithCoach(about: CoachDiscuss.describe(.today))
-            }
+            CoachStarterList(
+                questions: CoachStarters.effort(
+                    acwr: effort.load.acwr, tsb: effort.load.tsb, isOverreaching: effort.overreaching != nil
+                ),
+                context: CoachDiscuss.describe(.today)
+            )
             DayDetailConfidenceFooter(
                 pct: effort.confidencePct,
                 note: String(localized: "Données \(effort.completenessLabel.lowercased())")

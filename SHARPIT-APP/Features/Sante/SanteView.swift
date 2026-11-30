@@ -168,6 +168,14 @@ struct SanteView: View {
                                     : nil
                             )
                         }
+                        CoachStarterList(
+                            questions: CoachStarters.sante(
+                                biologicalAgeYears: overview.synthesis.biologicalAge?.years,
+                                chronologicalYears: overview.synthesis.biologicalAge?.chronologicalYears,
+                                hasBloodTest: !blood.tests.isEmpty
+                            ),
+                            context: CoachDiscuss.describe(.today)
+                        )
                         // What is followed on its own page, as lines of one table.
                         VStack(alignment: .leading, spacing: 0) {
                             SanteSectionTitle(String(localized: "Suivi"))

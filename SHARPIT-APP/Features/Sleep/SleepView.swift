@@ -403,7 +403,6 @@ enum SleepSheetReadout {
 /// Tonight: when to put the screens down, when to go to bed and what the night owes as three
 /// figures, the need drawn by what makes it up — then what the coach reads in the recent nights.
 private struct SleepCoachCard: View {
-    @Environment(ShellRouter.self) private var router
     let sleep: V1SleepResponse
 
     var body: some View {
@@ -439,27 +438,22 @@ private struct SleepCoachCard: View {
                 .accessibilityElement(children: .combine)
                 CliniqueDivider()
             }
-            HStack(spacing: 12) {
-                Text(sleep.recoveryNote ?? String(localized: "Une question sur tes nuits ?"))
+            if let note = sleep.recoveryNote {
+                Text(note)
                     .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
                     .lineSpacing(2)
                     .foregroundStyle(SharpitColor.slate)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                Button {
-                    router.discussWithCoach(about: CoachDiscuss.describe(.today))
-                } label: {
-                    Text("En parler au coach")
-                        .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .frame(minHeight: 44)
-                }
-                .buttonStyle(.sharpitPressable)
+                    .padding(.top, 14)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1))
-            .padding(.top, 16)
+            CoachStarterList(
+                questions: CoachStarters.sleep(
+                    debt7Min: sleep.debt7Min, targetDeltaMin: sleep.targetDeltaMin, regularityMin: sleep.regularityMin
+                ),
+                context: CoachDiscuss.describe(.today)
+            )
+            .padding(.top, SharpitSpacing.section)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

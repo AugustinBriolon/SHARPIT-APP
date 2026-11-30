@@ -12,9 +12,10 @@ final class ShellRouter {
     var selectedTab: ShellTab = .today
 
     /// Set when the athlete asks to discuss something, read by the Coach tab when it
-    /// appears. It is a tag the conversation carries, never a prefilled prompt: the
-    /// athlete writes their own question, the coach is told what they were looking at.
+    /// appears. It is a tag the conversation carries: the coach is told what they were looking at.
     private(set) var pendingCoachContext: CoachDiscussContext?
+    /// A starter question the athlete tapped on a screen, sent by Coach as their own question.
+    private(set) var pendingCoachQuestion: String?
 
     /// Paramètres is a sheet over the tabs, opened from the avatar in Résumé and Corps or a
     /// `/settings` link — not a tab: the athlete tunes it rarely and leaves it at once.
@@ -189,9 +190,10 @@ final class ShellRouter {
         }
     }
 
-    /// Opens Coach carrying what the athlete was looking at.
-    func discussWithCoach(about context: CoachDiscussContext) {
+    /// Opens Coach carrying what the athlete was looking at, and the question they tapped if any.
+    func discussWithCoach(about context: CoachDiscussContext, asking question: String? = nil) {
         pendingCoachContext = context
+        pendingCoachQuestion = question
         selectedTab = .coach
     }
 
@@ -200,6 +202,12 @@ final class ShellRouter {
     func consumeCoachContext() -> CoachDiscussContext? {
         defer { pendingCoachContext = nil }
         return pendingCoachContext
+    }
+
+    /// Called by Coach with the context: the tapped question, once.
+    func consumeCoachQuestion() -> String? {
+        defer { pendingCoachQuestion = nil }
+        return pendingCoachQuestion
     }
 }
 

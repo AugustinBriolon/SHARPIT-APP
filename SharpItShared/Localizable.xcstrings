@@ -64945,6 +64945,390 @@
           }
         }
       }
+    },
+    "Comment rattraper ma dette de sommeil cette semaine ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I catch up on my sleep debt this week?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment rattraper ma dette de sommeil cette semaine ?"
+          }
+        }
+      }
+    },
+    "J'ai peu dormi : je garde la séance de demain ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I slept little: should I keep tomorrow's session?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai peu dormi : je garde la séance de demain ?"
+          }
+        }
+      }
+    },
+    "Ma nuit était bonne : je peux pousser demain ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I slept well: can I push tomorrow?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma nuit était bonne : je peux pousser demain ?"
+          }
+        }
+      }
+    },
+    "Mes horaires de coucher bougent : ça pèse sur ma récup ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My bedtimes keep shifting: is it hurting my recovery?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes horaires de coucher bougent : ça pèse sur ma récup ?"
+          }
+        }
+      }
+    },
+    "À quelle heure me coucher ce soir ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What time should I go to bed tonight?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À quelle heure me coucher ce soir ?"
+          }
+        }
+      }
+    },
+    "Qu'est-ce qui améliorerait le plus mon sommeil ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What would improve my sleep the most?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qu'est-ce qui améliorerait le plus mon sommeil ?"
+          }
+        }
+      }
+    },
+    "Ma charge monte vite : faut-il lever le pied ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My load is rising fast: should I ease off?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma charge monte vite : faut-il lever le pied ?"
+          }
+        }
+      }
+    },
+    "Ma charge baisse : je peux en remettre ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My load is dropping: can I add more?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma charge baisse : je peux en remettre ?"
+          }
+        }
+      }
+    },
+    "Ma charge est-elle bien dosée en ce moment ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is my load about right at the moment?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma charge est-elle bien dosée en ce moment ?"
+          }
+        }
+      }
+    },
+    "Dans combien de jours serai-je frais ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In how many days will I be fresh?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans combien de jours serai-je frais ?"
+          }
+        }
+      }
+    },
+    "Je suis frais : sur quelle séance en profiter ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'm fresh: which session should I make the most of it on?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je suis frais : sur quelle séance en profiter ?"
+          }
+        }
+      }
+    },
+    "Que dit ma forme du jour ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What does today's form say?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que dit ma forme du jour ?"
+          }
+        }
+      }
+    },
+    "Quel type d'effort me manque le plus ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which kind of effort am I missing most?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel type d'effort me manque le plus ?"
+          }
+        }
+      }
+    },
+    "Pourquoi ma semaine est construite comme ça ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why is my week built this way?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pourquoi ma semaine est construite comme ça ?"
+          }
+        }
+      }
+    },
+    "Si je rate une séance, que faut-il déplacer ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If I miss a session, what should move?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si je rate une séance, que faut-il déplacer ?"
+          }
+        }
+      }
+    },
+    "Suis-je sur la bonne trajectoire pour ma course ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am I on track for my race?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suis-je sur la bonne trajectoire pour ma course ?"
+          }
+        }
+      }
+    },
+    "Où en suis-je par rapport à mon objectif ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where do I stand against my goal?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où en suis-je par rapport à mon objectif ?"
+          }
+        }
+      }
+    },
+    "Comment faire baisser mon âge biologique ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I lower my biological age?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment faire baisser mon âge biologique ?"
+          }
+        }
+      }
+    },
+    "Qu'est-ce qui garde mon âge biologique bas ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What keeps my biological age low?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qu'est-ce qui garde mon âge biologique bas ?"
+          }
+        }
+      }
+    },
+    "Comment améliorer ma VO₂max ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I improve my VO₂max?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment améliorer ma VO₂max ?"
+          }
+        }
+      }
+    },
+    "Que disent mes dernières analyses pour mon entraînement ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do my latest blood tests mean for my training?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que disent mes dernières analyses pour mon entraînement ?"
+          }
+        }
+      }
+    },
+    "Quels marqueurs sanguins faire vérifier ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which blood markers should I get checked?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quels marqueurs sanguins faire vérifier ?"
+          }
+        }
+      }
+    },
+    "Ma fréquence cardiaque au repos évolue-t-elle bien ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is my resting heart rate trending well?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma fréquence cardiaque au repos évolue-t-elle bien ?"
+          }
+        }
+      }
+    },
+    "Pose cette question au coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks the coach this question"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pose cette question au coach"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

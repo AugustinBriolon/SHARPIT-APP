@@ -184,6 +184,15 @@ struct CoachView: View {
             if let context = router.consumeCoachContext() {
                 store.attach(context)
             }
+            // A starter tapped on a screen goes as the athlete's question — not over a reply or
+            // a proposal still waiting, which it would refuse: then it is left in the composer.
+            if let question = router.consumeCoachQuestion() {
+                store.draft = question
+                guard !store.isReplying, !store.hasPendingApproval else { return }
+                risesOnSend = true
+                // Not tied to this task: leaving the tab must not cancel the reply.
+                Task { await store.send() }
+            }
         }
         // Something new in the coach's inbox: an empty thread opens on it (web ADR-155), and the
         // inbox on screen is read.

@@ -192,3 +192,10 @@ optionally once (`CoachCheckInForm`, pushed through `CoachMemoryFormRoute.newChe
 its cross (`CoachCheckInsStore`, shown on the tap, put back with a toast if refused). Creating one is
 Pro; five at most. The server runs them at the morning and midday syncs and writes in the inbox with a
 push « Ton point de suivi » that opens Coach.
+
+**Questions de départ (Bevel parity lot 6, 2026-11-30).** Sommeil, Effort, Plan (« Autour du plan ») and
+Santé end on « Demander au coach »: three questions worded from the screen's figures (`CoachStarters`,
+`CoachStarterList`). A tap opens Coach with the screen's subject (`.today`, Plan `.planning(7)`) and sends
+the question as the athlete's own (`ShellRouter.discussWithCoach(about:asking:)`, consumed by CoachView);
+over a reply or a waiting proposal it is left in the composer. They replace « En parler au coach » and
+« Discuter de ma charge ».
