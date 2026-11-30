@@ -49,29 +49,34 @@ struct ActivityCurve: Equatable {
 
         let values = raw.map(\.value)
         switch metric {
-        case .pace:
+        case .pace, .swimPace:
             // Mean pace over-weights the slow stretches; the pace of the mean speed does not.
-            let meanSpeed = values.reduce(0) { $0 + 1_000 / $1 } / Double(values.count)
-            average = 1_000 / meanSpeed
+            let unit = metric == .pace ? 1_000.0 : 100.0
+            let meanSpeed = values.reduce(0) { $0 + unit / $1 } / Double(values.count)
+            average = unit / meanSpeed
             let sorted = values.sorted()
             peak = sorted[Int(Double(sorted.count - 1) * 0.02)]
         case .heartRate, .power, .elevation, .cadence:
             average = values.reduce(0, +) / Double(values.count)
             peak = values.max() ?? average
+        case .swolf:
+            // A lower swolf is the better length.
+            average = values.reduce(0, +) / Double(values.count)
+            peak = values.min() ?? average
         }
     }
 
     /// Faster is higher: pace is drawn on a reversed axis by plotting its negative.
-    func plotted(_ value: Double) -> Double { metric == .pace ? -value : value }
+    func plotted(_ value: Double) -> Double { metric.isReversed ? -value : value }
 
-    func unplotted(_ value: Double) -> Double { metric == .pace ? -value : value }
+    func unplotted(_ value: Double) -> Double { metric.isReversed ? -value : value }
 
     /// The plotted range with air above and below; never zero-based, a curve moves by percents.
     var plottedDomain: ClosedRange<Double> {
         let values = points.map { plotted($0.value) }
         guard let low = values.min(), let high = values.max() else { return 0...1 }
         let margin = high == low ? Swift.max(abs(high) * 0.08, 1) : (high - low) * 0.12
-        let lower = metric == .pace ? low - margin : Swift.max(0, low - margin)
+        let lower = metric.isReversed ? low - margin : Swift.max(0, low - margin)
         return lower...(high + margin)
     }
 
@@ -87,13 +92,13 @@ struct ActivityCurve: Equatable {
 
     /// What a lane says while no finger is on it: « moy. 148 · max 176 ».
     var summary: String {
-        let peakWord = metric == .pace ? String(localized: "meilleure") : String(localized: "max")
+        let peakWord = metric.isReversed || metric == .swolf ? String(localized: "meilleure") : String(localized: "max")
         return String(localized: "moy. \(reading(average)) · \(peakWord) \(reading(peak))")
     }
 
     /// A value in the lane's unit, which is written beside it — so pace without « /km ».
     func reading(_ value: Double) -> String {
-        metric == .pace ? ActivityCurve.clock(value) : metric.formatted(value)
+        metric.isReversed ? ActivityCurve.clock(value) : metric.formatted(value)
     }
 
     /// A value on the lane's axis — pace as a bare clock, without « /km ».
@@ -113,7 +118,7 @@ struct ActivityCurve: Equatable {
     /// The lines a session opens on, as the mock-up pairs them: the effort — power, or else
     /// pace — and the heart rate. Elevation and cadence wait in the legend.
     static func defaultSelection(from available: [ActivityChartMetric]) -> [ActivityChartMetric] {
-        let effort: ActivityChartMetric? = available.contains(.power) ? .power : available.contains(.pace) ? .pace : nil
+        let effort = [ActivityChartMetric.power, .pace, .swimPace].first(where: available.contains)
         let picked = [effort, ActivityChartMetric.heartRate].compactMap { $0 }.filter(available.contains)
         return picked.isEmpty ? Array(available.prefix(1)) : picked
     }
@@ -180,7 +185,7 @@ struct ActivityChartsSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { reconcile() }
         .onChange(of: samples) { _, _ in rebuild() }
-        .onChange(of: metrics) { _, _ in reconcile() }
+        .onChange(of: metrics) { old, _ in reconcile(previous: old) }
         .onChange(of: scrubbedMinute.map { Int($0 / notchStep) }) { _, notch in
             if notch != nil { SharpitHaptics.play(.notch(major: false)) }
         }
@@ -343,7 +348,13 @@ struct ActivityChartsSection: View {
 
     /// Keeps the selection to what this session recorded, so a ride without heart rate opens on
     /// its own curves instead of an empty card.
-    private func reconcile() {
+    private func reconcile(previous: [ActivityChartMetric]? = nil) {
+        // Untouched, the selection follows the measures that arrive: a swim's pace is known before
+        // its heart rate lands, and the pair, not the pace alone, is what it opens on.
+        if let previous, selection == ActivityCurve.defaultSelection(from: previous) {
+            selection = ActivityCurve.defaultSelection(from: metrics)
+            return
+        }
         selection = selection.filter { metrics.contains($0) }
         if selection.isEmpty {
             selection = ActivityCurve.defaultSelection(from: metrics)
@@ -384,6 +395,11 @@ extension ActivityChartMetric {
         case .power: SharpitColor.pillarCoach
         case .elevation: SharpitColor.slate
         case .cadence: SharpitColor.pillarNutrition
+        case .swimPace: SharpitColor.pillarSleep
+        case .swolf: SharpitColor.pillarCoach
         }
     }
+
+    /// Pace runs the other way: fewer seconds is faster, drawn higher.
+    var isReversed: Bool { self == .pace || self == .swimPace }
 }

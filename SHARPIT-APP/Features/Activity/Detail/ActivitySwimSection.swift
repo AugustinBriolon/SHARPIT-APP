@@ -1,72 +1,23 @@
 import Charts
 import SwiftUI
 
-/// A pool swim read length by length (SHARPIT `garmin-fit-swim.ts`, from the watch's FIT): the
-/// pace of each length as a line, faster up, rests left as gaps; then the sets as a table — what
-/// was swum, its time, its pace per 100 m, its swolf and the rest after it.
+/// A pool swim's sets, read from its lengths (SHARPIT `garmin-fit-swim.ts`, the watch's FIT): what
+/// was swum, its time, its pace per 100 m, its swolf and the rest after it. The pace and the swolf
+/// over time are measures of the session's curves (`SwimReadout.samples`).
 struct ActivitySwimSection: View {
     let lengths: [V1SwimLength]
 
     private var intervals: [SwimInterval] { SwimReadout.intervals(lengths) }
-    private var points: [SwimReadout.PacePoint] { SwimReadout.pacePoints(lengths) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ActivitySectionHeader(
-                title: String(localized: "Longueurs"),
+                title: String(localized: "Séries"),
                 trailing: SwimReadout.headline(lengths: lengths, intervals: intervals)
             )
-            if points.count > 1 {
-                paceChart
-            }
             setsTable
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var paceChart: some View {
-        let hue = SharpitSportTone.hue(for: .swim)
-        let average = points.map(\.pace).reduce(0, +) / Double(points.count)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("Allure par longueur, /100 m")
-                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
-                .foregroundStyle(SharpitColor.slate)
-            Chart {
-                ForEach(points) { point in
-                    LineMark(
-                        x: .value(String(localized: "Longueur"), point.index),
-                        y: .value(String(localized: "Allure"), point.pace),
-                        series: .value(String(localized: "Série"), point.set)
-                    )
-                    .foregroundStyle(hue)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
-                    PointMark(
-                        x: .value(String(localized: "Longueur"), point.index),
-                        y: .value(String(localized: "Allure"), point.pace)
-                    )
-                    .foregroundStyle(hue)
-                    .symbolSize(18)
-                }
-                RuleMark(y: .value(String(localized: "Moyenne"), average))
-                    .foregroundStyle(SharpitColor.slate.opacity(0.6))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            }
-            // Faster is higher: a pace's seconds run the other way.
-            .chartYScale(domain: .automatic(includesZero: false, reversed: true))
-            .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
-                    AxisGridLine().foregroundStyle(SharpitColor.divider)
-                    AxisValueLabel {
-                        if let seconds = value.as(Double.self) {
-                            Text(ActivityFormat.paceClock(seconds)).font(.system(size: 10))
-                        }
-                    }
-                }
-            }
-            .chartXAxis(.hidden)
-            .frame(height: 140)
-            .accessibilityLabel(String(localized: "Allure moyenne \(ActivityFormat.paceClock(average)) par 100 m"))
-        }
     }
 
     private var setsTable: some View {
@@ -137,13 +88,6 @@ nonisolated struct SwimInterval: Identifiable, Equatable {
 
 /// How a pool swim's lengths are read.
 nonisolated enum SwimReadout {
-    struct PacePoint: Identifiable, Equatable {
-        let index: Int
-        let set: Int
-        let pace: Double
-        var id: Int { index }
-    }
-
     static func intervals(_ lengths: [V1SwimLength]) -> [SwimInterval] {
         // Runs of active lengths, each with the rest that follows it.
         var runs: [(lengths: [V1SwimLength], rest: Double)] = []
@@ -187,18 +131,27 @@ nonisolated enum SwimReadout {
         length.active && (length.strokes ?? 0) > 0 && length.distanceM > 0 && length.durationSec >= length.distanceM * 0.4
     }
 
-    /// One point a length swum, its pace per 100 m; a rest starts a new line.
-    static func pacePoints(_ lengths: [V1SwimLength]) -> [PacePoint] {
-        var points: [PacePoint] = []
-        var set = 0
-        var resting = false
-        for length in lengths {
-            guard length.active else { resting = true; continue }
-            if resting { set += 1; resting = false }
-            guard isPlausible(length) else { continue }
-            points.append(PacePoint(index: points.count, set: set, pace: length.durationSec / length.distanceM * 100))
+    /// The recording with each length laid over it: while a length the swim trusts is swum, the
+    /// samples carry its speed (pace per 100 m) and swolf; at the wall, neither. Without a
+    /// recording, one sample every 5 s of the lengths.
+    static func samples(_ samples: [V1ActivityStreamSample], lengths: [V1SwimLength]) -> [V1ActivityStreamSample] {
+        let base = samples.isEmpty
+            ? stride(from: 0.0, through: (lengths.last.map { $0.startSec + $0.durationSec } ?? 0), by: 5).map {
+                V1ActivityStreamSample(t: $0, d: 0, alt: nil, hr: nil, watts: nil, cadence: nil, speed: nil)
+            }
+            : samples
+        var index = 0
+        return base.map { sample in
+            while index < lengths.count, lengths[index].startSec + lengths[index].durationSec <= sample.t { index += 1 }
+            let length = index < lengths.count && lengths[index].startSec <= sample.t ? lengths[index] : nil
+            let trusted = length.flatMap { isPlausible($0) ? $0 : nil }
+            var laid = V1ActivityStreamSample(
+                t: sample.t, d: sample.d, alt: sample.alt, hr: sample.hr, watts: sample.watts, cadence: sample.cadence,
+                speed: trusted.map { $0.distanceM / $0.durationSec }
+            )
+            laid.swolf = trusted.map { $0.durationSec + Double($0.strokes ?? 0) }
+            return laid
         }
-        return points
     }
 
     /// « 41 longueurs · 18 séries ».

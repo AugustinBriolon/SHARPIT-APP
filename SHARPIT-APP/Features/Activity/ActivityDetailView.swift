@@ -1166,7 +1166,7 @@ private struct ActivityDetailContent: View {
 
             if !availableChartMetrics.isEmpty {
                 ActivityChartsSection(
-                    samples: streamPayload?.samples ?? [],
+                    samples: chartSamples,
                     metrics: availableChartMetrics,
                     selection: $selectedChartMetrics
                 )
@@ -1305,7 +1305,15 @@ private struct ActivityDetailContent: View {
     }
 
     private var availableChartMetrics: [ActivityChartMetric] {
-        ActivityChartMetric.available(in: streamPayload?.samples ?? [])
+        ActivityChartMetric.available(in: chartSamples, sport: detail.type)
+    }
+
+    /// The recording, with a pool swim's lengths laid over it: pace per 100 m and swolf.
+    private var chartSamples: [V1ActivityStreamSample] {
+        let samples = streamPayload?.samples ?? []
+        return detail.type == .swim && !detail.swimLengths.isEmpty
+            ? SwimReadout.samples(samples, lengths: detail.swimLengths)
+            : samples
     }
 
     private var dateLabel: String {
@@ -1708,6 +1716,9 @@ enum ActivityChartMetric: String, CaseIterable, Identifiable {
     case power
     case elevation
     case cadence
+    /// A pool swim's pace per 100 m and swolf, from its lengths (the watch's FIT).
+    case swimPace
+    case swolf
 
     var id: String { rawValue }
 
@@ -1718,6 +1729,8 @@ enum ActivityChartMetric: String, CaseIterable, Identifiable {
         case .power: String(localized: "Puissance")
         case .elevation: String(localized: "Dénivelé")
         case .cadence: String(localized: "Cadence")
+        case .swimPace: String(localized: "Allure")
+        case .swolf: String(localized: "Swolf")
         }
     }
 
@@ -1728,6 +1741,8 @@ enum ActivityChartMetric: String, CaseIterable, Identifiable {
         case .power: "W"
         case .elevation: "m"
         case .cadence: "SPM"
+        case .swimPace: "/100 m"
+        case .swolf: ""
         }
     }
 
@@ -1744,18 +1759,27 @@ enum ActivityChartMetric: String, CaseIterable, Identifiable {
             return sample.alt
         case .cadence:
             return sample.cadence
+        case .swimPace:
+            guard let speed = sample.speed, speed > 0.2 else { return nil }
+            return 100 / speed
+        case .swolf:
+            return sample.swolf
         }
     }
 
-    static func available(in samples: [V1ActivityStreamSample]) -> [ActivityChartMetric] {
-        allCases.filter { metric in samples.contains { metric.value(for: $0) != nil } }
+    /// The measures a recording carries; a swim reads its pace per 100 m, never per kilometre.
+    static func available(in samples: [V1ActivityStreamSample], sport: V1ActivityType? = nil) -> [ActivityChartMetric] {
+        let excluded: Set<ActivityChartMetric> = sport == .swim ? [.pace] : [.swimPace, .swolf]
+        return allCases.filter { metric in !excluded.contains(metric) && samples.contains { metric.value(for: $0) != nil } }
     }
 
     func formatted(_ value: Double) -> String {
         switch self {
         case .pace:
             return ActivityFormat.pace(value)
-        case .heartRate, .power, .elevation, .cadence:
+        case .swimPace:
+            return ActivityFormat.paceClock(value)
+        case .heartRate, .power, .elevation, .cadence, .swolf:
             return "\(Int(value.rounded()))"
         }
     }

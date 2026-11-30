@@ -1211,7 +1211,16 @@ private struct DemoActivities: ActivityServing {
 
     /// A loop around a lake, harder in its middle third.
     func activityStream(id: String, token: String) async throws -> V1ActivityStreamPayload {
-        guard id != "demo-strength", id != "a4", id != "demo-swim" else { throw SharpitAPIError.server }
+        guard id != "demo-strength", id != "a4" else { throw SharpitAPIError.server }
+        if id == "demo-swim" {
+            // A pool swim's recording: heart rate alone, as Garmin sends it.
+            let samples = stride(from: 0, to: 1_000, by: 5).map { second -> String in
+                "{\"t\":\(second),\"d\":0,\"hr\":\(120 + 25 * sin(Double(second) / 90))}"
+            }
+            return try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(
+                "{\"available\":true,\"samples\":[\(samples.joined(separator: ","))]}".utf8
+            ))
+        }
         let count = 160
         let path = (0..<count).map { index -> String in
             let angle = Double(index) / Double(count - 1) * 2 * Double.pi

@@ -228,6 +228,11 @@ nonisolated struct V1ActivityStreamSample: Decodable, Sendable, Equatable {
     let watts: Double?
     let cadence: Double?
     let speed: Double?
+    /// A pool swim's length at this moment, laid over the recording by the app
+    /// (`SwimReadout.samples`): seconds plus strokes; never sent by the server.
+    var swolf: Double? = nil
+
+    enum CodingKeys: String, CodingKey { case t, d, alt, hr, watts, cadence, speed }
 }
 
 nonisolated struct V1ActivityStreamPayload: Decodable, Sendable, Equatable {

@@ -223,14 +223,18 @@ séance » is gone: it repeated the head's figures (sets, volume) — a swim's s
 head — and the athlete's notes read under « Tes notes ». `SharpitScreenDemo map` shows a reading,
 `activity-strength` the line.
 
-**A pool swim, length by length (the athlete's request, 2026-11-29).** Garmin's push gives a pool
-swim's heart rate and nothing else per second (speed, distance and cadence are 0 throughout). The
-server now reads the session's FIT file (SHARPIT `garmin-fit-swim.ts`): each length — its time, its
-strokes, its stroke, or a rest — stored on `swimMetrics.lengths` with the sets and swolf it gives.
-`ActivitySwimSection` shows « Longueurs » (« 41 longueurs · 18 séries »): the pace of each length as a
-line, faster up, a rest breaking the line, the average dashed; then one row a set — distance and
-stroke, time, pace per 100 m, swolf, the rest after it (`SwimReadout`). Nothing shows without lengths
-(Strava, Apple Health, open water). `SharpitScreenDemo activity-swim` shows it.
+**A pool swim, length by length (the athlete's request, 2026-11-29; the curves, 2026-11-30).** Garmin's
+push gives a pool swim's heart rate and nothing else per second (speed, distance and cadence are 0
+throughout). The server reads the session's FIT file (SHARPIT `garmin-fit-swim.ts`): each length — its
+time, its strokes, its stroke, or a rest — stored on `swimMetrics.lengths` with the sets and swolf it
+gives. The app lays the lengths over the recording (`SwimReadout.samples`): the curves gain « Allure »
+(per 100 m, faster higher) and « Swolf » beside the heart rate, and open on « Allure et FC » (the
+selection follows the measures as they land, `reconcile(previous:)`). A separate per-length chart was
+tried first and dropped on the athlete's word: hard to read. « Séries » keeps one row a set — distance
+and stroke, time, pace per 100 m, swolf, the rest after it. The watch misfires (a 1 s « length », a
+50 m length cut in two): a set under 10 s is noise, a length faster than 40 s/100 m counts in the
+distance only. Nothing shows without lengths (Strava, Apple Health, open water).
+`SharpitScreenDemo activity-swim` shows it.
 
 **A session's page always asks the server (the athlete's remark, 2026-11-30).** The page paints the
 copy kept on the iPhone on its first frame, then reads the server whatever that copy's age

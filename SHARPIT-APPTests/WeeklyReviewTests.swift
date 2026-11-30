@@ -222,7 +222,6 @@ private extension StubReviewClient {
     #expect(sets[0].paceSecPer100m == 104)
     #expect(sets[0].swolf == 42) // (52 s + 31 strokes) / 2 lengths
     #expect(sets[1].stroke == "drill" && sets[1].restSec == 0)
-    #expect(SwimReadout.pacePoints(lengths).map(\.set) == [0, 0, 1, 1, 1])
     #expect(SwimReadout.headline(lengths: lengths, intervals: sets) == "5 longueurs · 2 séries")
     #expect(SwimReadout.clock(45) == "45 s" && SwimReadout.clock(104) == "1:44")
 }
@@ -239,5 +238,21 @@ private extension StubReviewClient {
     #expect(sets[0].restSec == 8.4) // its rest, the misfire and the rest after it
     #expect(sets[1].distanceM == 150) // the mis-cut length still counts in the distance
     #expect(sets[1].swolf == 74) // (52 + 24 + 50 + 22) / 2: the 12 s length is out
-    #expect(SwimReadout.pacePoints(lengths).count == 3)
+}
+
+@Test func aSwimsLengthsLieOverItsRecordingAsPaceAndSwolf() {
+    let lengths = [
+        V1SwimLength(startSec: 0, durationSec: 50, distanceM: 50, active: true, strokes: 20, stroke: "freestyle"),
+        V1SwimLength(startSec: 50, durationSec: 30, distanceM: 0, active: false, strokes: nil, stroke: nil),
+        V1SwimLength(startSec: 80, durationSec: 12, distanceM: 50, active: true, strokes: 6, stroke: "freestyle"),
+    ]
+    let recording = [10.0, 60, 85].map { V1ActivityStreamSample(t: $0, d: 0, alt: nil, hr: 130, watts: nil, cadence: nil, speed: nil) }
+    let laid = SwimReadout.samples(recording, lengths: lengths)
+    #expect(laid.map(\.hr) == [130, 130, 130])
+    #expect(ActivityChartMetric.swimPace.value(for: laid[0]) == 100) // 50 m in 50 s
+    #expect(laid[0].swolf == 70)
+    #expect(laid[1].speed == nil && laid[1].swolf == nil) // at the wall
+    #expect(laid[2].speed == nil) // a mis-cut length is no pace
+    #expect(ActivityChartMetric.available(in: laid, sport: .swim) == [.heartRate, .swimPace, .swolf])
+    #expect(SwimReadout.samples([], lengths: lengths).count == 19) // every 5 s over 92 s
 }
