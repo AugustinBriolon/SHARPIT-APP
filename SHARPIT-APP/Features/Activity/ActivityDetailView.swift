@@ -37,6 +37,9 @@ struct ActivityDetailView: View {
     /// The pains and injuries the athlete follows, read for the questions owed after a session.
     @State private var zones: SensitiveZonesStore?
     @State private var reassessing: PainReassessment?
+    /// What « Ajuster le planning » would open with after this session's answers (web ADR-153).
+    @State private var adaptFocus: String?
+    private let postSession: any PostSessionCheckInServing = PostSessionCheckInClient()
     /// Ties the expanded map's compass and scale to the map, so they sit in the safe area
     /// under the map's own buttons rather than where MapKit puts them on a full-bleed map.
     @Namespace private var mapScope
@@ -107,6 +110,11 @@ struct ActivityDetailView: View {
     }
 
     var body: some View {
+        // Handed down outside the page's expression, already at the type-checker's limit.
+        page.environment(\.postSessionAdaptFocus, adaptFocus)
+    }
+
+    private var page: some View {
         GeometryReader { proxy in
             switch phase {
             case .loading:
@@ -479,7 +487,7 @@ struct ActivityDetailView: View {
         .sheet(item: $reassessing) { item in
             if let zones {
                 ZoneCheckinSheet(zone: item.zone, prompt: item.question) { draft in
-                    await zones.checkin(item.zone, draft)
+                    await checkin(item, draft, in: zones)
                 }
             }
         }
@@ -526,7 +534,7 @@ struct ActivityDetailView: View {
             await waitForCompliance()
         }
         .task(id: phase.loadedDate) {
-            await loadZones()
+            await loadSessionFollowUps()
         }
     }
 
@@ -587,6 +595,30 @@ struct ActivityDetailView: View {
         PainReassessment.due(after: detail.date, zones: zones?.zones?.zones ?? [])
     }
 
+    /// The zones owed a reading, then whether the answers already given call for adapting.
+    private func loadSessionFollowUps() async {
+        await loadZones()
+        await loadPostSessionStatus()
+    }
+
+    /// A zone read from the page; the reading may call for adapting the plan.
+    private func checkin(_ item: PainReassessment, _ draft: ZoneCheckinDraft, in zones: SensitiveZonesStore) async -> Bool {
+        let saved = await zones.checkin(item.zone, draft)
+        if saved { await loadPostSessionStatus() }
+        return saved
+    }
+
+    /// Whether this session's answers call for adapting the plan now — read for a session recent
+    /// enough to ask about, and again after each answer given on the page.
+    private func loadPostSessionStatus() async {
+        guard case .loaded(let detail) = phase,
+              Date.now.timeIntervalSince(detail.date) <= PainReassessment.freshness,
+              let token = try? await tokenProvider(),
+              let status = try? await postSession.postSessionStatus(activityId: detail.id, token: token)
+        else { return }
+        withAnimation(SharpitMotion.reveal) { adaptFocus = status.adaptFocus }
+    }
+
     /// Read only for a session recent enough to ask about.
     private func loadZones() async {
         guard zones == nil, let date = phase.loadedDate,
@@ -608,6 +640,7 @@ struct ActivityDetailView: View {
                 withAnimation(SharpitMotion.selection) {
                     phase = .loaded(current.withSubjective(rpe: rpe, feeling: feeling))
                 }
+                Task { await loadPostSessionStatus() }
             }
         )
     }
@@ -891,6 +924,8 @@ private struct ActivityDetailContent: View {
     var onExpandToggle: () -> Void = {}
     var reassessments: [PainReassessment] = []
     var onReassess: (PainReassessment) -> Void = { _ in }
+    /// Set when the answers given for this session call for adapting the plan now.
+    @Environment(\.postSessionAdaptFocus) private var adaptFocus
     /// Opens one leg's own recording; nil where the page cannot push it.
     var onOpenLeg: ((String) -> Void)? = nil
     /// Marks the linked race reached, from its header.
@@ -1102,6 +1137,12 @@ private struct ActivityDetailContent: View {
                 PainReassessmentSection(items: reassessments, onAnswer: onReassess)
                     .opacity(appeared ? 1 : 0)
                     .animation(SharpitMotion.reveal, value: reassessments)
+            }
+
+            if let adaptFocus {
+                PostSessionAdaptRow { router.open(.adapt(focus: adaptFocus)) }
+                    .opacity(appeared ? 1 : 0)
+                    .transition(.opacity)
             }
 
             if detail.type == .strength, !strengthExercises.isEmpty {

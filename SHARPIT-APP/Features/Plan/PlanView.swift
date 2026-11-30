@@ -232,6 +232,12 @@ struct PlanView: View {
                 router.pendingCatchUp = nil
                 startCatchUp(catchUp)
             }
+            // A post-session answer that calls for it: the adapter, the answer already said.
+            .onChange(of: router.pendingAdaptFocus, initial: true) { _, focus in
+                guard let focus else { return }
+                router.pendingAdaptFocus = nil
+                startAdapter(focus: focus)
+            }
             // Résumé's « … bouscule ton plan » tapped: the adapter, the trip already said.
             .onChange(of: router.pendingTravelConflict, initial: true) { _, conflict in
                 guard let conflict else { return }

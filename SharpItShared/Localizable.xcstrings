@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Alléger la suite" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighten what’s next"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alléger la suite"
+          }
+        }
+      }
+    },
+    "Après ta réponse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your answer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après ta réponse"
+          }
+        }
+      }
+    },
+    "Gêne nette" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear discomfort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gêne nette"
+          }
+        }
+      }
+    },
+    "Légère gêne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slight discomfort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Légère gêne"
+          }
+        }
+      }
+    },
+    "Merci pour ta réponse. Je te propose une semaine plus légère, à valider." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thanks for your answer. I’ll suggest a lighter week for you to approve."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci pour ta réponse. Je te propose une semaine plus légère, à valider."
+          }
+        }
+      }
+    },
     "Nage" : {
       "localizations" : {
         "en" : {
@@ -225,6 +305,54 @@
         }
       }
     },
+    "On allège la suite ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighten what’s next?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On allège la suite ?"
+          }
+        }
+      }
+    },
+    "Rien senti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien senti"
+          }
+        }
+      }
+    },
+    "Ta réponse n’est pas passée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer didn’t go through"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta réponse n’est pas passée"
+          }
+        }
+      }
+    },
     "Tes notes" : {
       "localizations" : {
         "en" : {
@@ -237,6 +365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes notes"
+          }
+        }
+      }
+    },
+    "Touche pour la donner depuis ta séance." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to give it from your session."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche pour la donner depuis ta séance."
           }
         }
       }

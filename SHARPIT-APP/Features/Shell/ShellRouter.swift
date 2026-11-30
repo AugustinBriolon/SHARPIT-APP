@@ -37,6 +37,8 @@ final class ShellRouter {
     var pendingPlannedSessionId: String?
     /// A missed session to catch up on in Plan, once — « Dommage pour hier » tapped.
     var pendingCatchUp: PlanCatchUp?
+    /// What « Ajuster le planning » opens with after a post-session answer (web ADR-153).
+    var pendingAdaptFocus: String?
     /// A trip the plan no longer fits, to adjust in Plan, once — Résumé's conflict card tapped.
     var pendingTravelConflict: V1TodayTravelConflict?
     /// A page of Résumé to show, once — a widget tapped: the day itself, Sommeil, Nutrition or
@@ -162,6 +164,9 @@ final class ShellRouter {
             let catchUp = PlanCatchUp(label: label, date: TrainingDayId.date(day) ?? yesterday)
             select(.plan)
             present(after: settingsWasUp) { $0.pendingCatchUp = catchUp }
+        case .adapt(let focus):
+            select(.plan)
+            present(after: settingsWasUp) { $0.pendingAdaptFocus = focus }
         case .morningBrief(let day):
             // Today first (verdict surface), then the coach with the morning-brief chip.
             select(.today)
@@ -210,6 +215,8 @@ enum NotificationDestination: Equatable, Sendable {
     case plannedSession(id: String)
     /// A missed session, by the label the coach is told and its training day.
     case catchUp(label: String, day: String)
+    /// A post-session answer calling for adapting, by what the coach is told.
+    case adapt(focus: String)
     /// Morning verdict → Today then coach with `morning-brief` discuss context.
     case morningBrief(day: String)
     /// Day check-in local reminder → Résumé then Journal.

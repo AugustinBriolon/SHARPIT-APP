@@ -8,6 +8,8 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Before a push can show: its buttons are drawn from the categories known when it lands.
+        UNUserNotificationCenter.current().setNotificationCategories(PostSessionCheckInNotification.categories())
         // Before anything else returns: a background launch by HealthKit delivers only to
         // observers registered here. UIKit calls this on main; assumeIsolated avoids an
         // async hop that would register too late for a HK wake (APPLE-IOS-2).
@@ -78,8 +80,19 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let destination = PushNotificationManager.destination(for: response.notification.request.content.userInfo)
+        let userInfo = response.notification.request.content.userInfo
         nonisolated(unsafe) let finish = completionHandler
+        // A post-session button answers in the background; the app is not opened.
+        if let answer = PostSessionCheckInNotification.answer(forAction: response.actionIdentifier),
+           let checkIn = PostSessionCheckInNotification.checkIn(from: userInfo)
+        {
+            Task {
+                await PostSessionCheckInNotification.handle(answer: answer, to: checkIn)
+                await MainActor.run { finish() }
+            }
+            return
+        }
+        let destination = PushNotificationManager.destination(for: userInfo)
         Task { @MainActor in
             PushNotificationManager.shared.didReceiveNotificationResponse(destination: destination)
             finish()

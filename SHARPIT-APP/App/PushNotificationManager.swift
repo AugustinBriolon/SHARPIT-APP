@@ -146,6 +146,8 @@ final class PushNotificationManager {
     nonisolated static let activityPathPrefix = "/activity/"
     nonisolated static let plannedSessionPathPrefix = "/plan/session/"
     nonisolated static let catchUpPath = "/plan/catch-up"
+    /// A post-session answer that calls for adapting (web ADR-153): the adapter, the reason said.
+    nonisolated static let adaptPath = "/plan/adapt"
 
     /// Where a notification leads: by its category for the morning verdict, by its `url`
     /// otherwise. Pure, so every push the server sends is routed in a test.
@@ -178,6 +180,13 @@ final class PushNotificationManager {
                   let day = missed["day"] as? String
             else { return .tab(.plan) }
             return .catchUp(label: label, day: day)
+        // « On allège la suite ? » opens « Ajuster le planning » with the answer said.
+        case adaptPath:
+            guard let adapt = userInfo["adapt"] as? [String: Any],
+                  let focus = adapt["focus"] as? String,
+                  !focus.isEmpty
+            else { return .tab(.plan) }
+            return .adapt(focus: focus)
         // A push's `/settings` predates the Paramètres sheet.
         case "/settings": return .settings(nil)
         // « Séance dans la boîte » opens the activity that counted.
