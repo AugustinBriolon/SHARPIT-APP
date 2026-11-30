@@ -528,3 +528,8 @@ questions and no changes (`V1AdaptPlanResult.questions`): `PlanAdjustmentStore` 
 sheet draws `CoachQuestionsCard` under the coach's summary, and the last answer picked asks the coach
 again with `answers` — it never asks twice. « Passer » sends « Je préfère ne pas répondre » for each.
 « Recommencer » forgets the answers.
+
+**L'effort par exercice (SHARPIT ADR-158, 2026-11-30).** The guided session's last page asks, under
+the feeling, how each exercise's last sets were — « Tes exercices », a menu of five words
+(`StrengthSetEffort`: Sans effort, Facile, Juste bien, Dur, À bloc), each stored as the block's RPE
+(5, 6, 7, 9, 10). The muscle freshness reads it; an exercise left unrated sends none.

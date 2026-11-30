@@ -147,3 +147,9 @@ pushes `MuscleFreshnessView`: the day in the bar (`DayDetailDatePicker`), both f
 coloured by state, a filter (Tous, Récupérés, Fatigués, Épuisés), every muscle most tired first,
 « Étalonnage » last. `MuscleFreshnessStore` reads `/api/v1/muscle-freshness` (SHARPIT ADR-151: the web
 computes every figure, from strength sets and endurance TSS) and keeps today's answer. Free.
+
+**Ton mot sur un muscle (SHARPIT ADR-158, 2026-11-30).** On today's Fraîcheur musculaire, a muscle's
+row opens « Comment le sens-tu ? » — Frais 100, Un peu fatigué 70, Fatigué 50, Très fatigué 25 — and
+« Revenir au calcul » once set (`MuscleFreshnessStore.adjust`, `PUT /api/v1/muscle-freshness`). The
+server holds it 48 h, then computes again; the row reads « · selon toi » meanwhile, and the plan spares
+the muscle. A past day only reads.
