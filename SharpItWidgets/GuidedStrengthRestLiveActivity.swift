@@ -106,15 +106,20 @@ private struct GuidedStrengthClock: View {
     var body: some View {
         if state.kind == .resting {
             if state.isPaused {
-                Text(GuidedStrengthRestLiveActivityCopy.pausedLabel(seconds: state.remainingWhenPaused))
+                still(GuidedStrengthRestLiveActivityCopy.pausedLabel(seconds: state.remainingWhenPaused))
             } else if let endsAt = state.endsAt, endsAt > .now {
-                Text(timerInterval: Date.now...endsAt, countsDown: true, showsHours: false)
+                SharpitLiveTimerText(interval: Date.now..<endsAt, countsDown: true)
             } else {
-                Text("0:00")
+                still("0:00")
             }
         } else {
-            Text(startedAt, style: .timer)
+            // A day: past the eight hours the system keeps an activity running.
+            SharpitLiveTimerText(interval: startedAt..<startedAt.addingTimeInterval(86_400))
         }
+    }
+
+    private func still(_ figure: String) -> some View {
+        Text(figure).lineLimit(1).minimumScaleFactor(0.5)
     }
 }
 

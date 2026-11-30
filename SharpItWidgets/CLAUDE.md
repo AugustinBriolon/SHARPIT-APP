@@ -94,3 +94,11 @@ sets × reps × load). Tested; not seen on a Home Screen.
 session reads « DURÉE · VOLUME · EXERCICES » (kilos lifted, exercises done) from the list's
 `strengthSets` (`V1ActivityListItem.strengthVolumeKg` / `strengthExerciseCount`); without a load it
 keeps « CHARGE ». Tested; not seen on a Home Screen.
+
+**Live Activity clocks on a dimmed screen (2026-11-28).** On Always-On the system draws a running timer
+at minute precision, spelled out (« 13 minutes »): in the clock's 120 pt it wrapped and pushed
+« Ensuite » past the 160 pt the system keeps. Any timer in an activity goes through
+`SharpitLiveTimerText` (`SharpItShared`): one line, the size-dependent variant (« 13 min »), tested with
+`maxPrecision: .seconds(60)`, which draws what the dimmed screen draws. The old clock broke and this one held on
+the simulator's dimmed Lock Screen (iPhone 18 Pro, LOCK on the notification screen), during a set; not seen on a
+real iPhone, nor dimmed during a rest.
