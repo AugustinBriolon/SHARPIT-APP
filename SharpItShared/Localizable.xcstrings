@@ -49,6 +49,22 @@
         }
       }
     },
+    "Je préfère ne pas répondre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I’d rather not say"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je préfère ne pas répondre"
+          }
+        }
+      }
+    },
     "Légère gêne" : {
       "localizations" : {
         "en" : {
@@ -321,6 +337,22 @@
         }
       }
     },
+    "Préparation de mes questions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing my questions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation de mes questions"
+          }
+        }
+      }
+    },
     "Rien senti" : {
       "localizations" : {
         "en" : {
@@ -333,6 +365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien senti"
+          }
+        }
+      }
+    },
+    "Répond au coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answers the coach"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répond au coach"
           }
         }
       }

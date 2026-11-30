@@ -13,9 +13,16 @@ private final class AdjustmentClient: PlanAdjustmentServing {
     var applyFails = false
     private(set) var applied: [[V1AdaptChange]] = []
     private(set) var focus: String?
+    private(set) var answers: [[V1AdaptAnswer]] = []
+    /// Asked first when set; the server never asks once answers come back.
+    var questions: [CoachQuestions.Item]?
 
-    func adaptPlan(days _: Int, focus: String?, token _: String, onReasoning _: @escaping @Sendable (String) -> Void) async throws -> V1AdaptPlanResult {
+    func adaptPlan(days _: Int, focus: String?, answers: [V1AdaptAnswer], token _: String, onReasoning _: @escaping @Sendable (String) -> Void) async throws -> V1AdaptPlanResult {
         self.focus = focus
+        self.answers.append(answers)
+        if let questions, answers.isEmpty {
+            return V1AdaptPlanResult(summary: "Il me faut ton temps.", changes: [], questions: questions)
+        }
         if proOnly { throw SharpitAPIError.proRequired }
         if fails { throw CoachPlanError.custom("Le coach n'a pas pu terminer.") }
         return result
@@ -105,4 +112,68 @@ private final class AdjustmentClient: PlanAdjustmentServing {
 
     #expect(store.needsPro)
     #expect(store.phase == .idle)
+}
+
+private let timeQuestion = CoachQuestions.Item(question: "Combien de temps as-tu cette semaine ?", choices: ["Moins de 4 h", "4 à 6 h"])
+private let dayQuestion = CoachQuestions.Item(question: "Un jour est-il pris ?", choices: ["Aucun", "Jeudi"])
+
+/// The coach asks first; once both answers are picked it is asked again with them, and proposes.
+@MainActor
+@Test func theCoachsQuestionsAreAnsweredThenItProposes() async {
+    let client = AdjustmentClient()
+    client.questions = [timeQuestion, dayQuestion]
+    let store = PlanAdjustmentStore(client: client, tokenProvider: { "t" })
+
+    await store.start()
+    guard case .asking(let asked) = store.phase else {
+        Issue.record("expected the questions, got \(store.phase)")
+        return
+    }
+    #expect(asked.questions == [timeQuestion, dayQuestion])
+
+    await store.answer([0: "Moins de 4 h"])
+    #expect(client.answers.count == 1, "one answer of two asks nothing yet")
+
+    await store.answer([0: "Moins de 4 h", 1: "Jeudi"])
+    #expect(client.answers.last == [
+        V1AdaptAnswer(question: timeQuestion.question, answer: "Moins de 4 h"),
+        V1AdaptAnswer(question: dayQuestion.question, answer: "Jeudi"),
+    ])
+    #expect(store.phase == .ready(client.result, selected: [0, 1]))
+}
+
+@MainActor
+@Test func skippingTheQuestionsStillGetsAProposal() async {
+    let client = AdjustmentClient()
+    client.questions = [timeQuestion]
+    let store = PlanAdjustmentStore(client: client, tokenProvider: { "t" })
+
+    await store.start()
+    await store.skipQuestions()
+
+    #expect(client.answers.last?.map(\.answer) == ["Je préfère ne pas répondre"])
+    #expect(store.phase == .ready(client.result, selected: [0, 1]))
+}
+
+@MainActor
+@Test func startingOverForgetsTheAnswers() async {
+    let client = AdjustmentClient()
+    client.questions = [timeQuestion]
+    let store = PlanAdjustmentStore(client: client, tokenProvider: { "t" })
+    await store.start()
+    await store.answer([0: "4 à 6 h"])
+
+    store.reset()
+    await store.start()
+
+    #expect(client.answers.last == [])
+    if case .asking = store.phase {} else { Issue.record("expected the questions again") }
+}
+
+@Test func anAdjustmentWithQuestionsDecodes() throws {
+    let json = #"{"summary":"Il me faut ton temps.","changes":[],"gate":{"sessions":[],"planLevelFindings":[]},"questions":[{"question":"Combien de temps ?","choices":["Peu","Beaucoup"]}]}"#
+    let result = try JSONDecoder().decode(V1AdaptPlanResult.self, from: Data(json.utf8))
+    #expect(result.questions?.first?.choices == ["Peu", "Beaucoup"])
+    let without = try JSONDecoder().decode(V1AdaptPlanResult.self, from: Data(#"{"summary":"Ok","changes":[]}"#.utf8))
+    #expect(without.questions == nil)
 }

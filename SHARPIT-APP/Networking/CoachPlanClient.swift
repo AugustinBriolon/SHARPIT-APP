@@ -23,9 +23,11 @@ protocol CoachPlanServing: Sendable {
 /// « Ajuster le planning »: the coach reads what was done and proposes changes to the sessions
 /// ahead; the ones kept are applied through the web adapter's own mapping.
 protocol PlanAdjustmentServing: Sendable {
+    /// `answers` are the athlete's to the questions the last call asked: the coach then proposes.
     func adaptPlan(
         days: Int,
         focus: String?,
+        answers: [V1AdaptAnswer],
         token: String,
         onReasoning: @escaping @Sendable (String) -> Void
     ) async throws -> V1AdaptPlanResult
@@ -205,6 +207,7 @@ actor CoachPlanClient: CoachPlanServing, PlanJobServing, PlanAdjustmentServing {
     func adaptPlan(
         days: Int,
         focus: String?,
+        answers: [V1AdaptAnswer],
         token: String,
         onReasoning: @escaping @Sendable (String) -> Void
     ) async throws -> V1AdaptPlanResult {
@@ -213,6 +216,9 @@ actor CoachPlanClient: CoachPlanServing, PlanJobServing, PlanAdjustmentServing {
         ]
         if let focus, !focus.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             payload["focus"] = focus.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if !answers.isEmpty {
+            payload["answers"] = answers.map { ["question": $0.question, "answer": $0.answer] }
         }
 
         return try await streamCoach(

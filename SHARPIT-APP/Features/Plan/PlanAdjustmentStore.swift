@@ -10,6 +10,8 @@ final class PlanAdjustmentStore {
     enum Phase: Equatable {
         case idle
         case analyzing
+        /// The coach needs to know something first (SHARPIT ADR-154): its questions, no changes.
+        case asking(V1AdaptPlanResult)
         case ready(V1AdaptPlanResult, selected: Set<Int>)
         case applying(V1AdaptPlanResult, selected: Set<Int>)
         case failed(String)
@@ -23,6 +25,8 @@ final class PlanAdjustmentStore {
     var focus = ""
     /// Why the last apply failed, shown with the changes still on screen.
     private(set) var applyError: String?
+    /// The athlete's answers to the coach's questions, sent with the next request.
+    private(set) var answers: [V1AdaptAnswer] = []
     /// The coach adjusts the plan with SharpIt Pro (SHARPIT ADR-097): set by the server's refusal.
     private(set) var needsPro = false
 
@@ -46,16 +50,42 @@ final class PlanAdjustmentStore {
             let result = try await client.adaptPlan(
                 days: Self.horizonDays,
                 focus: focus.trimmingCharacters(in: .whitespacesAndNewlines),
+                answers: answers,
                 token: try await tokenProvider(),
                 onReasoning: { _ in }
             )
-            phase = .ready(result, selected: Set(result.changes.indices))
+            // Asked once only: with answers sent, the server proposes.
+            if answers.isEmpty, let questions = result.questions, !questions.isEmpty {
+                phase = .asking(result)
+            } else {
+                phase = .ready(result, selected: Set(result.changes.indices))
+            }
         } catch SharpitAPIError.proRequired {
             needsPro = true
             phase = .idle
         } catch {
             phase = .failed(Self.message(for: error))
         }
+    }
+
+    /// The answers picked, one per question; the coach is asked again once every one has its answer.
+    func answer(_ picked: [Int: String]) async {
+        guard case .asking(let result) = phase, let questions = result.questions else { return }
+        let given = questions.indices.compactMap { index in
+            picked[index].map { V1AdaptAnswer(question: questions[index].question, answer: $0) }
+        }
+        guard given.count == questions.count else { return }
+        answers = given
+        await start()
+    }
+
+    /// No answer fits: the coach proposes with what it has, and says so.
+    func skipQuestions() async {
+        guard case .asking(let result) = phase, let questions = result.questions else { return }
+        answers = questions.map {
+            V1AdaptAnswer(question: $0.question, answer: String(localized: "Je préfère ne pas répondre"))
+        }
+        await start()
     }
 
     func toggle(_ index: Int) {
@@ -66,6 +96,7 @@ final class PlanAdjustmentStore {
 
     func reset() {
         phase = .idle
+        answers = []
         applyError = nil
     }
 

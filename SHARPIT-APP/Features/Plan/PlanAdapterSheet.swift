@@ -59,14 +59,14 @@ struct PlanAdapterSheet: View {
         if store.needsPro { return true }
         switch store.phase {
         case .idle, .failed: return false
-        case .analyzing, .ready, .applying: return true
+        case .analyzing, .asking, .ready, .applying: return true
         }
     }
 
     /// The coach's summary once it has one; before, what the sheet does.
     private var lead: String {
         switch store.phase {
-        case .ready(let result, _), .applying(let result, _):
+        case .asking(let result), .ready(let result, _), .applying(let result, _):
             if !result.summary.isEmpty { return result.summary }
         default: break
         }
@@ -106,6 +106,13 @@ struct PlanAdapterSheet: View {
                     }
                 }
             }
+        case .asking(let result):
+            // The coach's questions, answered in a tap; the last answer asks it again.
+            CoachQuestionsCard(
+                id: result.summary,
+                questions: CoachQuestions(questions: result.questions ?? []),
+                onAnswer: { picked in Task { await store.answer(picked) } }
+            )
         case .ready(let result, let selected), .applying(let result, let selected):
             proposal(result: result, selected: selected)
         }
@@ -166,6 +173,11 @@ struct PlanAdapterSheet: View {
             }
         case .analyzing:
             EmptyView()
+        case .asking:
+            dock {
+                Button("Passer") { Task { await store.skipQuestions() } }
+                    .buttonStyle(CliniqueButtonStyle(kind: .plain))
+            }
         case .ready(let result, let selected), .applying(let result, let selected):
             let busy = if case .applying = store.phase { true } else { false }
             dock {

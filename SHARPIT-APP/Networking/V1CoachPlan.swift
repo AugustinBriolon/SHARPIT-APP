@@ -270,4 +270,12 @@ nonisolated struct V1AdaptChange: Identifiable, Codable, Sendable, Hashable {
 nonisolated struct V1AdaptPlanResult: Codable, Sendable, Hashable {
     let summary: String
     let changes: [V1AdaptChange]
+    /// What the coach needs to know before it proposes (SHARPIT ADR-154); asked, `changes` is empty.
+    var questions: [CoachQuestions.Item]? = nil
+}
+
+/// An answer to one of the adjustment's questions, sent back with the next request.
+nonisolated struct V1AdaptAnswer: Codable, Sendable, Hashable {
+    let question: String
+    let answer: String
 }
