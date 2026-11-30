@@ -45,3 +45,7 @@ transaction. Réglages › Pro and Paramètres then read « Annuel · Renouvelle
 « … maintenu jusqu'au … » (`ProReadout.status(_:isPro:detail:)`). « Demander un remboursement » opens
 Apple's own form (`refundRequestSheet`) on that transaction; the answer reaches the web through the
 App Store's notification and the page reads `/api/v1/pro` again. No offer-code entry (set aside).
+
+**Short screens (2026-11-30).** The dock under the plans (the button, the renewal terms, Restaurer /
+Conditions / Confidentialité) stands on the sheet's white, faded in at its top: on the iPhone Duo open
+(669 pt tall) the plans scrolled behind the terms and both texts read over each other.

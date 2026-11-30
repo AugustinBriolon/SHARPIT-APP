@@ -455,7 +455,6 @@ struct ScreenDemoHost: View {
                 NavigationStack {
                     JournalView(client: DemoJournal(), wellness: WellnessClient(), tokenProvider: { "demo" })
                 }
-                .sharpitRegularColumn()
             case "pro":
                 // Offers need the App Store: the simulator shows the page down to its plans' place.
                 Color.clear.sheet(isPresented: .constant(true)) {
@@ -711,7 +710,6 @@ struct ScreenDemoHost: View {
                             client: DemoPlan(), linker: PlannedSessionClient(),
                             activityClient: DemoActivities(), memoryClient: DemoCoachMemory(), tokenProvider: { "demo" }
                         )
-                        .sharpitRegularColumn()
                     }
                 }
             case "activity":
@@ -936,6 +934,8 @@ struct ScreenDemoHost: View {
                 }
             }
         }
+        // As `RootView` lays out its tabs, so a wide screen shows what the app shows.
+        .sharpitRegularColumn()
         .environment(router)
         .environment(toastCenter)
         .environment(Clerk.shared)

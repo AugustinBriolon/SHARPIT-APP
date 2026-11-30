@@ -231,6 +231,16 @@ struct SharpitProPaywallSheet: View {
 
             legalFooter
         }
+        // The renewal terms are prose under the button: on a short screen (the iPhone Duo open,
+        // 669 pt) the plans scrolled behind them and the two texts read over each other.
+        .background {
+            LinearGradient(
+                stops: [.init(color: SharpitElevatedColor.sheet.opacity(0), location: 0),
+                        .init(color: SharpitElevatedColor.sheet, location: 0.12)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+        }
         .animation(SharpitMotion.fade, value: errorMessage)
     }
 
