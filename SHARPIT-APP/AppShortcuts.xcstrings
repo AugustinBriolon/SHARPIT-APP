@@ -1,13 +1,13 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Mon verdict ${applicationName}" : {
+    "Demander au coach ${applicationName}" : {
       "localizations" : {
         "en" : {
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "My ${applicationName} verdict"
+              "Ask the ${applicationName} coach"
             ]
           }
         },
@@ -15,27 +15,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Mon verdict ${applicationName}"
-            ]
-          }
-        }
-      }
-    },
-    "Quel est mon verdict ${applicationName}" : {
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "What is my ${applicationName} verdict"
-            ]
-          }
-        },
-        "fr" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "Quel est mon verdict ${applicationName}"
+              "Demander au coach ${applicationName}"
             ]
           }
         }
@@ -61,13 +41,13 @@
         }
       }
     },
-    "Ouvre ma séance ${applicationName}" : {
+    "Mon verdict ${applicationName}" : {
       "localizations" : {
         "en" : {
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Open my ${applicationName} session"
+              "My ${applicationName} verdict"
             ]
           }
         },
@@ -75,7 +55,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Ouvre ma séance ${applicationName}"
+              "Mon verdict ${applicationName}"
             ]
           }
         }
@@ -101,13 +81,14 @@
         }
       }
     },
-    "Scanner un aliment avec ${applicationName}" : {
+    "Ouvre ma séance ${applicationName}" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Scan a food with ${applicationName}"
+              "Open my ${applicationName} session"
             ]
           }
         },
@@ -115,33 +96,14 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Scanner un aliment avec ${applicationName}"
-            ]
-          }
-        }
-      }
-    },
-    "Demander au coach ${applicationName}" : {
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "Ask the ${applicationName} coach"
-            ]
-          }
-        },
-        "fr" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
-              "Demander au coach ${applicationName}"
+              "Ouvre ma séance ${applicationName}"
             ]
           }
         }
       }
     },
     "Parler au coach ${applicationName}" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringSet" : {
@@ -156,6 +118,48 @@
             "state" : "translated",
             "values" : [
               "Parler au coach ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Quel est mon verdict ${applicationName}" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "What is my ${applicationName} verdict"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Quel est mon verdict ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Scanner un aliment avec ${applicationName}" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Scan a food with ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Scanner un aliment avec ${applicationName}"
             ]
           }
         }
