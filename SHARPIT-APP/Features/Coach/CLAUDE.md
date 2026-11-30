@@ -171,3 +171,10 @@ and counts what came since the inbox was last shown on this iPhone (`coachInboxS
 carries that badge. Coach opened on an empty thread with something new opens the inbox; the inbox on
 screen is read. Each such message ends on one line (`CoachInboxActionLine`) that opens what its push
 opens — « Rattraper ma semaine », « Voir le bilan », « Voir la proposition ».
+
+**Une réponse coupée n'est plus perdue (web ADR-156, 2026-11-30).** The server finishes the answer
+whatever the connection does and saves it; only the Stop ends it early, so `stopReply` also calls
+`DELETE /api/v1/coach/turn` (`CoachTurnClient`). A stream cut by the network or the background (any
+error but a stop or a `CoachChatError`) turns into « Le coach termine sa réponse » (`isRecovering`,
+`CoachActivity.finishing`): the store reads `GET /api/v1/coach/turn` every 2 s for up to 300 s, then
+reloads the conversation and shows the whole answer. No word-by-word replay after a cut.
