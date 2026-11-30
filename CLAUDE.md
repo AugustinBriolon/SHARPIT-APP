@@ -428,6 +428,9 @@ card's corner and read as a circle beside its neighbours. The token radius
 is the minimum; before iOS 26 it is the corner. Strokes keep a fixed shape (ConcentricRectangle is
 not insettable).
 
+A title stands out by its size, not its weight alone (`docs/adr/0047`): page 30, section 22, card 19,
+body 16, meta 12. A section title always uses `SharpitTypography.sectionTitle`, never a hand-written size.
+
 Text sizes. `SharpitTypography` scales its fonts through `UIFontMetrics`, so `.dynamicTypeSize(...)`
 caps do not reach them: a layout that cannot grow adapts instead. At the accessibility sizes
 (`dynamicTypeSize.isAccessibilitySize`) side-by-side rows stack — `SharpitCardHeader` puts its

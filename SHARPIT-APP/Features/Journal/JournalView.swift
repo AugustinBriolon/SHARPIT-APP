@@ -405,8 +405,6 @@ private struct JournalHeader: View {
                     .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
                     .foregroundStyle(SharpitColor.slate)
                     .multilineTextAlignment(.leading)
-                    .contentTransition(.numericText())
-                    .animation(SharpitMotion.selection, value: store.selectedDate)
             }
             .buttonStyle(.sharpitPressable)
             .accessibilityHint("Ouvre le calendrier")

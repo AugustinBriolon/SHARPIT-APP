@@ -28,24 +28,27 @@ enum SharpitTypography {
     static var verdict: Font { heading(size: 20, weight: .semibold, relativeTo: .title2) }
     static var verdictTracking: CGFloat { tracking(em: -0.02, size: 20) }
 
+    // A title stands out by its size, not only its weight (the athlete's remark, 2026-11-30: section
+    // titles at 18 over rows at 17 read as the same text in bold). Each step is at least 3 pt apart.
+
     /// `text-page-title`
-    static var pageTitle: Font { heading(size: 26, weight: .semibold, relativeTo: .title) }
-    static var pageTitleTracking: CGFloat { tracking(em: -0.02, size: 26) }
+    static var pageTitle: Font { heading(size: 30, weight: .semibold, relativeTo: .title) }
+    static var pageTitleTracking: CGFloat { tracking(em: -0.02, size: 30) }
 
     /// `text-section-title`
-    static var sectionTitle: Font { heading(size: 18, weight: .semibold, relativeTo: .title3) }
-    static var sectionTitleTracking: CGFloat { tracking(em: -0.015, size: 18) }
+    static var sectionTitle: Font { heading(size: 22, weight: .semibold, relativeTo: .title2) }
+    static var sectionTitleTracking: CGFloat { tracking(em: -0.015, size: 22) }
 
     /// `text-card-title`
-    static var cardTitle: Font { heading(size: 17, weight: .semibold, relativeTo: .headline) }
-    static var cardTitleTracking: CGFloat { tracking(em: -0.01, size: 17) }
+    static var cardTitle: Font { heading(size: 19, weight: .semibold, relativeTo: .title3) }
+    static var cardTitleTracking: CGFloat { tracking(em: -0.01, size: 19) }
 
     /// Body prose.
     static var body: Font { prose(size: 16, weight: .regular, relativeTo: .body) }
     static var bodyEmphasis: Font { prose(size: 16, weight: .regular, relativeTo: .body) }
 
     /// `text-meta` — caption tier, the floor for text that is read rather than classified.
-    static var meta: Font { prose(size: 13, weight: .regular, relativeTo: .caption) }
+    static var meta: Font { prose(size: 12, weight: .regular, relativeTo: .caption) }
 
     /// `text-label` — uppercase, tracked, muted. Classification, never prose.
     static var label: Font { prose(size: 12, weight: .semibold, relativeTo: .caption2) }
