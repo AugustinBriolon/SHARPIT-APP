@@ -149,7 +149,9 @@ stores read as nothing, and a GET dropped in transit — the first read after a 
 background often is — is asked twice more (0.4 s, 1.2 s) before `SharpitAPIError.transport`. Both
 used to open a screen on « Pas de connexion » with the network up (the athlete's remark,
 2026-11-18). A page says « Pas de connexion » only for `SharpitErrorGuidance.offline`
-(`SharpitStateMessage.failed`).
+(`SharpitStateMessage.failed`). On `URLSession.shared`, identical GETs in flight are sent once and a
+2xx is reused for 15 s (`SharpitReadShare`, `docs/adr/0048`); any write empties it, and a client
+that writes outside `sharpitData` (the coach's streams) calls `SharpitReadShare.shared.forget()`.
 
 **Writes.** A write never makes the athlete wait: the change shows on the tap and goes out behind.
 Every write goes through `SharpitRetry`: a dropped connection, a timeout, a 429 or a 5xx is tried again
