@@ -122,21 +122,20 @@ struct CoachMemoryView: View {
     /// The athlete's own words about themselves, which the coach reads before anything else.
     private var ownWords: some View {
         Section(eyebrow: String(localized: "En tes mots"), footer: String(localized: "Le coach lit ce texte avant chaque réponse.")) {
-            TextEditor(text: $store.profileContextText)
+            // A field that grows with the text, beside the same tile as every kept line: no
+            // empty box under two lines of words.
+            HStack(alignment: .top, spacing: 12) {
+                CoachMemoryTile(look: ("quote.opening", SharpitColor.pillarCoach))
+                TextField(
+                    String(localized: "Ton métier, tes horaires, ton historique sportif…"),
+                    text: $store.profileContextText,
+                    axis: .vertical
+                )
                 .focused($isContextFocused)
-                .frame(minHeight: 120)
+                .lineLimit(2...12)
                 .font(SharpitTypography.body)
-                .scrollContentBackground(.hidden)
-                .overlay(alignment: .topLeading) {
-                    if store.profileContextText.isEmpty {
-                        Text("Ton métier, tes horaires, ton historique sportif…")
-                            .font(SharpitTypography.body)
-                            .foregroundStyle(SharpitColor.slate)
-                            .padding(.top, 8)
-                            .padding(.leading, 5)
-                            .allowsHitTesting(false)
-                    }
-                }
+                .padding(.top, 6)
+            }
             if store.isContextDirty {
                 HStack {
                     Button("Enregistrer") { Task { await store.saveContext() } }
@@ -173,6 +172,14 @@ struct CoachMemoryView: View {
     }
 
     private func row(_ entry: CoachMemoryEntry) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            CoachMemoryTile(look: CoachMemoryReadout.look(entry.type))
+            entryText(entry)
+        }
+        .contentShape(.rect)
+    }
+
+    private func entryText(_ entry: CoachMemoryEntry) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(CoachMemoryReadout.text(entry))
                 .font(SharpitTypography.body)
@@ -190,7 +197,6 @@ struct CoachMemoryView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
     }
 
     /// « Points de suivi » (SHARPIT ADR-164): what the athlete asked the coach to look at, on
@@ -215,7 +221,10 @@ struct CoachMemoryView: View {
             get: { checkIn.active },
             set: { on in Task { await checkIns.setActive(checkIn, on) } }
         )) {
-            VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 12) {
+                CoachMemoryTile(look: ("clock.fill", SharpitColor.pillarCoach))
+                    .opacity(checkIn.active ? 1 : 0.5)
+                VStack(alignment: .leading, spacing: 4) {
                 Text(checkIn.instruction)
                     .font(SharpitTypography.body)
                     .foregroundStyle(checkIn.active ? SharpitColor.foreground : SharpitColor.slate)
@@ -223,8 +232,24 @@ struct CoachMemoryView: View {
                 Text(CoachCheckInReadout.when(checkIn))
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
+                }
             }
         }
+    }
+}
+
+/// An entry's kind at a glance: its glyph on a tile washed in its colour — a pain in the alert
+/// red, what the coach keeps in its violet.
+private struct CoachMemoryTile: View {
+    let look: (symbol: String, tint: Color)
+
+    var body: some View {
+        Image(systemName: look.symbol)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(look.tint)
+            .frame(width: 34, height: 34)
+            .background(look.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
@@ -237,6 +262,14 @@ nonisolated enum CoachMemoryReadout {
         guard let note = entry.note.map(withoutTag), !note.isEmpty else { return entry.displayTitle }
         guard let label = entry.label, !label.isEmpty, label != note else { return note }
         return "\(label) : \(note)"
+    }
+
+    /// The tile an entry wears: a pain in the alert family, a note or preference in the coach's violet.
+    static func look(_ type: CoachMemoryType) -> (symbol: String, tint: Color) {
+        switch type {
+        case .injury: ("bandage.fill", CliniqueStatus.alert.foreground)
+        default: ("lightbulb.fill", SharpitColor.pillarCoach)
+        }
     }
 
     /// « Retenu le 18 mars »: the section already says the kind.

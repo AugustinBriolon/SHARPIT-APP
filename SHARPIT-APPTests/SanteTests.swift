@@ -239,11 +239,10 @@ private actor StubHealthClient: HealthOverviewServing {
     #expect(BiologicalAgeReadout.line(.init(key: "hrv", years: 1)) == nil)
 }
 
-@Test func theConfidenceAndTheMissingMarkersAreSaidInWords() {
-    #expect(BiologicalAgeReadout.confidence("low") == "Confiance faible")
-    #expect(BiologicalAgeReadout.confidence("medium") == "Confiance moyenne")
-    #expect(BiologicalAgeReadout.confidence("high") == "Confiance élevée")
-    #expect(BiologicalAgeReadout.confidence(nil) == nil)
+@Test func theGapSetsTheToneAndTheMissingMarkersAreSaidInWords() {
+    #expect(BiologicalAgeReadout.status(V1BiologicalAge(years: 23, chronologicalYears: 25, method: nil, confidence: nil, computedAt: nil)) == .good)
+    #expect(BiologicalAgeReadout.status(V1BiologicalAge(years: 28, chronologicalYears: 25, method: nil, confidence: nil, computedAt: nil)) == .watch)
+    #expect(BiologicalAgeReadout.wash(V1BiologicalAge(years: 25.2, chronologicalYears: 25, method: nil, confidence: nil, computedAt: nil)) == .neutral)
     #expect(BiologicalAgeReadout.markerLabels(["albumin", "crp", "glucose_fasting", "unknown"])
         == ["Albumine", "CRP", "Glycémie à jeun", "unknown"])
 }

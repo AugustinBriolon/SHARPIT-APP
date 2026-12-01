@@ -63,42 +63,62 @@ nonisolated enum CoachStarters {
     }
 }
 
-/// « Demander au coach »: each line opens Coach on the screen's subject and sends the question.
+/// « Demander au coach »: a card in the coach's violet — its wash, its glyph — whose lines read
+/// as the follow-ups under an answer do (same arrow, same voice), so the athlete recognises the
+/// coach before reading. Each line opens Coach on the screen's subject and sends the question.
 struct CoachStarterList: View {
     @Environment(ShellRouter.self) private var router: ShellRouter?
     let questions: [String]
     let context: CoachDiscussContext
 
+    private static let shape = RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Demander au coach")
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 4)
-            ForEach(Array(questions.enumerated()), id: \.element) { index, question in
-                if index > 0 { CliniqueDivider().padding(.leading, 34) }
+            HStack(spacing: 10) {
+                Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(SharpitColor.pillarCoach)
+                    .frame(width: 32, height: 32)
+                    .background(SharpitColor.pillarCoach.opacity(0.14), in: Circle())
+                    .accessibilityHidden(true)
+                Text("Demander au coach")
+                    .font(SharpitTypography.cardTitle)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.bottom, SharpitSpacing.xs)
+            ForEach(questions, id: \.self) { question in
+                CliniqueDivider()
                 Button { router?.discussWithCoach(about: context, asking: question) } label: {
-                    HStack(spacing: SharpitSpacing.sm) {
-                        Image(systemName: "bubble.left")
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundStyle(SharpitColor.slate)
-                            .frame(width: 22)
+                    HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                        Image(systemName: "arrow.turn.down.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(SharpitColor.pillarCoach)
                             .accessibilityHidden(true)
                         Text(question)
-                            .font(SharpitTypography.body)
+                            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
                             .foregroundStyle(SharpitColor.foreground)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget + 4, alignment: .leading)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: SharpitSpacing.minimumTouchTarget)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)
                 .accessibilityHint(Text("Pose cette question au coach"))
             }
         }
+        .padding(.horizontal, SharpitSpacing.md)
+        .padding(.top, SharpitSpacing.md)
+        .padding(.bottom, SharpitSpacing.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [SharpitColor.washCoach, SharpitColor.card], startPoint: .top, endPoint: .bottom),
+            in: Self.shape
+        )
+        .overlay(Self.shape.strokeBorder(SharpitColor.divider, lineWidth: 1))
     }
 }

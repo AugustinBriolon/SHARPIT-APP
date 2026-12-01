@@ -65761,6 +65761,70 @@
           }
         }
       }
+    },
+    "Ce qui le fait bouger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What moves it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui le fait bouger"
+          }
+        }
+      }
+    },
+    "Demande-les à ta prochaine prise de sang : ton analyse entrera dans le calcul." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for them at your next blood test: it will then count in the estimate."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande-les à ta prochaine prise de sang : ton analyse entrera dans le calcul."
+          }
+        }
+      }
+    },
+    "Biologique %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biological %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biologique %@"
+          }
+        }
+      }
+    },
+    "Civil %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actual %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Civil %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
