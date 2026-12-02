@@ -70,6 +70,8 @@ final class PrivacySettingsStore {
 /// physiological processing stop until it is given again, as on the web.
 struct PrivacySettingsView: View {
     @State private var store: PrivacySettingsStore
+    @State private var assistants: ConnectedAssistantsStore
+    @State private var confirmsRevoke: V1ConnectedAssistant?
     @Environment(AccountGateModel.self) private var gate: AccountGateModel?
     @Environment(Clerk.self) private var clerk
     @Environment(\.modelContext) private var modelContext
@@ -91,9 +93,11 @@ struct PrivacySettingsView: View {
         client: any PrivacyConsentServing,
         accountDeletion: any AccountDeletionServing = PrivacyConsentClient(),
         exporter: any PrivacyExporting = PrivacyExportClient(),
+        assistantClient: any ConnectedAssistantServing = ConnectedAssistantClient(),
         tokenProvider: @escaping () async throws -> String
     ) {
         _store = State(initialValue: PrivacySettingsStore(client: client, tokenProvider: tokenProvider))
+        _assistants = State(initialValue: ConnectedAssistantsStore(client: assistantClient, tokenProvider: tokenProvider))
         self.accountDeletion = accountDeletion
         self.exporter = exporter
         self.tokenProvider = tokenProvider
@@ -113,6 +117,7 @@ struct PrivacySettingsView: View {
         .navigationTitle("Confidentialité")
         .navigationBarTitleDisplayMode(.large)
         .task { await store.load() }
+        .task { await assistants.load() }
         .sheet(item: $openDocument) { LegalDocumentSheet(document: $0) }
         .confirmationDialog(
             String(localized: "Retirer le consentement santé ?"),
@@ -144,6 +149,17 @@ struct PrivacySettingsView: View {
             Button("Annuler", role: .cancel) {}
         } message: {
             Text(deletionMessage)
+        }
+        .confirmationDialog(
+            confirmsRevoke.map(ConnectedAssistantReadout.confirmationTitle) ?? "",
+            isPresented: Binding(get: { confirmsRevoke != nil }, set: { if !$0 { confirmsRevoke = nil } }),
+            titleVisibility: .visible,
+            presenting: confirmsRevoke
+        ) { assistant in
+            Button("Retirer l'accès", role: .destructive) { Task { await assistants.revoke(assistant) } }
+            Button("Annuler", role: .cancel) {}
+        } message: { _ in
+            Text("L'assistant ne pourra plus lire tes données SharpIt. Pour le reconnecter, il faudra l'autoriser à nouveau.")
         }
         .manageSubscriptionsSheet(isPresented: $managesSubscriptions)
         .sheet(item: $exportedFile) { file in
@@ -201,6 +217,63 @@ struct PrivacySettingsView: View {
             }
         }
         .sharpitListRows()
+    }
+
+    /// « Assistants connectés » (SHARPIT ADR-167): who reads the athlete's data through the MCP
+    /// connector, each one revocable after a confirmation.
+    private var assistantsSection: some View {
+        Section(eyebrow: String(localized: "Assistants connectés")) {
+            switch assistants.phase {
+            case .loading:
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+            case .failed:
+                Label(String(localized: "Lecture des assistants connectés impossible."), systemImage: "exclamationmark.triangle")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.signalRisk)
+            case .loaded where assistants.assistants.isEmpty:
+                consentLabel(
+                    String(localized: "Aucun assistant connecté."),
+                    detail: String(localized: "Ajoute le connecteur https://api.sharpit.app/mcp dans ton assistant.")
+                )
+            case .loaded:
+                ForEach(assistants.assistants) { assistant in
+                    assistantRow(assistant)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            SharpitSwipeDeleteButton(title: String(localized: "Retirer"), systemImage: "xmark") {
+                                confirmsRevoke = assistant
+                            }
+                        }
+                }
+            }
+            if let revokeError = assistants.revokeError {
+                Label(revokeError, systemImage: "exclamationmark.triangle")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.signalRisk)
+            }
+        }
+        .sharpitListRows()
+    }
+
+    private func assistantRow(_ assistant: V1ConnectedAssistant) -> some View {
+        HStack {
+            Label {
+                consentLabel(assistant.name, detail: ConnectedAssistantReadout.lastUsed(assistant))
+            } icon: {
+                SharpitRowIcon.tile("link")
+            }
+            Spacer(minLength: 0)
+            if assistants.revokingId == assistant.id {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Retirer") { confirmsRevoke = assistant }
+                    .buttonStyle(.borderless)
+                    .font(SharpitTypography.bodyEmphasis)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .disabled(assistants.revokingId != nil)
+            }
+        }
     }
 
     private var renewsSubscription: Bool { pro?.hasRenewingSubscription ?? false }
@@ -311,6 +384,8 @@ struct PrivacySettingsView: View {
             }
             .sharpitListRows()
 
+            assistantsSection
+
             exportSection
 
             deletionSection
@@ -328,7 +403,11 @@ struct PrivacySettingsView: View {
         // The page's words are known before the server answers: only the switches wait, never a
         // greyed page.
         .disabled(store.phase != .loaded || store.isSaving)
-        .refreshable { await store.load() }
+        .refreshable {
+            async let consents: Void = store.load()
+            async let connected: Void = assistants.load()
+            _ = await (consents, connected)
+        }
     }
 
     private var documentsFooter: String {

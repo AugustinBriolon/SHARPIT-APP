@@ -65825,6 +65825,166 @@
           }
         }
       }
+    },
+    "Assistants connectés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected assistants"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistants connectés"
+          }
+        }
+      }
+    },
+    "Utilisé pour la dernière fois le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last used on %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé pour la dernière fois le %@"
+          }
+        }
+      }
+    },
+    "Retirer l'accès à %@ ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@'s access?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer l'accès à %@ ?"
+          }
+        }
+      }
+    },
+    "Retirer l'accès" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove access"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer l'accès"
+          }
+        }
+      }
+    },
+    "L'assistant ne pourra plus lire tes données SharpIt. Pour le reconnecter, il faudra l'autoriser à nouveau." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The assistant will no longer be able to read your SharpIt data. To reconnect it, you'll need to authorize it again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'assistant ne pourra plus lire tes données SharpIt. Pour le reconnecter, il faudra l'autoriser à nouveau."
+          }
+        }
+      }
+    },
+    "Aucun assistant connecté." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connected assistant."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun assistant connecté."
+          }
+        }
+      }
+    },
+    "Ajoute le connecteur https://api.sharpit.app/mcp dans ton assistant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the https://api.sharpit.app/mcp connector in your assistant."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute le connecteur https://api.sharpit.app/mcp dans ton assistant."
+          }
+        }
+      }
+    },
+    "SharpIt n'a pas pu couper l'accès. Retire aussi le connecteur dans ton assistant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SharpIt couldn't cut the access. Also remove the connector in your assistant."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SharpIt n'a pas pu couper l'accès. Retire aussi le connecteur dans ton assistant."
+          }
+        }
+      }
+    },
+    "Retrait impossible. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't remove it. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrait impossible. Réessaie."
+          }
+        }
+      }
+    },
+    "Lecture des assistants connectés impossible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read your connected assistants."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture des assistants connectés impossible."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

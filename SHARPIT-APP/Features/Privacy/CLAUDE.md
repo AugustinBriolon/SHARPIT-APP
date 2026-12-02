@@ -25,6 +25,13 @@ athlete) and hands it to the system share sheet (`SharpitShareSheet`, `UIActivit
 `.sheet(item:)` — `ShareLink` needs its file before the tap). The row turns into its progress while
 the server builds the file.
 
+Confidentialité › « Assistants connectés » mirrors the web's Compte → Confidentialité et données (SHARPIT
+ADR-167): `/api/v1/connected-assistants` lists the AI assistants reading through the MCP connector
+(`ConnectedAssistantClient`, `ConnectedAssistantsStore`), each row « Utilisé pour la dernière fois le … »
+and « Retirer » (or a swipe) after a destructive confirmation. The revocation waits for the server: a
+404 drops the row, a 502 `revoke_failed` keeps it and says under the section to remove the connector in
+the assistant too — never « access cut » when Clerk refused.
+
 **Clinique.** The wall follows its mock-up (`docs/adr/0035`): « Avant de continuer », the consents
 as lines under « Nécessaires pour utiliser SharpIt » and « Facultatifs, modifiables à tout moment »
 (`ConsentLabel`: what it is, what it covers), « Tout accepter » (ticks all five and saves) over
