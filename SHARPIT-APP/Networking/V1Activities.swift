@@ -398,9 +398,6 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     let goal: V1ActivityGoal?
     /// Nil unless the session is a triathlon or raced for a goal, and on older servers.
     let raceAnalysis: V1RaceAnalysis?
-    /// Recorded by Strava alone: such a session is never read by the coach (SHARPIT ADR-126), so
-    /// its page says so instead of waiting for a compliance reading.
-    var isStravaOnly = false
     /// The session's load against the athlete's usual one; nil without a load or a history, and
     /// from older servers.
     var loadImpact: V1LoadImpact? = nil
@@ -460,7 +457,6 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     /// What a local copy carries over that the memberwise init does not take.
     private func keeping(_ source: V1ActivityDetail) -> V1ActivityDetail {
         var copy = self
-        copy.isStravaOnly = source.isStravaOnly
         copy.loadImpact = source.loadImpact
         return copy
     }
@@ -628,7 +624,6 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         multisportLegs = (try? container.decodeIfPresent([V1MultisportLeg].self, forKey: .multisportLegs)) ?? []
         goal = try? container.decodeIfPresent(V1ActivityGoal.self, forKey: .goal)
         raceAnalysis = try? container.decodeIfPresent(V1RaceAnalysis.self, forKey: .raceAnalysis)
-        isStravaOnly = (try? container.decodeIfPresent(String.self, forKey: .source)) == "strava"
         loadImpact = try? container.decodeIfPresent(V1LoadImpact.self, forKey: .loadImpact)
 
         let metrics: V1ActivityMetricBundle? = {

@@ -56014,6 +56014,38 @@
         }
       }
     },
+    "Journal et sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal and sleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal et sommeil"
+          }
+        }
+      }
+    },
+    "Écran verrouillé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock screen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écran verrouillé"
+          }
+        }
+      }
+    },
     "Sur cet appareil" : {
       "localizations" : {
         "en" : {
@@ -56540,6 +56572,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta forme dans Plan"
+          }
+        }
+      }
+    },
+    "Tes séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes séances"
           }
         }
       }

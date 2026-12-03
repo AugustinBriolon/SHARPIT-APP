@@ -202,7 +202,6 @@ struct ActivityDetailView: View {
                                     splits: activitySplits(for: detail),
                                     onShowCompliance: { showingCompliance = true },
                                     onAnalyze: { sessionId in reanalyze(sessionId, previous: nil) },
-                            onExplainStravaOnly: { notice = Self.stravaOnlyNotice },
                                     onShowSubjective: { openSubjective(for: detail) },
                                     clearsBackButton: false,
                                     tokenProvider: tokenProvider,
@@ -245,7 +244,6 @@ struct ActivityDetailView: View {
                             splits: activitySplits(for: detail),
                             onShowCompliance: { showingCompliance = true },
                             onAnalyze: { sessionId in reanalyze(sessionId, previous: nil) },
-                            onExplainStravaOnly: { notice = Self.stravaOnlyNotice },
                             onShowSubjective: { openSubjective(for: detail) },
                             clearsBackButton: true,
                             tokenProvider: tokenProvider,
@@ -799,19 +797,12 @@ struct ActivityDetailView: View {
     /// « Calcul en cours », it looks again a few times, then leaves it to the next open.
     private func waitForCompliance() async {
         for _ in 0..<6 {
-            guard case .loaded(let detail) = phase, !detail.isStravaOnly, detail.plannedSession?.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) == true else { return }
+            guard case .loaded(let detail) = phase, detail.plannedSession?.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) == true else { return }
             try? await Task.sleep(for: .seconds(10))
             if Task.isCancelled { return }
             await load()
         }
     }
-
-    /// Seen on the athlete's Zwift rides: Zwift sends them to Strava and to Garmin Connect, and
-    /// Garmin does not pass on a session another app recorded.
-    fileprivate static let stravaOnlyNotice = ActivityNotice(
-        title: String(localized: "Séance non analysée"),
-        message: String(localized: "Cette séance n’est arrivée que par Strava, dont les conditions interdisent de la faire lire par le coach. Garmin ne transmet pas les séances enregistrées par une autre app, comme Zwift.")
-    )
 
     static let unlinkFailure = String(localized: "L’activité n’a pas pu être déliée. Réessaie dans un instant.")
 
@@ -912,8 +903,6 @@ private struct ActivityDetailContent: View {
     let onShowCompliance: () -> Void
     /// Asks for the compliance reading of a linked session that never got one.
     var onAnalyze: (String) -> Void = { _ in }
-    /// Says why a session only Strava sent is not read by the coach.
-    var onExplainStravaOnly: () -> Void = {}
     let onShowSubjective: () -> Void
     /// Without a map the panel starts at the top of the screen, under the floating back
     /// button, and has to leave room for it. Below a map it does not.
@@ -1287,11 +1276,7 @@ private struct ActivityDetailContent: View {
             }
             if let planned = detail.plannedSession, planned.analysis == nil {
                 CliniqueDivider().padding(.leading, 54)
-                if detail.isStravaOnly {
-                    // Never read by the coach: said, with no wait and nothing to tap.
-                    contextRow(String(localized: "Conformité au plan"), value: String(localized: "Non analysée : reçue de Strava seul"), action: onExplainStravaOnly, symbol: "checkmark.seal")
-                        .accessibilityHint("Explique pourquoi")
-                } else if planned.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) {
+                if planned.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) {
                     contextRow(String(localized: "Conformité au plan"), value: String(localized: "Calcul en cours…"), action: nil, symbol: "checkmark.seal")
                 } else {
                     // Hours later it will not come by itself: the row asks for it.
