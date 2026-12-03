@@ -68,8 +68,9 @@ struct CoachCheckInForm: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
-        // The coach's wash at the top of the sheet, as its memory has: the page is the coach's.
-        .cliniqueSheet(wash: .coach, height: 240)
+        // A plain sheet: with the wash, the tinted tiles and the tinted chips the page turned
+        // purple (the athlete's remark, 2026-12-03). The emojis carry the colour on their own.
+        .sharpitSheet()
         .navigationTitle("Programmer un point")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -133,7 +134,7 @@ struct CoachCheckInForm: View {
                             .lineLimit(1)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 32)
-                            .background(SharpitColor.pillarCoach.opacity(0.12), in: Capsule())
+                            .background(SharpitColor.tile, in: Capsule())
                             .frame(minHeight: 44)
                             .contentShape(.rect)
                     }
@@ -198,7 +199,7 @@ struct CoachCheckInForm: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // The point as its line will read in the memory: the same clock on the coach's hue.
+            // The point as its line will read in the memory: the page's one touch of the coach's hue.
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "clock.fill")
                     .font(.system(size: 15, weight: .semibold))
@@ -224,14 +225,14 @@ struct CoachCheckInForm: View {
     }
 
     /// A bordered line to pick: lined in ink once chosen, as a sport's tile is — never a fill.
-    /// Its emoji sits on a tile washed in the coach's hue; the words and the border stay ink.
+    /// Its emoji sits on a quiet neutral tile: the emoji is the colour, nothing tints around it.
     private func choice(_ title: String, emoji: String, detail: String?, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
             Text(emoji)
                 .font(.system(size: 18))
                 .frame(width: 36, height: 36)
-                .background(SharpitColor.pillarCoach.opacity(isOn ? 0.2 : 0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
