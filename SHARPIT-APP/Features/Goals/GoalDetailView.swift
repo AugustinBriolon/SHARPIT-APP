@@ -91,10 +91,9 @@ struct GoalDetailView: View {
         .navigationDestination(isPresented: $isEditing) {
             GoalEditView(goal: goal, store: store)
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Supprimer cet objectif ?"),
-            isPresented: $showsDeleteConfirmation,
-            titleVisibility: .visible
+            isPresented: $showsDeleteConfirmation
         ) {
             Button("Supprimer définitivement", role: .destructive) {
                 Task {

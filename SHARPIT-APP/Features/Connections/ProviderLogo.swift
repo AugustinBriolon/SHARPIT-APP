@@ -16,6 +16,9 @@ struct ProviderLogo: View {
         case google
         case garmin
         case appleCalendar
+        /// The assistants connected through the MCP connector (SHARPIT ADR-167).
+        case claude
+        case chatGPT
 
         /// The web's integration id (`strava`, `apple-health`…), for lists the web sends.
         init?(integrationId: String) {
@@ -42,6 +45,8 @@ struct ProviderLogo: View {
             case .google: "Provider/Google"
             case .garmin: "Provider/Garmin"
             case .appleCalendar: "Provider/AppleCalendar"
+            case .claude: "Provider/Claude"
+            case .chatGPT: "Provider/ChatGPT"
             }
         }
 
@@ -53,6 +58,7 @@ struct ProviderLogo: View {
             case .strava, .garmin: "figure.run"
             case .withings, .renpho: "scalemass"
             case .google: "calendar"
+            case .claude, .chatGPT: "bubble.left.and.text.bubble.right"
             }
         }
     }

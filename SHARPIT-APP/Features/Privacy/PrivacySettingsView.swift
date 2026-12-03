@@ -119,10 +119,9 @@ struct PrivacySettingsView: View {
         .task { await store.load() }
         .task { await assistants.load() }
         .sheet(item: $openDocument) { LegalDocumentSheet(document: $0) }
-        .confirmationDialog(
+        .alert(
             String(localized: "Retirer le consentement santé ?"),
-            isPresented: $confirmsHealthWithdraw,
-            titleVisibility: .visible
+            isPresented: $confirmsHealthWithdraw
         ) {
             Button("Retirer", role: .destructive) {
                 Task {
@@ -137,10 +136,9 @@ struct PrivacySettingsView: View {
         } message: {
             Text("Résumé et les traitements physiologiques seront bloqués immédiatement. Tu pourras réactiver le consentement sur l'écran dédié.")
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Supprimer ton compte ?"),
-            isPresented: $confirmsDeletion,
-            titleVisibility: .visible
+            isPresented: $confirmsDeletion
         ) {
             if renewsSubscription {
                 Button("Gérer mon abonnement d'abord") { managesSubscriptions = true }
@@ -150,10 +148,9 @@ struct PrivacySettingsView: View {
         } message: {
             Text(deletionMessage)
         }
-        .confirmationDialog(
+        .alert(
             confirmsRevoke.map(ConnectedAssistantReadout.confirmationTitle) ?? "",
             isPresented: Binding(get: { confirmsRevoke != nil }, set: { if !$0 { confirmsRevoke = nil } }),
-            titleVisibility: .visible,
             presenting: confirmsRevoke
         ) { assistant in
             Button("Retirer l'accès", role: .destructive) { Task { await assistants.revoke(assistant) } }
@@ -241,7 +238,7 @@ struct PrivacySettingsView: View {
                 ForEach(assistants.assistants) { assistant in
                     assistantRow(assistant)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            SharpitSwipeDeleteButton(title: String(localized: "Retirer"), systemImage: "xmark") {
+                            SharpitSwipeDeleteButton(title: String(localized: "Retirer")) {
                                 confirmsRevoke = assistant
                             }
                         }
@@ -261,17 +258,26 @@ struct PrivacySettingsView: View {
             Label {
                 consentLabel(assistant.name, detail: ConnectedAssistantReadout.lastUsed(assistant))
             } icon: {
-                SharpitRowIcon.tile("link")
+                if let logo = ConnectedAssistantReadout.logo(assistant) {
+                    ProviderLogo(provider: logo)
+                } else {
+                    SharpitRowIcon.tile("link")
+                }
             }
             Spacer(minLength: 0)
             if assistants.revokingId == assistant.id {
                 ProgressView().controlSize(.small)
             } else {
-                Button("Retirer") { confirmsRevoke = assistant }
-                    .buttonStyle(.borderless)
-                    .font(SharpitTypography.bodyEmphasis)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .disabled(assistants.revokingId != nil)
+                Button { confirmsRevoke = assistant } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(ConnectedAssistantReadout.confirmationTitle(assistant))
+                .disabled(assistants.revokingId != nil)
             }
         }
     }

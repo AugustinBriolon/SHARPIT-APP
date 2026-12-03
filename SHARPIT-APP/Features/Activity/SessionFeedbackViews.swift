@@ -310,10 +310,9 @@ struct ComplianceDetailSheet: View {
                 .padding(.vertical, SharpitSpacing.xs)
             }
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Délier cette activité ?"),
-            isPresented: $isConfirmingUnlink,
-            titleVisibility: .visible
+            isPresented: $isConfirmingUnlink
         ) {
             Button("Délier", role: .destructive) { onUnlink?() }
             Button("Annuler", role: .cancel) {}

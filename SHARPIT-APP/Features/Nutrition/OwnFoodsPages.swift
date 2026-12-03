@@ -46,10 +46,9 @@ struct OwnFoodsPage: View {
         .navigationBarTitleDisplayMode(.large)
         .task { await store.load() }
         .refreshable { await store.load() }
-        .confirmationDialog(
+        .alert(
             pendingDelete.map { String(localized: "Supprimer « \($0.name) » ?") } ?? "",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-            titleVisibility: .visible,
             presenting: pendingDelete
         ) { product in
             Button("Supprimer l'aliment", role: .destructive) { delete(product) }

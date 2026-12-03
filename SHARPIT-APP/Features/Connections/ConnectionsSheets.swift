@@ -52,7 +52,7 @@ struct SourceManageSheet: View {
         .padding(.horizontal, SharpitSpacing.pageInset)
         .padding(.top, SharpitSpacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .confirmationDialog(source.disconnectTitle, isPresented: $confirming, titleVisibility: .visible) {
+        .alert(source.disconnectTitle, isPresented: $confirming) {
             Button(source.disconnectLabel, role: .destructive, action: onDisconnect)
             Button("Annuler", role: .cancel) {}
         } message: {

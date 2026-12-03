@@ -206,13 +206,12 @@ struct ThresholdsView: View {
             }
         }
         .padding(.vertical, 12)
-        .confirmationDialog(
+        .alert(
             "Appliquer les nouvelles zones",
             isPresented: Binding(
                 get: { pendingZoneMethod != nil },
                 set: { if !$0 { pendingZoneMethod = nil } }
             ),
-            titleVisibility: .visible,
             presenting: pendingZoneMethod
         ) { picked in
             Button("À tout l'historique") { applyZoneMethod(picked, scope: .history) }

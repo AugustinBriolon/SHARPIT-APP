@@ -392,10 +392,9 @@ struct EquipmentView: View {
                 addSport(id)
             }
         }
-        .confirmationDialog(
+        .alert(
             "Retirer \(removing?.label ?? "") ?",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            titleVisibility: .visible,
             presenting: removing
         ) { item in
             Button("Retirer \(item.label)", role: .destructive) { removeSport(item.id) }

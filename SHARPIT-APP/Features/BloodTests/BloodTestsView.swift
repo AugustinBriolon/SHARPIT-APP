@@ -269,7 +269,7 @@ struct BloodTestDetailView: View {
         .navigationDestination(item: $openedMarker) { key in
             BloodMarkerHistoryView(history: store.history(of: key))
         }
-        .confirmationDialog("Supprimer cette analyse ?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+        .alert("Supprimer cette analyse ?", isPresented: $isConfirmingDelete) {
             Button("Supprimer", role: .destructive) {
                 dismiss()
                 Task { await store.delete(testId) }

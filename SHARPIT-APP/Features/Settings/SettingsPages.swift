@@ -143,7 +143,7 @@ struct AccountView: View {
             }
             .sharpitListRows()
         }
-        .confirmationDialog("Se déconnecter ?", isPresented: $isConfirmingSignOut, titleVisibility: .visible) {
+        .alert("Se déconnecter ?", isPresented: $isConfirmingSignOut) {
             Button("Se déconnecter", role: .destructive, action: signOut)
             Button("Annuler", role: .cancel) {}
         } message: {

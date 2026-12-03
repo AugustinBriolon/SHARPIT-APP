@@ -288,10 +288,9 @@ struct FoodLogMealPage: View {
         } message: {
             Text("Il sera dans « Mes repas », à noter d'un geste un autre jour.")
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Supprimer « \(deleting?.label ?? "") » ?"),
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible,
             presenting: deleting
         ) { group in
             Button(String(localized: "Supprimer le repas et ses \(group.entries.count) aliments"), role: .destructive) {

@@ -384,10 +384,9 @@ struct SensitiveZoneDetailView: View {
                 await store.checkin(zone, draft)
             }
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Marquer « \(zone.title) » comme résolue ?"),
-            isPresented: $confirmsResolution,
-            titleVisibility: .visible
+            isPresented: $confirmsResolution
         ) {
             Button("Marquer résolue") { Task { await store.setStatus(zone, to: "RESOLVED") } }
             Button("Annuler", role: .cancel) {}

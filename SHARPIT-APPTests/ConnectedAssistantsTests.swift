@@ -90,3 +90,17 @@ private func loadedStore(revokeError: (any Error)? = nil) async throws -> (Conne
     #expect(store.assistants.map(\.id) == ["ca2"])
     #expect(store.revokeError == nil)
 }
+
+/// 2026-12-03: an assistant wears its own mark, told from its host only.
+@Test func anAssistantIsKnownByItsHost() {
+    func assistant(_ host: String?) -> V1ConnectedAssistant {
+        V1ConnectedAssistant(id: "a", name: "X", clientHost: host, firstUsedAt: .now, lastUsedAt: .now)
+    }
+    #expect(ConnectedAssistantReadout.logo(assistant("claude.ai")) == .claude)
+    #expect(ConnectedAssistantReadout.logo(assistant("chatgpt.com")) == .chatGPT)
+    #expect(ConnectedAssistantReadout.logo(assistant("auth.openai.com")) == .chatGPT)
+    // A look-alike host or an unknown client keeps the neutral tile.
+    #expect(ConnectedAssistantReadout.logo(assistant("notclaude.ai")) == nil)
+    #expect(ConnectedAssistantReadout.logo(assistant(nil)) == nil)
+}
+

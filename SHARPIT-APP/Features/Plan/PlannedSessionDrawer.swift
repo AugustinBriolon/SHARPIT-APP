@@ -324,10 +324,9 @@ struct PlannedSessionDrawer: View {
                             PlannedSessionEditPage(session: editing.session, editor: editing.editor, onSaved: editing.onSaved)
                         }
                     }
-                    .confirmationDialog(
+                    .alert(
                         String(localized: "Supprimer cette séance ?"),
-                        isPresented: $isConfirmingDeletion,
-                        titleVisibility: .visible
+                        isPresented: $isConfirmingDeletion
                     ) {
                         Button("Supprimer la séance", role: .destructive) {
                             guard let editing else { return }
@@ -392,10 +391,9 @@ struct PlannedSessionDrawer: View {
                 ToolbarItem(placement: .primaryAction) { actionsMenu }
             }
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Renvoyer la séance ?"),
-            isPresented: $isConfirmingWatchResend,
-            titleVisibility: .visible
+            isPresented: $isConfirmingWatchResend
         ) {
             Button("Renvoyer") { Task { await sendToWatch(replace: true) } }
             Button("Annuler", role: .cancel) {}

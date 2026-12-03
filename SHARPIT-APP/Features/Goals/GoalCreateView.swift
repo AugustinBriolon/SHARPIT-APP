@@ -103,10 +103,9 @@ private extension View {
     /// One principal per season: saving a principal within six months of another asks, calmly,
     /// which one the plan tapers for — nothing changes without the athlete's word.
     func principalConflictConfirmation(_ other: Binding<V1Goal?>, store: GoalStore, save: @escaping () -> Void) -> some View {
-        confirmationDialog(
+        alert(
             String(localized: "Déjà un objectif principal cette saison"),
             isPresented: Binding(get: { other.wrappedValue != nil }, set: { if !$0 { other.wrappedValue = nil } }),
-            titleVisibility: .visible,
             presenting: other.wrappedValue
         ) { goal in
             Button("Passer \(goal.title) en course étape") {

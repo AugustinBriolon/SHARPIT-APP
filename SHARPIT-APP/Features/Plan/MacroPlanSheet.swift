@@ -41,10 +41,9 @@ struct MacroPlanSheet: View {
                 }
             }
             .task { await loadInitialData() }
-            .confirmationDialog(
+            .alert(
                 String(localized: "Archiver ce plan macro ?"),
-                isPresented: $showingArchiveAlert,
-                titleVisibility: .visible
+                isPresented: $showingArchiveAlert
             ) {
                 Button("Archiver", role: .destructive) {
                     Task { await archiveCurrentPlan() }

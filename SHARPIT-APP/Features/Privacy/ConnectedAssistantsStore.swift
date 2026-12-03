@@ -72,6 +72,16 @@ nonisolated enum ConnectedAssistantReadout {
         return String(localized: "Utilisé pour la dernière fois le \(day)")
     }
 
+    /// The assistant's own mark, told from the host it connects from; nil for one the app does
+    /// not know, which keeps the neutral tile.
+    static func logo(_ assistant: V1ConnectedAssistant) -> ProviderLogo.Provider? {
+        let host = (assistant.clientHost ?? "").lowercased()
+        func isOn(_ domain: String) -> Bool { host == domain || host.hasSuffix("." + domain) }
+        if isOn("claude.ai") || isOn("anthropic.com") { return .claude }
+        if isOn("chatgpt.com") || isOn("openai.com") { return .chatGPT }
+        return nil
+    }
+
     static func confirmationTitle(_ assistant: V1ConnectedAssistant) -> String {
         String(localized: "Retirer l'accès à \(assistant.name) ?")
     }

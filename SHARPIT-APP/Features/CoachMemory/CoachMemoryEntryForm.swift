@@ -172,10 +172,9 @@ struct CoachMemoryEntryForm: View {
                 }
             }
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Supprimer cette entrée ?"),
-            isPresented: $showingDeleteConfirmation,
-            titleVisibility: .visible
+            isPresented: $showingDeleteConfirmation
         ) {
             Button("Supprimer", role: .destructive) {
                 guard let entry else { return }

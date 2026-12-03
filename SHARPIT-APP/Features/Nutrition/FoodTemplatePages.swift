@@ -45,10 +45,9 @@ struct SavedMealsPage: View {
         .navigationBarTitleDisplayMode(.large)
         .task { await store.load() }
         .refreshable { await store.load() }
-        .confirmationDialog(
+        .alert(
             pendingDelete.map { String(localized: "Supprimer « \($0.name) » ?") } ?? "",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-            titleVisibility: .visible,
             presenting: pendingDelete
         ) { saved in
             Button("Supprimer le repas", role: .destructive) { Task { await store.delete(saved) } }
