@@ -10,6 +10,11 @@ struct CoachMemoryView: View {
     @State private var store: CoachMemoryStore
     @State private var route: CoachMemoryFormRoute?
     @State private var checkIns: CoachCheckInsStore
+    /// A pain is told once, to Santé's zones: the coach reads them, the plan protects them and
+    /// their follow-up asks about them. Told here as a memory note, it reached none of that.
+    @State private var zones: SensitiveZonesStore
+    @State private var isDeclaringPain = false
+    @State private var editingZone: V1SensitiveZone?
     @State private var hasLoaded = false
     /// « En tes mots » picked from the menu: its section shows, empty, until saved or left.
     @State private var isWritingContext = false
@@ -18,17 +23,23 @@ struct CoachMemoryView: View {
     init(
         client: any CoachMemoryServing,
         checkInClient: any CoachCheckInServing = CoachCheckInClient(),
+        zones: SensitiveZonesStore? = nil,
         tokenProvider: @escaping () async throws -> String
     ) {
+        _zones = State(initialValue: zones ?? SensitiveZonesStore(tokenProvider: tokenProvider))
         _store = State(initialValue: CoachMemoryStore(client: client, tokenProvider: tokenProvider))
         _checkIns = State(initialValue: CoachCheckInsStore(client: checkInClient, tokenProvider: tokenProvider))
     }
 
+    /// Pains kept as memory notes before they were told to Santé: still read by the coach.
     private var pains: [CoachMemoryEntry] { store.entries.filter { $0.type == .injury } }
+    private var painZones: [V1SensitiveZone] { zones.zones?.openPains ?? [] }
     /// A preference and a note read the same to the coach: one section, « À retenir ».
     private var notes: [CoachMemoryEntry] { store.entries.filter { $0.type == .preference || $0.type == .note } }
     private var showsContext: Bool { !store.lastSavedContext.isEmpty || isWritingContext }
-    private var isEmpty: Bool { !showsContext && pains.isEmpty && notes.isEmpty && checkIns.checkIns.isEmpty }
+    private var isEmpty: Bool {
+        !showsContext && pains.isEmpty && painZones.isEmpty && notes.isEmpty && checkIns.checkIns.isEmpty
+    }
 
     var body: some View {
         content
@@ -50,10 +61,31 @@ struct CoachMemoryView: View {
                 case .new: CoachMemoryEntryForm(store: store, kinds: [.note], entry: nil)
                 }
             }
+            .sheet(isPresented: $isDeclaringPain) {
+                SensitiveZoneFormSheet(
+                    draft: SensitiveZoneDraft(),
+                    bodyParts: zones.zones?.bodyParts ?? [],
+                    figure: zones.figure,
+                    isNew: true
+                ) { draft in
+                    await zones.declare(draft)
+                }
+            }
+            .sheet(item: $editingZone) { zone in
+                SensitiveZoneFormSheet(
+                    draft: SensitiveZoneDraft(zone: zone, offered: zones.zones?.bodyParts ?? []),
+                    bodyParts: zones.zones?.bodyParts ?? [],
+                    figure: zones.figure,
+                    isNew: false
+                ) { draft in
+                    await zones.update(zone, with: draft)
+                }
+            }
             .task {
                 async let memory: Void = store.load()
                 async let points: Void = checkIns.load()
-                _ = await (memory, points)
+                async let declared: Void = zones.load()
+                _ = await (memory, points, declared)
                 hasLoaded = true
             }
     }
@@ -74,7 +106,7 @@ struct CoachMemoryView: View {
         } else {
             List {
                 if showsContext { ownWords }
-                entries(String(localized: "Douleurs et blessures"), pains)
+                painsSection
                 entries(String(localized: "À retenir"), notes)
                 if !checkIns.checkIns.isEmpty { checkInsSection }
             }
@@ -92,7 +124,7 @@ struct CoachMemoryView: View {
         if !showsContext {
             Button { writeContext() } label: { Label("Te présenter", systemImage: "person.text.rectangle") }
         }
-        Button { route = .add(.injury) } label: { Label("Signaler une douleur", systemImage: CoachMemoryType.injury.symbol) }
+        Button { isDeclaringPain = true } label: { Label("Signaler une douleur", systemImage: CoachMemoryType.injury.symbol) }
         Button { route = .add(.note) } label: { Label("Ajouter une info", systemImage: CoachMemoryType.note.symbol) }
         if checkIns.checkIns.count < CoachCheckInReadout.maximum {
             Button { route = .newCheckIn } label: { Label("Programmer un point", systemImage: "clock") }
@@ -155,6 +187,46 @@ struct CoachMemoryView: View {
             }
         }
         .sharpitListRows()
+    }
+
+    /// The zones told to Santé, then the pains kept as notes before that: a zone opens on its
+    /// own questions, a note on its form.
+    @ViewBuilder private var painsSection: some View {
+        if !painZones.isEmpty || !pains.isEmpty {
+            Section(eyebrow: String(localized: "Douleurs et blessures")) {
+                ForEach(painZones) { zone in
+                    Button { editingZone = zone } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            CoachMemoryTile(look: CoachMemoryReadout.look(.injury))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(zone.title)
+                                    .font(SharpitTypography.body)
+                                    .foregroundStyle(SharpitColor.foreground)
+                                    .multilineTextAlignment(.leading)
+                                Text(zone.strategyLabel)
+                                    .font(SharpitTypography.meta)
+                                    .foregroundStyle(SharpitColor.slate)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Ouvre pour corriger")
+                }
+                ForEach(pains) { entry in
+                    Button { route = .edit(entry) } label: { row(entry) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Ouvre pour corriger")
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            SharpitSwipeDeleteButton(title: String(localized: "Effacer")) {
+                                Task { await store.deleteEntry(id: entry.id) }
+                            }
+                        }
+                }
+            }
+            .sharpitListRows()
+        }
     }
 
     /// One kind of kept entry, shown once it holds one: each line opens to be corrected and

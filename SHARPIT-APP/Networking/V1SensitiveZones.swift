@@ -10,6 +10,9 @@ nonisolated struct V1SensitiveZones: Decodable, Equatable, Sendable {
 
     var open: [V1SensitiveZone] { zones.filter { !$0.isResolved } }
     var resolved: [V1SensitiveZone] { zones.filter(\.isResolved) }
+    /// The open pains and injuries: what the coach's memory lists as told to it. A posture or
+    /// a mobility zone is work to do, not something that hurts.
+    var openPains: [V1SensitiveZone] { open.filter { ["PAIN", "INJURY"].contains($0.category) } }
 
     init(zones: [V1SensitiveZone] = [], bodyParts: [String] = []) {
         self.zones = zones

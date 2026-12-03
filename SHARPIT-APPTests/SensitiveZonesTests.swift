@@ -54,6 +54,8 @@ private nonisolated func decodedZones() throws -> V1SensitiveZones {
         #expect(zones.zones.map(\.id) == ["n1", "n2", "n3"])
         #expect(zones.open.map(\.id) == ["n1", "n2"])
         #expect(zones.resolved.map(\.id) == ["n3"])
+        // What the coach's memory lists: the open pain, neither the posture nor the healed injury.
+        #expect(zones.openPains.map(\.id) == ["n1"])
         #expect(zones.bodyParts == ["Genou", "Ischio", "Épaule"])
     }
 
