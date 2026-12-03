@@ -27,6 +27,18 @@ private actor RecordingCheckIns: CoachCheckInServing {
     #expect(CoachCheckInReadout.when(checkIn([1, 5])) == "Le lundi et vendredi · le matin")
 }
 
+/// The point being written reads as it will once kept: no day chosen is every day.
+@Test func aPointBeingWrittenSaysWhenItWillRun() {
+    var draft = CoachCheckInDraft()
+    #expect(CoachCheckInReadout.when(draft) == "Tous les jours · le matin")
+    draft.weekdays = [4, 1]
+    draft.moment = .midday
+    #expect(CoachCheckInReadout.when(draft) == "Le lundi et jeudi · à midi")
+    draft.once = true
+    #expect(CoachCheckInReadout.when(draft) == "Une fois · à midi")
+    #expect(CoachCheckInReadout.days([1, 2, 3, 4, 5]) == "En semaine")
+}
+
 @Test func aCheckInDecodesAsTheWebSendsIt() throws {
     let json = #"{"id":"c1","instruction":"Mes jambes ?","moment":"MIDDAY","weekdays":[5],"once":false,"active":true,"lastRunDay":null}"#
     let decoded = try JSONDecoder().decode(V1CoachCheckIn.self, from: Data(json.utf8))

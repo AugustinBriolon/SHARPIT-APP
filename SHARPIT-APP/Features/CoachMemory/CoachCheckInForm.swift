@@ -31,59 +31,31 @@ struct CoachCheckInForm: View {
         }
     }
 
+    /// One question a page, as the zone sheets ask theirs (`docs/adr/0032`): what, which days,
+    /// when, then the point read back before it is kept.
+    enum Step: Int, CaseIterable { case subject, days, moment, summary }
+
+    @State private var step = Step.subject
+
     private var form: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Que doit regarder le coach ?")
-                        .font(SharpitTypography.sectionTitle)
-                        .tracking(SharpitTypography.sectionTitleTracking)
-                        .foregroundStyle(SharpitColor.foreground)
-                    TextField(
-                        String(localized: "Mes jambes sont-elles prêtes pour la sortie longue de samedi ?"),
-                        text: $draft.instruction,
-                        axis: .vertical
-                    )
-                    .lineLimit(3...6)
-                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                    .focused($instructionFocused)
-                    .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(SharpitColor.outline))
-                    Text("\(draft.instruction.count) / 280")
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                        .monospacedDigit()
-                }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Quels jours ?")
-                        .font(SharpitTypography.sectionTitle)
-                        .tracking(SharpitTypography.sectionTitleTracking)
-                        .foregroundStyle(SharpitColor.foreground)
-                    HStack(spacing: 6) {
-                        ForEach(1...7, id: \.self) { day in
-                            dayChip(day)
-                        }
+            VStack(alignment: .leading, spacing: 18) {
+                answers
+                Text(question)
+                    .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title, digits: true))
+                    .tracking(-0.4)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Group {
+                    switch step {
+                    case .subject: subject
+                    case .days: days
+                    case .moment: moment
+                    case .summary: summary
                     }
-                    Text(draft.weekdays.isEmpty ? String(localized: "Aucun jour choisi : tous les jours.") : " ")
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
                 }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Quand ?")
-                        .font(SharpitTypography.sectionTitle)
-                        .tracking(SharpitTypography.sectionTitleTracking)
-                        .foregroundStyle(SharpitColor.foreground)
-                    Picker(String(localized: "Moment"), selection: $draft.moment) {
-                        Text("Le matin").tag(V1CoachCheckIn.Moment.morning)
-                        Text("À midi").tag(V1CoachCheckIn.Moment.midday)
-                    }
-                    .pickerStyle(.segmented)
-                    Toggle(String(localized: "Une seule fois"), isOn: $draft.once)
-                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                }
-
+                .transition(.opacity)
                 if let refusal {
                     Text(refusal)
                         .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
@@ -93,27 +65,176 @@ struct CoachCheckInForm: View {
             .padding(.horizontal, 24)
             .padding(.top, SharpitSpacing.sm)
             .padding(.bottom, 110)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
         .sharpitSheet()
         .navigationTitle("Programmer un point")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            SharpitBarBadge {
+                Text("\(step.rawValue + 1) / \(Step.allCases.count)")
+                    .font(SharpitTypography.meta)
+                    .monospacedDigit()
+                    .foregroundStyle(SharpitColor.slate)
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             Button {
-                Task { await save() }
+                if step == .summary { Task { await save() } } else { go(to: Step(rawValue: step.rawValue + 1) ?? .summary) }
             } label: {
-                Text(saving ? String(localized: "Enregistrement…") : String(localized: "Programmer"))
-                    .frame(maxWidth: .infinity)
+                Text(actionTitle).frame(maxWidth: .infinity)
             }
             .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
             .disabled(!draft.canSave || saving)
             .padding(.horizontal, 24)
             .padding(.bottom, 8)
         }
-        .onAppear { instructionFocused = true }
+        .onAppear { instructionFocused = step == .subject }
         .onChange(of: draft.instruction) { _, text in
             if text.count > 280 { draft.instruction = String(text.prefix(280)) }
         }
+    }
+
+    private var question: String {
+        switch step {
+        case .subject: String(localized: "Que doit regarder le coach ?")
+        case .days: String(localized: "Quels jours ?")
+        case .moment: String(localized: "À quel moment ?")
+        case .summary: String(localized: "C’est noté ?")
+        }
+    }
+
+    private var actionTitle: String {
+        if saving { return String(localized: "Enregistrement…") }
+        return step == .summary ? String(localized: "Programmer") : String(localized: "Continuer")
+    }
+
+    private func go(to target: Step) {
+        instructionFocused = false
+        SharpitMotion.run { step = target }
+    }
+
+    /// The answers given so far, each a chip that leads back to its question.
+    @ViewBuilder private var answers: some View {
+        let given: [(Step, String)] = [
+            (.subject, String(localized: "Le sujet")),
+            (.days, CoachCheckInReadout.days(draft.weekdays.sorted())),
+            (.moment, CoachCheckInReadout.moment(draft.moment).capitalizedFirst),
+        ].filter { $0.0.rawValue < step.rawValue }
+        if !given.isEmpty {
+            HStack(spacing: 6) {
+                ForEach(given, id: \.0) { answer in
+                    Button { go(to: answer.0) } label: {
+                        Text(answer.1)
+                            .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .footnote))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .lineLimit(1)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 32)
+                            .background(SharpitColor.tile, in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.sharpitPressable)
+                    .accessibilityHint("Revient à cette question")
+                }
+            }
+        }
+    }
+
+    private var subject: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField(
+                String(localized: "Mes jambes sont-elles prêtes pour la sortie longue de samedi ?"),
+                text: $draft.instruction,
+                axis: .vertical
+            )
+            .lineLimit(3...6)
+            .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+            .focused($instructionFocused)
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(SharpitColor.outline))
+            Text("\(draft.instruction.count) / 280")
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .monospacedDigit()
+            Text("Des idées")
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .padding(.top, 10)
+            ForEach(CoachCheckInReadout.ideas, id: \.self) { idea in
+                choice(idea, detail: nil, isOn: draft.instruction == idea) { draft.instruction = idea }
+            }
+        }
+    }
+
+    private var days: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach(1...7, id: \.self) { day in
+                    dayChip(day)
+                }
+            }
+            Text(CoachCheckInReadout.days(draft.weekdays.sorted()))
+                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                .foregroundStyle(SharpitColor.slate)
+        }
+    }
+
+    private var moment: some View {
+        VStack(spacing: 10) {
+            choice(String(localized: "Le matin"), detail: String(localized: "Après ta synchronisation du matin"), isOn: draft.moment == .morning) {
+                draft.moment = .morning
+            }
+            choice(String(localized: "À midi"), detail: String(localized: "Après celle de midi"), isOn: draft.moment == .midday) {
+                draft.moment = .midday
+            }
+        }
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(draft.instruction.trimmingCharacters(in: .whitespacesAndNewlines))
+                    .font(SharpitTypography.bodyEmphasis)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(CoachCheckInReadout.when(draft))
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cliniqueCard()
+            choice(String(localized: "Chaque semaine"), detail: nil, isOn: !draft.once) { draft.once = false }
+            choice(String(localized: "Une seule fois"), detail: nil, isOn: draft.once) { draft.once = true }
+        }
+    }
+
+    /// A bordered line to pick: lined in ink once chosen, as a sport's tile is — never a fill.
+    private func choice(_ title: String, detail: String?, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(SharpitTypography.system(size: 16, weight: detail == nil ? .regular : .semibold, relativeTo: .callout))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .multilineTextAlignment(.leading)
+                if let detail {
+                    Text(detail)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(isOn ? SharpitColor.foreground : SharpitColor.divider, lineWidth: isOn ? 2 : 1)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func dayChip(_ day: Int) -> some View {

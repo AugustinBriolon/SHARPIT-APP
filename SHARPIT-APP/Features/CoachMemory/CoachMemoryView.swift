@@ -37,6 +37,8 @@ struct CoachMemoryView: View {
     /// A preference and a note read the same to the coach: one section, « À retenir ».
     private var notes: [CoachMemoryEntry] { store.entries.filter { $0.type == .preference || $0.type == .note } }
     private var showsContext: Bool { !store.lastSavedContext.isEmpty || isWritingContext }
+    /// The block is a field while it is being written, or holds words not saved yet.
+    private var isEditingContext: Bool { isWritingContext || store.isContextDirty || store.lastSavedContext.isEmpty }
     private var isEmpty: Bool {
         !showsContext && pains.isEmpty && painZones.isEmpty && notes.isEmpty && checkIns.checkIns.isEmpty
     }
@@ -92,9 +94,23 @@ struct CoachMemoryView: View {
 
     @ViewBuilder private var content: some View {
         if !hasLoaded {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .cliniqueSheet(wash: .coach, height: 240)
+            // The page's own sections, their lines redacted: never a spinner in its place.
+            List {
+                ForEach([String(localized: "En tes mots"), String(localized: "À retenir")], id: \.self) { title in
+                    Section(eyebrow: title) {
+                        HStack(alignment: .top, spacing: 12) {
+                            CoachMemoryTile(look: CoachMemoryReadout.look(.note))
+                            Text("Une habitude, une contrainte, un détail utile au coach")
+                                .font(SharpitTypography.body)
+                        }
+                        .redacted(reason: .placeholder)
+                    }
+                    .sharpitListRows()
+                }
+            }
+            .sharpitGroupedList(wash: .coach)
+            .scrollDisabled(true)
+            .accessibilityHidden(true)
         } else if !store.hasLoaded {
             // Not read is not empty: saying « rien retenu » here invited the athlete to write
             // over words the server still holds.
@@ -157,36 +173,56 @@ struct CoachMemoryView: View {
         .cliniqueSheet(wash: .coach, height: 240)
     }
 
-    /// The athlete's own words about themselves, which the coach reads before anything else.
+    /// The athlete's own words about themselves, which the coach reads before anything else:
+    /// read as a block, and opened to be written with « Modifier ».
     private var ownWords: some View {
-        Section(eyebrow: String(localized: "En tes mots"), footer: String(localized: "Le coach lit ce texte avant chaque réponse.")) {
-            // A field that grows with the text, beside the same tile as every kept line: no
-            // empty box under two lines of words.
-            HStack(alignment: .top, spacing: 12) {
-                CoachMemoryTile(look: ("quote.opening", SharpitColor.pillarCoach))
-                TextField(
-                    String(localized: "Ton métier, tes horaires, ton historique sportif…"),
-                    text: $store.profileContextText,
-                    axis: .vertical
-                )
-                .focused($isContextFocused)
-                .lineLimit(2...12)
-                .font(SharpitTypography.body)
-                .padding(.top, 6)
-            }
-            if store.isContextDirty {
-                HStack {
-                    Button("Enregistrer") { Task { await store.saveContext() } }
+        Section(eyebrow: String(localized: "En tes mots")) {
+            VStack(alignment: .leading, spacing: 10) {
+                if isEditingContext {
+                    TextField(
+                        String(localized: "Ton métier, tes horaires, ton historique sportif…"),
+                        text: $store.profileContextText,
+                        axis: .vertical
+                    )
+                    .focused($isContextFocused)
+                    .lineLimit(3...12)
+                    .font(SharpitTypography.body)
+                    HStack {
+                        Button("Enregistrer") {
+                            Task { await store.saveContext() }
+                            isWritingContext = false
+                            isContextFocused = false
+                        }
                         .font(SharpitTypography.bodyEmphasis)
-                    Spacer()
-                    Text("\(store.profileContextText.count) / 4 000")
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                        .monospacedDigit()
+                        .disabled(!store.isContextDirty)
+                        Spacer()
+                        Text("\(store.profileContextText.count) / 4 000")
+                            .font(SharpitTypography.meta)
+                            .foregroundStyle(SharpitColor.slate)
+                            .monospacedDigit()
+                    }
+                } else {
+                    Text(store.profileContextText)
+                        .font(SharpitTypography.body)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Text("Le coach lit ce texte avant chaque réponse.")
+                            .font(SharpitTypography.meta)
+                            .foregroundStyle(SharpitColor.slate)
+                        Spacer(minLength: SharpitSpacing.xs)
+                        Button("Modifier") { writeContext() }
+                            .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .footnote))
+                            .foregroundStyle(SharpitColor.foreground)
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cliniqueCard()
+            .buttonStyle(.borderless)
         }
         .sharpitListRows()
+        .listRowSeparator(.hidden)
     }
 
     /// The zones told to Santé, then the pains kept as notes before that: a zone opens on its
@@ -208,6 +244,10 @@ struct CoachMemoryView: View {
                                     .foregroundStyle(SharpitColor.slate)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            // The last reading, where one was given.
+                            if let severity = zone.severity {
+                                CliniqueStatusPill("\(severity)/10", status: .unknown)
+                            }
                         }
                         .contentShape(.rect)
                     }
@@ -282,7 +322,7 @@ struct CoachMemoryView: View {
     private var checkInsSection: some View {
         Section(
             eyebrow: String(localized: "Points de suivi"),
-            footer: String(localized: "Le coach t’écrit à l’heure choisie, avec tes données du jour.")
+            footer: String(localized: "Le coach t’écrit à l’heure choisie, avec tes données du jour. Touche un point pour le mettre en pause.")
         ) {
             ForEach(checkIns.checkIns) { checkIn in
                 checkInRow(checkIn)
@@ -294,25 +334,34 @@ struct CoachMemoryView: View {
         .sharpitListRows()
     }
 
+    /// A tap pauses the point or takes it up again; its pill says which it is.
     private func checkInRow(_ checkIn: V1CoachCheckIn) -> some View {
-        Toggle(isOn: Binding(
-            get: { checkIn.active },
-            set: { on in Task { await checkIns.setActive(checkIn, on) } }
-        )) {
+        Button {
+            Task { await checkIns.setActive(checkIn, !checkIn.active) }
+        } label: {
             HStack(alignment: .top, spacing: 12) {
                 CoachMemoryTile(look: ("clock.fill", SharpitColor.pillarCoach))
                     .opacity(checkIn.active ? 1 : 0.5)
                 VStack(alignment: .leading, spacing: 4) {
-                Text(checkIn.instruction)
-                    .font(SharpitTypography.body)
-                    .foregroundStyle(checkIn.active ? SharpitColor.foreground : SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(CoachCheckInReadout.when(checkIn))
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
+                    Text(checkIn.instruction)
+                        .font(SharpitTypography.body)
+                        .foregroundStyle(checkIn.active ? SharpitColor.foreground : SharpitColor.slate)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(CoachCheckInReadout.when(checkIn))
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                CliniqueStatusPill(
+                    checkIn.active ? String(localized: "Actif") : String(localized: "En pause"),
+                    status: checkIn.active ? .good : .unknown
+                )
             }
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityHint(checkIn.active ? "Met ce point en pause" : "Reprend ce point")
     }
 }
 

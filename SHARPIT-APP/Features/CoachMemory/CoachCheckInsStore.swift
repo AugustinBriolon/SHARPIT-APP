@@ -69,6 +69,13 @@ final class CoachCheckInsStore {
 nonisolated enum CoachCheckInReadout {
     static let maximum = 5
 
+    /// Questions to start from, so the first page is never a blank field.
+    static var ideas: [String] {
+        [String(localized: "Ai-je assez récupéré de ma dernière séance ?"),
+         String(localized: "Mon sommeil tient-il la charge ?"),
+         String(localized: "Suis-je dans les temps pour ma course ?")]
+    }
+
     /// « Lu », « Ma », … in Monday-first order, for the day chips.
     static func dayInitial(_ weekday: Int) -> String {
         [String(localized: "Lu"), String(localized: "Ma"),
@@ -90,16 +97,22 @@ nonisolated enum CoachCheckInReadout {
     }
 
     static func when(_ checkIn: V1CoachCheckIn) -> String {
-        let days: String
-        if checkIn.once {
-            days = String(localized: "Une fois")
-        } else if checkIn.weekdays.isEmpty || checkIn.weekdays.count == 7 {
-            days = String(localized: "Tous les jours")
-        } else if checkIn.weekdays.sorted() == [1, 2, 3, 4, 5] {
-            days = String(localized: "En semaine")
-        } else {
-            days = String(localized: "Le \(checkIn.weekdays.sorted().map(dayName).formatted(.list(type: .and)))")
-        }
-        return "\(days) · \(moment(checkIn.moment))"
+        when(weekdays: checkIn.weekdays, once: checkIn.once, moment: checkIn.moment)
+    }
+
+    /// The same words for a point being written, before the server holds it.
+    static func when(_ draft: CoachCheckInDraft) -> String {
+        when(weekdays: draft.weekdays.sorted(), once: draft.once, moment: draft.moment)
+    }
+
+    /// « Le lundi et jeudi », « En semaine », « Tous les jours »: no day chosen is every day.
+    static func days(_ weekdays: [Int]) -> String {
+        if weekdays.isEmpty || weekdays.count == 7 { return String(localized: "Tous les jours") }
+        if weekdays.sorted() == [1, 2, 3, 4, 5] { return String(localized: "En semaine") }
+        return String(localized: "Le \(weekdays.sorted().map(dayName).formatted(.list(type: .and)))")
+    }
+
+    private static func when(weekdays: [Int], once: Bool, moment: V1CoachCheckIn.Moment) -> String {
+        "\(once ? String(localized: "Une fois") : days(weekdays)) · \(self.moment(moment))"
     }
 }

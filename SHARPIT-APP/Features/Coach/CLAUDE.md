@@ -199,3 +199,17 @@ Santé end on « Demander au coach »: three questions worded from the screen's 
 the question as the athlete's own (`ShellRouter.discussWithCoach(about:asking:)`, consumed by CoachView);
 over a reply or a waiting proposal it is left in the composer. They replace « En parler au coach » and
 « Discuter de ma charge ».
+
+**Mémoire du coach and « Programmer un point », from the athlete's mock-up (2026-12-03).** The kinds
+of note stay in the « + » at the top right (the athlete's call: no row of tiles on the page).
+« Signaler une douleur » declares a Santé zone through its own questions (`SensitiveZoneFormSheet`);
+the memory lists the open pains and injuries told that way (`V1SensitiveZones.openPains`), each with
+its strategy and its last reading, above the pains kept as notes before. « En tes mots » is a
+bordered block, read until « Modifier » opens it. A point's line carries « Actif » or « En pause »
+and a tap switches it; a swipe still erases it. The page loads as its own sections redacted, never
+a spinner, and a memory that failed to load says so instead of reading as empty.
+« Programmer un point » (`CoachCheckInForm`) asks one question a page — the subject (three ideas to
+start from, `CoachCheckInReadout.ideas`), the days (none chosen is every day), the moment, then the
+point read back with « Chaque semaine » or « Une seule fois » — the answers given lined up as chips
+that lead back, « 2 / 4 » in the bar. Below Pro the page is the teaser, before a word is typed.
+Seen on the simulator through a temporary demo entry; no demo screen is kept for either.
