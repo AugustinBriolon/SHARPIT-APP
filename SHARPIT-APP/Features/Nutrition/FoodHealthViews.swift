@@ -322,11 +322,10 @@ struct FoodHighlightRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            // The reason's weight as a mark in its status hue, never as coloured words.
-            Capsule()
+            // The reason's weight as a dot in its status hue, never as coloured words.
+            Circle()
                 .fill(FoodHealthPresentation.highlightStatus(highlight.tone).mark)
-                .frame(width: 4)
-                .frame(minHeight: 24)
+                .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(highlight.label)

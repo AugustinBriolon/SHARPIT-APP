@@ -186,9 +186,9 @@ private struct SleepHero: View {
 
     private func stageRow(tone: Color, label: String, detail: String?, value: String) -> some View {
         HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
+            Circle()
                 .fill(tone)
-                .frame(width: 5, height: 20)
+                .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             (Text(label).foregroundStyle(SharpitColor.foreground)
                 + Text(detail.map { " \($0)" } ?? "").foregroundStyle(SharpitColor.slate))

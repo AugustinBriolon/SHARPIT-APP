@@ -407,6 +407,10 @@ What makes a surface feel finished, applied everywhere new work lands:
 - **Haptics through `SharpitHaptics` only** — Core Haptics. On the athlete's iPhone neither
   `UIFeedbackGenerator` nor SwiftUI's `sensoryFeedback` played anything in the app, while a Core
   Haptics transient did; never reach for either.
+- **No bar down a row's leading edge.** A row or a card is never marked by a coloured bar on its
+  left, the thick-border look (the athlete's call, 2026-12-03). A hue that names a line is a dot
+  (8 pt) or its glyph's tile; a status is a pill with a word. A thin ink rail that brackets
+  repeated steps or links two legs of a brick is structure, not a mark, and stays.
 - **Animate meaning only.** A seal arrives once; a new day's words and figures change in place (no
   roll, no fade — the athlete's call, 2026-10-23), only the page slides; nothing animates on
   input or on every refresh, and `SharpitMotion` honours Reduce Motion.

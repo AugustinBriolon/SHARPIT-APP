@@ -136,7 +136,8 @@ struct FoodGramsRows: View {
     }
 }
 
-/// What a weight of a food brings, a line per nutrient, each macro marked in its hue.
+/// What a weight of a food brings, a line per nutrient, each macro marked by a dot in its hue —
+/// a dot, never a bar down the leading edge (the athlete's call, 2026-12-03).
 struct FoodNutrientLines: View {
     let nutrients: FoodPortion.Nutrients
     var fiber: Double? = nil
@@ -153,9 +154,8 @@ struct FoodNutrientLines: View {
 
     private func line(_ name: String, _ value: String, _ unit: String, _ hue: Color?) -> some View {
         HStack(spacing: 10) {
-            if let hue {
-                Capsule().fill(hue).frame(width: 4, height: 18).accessibilityHidden(true)
-            }
+            // A line with no hue keeps the dot's place, so every name starts on the same edge.
+            Circle().fill(hue ?? .clear).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(name)
                 .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
                 .foregroundStyle(SharpitColor.foreground)
