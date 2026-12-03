@@ -16735,22 +16735,6 @@
         }
       }
     },
-    "Cette séance n’est arrivée que par Strava, dont les conditions interdisent de la faire lire par le coach. Garmin ne transmet pas les séances enregistrées par une autre app, comme Zwift." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This session only came through Strava, whose terms forbid the coach from reading it. Garmin does not pass on sessions recorded by another app, such as Zwift."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette séance n’est arrivée que par Strava, dont les conditions interdisent de la faire lire par le coach. Garmin ne transmet pas les séances enregistrées par une autre app, comme Zwift."
-          }
-        }
-      }
-    },
     "Cette séance sera retirée du plan (%@). Action irréversible." : {
       "localizations" : {
         "en" : {
@@ -27512,22 +27496,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expiré le %@"
-          }
-        }
-      }
-    },
-    "Explique pourquoi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explains why"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explique pourquoi"
           }
         }
       }
@@ -39956,22 +39924,6 @@
         }
       }
     },
-    "Non analysée : reçue de Strava seul" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not analysed: received from Strava only"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non analysée : reçue de Strava seul"
-          }
-        }
-      }
-    },
     "non choisi" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -52326,22 +52278,6 @@
         }
       }
     },
-    "Séance non analysée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session not analysed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Séance non analysée"
-          }
-        }
-      }
-    },
     "séance par semaine" : {
       "localizations" : {
         "en" : {
@@ -56014,38 +55950,6 @@
         }
       }
     },
-    "Journal et sommeil" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Journal and sleep"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Journal et sommeil"
-          }
-        }
-      }
-    },
-    "Écran verrouillé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lock screen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écran verrouillé"
-          }
-        }
-      }
-    },
     "Sur cet appareil" : {
       "localizations" : {
         "en" : {
@@ -56572,22 +56476,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta forme dans Plan"
-          }
-        }
-      }
-    },
-    "Tes séances" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your sessions"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes séances"
           }
         }
       }
