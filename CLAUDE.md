@@ -505,7 +505,10 @@ check the changes since the last uploaded build against the App Review Guideline
 4. **Verdict per change: pass, risk or blocker**, with the guideline number. A blocker stops the upload; a risk is
    fixed or written in the review notes. Uploading anyway, or publishing App Privacy, needs the owner's explicit go.
 
-**Here:** Privacy manifests: `SHARPIT-APP/PrivacyInfo.xcprivacy`, `SharpItWidgets/PrivacyInfo.xcprivacy` (checked by `PrivacyManifestTests`). HealthKit data is under 5.1.3: never used for advertising or sent to third parties.
+**Here:** Privacy manifests: `SHARPIT-APP/PrivacyInfo.xcprivacy`, `SharpItWidgets/PrivacyInfo.xcprivacy` (checked by `PrivacyManifestTests`). HealthKit data is under 5.1.3: never used for advertising, marketing or data mining. It reaches a
+third-party AI only for the athlete's own health management and with their explicit consent — the coach's model
+behind the AI-processing consent, the athlete's own assistant through the read-only connector (SHARPIT ADR-167)
+after its in-app disclosure and the OAuth consent; never otherwise (the athlete's call, 2026-12-03).
 <!-- END:app-review-gate -->
 
 ## Related specs

@@ -127,16 +127,19 @@ was in progress. Guidelines read on 2026-12-03 (page last updated 2026-10-16).
 | « Décrire un repas » marked Pro before the tap | pass — SharpIt Pro is bought in-app | 3.1.1 |
 | Coach: a pain told to the coach declares a Santé zone; check-ins asked a question a page; memory restyled | pass — the health consent wall already precedes it | 5.1.1(ii) |
 | Notifications reworded, water and caffeine switches, journal reminders silenced while hidden | pass | 4.5.4 |
-| Connected assistants: list and revoke (Confidentialité, Connexions), Claude and ChatGPT offered with the connector address | **risk** — sharing with a third-party AI must be disclosed and consented (5.1.2(i)); data that came from HealthKit may reach the assistant (5.1.3(i), and this repo's own rule « never sent to third parties ») | 5.1.2(i), 5.1.3(i) |
+| Connected assistants: list and revoke (Confidentialité, Connexions), Claude and ChatGPT offered with the connector address | pass, with the review note below — the share is disclosed in the app before the address is copied, consented on the OAuth screen, named in the privacy policy (section 8) and revocable; HealthKit-derived data goes only to the athlete's own assistant, for their own health management (5.1.3(i)) | 5.1.2(i), 5.1.3(i) |
 | Strava-only compliance, zones in bpm or watts, settings tiles | pass | — |
 
-The connector's risk, what is done and what is not:
-- Done: the invitation row says what the assistant can read and that its own policy then applies,
+The connector, as decided (the athlete's call, 2026-12-03): it stays as it is, like the coach's own
+model — a third-party AI reading the athlete's data for their health management, with explicit
+consent.
+- The invitation row says what the assistant can read and that its own policy then applies,
   before the address is copied. Consent is given on the sign-in screen the assistant opens.
-- Not done: data that came from Apple Health is not filtered out of the connector (ADR-167 filters
-  Strava-only activities and blood tests, not HealthKit). The owner decides between filtering it
-  and keeping it as health management the athlete asked for (5.1.3(i) allows disclosure « for the
-  purpose of improving health management […] only with permission »).
+- Data that came from Apple Health is not filtered out (ADR-167 filters Strava-only activities and
+  blood tests only); 5.1.3(i) allows it « for the purpose of improving health management […] only
+  with permission ».
+- Not checked: whether Clerk's consent screen says health data; the Garmin developer agreement's
+  clause on third-party AI.
 - App Privacy: Health & Fitness is already declared as collected. Whether data sent to an
   assistant at the athlete's request is « shared with a third party » in App Store Connect's sense
   is not settled here; check Apple's App Privacy definitions before publishing.
