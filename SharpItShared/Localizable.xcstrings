@@ -66065,6 +66065,502 @@
           }
         }
       }
+    },
+    "Il pourra lire tes séances, ton plan et tes données de santé, hors analyses de sang. Ce qu'il en fait suit sa propre politique de confidentialité." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will be able to read your sessions, your plan and your health data, except blood tests. What it does with them follows its own privacy policy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pourra lire tes séances, ton plan et tes données de santé, hors analyses de sang. Ce qu'il en fait suit sa propre politique de confidentialité."
+          }
+        }
+      }
+    },
+    "Le coach regarde ce que tu lui demandes, les jours que tu choisis, et te répond le matin ou à midi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach looks at what you ask, on the days you choose, and answers in the morning or at midday."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach regarde ce que tu lui demandes, les jours que tu choisis, et te répond le matin ou à midi."
+          }
+        }
+      }
+    },
+    "Suppression impossible. Réessaie dans un instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete it. Try again in a moment."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression impossible. Réessaie dans un instant."
+          }
+        }
+      }
+    },
+    "SharpIt n'a pas accès à la caméra. Autorise-la dans Réglages, ou saisis le code à la main." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SharpIt can't use the camera. Allow it in Settings, or type the code in."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SharpIt n'a pas accès à la caméra. Autorise-la dans Réglages, ou saisis le code à la main."
+          }
+        }
+      }
+    },
+    "Saisir le code-barres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the barcode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisir le code-barres"
+          }
+        }
+      }
+    },
+    "Code-barres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barcode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code-barres"
+          }
+        }
+      }
+    },
+    "Les chiffres sous les barres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The digits under the bars"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les chiffres sous les barres"
+          }
+        }
+      }
+    },
+    "Chercher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher"
+          }
+        }
+      }
+    },
+    "Ce code n'est pas un code-barres : 8 chiffres, ou 12 à 14." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That isn't a barcode: 8 digits, or 12 to 14."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code n'est pas un code-barres : 8 chiffres, ou 12 à 14."
+          }
+        }
+      }
+    },
+    "Éteindre la lampe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off the light"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éteindre la lampe"
+          }
+        }
+      }
+    },
+    "Allumer la lampe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the light"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allumer la lampe"
+          }
+        }
+      }
+    },
+    "Le coach le compte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach counts it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach le compte"
+          }
+        }
+      }
+    },
+    "Depuis son étiquette" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From its label"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis son étiquette"
+          }
+        }
+      }
+    },
+    "pour %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "for %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pour %@"
+          }
+        }
+      }
+    },
+    "Atout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atout"
+          }
+        }
+      }
+    },
+    "À limiter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go easy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À limiter"
+          }
+        }
+      }
+    },
+    "À quel moment ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À quel moment ?"
+          }
+        }
+      }
+    },
+    "C’est noté ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All set?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est noté ?"
+          }
+        }
+      }
+    },
+    "Le sujet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The topic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sujet"
+          }
+        }
+      }
+    },
+    "Revient à cette question" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goes back to this question"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revient à cette question"
+          }
+        }
+      }
+    },
+    "Des idées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des idées"
+          }
+        }
+      }
+    },
+    "Après ta synchronisation du matin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your morning sync"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après ta synchronisation du matin"
+          }
+        }
+      }
+    },
+    "Après celle de midi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the midday one"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après celle de midi"
+          }
+        }
+      }
+    },
+    "Chaque semaine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every week"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque semaine"
+          }
+        }
+      }
+    },
+    "Ai-je assez récupéré de ma dernière séance ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I recovered from my last session?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ai-je assez récupéré de ma dernière séance ?"
+          }
+        }
+      }
+    },
+    "Mon sommeil tient-il la charge ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is my sleep keeping up with the load?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon sommeil tient-il la charge ?"
+          }
+        }
+      }
+    },
+    "Suis-je dans les temps pour ma course ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am I on track for my race?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suis-je dans les temps pour ma course ?"
+          }
+        }
+      }
+    },
+    "Une habitude, une contrainte, un détail utile au coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A habit, a constraint, a detail the coach should know"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une habitude, une contrainte, un détail utile au coach"
+          }
+        }
+      }
+    },
+    "Le coach t’écrit à l’heure choisie, avec tes données du jour. Touche un point pour le mettre en pause." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach writes to you at the time you chose, with the day's data. Tap a check-in to pause it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach t’écrit à l’heure choisie, avec tes données du jour. Touche un point pour le mettre en pause."
+          }
+        }
+      }
+    },
+    "Met ce point en pause" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauses this check-in"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met ce point en pause"
+          }
+        }
+      }
+    },
+    "Reprend ce point" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumes this check-in"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprend ce point"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -113,6 +113,43 @@ Update `docs/beta-testflight.md` « Beta App Review notes » with the demo accou
 > Apple Santé est optionnel et en lecture/écriture limitée (journal alimentaire, poids). Les données
 > de santé ne sont jamais synchronisées sur iCloud.
 
+## Version 1.1 — App Review gate (2026-12-03)
+
+Scope: the 22 commits on `main` after build `202612010630` (the last upload before 2026-12-03).
+They reached TestFlight before this check was run: other sessions pushed `main` while the work
+was in progress. Guidelines read on 2026-12-03 (page last updated 2026-10-16).
+`MARKETING_VERSION` is 1.1: create version 1.1 in App Store Connect before submitting.
+
+| Change | Verdict | Guideline |
+|---|---|---|
+| Journal turns the day at once; activity place and temperature line; read/write failures kept (Apple Health marker, coach memory, availability, onboarding duplicates) | pass | 2.1 |
+| Nutrition: add sheet in place, food page, scanner aiming frame, lamp, typed barcode, camera-refused page opening Réglages | pass — camera already declared with its purpose string; the lamp needs no permission | 2.5.14, 5.1.1(ii) |
+| « Décrire un repas » marked Pro before the tap | pass — SharpIt Pro is bought in-app | 3.1.1 |
+| Coach: a pain told to the coach declares a Santé zone; check-ins asked a question a page; memory restyled | pass — the health consent wall already precedes it | 5.1.1(ii) |
+| Notifications reworded, water and caffeine switches, journal reminders silenced while hidden | pass | 4.5.4 |
+| Connected assistants: list and revoke (Confidentialité, Connexions), Claude and ChatGPT offered with the connector address | **risk** — sharing with a third-party AI must be disclosed and consented (5.1.2(i)); data that came from HealthKit may reach the assistant (5.1.3(i), and this repo's own rule « never sent to third parties ») | 5.1.2(i), 5.1.3(i) |
+| Strava-only compliance, zones in bpm or watts, settings tiles | pass | — |
+
+The connector's risk, what is done and what is not:
+- Done: the invitation row says what the assistant can read and that its own policy then applies,
+  before the address is copied. Consent is given on the sign-in screen the assistant opens.
+- Not done: data that came from Apple Health is not filtered out of the connector (ADR-167 filters
+  Strava-only activities and blood tests, not HealthKit). The owner decides between filtering it
+  and keeping it as health management the athlete asked for (5.1.3(i) allows disclosure « for the
+  purpose of improving health management […] only with permission »).
+- App Privacy: Health & Fitness is already declared as collected. Whether data sent to an
+  assistant at the athlete's request is « shared with a third party » in App Store Connect's sense
+  is not settled here; check Apple's App Privacy definitions before publishing.
+
+Review notes to add for 1.1 (2.3.1 asks for specificity):
+
+> Nouveautés 1.1 : Nutrition › « + » : le scanner vise un cadre, propose la lampe et la saisie du
+> code à la main. Coach › Mémoire › « + » › « Programmer un point » : le coach écrit à l'heure
+> choisie (SharpIt Pro). Réglages › Connexions › Assistants : l'athlète peut relier son propre
+> assistant (Claude, ChatGPT) à ses données SharpIt par un connecteur en lecture seule
+> (`https://api.sharpit.app/mcp`), après avoir consenti sur l'écran de connexion ; il le retire
+> depuis la même page ou Confidentialité. Les analyses de sang n'y sont jamais lues.
+
 ## Before every review submission — Clerk Device Trust
 
 Version 1.0 was rejected on 2026-11-15 (guideline 2.1(a)): the reviewer typed the demo password on

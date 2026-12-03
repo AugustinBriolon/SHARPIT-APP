@@ -59,6 +59,12 @@ struct AssistantInvitationRow: View {
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
                     .fixedSize(horizontal: false, vertical: true)
+                // Said before the address is copied (App Review 5.1.2(i): sharing with a
+                // third-party AI is disclosed up front; consent is then given on the sign-in).
+                Text(String(localized: "Il pourra lire tes séances, ton plan et tes données de santé, hors analyses de sang. Ce qu'il en fait suit sa propre politique de confidentialité."))
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Copier l'adresse", action: onCopy)
