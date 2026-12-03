@@ -191,3 +191,21 @@ digits by hand (`FoodBarcode.normalized`). The scan button is offered whenever t
 (`isSupported`): with the camera refused the page says so, opens Réglages and still takes a typed
 code. A product found is felt (`.success`). An unknown code still asks through an alert. The
 simulator has no scanner: checked on an iPhone only.
+
+**The add sheet, one list (the athlete's mock-up, validated 2026-12-03).** This replaces the chips
+row and « Autre… » described above. Under the search and the scanner: two bordered tiles, « Décrire
+un repas » (the coach's hue; a « Pro » pill below Pro, before the tap) and « Créer un aliment » (the
+nutrition hue); then one selector (`SharpitSegmentedControl`) — Récents · Mes repas · Mes aliments
+(`FoodSearchPage.Shelf`). The list under it changes in place: no page is pushed for « Mes repas » or
+« Mes aliments » any more (their routes are gone). The page is a `List`, so a saved meal or an own
+food keeps its swipe (delete, edit); their rows are `SavedMealsSections` and `OwnFoodsSections`,
+shared with `SavedMealsPage` and `OwnFoodsPage`, each list attaching its delete alert once
+(`savedMealDeleteAlert`, `ownFoodDeleteAlert`). « Tous » is gone: a search reads every source, and
+the selector hides while one is typed. A shelf's store is read when it is first shown.
+
+**The food's page, without a line per nutrient (same mock-up).** `FoodPortionPage` reads the grams,
+then the energy big over the macros' bar and their three figures (`FoodPortionPreview`, as a meal's
+page), fibre on a line of its own. `FoodNutrientLines` is removed. A health reason
+(`FoodHighlightRow`) is its words, what they rest on under them, and a status pill that says which
+way it weighs — « Atout », « À limiter » (`FoodHealthPresentation.highlightWord`); a neutral reason
+carries none.

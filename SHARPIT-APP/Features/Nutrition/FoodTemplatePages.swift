@@ -14,6 +14,44 @@ struct SavedMealsPage: View {
 
     var body: some View {
         List {
+            SavedMealsSections(store: store, meal: meal, pendingDelete: $pendingDelete, onLog: onLog)
+        }
+        .sharpitGroupedList()
+        .navigationTitle("Mes repas")
+        .navigationBarTitleDisplayMode(.large)
+        .task { await store.load() }
+        .refreshable { await store.load() }
+        .savedMealDeleteAlert($pendingDelete, store: store)
+    }
+}
+
+extension View {
+    /// Asks before a saved meal goes; attached once by the list that shows `SavedMealsSections`.
+    func savedMealDeleteAlert(_ pending: Binding<V1SavedMeal?>, store: SavedMealsStore) -> some View {
+        alert(
+            pending.wrappedValue.map { String(localized: "Supprimer « \($0.name) » ?") } ?? "",
+            isPresented: Binding(get: { pending.wrappedValue != nil }, set: { if !$0 { pending.wrappedValue = nil } }),
+            presenting: pending.wrappedValue
+        ) { saved in
+            Button("Supprimer le repas", role: .destructive) { Task { await store.delete(saved) } }
+            Button("Annuler", role: .cancel) {}
+        } message: { _ in
+            Text("Les jours où tu l'as noté le gardent.")
+        }
+    }
+}
+
+/// The saved meals as a list's sections: on their own page, and in the add sheet under its
+/// selector, where the list changes in place instead of opening a page.
+struct SavedMealsSections: View {
+    let store: SavedMealsStore
+    let meal: FoodLogMeal
+    @Binding var pendingDelete: V1SavedMeal?
+    /// False in the add sheet, whose bar already names the meal the list logs into.
+    var namesMeal = true
+    let onLog: (V1SavedMeal) -> Void
+
+    var body: some View {
             switch store.phase {
             case .loading where store.meals.isEmpty:
                 Section {
@@ -39,22 +77,6 @@ struct SavedMealsPage: View {
                     mealsSection
                 }
             }
-        }
-        .sharpitGroupedList()
-        .navigationTitle("Mes repas")
-        .navigationBarTitleDisplayMode(.large)
-        .task { await store.load() }
-        .refreshable { await store.load() }
-        .alert(
-            pendingDelete.map { String(localized: "Supprimer « \($0.name) » ?") } ?? "",
-            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-            presenting: pendingDelete
-        ) { saved in
-            Button("Supprimer le repas", role: .destructive) { Task { await store.delete(saved) } }
-            Button("Annuler", role: .cancel) {}
-        } message: { _ in
-            Text("Les jours où tu l'as noté le gardent.")
-        }
     }
 
     private var mealsSection: some View {
@@ -71,7 +93,7 @@ struct SavedMealsPage: View {
                     }
             }
         } header: {
-            SharpitEyebrow(meal.label)
+            if namesMeal { SharpitEyebrow(meal.label) }
         }
         .sharpitListRows()
     }

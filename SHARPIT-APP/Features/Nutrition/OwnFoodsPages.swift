@@ -17,6 +17,50 @@ struct OwnFoodsPage: View {
 
     var body: some View {
         List {
+            OwnFoodsSections(store: store, pendingDelete: $pendingDelete, onPick: onPick, onEdit: onEdit, onCreate: onCreate)
+        }
+        .sharpitGroupedList()
+        .navigationTitle("Mes aliments")
+        .navigationBarTitleDisplayMode(.large)
+        .task { await store.load() }
+        .refreshable { await store.load() }
+        .ownFoodDeleteAlert($pendingDelete, store: store, onDeleted: onDeleted)
+    }
+}
+
+extension View {
+    /// Asks before an own food goes; attached once by the list that shows `OwnFoodsSections`.
+    func ownFoodDeleteAlert(
+        _ pending: Binding<V1FoodProduct?>,
+        store: OwnFoodsStore,
+        onDeleted: @escaping (V1FoodProduct) -> Void
+    ) -> some View {
+        alert(
+            pending.wrappedValue.map { String(localized: "Supprimer « \($0.name) » ?") } ?? "",
+            isPresented: Binding(get: { pending.wrappedValue != nil }, set: { if !$0 { pending.wrappedValue = nil } }),
+            presenting: pending.wrappedValue
+        ) { product in
+            Button("Supprimer l'aliment", role: .destructive) {
+                Task { if await store.delete(product) { onDeleted(product) } }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: { _ in
+            Text("Tes repas déjà notés gardent leurs valeurs.")
+        }
+    }
+}
+
+/// The athlete's own foods as a list's sections: on their own page, and in the add sheet under
+/// its selector.
+struct OwnFoodsSections: View {
+    let store: OwnFoodsStore
+    @Binding var pendingDelete: V1FoodProduct?
+    /// Nil where there is no meal to add to: the tap edits instead.
+    var onPick: ((V1FoodProduct) -> Void)?
+    let onEdit: (V1FoodProduct) -> Void
+    let onCreate: () -> Void
+
+    var body: some View {
             switch store.phase {
             case .loading where store.foods.isEmpty:
                 Section {
@@ -40,22 +84,6 @@ struct OwnFoodsPage: View {
                     foodsSection
                 }
             }
-        }
-        .sharpitGroupedList()
-        .navigationTitle("Mes aliments")
-        .navigationBarTitleDisplayMode(.large)
-        .task { await store.load() }
-        .refreshable { await store.load() }
-        .alert(
-            pendingDelete.map { String(localized: "Supprimer « \($0.name) » ?") } ?? "",
-            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-            presenting: pendingDelete
-        ) { product in
-            Button("Supprimer l'aliment", role: .destructive) { delete(product) }
-            Button("Annuler", role: .cancel) {}
-        } message: { _ in
-            Text("Tes repas déjà notés gardent leurs valeurs.")
-        }
     }
 
     private var foodsSection: some View {
@@ -109,14 +137,6 @@ struct OwnFoodsPage: View {
             }
         }
         .sharpitListRows()
-    }
-
-    private func delete(_ product: V1FoodProduct) {
-        Task {
-            if await store.delete(product) {
-                onDeleted(product)
-            }
-        }
     }
 }
 

@@ -53,8 +53,12 @@ struct FoodPortionPreview: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 5))
         return layout {
-            Text(macro.label)
-                .foregroundStyle(SharpitColor.slate)
+            // The dot ties the name to its stretch of the bar above.
+            HStack(spacing: 5) {
+                Circle().fill(macro.tone).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text(macro.label)
+                    .foregroundStyle(SharpitColor.slate)
+            }
             Text("\(FoodPortion.figure(grams)) g")
                 .fontWeight(.semibold)
                 .monospacedDigit()
@@ -133,44 +137,6 @@ struct FoodGramsRows: View {
 
     private func isSelected(_ preset: FoodPortion.Preset) -> Bool {
         FoodLogForm.grams(text) == preset.grams
-    }
-}
-
-/// What a weight of a food brings, a line per nutrient, each macro marked by a dot in its hue —
-/// a dot, never a bar down the leading edge (the athlete's call, 2026-12-03).
-struct FoodNutrientLines: View {
-    let nutrients: FoodPortion.Nutrients
-    var fiber: Double? = nil
-
-    var body: some View {
-        line(String(localized: "Énergie"), NutritionReadout.kcal(nutrients.kcal), "kcal", SharpitColor.pillarNutrition)
-        line(NutritionReadout.Macro.carbohydrates.label, FoodPortion.figure(nutrients.carbs), "g", NutritionReadout.Macro.carbohydrates.tone)
-        line(NutritionReadout.Macro.protein.label, FoodPortion.figure(nutrients.protein), "g", NutritionReadout.Macro.protein.tone)
-        line(NutritionReadout.Macro.fat.label, FoodPortion.figure(nutrients.fat), "g", NutritionReadout.Macro.fat.tone)
-        if let fiber {
-            line(String(localized: "Fibres"), FoodPortion.figure(fiber), "g", nil)
-        }
-    }
-
-    private func line(_ name: String, _ value: String, _ unit: String, _ hue: Color?) -> some View {
-        HStack(spacing: 10) {
-            // A line with no hue keeps the dot's place, so every name starts on the same edge.
-            Circle().fill(hue ?? .clear).frame(width: 8, height: 8).accessibilityHidden(true)
-            Text(name)
-                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                .foregroundStyle(SharpitColor.foreground)
-            Spacer(minLength: SharpitSpacing.xs)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value)
-                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
-                    .foregroundStyle(SharpitColor.foreground)
-                    .contentTransition(.numericText())
-                Text(unit)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

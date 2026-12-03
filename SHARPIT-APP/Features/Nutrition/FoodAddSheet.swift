@@ -48,12 +48,18 @@ struct FoodAddSheet: View {
                 store: store,
                 search: search,
                 query: $query,
+                savedMeals: savedMeals,
+                ownFoods: ownFoods,
                 onPick: { path.append(.portion($0)) },
                 onCreate: { path.append(.custom(name: query)) },
                 onScan: { path.append(.scanner) },
                 onDescribe: { path.append(.describe) },
-                onOwnFoods: { path.append(.ownFoods) },
-                onSavedMeals: { path.append(.savedMeals) }
+                onLogSavedMeal: { saved in
+                    Task { await store.logSavedMeal(saved, into: meal) }
+                    dismiss()
+                },
+                onEditOwnFood: { path.append($0.isRecipe ? .recipe($0) : .editFood($0)) },
+                onOwnFoodDeleted: { store.productDeleted($0) }
             )
             .navigationTitle(meal.label)
             // The bar stays, holding the meal and the way out. Hidden here, every page pushed
@@ -91,25 +97,12 @@ struct FoodAddSheet: View {
                 ownFoods.add(product)
                 path.append(.portion(product))
             }
-        case .ownFoods:
-            OwnFoodsPage(
-                store: ownFoods,
-                onPick: { path.append(.portion($0)) },
-                onEdit: { path.append($0.isRecipe ? .recipe($0) : .editFood($0)) },
-                onCreate: { path.append(.custom(name: "")) },
-                onDeleted: { store.productDeleted($0) }
-            )
         case .editFood(let product):
             FoodCustomPage(purpose: .edit(product)) { draft in
                 ownFoods.update(product, with: draft)
             } onSaved: { stored in
                 store.productChanged(stored)
                 path.removeLast()
-            }
-        case .savedMeals:
-            SavedMealsPage(store: savedMeals, meal: meal) { saved in
-                Task { await store.logSavedMeal(saved, into: meal) }
-                dismiss()
             }
         case .recipe(let recipe):
             FoodRecipePage(
@@ -160,9 +153,7 @@ enum FoodAddRoute: Hashable {
     case custom(name: String)
     case scanner
     case describe
-    case ownFoods
     case editFood(V1FoodProduct)
-    case savedMeals
     /// A recipe to edit (SHARPIT ADR-071); none is built here any more.
     case recipe(V1FoodProduct)
 }
@@ -172,21 +163,28 @@ enum FoodAddRoute: Hashable {
 /// The search: recent foods while nothing is typed, then the athlete's own foods and Open Food
 /// Facts' products. Typing in or creating a food is always one row away.
 private struct FoodSearchPage: View {
-    private enum Filter { case all, recent }
+    /// What the list under the selector shows while nothing is searched.
+    enum Shelf: Hashable { case recent, savedMeals, ownFoods }
 
     @Binding var meal: FoodLogMeal
     let onClose: () -> Void
     let store: FoodLogStore
     let search: FoodSearchStore
     @Binding var query: String
+    let savedMeals: SavedMealsStore
+    let ownFoods: OwnFoodsStore
     let onPick: (V1FoodProduct) -> Void
     let onCreate: () -> Void
     let onScan: () -> Void
     let onDescribe: () -> Void
-    let onOwnFoods: () -> Void
-    let onSavedMeals: () -> Void
+    let onLogSavedMeal: (V1SavedMeal) -> Void
+    let onEditOwnFood: (V1FoodProduct) -> Void
+    let onOwnFoodDeleted: (V1FoodProduct) -> Void
 
-    @State private var filter = Filter.all
+    @State private var shelf = Shelf.recent
+    @State private var mealPendingDelete: V1SavedMeal?
+    @State private var foodPendingDelete: V1FoodProduct?
+    @Environment(ProStore.self) private var pro: ProStore?
 
     private var isSearching: Bool { FoodSearchStore.isSearchable(query) }
 
@@ -216,75 +214,50 @@ private struct FoodSearchPage: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 10) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundStyle(SharpitColor.slate)
-                            .accessibilityHidden(true)
-                        TextField("Chercher un aliment", text: $query)
-                            .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
-                            .autocorrectionDisabled()
-                            .submitLabel(.search)
-                    }
-                    .padding(.horizontal, 18)
-                    .frame(height: 52)
-                    .background(SharpitColor.tile, in: Capsule())
-                    if BarcodeScannerView.isSupported {
-                        circleButton("barcode.viewfinder", String(localized: "Scanner un code-barres"), size: 18, action: onScan)
-                    }
-                }
-                // « Autre… » stays put at the trailing edge, opaque, and the chips slide under it.
-                // Their row is clipped inside the pinned chip (40 pt before the edge, the chip being
-                // wider), so a chip gone under it never shows again beyond it; on the leading side
-                // the row runs to the sheet's edge.
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        chip(String(localized: "Tous"), isOn: filter == .all) { filter = .all }
-                        chip(String(localized: "Récents"), isOn: filter == .recent) { filter = .recent }
-                        chip(String(localized: "Mes repas"), isOn: false, action: onSavedMeals)
-                        chip(String(localized: "Mes aliments"), isOn: false, action: onOwnFoods)
-                    }
-                    .padding(.leading, 22)
-                    // Room for the last chip to come clear of the pinned one.
-                    .padding(.trailing, 76)
-                }
-                .scrollIndicators(.hidden)
-                .padding(.trailing, 40)
-                .overlay(alignment: .trailing) {
-                    Menu {
-                        Button(String(localized: "Décrire un repas"), systemImage: "text.bubble", action: onDescribe)
-                        Button(String(localized: "Créer un aliment"), systemImage: "plus.square.on.square", action: onCreate)
-                    } label: {
-                        chipLabel(String(localized: "Autre…"), isOn: false)
-                            .background(SharpitColor.card, in: Capsule())
-                    }
-                }
-                .padding(.leading, -22)
-
-                VStack(alignment: .leading, spacing: 0) {
-                    if isSearching {
-                        searchResults
-                    } else if !store.recent.isEmpty {
-                        group(String(localized: "Récents"), attribution: store.recent.map(\.product)) {
-                            ForEach(store.recent, id: \.product.id) { recent in
-                                productRow(recent.product, grams: recent.lastGrams)
-                            }
-                        }
-                    } else {
-                        note(String(localized: "Cherche un aliment, scanne un emballage ou décris ton repas."))
-                    }
+        List {
+            Section {
+                searchField
+                waysIn
+                if !isSearching {
+                    SharpitSegmentedControl(selection: $shelf, options: [
+                        .init(value: .recent, label: String(localized: "Récents")),
+                        .init(value: .savedMeals, label: String(localized: "Mes repas")),
+                        .init(value: .ownFoods, label: String(localized: "Mes aliments")),
+                    ])
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 26)
-            .padding(.bottom, SharpitSpacing.lg)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .sharpitListRows()
+            .listRowSeparator(.hidden)
+
+            // One list, three contents: the selector changes what is under it, never the page.
+            if isSearching {
+                Section { VStack(alignment: .leading, spacing: 0) { searchResults } }
+                    .sharpitListRows()
+            } else {
+                switch shelf {
+                case .recent:
+                    Section { VStack(alignment: .leading, spacing: 0) { recents } }
+                        .sharpitListRows()
+                case .savedMeals:
+                    SavedMealsSections(store: savedMeals, meal: meal, pendingDelete: $mealPendingDelete, namesMeal: false, onLog: onLogSavedMeal)
+                case .ownFoods:
+                    OwnFoodsSections(store: ownFoods, pendingDelete: $foodPendingDelete, onPick: onPick, onEdit: onEditOwnFood, onCreate: onCreate)
+                }
+            }
         }
+        .sharpitGroupedList()
+        // The search sits right under the bar, as it did before the page became a list.
+        .contentMargins(.top, 0, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
-        .background(SharpitColor.card)
+        .task(id: shelf) {
+            switch shelf {
+            case .recent: break
+            case .savedMeals: await savedMeals.load()
+            case .ownFoods: await ownFoods.load()
+            }
+        }
+        .savedMealDeleteAlert($mealPendingDelete, store: savedMeals)
+        .ownFoodDeleteAlert($foodPendingDelete, store: ownFoods, onDeleted: onOwnFoodDeleted)
         .toolbar {
             // Bare, as a tab's name is: on iOS 26 a bar item is otherwise given a glass capsule.
             if #available(iOS 26.0, *) {
@@ -303,6 +276,89 @@ private struct FoodSearchPage: View {
         .onChange(of: query) { _, text in search.setQuery(text) }
     }
 
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(SharpitColor.slate)
+                    .accessibilityHidden(true)
+                TextField("Chercher un aliment", text: $query)
+                    .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 52)
+            .background(SharpitColor.tile, in: Capsule())
+            if BarcodeScannerView.isSupported {
+                circleButton("barcode.viewfinder", String(localized: "Scanner un code-barres"), size: 18, action: onScan)
+            }
+        }
+    }
+
+    /// The two ways in that a menu used to hide (« Autre… »): a meal told in words, a food
+    /// typed from its label. Below Pro, the first says so before the tap.
+    private var waysIn: some View {
+        HStack(spacing: 10) {
+            wayIn(
+                String(localized: "Décrire un repas"), String(localized: "Le coach le compte"),
+                symbol: "text.bubble", hue: SharpitColor.pillarCoach,
+                isPro: pro?.pro?.isPro == false, action: onDescribe
+            )
+            wayIn(
+                String(localized: "Créer un aliment"), String(localized: "Depuis son étiquette"),
+                symbol: "plus.square.on.square", hue: SharpitColor.pillarNutrition,
+                isPro: false, action: onCreate
+            )
+        }
+    }
+
+    private func wayIn(
+        _ title: String, _ detail: String, symbol: String, hue: Color, isPro: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: symbol)
+                        .font(.system(size: 18, weight: .regular))
+                        .foregroundStyle(hue)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    if isPro { CliniqueStatusPill("Pro", status: .pro) }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline))
+                        .foregroundStyle(SharpitColor.foreground)
+                    Text(detail)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+    }
+
+    @ViewBuilder
+    private var recents: some View {
+        if !store.recent.isEmpty {
+            group(String(localized: "Récents"), attribution: store.recent.map(\.product)) {
+                ForEach(store.recent, id: \.product.id) { recent in
+                    productRow(recent.product, grams: recent.lastGrams)
+                }
+            }
+        } else {
+            note(String(localized: "Cherche un aliment, scanne un emballage ou décris ton repas."))
+        }
+    }
+
     @ViewBuilder
     private var searchResults: some View {
         if let failure = search.failure {
@@ -318,7 +374,7 @@ private struct FoodSearchPage: View {
                     }
                 }
             }
-            if filter == .all {
+            Group {
                 if !results.own.isEmpty {
                     group(String(localized: "Mes aliments"), attribution: []) {
                         ForEach(results.own) { productRow($0) }
@@ -340,18 +396,14 @@ private struct FoodSearchPage: View {
             }
             if results.isEmpty && !results.offUnavailable {
                 note(String(localized: "Aucun aliment pour « \(query) »."))
-            } else if filter == .recent, results.eaten.isEmpty {
-                note(String(localized: "Rien de déjà mangé pour « \(query) »."))
             }
             // The way out when the food is in no list: the words typed become its name.
-            if filter == .all {
-                if !results.isEmpty { CliniqueDivider() }
-                Button(action: onCreate) {
-                    FoodCreateRow(name: query)
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(.sharpitPressable)
+            if !results.isEmpty { CliniqueDivider() }
+            Button(action: onCreate) {
+                FoodCreateRow(name: query)
+                    .padding(.vertical, 12)
             }
+            .buttonStyle(.sharpitPressable)
         } else if search.isSearching {
             HStack(spacing: SharpitSpacing.xs) {
                 ProgressView().controlSize(.small)
@@ -398,22 +450,6 @@ private struct FoodSearchPage: View {
         }
         .buttonStyle(.sharpitPressable)
         .accessibilityLabel(label)
-    }
-
-    private func chipLabel(_ title: String, isOn: Bool) -> some View {
-        Text(title)
-            .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline))
-            .foregroundStyle(isOn ? SharpitColor.primaryForeground : SharpitColor.foreground)
-            .padding(.horizontal, 16)
-            .frame(height: 40)
-            .background(isOn ? SharpitColor.primary : .clear, in: Capsule())
-            .overlay(Capsule().strokeBorder(SharpitColor.divider, lineWidth: isOn ? 0 : 1))
-    }
-
-    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { chipLabel(title, isOn: isOn) }
-            .buttonStyle(.sharpitPressable)
-            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func productRow(_ product: V1FoodProduct, grams: Double? = nil, timesEaten: Int? = nil) -> some View {
@@ -582,13 +618,21 @@ struct FoodPortionPage: View {
             .sharpitListRows()
             .listRowSeparator(.hidden)
 
+            // The energy read big, the macros on one bar and as three figures (`FoodPortionPreview`,
+            // as a meal's page reads): a line per nutrient under a section title is gone.
             Section {
-                FoodNutrientLines(
+                FoodPortionPreview(
                     nutrients: FoodPortion.nutrients(of: product, grams: grams ?? 0),
-                    fiber: product.fiberPer100g.map { $0 * (grams ?? 0) / 100 }
+                    caption: String(localized: "pour \(FoodPortion.gramsLabel(grams ?? 0))")
                 )
-            } header: {
-                SharpitEyebrow(String(localized: "Pour \(FoodPortion.gramsLabel(grams ?? 0))"))
+                .padding(.vertical, SharpitSpacing.xxs)
+                if let fiber = product.fiberPer100g.map({ $0 * (grams ?? 0) / 100 }) {
+                    LabeledContent(String(localized: "Fibres")) {
+                        Text("\(FoodPortion.figure(fiber)) g")
+                            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
+                            .foregroundStyle(SharpitColor.foreground)
+                    }
+                }
             }
             .sharpitListRows()
 

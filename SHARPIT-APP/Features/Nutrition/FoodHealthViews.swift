@@ -21,6 +21,15 @@ nonisolated enum FoodHealthPresentation {
         }
     }
 
+    /// The word a reason's pill carries; a neutral reason weighs neither way and has none.
+    static func highlightWord(_ tone: V1FoodHealth.Highlight.Tone) -> String? {
+        switch tone {
+        case .positive: String(localized: "Atout")
+        case .negative: String(localized: "À limiter")
+        case .neutral: nil
+        }
+    }
+
     static func gradeTone(_ grade: V1FoodHealth.Grade?) -> Color {
         switch grade {
         case .excellent: SharpitColor.signalRecovery
@@ -316,40 +325,31 @@ struct FoodHealthScoreHeader: View {
     }
 }
 
-/// One reason: its symbol in the reason's tone, the words, the amount on the right.
+/// One reason: the words, what they rest on under them, and — when it weighs for or against
+/// the food — a pill that says which. A status is a pill with a word, never a bar or a colour.
 struct FoodHighlightRow: View {
     let highlight: V1FoodHealth.Highlight
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            // The reason's weight as a dot in its status hue, never as coloured words.
-            Circle()
-                .fill(FoodHealthPresentation.highlightStatus(highlight.tone).mark)
-                .frame(width: 8, height: 8)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(highlight.label)
                     .font(SharpitTypography.body)
                     .foregroundStyle(SharpitColor.foreground)
-                if let detail = highlight.detail, !isAmount {
+                if let detail = highlight.detail {
                     Text(detail)
                         .font(SharpitTypography.meta)
+                        .monospacedDigit()
                         .foregroundStyle(SharpitColor.slate)
                 }
             }
             Spacer(minLength: SharpitSpacing.xs)
-            if let detail = highlight.detail, isAmount {
-                Text(detail)
-                    .font(SharpitTypography.meta)
-                    .monospacedDigit()
-                    .foregroundStyle(SharpitColor.slate)
+            if let word = FoodHealthPresentation.highlightWord(highlight.tone) {
+                CliniqueStatusPill(word, status: FoodHealthPresentation.highlightStatus(highlight.tone))
             }
         }
         .accessibilityElement(children: .combine)
     }
-
-    /// « 2,1 g/100 g » reads as a figure on the right; a sentence goes under the label.
-    private var isAmount: Bool { (highlight.detail?.count ?? 0) <= 18 }
 }
 
 /// One declared diet: compatible, uncertain or not, and why.

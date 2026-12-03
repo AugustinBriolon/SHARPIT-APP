@@ -409,6 +409,13 @@ private func object(_ data: Data) throws -> [String: Any] {
     }
 }
 
+/// A reason for or against a food says which in a word; a neutral one carries no pill.
+@Test func aReasonSaysWhichWayItWeighs() {
+    #expect(FoodHealthPresentation.highlightWord(.positive) == "Atout")
+    #expect(FoodHealthPresentation.highlightWord(.negative) == "À limiter")
+    #expect(FoodHealthPresentation.highlightWord(.neutral) == nil)
+}
+
 @Test func onlyFoodBarcodesAreLookedUp() {
     #expect(FoodBarcode.normalized("3017620422003") == "3017620422003")
     #expect(FoodBarcode.normalized(" 12345670 ") == "12345670")
