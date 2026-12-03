@@ -90,3 +90,9 @@ and Pages et widgets « data », Notifications « alerts »; language, appearanc
 privacy neutral. Notifications is four sections — « Ta journée », « Tes séances », « Journal et
 sommeil », « Écran verrouillé » — and a kind whose notification opens on an emoji shows it on its
 tile (`SharpitSettingsEmoji`). No motion added.
+
+**A hidden page sends nothing (the athlete's call, 2026-12-03).** The Journal turned off in Pages et
+widgets silences its reminders: `DayCheckInReminderPlanner.wantedKinds(_:journalIsOn:)` returns none,
+`RootView` reschedules when `features.prefs` changes, and Notifications drops the water and caffeine
+rows (the section reads « Sommeil »). No other notification belongs to a page that can be hidden: the
+server's pushes speak of sessions, the plan, the verdict and sources only (checked 2026-12-03).

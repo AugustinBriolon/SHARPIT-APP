@@ -60,7 +60,10 @@ enum DayCheckInReminderPlanner {
     }
 
     /// The reminders the athlete switched on: water unless switched off, caffeine only if asked for.
-    static func wantedKinds(_ prefs: V1NotificationPrefs?) -> Set<DayCheckInReminder.Kind> {
+    /// None while the Journal is hidden (Pages et widgets): a reminder to log in a page the
+    /// athlete turned off is noise.
+    static func wantedKinds(_ prefs: V1NotificationPrefs?, journalIsOn: Bool = true) -> Set<DayCheckInReminder.Kind> {
+        guard journalIsOn else { return [] }
         var kinds: Set<DayCheckInReminder.Kind> = []
         if prefs?.hydrationReminder ?? true { kinds.insert(.hydration) }
         if prefs?.caffeineReminder ?? false { kinds.insert(.caffeine) }
@@ -106,6 +109,7 @@ final class DayCheckInReminderScheduler {
         profiles: any AthleteProfileServing,
         journal: any JournalServing = JournalClient(),
         tokenProvider: () async throws -> String,
+        journalIsOn: Bool? = nil,
         now: Date = .now
     ) async {
         guard isEnabledOnPhone else {
@@ -114,8 +118,11 @@ final class DayCheckInReminderScheduler {
         }
         do {
             let token = try await tokenProvider()
+            let profile = try await profiles.athleteProfile(token: token)
+            // The caller's own word when it has one: the switch just flipped may not be saved yet.
             let kinds = DayCheckInReminderPlanner.wantedKinds(
-                try await profiles.athleteProfile(token: token).notificationPrefs
+                profile.notificationPrefs,
+                journalIsOn: journalIsOn ?? profile.featurePrefs?.journal ?? true
             )
             guard !kinds.isEmpty else {
                 await clear()

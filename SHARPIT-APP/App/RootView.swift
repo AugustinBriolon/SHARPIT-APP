@@ -116,6 +116,8 @@ struct RootView: View {
         }
         .onChange(of: features.prefs) { _, _ in
             if router.selectedTab == .body, !features.isOn(.health) { router.select(.today) }
+            // The Journal hidden or shown again: its reminders follow at once.
+            Task { await refreshDayCheckIns() }
         }
         .background(SharpitCanvasBackground())
         // Paramètres is a sheet over whichever tab is showing, opened from the avatar.
@@ -276,7 +278,8 @@ struct RootView: View {
         await DayCheckInReminderScheduler.shared.refresh(
             isEnabledOnPhone: pushManager.isEnabledByAthlete,
             profiles: profileClient,
-            tokenProvider: liveToken
+            tokenProvider: liveToken,
+            journalIsOn: features.isOn(.journal)
         )
     }
 

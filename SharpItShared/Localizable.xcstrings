@@ -55982,6 +55982,22 @@
         }
       }
     },
+    "Les rappels d’eau et de caféine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The water and caffeine reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les rappels d’eau et de caféine"
+          }
+        }
+      }
+    },
     "Sur cet appareil" : {
       "localizations" : {
         "en" : {

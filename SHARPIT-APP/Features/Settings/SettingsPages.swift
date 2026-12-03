@@ -352,6 +352,7 @@ struct NotificationPrefsView: View {
     @State private var push = PushNotificationManager.shared
     @State private var notificationStatus: UNAuthorizationStatus?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.features) private var features
     private let tokenProvider: () async throws -> String
     private let profileClient: any AthleteProfileServing
 
@@ -469,9 +470,13 @@ struct NotificationPrefsView: View {
         await DayCheckInReminderScheduler.shared.refresh(
             isEnabledOnPhone: isOn,
             profiles: profileClient,
-            tokenProvider: tokenProvider
+            tokenProvider: tokenProvider,
+            journalIsOn: journalIsOn
         )
     }
+
+    /// The Journal's reminders show only while the Journal does (Pages et widgets).
+    private var journalIsOn: Bool { features?.isOn(.journal) ?? true }
 
     private func refreshWindDown() async {
         await WindDownReminderScheduler.shared.refresh(
@@ -507,10 +512,12 @@ struct NotificationPrefsView: View {
             }
             .sharpitListRows()
 
-            Section(eyebrow: String(localized: "Journal et sommeil")) {
+            Section(eyebrow: journalIsOn ? String(localized: "Journal et sommeil") : String(localized: "Sommeil")) {
                 toggle(String(localized: "Heure du coucher"), detail: String(localized: "La veille d'une séance, quand commencer à décompresser."), icon: .emoji("🌙"), key: "windDown", value: prefs.windDown)
+                if journalIsOn {
                 toggle(String(localized: "Rappel d’eau"), detail: String(localized: "À 10 h, tant que tu n’as pas noté d’eau."), icon: .emoji("💧"), key: "hydrationReminder", value: prefs.hydrationReminder)
                 toggle(String(localized: "Rappel de caféine"), detail: String(localized: "À 16 h, pour noter l’heure de ton dernier café."), icon: .emoji("☕"), key: "caffeineReminder", value: prefs.caffeineReminder)
+                }
             }
             .sharpitListRows()
 

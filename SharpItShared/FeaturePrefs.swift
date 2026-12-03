@@ -72,7 +72,7 @@ nonisolated enum SharpitFeature: String, CaseIterable, Identifiable, Codable, Se
     /// Where it shows, one place per line.
     var places: [String] {
         switch self {
-        case .journal: [String(localized: "Le bouton Journal dans Résumé"), String(localized: "La page du journal et ses enseignements")]
+        case .journal: [String(localized: "Le bouton Journal dans Résumé"), String(localized: "La page du journal et ses enseignements"), String(localized: "Les rappels d’eau et de caféine")]
         case .nutrition: [String(localized: "La carte Nutrition dans Résumé"), String(localized: "La page Nutrition du jour"), String(localized: "Le widget Nutrition")]
         case .health: [String(localized: "L'onglet Santé"), String(localized: "Le widget Poids")]
         case .regularity: [String(localized: "La carte Régularité dans Résumé"), String(localized: "Le widget Régularité")]

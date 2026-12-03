@@ -1107,6 +1107,8 @@ private func parisTime(day: Int, hour: Int, minute: Int = 0) -> Date {
     var prefs = V1NotificationPrefs()
     #expect(DayCheckInReminderPlanner.wantedKinds(prefs) == [.hydration])
     #expect(DayCheckInReminderPlanner.wantedKinds(nil) == [.hydration])
+    // The Journal hidden in Pages et widgets: nothing rings, whatever the switches say.
+    #expect(DayCheckInReminderPlanner.wantedKinds(prefs, journalIsOn: false).isEmpty)
     prefs.caffeineReminder = true
     prefs.hydrationReminder = false
     let kinds = DayCheckInReminderPlanner.wantedKinds(prefs)
