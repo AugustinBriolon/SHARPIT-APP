@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import SwiftData
 import Testing
@@ -396,6 +397,16 @@ private func object(_ data: Data) throws -> [String: Any] {
     #expect(FoodPortion.presets(for: rice, lastGrams: 100).map(\.grams) == [100, 75])
     #expect(FoodPortion.initialGrams(for: rice, lastGrams: nil) == 75)
     #expect(FoodPortion.initialGrams(for: rice, lastGrams: 150) == 150)
+}
+
+/// The aiming frame sits inside the camera's picture on every iPhone, centred, wider than tall.
+@Test func theScannersAimingFrameStaysInsideThePicture() {
+    for size in [CGSize(width: 320, height: 568), CGSize(width: 402, height: 874), CGSize(width: 680, height: 900)] {
+        let aim = BarcodeScannerView.aimRect(in: size)
+        #expect(CGRect(origin: .zero, size: size).contains(aim))
+        #expect(aim.midX == size.width / 2)
+        #expect(aim.width > aim.height)
+    }
 }
 
 @Test func onlyFoodBarcodesAreLookedUp() {

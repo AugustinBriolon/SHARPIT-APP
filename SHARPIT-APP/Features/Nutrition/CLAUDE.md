@@ -172,3 +172,22 @@ title as « Repas » is, with « 10 jours notés sur 14 » on its trailing side;
 hairlines as the macros, the days on target, under and over, each led by its colour's dot — the
 strip's legend (`NutritionRegularityReadout`); then the fourteen columns, ink on target, grey under,
 caution over. No bordered panel, no eyebrow.
+
+**The add sheet keeps its bar (2026-12-03).** The search page used to hide the navigation bar and
+draw its own header; every page pushed from the sheet then brought the bar back and settled twelve
+points lower a third of a second after arriving (filmed on the simulator — the athlete saw it on a
+food's page). The bar now stays on the root: the meal's menu is its leading item, bare
+(`sharedBackgroundVisibility(.hidden)`), the close button its trailing one. Never hide the bar on
+this stack's root again.
+
+**No bar down a line's leading edge (the athlete's call, 2026-12-03).** A macro's line
+(`FoodNutrientLines`) and a health reason (`FoodHighlightRow`) are marked by an 8 pt dot in their
+hue, as Sommeil's stages are — never a coloured capsule on the left.
+
+**Scanner (2026-12-03).** The camera sits under an aiming frame (`BarcodeScannerView.aimRect`), the
+rest of the picture dimmed, and only a code inside the frame is read (`regionOfInterest`). The bar
+holds the lamp (`setTorch`, on the camera the scanner already holds) and a keyboard that takes the
+digits by hand (`FoodBarcode.normalized`). The scan button is offered whenever the iPhone can scan
+(`isSupported`): with the camera refused the page says so, opens Réglages and still takes a typed
+code. A product found is felt (`.success`). An unknown code still asks through an alert. The
+simulator has no scanner: checked on an iPhone only.

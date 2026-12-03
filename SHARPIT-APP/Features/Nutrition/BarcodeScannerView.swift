@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import Vision
 import VisionKit
@@ -5,12 +6,37 @@ import VisionKit
 /// The camera reading a food's barcode, through VisionKit's live scanner. Images never leave
 /// the iPhone: only the digits read go to the server, which asks Open Food Facts.
 struct BarcodeScannerView: UIViewControllerRepresentable {
+    /// The frame the page draws, in the scanner's bounds: the only region read.
+    let aim: CGRect
     let onCode: (String) -> Void
 
-    /// The scanner needs a camera and the Neural Engine, and the athlete's permission; without
-    /// any of them the scan button is not offered.
+    /// The iPhone can scan at all: a camera and the Neural Engine. The scan button is offered
+    /// on this alone, so an athlete who refused the camera is told why instead of losing it.
+    static var isSupported: Bool { DataScannerViewController.isSupported }
+
+    /// …and may right now: the athlete's permission, no restriction.
     static var isAvailable: Bool {
         DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+    }
+
+    /// Where the code has to sit, in the scanner's own bounds: the frame the page draws, and
+    /// the only region read — a second barcode elsewhere in the picture is not picked instead.
+    static func aimRect(in size: CGSize) -> CGRect {
+        let width = min(size.width - 64, 320)
+        let height = width * 0.56
+        return CGRect(x: (size.width - width) / 2, y: size.height * 0.38 - height / 2, width: width, height: height)
+    }
+
+    /// The lamp, for a label in a dim cupboard. The scanner holds the camera, so the lamp is
+    /// switched on the same device; false when the iPhone has none or it cannot be reached.
+    @discardableResult
+    static func setTorch(_ isOn: Bool) -> Bool {
+        guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch,
+              (try? camera.lockForConfiguration()) != nil
+        else { return false }
+        camera.torchMode = isOn ? .on : .off
+        camera.unlockForConfiguration()
+        return true
     }
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
@@ -30,10 +56,12 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
     /// Started here rather than when made: the scanner only runs once its view is on screen.
     func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
         context.coordinator.onCode = onCode
+        if scanner.regionOfInterest != aim { scanner.regionOfInterest = aim }
         if !scanner.isScanning { try? scanner.startScanning() }
     }
 
     static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
+        setTorch(false)
         scanner.stopScanning()
     }
 

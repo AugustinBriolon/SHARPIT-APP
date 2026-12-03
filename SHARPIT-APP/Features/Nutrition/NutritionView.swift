@@ -85,7 +85,7 @@ struct NutritionView: View {
             SharpitBarGap()
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    if BarcodeScannerView.isAvailable {
+                    if BarcodeScannerView.isSupported {
                         Button { addRequest = FoodAddRequest(meal: suggestedMeal, start: .scan) } label: {
                             Label("Scanner un code-barres", systemImage: "barcode.viewfinder")
                         }

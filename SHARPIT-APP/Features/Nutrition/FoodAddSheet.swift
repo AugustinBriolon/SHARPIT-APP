@@ -37,7 +37,7 @@ struct FoodAddSheet: View {
         _search = State(initialValue: FoodSearchStore(client: store.client, tokenProvider: store.tokenProvider))
         _ownFoods = State(initialValue: OwnFoodsStore(client: store.client, tokenProvider: store.tokenProvider))
         _savedMeals = State(initialValue: SavedMealsStore(client: store.client, tokenProvider: store.tokenProvider))
-        _path = State(initialValue: request.start == .scan && BarcodeScannerView.isAvailable ? [.scanner] : [])
+        _path = State(initialValue: request.start == .scan && BarcodeScannerView.isSupported ? [.scanner] : [])
     }
 
     var body: some View {
@@ -56,8 +56,10 @@ struct FoodAddSheet: View {
                 onSavedMeals: { path.append(.savedMeals) }
             )
             .navigationTitle(meal.label)
-            // The page carries its own name and its way out; pushed pages keep the bar.
-            .toolbar(.hidden, for: .navigationBar)
+            // The bar stays, holding the meal and the way out. Hidden here, every page pushed
+            // from this sheet brought it back and settled twelve points lower a third of a second
+            // after it arrived (filmed, 2026-12-03).
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: FoodAddRoute.self, destination: destination)
         }
         .presentationDragIndicator(.visible)
@@ -188,35 +190,34 @@ private struct FoodSearchPage: View {
 
     private var isSearching: Bool { FoodSearchStore.isSearchable(query) }
 
+    /// The title is the meal, and the way to another one.
+    private var mealMenu: some View {
+        Menu {
+            Picker("Repas", selection: $meal) {
+                ForEach(FoodLogMeal.allCases) { Text($0.label).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(meal.label)
+                    .font(SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title2))
+                    .tracking(-0.4)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(SharpitColor.slate)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(SharpitColor.foreground)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel("Repas")
+        .accessibilityValue(meal.label)
+        .accessibilityHint("Change le repas")
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    // The title is the meal, and the way to another one.
-                    Menu {
-                        Picker("Repas", selection: $meal) {
-                            ForEach(FoodLogMeal.allCases) { Text($0.label).tag($0) }
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(meal.label)
-                                .font(SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title2))
-                                .tracking(-0.4)
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(SharpitColor.slate)
-                                .accessibilityHidden(true)
-                        }
-                        .foregroundStyle(SharpitColor.foreground)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                    }
-                    .accessibilityLabel("Repas")
-                    .accessibilityValue(meal.label)
-                    .accessibilityHint("Change le repas")
-                    Spacer(minLength: SharpitSpacing.xs)
-                    circleButton("xmark", String(localized: "Fermer"), size: 13, action: onClose)
-                }
                 HStack(spacing: 10) {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass")
@@ -231,7 +232,7 @@ private struct FoodSearchPage: View {
                     .padding(.horizontal, 18)
                     .frame(height: 52)
                     .background(SharpitColor.tile, in: Capsule())
-                    if BarcodeScannerView.isAvailable {
+                    if BarcodeScannerView.isSupported {
                         circleButton("barcode.viewfinder", String(localized: "Scanner un code-barres"), size: 18, action: onScan)
                     }
                 }
@@ -284,6 +285,21 @@ private struct FoodSearchPage: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(SharpitColor.card)
+        .toolbar {
+            // Bare, as a tab's name is: on iOS 26 a bar item is otherwise given a glass capsule.
+            if #available(iOS 26.0, *) {
+                ToolbarItem(placement: .topBarLeading) { mealMenu }
+                    .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .topBarLeading) { mealMenu }
+            }
+            // The centre stays empty: the meal's name is the leading item.
+            ToolbarItem(placement: .principal) { Text("") }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: onClose) { Image(systemName: "xmark") }
+                    .accessibilityLabel("Fermer")
+            }
+        }
         .onChange(of: query) { _, text in search.setQuery(text) }
     }
 
@@ -703,22 +719,94 @@ private struct FoodScannerPage: View {
     @State private var isUnknown = false
     @State private var failure: String?
     @State private var lastCode: String?
+    @State private var isTorchOn = false
+    @State private var isTypingCode = false
+    @State private var typedCode = ""
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        BarcodeScannerView { code in
-            guard !isLookingUp, !isUnknown else { return }
-            Task { await lookUp(code) }
+        Group {
+            if BarcodeScannerView.isAvailable {
+                camera
+            } else {
+                // The camera was refused: said, with the way back, and the code can still be typed.
+                SharpitStateMessage.failed(
+                    String(localized: "SharpIt n'a pas accès à la caméra. Autorise-la dans Réglages, ou saisis le code à la main.")
+                ) {
+                    if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+                }
+            }
         }
-        .ignoresSafeArea(edges: .bottom)
         .overlay(alignment: .bottom) { status }
         .navigationTitle("Scanner")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if BarcodeScannerView.isAvailable {
+                    Button {
+                        if BarcodeScannerView.setTorch(!isTorchOn) { isTorchOn.toggle() }
+                    } label: {
+                        Image(systemName: isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
+                    }
+                    .accessibilityLabel(isTorchOn ? "Éteindre la lampe" : "Allumer la lampe")
+                }
+                Button { isTypingCode = true } label: { Image(systemName: "keyboard") }
+                    .accessibilityLabel("Saisir le code-barres")
+            }
+        }
+        .alert("Code-barres", isPresented: $isTypingCode) {
+            TextField("Les chiffres sous les barres", text: $typedCode)
+                .keyboardType(.numberPad)
+            Button("Chercher") { lookUpTyped() }
+            Button("Annuler", role: .cancel) { typedCode = "" }
+        }
         .alert("Produit inconnu", isPresented: $isUnknown) {
             Button("Créer l'aliment") { onOutcome(.create) }
             Button("Scanner un autre", role: .cancel) {}
         } message: {
             Text("Open Food Facts ne connaît pas ce code-barres. Crée l'aliment avec son étiquette.")
         }
+    }
+
+    /// The camera under its aiming frame: everything outside the frame is dimmed, and only a
+    /// code inside it is read (`BarcodeScannerView.aimRect`).
+    private var camera: some View {
+        GeometryReader { proxy in
+            let aim = BarcodeScannerView.aimRect(in: proxy.size)
+            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+            ZStack {
+                BarcodeScannerView(aim: aim) { code in
+                    guard !isLookingUp, !isUnknown else { return }
+                    Task { await lookUp(code) }
+                }
+                ZStack {
+                    Color.black.opacity(0.45)
+                        .mask {
+                            Rectangle()
+                                .overlay { shape.frame(width: aim.width, height: aim.height).position(x: aim.midX, y: aim.midY).blendMode(.destinationOut) }
+                                .compositingGroup()
+                        }
+                    shape
+                        .strokeBorder(.white, lineWidth: isLookingUp ? 4 : 2)
+                        .frame(width: aim.width, height: aim.height)
+                        .position(x: aim.midX, y: aim.midY)
+                        .animation(SharpitMotion.selection, value: isLookingUp)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private func lookUpTyped() {
+        let code = FoodBarcode.normalized(typedCode)
+        typedCode = ""
+        guard let code else {
+            failure = String(localized: "Ce code n'est pas un code-barres : 8 chiffres, ou 12 à 14.")
+            return
+        }
+        Task { await lookUp(code) }
     }
 
     private var status: some View {
@@ -751,6 +839,8 @@ private struct FoodScannerPage: View {
         isLookingUp = false
         switch outcome {
         case .found(let product):
+            // A win the screen shows: the product read from its barcode.
+            SharpitHaptics.play(.success)
             onOutcome(.found(product))
         case .unknown:
             isUnknown = true
