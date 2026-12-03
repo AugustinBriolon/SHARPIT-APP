@@ -72,34 +72,39 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                // Who the athlete is, as the system's own settings open: it opens « Ton profil ».
                 Section {
                     NavigationLink(value: SettingsRoute.account) {
-                        SharpitSettingsLabel(title: String(localized: "Ton profil"), detail: profileDetail, symbol: "person")
+                        SettingsIdentityLine(facts: identityFacts)
                     }
+                }
+                .sharpitListRows()
+
+                Section {
                     // They calibrate training, not health: here rather than in Santé (SHARPIT ADR-053).
                     // Endurance thresholds mean nothing to a strength-only athlete.
                     if !PracticedSportCatalog.isStrengthOnly(profile.profile.practicedSports?.sports ?? []) {
                         NavigationLink(value: SettingsRoute.thresholds) {
-                            SharpitSettingsLabel(title: String(localized: "Seuils et repères"), symbol: "gauge.with.dots.needle.50percent")
+                            SharpitSettingsLabel(title: String(localized: "Seuils et repères"), symbol: "gauge.with.dots.needle.50percent", tone: training)
                         }
                     }
                     NavigationLink(value: SettingsRoute.equipment) {
-                        SharpitSettingsLabel(title: String(localized: "Matériel"), detail: sportsDetail, symbol: "bicycle")
+                        SharpitSettingsLabel(title: String(localized: "Matériel"), detail: sportsDetail, symbol: "bicycle", tone: training)
                     }
                     NavigationLink(value: SettingsRoute.availability) {
-                        SharpitSettingsLabel(title: String(localized: "Disponibilités"), symbol: "calendar.badge.clock")
+                        SharpitSettingsLabel(title: String(localized: "Disponibilités"), symbol: "calendar.badge.clock", tone: training)
                     }
                     // A page of Paramètres like the others (the athlete's call, 2026-11-25): the row
                     // used to close the sheet and open the goals in Plan.
                     NavigationLink(value: SettingsRoute.goals) {
-                        SharpitSettingsLabel(title: String(localized: "Objectifs"), symbol: "flag")
+                        SharpitSettingsLabel(title: String(localized: "Objectifs"), symbol: "flag", tone: .goals)
                     }
                 }
                 .sharpitListRows()
 
                 Section {
                     NavigationLink(value: SettingsRoute.coachMemory) {
-                        SharpitSettingsLabel(title: String(localized: "Mémoire du coach"), symbol: "brain")
+                        SharpitSettingsLabel(title: String(localized: "Mémoire du coach"), symbol: "brain", tone: .coach)
                     }
                     if let coachQuota {
                         Button { showingCoachUsage = true } label: {
@@ -112,15 +117,15 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink(value: SettingsRoute.sources) {
-                        SharpitSettingsLabel(title: String(localized: "Connexions"), detail: sourcesDetail, symbol: "link")
+                        SharpitSettingsLabel(title: String(localized: "Connexions"), detail: sourcesDetail, symbol: "link", tone: .data)
                     }
                     NavigationLink(value: SettingsRoute.features) {
-                        SharpitSettingsLabel(title: String(localized: "Pages et widgets"), detail: featuresDetail, symbol: "square.grid.2x2")
+                        SharpitSettingsLabel(title: String(localized: "Pages et widgets"), detail: featuresDetail, symbol: "square.grid.2x2", tone: .data)
                     }
                     // A page, not a quick setting: the switch and the kinds it sends are one
                     // decision, and iOS may have the last word on it.
                     NavigationLink(value: SettingsRoute.notifications) {
-                        SharpitSettingsLabel(title: String(localized: "Notifications"), detail: notificationsDetail, symbol: "bell")
+                        SharpitSettingsLabel(title: String(localized: "Notifications"), detail: notificationsDetail, symbol: "bell", tone: .alerts)
                     }
                     // Answered in place, per iPhone: the row is its own menu.
                     Picker(selection: $appearance) {
@@ -146,12 +151,12 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink(value: SettingsRoute.pro) {
-                        SharpitSettingsLabel(title: "SharpIt Pro", detail: isPro || pro?.pro?.subscription != nil ? ProReadout.status(pro?.pro?.subscription, isPro: isPro, detail: pro?.appleDetail) : String(localized: "Découvrir"), symbol: "sparkles")
+                        SharpitSettingsLabel(title: "SharpIt Pro", detail: isPro || pro?.pro?.subscription != nil ? ProReadout.status(pro?.pro?.subscription, isPro: isPro, detail: pro?.appleDetail) : String(localized: "Découvrir"), symbol: "sparkles", tone: .coach)
                     }
                     // Hidden with the Nutrition page: switched off, it shows nowhere.
                     if features.isOn(.nutrition) {
                         NavigationLink(value: SettingsRoute.ownFoods) {
-                            SharpitSettingsLabel(title: String(localized: "Mes aliments"), symbol: "fork.knife")
+                            SharpitSettingsLabel(title: String(localized: "Mes aliments"), symbol: "fork.knife", tone: .nutrition)
                         }
                     }
                     NavigationLink(value: SettingsRoute.feedback) {
@@ -172,10 +177,6 @@ struct SettingsView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel("Fermer")
-                }
-                // The tier, said once where the page opens.
-                SharpitBarBadge {
-                    CliniqueStatusPill(isPro ? String(localized: "Pro") : String(localized: "Gratuit"), status: isPro ? .pro : .unknown)
                 }
             }
             .navigationDestination(for: SettingsRoute.self, destination: destination)
@@ -239,6 +240,18 @@ struct SettingsView: View {
         guard let token = try? await tokenProvider(),
               let status = try? await syncClient.syncStatus(token: token) else { return }
         providerKeys = status.providers.map(\.key)
+    }
+
+    /// Training set-up takes the hue of the sport practised first.
+    private var training: SharpitSettingsTone {
+        let first = PracticedSportCatalog.ordered(profile.profile.practicedSports?.sports ?? []).first
+        return .training(first.flatMap { V1ActivityType(rawValue: $0.uppercased()) })
+    }
+
+    /// « 34 ans · 181 cm · Course à pied · Cyclisme / Vélo », with whatever the profile holds.
+    private var identityFacts: String? {
+        let facts = [profileDetail, sportsDetail].compactMap(\.self)
+        return facts.isEmpty ? nil : facts.joined(separator: " · ")
     }
 
     private var sportsDetail: String? {
@@ -354,7 +367,7 @@ private struct CoachUsageLine: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: SharpitSpacing.sm) {
-                SharpitSettingsGlyph(symbol: "chart.bar")
+                SharpitSettingsGlyph(symbol: "chart.bar", tone: .coach)
                 Text("Utilisation du coach")
                     .foregroundStyle(SharpitColor.foreground)
                 Spacer(minLength: SharpitSpacing.xs)
@@ -372,5 +385,36 @@ private struct CoachUsageLine: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Ouvre la consommation")
+    }
+}
+
+/// Who the athlete is, opening Paramètres: the face, the name, and under it what the profile
+/// holds — the e-mail while it holds nothing. A card like the others: no wash, no tier pill (the
+/// athlete's call, 2026-12-03); « SharpIt Pro » below says the tier.
+private struct SettingsIdentityLine: View {
+    let facts: String?
+
+    @Environment(Clerk.self) private var clerk: Clerk?
+    @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 52
+
+    var body: some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            if clerk != nil { AccountAvatar(size: avatarSize) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(AccountDisplayName.from(first: clerk?.user?.firstName, last: clerk?.user?.lastName) ?? String(localized: "Ton profil"))
+                    .font(SharpitTypography.system(size: 19, weight: .semibold, relativeTo: .title3))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .lineLimit(1)
+                if let facts = facts ?? clerk?.user?.primaryEmailAddress?.emailAddress {
+                    Text(facts)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 }

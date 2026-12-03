@@ -531,8 +531,10 @@ inside a screen that has its own sheet. `SharpitScreenDemo offline` / `notfound`
 track of steps to tap or slide on (44 pt under the finger, a notch per step), the two ends named
 under. Ink only. No grid of numbered tiles.
 
-**Settings rows** carry their page's glyph (`SharpitSettingsLabel(symbol:)`, `SharpitSettingsGlyph`):
-plain ink in a fixed column, no tile. A sheet presented from a forced-dark region must be handed the
+**Settings rows** carry their page's glyph on a squircle tile in the hue of what the row governs
+(`SharpitSettingsLabel(symbol:tone:)`, `SharpitSettingsGlyph`, `SharpitSettingsTone`, `docs/adr/0049`):
+a sport's, a pillar's, data, alerts, or the neutral tile for the app's own chrome. The title stays ink;
+the glyph is the hue with a quarter of ink (3:1 on its tile). Sub-pages use `SharpitRowIcon.tile(_:tone:)`. A sheet presented from a forced-dark region must be handed the
 app's real scheme (`ActivityStatusButton.drawerScheme`), or it opens dark.
 
 **Background failures stay quiet (the athlete's remark, 2026-11-17).** Two toasts kept coming with

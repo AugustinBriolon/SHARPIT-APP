@@ -54,7 +54,8 @@ struct AccountView: View {
                         detail: isPro || pro?.pro?.subscription != nil
                             ? ProReadout.status(pro?.pro?.subscription, isPro: isPro, detail: pro?.appleDetail)
                             : String(localized: "Découvrir"),
-                        symbol: "sparkles"
+                        symbol: "sparkles",
+                        tone: .coach
                     )
                 }
             }
@@ -295,11 +296,7 @@ private struct AccountRowTitle: View {
 
     var body: some View {
         HStack(spacing: SharpitSpacing.sm) {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(tone)
-                .frame(width: 28)
-                .accessibilityHidden(true)
+            SharpitSettingsGlyph(symbol: symbol, tone: tone == SharpitColor.signalRisk ? .risk : .neutral)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
@@ -388,7 +385,7 @@ struct NotificationPrefsView: View {
                         Text("Autoriser les notifications")
                             .font(SharpitTypography.bodyEmphasis)
                     } icon: {
-                        SharpitRowIcon.tile("bell.badge")
+                        SharpitRowIcon.tile("bell.badge", tone: .alerts)
                     }
                 }
                 .tint(SharpitColor.primary)
@@ -484,77 +481,61 @@ struct NotificationPrefsView: View {
         )
     }
 
+    /// The kinds, grouped by what they speak of. A row carries the emoji its notification opens
+    /// on (SHARPIT-WEBAPP ADR-170); the ones that carry none keep a glyph.
+    @ViewBuilder
     private var kinds: some View {
-        Section(
-            eyebrow: String(localized: "Ce que SharpIt t'envoie"),
-            footer: String(localized: "Les rappels de séance partent de cet appareil, depuis ton plan : une heure avant, ou à 7 h 30 le jour même si la séance n'a pas d'heure.")
-        ) {
-            toggle(String(localized: "Verdict du matin"), detail: String(localized: "Ta lecture du jour, une fois ta nuit synchronisée."), symbol: "sun.horizon", key: "morningVerdict", value: prefs.morningVerdict)
-            if prefs.morningVerdict {
-                morningTimePicker
-            }
-            toggle(String(localized: "Bilan de la semaine"), detail: String(localized: "Le résumé de ta semaine d'entraînement."), symbol: "calendar", key: "weeklyReview", value: prefs.weeklyReview)
-            toggle(String(localized: "Rappel de séance"), detail: String(localized: "Une heure avant une séance prévue."), symbol: "figure.run", key: "sessionReminder", value: prefs.sessionReminder)
-            toggle(String(localized: "Séance faite"), detail: String(localized: "Après une séance synchronisée : sa part du plan et la suivante."), symbol: "checkmark.seal", key: "sessionDone", value: prefs.sessionDone)
-            toggle(String(localized: "Cible du jour"), detail: String(localized: "Quand ton effort entre dans la bande cible du jour."), symbol: "target", key: "targetStrain", value: prefs.targetStrain)
-            toggle(String(localized: "Heure du coucher"), detail: String(localized: "La veille d'une séance, quand commencer à décompresser."), symbol: "moon.zzz", key: "windDown", value: prefs.windDown)
-            toggle(String(localized: "Rappel d’eau"), detail: String(localized: "À 10 h, tant que tu n’as pas noté d’eau."), symbol: "drop", key: "hydrationReminder", value: prefs.hydrationReminder)
-            toggle(String(localized: "Rappel de caféine"), detail: String(localized: "À 16 h, pour noter l’heure de ton dernier café."), symbol: "cup.and.saucer", key: "caffeineReminder", value: prefs.caffeineReminder)
-            toggle(String(localized: "Séance manquée"), detail: String(localized: "Le lendemain, pour réorganiser ta semaine en un geste."), symbol: "arrow.uturn.forward", key: "missedSession", value: prefs.missedSession)
-            toggle(String(localized: "Alertes de synchronisation"), detail: String(localized: "Quand une source doit être reconnectée."), symbol: "arrow.triangle.2.circlepath", key: "syncAlerts", value: prefs.syncAlerts)
-            Toggle(isOn: Binding(
-                get: { CoachReplyLiveActivityPreference.isEnabled },
-                set: { CoachReplyLiveActivityPreference.setEnabled($0) }
-            )) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Live Activity coach")
-                            .font(SharpitTypography.bodyEmphasis)
-                        Text("Sur l'écran verrouillé pendant que le coach répond.")
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                } icon: {
-                    SharpitRowIcon.tile("lock.iphone")
+        Group {
+            Section(eyebrow: String(localized: "Ta journée")) {
+                toggle(String(localized: "Verdict du matin"), detail: String(localized: "Ta lecture du jour, une fois ta nuit synchronisée."), icon: .symbol("sun.horizon"), key: "morningVerdict", value: prefs.morningVerdict)
+                if prefs.morningVerdict {
+                    morningTimePicker
                 }
+                toggle(String(localized: "Cible du jour"), detail: String(localized: "Quand ton effort entre dans la bande cible du jour."), icon: .emoji("🎯"), key: "targetStrain", value: prefs.targetStrain)
+                toggle(String(localized: "Alertes de synchronisation"), detail: String(localized: "Quand une source doit être reconnectée."), icon: .symbol("arrow.triangle.2.circlepath"), key: "syncAlerts", value: prefs.syncAlerts)
             }
-            .tint(SharpitColor.primary)
-            Toggle(isOn: Binding(
-                get: { GuidedStrengthRestLiveActivityPreference.isEnabled },
-                set: { GuidedStrengthRestLiveActivityPreference.setEnabled($0) }
-            )) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Live Activity muscu")
-                            .font(SharpitTypography.bodyEmphasis)
-                        Text("Séance et timer de repos sur l'écran verrouillé.")
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                } icon: {
-                    SharpitRowIcon.tile("timer")
-                }
+            .sharpitListRows()
+
+            Section(
+                eyebrow: String(localized: "Tes séances"),
+                footer: String(localized: "Les rappels de séance partent de cet appareil, depuis ton plan : une heure avant, ou à 7 h 30 le jour même si la séance n'a pas d'heure.")
+            ) {
+                toggle(String(localized: "Rappel de séance"), detail: String(localized: "Une heure avant une séance prévue."), icon: .symbol("figure.run"), key: "sessionReminder", value: prefs.sessionReminder)
+                toggle(String(localized: "Séance faite"), detail: String(localized: "Après une séance synchronisée : sa part du plan et la suivante."), icon: .emoji("✅"), key: "sessionDone", value: prefs.sessionDone)
+                toggle(String(localized: "Séance manquée"), detail: String(localized: "Le lendemain, pour réorganiser ta semaine en un geste."), icon: .symbol("arrow.uturn.forward"), key: "missedSession", value: prefs.missedSession)
+                toggle(String(localized: "Bilan de la semaine"), detail: String(localized: "Le résumé de ta semaine d'entraînement."), icon: .emoji("📊"), key: "weeklyReview", value: prefs.weeklyReview)
             }
-            .tint(SharpitColor.primary)
-            Toggle(isOn: Binding(
-                get: { GuidedHeartRatePreference.isEnabled },
-                set: { GuidedHeartRatePreference.setEnabled($0) }
-            )) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Capteur FC Bluetooth")
-                            .font(SharpitTypography.bodyEmphasis)
-                        Text("Ou tape « FC » en haut pendant un suivi muscu pour choisir le capteur BLE.")
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                } icon: {
-                    SharpitRowIcon.tile("heart.fill")
-                }
+            .sharpitListRows()
+
+            Section(eyebrow: String(localized: "Journal et sommeil")) {
+                toggle(String(localized: "Heure du coucher"), detail: String(localized: "La veille d'une séance, quand commencer à décompresser."), icon: .emoji("🌙"), key: "windDown", value: prefs.windDown)
+                toggle(String(localized: "Rappel d’eau"), detail: String(localized: "À 10 h, tant que tu n’as pas noté d’eau."), icon: .emoji("💧"), key: "hydrationReminder", value: prefs.hydrationReminder)
+                toggle(String(localized: "Rappel de caféine"), detail: String(localized: "À 16 h, pour noter l’heure de ton dernier café."), icon: .emoji("☕"), key: "caffeineReminder", value: prefs.caffeineReminder)
             }
-            .tint(SharpitColor.primary)
+            .sharpitListRows()
+
+            Section(eyebrow: String(localized: "Écran verrouillé")) {
+                row(
+                    String(localized: "Live Activity coach"),
+                    detail: String(localized: "Sur l'écran verrouillé pendant que le coach répond."),
+                    icon: .symbol("lock.iphone", .coach),
+                    isOn: Binding(get: { CoachReplyLiveActivityPreference.isEnabled }, set: { CoachReplyLiveActivityPreference.setEnabled($0) })
+                )
+                row(
+                    String(localized: "Live Activity muscu"),
+                    detail: String(localized: "Séance et timer de repos sur l'écran verrouillé."),
+                    icon: .symbol("timer", .training(.strength)),
+                    isOn: Binding(get: { GuidedStrengthRestLiveActivityPreference.isEnabled }, set: { GuidedStrengthRestLiveActivityPreference.setEnabled($0) })
+                )
+                row(
+                    String(localized: "Capteur FC Bluetooth"),
+                    detail: String(localized: "Ou tape « FC » en haut pendant un suivi muscu pour choisir le capteur BLE."),
+                    icon: .symbol("heart", .training(.strength)),
+                    isOn: Binding(get: { GuidedHeartRatePreference.isEnabled }, set: { GuidedHeartRatePreference.setEnabled($0) })
+                )
+            }
+            .sharpitListRows()
         }
-        .sharpitListRows()
         // The kinds are the app's own list: named at once, switched once the profile is read
         // (`docs/adr/0038`). A failure says so below with a retry.
         .disabled(store.phase != .loaded)
@@ -592,15 +573,21 @@ struct NotificationPrefsView: View {
                         .foregroundStyle(SharpitColor.slate)
                 }
             } icon: {
-                SharpitRowIcon.tile("clock")
+                SharpitRowIcon.tile("clock", tone: .alerts)
             }
         }
         .pickerStyle(.menu)
         .tint(SharpitColor.slate)
     }
 
-    private func toggle(_ title: String, detail: String, symbol: String, key: String, value: Bool) -> some View {
-        Toggle(isOn: Binding(
+    /// What stands on a row's tile.
+    private enum RowIcon {
+        case symbol(String, SharpitSettingsTone = .alerts)
+        case emoji(String)
+    }
+
+    private func toggle(_ title: String, detail: String, icon: RowIcon, key: String, value: Bool) -> some View {
+        row(title, detail: detail, icon: icon, isOn: Binding(
             get: { value },
             set: { on in
                 var patch = AthleteProfilePatch()
@@ -611,7 +598,11 @@ struct NotificationPrefsView: View {
                 if key == "hydrationReminder" || key == "caffeineReminder" { Task { await store.settle(); await refreshDayCheckIns() } }
                 if key == "windDown" { Task { await store.settle(); await refreshWindDown() } }
             }
-        )) {
+        ))
+    }
+
+    private func row(_ title: String, detail: String, icon: RowIcon, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -621,7 +612,10 @@ struct NotificationPrefsView: View {
                         .foregroundStyle(SharpitColor.slate)
                 }
             } icon: {
-                SharpitRowIcon.tile(symbol)
+                switch icon {
+                case .symbol(let name, let tone): SharpitSettingsGlyph(symbol: name, tone: tone)
+                case .emoji(let emoji): SharpitSettingsEmoji(emoji: emoji)
+                }
             }
         }
         .tint(SharpitColor.primary)

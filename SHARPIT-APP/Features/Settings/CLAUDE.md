@@ -78,3 +78,15 @@ Paramètres says it), no redaction: the rows stand and wait for the profile to b
 is a page of the stack (`SettingsRoute.goals`, `GoalsView` on a `GoalStore` Paramètres owns); the
 stack's path is a `NavigationPath` so a goal can be pushed from it. Plan still opens the same page
 as a sheet.
+
+**Hue by subject (the athlete's call, 2026-12-03, `docs/adr/0049`).** This replaces what is said above
+about ink glyphs, the tier pill in the bar and the « Ton profil » row. Paramètres opens on
+`SettingsIdentityLine` — the face, the name, age · height · sports under it (the e-mail while the
+profile holds none) — a white card like the others, opening « Ton profil »; no wash and no tier
+pill (turned down the same day), « SharpIt Pro » says the tier. Each row's glyph sits on a tile in the hue of
+its subject (`SharpitSettingsTone`): Seuils, Matériel and Disponibilités in the hue of the sport
+practised first, coach rows and SharpIt Pro purple, Objectifs green, Mes aliments orange, Connexions
+and Pages et widgets « data », Notifications « alerts »; language, appearance, density, feedback and
+privacy neutral. Notifications is four sections — « Ta journée », « Tes séances », « Journal et
+sommeil », « Écran verrouillé » — and a kind whose notification opens on an emoji shows it on its
+tile (`SharpitSettingsEmoji`). No motion added.

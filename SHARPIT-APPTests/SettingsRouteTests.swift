@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Sharpit
 
@@ -20,4 +21,13 @@ import Testing
     #expect(SettingsReadout.profile(birthDate: birth, heightCm: 181, now: now, calendar: calendar) == "34 ans · 181 cm")
     #expect(SettingsReadout.profile(birthDate: nil, heightCm: 181, now: now, calendar: calendar) == "181 cm")
     #expect(SettingsReadout.profile(birthDate: nil, heightCm: nil, now: now, calendar: calendar) == nil)
+}
+
+@Test func aSettingsTileTakesTheHueOfWhatItsRowGoverns() {
+    #expect(SharpitSettingsTone.coach.hue == SharpitColor.pillarCoach)
+    #expect(SharpitSettingsTone.training(.bike).hue == SharpitSportTone.hue(for: .bike))
+    // No subject, or no sport yet: the neutral tile, never a hue of its own.
+    #expect(SharpitSettingsTone.neutral.fill == SharpitColor.tile)
+    #expect(SharpitSettingsTone.training(nil).fill == SharpitColor.tile)
+    #expect(SharpitSettingsTone.training(nil).glyph == SharpitColor.slate)
 }

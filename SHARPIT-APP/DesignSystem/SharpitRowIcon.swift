@@ -11,23 +11,16 @@ import SwiftUI
 struct SharpitRowIcon: View {
     let symbol: String
     var tone: Color = SharpitColor.primary
-    var background: Color? = nil
 
     @ScaledMetric(relativeTo: .body) private var column: CGFloat = 28
-    private let badgeSize: CGFloat = 32
 
     var body: some View {
-        if background != nil {
-            // A badged row takes the brand's icon tile: ink, lime glyph (ADR-085).
-            SharpitIconTile(symbol: symbol, size: badgeSize)
-        } else {
-            Image(systemName: symbol)
-                .font(.body)
-                .imageScale(.medium)
-                .symbolRenderingMode(.monochrome)
-                .foregroundStyle(tone)
-                .frame(width: column)
-                .accessibilityHidden(true)
-        }
+        Image(systemName: symbol)
+            .font(.body)
+            .imageScale(.medium)
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(tone)
+            .frame(width: column)
+            .accessibilityHidden(true)
     }
 }
