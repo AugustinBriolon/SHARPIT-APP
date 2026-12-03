@@ -63,6 +63,12 @@ struct CoachMemoryView: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .cliniqueSheet(wash: .coach, height: 240)
+        } else if !store.hasLoaded {
+            // Not read is not empty: saying « rien retenu » here invited the athlete to write
+            // over words the server still holds.
+            SharpitStateMessage.failed(store.errorMessage ?? String(localized: "Impossible de charger la mémoire du coach")) {
+                Task { await store.load() }
+            }
         } else if isEmpty {
             emptyState
         } else {

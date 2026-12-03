@@ -104,8 +104,11 @@ private final class StubReader: HealthReading, @unchecked Sendable {
     var isAvailable: Bool { available }
     func requestAuthorization() async throws { if let authorizationError { throw authorizationError } }
     func dailySummaries(since: Date) async -> [HealthDailySummary] { days }
-    func workouts(endingIn interval: DateInterval) async -> [HealthWorkout] {
-        workouts.filter { $0.end > interval.start && $0.end <= interval.end }
+    /// Health sealed: what a read answers while the iPhone is locked.
+    var workoutsFailure: (any Error)?
+    func workouts(endingIn interval: DateInterval) async throws -> [HealthWorkout] {
+        if let workoutsFailure { throw workoutsFailure }
+        return workouts.filter { $0.end > interval.start && $0.end <= interval.end }
     }
 }
 
@@ -273,6 +276,24 @@ private func workout(_ id: String, endingDaysAgo days: Double) -> HealthWorkout 
         _ = await apple.send(token: { "t" })
 
         #expect(await recorder.workoutBatches == [["a", "b"], ["a", "b"]])
+    }
+
+    /// A read that fails says nothing about the window: its sessions are offered at the next sync.
+    @MainActor
+    @Test func aWorkoutReadThatFailsDoesNotAdvanceTheMarker() async {
+        let reader = StubReader()
+        reader.workouts = [workout("a", endingDaysAgo: 3)]
+        reader.workoutsFailure = CocoaError(.fileReadNoPermission)
+        let recorder = UploadRecorder()
+        let apple = source(reader, recorder)
+
+        await apple.enable(token: { "t" })
+        #expect(await recorder.workoutBatches.isEmpty)
+
+        reader.workoutsFailure = nil
+        _ = await apple.send(token: { "t" })
+
+        #expect(await recorder.workoutBatches == [["a"]])
     }
 }
 

@@ -7,6 +7,9 @@ final class CoachMemoryStore {
     private(set) var snapshot = CoachMemorySnapshot()
     var profileContextText: String = ""
     private(set) var isLoading = false
+    /// The memory was read at least once: until then nothing is known of it, so it is neither
+    /// shown as empty nor written over.
+    private(set) var hasLoaded = false
     private(set) var errorMessage: String?
     private(set) var lastSavedContext: String = ""
 
@@ -40,9 +43,12 @@ final class CoachMemoryStore {
         do {
             let token = try await tokenProvider()
             let snap = try await client.snapshot(token: token)
+            // Words being typed are newer than the server's: a refresh never takes them away.
+            let isTyping = hasLoaded && isContextDirty
             snapshot = snap
-            profileContextText = snap.profileContext
+            if !isTyping { profileContextText = snap.profileContext }
             lastSavedContext = snap.profileContext
+            hasLoaded = true
         } catch SharpitAPIError.unauthorized {
             errorMessage = String(localized: "Session expirée")
         } catch {
@@ -53,6 +59,8 @@ final class CoachMemoryStore {
     /// Counts as saved on the tap and goes out behind; a write that fails for good makes the
     /// text dirty again and is said in the app's toast.
     func saveContext() async {
+        // Unread, the field is blank rather than empty: saving it would erase the server's words.
+        guard hasLoaded else { return }
         let text = profileContextText
         let previous = lastSavedContext
         lastSavedContext = text
@@ -132,7 +140,7 @@ final class CoachMemoryStore {
             await self.load()
         } catch {
             await self.load()
-            errorMessage = String(localized: "Suppression impossible")
+            failures.report(String(localized: "Suppression impossible. Réessaie dans un instant."))
         }
     }
 }

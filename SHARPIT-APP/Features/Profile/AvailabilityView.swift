@@ -26,7 +26,19 @@ struct AvailabilityView: View {
         }
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        // Unread with nothing kept, the week is unknown, not empty: an editable blank would
+        // send that blank over the declared week on the first change.
+        if !hasLoaded, case .failed(let message) = store.phase {
+            SharpitStateMessage.failed(message) { Task { await read() } }
+                .navigationTitle("Disponibilités")
+                .navigationBarTitleDisplayMode(.inline)
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 Text("Disponibilités")
@@ -63,15 +75,18 @@ struct AvailabilityView: View {
                 .presentationDetents([.large])
                 .sharpitSheet()
         }
-        .task {
-            await store.load()
-            // The server's answer replaces the kept one, unless the athlete already changed something.
-            if week == saved {
-                week = store.profile.trainingAvailability ?? V1TrainingAvailability()
-                saved = week
-            }
-            hasLoaded = true
+        .task { await read() }
+    }
+
+    private func read() async {
+        await store.load()
+        guard store.phase == .loaded else { return }
+        // The server's answer replaces the kept one, unless the athlete already changed something.
+        if week == saved {
+            week = store.profile.trainingAvailability ?? V1TrainingAvailability()
+            saved = week
         }
+        hasLoaded = true
     }
 
     private struct EditedDay: Identifiable { let id: Int }

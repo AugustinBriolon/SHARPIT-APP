@@ -8,7 +8,9 @@ protocol HealthReading: Sendable {
     func requestAuthorization() async throws
     func dailySummaries(since: Date) async -> [HealthDailySummary]
     /// Workouts that ended in `interval`, oldest first, with their streams.
-    func workouts(endingIn interval: DateInterval) async -> [HealthWorkout]
+    /// Throws when Health cannot be read — a locked iPhone keeps its data sealed — so the
+    /// caller can tell « nothing happened in this window » from « could not look ».
+    func workouts(endingIn interval: DateInterval) async throws -> [HealthWorkout]
 }
 
 /// Apple Health on this iPhone, read only.
@@ -127,12 +129,12 @@ final class HealthKitReader: HealthReading, @unchecked Sendable {
 
     // MARK: - Workouts for upload
 
-    func workouts(endingIn interval: DateInterval) async -> [HealthWorkout] {
+    func workouts(endingIn interval: DateInterval) async throws -> [HealthWorkout] {
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.workout(HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: .strictEndDate))],
             sortDescriptors: [SortDescriptor(\.endDate)]
         )
-        guard let workouts = try? await descriptor.result(for: store) else { return [] }
+        let workouts = try await descriptor.result(for: store)
         var result: [HealthWorkout] = []
         // Not the ones SharpIt wrote: the server already holds those sessions.
         for workout in workouts where !StrengthWorkoutMirror.isOwn(sourceBundleIdentifier: workout.sourceRevision.source.bundleIdentifier) {

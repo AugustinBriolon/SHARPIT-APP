@@ -139,11 +139,18 @@ final class AppleHealthSource {
             state = .idle
             scheduleResume(token: token)
             return false
+        } catch is HealthReadUnavailable {
+            // Nothing the athlete can fix, and nothing lost: the next sync reads the same window.
+            state = .idle
+            return false
         } catch {
             state = .failed(String(localized: "Envoi Apple Santé impossible."))
             return false
         }
     }
+
+    /// Health could not be read, as on a locked iPhone.
+    private struct HealthReadUnavailable: Error {}
 
     private func scheduleResume(token: @escaping () async throws -> String) {
         guard resume == nil else { return }
@@ -206,7 +213,11 @@ final class AppleHealthSource {
         // A month at a time: a year of workouts with their streams is too much to hold at once.
         while windowStart < end {
             let windowEnd = min(calendar.date(byAdding: .day, value: Self.workoutWindowDays, to: windowStart) ?? end, end)
-            let workouts = await reader.workouts(endingIn: DateInterval(start: windowStart, end: windowEnd))
+            // A read that fails leaves the marker where it is: moving it past a window that
+            // could not be read (the iPhone locked) lost that window's sessions for good.
+            guard let workouts = try? await reader.workouts(endingIn: DateInterval(start: windowStart, end: windowEnd)) else {
+                throw HealthReadUnavailable()
+            }
             for batch in workouts.chunked(by: Self.workoutBatch) {
                 let result = try await SharpitRetry.run {
                     try await client.uploadWorkouts(batch, token: try await token())

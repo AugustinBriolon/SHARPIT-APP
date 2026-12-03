@@ -866,6 +866,44 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(ankle.warrantsCare)
 }
 
+/// Going back and forth over a step sends its answer once: no second goal, no second zone.
+@MainActor
+@Test func leavingAStepAgainWritesNothingTwice() async {
+    let goals = RecordingGoalClient()
+    let notes = NoteRecorder()
+    let store = makeStore(goals: goals, notes: notes)
+    await storeOnEquipment(store)
+    await store.skip()
+    await store.skip()
+    store.intention.discipline = .triathlon
+    store.intention.formatKey = "TRI_L"
+    store.intention.raceTitle = "Triathlon de Nice"
+    await store.advance()
+    #expect(store.step == .injuries)
+
+    var ankle = OnboardingInjuryDraft(bodyPart: "Cheville")
+    ankle.kind = .injury
+    ankle.onset = .recent
+    ankle.pain = 8
+    ankle.impact = "LIMITING"
+    ankle.side = .left
+    store.saveInjury(ankle)
+    await store.advance()
+    #expect(store.step == .sources)
+    await store.flushWrites()
+    #expect(await notes.notes.count == 1)
+
+    store.goBack()
+    store.goBack()
+    #expect(store.step == .goal)
+    await store.advance()
+    await store.advance()
+    await store.flushWrites()
+
+    #expect(await goals.created.count == 1)
+    #expect(await notes.notes.count == 1)
+}
+
 @MainActor
 @Test func injuriesAreWrittenAtOnceWhenNoConsentIsOwed() async {
     let notes = NoteRecorder()

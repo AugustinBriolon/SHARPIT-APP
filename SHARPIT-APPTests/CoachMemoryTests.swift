@@ -9,8 +9,12 @@ private final class StubCoachMemoryClient: CoachMemoryServing, @unchecked Sendab
         self.stubbedSnapshot = stubbedSnapshot
     }
 
+    var snapshotFailure: (any Error)?
+    private(set) var savedContexts: [String] = []
+
     func snapshot(token: String) async throws -> CoachMemorySnapshot {
-        stubbedSnapshot
+        if let snapshotFailure { throw snapshotFailure }
+        return stubbedSnapshot
     }
 
     var contextFailure: (any Error)?
@@ -20,6 +24,7 @@ private final class StubCoachMemoryClient: CoachMemoryServing, @unchecked Sendab
     func saveProfileContext(_ context: String, token: String) async throws {
         await duringContextSave?()
         if let contextFailure { throw contextFailure }
+        savedContexts.append(context)
     }
 
     func createEntry(_ input: CreateCoachMemoryInput, token: String) async throws -> CoachMemoryEntry {
@@ -216,6 +221,7 @@ private final class StubCoachMemoryClient: CoachMemoryServing, @unchecked Sendab
     let client = StubCoachMemoryClient()
     let failures = SharpitWriteFailures()
     let store = CoachMemoryStore(client: client, tokenProvider: { "token" }, failures: failures)
+    await store.load()
     store.profileContextText = "Je m'entraîne le soir."
     let dirtyDuringSave = DirtyFlag()
     client.duringContextSave = { await MainActor.run { dirtyDuringSave.value = store.isContextDirty } }
@@ -232,11 +238,52 @@ private final class StubCoachMemoryClient: CoachMemoryServing, @unchecked Sendab
     client.contextFailure = SharpitAPIError.badRequest
     let failures = SharpitWriteFailures()
     let store = CoachMemoryStore(client: client, tokenProvider: { "token" }, failures: failures)
+    await store.load()
     store.profileContextText = "Je m'entraîne le soir."
 
     await store.saveContext()
     #expect(store.isContextDirty)
     #expect(failures.latest?.message == "Contexte non enregistré. Réessaie dans un instant.")
+}
+
+/// A memory that could not be read is unknown, not empty: nothing typed then may replace what
+/// the server still holds.
+@MainActor
+@Test func aMemoryThatFailedToLoadIsNeverWrittenOver() async {
+    let client = StubCoachMemoryClient(stubbedSnapshot: CoachMemorySnapshot(
+        entries: [], activeId: nil, profileContext: "Je m'entraîne le matin."
+    ))
+    client.snapshotFailure = SharpitAPIError.server
+    let store = CoachMemoryStore(client: client, tokenProvider: { "token" })
+
+    await store.load()
+    #expect(!store.hasLoaded)
+    #expect(store.errorMessage != nil)
+
+    store.profileContextText = "Bonjour"
+    await store.saveContext()
+    #expect(client.savedContexts.isEmpty)
+
+    client.snapshotFailure = nil
+    await store.load()
+    #expect(store.hasLoaded)
+    #expect(store.profileContextText == "Je m'entraîne le matin.")
+}
+
+/// A refresh under words being typed keeps them.
+@MainActor
+@Test func aRefreshKeepsTheWordsBeingTyped() async {
+    let client = StubCoachMemoryClient(stubbedSnapshot: CoachMemorySnapshot(
+        entries: [], activeId: nil, profileContext: "Je m'entraîne le matin."
+    ))
+    let store = CoachMemoryStore(client: client, tokenProvider: { "token" })
+    await store.load()
+
+    store.profileContextText = "Je m'entraîne le matin, sauf le lundi."
+    await store.load()
+
+    #expect(store.profileContextText == "Je m'entraîne le matin, sauf le lundi.")
+    #expect(store.isContextDirty)
 }
 
 @MainActor

@@ -26,6 +26,7 @@ final class CoachCheckInsStore {
     /// Nil when saved; the server's refusal otherwise, said under the form.
     func create(_ draft: CoachCheckInDraft) async -> String? {
         do {
+            // Not tried again: the server would write a second point if the first answer was lost.
             let created = try await client.create(draft, token: try await tokenProvider())
             checkIns.append(created)
             return nil
@@ -43,7 +44,11 @@ final class CoachCheckInsStore {
         do {
             try await client.setActive(id: checkIn.id, active: active, token: try await tokenProvider())
         } catch {
-            checkIns[index].active = !active
+            // Found again: the list may have changed while the write was tried, and the place
+            // read before it would then name another point, or none.
+            if let current = checkIns.firstIndex(where: { $0.id == checkIn.id }) {
+                checkIns[current].active = !active
+            }
             SharpitWriteFailures.shared.report(String(localized: "Ce point n’a pas pu être modifié."))
         }
     }

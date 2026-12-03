@@ -80,6 +80,10 @@ final class OnboardingStore {
     /// Equipment is written only when the athlete touched it — the web's `flush` does the same.
     private var equipmentIsDirty = false
     private var createdGoalId: String?
+    /// The goal as it was last sent: the step left again unchanged creates nothing more.
+    private var sentIntention: OnboardingIntentionDraft?
+    /// The zones the server already holds: leaving the step again, or a retry, sends only new ones.
+    private var writtenInjuries: [OnboardingInjuryDraft] = []
     /// Set once the week is in the plan, so a retried finish never adds it twice.
     private var addedFirstWeek = false
     private var hasAIConsent: Bool
@@ -501,7 +505,7 @@ final class OnboardingStore {
         switch left {
         case .identity:
             let draft = identity
-            enqueue(failure: String(localized: "Impossible d'enregistrer ton profil.")) { token in
+            enqueue(key: left, failure: String(localized: "Impossible d'enregistrer ton profil.")) { token in
                 try await self.services.saveFirstName(draft.trimmedFirstName)
                 let patch = draft.profilePatch
                 if !patch.fields.isEmpty {
@@ -512,25 +516,34 @@ final class OnboardingStore {
             // Every feature written, ticked or not: an unticked one leaves the app at once.
             var patch = AthleteProfilePatch()
             patch.setFeatures(Dictionary(uniqueKeysWithValues: SharpitFeature.allCases.map { ($0, motivations.contains($0)) }))
-            enqueue(patch, failure: String(localized: "Impossible d'enregistrer tes envies."))
+            enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer tes envies."))
         case .sports:
             var patch = AthleteProfilePatch()
             patch.setPracticedSports(V1AthletePracticedSports(sports: sports))
-            enqueue(patch, failure: String(localized: "Impossible d'enregistrer tes sports."))
+            enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer tes sports."))
         case .equipment:
             var patch = AthleteProfilePatch()
             patch.setEquipment(V1AthleteEquipment(
                 strengthVenue: strengthVenue.rawValue,
                 owned: ownedEquipment.sorted()
             ))
-            enqueue(patch, failure: String(localized: "Impossible d'enregistrer ton matériel."))
+            enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer ton matériel."))
         case .week:
             var patch = AthleteProfilePatch()
             patch.setTrainingAvailability(availability)
-            enqueue(patch, failure: String(localized: "Impossible d'enregistrer ta semaine."))
+            enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer ta semaine."))
         case .goal:
-            guard let input = intention.goalInput else { return }
-            enqueue(failure: String(localized: "Impossible de créer l'objectif.")) { token in
+            // Back then forward used to create the goal again each time. Sent once; changed, the
+            // earlier one is removed first, so the first week never aims at a goal left behind.
+            guard intention != sentIntention else { return }
+            sentIntention = intention
+            let input = intention.goalInput
+            enqueue(key: left, failure: String(localized: "Impossible de créer l'objectif.")) { token in
+                if let earlier = self.createdGoalId {
+                    try await self.services.goals.deleteGoal(id: earlier, token: token)
+                    self.createdGoalId = nil
+                }
+                guard let input else { return }
                 let goal = try await self.services.goals.createGoal(input, token: token)
                 self.createdGoalId = goal.id
             }
@@ -552,8 +565,11 @@ final class OnboardingStore {
     }
 
     private func write(_ declared: [OnboardingInjuryDraft], token: String) async throws {
-        for injury in declared {
+        // shortcut: a zone removed or edited after it was sent stays as sent (createNote returns
+        // no id to delete by); it is corrected in Santé › Zones. Upgrade when the route returns the note.
+        for injury in declared where !writtenInjuries.contains(injury) {
             try await services.physicalNotes.createNote(injury.note(), token: token)
+            writtenInjuries.append(injury)
         }
     }
 
@@ -590,23 +606,30 @@ final class OnboardingStore {
 
     /// A write a step queued, kept to be tried again when it failed.
     private struct QueuedWrite {
+        /// The step it writes, when a later write of the same step replaces it whole.
+        var key: OnboardingStep?
+        var order = 0
         let failure: String
         let work: (String) async throws -> Void
     }
+    private var writeCount = 0
+    /// The newest write that landed, per step: an older one that failed is not tried again over it.
+    private var landed: [OnboardingStep: Int] = [:]
 
     /// Writes run behind the athlete, in the order the steps were left: a step moves on at
     /// once instead of waiting on the network.
     private var writeQueue: Task<Void, Never>?
     private var failedWrites: [QueuedWrite] = []
 
-    private func enqueue(_ patch: AthleteProfilePatch, failure: String) {
-        enqueue(failure: failure) { token in
+    private func enqueue(key: OnboardingStep, _ patch: AthleteProfilePatch, failure: String) {
+        enqueue(key: key, failure: failure) { token in
             _ = try await self.services.profile.patchAthleteProfile(patch, token: token)
         }
     }
 
-    private func enqueue(failure: String, _ work: @escaping (String) async throws -> Void) {
-        let write = QueuedWrite(failure: failure, work: work)
+    private func enqueue(key: OnboardingStep? = nil, failure: String, _ work: @escaping (String) async throws -> Void) {
+        writeCount += 1
+        let write = QueuedWrite(key: key, order: writeCount, failure: failure, work: work)
         let previous = writeQueue
         writeQueue = Task { [weak self] in
             await previous?.value
@@ -615,8 +638,12 @@ final class OnboardingStore {
     }
 
     private func run(_ write: QueuedWrite) async {
+        // A newer answer for the same step is already in: sending this one now would put the
+        // old value back over it.
+        if let key = write.key, let newest = landed[key], newest > write.order { return }
         do {
             try await write.work(try await tokenProvider())
+            if let key = write.key { landed[key] = max(landed[key] ?? 0, write.order) }
         } catch {
             failedWrites.append(write)
             self.error = message(for: error, failure: String(localized: "\(write.failure) On réessaie avant de continuer."))

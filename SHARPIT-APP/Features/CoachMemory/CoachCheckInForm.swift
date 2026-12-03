@@ -9,8 +9,29 @@ struct CoachCheckInForm: View {
     @State private var refusal: String?
     @State private var saving = false
     @FocusState private var instructionFocused: Bool
+    @Environment(ProStore.self) private var pro: ProStore?
+
+    /// Known before a word is typed: an athlete below Pro reads what the feature is instead of
+    /// filling a form the server refuses.
+    private var needsPro: Bool { store.needsPro || pro?.pro?.isPro == false }
 
     var body: some View {
+        if needsPro {
+            SharpitProTeaser(
+                title: String(localized: "Points de suivi"),
+                message: String(localized: "Le coach regarde ce que tu lui demandes, les jours que tu choisis, et te répond le matin ou à midi.")
+            )
+            .padding(.horizontal, 24)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .sharpitSheet()
+            .navigationTitle("Programmer un point")
+            .navigationBarTitleDisplayMode(.inline)
+        } else {
+            form
+        }
+    }
+
+    private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
