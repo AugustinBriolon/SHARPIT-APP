@@ -31,6 +31,9 @@ nonisolated struct V1ActivityAnalysis: Decodable, Sendable, Equatable {
         var shortLabel: String
         var seconds: Double
         var percent: Double
+        /// The zone's bounds in its own unit (bpm, W); nil from older servers, `max` nil on the last zone.
+        var min: Double?
+        var max: Double?
     }
 
     nonisolated struct HeartRate: Decodable, Sendable, Equatable {

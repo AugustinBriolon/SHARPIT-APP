@@ -88,3 +88,17 @@ func aMethodChangeSendsItsScope(scope: HrZoneMethodScope, wire: String) {
     let none = try JSONDecoder().decode(V1ActivityAnalysis.self, from: Data(#"{ "hr": { "zones": [], "hrZoneMethod": null } }"#.utf8))
     #expect(none.hr?.hrZoneMethod == nil)
 }
+
+/// Each zone line names its range: open below the first, open above the last, nothing without bounds.
+@Test func aZoneLineNamesItsRangeInItsUnit() {
+    func zone(_ min: Double?, _ max: Double?) -> V1ActivityAnalysis.Zone {
+        V1ActivityAnalysis.Zone(id: "z", label: "Zone", shortLabel: "Z", seconds: 60, percent: 10, min: min, max: max)
+    }
+    #expect(ActivityZoneReadout.range(zone(0, 137), isFirst: true, unit: "bpm") == "< 137 bpm")
+    // The reserve's first zone starts at the resting pulse: still read as « under ».
+    #expect(ActivityZoneReadout.range(zone(50, 134), isFirst: true, unit: "bpm") == "< 134 bpm")
+    #expect(ActivityZoneReadout.range(zone(137, 150), isFirst: false, unit: "bpm") == "137–150 bpm")
+    #expect(ActivityZoneReadout.range(zone(169, nil), isFirst: false, unit: "bpm") == "≥ 169 bpm")
+    #expect(ActivityZoneReadout.range(zone(94, 128), isFirst: false, unit: "W") == "94–128 W")
+    #expect(ActivityZoneReadout.range(zone(nil, nil), isFirst: true, unit: "bpm") == nil)
+}

@@ -221,6 +221,8 @@ struct ActivityZonesCard: View {
     let zones: [V1ActivityAnalysis.Zone]
     /// A quiet line under the zones, such as the method they were bounded with.
     var footnote: String? = nil
+    /// What the zones are bounded in (« bpm », « W »): each line then names its range.
+    var unit: String? = nil
     @State private var picked: String?
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -270,16 +272,25 @@ struct ActivityZonesCard: View {
     }
 
     private func line(_ zone: V1ActivityAnalysis.Zone, index: Int) -> some View {
-        HStack(spacing: 10) {
+        let range = unit.flatMap { ActivityZoneReadout.range(zone, isFirst: index == 0, unit: $0) }
+        return HStack(spacing: 10) {
             Circle().fill(SharpitZoneTone.color(index)).frame(width: 10, height: 10)
             Text(zone.shortLabel)
                 .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
                 .foregroundStyle(SharpitColor.foreground)
                 .frame(width: 28, alignment: .leading)
-            Text(zone.label)
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(zone.label)
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                    .lineLimit(1)
+                if let range {
+                    Text(verbatim: range)
+                        .font(SharpitTypography.system(size: 12, weight: .regular, relativeTo: .caption, digits: true))
+                        .foregroundStyle(SharpitColor.slate)
+                        .lineLimit(1)
+                }
+            }
             Spacer(minLength: 6)
             Text("\(Int(zone.percent.rounded())) %")
                 .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
@@ -293,6 +304,7 @@ struct ActivityZonesCard: View {
         .opacity(picked == nil || picked == zone.id ? 1 : 0.4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(zone.shortLabel), \(zone.label), \(Int(zone.percent.rounded())) %, \(ActivityFormat.duration(zone.seconds))")
+        .accessibilityValue(range ?? "")
     }
 }
 
@@ -300,6 +312,13 @@ nonisolated enum ActivityZoneReadout {
     /// « Zones : % FC max »; nil when the server named no method.
     static func methodLine(_ method: HrZoneMethod?) -> String? {
         method.map { String(localized: "Zones : \($0.label)") }
+    }
+
+    /// « < 137 bpm », « 137–150 bpm », « ≥ 169 bpm »; nil when the server sent no bounds.
+    static func range(_ zone: V1ActivityAnalysis.Zone, isFirst: Bool, unit: String) -> String? {
+        guard let low = zone.min else { return nil }
+        guard let high = zone.max else { return "≥ \(Int(low.rounded())) \(unit)" }
+        return isFirst ? "< \(Int(high.rounded())) \(unit)" : "\(Int(low.rounded()))–\(Int(high.rounded())) \(unit)"
     }
 
     /// A zone's share of the time spent in all of them, 0…1 (the server's percents may not add to 100).

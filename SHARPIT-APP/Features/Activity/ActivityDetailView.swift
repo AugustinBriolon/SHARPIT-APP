@@ -1227,11 +1227,12 @@ private struct ActivityDetailContent: View {
             ActivityZonesCard(
                 title: String(localized: "Zones cardio"),
                 zones: zones,
-                footnote: ActivityZoneReadout.methodLine(streamPayload?.analysis?.hr?.hrZoneMethod)
+                footnote: ActivityZoneReadout.methodLine(streamPayload?.analysis?.hr?.hrZoneMethod),
+                unit: "bpm"
             )
         }
         if let zones = powerZones {
-            ActivityZonesCard(title: String(localized: "Zones de puissance"), zones: zones)
+            ActivityZonesCard(title: String(localized: "Zones de puissance"), zones: zones, unit: "W")
         }
         if detail.type == .strength {
             let split = MuscleSplitReadout.split(detail.strengthSets)
