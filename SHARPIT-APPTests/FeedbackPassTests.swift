@@ -63,6 +63,18 @@ struct FeedbackPassTests {
         #expect(SanteReadout.reading(52, of: .restingHr) == SanteReadout.value(V1HealthMarker(key: .restingHr, value: 52, basis: .latest)))
     }
 
+    /// 2026-12-03: the compared line had no value in the bubble. It reads its own reading of that
+    /// day, and none on a day it was not measured — never a neighbour's.
+    @Test func aComparedTrendIsReadOnTheSameDayOnly() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9))!
+        let weights = [CorpsPoint(date: monday, value: 82.2)]
+        #expect(SanteTrendReadout.sameDay(weights, as: monday.addingTimeInterval(3_600 * 5), calendar: calendar)?.value == 82.2)
+        #expect(SanteTrendReadout.sameDay(weights, as: monday.addingTimeInterval(86_400), calendar: calendar) == nil)
+        #expect(SanteTrendReadout.sameDay([], as: monday, calendar: calendar) == nil)
+    }
+
     @Test func aStrengthSessionIsMirroredOnceIntoAppleHealth() {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         #expect(StrengthWorkoutMirror.interval(start: start, end: start.addingTimeInterval(2_700))?.duration == 2_700)

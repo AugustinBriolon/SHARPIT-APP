@@ -21,6 +21,12 @@ enum SanteTrendReadout {
         points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
     }
 
+    /// The reading of the same calendar day, for the compared line under the finger: none when that
+    /// marker was not measured that day (a weight is weekly), so the bubble never borrows another day's.
+    static func sameDay(_ points: [CorpsPoint], as date: Date, calendar: Calendar = .current) -> CorpsPoint? {
+        points.first { calendar.isDate($0.date, inSameDayAs: date) }
+    }
+
     /// « 16 sept. »
     static func day(_ date: Date) -> String {
         date.sharpitFormatted(.dateTime.day().month(.abbreviated))
@@ -100,6 +106,12 @@ struct SanteTrends: View {
         let index = picked.flatMap { pick in shown.series.firstIndex { $0.date == pick.date } }
         let value = picked.map { SanteReadout.reading($0.value, of: shown.key) } ?? SanteReadout.value(shown)
         let isLeading = (index ?? line.count - 1) > line.count / 2
+        let day = index.map { line[$0].date } ?? line.last?.date
+        // The compared marker's reading that day, raw for the bubble and normalised for its dot.
+        let comparedReading = compared.flatMap { compared in
+            day.flatMap { SanteTrendReadout.sameDay(compared.series, as: $0) }.map { (compared, $0) }
+        }
+        let comparedDot = comparedReading.flatMap { _, point in other.first { $0.date == point.date } }
         return Chart {
             ForEach(line) { point in
                 AreaMark(x: .value("Jour", point.date), y: .value("Niveau", point.value))
@@ -113,6 +125,11 @@ struct SanteTrends: View {
                     .foregroundStyle(SharpitColor.pillarNutrition)
                     .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
             }
+            if let comparedDot {
+                PointMark(x: .value("Jour", comparedDot.date), y: .value("Niveau", comparedDot.value))
+                    .foregroundStyle(SharpitColor.pillarNutrition)
+                    .symbolSize(36)
+            }
             if let last = index.map({ line[$0] }) ?? line.last {
                 RuleMark(x: .value("Jour", last.date))
                     .foregroundStyle(SharpitColor.outline)
@@ -124,9 +141,18 @@ struct SanteTrends: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(SanteTrendReadout.day(last.date))
                                 .foregroundStyle(SharpitColor.slate)
-                            Text([value.text, value.unit].compactMap { $0 }.joined(separator: " "))
-                                .fontWeight(.semibold)
-                                .foregroundStyle(SharpitColor.foreground)
+                            if let compared {
+                                // Two lines on one chart: each value wears its line's colour.
+                                bubbleLine(value, tint: SharpitColor.pillarSleep)
+                                bubbleLine(
+                                    comparedReading.map { SanteReadout.reading($0.1.value, of: compared.key) },
+                                    tint: SharpitColor.pillarNutrition
+                                )
+                            } else {
+                                Text([value.text, value.unit].compactMap { $0 }.joined(separator: " "))
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(SharpitColor.foreground)
+                            }
                         }
                         .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
                         .padding(.horizontal, 10)
@@ -146,6 +172,16 @@ struct SanteTrends: View {
         }
         .frame(height: 124)
         .accessibilityLabel("\(SanteReadout.title(shown.key)) sur le mois")
+    }
+
+    /// One value of the bubble beside its line's dot; « — » when that marker has no reading that day.
+    private func bubbleLine(_ reading: (text: String, unit: String?)?, tint: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(tint).frame(width: 7, height: 7)
+            Text(reading.map { [$0.text, $0.unit].compactMap { $0 }.joined(separator: " ") } ?? "—")
+                .fontWeight(.semibold)
+                .foregroundStyle(reading == nil ? SharpitColor.slate : SharpitColor.foreground)
+        }
     }
 }
 
