@@ -202,10 +202,13 @@ struct CoachMemoryView: View {
                             .monospacedDigit()
                     }
                 } else {
-                    Text(store.profileContextText)
-                        .font(SharpitTypography.body)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 12) {
+                        CoachMemoryTile(look: ("quote.opening", SharpitColor.pillarCoach))
+                        Text(store.profileContextText)
+                            .font(SharpitTypography.body)
+                            .foregroundStyle(SharpitColor.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     HStack {
                         Text("Le coach lit ce texte avant chaque réponse.")
                             .font(SharpitTypography.meta)

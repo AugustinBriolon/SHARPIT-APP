@@ -213,3 +213,10 @@ start from, `CoachCheckInReadout.ideas`), the days (none chosen is every day), t
 point read back with « Chaque semaine » or « Une seule fois » — the answers given lined up as chips
 that lead back, « 2 / 4 » in the bar. Below Pro the page is the teaser, before a word is typed.
 Seen on the simulator through a temporary demo entry; no demo screen is kept for either.
+
+**Colour on the point's pages (the athlete's remark, 2026-12-03: « ça manque un peu »).** The form
+takes the coach's wash at the top of the sheet. Every line to pick opens on its emoji
+(`docs/adr/0044`) on a tile washed in the coach's hue — an idea's topic, 🌅 the morning, ☀️ midday,
+🔁 every week, ☝️ once — and the chips of answers given are tinted the same, each led by its emoji.
+The summary shows the point as its line will read in the memory, under the same clock tile. Words
+and the chosen line's border stay ink. « En tes mots » is led by the coach's quote tile.

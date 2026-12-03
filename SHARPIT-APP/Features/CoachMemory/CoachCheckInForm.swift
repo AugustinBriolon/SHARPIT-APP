@@ -68,7 +68,8 @@ struct CoachCheckInForm: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
-        .sharpitSheet()
+        // The coach's wash at the top of the sheet, as its memory has: the page is the coach's.
+        .cliniqueSheet(wash: .coach, height: 240)
         .navigationTitle("Programmer un point")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -118,9 +119,9 @@ struct CoachCheckInForm: View {
     /// The answers given so far, each a chip that leads back to its question.
     @ViewBuilder private var answers: some View {
         let given: [(Step, String)] = [
-            (.subject, String(localized: "Le sujet")),
-            (.days, CoachCheckInReadout.days(draft.weekdays.sorted())),
-            (.moment, CoachCheckInReadout.moment(draft.moment).capitalizedFirst),
+            (.subject, "💬 " + String(localized: "Le sujet")),
+            (.days, "📅 " + CoachCheckInReadout.days(draft.weekdays.sorted())),
+            (.moment, (draft.moment == .morning ? "🌅 " : "☀️ ") + CoachCheckInReadout.moment(draft.moment).capitalizedFirst),
         ].filter { $0.0.rawValue < step.rawValue }
         if !given.isEmpty {
             HStack(spacing: 6) {
@@ -132,7 +133,7 @@ struct CoachCheckInForm: View {
                             .lineLimit(1)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 32)
-                            .background(SharpitColor.tile, in: Capsule())
+                            .background(SharpitColor.pillarCoach.opacity(0.12), in: Capsule())
                             .frame(minHeight: 44)
                             .contentShape(.rect)
                     }
@@ -163,8 +164,10 @@ struct CoachCheckInForm: View {
                 .font(SharpitTypography.meta)
                 .foregroundStyle(SharpitColor.slate)
                 .padding(.top, 10)
-            ForEach(CoachCheckInReadout.ideas, id: \.self) { idea in
-                choice(idea, detail: nil, isOn: draft.instruction == idea) { draft.instruction = idea }
+            ForEach(CoachCheckInReadout.ideas, id: \.text) { idea in
+                choice(idea.text, emoji: idea.emoji, detail: nil, isOn: draft.instruction == idea.text) {
+                    draft.instruction = idea.text
+                }
             }
         }
     }
@@ -184,10 +187,10 @@ struct CoachCheckInForm: View {
 
     private var moment: some View {
         VStack(spacing: 10) {
-            choice(String(localized: "Le matin"), detail: String(localized: "Après ta synchronisation du matin"), isOn: draft.moment == .morning) {
+            choice(String(localized: "Le matin"), emoji: "🌅", detail: String(localized: "Après ta synchronisation du matin"), isOn: draft.moment == .morning) {
                 draft.moment = .morning
             }
-            choice(String(localized: "À midi"), detail: String(localized: "Après celle de midi"), isOn: draft.moment == .midday) {
+            choice(String(localized: "À midi"), emoji: "☀️", detail: String(localized: "Après celle de midi"), isOn: draft.moment == .midday) {
                 draft.moment = .midday
             }
         }
@@ -195,25 +198,41 @@ struct CoachCheckInForm: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(draft.instruction.trimmingCharacters(in: .whitespacesAndNewlines))
-                    .font(SharpitTypography.bodyEmphasis)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(CoachCheckInReadout.when(draft))
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
+            // The point as its line will read in the memory: the same clock on the coach's hue.
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "clock.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(SharpitColor.pillarCoach)
+                    .frame(width: 34, height: 34)
+                    .background(SharpitColor.pillarCoach.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(draft.instruction.trimmingCharacters(in: .whitespacesAndNewlines))
+                        .font(SharpitTypography.bodyEmphasis)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(CoachCheckInReadout.when(draft))
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .cliniqueCard()
-            choice(String(localized: "Chaque semaine"), detail: nil, isOn: !draft.once) { draft.once = false }
-            choice(String(localized: "Une seule fois"), detail: nil, isOn: draft.once) { draft.once = true }
+            choice(String(localized: "Chaque semaine"), emoji: "🔁", detail: nil, isOn: !draft.once) { draft.once = false }
+            choice(String(localized: "Une seule fois"), emoji: "☝️", detail: nil, isOn: draft.once) { draft.once = true }
         }
     }
 
     /// A bordered line to pick: lined in ink once chosen, as a sport's tile is — never a fill.
-    private func choice(_ title: String, detail: String?, isOn: Bool, action: @escaping () -> Void) -> some View {
+    /// Its emoji sits on a tile washed in the coach's hue; the words and the border stay ink.
+    private func choice(_ title: String, emoji: String, detail: String?, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
+            HStack(spacing: 12) {
+            Text(emoji)
+                .font(.system(size: 18))
+                .frame(width: 36, height: 36)
+                .background(SharpitColor.pillarCoach.opacity(isOn ? 0.2 : 0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(SharpitTypography.system(size: 16, weight: detail == nil ? .regular : .semibold, relativeTo: .callout))
@@ -225,8 +244,10 @@ struct CoachCheckInForm: View {
                         .foregroundStyle(SharpitColor.slate)
                 }
             }
-            .padding(14)
+            }
+            .padding(12)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(isOn ? SharpitColor.foreground : SharpitColor.divider, lineWidth: isOn ? 2 : 1)

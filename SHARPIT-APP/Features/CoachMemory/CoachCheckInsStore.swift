@@ -70,10 +70,11 @@ nonisolated enum CoachCheckInReadout {
     static let maximum = 5
 
     /// Questions to start from, so the first page is never a blank field.
-    static var ideas: [String] {
-        [String(localized: "Ai-je assez récupéré de ma dernière séance ?"),
-         String(localized: "Mon sommeil tient-il la charge ?"),
-         String(localized: "Suis-je dans les temps pour ma course ?")]
+    /// Each led by the emoji of what it is about (`docs/adr/0044`).
+    static var ideas: [(emoji: String, text: String)] {
+        [("🔋", String(localized: "Ai-je assez récupéré de ma dernière séance ?")),
+         ("😴", String(localized: "Mon sommeil tient-il la charge ?")),
+         ("🏁", String(localized: "Suis-je dans les temps pour ma course ?"))]
     }
 
     /// « Lu », « Ma », … in Monday-first order, for the day chips.
