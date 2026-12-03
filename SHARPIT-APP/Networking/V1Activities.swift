@@ -327,48 +327,43 @@ nonisolated struct V1ActivityGoal: Codable, Sendable, Equatable {
 }
 
 struct V1ActivityWeather: Sendable, Equatable {
-            let city: String?
-            let temperature: Double?
+    let city: String?
+    let temperature: Double?
+    /// A weather noted as plain words, before the server wrote it as JSON: said as it is.
+    let note: String?
 
-            init(rawValue: String?) {
-                guard
-                    let rawValue,
-                    let data = rawValue.data(using: .utf8),
-                    let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-                else {
-                    city = rawValue
-                    temperature = nil
-                    return
-                }
-                city = object["city"] as? String
-                temperature = object["avgTempC"] as? Double
-            }
-
-            /// The temperature as an emoji (`docs/adr/0044`): the payload carries no sky, so none is guessed.
-            var emoji: String? {
-                guard let temperature else { return nil }
-                if temperature <= 3 { return "🥶" }
-                if temperature >= 27 { return "🥵" }
-                return "🌡️"
-            }
-
-            /// « 🌡️ Lyon · 12° », the label after its emoji.
-            var line: String? {
-                guard let label else { return nil }
-                return [emoji, label].compactMap { $0 }.joined(separator: "\u{00A0}")
-            }
-
-            var label: String? {
-                switch (city, temperature) {
-                case let (city?, temperature?):
-                    return "\(city)\u{00A0}·\u{00A0}\(Int(temperature.rounded()))°"
-                case let (city?, nil):
-                    return city
-                case let (nil, temperature?):
-                    return "\(Int(temperature.rounded()))°"
-                default:
-                    return nil
+    init(rawValue: String?) {
+        guard
+            let rawValue,
+            let data = rawValue.data(using: .utf8),
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else {
+            city = nil
+            temperature = nil
+            note = rawValue
+            return
         }
+        city = (object["city"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        temperature = object["avgTempC"] as? Double
+        note = nil
+    }
+
+    /// The temperature as an emoji (`docs/adr/0044`): the payload carries no sky, so none is guessed.
+    var emoji: String? {
+        guard let temperature else { return nil }
+        if temperature <= 3 { return "🥶" }
+        if temperature >= 27 { return "🥵" }
+        return "🌡️"
+    }
+
+    /// « 📍 Lyon · 🌡️ 12° »: the pin names the place, the thermometer sits against its figure.
+    /// A session with no place of its own says none.
+    var line: String? {
+        if let note { return note }
+        let place = city.map { "📍\u{00A0}\($0)" }
+        let degrees = temperature.map { "\(emoji ?? "🌡️")\u{00A0}\(Int($0.rounded()))°" }
+        let parts = [place, degrees].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 

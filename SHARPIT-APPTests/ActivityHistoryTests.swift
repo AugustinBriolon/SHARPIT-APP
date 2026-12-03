@@ -47,6 +47,17 @@ private func day(_ iso: String) -> Date { TrainingDayId.date(iso)! }
     #expect(ActivitySheetReadout.feedback(rpe: nil, feeling: nil) == "Noter")
 }
 
+/// A session with no place of its own names none; a place takes the pin, a temperature its thermometer.
+@Test func theWeatherLineNamesAPlaceOnlyWhenTheSessionHasOne() {
+    let both = V1ActivityWeather(rawValue: #"{"v":4,"city":"Courbevoie","avgTempC":8.95,"condition":"rain"}"#)
+    #expect(both.line == "📍\u{00A0}Courbevoie · 🌡️\u{00A0}9°")
+    #expect(V1ActivityWeather(rawValue: #"{"v":4,"avgTempC":2}"#).line == "🥶\u{00A0}2°")
+    #expect(V1ActivityWeather(rawValue: #"{"v":4,"city":"Lyon"}"#).line == "📍\u{00A0}Lyon")
+    #expect(V1ActivityWeather(rawValue: #"{"v":4}"#).line == nil)
+    #expect(V1ActivityWeather(rawValue: nil).line == nil)
+    #expect(V1ActivityWeather(rawValue: "Vent de face").line == "Vent de face")
+}
+
 @Test func aNewPageJoinsTheListOnceAndInOrder() {
     let loaded = [V1ActivityListItem(id: "a", date: day("2026-10-13")), V1ActivityListItem(id: "b", date: day("2026-09-01"))]
     let page = [V1ActivityListItem(id: "b", date: day("2026-09-01")), V1ActivityListItem(id: "c", date: day("2026-08-01"))]
