@@ -121,8 +121,10 @@ struct JournalView: View {
             VStack(alignment: .leading, spacing: 0) {
                 JournalHeader(
                     store: store,
-                    isComplete: store.phase == .ready && !store.isReadingDay && isDayComplete,
-                    streak: JournalStreak.count(endingOn: .now) { store.hasAnswer(on: $0) }
+                    date: store.selectedDate,
+                    isComplete: store.phase == .ready && !store.isReadingDay && isComplete(store.openDay),
+                    isSettling: store.isSettlingDay,
+                    streak: streak
                 )
                     .padding(.bottom, 14)
                 TipView(DaySwipeTip())
@@ -146,7 +148,7 @@ struct JournalView: View {
                         }
                         .padding(.top, SharpitSpacing.xl)
                     }
-                    dayLines(pending: store.isReadingDay)
+                    dayLines(store.openDay, pending: store.isReadingDay)
                     insight
                 }
             }
@@ -157,14 +159,25 @@ struct JournalView: View {
         }
         .scrollsToTop(whenChanged: store.selectedDate)
         .scrollDisabled(store.phase == .loading)
-        .daySwipe(day: store.selectedDate) { day in Task { await store.selectDate(day) } } neighbor: { _ in
-            // The day beside: once the preferences are known, its own lines with their values
-            // pending — only the very first read draws the whole skeleton.
+        .daySwipe(day: store.selectedDate) { day in Task { await store.selectDate(day) } } neighbor: { day in
+            // The day beside, under its own date: its answers when it was read before, else its
+            // lines with their values pending — only the very first read draws the whole skeleton.
+            let known = store.knownDay(on: day)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    JournalHeader(store: store, isComplete: false, streak: 0).padding(.bottom, 14)
+                    JournalHeader(
+                        store: store,
+                        date: day,
+                        isComplete: known.map(isComplete) ?? false,
+                        isSettling: true,
+                        streak: streak
+                    )
+                    .padding(.bottom, 14)
                     if store.hasReadPrefs {
-                        dayLines(pending: true)
+                        dayLines(
+                            known ?? JournalDayRead(entry: V1DayJournalEntry(trainingDayId: TrainingDayId.today(now: day))),
+                            pending: known == nil
+                        )
                     } else {
                         JournalLoadingRows()
                     }
@@ -174,17 +187,23 @@ struct JournalView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDisabled(true)
+            .allowsHitTesting(false)
         }
     }
 
+    /// Days in a row with something noted, ending today or yesterday: the same whatever day is shown.
+    private var streak: Int {
+        JournalStreak.count(endingOn: .now) { store.hasAnswer(on: $0) }
+    }
+
     /// Every signal of the day answered.
-    private var isDayComplete: Bool {
-        let counts = noted
+    private func isComplete(_ day: JournalDayRead) -> Bool {
+        let counts = noted(day)
         return counts.total > 0 && counts.noted == counts.total
     }
 
-    private var noted: (noted: Int, total: Int) {
-        let entry = store.entry
+    private func noted(_ day: JournalDayRead) -> (noted: Int, total: Int) {
+        let entry = day.entry
         var noted = 0, total = 0
         for trackable in store.visibleTrackables {
             switch trackable.kind {
@@ -192,7 +211,7 @@ struct JournalView: View {
             case .caffeine: total += 1; noted += (entry.caffeineMg ?? 0) > 0 ? 1 : 0
             case .hydration: total += 1; noted += (entry.hydrationMl ?? 0) > 0 ? 1 : 0
             case .driving: total += 1; noted += (entry.drivingMinutes ?? 0) > 0 ? 1 : 0
-            case .mood: total += 1; noted += store.moodLabel == nil ? 0 : 1
+            case .mood: total += 1; noted += day.moodLabel == nil ? 0 : 1
             case .auto, .diet: break
             }
         }
@@ -207,34 +226,34 @@ struct JournalView: View {
     /// devices measured, the night that ended this morning, then the day's own signals.
     /// `pending`: the lines are known, the day's answers are not — values redacted, nothing
     /// tappable, and none of the shown day's own lines (the checklist) carried over.
-    private func dayLines(pending: Bool) -> some View {
+    private func dayLines(_ day: JournalDayRead, pending: Bool) -> some View {
         let metrics = store.visibleTrackables.filter { $0.kind == .mood }
             + store.visibleTrackables.filter { [.caffeine, .hydration, .driving].contains($0.kind) }
         return VStack(alignment: .leading, spacing: 26) {
             if !metrics.isEmpty {
                 JournalGroup(title: String(localized: "Journée"), hue: SharpitColor.pillarNutrition) {
-                    ForEach(metrics) { trackable in metricLine(trackable) }
+                    ForEach(metrics) { trackable in metricLine(trackable, day: day) }
                 }
             }
-            if !pending, !store.checklist.isEmpty {
+            if !pending, !day.checklist.isEmpty {
                 JournalGroup(title: String(localized: "Mesuré pour toi"), hint: String(localized: "Lu de tes données. Rien à noter."), hue: SharpitColor.pillarRecovery) {
-                    ForEach(store.checklist) { item in JournalChecklistLine(item: item) }
+                    ForEach(day.checklist) { item in JournalChecklistLine(item: item) }
                 }
             }
             if !store.priorNightTrackables.isEmpty {
                 JournalGroup(title: String(localized: "Nuit dernière"), hue: SharpitColor.pillarSleep) {
                     ForEach(store.priorNightTrackables) { trackable in
-                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.emoji, pending: pending)
+                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.emoji, day: day, pending: pending)
                     }
                 }
             }
             if !store.dayTrackables.isEmpty || !store.visibleCustomItems.isEmpty {
                 JournalGroup(title: String(localized: "Signaux du jour"), hue: SharpitColor.pillarCoach) {
                     ForEach(store.dayTrackables) { trackable in
-                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.emoji, pending: pending)
+                        factorLine(id: trackable.id, label: trackable.label, symbol: trackable.emoji, day: day, pending: pending)
                     }
                     ForEach(store.visibleCustomItems) { item in
-                        factorLine(id: item.id, label: item.label, symbol: "✏️", pending: pending)
+                        factorLine(id: item.id, label: item.label, symbol: "✏️", day: day, pending: pending)
                     }
                 }
             }
@@ -244,19 +263,19 @@ struct JournalView: View {
         .allowsHitTesting(!pending)
     }
 
-    private func factorLine(id: String, label: String, symbol: String, pending: Bool) -> some View {
-        JournalFactorLine(label: label, symbol: symbol, state: pending ? .unset : store.entry.state(of: id)) {
+    private func factorLine(id: String, label: String, symbol: String, day: JournalDayRead, pending: Bool) -> some View {
+        JournalFactorLine(label: label, symbol: symbol, state: pending ? .unset : day.entry.state(of: id)) {
             store.set(factorId: id, to: $0)
         }
     }
 
     @ViewBuilder
-    private func metricLine(_ trackable: JournalTrackable) -> some View {
+    private func metricLine(_ trackable: JournalTrackable, day: JournalDayRead) -> some View {
         switch trackable.kind {
         case .mood:
             JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Lu de ton ressenti du matin"), onOpen: { showsWellness = true }) {
                 Button { showsWellness = true } label: {
-                    if let mood = store.moodLabel {
+                    if let mood = day.moodLabel {
                         JournalCapsule(text: mood, style: .quiet)
                     } else {
                         JournalCapsule(text: JournalReadout.answer(.unset), style: .outline)
@@ -270,7 +289,7 @@ struct JournalView: View {
             // Caffeine and water read alike: the words open the sheet, the stepper adds a usual portion.
             JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Un café ≈ 80 mg"), onOpen: { showsCaffeine = true }) {
                 JournalStepper(
-                    value: JournalAmountFormat.milligrams(store.entry.caffeineMg ?? 0),
+                    value: JournalAmountFormat.milligrams(day.entry.caffeineMg ?? 0),
                     label: trackable.label,
                     onLess: { store.adjustCaffeine(by: -80) },
                     onMore: { store.adjustCaffeine(by: 80) }
@@ -279,7 +298,7 @@ struct JournalView: View {
         case .hydration:
             JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Un verre ≈ 25 cl"), onOpen: { showsHydration = true }) {
                 JournalStepper(
-                    value: JournalAmountFormat.volume(store.entry.hydrationMl ?? 0),
+                    value: JournalAmountFormat.volume(day.entry.hydrationMl ?? 0),
                     label: trackable.label,
                     onLess: { store.adjustHydration(by: -250) },
                     onMore: { store.adjustHydration(by: 250) }
@@ -288,10 +307,10 @@ struct JournalView: View {
         case .driving:
             JournalLine(title: trackable.label, symbol: trackable.emoji, detail: String(localized: "Par quarts d'heure"), onOpen: { showsDriving = true }) {
                 Button { showsDriving = true } label: {
-                    if (store.entry.drivingMinutes ?? 0) == 0 {
+                    if (day.entry.drivingMinutes ?? 0) == 0 {
                         JournalCapsule(text: JournalReadout.answer(.unset), style: .outline)
                     } else {
-                        JournalCapsule(text: JournalDrivingFormat.minutes(store.entry.drivingMinutes), style: .quiet)
+                        JournalCapsule(text: JournalDrivingFormat.minutes(day.entry.drivingMinutes), style: .quiet)
                     }
                 }
                 .buttonStyle(.sharpitPressable)
@@ -378,11 +397,34 @@ nonisolated enum JournalReadout {
     }
 }
 
+/// « ✅ Journée complète », landing once when the last signal of the day is answered.
+private struct JournalDaySeal: View {
+    let isComplete: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if isComplete {
+                JournalWinPill(text: String(localized: "✅ Journée complète"))
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .padding(.top, 6)
+            }
+        }
+        .animation(.spring(duration: 0.35, bounce: 0), value: isComplete)
+        .onChange(of: isComplete) { _, complete in
+            if complete { SharpitHaptics.play(.success) }
+        }
+    }
+}
+
 /// « Journal », then the day it shows and, in words, the days in a row noted. The day opens the calendar.
 private struct JournalHeader: View {
     @Bindable var store: JournalStore
+    /// The day this page shows: its own, also on the page a swipe brings in.
+    let date: Date
     /// Every signal of the shown day answered: the seal lands, felt once.
     let isComplete: Bool
+    /// The day is still being read: a seal that shows then was earned before, not just now.
+    let isSettling: Bool
     /// Days in a row with something noted, ending today or yesterday.
     let streak: Int
     private let weeks = SharpitWeeks(offsets: SharpitWeeks.history)
@@ -401,22 +443,17 @@ private struct JournalHeader: View {
                 .foregroundStyle(SharpitColor.foreground)
                 .accessibilityAddTraits(.isHeader)
             Button { showingCalendar = true } label: {
-                Text([store.selectedDate.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst, streakWords].compactMap(\.self).joined(separator: " · "))
+                Text([date.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst, streakWords].compactMap(\.self).joined(separator: " · "))
                     .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
                     .foregroundStyle(SharpitColor.slate)
                     .multilineTextAlignment(.leading)
             }
             .buttonStyle(.sharpitPressable)
             .accessibilityHint("Ouvre le calendrier")
-            if isComplete {
-                JournalWinPill(text: String(localized: "✅ Journée complète"))
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
-                    .padding(.top, 6)
-            }
-        }
-        .animation(.spring(duration: 0.35, bounce: 0), value: isComplete)
-        .onChange(of: isComplete) { _, complete in
-            if complete { SharpitHaptics.play(.success) }
+            // A new identity per day, and once it is read: the seal arrives and is felt only
+            // when a tap completes the day on screen, never on turning to a day already full.
+            JournalDaySeal(isComplete: isComplete)
+                .id("\(TrainingDayId.today(now: date))-\(isSettling)")
         }
         .sheet(isPresented: $showingCalendar) {
             SharpitCalendarSheet(

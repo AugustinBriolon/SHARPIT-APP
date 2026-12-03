@@ -96,3 +96,15 @@ places each slot on each of the next seven days (`day-checkin-<kind>-<yyyy-MM-dd
 its entry holds the answer (read on refresh, and `JournalStore` cancels them after a save), and the silent push
 after a sync places them again with the session reminders. A mood answered only in the morning check-in still
 rings at 14 h: the entry does not echo it.
+
+**Turning a day (the athlete's remark, 2026-12-03).** The journal seemed to reload on every swipe,
+and its date flickered. Now, as Résumé does: the date turns on the swipe — a tap still being
+written is sent behind, for the day it was made on (`JournalStore.selectDate`) — and the page a
+swipe brings in is that day's own (`knownDay(on:)`): its date, and its answers when the day was
+read before, this launch (`dayReads`) or kept on the iPhone. The days on either side of the one
+shown are read ahead. The preferences are the same every day: a day's kept copy only stands in
+until the server's are read, never over them. The checklist and the check-in's mood are asked
+together. « Journée complète » lands, and is felt, only when a tap completes the day on screen —
+never on turning to a day already full (`JournalDaySeal`, a new identity per day and once the day
+has settled, `isSettlingDay`). The streak is the same on every page. A day never read still shows
+its rows with their values redacted until its answer comes.

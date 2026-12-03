@@ -121,8 +121,13 @@ private actor StubJournalClient: JournalServing {
     private(set) var entrySaves = 0
     private let signals: V1JournalDaySignals?
     private(set) var signalReads = 0
+    /// A day's own row when the test turns days; any other day answers `entry`.
+    private let entriesByDay: [String: V1DayJournalEntry]
+    private let readLatency: Duration
 
     init(
+        entriesByDay: [String: V1DayJournalEntry] = [:],
+        readLatency: Duration = .zero,
         entry: V1DayJournalEntry = V1DayJournalEntry(trainingDayId: "2026-09-20"),
         prefs: JournalPrefs = .empty,
         isPro: Bool = false,
@@ -134,6 +139,8 @@ private actor StubJournalClient: JournalServing {
         self.isPro = isPro
         self.saveLatency = saveLatency
         self.signals = signals
+        self.entriesByDay = entriesByDay
+        self.readLatency = readLatency
     }
 
     /// Nil `signals` stands for a route that failed, which is the case the journal has to
@@ -149,8 +156,9 @@ private actor StubJournalClient: JournalServing {
 
     func signalReadCount() -> Int { signalReads }
 
-    func dayJournal(trainingDayId _: String, token _: String) async throws -> V1DayJournalEntry {
-        entry
+    func dayJournal(trainingDayId: String, token _: String) async throws -> V1DayJournalEntry {
+        try await Task.sleep(for: readLatency)
+        return entriesByDay[trainingDayId] ?? entry
     }
 
     private var savesInFlight = 0
@@ -817,6 +825,98 @@ private struct FailingJournalClient: JournalServing {
     #expect(await client.saveCount() == 1)
 }
 
+/// The day's name turns with the swipe: it never waits for the tap still being written.
+@MainActor
+@Test func theDateTurnsBeforeThePendingAnswerIsWritten() async {
+    let client = StubJournalClient(saveLatency: .milliseconds(400))
+    let store = JournalStore(client: client, tokenProvider: { "token" }, saveDelay: .seconds(60))
+    await store.load()
+    store.set(factorId: "alcohol", to: .yes)
+    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
+
+    let turn = Task { await store.selectDate(yesterday) }
+    try? await Task.sleep(for: .milliseconds(80))
+
+    #expect(Calendar.current.isDate(store.selectedDate, inSameDayAs: yesterday))
+    await turn.value
+    #expect(await client.saveCount() == 1)
+}
+
+/// The signals asked are the same every day: an old day's kept copy never brings back an old list.
+@MainActor
+@Test func turningToAnOldDayKeepsTheSignalsJustRead() async throws {
+    let context = try journalCache()
+    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
+    let yesterdayId = TrainingDayId.today(now: yesterday)
+    try JournalSnapshotRepository.save(
+        trainingDayId: yesterdayId,
+        entry: V1DayJournalEntry(trainingDayId: yesterdayId, factors: ["alcohol": .yes]),
+        prefs: try prefs(#"{ "version": 2, "enabled": { "alcohol": true } }"#),
+        context: context
+    )
+    let client = StubJournalClient(
+        entry: V1DayJournalEntry(trainingDayId: TrainingDayId.today()),
+        prefs: try prefs(#"{ "version": 2, "enabled": { "alcohol": true, "sauna": true } }"#)
+    )
+    let store = JournalStore(client: client, tokenProvider: { "token" }, modelContext: context)
+    await store.load()
+
+    await store.selectDate(yesterday)
+
+    #expect(store.visibleTrackables.map(\.id) == ["alcohol", "sauna"])
+}
+
+/// A day read this launch opens on its answers at once, while the server answers behind.
+@MainActor
+@Test func aDayAlreadyReadOpensAtOnce() async {
+    let today = Date.now
+    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today)!
+    let yesterdayId = TrainingDayId.today(now: yesterday)
+    let client = StubJournalClient(
+        entriesByDay: [yesterdayId: V1DayJournalEntry(trainingDayId: yesterdayId, factors: ["sauna": .yes])],
+        readLatency: .milliseconds(200),
+        entry: V1DayJournalEntry(trainingDayId: TrainingDayId.today(now: today))
+    )
+    let store = JournalStore(client: client, tokenProvider: { "token" })
+    await store.load()
+    await store.selectDate(yesterday)
+    await store.selectDate(today)
+
+    let back = Task { await store.selectDate(yesterday) }
+    try? await Task.sleep(for: .milliseconds(50))
+
+    #expect(!store.isReadingDay)
+    #expect(store.entry.state(of: "sauna") == .yes)
+    #expect(store.knownDay(on: today) != nil)
+    await back.value
+}
+
+/// A day's answer that lands after the athlete turned again belongs to a page no longer shown.
+@MainActor
+@Test func aLateDayAnswerNeverReplacesTheDayShown() async {
+    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
+    let before = Calendar.current.date(byAdding: .day, value: -2, to: .now)!
+    let yesterdayId = TrainingDayId.today(now: yesterday)
+    let beforeId = TrainingDayId.today(now: before)
+    let client = StubJournalClient(
+        entriesByDay: [
+            yesterdayId: V1DayJournalEntry(trainingDayId: yesterdayId, factors: ["sauna": .yes]),
+            beforeId: V1DayJournalEntry(trainingDayId: beforeId, factors: ["sauna": .no]),
+        ],
+        readLatency: .milliseconds(150),
+        entry: V1DayJournalEntry(trainingDayId: TrainingDayId.today())
+    )
+    let store = JournalStore(client: client, tokenProvider: { "token" })
+    await store.load()
+
+    let first = Task { await store.selectDate(yesterday) }
+    try? await Task.sleep(for: .milliseconds(30))
+    await store.selectDate(before)
+    await first.value
+
+    #expect(store.trainingDayId == beforeId)
+    #expect(store.entry.state(of: "sauna") == .no)
+}
 
 // MARK: - Calendar marks
 

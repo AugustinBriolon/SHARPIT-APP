@@ -2,6 +2,15 @@ import Foundation
 import Observation
 import SwiftData
 
+/// One day's answers as a page draws them: the row, what the devices measured, the check-in's mood.
+struct JournalDayRead {
+    var entry: V1DayJournalEntry
+    var checklist: [V1JournalAutoChecklistItem] = []
+    var checkinMoodLabel: String?
+
+    var moodLabel: String? { entry.moodLabel ?? checkinMoodLabel }
+}
+
 /// The day's journal and the preferences that decide what it asks for.
 ///
 /// The athlete never saves: a tap is the answer. Writes are debounced so cycling a
@@ -21,6 +30,11 @@ final class JournalStore {
     private(set) var hasReadPrefs = false
     /// The day's answers are on their way: the rows stand, their values are drawn redacted.
     private(set) var isReadingDay = false
+    /// The shown day is still being read or refreshed: a seal that appears meanwhile was earned
+    /// before, so it is drawn without its arrival.
+    private(set) var isSettlingDay = false
+    /// The days read this launch, so a day turned back to opens at once, like Résumé's.
+    @ObservationIgnored private var dayReads: [String: JournalDayRead] = [:]
     private(set) var entry: V1DayJournalEntry
     private(set) var prefs: JournalPrefs = .empty
     private(set) var isPro = false
@@ -78,6 +92,8 @@ final class JournalStore {
         // only decides what fills the screen while the request is in flight.
         let hadCache = hydrateFromCache()
         if !hadCache, phase != .ready { phase = .loading }
+        isSettlingDay = true
+        defer { isSettlingDay = false }
         do {
             let token = try await tokenProvider()
             async let prefsResult = client.journalPrefs(token: token)
@@ -92,9 +108,9 @@ final class JournalStore {
             hasReadPrefs = true
             phase = .ready
             // After the preferences, because they decide whether it is worth asking.
-            await loadChecklist(token: token)
-            await loadCheckinMood(token: token)
+            await loadDerived(token: token)
             persistCache()
+            prefetchNeighbors(of: entry.trainingDayId, token: token)
         } catch is CancellationError {
         } catch {
             let message = Self.message(for: error, fallback: String(localized: "Ton journal n'a pas pu être chargé."))
@@ -108,34 +124,86 @@ final class JournalStore {
         }
     }
 
+    /// The open day as a page draws it.
+    var openDay: JournalDayRead {
+        JournalDayRead(entry: entry, checklist: checklist, checkinMoodLabel: checkinMoodLabel)
+    }
+
+    /// A day already read — this launch, or kept on the iPhone — as the page drawn beside the
+    /// open one while a swipe moves it. Nil while unknown.
+    func knownDay(on date: Date) -> JournalDayRead? {
+        knownDay(id: TrainingDayId.today(now: date))
+    }
+
+    private func knownDay(id: String) -> JournalDayRead? {
+        if let read = dayReads[id] { return read }
+        guard let modelContext,
+              let cached = try? JournalSnapshotRepository.load(trainingDayId: id, context: modelContext),
+              let cachedEntry = cached.entry
+        else { return nil }
+        let read = JournalDayRead(entry: cachedEntry, checklist: cached.signals?.checklist ?? [])
+        dayReads[id] = read
+        return read
+    }
+
     @discardableResult
     private func hydrateFromCache() -> Bool {
-        guard let modelContext else { return false }
-        guard let cached = try? JournalSnapshotRepository.load(
-            trainingDayId: entry.trainingDayId,
-            context: modelContext
-        ), !cached.isEmpty else { return false }
-
-        if let cachedEntry = cached.entry { entry = cachedEntry }
-        if let cachedPrefs = cached.prefs {
+        // The preferences are the same every day: a day's copy only stands in until the server's
+        // are read, and never replaces them — an old day would bring back an old list of signals.
+        if !hasReadPrefs, let modelContext,
+           let cachedPrefs = try? JournalSnapshotRepository.load(
+               trainingDayId: entry.trainingDayId, context: modelContext
+           ).prefs {
             prefs = cachedPrefs
             hasReadPrefs = true
         }
-        checklist = cached.signals?.checklist ?? []
+        guard hasReadPrefs, let read = knownDay(id: entry.trainingDayId) else { return false }
+        entry = read.entry
+        checklist = read.checklist
+        checkinMoodLabel = read.checkinMoodLabel
         phase = .ready
         return true
     }
 
     private func persistCache() {
+        keep(openDay)
+    }
+
+    private func keep(_ read: JournalDayRead) {
+        let dayId = read.entry.trainingDayId
+        dayReads[dayId] = read
         guard let modelContext else { return }
         // Persistence failure must not break a journal that is already on screen.
         try? JournalSnapshotRepository.save(
-            trainingDayId: entry.trainingDayId,
-            entry: entry,
+            trainingDayId: dayId,
+            entry: read.entry,
             prefs: prefs,
-            signals: V1JournalDaySignals(trainingDayId: entry.trainingDayId, checklist: checklist),
+            signals: V1JournalDaySignals(trainingDayId: dayId, checklist: read.checklist),
             context: modelContext
         )
+    }
+
+    /// Reads the days on either side of the one shown, so a swipe brings in a filled page.
+    private func prefetchNeighbors(of dayId: String, token: String) {
+        guard let shown = TrainingDayId.date(dayId) else { return }
+        Task { [weak self] in
+            for step in [DaySwipe.Step.previous, .next] {
+                guard let self, let day = DaySwipe.day(after: step, from: shown) else { continue }
+                let id = TrainingDayId.today(now: day)
+                guard self.knownDay(id: id) == nil,
+                      let read = try? await self.client.dayJournal(trainingDayId: id, token: token),
+                      read.trainingDayId == id, self.dayReads[id] == nil
+                else { continue }
+                self.dayReads[id] = JournalDayRead(entry: read)
+            }
+        }
+    }
+
+    /// The checklist and the check-in's mood, asked together: neither waits for the other.
+    private func loadDerived(token: String) async {
+        async let checklistRead: Void = loadChecklist(token: token)
+        async let moodRead: Void = loadCheckinMood(token: token)
+        _ = await (checklistRead, moodRead)
     }
 
     /// Reads the derived lines, and only when the athlete turned one on.
@@ -149,10 +217,11 @@ final class JournalStore {
             checklist = []
             return
         }
+        let requested = entry.trainingDayId
         guard let signals = try? await client.journalDaySignals(
-            trainingDayId: entry.trainingDayId,
+            trainingDayId: requested,
             token: token
-        ) else {
+        ), requested == entry.trainingDayId else {
             // Keep what is on screen. Clearing here would erase a checklist the cache had
             // already painted, and the next `persistCache` would write that emptiness back.
             return
@@ -243,7 +312,8 @@ final class JournalStore {
     /// rather than claiming it empty.
     func hasAnswer(on date: Date) -> Bool? {
         let id = TrainingDayId.today(now: date)
-        if id == entry.trainingDayId, phase == .ready { return openDayHasAnswer }
+        // While the day is read its row is blank: what is already known of it stands instead.
+        if id == entry.trainingDayId, phase == .ready, !isReadingDay { return openDayHasAnswer }
         if completedDayIds.contains(id) { return true }
         return answeredDays?[id]
     }
@@ -264,7 +334,16 @@ final class JournalStore {
 
     func selectDate(_ date: Date) async {
         guard !Calendar.current.isDate(date, inSameDayAs: selectedDate) else { return }
-        await flushPendingSave()
+        // The day left keeps what it shows, and its pending tap is sent behind: the date turns
+        // at once instead of waiting for that write.
+        if phase == .ready, !isReadingDay { dayReads[entry.trainingDayId] = openDay }
+        var leavingSave: Task<Void, Never>?
+        if pendingSave != nil {
+            pendingSave?.cancel()
+            pendingSave = nil
+            let leaving = entry
+            leavingSave = Task { [weak self] in await self?.saveEntry(leaving) }
+        }
         selectedDate = date
         let newDayId = TrainingDayId.today(now: date)
         entry = V1DayJournalEntry(trainingDayId: newDayId)
@@ -280,23 +359,31 @@ final class JournalStore {
                 phase = .loading
             }
         }
-        defer {
-            // Only the day still shown settles the rows: a later pick owns them now.
-            if entry.trainingDayId == newDayId { isReadingDay = false }
+        isSettlingDay = true
+        await readDay(newDayId, hadCache: hadCache)
+        // Only the day still shown settles the rows: a later pick owns them now.
+        if entry.trainingDayId == newDayId {
+            isReadingDay = false
+            isSettlingDay = false
         }
+        await leavingSave?.value
+    }
 
+    private func readDay(_ newDayId: String, hadCache: Bool) async {
         do {
             let token = try await tokenProvider()
             let read = try await client.dayJournal(trainingDayId: newDayId, token: token)
             // The athlete may have moved on while the day was read.
             guard entry.trainingDayId == newDayId else { return }
-            entry = read
+            // A tap made on the painted day while it was read is newer than this answer.
+            if pendingSave == nil { entry = read }
             isReadingDay = false
             phase = .ready
-            await loadChecklist(token: token)
-            await loadCheckinMood(token: token)
+            await loadDerived(token: token)
+            guard entry.trainingDayId == newDayId else { return }
             persistCache()
             updateCompletionState()
+            prefetchNeighbors(of: newDayId, token: token)
         } catch is CancellationError {
         } catch {
             guard entry.trainingDayId == newDayId else { return }
@@ -419,19 +506,20 @@ final class JournalStore {
 
     /// One write at a time: a save that started while another was still being tried again would
     /// race it, and the server could keep the older of the two.
-    private func saveEntry() async {
+    /// `fixed` is a day already left, sent as it stood when the athlete turned away.
+    private func saveEntry(_ fixed: V1DayJournalEntry? = nil) async {
         let previous = saveChain
         let next = Task { [weak self] in
             await previous?.value
-            await self?.sendEntry()
+            await self?.sendEntry(fixed)
         }
         saveChain = next
         await next.value
     }
 
-    private func sendEntry() async {
+    private func sendEntry(_ fixed: V1DayJournalEntry?) async {
         let sentRevision = localRevision
-        let sent = entry
+        let sent = fixed ?? entry
         do {
             let saved = try await SharpitRetry.run {
                 try await client.saveDayJournal(sent, token: try await tokenProvider())
@@ -439,13 +527,20 @@ final class JournalStore {
             // A tap made during the request is newer than the server's echo: adopting the
             // echo would flip that answer back on screen, and the next save would send the
             // reverted value.
-            if localRevision == sentRevision {
+            let isOpenDay = saved.trainingDayId == entry.trainingDayId
+            if isOpenDay, localRevision == sentRevision {
                 entry = saved
             }
             saveFailure = nil
             // Written from the server's echo, so the cache holds what was accepted rather
             // than what was tapped.
-            persistCache()
+            if isOpenDay {
+                persistCache()
+            } else {
+                var left = dayReads[saved.trainingDayId] ?? JournalDayRead(entry: saved)
+                left.entry = saved
+                keep(left)
+            }
             // What the day now holds is not asked for again today.
             DayCheckInReminderScheduler.shared.cancelLogged(in: saved)
         } catch is CancellationError {
