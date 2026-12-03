@@ -43,20 +43,20 @@ enum DayCheckInReminderPlanner {
         DayCheckInReminder(
             kind: .hydration,
             hour: 10, minute: 0,
-            title: String(localized: "Combien d’eau ce matin ?"),
-            body: String(localized: "Note-la dans ton journal, ça prend deux secondes.")
+            title: String(localized: "💧 Pas encore d’eau notée"),
+            body: String(localized: "Bois un verre et ajoute-le à ton journal.")
         ),
         DayCheckInReminder(
             kind: .mood,
             hour: 14, minute: 0,
-            title: String(localized: "Comment tu te sens ?"),
-            body: String(localized: "Un mot dans ton journal, et je lis mieux ta journée.")
+            title: String(localized: "🙂 Ton humeur du jour"),
+            body: String(localized: "Note-la en un mot : elle m’aide à lire ta journée.")
         ),
         DayCheckInReminder(
             kind: .caffeine,
             hour: 16, minute: 0,
-            title: String(localized: "Un café cet après-midi ?"),
-            body: String(localized: "Note ta dernière caféine : elle pèse sur ta nuit.")
+            title: String(localized: "☕ Ton dernier café"),
+            body: String(localized: "Note l’heure : la caféine tardive pèse sur ta nuit.")
         ),
     ]
 

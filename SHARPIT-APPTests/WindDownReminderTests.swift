@@ -28,14 +28,14 @@ private func tonight(
 @Test func theEveningBeforeASessionSaysWhenToWindDown() throws {
     let reminder = try #require(WindDownReminderPlanner.reminder(tonight: tonight(), now: at(15), calendar: paris))
     #expect(reminder.fireDate == at(21))
-    #expect(reminder.title == "Demain : Natation à 07:00")
-    #expect(reminder.body == "Commence à décompresser : au lit vers 21:45 pour être frais.")
+    #expect(reminder.title == "🌙 Demain : Natation à 07:00")
+    #expect(reminder.body == "Commence à décompresser : au lit vers 21:45, et tu arrives en forme.")
     #expect(reminder.id == "wind-down-2026-12-01")
 }
 
 @Test func aSessionWithoutATimeIsNamedAlone() {
     let reminder = WindDownReminderPlanner.reminder(tonight: tonight(startTime: nil), now: at(15), calendar: paris)
-    #expect(reminder?.title == "Demain : Natation")
+    #expect(reminder?.title == "🌙 Demain : Natation")
 }
 
 @Test func noSessionTomorrowNoPastMinuteNoOddHourRingsNothing() {

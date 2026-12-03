@@ -123,6 +123,8 @@ struct PushAndHandoffTests {
         #expect(PushNotificationManager.destination(for: ["url": "/plan"]) == .tab(.plan))
         #expect(PushNotificationManager.destination(for: ["url": "https://sharpit.app/today"]) == .tab(.today))
         #expect(PushNotificationManager.destination(for: ["url": "/journal"]) == .journal)
+        #expect(PushNotificationManager.destination(for: ["url": "/sleep"]) == .today(.sleep))
+        #expect(PushNotificationManager.destination(for: ["url": "/coach"]) == .tab(.coach))
         #expect(PushNotificationManager.destination(for: ["url": "/plan/session/sess-1"]) == .plannedSession(id: "sess-1"))
         #expect(PushNotificationManager.destination(for: [:]) == nil)
     }
@@ -137,6 +139,16 @@ struct PushAndHandoffTests {
         manager.didReceiveNotificationResponse(userInfo: ["url": "/plan"])
         #expect(manager.pendingDeliveryToken == firstToken &+ 1)
         #expect(manager.consumePendingDestination() == .tab(.plan))
+    }
+
+    @MainActor
+    @Test func aWindDownReminderOpensSommeil() {
+        let router = ShellRouter()
+        router.openSettings()
+        router.open(.today(.sleep))
+        #expect(router.selectedTab == .today)
+        #expect(router.pendingTodayPage == .sleep)
+        #expect(!router.isShowingSettings)
     }
 
     @MainActor

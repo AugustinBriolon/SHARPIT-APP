@@ -166,7 +166,7 @@ nonisolated enum PostSessionCheckInNotification {
     static func adaptContent(focus: String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "On allège la suite ?")
-        content.body = String(localized: "Merci pour ta réponse. Je te propose une semaine plus légère, à valider.")
+        content.body = String(localized: "Bien noté. Je te propose une semaine plus légère, à toi de valider.")
         content.threadIdentifier = "session-done"
         content.userInfo = ["url": PushNotificationManager.adaptPath, "adapt": ["focus": focus]]
         return content
@@ -175,7 +175,7 @@ nonisolated enum PostSessionCheckInNotification {
     static func retryContent(activityId: String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Ta réponse n’est pas passée")
-        content.body = String(localized: "Touche pour la donner depuis ta séance.")
+        content.body = String(localized: "Redonne-la depuis ta séance, ça prend deux secondes.")
         content.threadIdentifier = "session-done"
         content.userInfo = ["url": PushNotificationManager.activityPathPrefix + activityId]
         return content

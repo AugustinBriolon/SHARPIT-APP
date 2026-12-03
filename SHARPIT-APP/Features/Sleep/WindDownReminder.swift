@@ -35,13 +35,13 @@ enum WindDownReminderPlanner {
               fire > now
         else { return nil }
         let bedtime = SleepReadout.clock(tonight.bedtimeMin)
-        let title = tomorrow.startTime.map { String(localized: "Demain : \(tomorrow.sportLabel) à \($0)") }
-            ?? String(localized: "Demain : \(tomorrow.sportLabel)")
+        let title = tomorrow.startTime.map { String(localized: "🌙 Demain : \(tomorrow.sportLabel) à \($0)") }
+            ?? String(localized: "🌙 Demain : \(tomorrow.sportLabel)")
         return WindDownReminder(
             id: identifierPrefix + TrainingDayId.today(in: calendar, now: now),
             fireDate: fire,
             title: title,
-            body: String(localized: "Commence à décompresser : au lit vers \(bedtime) pour être frais.")
+            body: String(localized: "Commence à décompresser : au lit vers \(bedtime), et tu arrives en forme.")
         )
     }
 }
@@ -93,7 +93,8 @@ final class WindDownReminderScheduler {
         content.body = reminder.body
         content.sound = .default
         content.threadIdentifier = "wind-down"
-        content.userInfo = ["url": "/today"]
+        // Sommeil holds tonight's bedtime, which is what the reminder speaks of.
+        content.userInfo = ["url": "/sleep"]
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         try? await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))

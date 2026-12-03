@@ -1,114 +1,114 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Combien d’eau ce matin ?" : {
+    "💧 Pas encore d’eau notée" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How much water this morning?"
+            "value" : "💧 No water logged yet"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Combien d’eau ce matin ?"
+            "value" : "💧 Pas encore d’eau notée"
           }
         }
       }
     },
-    "Note-la dans ton journal, ça prend deux secondes." : {
+    "Bois un verre et ajoute-le à ton journal." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log it in your journal, it takes two seconds."
+            "value" : "Have a glass and add it to your journal."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Note-la dans ton journal, ça prend deux secondes."
+            "value" : "Bois un verre et ajoute-le à ton journal."
           }
         }
       }
     },
-    "Comment tu te sens ?" : {
+    "🙂 Ton humeur du jour" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How are you feeling?"
+            "value" : "🙂 Today’s mood"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comment tu te sens ?"
+            "value" : "🙂 Ton humeur du jour"
           }
         }
       }
     },
-    "Un mot dans ton journal, et je lis mieux ta journée." : {
+    "Note-la en un mot : elle m’aide à lire ta journée." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A word in your journal and I read your day better."
+            "value" : "Log it in one word: it helps me read your day."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un mot dans ton journal, et je lis mieux ta journée."
+            "value" : "Note-la en un mot : elle m’aide à lire ta journée."
           }
         }
       }
     },
-    "Un café cet après-midi ?" : {
+    "☕ Ton dernier café" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coffee this afternoon?"
+            "value" : "☕ Your last coffee"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un café cet après-midi ?"
+            "value" : "☕ Ton dernier café"
           }
         }
       }
     },
-    "Note ta dernière caféine : elle pèse sur ta nuit." : {
+    "Note l’heure : la caféine tardive pèse sur ta nuit." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log your last caffeine: it weighs on your night."
+            "value" : "Log the time: late caffeine weighs on your night."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Note ta dernière caféine : elle pèse sur ta nuit."
+            "value" : "Note l’heure : la caféine tardive pèse sur ta nuit."
           }
         }
       }
     },
-    "%@. Touche pour voir le déroulé." : {
+    "%@. Jette un œil au déroulé avant de partir." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@. Tap to see the steps."
+            "value" : "%@. Have a look at the steps before you go."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@. Touche pour voir le déroulé."
+            "value" : "%@. Jette un œil au déroulé avant de partir."
           }
         }
       }
@@ -545,18 +545,18 @@
         }
       }
     },
-    "Merci pour ta réponse. Je te propose une semaine plus légère, à valider." : {
+    "Bien noté. Je te propose une semaine plus légère, à toi de valider." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thanks for your answer. I’ll suggest a lighter week for you to approve."
+            "value" : "Noted. I’m suggesting a lighter week, yours to approve."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merci pour ta réponse. Je te propose une semaine plus légère, à valider."
+            "value" : "Bien noté. Je te propose une semaine plus légère, à toi de valider."
           }
         }
       }
@@ -1137,18 +1137,18 @@
         }
       }
     },
-    "Touche pour la donner depuis ta séance." : {
+    "Redonne-la depuis ta séance, ça prend deux secondes." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap to give it from your session."
+            "value" : "Give it again from your session, it takes two seconds."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touche pour la donner depuis ta séance."
+            "value" : "Redonne-la depuis ta séance, ça prend deux secondes."
           }
         }
       }
@@ -63823,50 +63823,50 @@
         }
       }
     },
-    "Demain : %@ à %@" : {
+    "🌙 Demain : %@ à %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tomorrow: %1$@ at %2$@"
+            "value" : "🌙 Tomorrow: %1$@ at %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demain : %@ à %@"
+            "value" : "🌙 Demain : %@ à %@"
           }
         }
       }
     },
-    "Demain : %@" : {
+    "🌙 Demain : %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tomorrow: %@"
+            "value" : "🌙 Tomorrow: %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demain : %@"
+            "value" : "🌙 Demain : %@"
           }
         }
       }
     },
-    "Commence à décompresser : au lit vers %@ pour être frais." : {
+    "Commence à décompresser : au lit vers %@, et tu arrives en forme." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start winding down: in bed around %@ to be fresh."
+            "value" : "Start winding down: in bed around %@ and you’ll show up fresh."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commence à décompresser : au lit vers %@ pour être frais."
+            "value" : "Commence à décompresser : au lit vers %@, et tu arrives en forme."
           }
         }
       }

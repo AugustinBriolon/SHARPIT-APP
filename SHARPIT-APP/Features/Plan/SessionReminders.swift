@@ -58,9 +58,9 @@ enum SessionReminderPlanner {
         return SessionReminder(id: identifierPrefix + session.id, fireDate: morning, title: String(localized: "Ta séance du jour t’attend"), body: body(detail))
     }
 
-    /// « Seuil · 55 min. Touche pour voir le déroulé. »: what it is, then what a tap gives.
+    /// « Seuil · 55 min. Jette un œil au déroulé avant de partir. »: what it is, then what to do with it.
     private static func body(_ detail: String) -> String {
-        String(localized: "\(detail). Touche pour voir le déroulé.")
+        String(localized: "\(detail). Jette un œil au déroulé avant de partir.")
     }
 
     private static func clock(_ value: String) -> (hour: Int, minute: Int)? {

@@ -176,6 +176,8 @@ final class ShellRouter {
             isShowingSettings = false
             pendingJournal = true
             select(.today)
+        case .today(let page):
+            openToday(page)
         }
     }
 
@@ -229,6 +231,8 @@ enum NotificationDestination: Equatable, Sendable {
     case morningBrief(day: String)
     /// Day check-in local reminder → Résumé then Journal.
     case journal
+    /// A page pushed from Résumé — the wind-down reminder opens Sommeil, where tonight's bedtime is.
+    case today(TodayPage)
 }
 
 /// What a link asks Résumé to show.

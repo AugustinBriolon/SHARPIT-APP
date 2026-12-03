@@ -197,7 +197,12 @@ final class PushNotificationManager {
         case let path where path.hasPrefix(plannedSessionPathPrefix):
             let id = String(path.dropFirst(plannedSessionPathPrefix.count))
             return id.isEmpty || id.contains("/") ? .tab(.plan) : .plannedSession(id: id)
-        default: return IncomingLink.tab(forPath: path).map(NotificationDestination.tab)
+        default:
+            // A page pushed from Résumé (Sommeil, Nutrition); `/today` itself stays the tab.
+            if let page = IncomingLink.todayPage(forPath: path), page != .overview {
+                return .today(page)
+            }
+            return IncomingLink.tab(forPath: path).map(NotificationDestination.tab)
         }
     }
 

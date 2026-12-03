@@ -36,7 +36,7 @@ private func session(
     #expect(reminders.count == 1)
     #expect(reminders[0].fireDate == paris.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 17)))
     #expect(reminders[0].title == "Ta séance t’attend à 18:00")
-    #expect(reminders[0].body == "Seuil · 55 min. Touche pour voir le déroulé.")
+    #expect(reminders[0].body == "Seuil · 55 min. Jette un œil au déroulé avant de partir.")
     #expect(reminders[0].id == "session-reminder-s1")
 }
 
