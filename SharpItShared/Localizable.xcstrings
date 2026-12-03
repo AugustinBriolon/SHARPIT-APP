@@ -33,38 +33,6 @@
         }
       }
     },
-    "🙂 Ton humeur du jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "🙂 Today’s mood"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "🙂 Ton humeur du jour"
-          }
-        }
-      }
-    },
-    "Note-la en un mot : elle m’aide à lire ta journée." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log it in one word: it helps me read your day."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Note-la en un mot : elle m’aide à lire ta journée."
-          }
-        }
-      }
-    },
     "☕ Ton dernier café" : {
       "localizations" : {
         "en" : {
@@ -17896,22 +17864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check-in du matin"
-          }
-        }
-      }
-    },
-    "Check-ins du jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today's check-ins"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check-ins du jour"
           }
         }
       }
@@ -47166,22 +47118,6 @@
         }
       }
     },
-    "Rappels locaux : hydratation, humeur, caféine." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local reminders: hydration, mood, caffeine."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rappels locaux : hydratation, humeur, caféine."
-          }
-        }
-      }
-    },
     "Rapport aiguë / fond" : {
       "localizations" : {
         "en" : {
@@ -65982,6 +65918,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture des assistants connectés impossible."
+          }
+        }
+      }
+    },
+    "Rappel d’eau" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water reminder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappel d’eau"
+          }
+        }
+      }
+    },
+    "À 10 h, tant que tu n’as pas noté d’eau." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At 10 am, while no water is logged."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À 10 h, tant que tu n’as pas noté d’eau."
+          }
+        }
+      }
+    },
+    "Rappel de caféine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffeine reminder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappel de caféine"
+          }
+        }
+      }
+    },
+    "À 16 h, pour noter l’heure de ton dernier café." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At 4 pm, to log the time of your last coffee."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À 16 h, pour noter l’heure de ton dernier café."
+          }
+        }
+      }
+    },
+    "journal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "journal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "journal"
           }
         }
       }

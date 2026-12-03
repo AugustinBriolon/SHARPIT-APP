@@ -90,12 +90,14 @@ journée » at that time and reads the last coffee against the next night's bedt
 in the journal analyses). `JournalAmountSheet` takes an optional detail line for it. Written without
 Xcode: not built or seen yet.
 
-**Check-in reminders, day by day (SHARPIT ADR-159, 2026-11-30).** The 10 h / 14 h / 16 h reminders
-(water, mood, caffeine; `DayCheckInReminders.swift`) are no longer repeated blindly: `DayCheckInReminderPlanner`
+**Check-in reminders, day by day (SHARPIT ADR-159, 2026-11-30).** The 10 h / 16 h reminders
+(water, caffeine; `DayCheckInReminders.swift`) are no longer repeated blindly: `DayCheckInReminderPlanner`
 places each slot on each of the next seven days (`day-checkin-<kind>-<yyyy-MM-dd>`), leaves out today's once
 its entry holds the answer (read on refresh, and `JournalStore` cancels them after a save), and the silent push
-after a sync places them again with the session reminders. A mood answered only in the morning check-in still
-rings at 14 h: the entry does not echo it.
+after a sync places them again with the session reminders. Since 2026-12-03 there are two, each with its own
+switch (`hydrationReminder`, on; `caffeineReminder`, off unless asked for): the 14 h mood reminder is gone, since
+the mood is read from the morning check-in and the reminder rang over it; caffeine rang daily for an athlete who
+logged it 6 days out of 27. The old single switch (`dayCheckIns`) is read where `hydrationReminder` is absent.
 
 **Turning a day (the athlete's remark, 2026-12-03).** The journal seemed to reload on every swipe,
 and its date flickered. Now, as Résumé does: the date turns on the swipe — a tap still being

@@ -218,7 +218,7 @@ struct SettingsView: View {
             prefs.sessionReminder ? "rappels" : nil,
             prefs.sessionDone ? String(localized: "séances faites") : nil,
             prefs.targetStrain ? String(localized: "cible du jour") : nil,
-            prefs.dayCheckIns ? "check-ins" : nil,
+            prefs.hydrationReminder || prefs.caffeineReminder ? String(localized: "journal") : nil,
             prefs.windDown ? String(localized: "coucher") : nil,
             prefs.missedSession ? String(localized: "séances manquées") : nil,
             prefs.syncAlerts ? "alertes" : nil,

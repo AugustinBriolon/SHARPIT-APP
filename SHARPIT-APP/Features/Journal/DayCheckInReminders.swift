@@ -1,11 +1,13 @@
 import Foundation
 import UserNotifications
 
-/// Local check-in reminders (hydratation / humeur / caféine) — on-device like session reminders.
-/// Callers: RootView, SettingsPages, the silent push, JournalStore. API: notificationPrefs.dayCheckIns.
+/// Local journal reminders (water, caffeine) — on-device like session reminders. No mood reminder:
+/// the mood is read from the morning check-in, and a 14:00 reminder asked for it again.
+/// Callers: RootView, SettingsPages, the silent push, JournalStore.
+/// API: notificationPrefs.hydrationReminder / caffeineReminder.
 struct DayCheckInReminder: Equatable {
     enum Kind: String, CaseIterable {
-        case hydration, mood, caffeine
+        case hydration, caffeine
     }
 
     let kind: Kind
@@ -18,7 +20,6 @@ struct DayCheckInReminder: Equatable {
     func isLogged(in entry: V1DayJournalEntry) -> Bool {
         switch kind {
         case .hydration: (entry.hydrationMl ?? 0) > 0
-        case .mood: entry.moodLabel != nil
         case .caffeine: (entry.caffeineMg ?? 0) > 0 || entry.caffeineMinute != nil
         }
     }
@@ -36,7 +37,7 @@ struct ScheduledDayCheckIn: Equatable {
 /// ringing if the app is left for a week.
 enum DayCheckInReminderPlanner {
     static let identifierPrefix = "day-checkin-"
-    /// Days placed ahead, today included: 21 of the 64 notifications iOS keeps pending.
+    /// Days placed ahead, today included: at most 14 of the 64 notifications iOS keeps pending.
     static let horizonDays = 7
 
     static let slots: [DayCheckInReminder] = [
@@ -45,12 +46,6 @@ enum DayCheckInReminderPlanner {
             hour: 10, minute: 0,
             title: String(localized: "💧 Pas encore d’eau notée"),
             body: String(localized: "Bois un verre et ajoute-le à ton journal.")
-        ),
-        DayCheckInReminder(
-            kind: .mood,
-            hour: 14, minute: 0,
-            title: String(localized: "🙂 Ton humeur du jour"),
-            body: String(localized: "Note-la en un mot : elle m’aide à lire ta journée.")
         ),
         DayCheckInReminder(
             kind: .caffeine,
@@ -64,10 +59,20 @@ enum DayCheckInReminderPlanner {
         "\(identifierPrefix)\(kind.rawValue)-\(dayId)"
     }
 
-    /// The check-ins to place from `now` on: still ahead, and on today only those its entry lacks.
+    /// The reminders the athlete switched on: water unless switched off, caffeine only if asked for.
+    static func wantedKinds(_ prefs: V1NotificationPrefs?) -> Set<DayCheckInReminder.Kind> {
+        var kinds: Set<DayCheckInReminder.Kind> = []
+        if prefs?.hydrationReminder ?? true { kinds.insert(.hydration) }
+        if prefs?.caffeineReminder ?? false { kinds.insert(.caffeine) }
+        return kinds
+    }
+
+    /// The check-ins to place from `now` on: of the wanted kinds, still ahead, and on today only
+    /// those its entry lacks.
     static func reminders(
         now: Date,
         today entry: V1DayJournalEntry?,
+        kinds: Set<DayCheckInReminder.Kind> = Set(DayCheckInReminder.Kind.allCases),
         calendar: Calendar = .current
     ) -> [ScheduledDayCheckIn] {
         let start = calendar.startOfDay(for: now)
@@ -75,7 +80,7 @@ enum DayCheckInReminderPlanner {
         return (0..<horizonDays).flatMap { offset -> [ScheduledDayCheckIn] in
             guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { return [] }
             let dayId = TrainingDayId.today(in: calendar, now: day)
-            return slots.compactMap { slot in
+            return slots.filter { kinds.contains($0.kind) }.compactMap { slot in
                 guard let fire = calendar.date(bySettingHour: slot.hour, minute: slot.minute, second: 0, of: day),
                       fire > now
                 else { return nil }
@@ -109,14 +114,16 @@ final class DayCheckInReminderScheduler {
         }
         do {
             let token = try await tokenProvider()
-            let wanted = try await profiles.athleteProfile(token: token).notificationPrefs?.dayCheckIns ?? true
-            guard wanted else {
+            let kinds = DayCheckInReminderPlanner.wantedKinds(
+                try await profiles.athleteProfile(token: token).notificationPrefs
+            )
+            guard !kinds.isEmpty else {
                 await clear()
                 return
             }
             // Without today's entry every slot still rings: better asked twice than never.
             let today = try? await journal.dayJournal(trainingDayId: TrainingDayId.today(now: now), token: token)
-            await schedule(DayCheckInReminderPlanner.reminders(now: now, today: today))
+            await schedule(DayCheckInReminderPlanner.reminders(now: now, today: today, kinds: kinds))
         } catch {
             // Offline: keep what is already scheduled.
         }

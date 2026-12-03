@@ -221,16 +221,21 @@ nonisolated struct V1NotificationPrefs: Codable, Sendable, Equatable {
     var syncAlerts = true
     /// « Cible du jour atteinte » when strain enters the target band.
     var targetStrain = true
-    /// Local hydration / mood / caffeine check-in reminders (on-device).
-    var dayCheckIns = true
+    /// The on-device 10:00 reminder while no water is logged that day.
+    var hydrationReminder = true
+    /// The on-device 16:00 reminder to log the last coffee's time; off unless asked for.
+    var caffeineReminder = false
     /// The on-device evening reminder to wind down, the night before a planned session.
     var windDown = true
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case morningVerdict, morningTime, weeklyReview, sessionReminder, sessionDone, missedSession, syncAlerts, targetStrain, dayCheckIns, windDown
+        case morningVerdict, morningTime, weeklyReview, sessionReminder, sessionDone, missedSession, syncAlerts, targetStrain, hydrationReminder, caffeineReminder, windDown
     }
+
+    /// The one switch both reminders had before 2026-12-03, read where the new one is absent.
+    private enum LegacyKeys: String, CodingKey { case dayCheckIns }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -242,7 +247,9 @@ nonisolated struct V1NotificationPrefs: Codable, Sendable, Equatable {
         missedSession = (try? container.decodeIfPresent(Bool.self, forKey: .missedSession)) ?? true
         syncAlerts = (try? container.decodeIfPresent(Bool.self, forKey: .syncAlerts)) ?? true
         targetStrain = (try? container.decodeIfPresent(Bool.self, forKey: .targetStrain)) ?? true
-        dayCheckIns = (try? container.decodeIfPresent(Bool.self, forKey: .dayCheckIns)) ?? true
+        let legacy = try? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(Bool.self, forKey: .dayCheckIns)
+        hydrationReminder = (try? container.decodeIfPresent(Bool.self, forKey: .hydrationReminder)) ?? legacy ?? true
+        caffeineReminder = (try? container.decodeIfPresent(Bool.self, forKey: .caffeineReminder)) ?? false
         windDown = (try? container.decodeIfPresent(Bool.self, forKey: .windDown)) ?? true
     }
 }

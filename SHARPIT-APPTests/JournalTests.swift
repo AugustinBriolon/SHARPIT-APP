@@ -1080,7 +1080,7 @@ private func parisTime(day: Int, hour: Int, minute: Int = 0) -> Date {
 @Test func checkInsArePlacedDayByDayForAWeek() {
     let reminders = DayCheckInReminderPlanner.reminders(now: parisTime(day: 1, hour: 8), today: nil, calendar: checkInCalendar)
 
-    #expect(reminders.count == 21)
+    #expect(reminders.count == 14)
     #expect(reminders.first?.id == "day-checkin-hydration-2026-12-01")
     #expect(reminders.first?.fireDate == parisTime(day: 1, hour: 10))
     #expect(reminders.last?.id == "day-checkin-caffeine-2026-12-07")
@@ -1100,7 +1100,28 @@ private func parisTime(day: Int, hour: Int, minute: Int = 0) -> Date {
 
     #expect(today.map(\.reminder.kind) == [.caffeine])
     // Tomorrow asks again: each day is its own.
-    #expect(reminders.filter { $0.id.hasSuffix("2026-12-02") }.count == 3)
+    #expect(reminders.filter { $0.id.hasSuffix("2026-12-02") }.count == 2)
+}
+
+@Test func onlyTheRemindersSwitchedOnArePlaced() {
+    var prefs = V1NotificationPrefs()
+    #expect(DayCheckInReminderPlanner.wantedKinds(prefs) == [.hydration])
+    #expect(DayCheckInReminderPlanner.wantedKinds(nil) == [.hydration])
+    prefs.caffeineReminder = true
+    prefs.hydrationReminder = false
+    let kinds = DayCheckInReminderPlanner.wantedKinds(prefs)
+    let reminders = DayCheckInReminderPlanner.reminders(now: parisTime(day: 1, hour: 8), today: nil, kinds: kinds, calendar: checkInCalendar)
+
+    #expect(reminders.count == 7)
+    #expect(reminders.allSatisfy { $0.reminder.kind == .caffeine })
+}
+
+@Test func theOldSingleSwitchStillSilencesTheWaterReminder() throws {
+    let off = try JSONDecoder().decode(V1NotificationPrefs.self, from: Data(#"{"dayCheckIns":false}"#.utf8))
+    #expect(!off.hydrationReminder)
+    #expect(!off.caffeineReminder)
+    let both = try JSONDecoder().decode(V1NotificationPrefs.self, from: Data(#"{"dayCheckIns":false,"hydrationReminder":true}"#.utf8))
+    #expect(both.hydrationReminder)
 }
 
 @Test func aCoffeeNotedWithItsTimeCountsAsLogged() {
@@ -1113,5 +1134,5 @@ private func parisTime(day: Int, hour: Int, minute: Int = 0) -> Date {
     let yesterday = V1DayJournalEntry(trainingDayId: "2026-11-30", moodLabel: "bien", hydrationMl: 500, caffeineMg: 80)
     let reminders = DayCheckInReminderPlanner.reminders(now: parisTime(day: 1, hour: 8), today: yesterday, calendar: checkInCalendar)
 
-    #expect(reminders.filter { $0.id.hasSuffix("2026-12-01") }.count == 3)
+    #expect(reminders.filter { $0.id.hasSuffix("2026-12-01") }.count == 2)
 }
