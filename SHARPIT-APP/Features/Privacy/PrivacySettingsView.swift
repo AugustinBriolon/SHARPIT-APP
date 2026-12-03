@@ -148,16 +148,7 @@ struct PrivacySettingsView: View {
         } message: {
             Text(deletionMessage)
         }
-        .alert(
-            confirmsRevoke.map(ConnectedAssistantReadout.confirmationTitle) ?? "",
-            isPresented: Binding(get: { confirmsRevoke != nil }, set: { if !$0 { confirmsRevoke = nil } }),
-            presenting: confirmsRevoke
-        ) { assistant in
-            Button("Retirer l'accès", role: .destructive) { Task { await assistants.revoke(assistant) } }
-            Button("Annuler", role: .cancel) {}
-        } message: { _ in
-            Text("L'assistant ne pourra plus lire tes données SharpIt. Pour le reconnecter, il faudra l'autoriser à nouveau.")
-        }
+        .confirmsAssistantRevocation($confirmsRevoke, store: assistants)
         .manageSubscriptionsSheet(isPresented: $managesSubscriptions)
         .sheet(item: $exportedFile) { file in
             SharpitShareSheet(file: file)
@@ -254,32 +245,11 @@ struct PrivacySettingsView: View {
     }
 
     private func assistantRow(_ assistant: V1ConnectedAssistant) -> some View {
-        HStack {
-            Label {
-                consentLabel(assistant.name, detail: ConnectedAssistantReadout.lastUsed(assistant))
-            } icon: {
-                if let logo = ConnectedAssistantReadout.logo(assistant) {
-                    ProviderLogo(provider: logo)
-                } else {
-                    SharpitRowIcon.tile("link")
-                }
-            }
-            Spacer(minLength: 0)
-            if assistants.revokingId == assistant.id {
-                ProgressView().controlSize(.small)
-            } else {
-                Button { confirmsRevoke = assistant } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(ConnectedAssistantReadout.confirmationTitle(assistant))
-                .disabled(assistants.revokingId != nil)
-            }
-        }
+        ConnectedAssistantRow(
+            assistant: assistant,
+            isRevoking: assistants.revokingId == assistant.id,
+            isLocked: assistants.revokingId != nil
+        ) { confirmsRevoke = assistant }
     }
 
     private var renewsSubscription: Bool { pro?.hasRenewingSubscription ?? false }

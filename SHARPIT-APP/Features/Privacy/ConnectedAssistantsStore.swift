@@ -74,13 +74,29 @@ nonisolated enum ConnectedAssistantReadout {
 
     /// The assistant's own mark, told from the host it connects from; nil for one the app does
     /// not know, which keeps the neutral tile.
-    static func logo(_ assistant: V1ConnectedAssistant) -> ProviderLogo.Provider? {
+    @MainActor static func logo(_ assistant: V1ConnectedAssistant) -> ProviderLogo.Provider? {
         let host = (assistant.clientHost ?? "").lowercased()
         func isOn(_ domain: String) -> Bool { host == domain || host.hasSuffix("." + domain) }
         if isOn("claude.ai") || isOn("anthropic.com") { return .claude }
         if isOn("chatgpt.com") || isOn("openai.com") { return .chatGPT }
         return nil
     }
+
+    /// The assistants SharpIt can be added to, in the order shown.
+    @MainActor static let known: [ProviderLogo.Provider] = [.claude, .chatGPT]
+
+    @MainActor static func name(of provider: ProviderLogo.Provider) -> String {
+        provider == .chatGPT ? "ChatGPT" : "Claude"
+    }
+
+    /// The known assistants none of the connected ones is: each is offered, with the address.
+    @MainActor static func invitations(connected: [V1ConnectedAssistant]) -> [ProviderLogo.Provider] {
+        let present = Set(connected.compactMap(logo))
+        return known.filter { !present.contains($0) }
+    }
+
+    /// Where an assistant is pointed to read the athlete's data.
+    static var connectorAddress: String { APIConfiguration.baseURL.appending(path: "mcp").absoluteString }
 
     static func confirmationTitle(_ assistant: V1ConnectedAssistant) -> String {
         String(localized: "Retirer l'accès à \(assistant.name) ?")

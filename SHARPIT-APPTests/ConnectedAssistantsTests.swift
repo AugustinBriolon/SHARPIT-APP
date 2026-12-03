@@ -92,7 +92,7 @@ private func loadedStore(revokeError: (any Error)? = nil) async throws -> (Conne
 }
 
 /// 2026-12-03: an assistant wears its own mark, told from its host only.
-@Test func anAssistantIsKnownByItsHost() {
+@MainActor @Test func anAssistantIsKnownByItsHost() {
     func assistant(_ host: String?) -> V1ConnectedAssistant {
         V1ConnectedAssistant(id: "a", name: "X", clientHost: host, firstUsedAt: .now, lastUsedAt: .now)
     }
@@ -102,5 +102,18 @@ private func loadedStore(revokeError: (any Error)? = nil) async throws -> (Conne
     // A look-alike host or an unknown client keeps the neutral tile.
     #expect(ConnectedAssistantReadout.logo(assistant("notclaude.ai")) == nil)
     #expect(ConnectedAssistantReadout.logo(assistant(nil)) == nil)
+}
+
+/// 2026-12-03: Connexions offers the assistants none of the connected ones is, with the address.
+@MainActor @Test func theAssistantsNotConnectedYetAreOffered() {
+    func assistant(_ host: String) -> V1ConnectedAssistant {
+        V1ConnectedAssistant(id: host, name: host, clientHost: host, firstUsedAt: .now, lastUsedAt: .now)
+    }
+    #expect(ConnectedAssistantReadout.invitations(connected: []) == [.claude, .chatGPT])
+    #expect(ConnectedAssistantReadout.invitations(connected: [assistant("claude.ai")]) == [.chatGPT])
+    #expect(ConnectedAssistantReadout.invitations(connected: [assistant("claude.ai"), assistant("chatgpt.com")]).isEmpty)
+    // An unknown assistant does not take the place of a known one.
+    #expect(ConnectedAssistantReadout.invitations(connected: [assistant("example.org")]) == [.claude, .chatGPT])
+    #expect(ConnectedAssistantReadout.connectorAddress.hasSuffix("/mcp"))
 }
 

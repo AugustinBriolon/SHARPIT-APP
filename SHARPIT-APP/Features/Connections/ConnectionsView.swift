@@ -14,6 +14,7 @@ struct ConnectionsView: View {
     var oauthHandoffClient: any ProviderOAuthHandoffServing = SharpitClient()
     var disconnectClient: any SourceDisconnecting = SourceDisconnectClient()
     var sourcePrefsClient: any SourcePrefsServing = SharpitClient()
+    var assistantClient: any ConnectedAssistantServing = ConnectedAssistantClient()
 
     @Environment(SharpitToastCenter.self) private var toastCenter
     @State private var status: V1SyncStatus?
@@ -23,6 +24,8 @@ struct ConnectionsView: View {
     @State private var disconnecting: DisconnectableSource?
     @State private var managing: ManagedSource?
     @State private var isSynchronizing = false
+    @State private var assistants: ConnectedAssistantsStore?
+    @State private var confirmsRevoke: V1ConnectedAssistant?
 
     private var linked: Set<ManagedSource> {
         ConnectionsReadout.linkedSources(
@@ -64,6 +67,7 @@ struct ConnectionsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 8)
                 }
+                assistantsSection
                 if ConnectionsReadout.offersPriorities(connectedCount: lists.connected.count) {
                     NavigationLink {
                         SourcePrioritiesView(tokenProvider: tokenProvider, appleCalendar: appleCalendar)
@@ -104,8 +108,19 @@ struct ConnectionsView: View {
                     .disabled(isSynchronizing)
             }
         }
-        .task { await loadStatus() }
-        .refreshable { await loadStatus() }
+        .task {
+            if assistants == nil {
+                assistants = ConnectedAssistantsStore(client: assistantClient, tokenProvider: tokenProvider)
+            }
+            async let assistantsRead: Void? = assistants?.load()
+            await loadStatus()
+            _ = await assistantsRead
+        }
+        .refreshable {
+            await loadStatus()
+            await assistants?.load()
+        }
+        .modifier(AssistantRevocation(confirming: $confirmsRevoke, store: assistants))
         .sheet(item: $managing) { source in
             SourceManageSheet(source: source, status: statusLine(source), calendarPicker: calendarPicker(for: source)) {
                 managing = nil
@@ -130,6 +145,41 @@ struct ConnectionsView: View {
             case .idle:
                 if let appleHealthToastToken { toastCenter.dismiss(appleHealthToastToken) }
                 appleHealthToastToken = nil
+            }
+        }
+    }
+
+    /// The assistants reading the athlete's data through the connector, each removable, then the
+    /// ones it could be added to, with the address to paste in their settings (SHARPIT ADR-167).
+    @ViewBuilder private var assistantsSection: some View {
+        let connected = assistants?.assistants ?? []
+        let invitations = ConnectedAssistantReadout.invitations(connected: connected)
+        VStack(alignment: .leading, spacing: 4) {
+            sectionTitle(String(localized: "Assistants"))
+            VStack(spacing: 0) {
+                ForEach(connected) { assistant in
+                    ConnectedAssistantRow(
+                        assistant: assistant,
+                        isRevoking: assistants?.revokingId == assistant.id,
+                        isLocked: assistants?.revokingId != nil
+                    ) { confirmsRevoke = assistant }
+                    .padding(.vertical, 8)
+                    CliniqueDivider()
+                }
+                ForEach(invitations, id: \.self) { provider in
+                    AssistantInvitationRow(provider: provider) {
+                        UIPasteboard.general.string = ConnectedAssistantReadout.connectorAddress
+                        toastCenter.show(String(localized: "Adresse du connecteur copiée"), symbol: "doc.on.doc", autoDismissAfter: 2)
+                    }
+                    .padding(.vertical, 14)
+                    if provider != invitations.last { CliniqueDivider() }
+                }
+            }
+            if let revokeError = assistants?.revokeError {
+                Label(revokeError, systemImage: "exclamationmark.triangle")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.signalRisk)
+                    .padding(.top, 8)
             }
         }
     }
@@ -162,6 +212,7 @@ struct ConnectionsView: View {
         let isBusy = source.oauth.map { disconnecting == $0 || connectingOAuth == $0 } ?? false
         return Button { managing = source } label: {
             HStack(spacing: SharpitSpacing.sm) {
+                ProviderLogo(provider: source.logo)
                 sourceWords(source, detail: line.text, isProblem: line.isProblem)
                 if isBusy {
                     ProgressView()
@@ -184,6 +235,7 @@ struct ConnectionsView: View {
     private func availableRow(_ source: ManagedSource) -> some View {
         let isBusy = source.oauth.map { connectingOAuth == $0 } ?? false
         return HStack(spacing: SharpitSpacing.sm) {
+            ProviderLogo(provider: source.logo)
             sourceWords(source, detail: source.purpose)
             if isBusy {
                 ProgressView()
@@ -329,6 +381,20 @@ struct ConnectionsView: View {
                 tone: .error,
                 autoDismissAfter: 4
             )
+        }
+    }
+}
+
+/// The revocation modal, once the page has its store.
+private struct AssistantRevocation: ViewModifier {
+    @Binding var confirming: V1ConnectedAssistant?
+    let store: ConnectedAssistantsStore?
+
+    func body(content: Content) -> some View {
+        if let store {
+            content.confirmsAssistantRevocation($confirming, store: store)
+        } else {
+            content
         }
     }
 }
