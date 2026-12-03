@@ -95,3 +95,19 @@ private actor StubInbox: CoachInboxServing {
         #expect(CoachInboxAction(message: inboxMessage(action: .null)) == nil)
     }
 }
+
+/// 2026-12-03: two unread proposals sat behind an older conversation; the badge led nowhere.
+@Test func arrivingOnCoachShowsWhatTheBadgeCounted() {
+    func decide(unread: Int = 2, onScreen: Bool = false, empty: Bool = false, busy: Bool = false, arriving: Bool) -> CoachInboxOpening {
+        CoachInboxOpening.decide(unread: unread, isInboxOnScreen: onScreen, isThreadEmpty: empty, isBusy: busy, isArriving: arriving)
+    }
+    // Arriving on the tab opens the inbox over another conversation.
+    #expect(decide(arriving: true) == .open)
+    // A message landing while the athlete reads another thread does not swap it under their eyes.
+    #expect(decide(arriving: false) == .nothing)
+    #expect(decide(empty: true, arriving: false) == .open)
+    #expect(decide(onScreen: true, arriving: false) == .reload)
+    // Never over an exchange under way, and nothing to do with nothing unread.
+    #expect(decide(busy: true, arriving: true) == .nothing)
+    #expect(decide(unread: 0, arriving: true) == .nothing)
+}

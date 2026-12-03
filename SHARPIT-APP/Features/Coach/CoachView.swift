@@ -18,6 +18,8 @@ struct CoachView: View {
     @Environment(\.modelContext) private var modelContext
     /// Who to greet; absent in the Debug demos, which have no account.
     @Environment(Clerk.self) private var clerk: Clerk?
+    /// The athlete just came to the tab and has not been shown the inbox's news yet.
+    @State private var owesInbox = false
     @State private var store: CoachStore
     @State private var showingHistory = false
     /// The past conversations, held for the tab: reopened, the list is there and refreshes behind.
@@ -197,19 +199,35 @@ struct CoachView: View {
         // Something new in the coach's inbox: an empty thread opens on it (web ADR-155), and the
         // inbox on screen is read.
         .task(id: inbox?.unreadCount) { await openInboxIfNew() }
+        // Arriving on the tab is what the badge invites: it shows what it counted.
+        .onChange(of: router.selectedTab, initial: true) { _, tab in
+            guard tab == .coach else { return }
+            owesInbox = true
+            Task { await openInboxIfNew() }
+        }
         .onChange(of: store.conversationId) { _, id in
             if let inbox, id != nil, id == inbox.conversationId { inbox.markSeen() }
         }
     }
 
     private func openInboxIfNew() async {
-        guard let inbox, inbox.unreadCount > 0, let id = inbox.conversationId else { return }
-        if store.conversationId == id {
-            // Already open: read again so the new message shows, unless an answer is arriving.
-            if !store.isReplying, await store.open(conversationId: id) { inbox.markSeen() }
-        } else if store.messages.isEmpty, router.pendingCoachContext == nil {
-            if await store.open(conversationId: id) { inbox.markSeen() }
-        }
+        // Not read yet (a tap right after launch): the arrival stays owed until it is.
+        guard let inbox, let id = inbox.conversationId else { return }
+        let isArriving = owesInbox
+        owesInbox = false
+        let opening = CoachInboxOpening.decide(
+            unread: inbox.unreadCount,
+            isInboxOnScreen: store.conversationId == id,
+            isThreadEmpty: store.messages.isEmpty,
+            // An answer arriving, a proposal waiting, words being typed or a subject brought
+            // from another screen: the athlete's exchange comes first.
+            isBusy: store.isReplying || store.hasPendingApproval
+                || !store.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || router.pendingCoachContext != nil || router.pendingCoachQuestion != nil,
+            isArriving: isArriving
+        )
+        guard opening != .nothing else { return }
+        if await store.open(conversationId: id) { inbox.markSeen() }
     }
 
     /// The history's store, made once: kept on the iPhone, refreshed when the Coach tab opens.

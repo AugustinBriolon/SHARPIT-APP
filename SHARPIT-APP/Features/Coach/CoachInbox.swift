@@ -77,6 +77,23 @@ final class CoachInboxStore {
     }
 }
 
+/// What the Coach tab does with unread inbox messages. The badge promises them, so arriving on
+/// the tab shows them — even over another conversation, which stays in the history (the
+/// athlete's remark, 2026-12-03: the tab opened on an old thread and the badge led nowhere).
+/// Never over an exchange under way, and never by swapping the thread under the athlete's eyes.
+nonisolated enum CoachInboxOpening: Equatable {
+    case nothing
+    /// The inbox is already on screen: read it again so the new message shows.
+    case reload
+    case open
+
+    static func decide(unread: Int, isInboxOnScreen: Bool, isThreadEmpty: Bool, isBusy: Bool, isArriving: Bool) -> Self {
+        guard unread > 0, !isBusy else { return .nothing }
+        if isInboxOnScreen { return .reload }
+        return isThreadEmpty || isArriving ? .open : .nothing
+    }
+}
+
 /// What a coach message from the inbox offers to open — the same place its push opens.
 struct CoachInboxAction: Equatable {
     let label: String
