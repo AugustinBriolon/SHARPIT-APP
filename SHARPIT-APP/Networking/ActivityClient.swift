@@ -244,10 +244,11 @@ actor ActivityClient: ActivityServing, ActivityMutating {
         if let cached = streamCache[id] {
             return cached
         }
-        // A heart-rate-only copy kept by an earlier build is asked again too.
+        // A heart-rate-only copy kept by an earlier build is asked again too, and so is one
+        // whose zones name no range.
         if let stored = disk?.read(.stream, id: id),
            let stream = try? JSONDecoder().decode(V1ActivityStreamPayload.self, from: stored.data),
-           stream.isComplete {
+           stream.isComplete, stream.namesZoneRanges {
             streamCache[id] = stream
             return stream
         }

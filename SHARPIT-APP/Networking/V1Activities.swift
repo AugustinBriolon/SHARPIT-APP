@@ -254,6 +254,12 @@ nonisolated struct V1ActivityStreamPayload: Decodable, Sendable, Equatable {
         !(path ?? []).isEmpty || (stats?.totalDistance ?? 0) > 0
     }
 
+    /// False for a copy kept before the server sent each zone's bounds: its zones would name no
+    /// range, so it is asked again. The samples never change; the reading made of them does.
+    var namesZoneRanges: Bool {
+        ((analysis?.hr?.zones ?? []) + (analysis?.power?.zones ?? [])).allSatisfy { $0.min != nil }
+    }
+
     var route: [V1ActivityCoordinate] {
         (path ?? []).compactMap { pair in
             guard pair.count >= 2 else { return nil }

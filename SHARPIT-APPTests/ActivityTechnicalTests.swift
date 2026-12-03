@@ -99,6 +99,20 @@ private let streamsJSON = #"""
     #expect(try decode(withDistance).isComplete)
 }
 
+/// A copy kept before the server named each zone's bounds is asked again; one without zones is not.
+@Test func aKeptStreamWithoutZoneBoundsIsAskedAgain() throws {
+    func stream(_ zone: String?) throws -> V1ActivityStreamPayload {
+        let analysis = zone.map { #","analysis":{"hr":{"zones":[\#($0)]}}"# } ?? ""
+        let json = #"{"available":true,"path":null,"samples":[],"stats":{"totalDistance":1200,"avgSpeed":1.1,"totalAscent":null}\#(analysis)}"#
+        return try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(json.utf8))
+    }
+    let unbounded = #"{"id":"z1","label":"Récupération","shortLabel":"Z1","seconds":60,"percent":100}"#
+    let bounded = #"{"id":"z1","label":"Récupération","shortLabel":"Z1","seconds":60,"percent":100,"min":0,"max":137}"#
+    #expect(try !stream(unbounded).namesZoneRanges)
+    #expect(try stream(bounded).namesZoneRanges)
+    #expect(try stream(nil).namesZoneRanges)
+}
+
 @Test func aLinkedSessionWithoutItsReadingAwaitsTheAnalysis() throws {
     let pending = #"{"id":"p1","title":"Réveil musculaire","analysis":null}"#
     let read = #"{"id":"p1","title":"Réveil musculaire","analysis":{"verdict":"AS_PLANNED","complianceScore":100,"summary":"Parfait.","remarks":[],"recommendation":"Dors bien."}}"#
