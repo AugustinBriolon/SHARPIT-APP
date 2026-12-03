@@ -50,3 +50,11 @@ private let run = WidgetSnapshot.Session(id: "line-1", isDone: false, title: "Co
         #expect(IncomingLink.parse(URL(string: "https://sharpit.app\(path)")!) != nil, "\(path)")
     }
 }
+
+@Test func theFoodScannerShortcutOpensPagesEtWidgetsWhileNutritionIsHidden() {
+    #expect(WidgetSnapshot.foodScanLink(snapshot: nil).path == "/nutrition/scan")
+    var hidden = V1FeaturePrefs()
+    hidden.nutrition = false
+    let snapshot = WidgetSnapshot(features: hidden)
+    #expect(WidgetSnapshot.foodScanLink(snapshot: snapshot).path == "/settings/features")
+}

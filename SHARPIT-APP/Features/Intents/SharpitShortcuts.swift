@@ -75,7 +75,7 @@ struct LogMealIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        SharpitPageOpener.request(WidgetSnapshot.link("/nutrition/scan"))
+        SharpitPageOpener.request(WidgetSnapshot.foodScanLink(snapshot: WidgetSnapshotStore.read()))
         return .result()
     }
 }

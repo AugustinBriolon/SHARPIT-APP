@@ -11,9 +11,12 @@ enum CoachQuickAction: CaseIterable, Identifiable {
     /// The three offered above the box of an empty thread.
     static let suggested: [CoachQuickAction] = [.adjustWeek, .adjustSession, .tiredOrHurt]
 
-    /// What the « + » lists: never a line already on screen above the box.
-    static func panel(showingSuggestions: Bool) -> [CoachQuickAction] {
-        showingSuggestions ? allCases.filter { !suggested.contains($0) } : allCases
+    /// What the « + » lists: never a line already on screen above the box, nor nutrition while the
+    /// athlete hid it (Pages et widgets).
+    static func panel(showingSuggestions: Bool, nutritionIsOn: Bool = true) -> [CoachQuickAction] {
+        allCases.filter { action in
+            !(showingSuggestions && suggested.contains(action)) && (nutritionIsOn || action != .nutrition)
+        }
     }
 
     var label: String {

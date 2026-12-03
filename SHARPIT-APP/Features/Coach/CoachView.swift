@@ -15,6 +15,7 @@ struct CoachView: View {
     @Environment(ShellRouter.self) private var router
     @Environment(CoachInboxStore.self) private var inbox: CoachInboxStore?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.features) private var features
     @Environment(\.modelContext) private var modelContext
     /// Who to greet; absent in the Debug demos, which have no account.
     @Environment(Clerk.self) private var clerk: Clerk?
@@ -616,7 +617,10 @@ struct CoachView: View {
 
     /// On an empty thread the three suggestions stay above the box: the « + » adds the others only.
     private var panelActions: [CoachQuickAction] {
-        CoachQuickAction.panel(showingSuggestions: store.isEmpty && store.draft.isEmpty && store.pendingContext == nil)
+        CoachQuickAction.panel(
+            showingSuggestions: store.isEmpty && store.draft.isEmpty && store.pendingContext == nil,
+            nutritionIsOn: features?.isOn(.nutrition) ?? true
+        )
     }
 
     private func start(_ action: CoachQuickAction) {

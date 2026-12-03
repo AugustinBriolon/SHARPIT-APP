@@ -273,6 +273,12 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
         if let feature, !features.isOn(feature) { return link("/settings/features") }
         return link(path)
     }
+
+    /// Where « Noter un repas » and « Scanner un produit » land: the scanner, or Pages et widgets
+    /// while Nutrition is hidden — Résumé would otherwise open and do nothing.
+    static func foodScanLink(snapshot: WidgetSnapshot?) -> URL {
+        link("/nutrition/scan", feature: .nutrition, features: snapshot?.features ?? V1FeaturePrefs())
+    }
 }
 
 /// The snapshot's file in the App Group container, shared by the app and the widgets.

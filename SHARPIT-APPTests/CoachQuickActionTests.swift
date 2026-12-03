@@ -29,6 +29,8 @@ struct CoachQuickActionTests {
         #expect(panel == [.timeOff, .nutrition])
         #expect(Set(panel).isDisjoint(with: CoachQuickAction.suggested))
         #expect(CoachQuickAction.panel(showingSuggestions: false) == CoachQuickAction.allCases)
+        // Nutrition hidden in Pages et widgets: the « + » does not offer it.
+        #expect(!CoachQuickAction.panel(showingSuggestions: false, nutritionIsOn: false).contains(.nutrition))
     }
 
     @Test func everyActionHasItsOwnGlyph() {
