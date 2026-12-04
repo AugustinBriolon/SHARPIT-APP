@@ -37,6 +37,8 @@ struct CliniqueHoldButton: View {
             .contentShape(Capsule())
             .scaleEffect(isHeld ? 0.97 : 1)
             .opacity(isEnabled ? 1 : 0.4)
+            // Solid when dimmed, as `CliniqueButtonStyle` is.
+            .background { if !isEnabled { Capsule().fill(SharpitColor.card) } }
             .animation(SharpitMotion.selection, value: isHeld)
             .onLongPressGesture(minimumDuration: duration, maximumDistance: 40) {
                 guard !hasFired else { return }

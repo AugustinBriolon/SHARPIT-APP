@@ -332,6 +332,13 @@ struct CliniqueButtonStyle: ButtonStyle {
             }
             .contentShape(Capsule())
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            // A filled button stays solid when dimmed: docked over scrolled content, the words
+            // under it read through its label otherwise. Over the sheet it looks the same.
+            .background {
+                if !isEnabled, kind == .primary || kind == .secondary {
+                    Capsule().fill(SharpitColor.card)
+                }
+            }
             // The press is felt, as `SharpitPressableStyle` gives every tile: a hair smaller, at once.
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(SharpitMotion.selection, value: configuration.isPressed)

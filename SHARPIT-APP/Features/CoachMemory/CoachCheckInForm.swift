@@ -90,9 +90,6 @@ struct CoachCheckInForm: View {
                 }
                 .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
                 .disabled(!draft.canSave || saving)
-                // A disabled button is see-through; over the ideas scrolled under it, their
-                // words read through its label. The sheet's own white keeps it solid.
-                .background(SharpitColor.card, in: Capsule())
             }
         }
         .onAppear { instructionFocused = step == .subject }
