@@ -1,4 +1,3 @@
-import AudioToolbox
 import StoreKit
 import SwiftUI
 import UIKit
@@ -1099,7 +1098,6 @@ struct GuidedStrengthWorkoutView: View {
         // The card closes into its line and the next set opens into the card, rather than swapping.
         SharpitMotion.run { session.completeSet(id: id) }
         SharpitHaptics.play(.notch(major: true))
-        AudioServicesPlaySystemSound(1057)
         guard !isLogging, let seconds = GuidedRestPolicy.seconds(after: done, next: session.current) else { return }
         startRest(seconds: seconds)
     }
@@ -1214,7 +1212,6 @@ struct GuidedStrengthWorkoutView: View {
 
     private func finishRestCountdown() {
         guard restIsRunning else { return }
-        AudioServicesPlaySystemSound(1005)
         SharpitHaptics.play(.notch(major: true))
         endRest()
     }

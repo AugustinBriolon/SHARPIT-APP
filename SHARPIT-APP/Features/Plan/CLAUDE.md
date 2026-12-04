@@ -120,8 +120,8 @@ bar's bottom accessory (« Push day · 12:34 », a glass capsule before iOS 26.1
 session at a time: a second launch reopens the running one. The summary offers « Reprendre la séance ».
 A hold set has a ▶ that pushes `GuidedHoldPage` (`GuidedHoldClock`): « Mets-toi en place » (5 s), then
 the hold, or for a `perSide` set « Côté gauche », « Change de côté » (5 s), « Côté droit » (one set covers
-both sides), the whole sequence shown from the start and the next step always named; a sound on each
-step and its last 3 s, VoiceOver told, screen kept awake; ticked at the end. Set lines say
+both sides), the whole sequence shown from the start and the next step always named; no sound (the app plays
+none), VoiceOver told, screen kept awake; ticked at the end. Set lines say
 « /côté » after the unit and never show a 0 kg load; the server shapes the sets (SHARPIT ADR-121: no load on
 mobility, a one-rep stretch becomes a 30 s hold, `perSide` from the coach or the taxonomy).
 `SharpitScreenDemo strength` shows it in a two-tab shell, dock included.

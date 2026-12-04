@@ -404,8 +404,11 @@ What makes a surface feel finished, applied everywhere new work lands:
   a record, a check-in saved, a full day). Never a tap, a choice, a toggle, a send or navigation:
   felt everywhere it read as noise (the athlete's call, 2026-10-05). The picker's alphabet index is such
   a dial (a notch per letter crossed); a stepper's − / + counts as one too. The two that are not
-  under the finger are the guided strength session's — a set done, a rest over — felt with their
-  sound because the iPhone is not being looked at then.
+  under the finger are the guided strength session's — a set done, a rest over — felt because the
+  iPhone is not being looked at then.
+- **No sound effects (the athlete's call, 2026-12-04).** The app plays no sound of its own — no tick on a
+  set, no chime at a rest's end or on a hold's steps. Only iOS notifications keep the system sound,
+  which the athlete sets per app in Réglages.
 - **Haptics through `SharpitHaptics` only** — Core Haptics. On the athlete's iPhone neither
   `UIFeedbackGenerator` nor SwiftUI's `sensoryFeedback` played anything in the app, while a Core
   Haptics transient did; never reach for either.

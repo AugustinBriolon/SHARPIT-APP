@@ -1,4 +1,3 @@
-import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -208,17 +207,13 @@ struct GuidedHoldPage: View {
         }
     }
 
-    /// A sound on each new step and on the last three seconds of each (no haptic: the phone
-    /// is on the floor, and the app keeps haptics for a notch under the finger); VoiceOver hears
-    /// the step's name.
+    /// VoiceOver hears each new step's name. No sound (the athlete's call, 2026-12-04: the app plays
+    /// none) and no haptic (the phone is on the floor; haptics are for a notch under the finger).
     private func cue(from old: GuidedHoldClock.Phase, to new: GuidedHoldClock.Phase) {
         if new == .finished { return finish() }
-        guard case .running(let step, let remaining) = new else { return }
+        guard case .running(let step, _) = new else { return }
         if case .running(let before, _) = old, before != step {
-            AudioServicesPlaySystemSound(1057)
             AccessibilityNotification.Announcement(Self.title(new)).post()
-        } else if (1...3).contains(remaining), old != new {
-            AudioServicesPlaySystemSound(1103)
         }
     }
 
