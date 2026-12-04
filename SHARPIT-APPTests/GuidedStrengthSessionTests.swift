@@ -443,3 +443,33 @@ import Testing
     #expect(GuidedStrengthReadout.abandonMessage(done: 1) == "La série faite ne sera pas enregistrée.")
     #expect(GuidedStrengthReadout.abandonMessage(done: 7) == "Les 7 séries faites ne seront pas enregistrées.")
 }
+
+@Test func everySetButTheLastOpensARestOfThePlansLengthOrTheDefault() throws {
+    let prescription: JSONValue = .object([
+        "version": .number(1),
+        "sets": .array([
+            .object([
+                "exercise": .string("Squat"), "sets": .number(2), "reps": .number(8),
+                "restSec": .number(120), "restMode": .string("time"), "order": .number(0),
+            ]),
+            .object([
+                "exercise": .string("Gainage"), "sets": .number(1), "reps": .number(0),
+                "durationSec": .number(45), "order": .number(1),
+            ]),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Force", plannedSessionId: "ps", prescription: prescription))
+    let first = try #require(session.current)
+    session.completeSet(id: first.id)
+    #expect(GuidedRestPolicy.seconds(after: first, next: session.current) == 120)
+
+    let second = try #require(session.current)
+    session.completeSet(id: second.id)
+    let plank = try #require(session.current)
+    #expect(GuidedRestPolicy.seconds(after: second, next: plank) == 120)
+
+    session.completeSet(id: plank.id)
+    // No rest planned on the hold: the default — but it was the last set, so none at all.
+    #expect(GuidedRestPolicy.seconds(after: plank, next: session.current) == nil)
+    #expect(GuidedRestPolicy.seconds(after: plank, next: second) == GuidedRestPolicy.defaultSec)
+}

@@ -280,6 +280,7 @@ final class CoachStore {
                 }
                 messages[index].parts = assembler.parts
                 messages[index].text = assembler.text
+                CoachReplyLiveActivityController.shared.update(steps: CoachActivity.steps(parts: assembler.parts))
             }
             // A stop that lands before the first chunk ends the loop quietly rather than
             // throwing: it is still a stop, not a coach that did not answer.

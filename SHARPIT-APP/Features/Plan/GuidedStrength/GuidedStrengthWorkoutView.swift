@@ -123,6 +123,10 @@ struct GuidedStrengthWorkoutView: View {
 
     private var isResting: Bool { path.last == .rest }
 
+    /// A rest under way, shown on a page or not: the clock, the Live Activity and its buttons
+    /// follow it, not the navigation.
+    private var restIsRunning: Bool { restEndsAt != nil || restPaused }
+
     init(session: GuidedStrengthSession, finish: GuidedStrengthFinishContext?, logging: GuidedStrengthLogging? = nil) {
         _session = State(initialValue: session)
         self.finish = finish
@@ -257,10 +261,12 @@ struct GuidedStrengthWorkoutView: View {
             guard !isLogging else { return }
             publishLiveActivityIfNeeded()
             heartRate.startIfEnabled()
+            GuidedStrengthLiveActions.register { handleLiveAction($0) }
         }
         .onDisappear {
             stopTimers()
             heartRate.stop()
+            GuidedStrengthLiveActions.unregister()
         }
         .onChange(of: scenePhase) { _, scene in
             if scene == .background || scene == .inactive {
@@ -1128,11 +1134,13 @@ struct GuidedStrengthWorkoutView: View {
     // MARK: - Actions
 
     private func completeSet(id: UUID) {
-        guard session.targets.contains(where: { $0.id == id }) else { return }
+        guard let done = session.targets.first(where: { $0.id == id }) else { return }
         // The card closes into its line and the next set opens into the card, rather than swapping.
         SharpitMotion.run { session.completeSet(id: id) }
         SharpitHaptics.play(.notch(major: true))
         AudioServicesPlaySystemSound(1057)
+        guard !isLogging, let seconds = GuidedRestPolicy.seconds(after: done, next: session.current) else { return }
+        startRest(seconds: seconds)
     }
 
     private func startRest(seconds: Int, next: GuidedStrengthSetTarget? = nil) {
@@ -1144,6 +1152,7 @@ struct GuidedStrengthWorkoutView: View {
         if !resuming { restTotal = seconds }
         restPaused = false
         restPausedRemaining = 0
+        GuidedStrengthRestLiveActivityController.shared.setContext(.init(session: session))
         GuidedStrengthRestLiveActivityController.shared.startRest(
             sessionTitle: session.title,
             startedAt: session.startedAt,
@@ -1169,10 +1178,30 @@ struct GuidedStrengthWorkoutView: View {
         scheduleRestWake(at: nextEnds)
     }
 
+    /// A Live Activity button, run in the app: the same actions as the session's own controls.
+    private func handleLiveAction(_ action: GuidedStrengthLiveAction) {
+        guard phase == .overview else { return }
+        switch action {
+        case .completeSet:
+            if let current = session.current { completeSet(id: current.id) }
+        case .skipSet:
+            SharpitMotion.run { session.skipCurrent() }
+            publishLiveActivityIfNeeded(forceActive: true)
+        case let .adjustRest(seconds):
+            guard restIsRunning else { return }
+            if restRemaining + seconds <= 0 { endRest() } else { extendRest(by: seconds) }
+        case .skipRest:
+            if restIsRunning { endRest() }
+        case .resumeRest:
+            if restPaused { toggleRestPause() }
+        }
+    }
+
     /// « Terminer la séance »: the clocks stop and the session asks how it went.
     private func finishSession() {
         if session.isPaused { session.resume() }
-        stopTimers()
+        // The activity stays: it shows the summary once saved, or picks up again on « Reprendre ».
+        stopRest(keepingLiveActivity: false)
         endedAt = .now
         SharpitMotion.run { phase = .summary }
     }
@@ -1217,21 +1246,22 @@ struct GuidedStrengthWorkoutView: View {
     }
 
     private func syncRestIfExpired() {
-        guard isResting, !restPaused else { return }
+        guard restIsRunning, !restPaused else { return }
         guard let endsAt = restEndsAt, endsAt.timeIntervalSinceNow <= 0 else { return }
         finishRestCountdown()
     }
 
     private func finishRestCountdown() {
-        guard isResting else { return }
+        guard restIsRunning else { return }
         AudioServicesPlaySystemSound(1005)
         SharpitHaptics.play(.notch(major: true))
         endRest()
     }
 
+    /// The rest ends where the athlete is; only a rest page on top is closed.
     private func endRest() {
         stopRest()
-        path = []
+        if path.last == .rest { path.removeLast() }
     }
 
     private func stopRest(keepingLiveActivity: Bool = true) {
@@ -1254,8 +1284,9 @@ struct GuidedStrengthWorkoutView: View {
     private func publishLiveActivityIfNeeded(forceActive: Bool = false) {
         guard !isLogging else { return }
         guard phase == .overview else { return }
-        if isResting, !forceActive, restEndsAt != nil || restPaused { return }
+        if restIsRunning, !forceActive { return }
 
+        GuidedStrengthRestLiveActivityController.shared.setContext(.init(session: session))
         let focus = focusedExercise
         let current = session.current
         let exercise = focus ?? current?.exerciseName ?? ""
@@ -1320,6 +1351,10 @@ struct GuidedStrengthWorkoutView: View {
             // The sets just saved are the next session's defaults.
             Task { await StrengthLibraryStore.shared.load(tokenProvider: finish.tokenProvider, fresh: true) }
             // The recap first; the screen behind is told when it closes (`leaveRecap`).
+            let recap = GuidedStrengthRecap(session: session, endedAt: endedAt ?? .now)
+            GuidedStrengthRestLiveActivityController.shared.finish(
+                summary: .init(duration: recap.duration, sets: recap.sets, volumeKg: recap.volumeKg)
+            )
             SharpitMotion.run { phase = .recap(activityId: activityId) }
         } catch let SharpitAPIError.message(reason) {
             failure = reason

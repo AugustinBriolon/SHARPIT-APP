@@ -170,6 +170,7 @@ struct CoachView: View {
             if phase == .background {
                 CoachReplyLiveActivityController.shared.startIfNeeded(
                     conversationId: store.conversationId ?? "",
+                    question: store.messages.last(where: { $0.role == .user })?.text,
                     isReplying: store.isReplying
                 )
             }

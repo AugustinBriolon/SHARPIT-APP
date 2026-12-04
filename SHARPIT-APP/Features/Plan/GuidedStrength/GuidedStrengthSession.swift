@@ -88,6 +88,18 @@ struct GuidedStrengthSetTarget: Identifiable, Equatable, Codable, Sendable {
 }
 
 /// One exercise block in the session overview / detail card.
+/// How long the rest after a set lasts: the plan's when it sets one, else a default. The session
+/// always rests between two sets (the athlete's call, 2026-12-04), never after its last.
+enum GuidedRestPolicy {
+    static let defaultSec = 90
+
+    static func seconds(after done: GuidedStrengthSetTarget, next: GuidedStrengthSetTarget?) -> Int? {
+        guard next != nil else { return nil }
+        if let planned = done.restSec, planned > 0 { return planned }
+        return defaultSec
+    }
+}
+
 struct GuidedStrengthExerciseGroup: Identifiable, Equatable, Sendable {
     var id: String { name }
     let name: String

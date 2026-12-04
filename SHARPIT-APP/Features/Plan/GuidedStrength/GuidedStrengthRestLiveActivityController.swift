@@ -21,6 +21,61 @@ final class GuidedStrengthRestLiveActivityController {
     private var restStartedAt: Date?
     private var sessionTitle = ""
     private var startedAt = Date()
+    private var context = Context()
+
+    /// What the surfaces show beside the clock: where the athlete stands and what is lifted.
+    struct Context: Equatable {
+        var position: GuidedStrengthRestAttributes.Position?
+        var load: String?
+        var lastSet: String?
+        var sessionPaused = false
+
+        init(
+            position: GuidedStrengthRestAttributes.Position? = nil,
+            load: String? = nil,
+            lastSet: String? = nil,
+            sessionPaused: Bool = false
+        ) {
+            self.position = position
+            self.load = load
+            self.lastSet = lastSet
+            self.sessionPaused = sessionPaused
+        }
+
+        /// The set in hand — the next one once a set is ticked — and the last one ticked.
+        init(session: GuidedStrengthSession) {
+            let groups = session.exerciseGroups
+            if let set = session.current,
+               let index = groups.firstIndex(where: { $0.name == set.exerciseName }) {
+                position = .init(
+                    exercise: index + 1,
+                    exerciseCount: groups.count,
+                    set: set.setNumber,
+                    setCount: set.setCount,
+                    setsDone: groups[index].doneCount(in: session.targets)
+                )
+                load = set.readoutLine
+            }
+            lastSet = session.targets.last(where: \.isDone)?.readoutLine
+            sessionPaused = session.isPaused
+        }
+    }
+
+    /// Set before each start or update; the next one carries it.
+    func setContext(_ context: Context) {
+        self.context = context
+    }
+
+    /// The session is over: the summary replaces the clock and stays a quarter of an hour.
+    func finish(summary: GuidedStrengthRestAttributes.Summary) {
+        cancelNotification()
+        kind = .active
+        guard let activity else { return }
+        self.activity = nil
+        let box = GuidedStrengthRestActivityBox(activity: activity)
+        let state = GuidedStrengthRestAttributes.ContentState(kind: .finished, summary: summary)
+        Task { await Self.finish(box: box, state: state) }
+    }
 
     /// Start or refresh the « séance en cours » activity (call while still foreground / on background).
     func ensureActive(
@@ -140,7 +195,8 @@ final class GuidedStrengthRestLiveActivityController {
     }
 
     private func endAll() {
-        for activity in Activity<GuidedStrengthRestAttributes>.activities {
+        // A finished session's summary has ended already and waits for its own dismissal.
+        for activity in Activity<GuidedStrengthRestAttributes>.activities where activity.activityState != .ended {
             let box = GuidedStrengthRestActivityBox(activity: activity)
             Task { await Self.dismiss(box: box) }
         }
@@ -155,6 +211,11 @@ final class GuidedStrengthRestLiveActivityController {
             activitiesEnabled: ActivityAuthorizationInfo().areActivitiesEnabled
         )
         guard allowed else { return }
+        var state = state
+        state.position = context.position
+        state.load = context.load
+        state.lastSet = state.kind == .resting ? context.lastSet : nil
+        state.sessionPaused = context.sessionPaused
 
         if let activity {
             let box = GuidedStrengthRestActivityBox(activity: activity)
@@ -209,6 +270,16 @@ final class GuidedStrengthRestLiveActivityController {
         staleDate: Date?
     ) async {
         await box.activity.update(.init(state: state, staleDate: staleDate))
+    }
+
+    private static func finish(
+        box: GuidedStrengthRestActivityBox,
+        state: GuidedStrengthRestAttributes.ContentState
+    ) async {
+        await box.activity.end(
+            .init(state: state, staleDate: nil),
+            dismissalPolicy: .after(.now.addingTimeInterval(15 * 60))
+        )
     }
 
     private static func dismiss(box: GuidedStrengthRestActivityBox) async {

@@ -12,6 +12,7 @@ final class CoachReplyLiveActivityController {
     static let shared = CoachReplyLiveActivityController()
 
     private var activity: Activity<CoachReplyAttributes>?
+    private var steps: [CoachReplyAttributes.Step] = []
     private var endTask: Task<Void, Never>?
     /// How long « Réponse prête » / failure stays before the activity ends.
     private let dwell: Duration
@@ -21,7 +22,7 @@ final class CoachReplyLiveActivityController {
     }
 
     /// Call when the scene backgrounds during a reply.
-    func startIfNeeded(conversationId: String, isReplying: Bool) {
+    func startIfNeeded(conversationId: String, question: String?, isReplying: Bool) {
         let allowed = CoachReplyLiveActivityGate.shouldStart(
             isReplying: isReplying,
             preferenceEnabled: CoachReplyLiveActivityPreference.isEnabled,
@@ -30,8 +31,8 @@ final class CoachReplyLiveActivityController {
         guard allowed else { return }
         guard activity == nil else { return }
 
-        let attributes = CoachReplyAttributes(conversationId: conversationId)
-        let state = CoachReplyAttributes.ContentState(phase: .replying)
+        let attributes = CoachReplyAttributes(conversationId: conversationId, question: question)
+        let state = CoachReplyAttributes.ContentState(phase: .replying, steps: steps)
         do {
             activity = try Activity.request(
                 attributes: attributes,
@@ -41,6 +42,17 @@ final class CoachReplyLiveActivityController {
         } catch {
             // System denied or budget exhausted — stay quiet.
         }
+    }
+
+    /// The coach's reads as the stream brings them; sent only when they change, since every
+    /// update spends the activity's budget.
+    func update(steps: [CoachReplyAttributes.Step]) {
+        guard steps != self.steps else { return }
+        self.steps = steps
+        guard let activity else { return }
+        let state = CoachReplyAttributes.ContentState(phase: .replying, steps: steps)
+        let box = CoachReplyActivityBox(activity: activity)
+        Task { await Self.push(state, box: box) }
     }
 
     func markReady(preview: String) {
@@ -60,6 +72,7 @@ final class CoachReplyLiveActivityController {
     }
 
     func end() {
+        steps = []
         endTask?.cancel()
         endTask = nil
         guard let activity else { return }

@@ -12,6 +12,26 @@ nonisolated struct GuidedStrengthRestAttributes: ActivityAttributes {
     nonisolated enum Kind: String, Codable, Hashable, Sendable {
         case active
         case resting
+        /// Saved or finished: the summary stays on the lock screen a while.
+        case finished
+    }
+
+    /// Where the athlete stands: the exercise and the set in hand, counted from one.
+    nonisolated struct Position: Codable, Hashable, Sendable {
+        var exercise: Int
+        var exerciseCount: Int
+        var set: Int
+        var setCount: Int
+        /// Sets of this exercise already ticked.
+        var setsDone: Int
+    }
+
+    /// The finished session, read back on the lock screen.
+    nonisolated struct Summary: Codable, Hashable, Sendable {
+        /// « 52 min »
+        var duration: String
+        var sets: Int
+        var volumeKg: Double
     }
 
     nonisolated struct ContentState: Codable, Hashable, Sendable {
@@ -26,6 +46,15 @@ nonisolated struct GuidedStrengthRestAttributes: ActivityAttributes {
         /// When the rest began, so the surfaces can draw its progress; optional so a state
         /// written by an older build still decodes.
         var restStartedAt: Date?
+        /// The set in hand — or, resting, the next one. New fields are optional for the same reason.
+        var position: Position?
+        /// « 8 × 60 kg »: the set in hand, or the next while resting.
+        var load: String?
+        /// « 8 × 60 kg »: the set just ticked, while resting.
+        var lastSet: String?
+        /// The whole session is paused (not only its rest).
+        var sessionPaused: Bool?
+        var summary: Summary?
 
         init(
             kind: Kind = .active,
@@ -34,8 +63,18 @@ nonisolated struct GuidedStrengthRestAttributes: ActivityAttributes {
             isPaused: Bool = false,
             nextExercise: String = "",
             nextSetLine: String = "",
-            restStartedAt: Date? = nil
+            restStartedAt: Date? = nil,
+            position: Position? = nil,
+            load: String? = nil,
+            lastSet: String? = nil,
+            sessionPaused: Bool = false,
+            summary: Summary? = nil
         ) {
+            self.position = position
+            self.load = load
+            self.lastSet = lastSet
+            self.sessionPaused = sessionPaused
+            self.summary = summary
             self.kind = kind
             self.endsAt = endsAt
             self.restStartedAt = restStartedAt
@@ -82,5 +121,43 @@ nonisolated enum GuidedStrengthRestLiveActivityGate {
         activitiesEnabled: Bool
     ) -> Bool {
         preferenceEnabled && activitiesEnabled
+    }
+}
+
+/// How the guided-session activity names where the athlete stands — pure, so it is tested.
+nonisolated enum GuidedStrengthLivePositionCopy {
+    /// « Exercice 3/6 · série 2/4 »
+    static func line(_ position: GuidedStrengthRestAttributes.Position) -> String {
+        String(localized: "Exercice \(position.exercise)/\(position.exerciseCount) · série \(position.set)/\(position.setCount)")
+    }
+
+    /// « 2/4 »
+    static func setFraction(_ position: GuidedStrengthRestAttributes.Position) -> String {
+        "\(position.set)/\(position.setCount)"
+    }
+
+    /// « Ensuite · série 3/4 », or « Ensuite » when the position is not known.
+    static func nextLabel(_ position: GuidedStrengthRestAttributes.Position?) -> String {
+        guard let position else { return String(localized: "Ensuite") }
+        return String(localized: "Ensuite · série \(position.set)/\(position.setCount)")
+    }
+
+    /// « Ensuite · série 3/4 · 8 × 60 kg »
+    static func nextLine(position: GuidedStrengthRestAttributes.Position?, load: String?) -> String {
+        [nextLabel(position), load].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
+    }
+
+    /// « 52 min · 12,4 t · 18 séries »
+    static func summaryLine(_ summary: GuidedStrengthRestAttributes.Summary) -> String {
+        let sets = summary.sets == 1 ? String(localized: "1 série") : String(localized: "\(summary.sets) séries")
+        return [summary.duration, tonnes(summary.volumeKg), sets].joined(separator: " · ")
+    }
+
+    /// The volume lifted: « 850 kg » under a tonne, « 12,4 t » above.
+    static func tonnes(_ kg: Double, locale: Locale = .current) -> String {
+        guard kg.isFinite, kg > 0 else { return "0 kg" }
+        if kg < 1_000 { return "\(Int(kg.rounded())) kg" }
+        let tonnes = (kg / 100).rounded() / 10
+        return tonnes.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " t"
     }
 }

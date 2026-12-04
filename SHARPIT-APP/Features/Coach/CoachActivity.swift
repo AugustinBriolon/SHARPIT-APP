@@ -62,6 +62,23 @@ nonisolated enum CoachActivity: Equatable {
         return CoachCards.draws(part)
     }
 
+    /// The tools the turn has called, once each in order, for the Live Activity: done once
+    /// answered. The closing touches (`silentTools`) are left out, as the thread leaves them out.
+    static func steps(parts: [JSONValue]) -> [CoachReplyAttributes.Step] {
+        var steps: [CoachReplyAttributes.Step] = []
+        for part in parts {
+            guard let type = part["type"]?.string, type.hasPrefix("tool-"), !silentTools.contains(type) else { continue }
+            let label = toolLabel(type)
+            let done = CoachUIParts.isTerminal(part["state"]?.string)
+            if let index = steps.firstIndex(where: { $0.label == label }) {
+                steps[index].done = steps[index].done || done
+            } else {
+                steps.append(.init(label: label, done: done))
+            }
+        }
+        return steps
+    }
+
     /// One line, a noun and what it bears on, short enough for the narrowest iPhone.
     var label: String {
         switch self {
