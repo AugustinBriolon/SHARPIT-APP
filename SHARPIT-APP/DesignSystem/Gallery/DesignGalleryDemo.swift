@@ -1831,6 +1831,7 @@ private struct DemoWidgetSeed: View {
 }
 #endif
 
+#if DEBUG
 /// A planned session's edit page on a coach's run, or on the worst a generated week writes
 /// (`SharpitScreenDemo session-edit`, `session-edit-stress`).
 private struct DemoSessionEdit: View {
@@ -1930,3 +1931,4 @@ private struct DemoSessionEdit: View {
         )
     }
 }
+#endif
