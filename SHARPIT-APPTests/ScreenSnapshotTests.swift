@@ -13,6 +13,33 @@ struct ScreenSnapshotTests {
             .background(SharpitCanvasBackground())
     }
 
+    // MARK: Settings rows
+
+    /// Every tone a settings row's tile takes, in both appearances (`docs/adr/0049`).
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func everySettingsToneDrawsItsTile(style: UIUserInterfaceStyle) async throws {
+        let rows: [(String, String, SharpitSettingsTone)] = [
+            ("Seuils et repères", "gauge.with.dots.needle.50percent", .training(.bike)),
+            ("Objectifs", "flag", .goals),
+            ("Mémoire du coach", "brain", .coach),
+            ("Mes aliments", "fork.knife", .nutrition),
+            ("Connexions", "link", .data),
+            ("Notifications", "bell", .alerts),
+            ("Langue", "globe", .neutral),
+        ]
+        let list = VStack(alignment: .leading, spacing: 12) {
+            ForEach(rows, id: \.0) { row in
+                SharpitSettingsLabel(title: row.0, detail: "Détail", symbol: row.1, tone: row.2)
+            }
+            HStack(spacing: SharpitSpacing.sm) {
+                SharpitSettingsEmoji(emoji: "💧")
+                Text("Rappel d’eau")
+            }
+        }
+        .frame(width: 340)
+        try await assertSnapshot(onCanvas(list), named: "settings-tones", style: style)
+    }
+
     // MARK: Zones
 
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])

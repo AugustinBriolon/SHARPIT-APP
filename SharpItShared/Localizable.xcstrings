@@ -5330,6 +5330,22 @@
         }
       }
     },
+    "%lld actives" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld on"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld actives"
+          }
+        }
+      }
+    },
     "%lld aliments" : {
       "localizations" : {
         "en" : {

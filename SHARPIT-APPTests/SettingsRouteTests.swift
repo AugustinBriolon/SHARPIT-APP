@@ -31,3 +31,16 @@ import Testing
     #expect(SharpitSettingsTone.training(nil).fill == SharpitColor.tile)
     #expect(SharpitSettingsTone.training(nil).glyph == SharpitColor.slate)
 }
+
+@Test func theNotificationsRowCountsTheKindsSwitchedOn() {
+    var prefs = V1NotificationPrefs()
+    let withJournal = SettingsReadout.notifications(prefs, journalIsOn: true)
+    let withoutJournal = SettingsReadout.notifications(prefs, journalIsOn: false)
+    // Water is on by default: hiding the Journal takes it out of the count.
+    #expect(withJournal != withoutJournal)
+    prefs.morningVerdict = false; prefs.weeklyReview = false; prefs.sessionReminder = false
+    prefs.sessionDone = false; prefs.targetStrain = false; prefs.windDown = false
+    prefs.missedSession = false; prefs.syncAlerts = false; prefs.hydrationReminder = false
+    prefs.caffeineReminder = false
+    #expect(SettingsReadout.notifications(prefs, journalIsOn: true) == String(localized: "Aucune"))
+}

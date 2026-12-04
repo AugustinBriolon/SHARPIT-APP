@@ -212,19 +212,10 @@ struct SettingsView: View {
     private var notificationsDetail: String {
         if notificationStatus == .denied { return String(localized: "Refusées dans iOS") }
         guard push.isEnabledByAthlete else { return String(localized: "Désactivées") }
-        guard let prefs = profile.profile.notificationPrefs else { return String(localized: "Verdict du matin") }
-        let on = [
-            prefs.morningVerdict ? String(localized: "verdict du matin") : nil,
-            prefs.weeklyReview ? "bilan" : nil,
-            prefs.sessionReminder ? "rappels" : nil,
-            prefs.sessionDone ? String(localized: "séances faites") : nil,
-            prefs.targetStrain ? String(localized: "cible du jour") : nil,
-            features.isOn(.journal) && (prefs.hydrationReminder || prefs.caffeineReminder) ? String(localized: "journal") : nil,
-            prefs.windDown ? String(localized: "coucher") : nil,
-            prefs.missedSession ? String(localized: "séances manquées") : nil,
-            prefs.syncAlerts ? "alertes" : nil,
-        ].compactMap { $0 }
-        return on.isEmpty ? String(localized: "Aucune") : on.joined(separator: ", ").capitalizedFirst
+        return SettingsReadout.notifications(
+            profile.profile.notificationPrefs ?? V1NotificationPrefs(),
+            journalIsOn: features.isOn(.journal)
+        )
     }
 
     private var sourcesDetail: String {
@@ -351,6 +342,18 @@ enum SettingsRoute: Hashable {
 
 /// How Paramètres words what a row holds before it is opened.
 nonisolated enum SettingsReadout {
+    /// « 7 actives » — a count reads whole where a list of kinds was cut at the row's edge.
+    /// Water and caffeine count only while the Journal shows (Pages et widgets).
+    static func notifications(_ prefs: V1NotificationPrefs, journalIsOn: Bool) -> String {
+        let kinds = [
+            prefs.morningVerdict, prefs.weeklyReview, prefs.sessionReminder, prefs.sessionDone,
+            prefs.targetStrain, prefs.windDown, prefs.missedSession, prefs.syncAlerts,
+            journalIsOn && prefs.hydrationReminder, journalIsOn && prefs.caffeineReminder,
+        ]
+        let count = kinds.filter(\.self).count
+        return count == 0 ? String(localized: "Aucune") : String(localized: "\(count) actives")
+    }
+
     /// « 34 ans · 181 cm », with whatever of the two the profile holds.
     static func profile(birthDate: Date?, heightCm: Int?, now: Date = .now, calendar: Calendar = .current) -> String? {
         let age = birthDate.flatMap { calendar.dateComponents([.year], from: $0, to: now).year }
@@ -395,16 +398,17 @@ private struct SettingsIdentityLine: View {
     let facts: String?
 
     @Environment(Clerk.self) private var clerk: Clerk?
-    @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 52
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: SharpitSpacing.sm) {
-            if clerk != nil { AccountAvatar(size: avatarSize) }
+            // Fixed: scaled, the face took half the row at the accessibility sizes and cut the name.
+            if clerk != nil { AccountAvatar(size: typeSize.isAccessibilitySize ? 44 : 52) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(AccountDisplayName.from(first: clerk?.user?.firstName, last: clerk?.user?.lastName) ?? String(localized: "Ton profil"))
                     .font(SharpitTypography.system(size: 19, weight: .semibold, relativeTo: .title3))
                     .foregroundStyle(SharpitColor.foreground)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 if let facts = facts ?? clerk?.user?.primaryEmailAddress?.emailAddress {
                     Text(facts)
                         .font(SharpitTypography.meta)

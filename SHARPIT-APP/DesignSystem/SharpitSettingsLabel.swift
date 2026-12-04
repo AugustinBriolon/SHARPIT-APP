@@ -95,14 +95,20 @@ enum SharpitSettingsTone: Equatable {
 }
 
 /// A settings row's glyph on its tile: a fixed squircle, so every title starts on the same line
-/// and a wide symbol (`bicycle`) sits inside it as a narrow one does.
+/// and a wide symbol (`bicycle`) sits inside it as a narrow one does. Dropped at the accessibility
+/// text sizes, as `SharpitCardHeader` drops its tile: there it doubled and broke the titles beside it.
 struct SharpitSettingsGlyph: View {
     let symbol: String
     var tone: SharpitSettingsTone = .neutral
 
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if !typeSize.isAccessibilitySize { tile }
+    }
+
+    private var tile: some View {
         Image(systemName: symbol)
             .font(.system(size: side * 0.5, weight: .medium))
             .foregroundStyle(tone.glyph)
@@ -118,8 +124,13 @@ struct SharpitSettingsEmoji: View {
     let emoji: String
 
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if !typeSize.isAccessibilitySize { tile }
+    }
+
+    private var tile: some View {
         Text(emoji)
             .font(.system(size: side * 0.5))
             .frame(width: side, height: side)
