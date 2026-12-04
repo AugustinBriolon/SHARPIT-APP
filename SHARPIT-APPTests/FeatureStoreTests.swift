@@ -7,6 +7,7 @@ private actor FeatureProfileClient: AthleteProfileServing {
     var failsPatch = false
 
     func setFailsPatch(_ fails: Bool) { failsPatch = fails }
+    func setStored(_ prefs: V1FeaturePrefs) { stored = prefs }
 
     func athleteProfile(token: String) async throws -> V1AthleteProfile {
         V1AthleteProfile(featurePrefs: stored)
@@ -64,6 +65,23 @@ private func tempDirectory() -> URL {
     await store.set(.health, on: false, tokenProvider: { "t" })
 
     #expect(store.isOn(.health))
+}
+
+/// The app reads the choice again on each return to the foreground: a page hidden on the web
+/// while away is hidden on the iPhone without a relaunch.
+@MainActor
+@Test func aReadAfterAChangeElsewhereAdoptsIt() async {
+    let client = FeatureProfileClient()
+    let store = FeatureStore(client: client, snapshotDirectory: tempDirectory())
+    await store.load(tokenProvider: { "t" })
+    #expect(store.isOn(.journal))
+
+    var hiddenOnTheWeb = V1FeaturePrefs()
+    hiddenOnTheWeb.set(.journal, false)
+    await client.setStored(hiddenOnTheWeb)
+    await store.load(tokenProvider: { "t" })
+
+    #expect(!store.isOn(.journal))
 }
 
 @Test func everyFeaturePageSaysWhyAndWhere() {

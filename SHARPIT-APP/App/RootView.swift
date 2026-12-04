@@ -201,6 +201,8 @@ struct RootView: View {
             }
             Task(priority: .utility) { await WidgetSnapshotPublisher.refreshLatestActivity(tokenProvider: liveToken) }
             Task { await coachInbox.refresh(token: liveToken) }
+            // The pages too: one hidden or shown on the web while away.
+            Task { await features.load(tokenProvider: liveToken) }
         }
         .task {
             // Open a cold-launch tap before any network work — otherwise the athlete sits on
