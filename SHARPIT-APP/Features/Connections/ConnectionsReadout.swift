@@ -99,13 +99,13 @@ enum ConnectionsReadout {
     static func disconnectFailure(_ source: DisconnectableSource, error: any Error) -> String {
         switch error as? SharpitAPIError {
         case .transport?:
-            String(localized: "Pas de connexion internet : \(source.name) est toujours relié. Réessaie.")
+            String(localized: "Hors ligne : \(source.name) reste relié")
         case .unauthorized?:
             String(localized: "Ta session a expiré. Reconnecte-toi, puis réessaie.")
         case .message(let text)?:
             text
         default:
-            String(localized: "Déconnexion de \(source.name) impossible pour le moment. Réessaie dans un instant.")
+            String(localized: "Déconnexion de \(source.name) impossible")
         }
     }
 

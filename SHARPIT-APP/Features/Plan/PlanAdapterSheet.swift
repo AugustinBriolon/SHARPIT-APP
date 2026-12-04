@@ -214,7 +214,7 @@ struct PlanAdapterSheet: View {
             return
         }
         toastCenter?.show(
-            String(localized: "\(count) modification\(count > 1 ? "s" : "") appliquée\(count > 1 ? "s" : "")"),
+            count == 1 ? String(localized: "Une modification appliquée au plan") : String(localized: "\(count) modifications appliquées au plan"),
             symbol: "slider.horizontal.3",
             tone: .success,
             autoDismissAfter: 3.0

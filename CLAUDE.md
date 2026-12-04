@@ -313,7 +313,7 @@ Liquid Glass is chrome and controls (`docs/adr/0046`): the app's own rows of cho
 `SharpitTodayButton` sits there, left of its title; the day screens put « Aujourd'hui » beside
 the date instead (`SharpitTodayChip` in `DayDetailDatePicker`), since in the bar it merged into one
 glass pill with each screen's own actions — and controls floating over scrolled content (the coach's composer, the
-docked actions of the onboarding and the consent wall; `sharpitGlassControl`,
+docked actions of the onboarding and the consent wall, the toast (`docs/adr/0050`); `sharpitGlassControl`,
 `sharpitGlassButton`). Content surfaces never take glass. The month view is `UICalendarView`
 (`SharpitCalendarSheet`) so a day can carry a mark: filled for an activity or data, a ring for
 a session ahead, muted for one missed or a day read empty.

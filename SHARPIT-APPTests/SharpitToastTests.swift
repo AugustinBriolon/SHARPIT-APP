@@ -36,56 +36,40 @@ import Testing
         #expect(center.current == nil)
     }
 
-    @Test func triggerSetsUpDynamicNotificationWithTitleAndAvatar() {
+    @Test func aToastLeavesOnItsOwnAfterItsTime() async throws {
         let center = SharpitToastCenter()
-        var actionExecuted = false
-        var dismissed = false
+        center.show("Ressenti noté", symbol: "checkmark.circle.fill", tone: .success, autoDismissAfter: 0.05)
 
-        let token = center.trigger(
-            title: "Nouveau follower !",
-            message: "Sasuke vous suit désormais",
-            symbol: "person.fill.badge.plus",
-            avatar: "https://example.com/avatar.jpg",
-            duration: nil,
-            action: { actionExecuted = true },
-            onDismiss: { dismissed = true }
-        )
-
-        let current = center.current
-        #expect(current?.id == token)
-        #expect(current?.title == "Nouveau follower !")
-        #expect(current?.message == "Sasuke vous suit désormais")
-        #expect(current?.symbol == "person.fill.badge.plus")
-        #expect(current?.avatarURL?.absoluteString == "https://example.com/avatar.jpg")
-        #expect(current?.isDynamicNotification == true)
-
-        current?.action?()
-        #expect(actionExecuted == true)
-
-        center.dismiss(token)
+        try await Task.sleep(for: .milliseconds(300))
         #expect(center.current == nil)
-        #expect(dismissed == true)
     }
 
-    @Test func dismissCurrentInvokesOnDismiss() {
+    @Test func aLaterToastIsNotCutShortByTheTimerOfTheOneItReplaced() async throws {
         let center = SharpitToastCenter()
-        var dismissed = false
-
-        center.trigger(
-            title: "Info",
-            duration: nil,
-            onDismiss: { dismissed = true }
-        )
-
-        center.dismissCurrent()
-        #expect(center.current == nil)
-        #expect(dismissed == true)
-    }
-
-    @Test func regularToastIsNotMarkedAsDynamicNotification() {
-        let center = SharpitToastCenter()
+        center.show("Séance liée", symbol: "link", tone: .success, autoDismissAfter: 0.05)
         center.show("Synchronisation…", symbol: "arrow.triangle.2.circlepath", autoDismissAfter: nil)
 
-        #expect(center.current?.isDynamicNotification == false)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(center.current?.message == "Synchronisation…")
+    }
+}
+
+@Suite struct SharpitToastBriefTests {
+    @Test(arguments: [
+        ("Pas de connexion internet. Vérifie ton réseau, puis réessaie.", "Pas de connexion internet"),
+        ("Ta session a expiré. Reconnecte-toi depuis Paramètres › Compte.", "Ta session a expiré"),
+        ("Séance liée", "Séance liée"),
+        ("Synchronisation…", "Synchronisation…"),
+        ("Envoyée · FTP inconnue.", "Envoyée · FTP inconnue"),
+        ("  Nom non enregistré.\nRéessaie.  ", "Nom non enregistré"),
+    ])
+    func aToastSaysTheFactAMessageOpensOn(message: String, brief: String) {
+        #expect(SharpitToastCenter.brief(message) == brief)
+    }
+
+    @MainActor @Test func whatIsShownIsTheBriefForm() {
+        let center = SharpitToastCenter()
+        center.show("Trop de demandes d'affilée. Réessaie dans une minute.", symbol: "clock", tone: .error, autoDismissAfter: nil)
+        #expect(center.current?.message == "Trop de demandes d'affilée")
     }
 }

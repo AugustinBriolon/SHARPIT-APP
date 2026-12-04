@@ -65,7 +65,7 @@ struct SessionWatchContext {
     /// A target sent without guidance is worth saying: the watch will not hold the athlete to it.
     static func sentMessage(for receipt: V1GarminWorkoutReceipt) -> String {
         if let warning = receipt.warnings.first {
-            return String(localized: "Séance envoyée sur ta montre. \(warning)")
+            return String(localized: "Envoyée · \(warning)")
         }
         return String(localized: "Séance envoyée sur ta montre")
     }

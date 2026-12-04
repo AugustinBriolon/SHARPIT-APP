@@ -396,6 +396,26 @@ struct ScreenDemoHost: View {
                         ) { _ in weight.series }
                     }
                 }
+            case "toast", "toast-error": // The toast held over a busy page, to judge its glass.
+                ScrollView {
+                    DemoNutritionSections(nutrition: NutritionReadout.placeholderResponse)
+                        .padding(.top, 72)
+                }
+                .cliniqueSheet(wash: .watch, height: 240)
+                .overlay(alignment: .top) { SharpitToastHost(center: toastCenter) }
+                .task {
+                    if screen == "toast" {
+                        toastCenter.show(
+                            String(localized: "\(3) séances ajoutées au plan"),
+                            symbol: "calendar.badge.plus", tone: .success, autoDismissAfter: nil
+                        )
+                    } else {
+                        toastCenter.show(
+                            ConnectionsReadout.disconnectFailure(.garmin, error: SharpitAPIError.transport),
+                            symbol: "exclamationmark.triangle", tone: .error, autoDismissAfter: nil
+                        )
+                    }
+                }
             case "offline":
                 SharpitStateMessage.failed(SharpitErrorGuidance.offline) {}
             case "notfound":

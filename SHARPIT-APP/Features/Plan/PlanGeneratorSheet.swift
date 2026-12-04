@@ -227,7 +227,7 @@ struct PlanGeneratorSheet: View {
             return
         }
         toastCenter?.show(
-            String(localized: "\(count) séance\(count > 1 ? "s" : "") ajoutée\(count > 1 ? "s" : "")"),
+            count == 1 ? String(localized: "Une séance ajoutée au plan") : String(localized: "\(count) séances ajoutées au plan"),
             symbol: "calendar.badge.plus",
             tone: .success,
             autoDismissAfter: 3.0

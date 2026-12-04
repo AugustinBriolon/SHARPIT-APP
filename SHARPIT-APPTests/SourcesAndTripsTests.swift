@@ -45,7 +45,7 @@ private var utcCalendar: Calendar {
 
 @Test func aFailedDisconnectionSaysTheServersReasonOrTheFix() {
     #expect(ConnectionsReadout.disconnectFailure(.withings, error: SharpitAPIError.message("Déconnexion échouée")) == "Déconnexion échouée")
-    #expect(ConnectionsReadout.disconnectFailure(.google, error: SharpitAPIError.transport).contains("Google Agenda est toujours relié"))
+    #expect(ConnectionsReadout.disconnectFailure(.google, error: SharpitAPIError.transport) == "Hors ligne : Google Agenda reste relié")
     #expect(ConnectionsReadout.disconnectFailure(.strava, error: SharpitAPIError.server).hasPrefix("Déconnexion de Strava impossible"))
 }
 

@@ -394,7 +394,7 @@ extension PlanView {
             onLinked: {
                 selection = nil
                 toastCenter?.show(
-                    String(localized: "Séance liée avec succès"),
+                    String(localized: "Séance liée"),
                     symbol: "link",
                     tone: .success,
                     autoDismissAfter: 3.0

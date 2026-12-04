@@ -379,13 +379,8 @@ struct ConnectionsView: View {
         }
     }
 
+    /// No toast while it reads: the list draws its own placeholder and the pull its spinner.
     private func loadStatus() async {
-        let token = toastCenter.show(
-            String(localized: "Vérification des sources…"),
-            symbol: "arrow.triangle.2.circlepath",
-            autoDismissAfter: nil
-        )
-        defer { toastCenter.dismiss(token) }
         do {
             let tok = try await tokenProvider()
             status = try await syncClient.syncStatus(token: tok)

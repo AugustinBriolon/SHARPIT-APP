@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld modifications appliquées au plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld changes applied to the plan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld modifications appliquées au plan"
+          }
+        }
+      }
+    },
+    "%lld séances ajoutées au plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sessions added to the plan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld séances ajoutées au plan"
+          }
+        }
+      }
+    },
+    "Déconnexion de %@ impossible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't disconnect %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnexion de %@ impossible"
+          }
+        }
+      }
+    },
+    "Envoyée · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyée · %@"
+          }
+        }
+      }
+    },
+    "Hors ligne : %@ reste relié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline: %@ is still linked"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors ligne : %@ reste relié"
+          }
+        }
+      }
+    },
     "Quand tes séances donnent un nouveau repère à accepter." : {
       "localizations" : {
         "en" : {
@@ -17,6 +97,22 @@
         }
       }
     },
+    "Ressenti noté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feeling logged"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ressenti noté"
+          }
+        }
+      }
+    },
     "Seuils à mettre à jour" : {
       "localizations" : {
         "en" : {
@@ -29,6 +125,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seuils à mettre à jour"
+          }
+        }
+      }
+    },
+    "Séance liée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session linked"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séance liée"
+          }
+        }
+      }
+    },
+    "Une modification appliquée au plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One change applied to the plan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une modification appliquée au plan"
+          }
+        }
+      }
+    },
+    "Une séance ajoutée au plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One session added to the plan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une séance ajoutée au plan"
           }
         }
       }
@@ -6071,22 +6215,6 @@
         }
       }
     },
-    "%lld modification%@ appliquée%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld change%2$@ applied"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld modification%@ appliquée%@"
-          }
-        }
-      }
-    },
     "%lld notés sur %lld" : {
       "localizations" : {
         "en" : {
@@ -6275,22 +6403,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld séance%@"
-          }
-        }
-      }
-    },
-    "%lld séance%@ ajoutée%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld session%2$@ added"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld séance%@ ajoutée%@"
           }
         }
       }
@@ -22047,22 +22159,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déconnexion Calendrier Apple impossible."
-          }
-        }
-      }
-    },
-    "Déconnexion de %@ impossible pour le moment. Réessaie dans un instant." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't disconnect %@ right now. Try again in a moment."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déconnexion de %@ impossible pour le moment. Réessaie dans un instant."
           }
         }
       }
@@ -43443,22 +43539,6 @@
         }
       }
     },
-    "Pas de connexion internet : %@ est toujours relié. Réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No internet connection: %@ is still linked. Try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas de connexion internet : %@ est toujours relié. Réessaie."
-          }
-        }
-      }
-    },
     "Pas de connexion internet. Vérifie ton réseau, puis réessaie." : {
       "localizations" : {
         "en" : {
@@ -50055,22 +50135,6 @@
         }
       }
     },
-    "Ressenti noté ✓" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feel logged ✓"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ressenti noté ✓"
-          }
-        }
-      }
-    },
     "Restant" : {
       "localizations" : {
         "en" : {
@@ -52229,22 +52293,6 @@
         }
       }
     },
-    "Séance envoyée sur ta montre. %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session sent to your watch. %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Séance envoyée sur ta montre. %@"
-          }
-        }
-      }
-    },
     "Séance et timer de repos sur l'écran verrouillé." : {
       "localizations" : {
         "en" : {
@@ -52321,22 +52369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séance libre"
-          }
-        }
-      }
-    },
-    "Séance liée avec succès" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session linked"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Séance liée avec succès"
           }
         }
       }
@@ -56363,22 +56395,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Synchronisation…"
-          }
-        }
-      }
-    },
-    "Synchronisé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synced"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synchronisé"
           }
         }
       }
@@ -62598,22 +62614,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verdict en attente de ta nuit"
-          }
-        }
-      }
-    },
-    "Vérification des sources…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checking sources…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vérification des sources…"
           }
         }
       }

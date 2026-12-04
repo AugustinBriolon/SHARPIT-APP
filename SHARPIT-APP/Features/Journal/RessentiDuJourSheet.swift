@@ -212,7 +212,7 @@ struct RessentiDuJourSheet: View {
             onConfirmed: { verdict in
                 onSaved(verdict)
                 toastCenter?.show(
-                    String(localized: "Ressenti noté ✓"),
+                    String(localized: "Ressenti noté"),
                     symbol: "checkmark.circle.fill",
                     tone: .success,
                     autoDismissAfter: 2.5
