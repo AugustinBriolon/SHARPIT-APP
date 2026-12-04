@@ -75,7 +75,7 @@ struct CliniqueScale: View {
     }
 
     /// The track, 44 pt tall under the finger: a hairline groove, the ink up to the knob, the knob
-    /// itself — a white disc on a hairline, the one raised control of the scale.
+    /// itself — a white disc on a hairline in both appearances, the one raised control of the scale.
     private var track: some View {
         GeometryReader { geo in
             let width = geo.size.width
@@ -92,9 +92,11 @@ struct CliniqueScale: View {
                     .mask(alignment: .leading) {
                         Capsule().frame(width: index == nil && dragX == nil ? 0 : knobX, height: 8)
                     }
+                // White in both appearances, as the system's slider knob: a card-coloured knob
+                // vanished into the dark sheet.
                 Circle()
-                    .fill(SharpitColor.card)
-                    .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
+                    .fill(Color.white)
+                    .overlay(Circle().strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
                     .sharpitShadow(.control)
                     .frame(width: Self.knob, height: Self.knob)
                     // Grows under the finger, as the system's own slider knob does.
