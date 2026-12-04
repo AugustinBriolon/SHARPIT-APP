@@ -36,31 +36,48 @@ struct SanteHero: View {
         CliniqueScoreStrip {
             ageColumn
             if synthesis.normed > 0 {
-                CliniqueScoreColumn(
-                    pillar: .sleep,
-                    fraction: Double(synthesis.inNorm) / Double(synthesis.normed),
-                    symbol: "heart",
-                    title: String(localized: "Dans la norme"),
-                    value: "\(synthesis.inNorm)",
-                    scale: "\(synthesis.normed)",
-                    note: String(localized: "repères mesurés")
-                )
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(SanteReadout.synthesis(synthesis) ?? "")
+                opensAge {
+                    CliniqueScoreColumn(
+                        pillar: .sleep,
+                        fraction: Double(synthesis.inNorm) / Double(synthesis.normed),
+                        symbol: "heart",
+                        title: String(localized: "Dans la norme"),
+                        value: "\(synthesis.inNorm)",
+                        scale: "\(synthesis.normed)",
+                        note: String(localized: "repères mesurés")
+                    )
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(SanteReadout.synthesis(synthesis) ?? "")
+                }
             }
             if let vo2max {
-                CliniqueScoreColumn(
-                    pillar: .recovery,
-                    // A closed ring: a measure, not a share of anything. Its norm says how it reads.
-                    fraction: 1,
-                    symbol: "bolt",
-                    title: "VO₂max",
-                    value: SanteReadout.number(vo2max.value, digits: 0),
-                    unit: "ml/kg",
-                    note: vo2max.norm?.label
-                )
-                .accessibilityElement(children: .combine)
+                opensAge {
+                    CliniqueScoreColumn(
+                        pillar: .recovery,
+                        // A closed ring: a measure, not a share of anything. Its norm says how it reads.
+                        fraction: 1,
+                        symbol: "bolt",
+                        title: "VO₂max",
+                        value: SanteReadout.number(vo2max.value, digits: 0),
+                        unit: "ml/kg",
+                        note: vo2max.norm?.label
+                    )
+                    .accessibilityElement(children: .combine)
+                }
             }
+        }
+    }
+
+    /// The other two rings open the age's page too: it is where Santé's figures are read together.
+    /// Without an age (locked, or none yet) there is no page, so they stay plain.
+    @ViewBuilder
+    private func opensAge<Column: View>(@ViewBuilder _ column: () -> Column) -> some View {
+        if case .age(let age) = mode {
+            NavigationLink { BiologicalAgeView(age: age) } label: { column().contentShape(.rect) }
+                .buttonStyle(.sharpitPressable)
+                .accessibilityHint("Ce sur quoi il repose")
+        } else {
+            column()
         }
     }
 
