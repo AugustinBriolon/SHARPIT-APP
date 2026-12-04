@@ -18,10 +18,11 @@ private func session(
     on date: String,
     at startTime: String? = nil,
     completed: Bool? = nil,
-    activityId: String? = nil
+    activityId: String? = nil,
+    type: String? = "RUN"
 ) -> V1PlannedSessionItem {
     V1PlannedSessionItem(
-        id: id, date: day(date), startTime: startTime, title: "Seuil", type: "RUN",
+        id: id, date: day(date), startTime: startTime, title: "Seuil", type: type,
         durationMin: 55, completed: completed, activityId: activityId
     )
 }
@@ -35,7 +36,7 @@ private func session(
 
     #expect(reminders.count == 1)
     #expect(reminders[0].fireDate == paris.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 17)))
-    #expect(reminders[0].title == "Ta séance t’attend à 18:00")
+    #expect(reminders[0].title == "🏃 Ta séance t’attend à 18:00")
     #expect(reminders[0].body == "Seuil · 55 min. Jette un œil au déroulé avant de partir.")
     #expect(reminders[0].id == "session-reminder-s1")
 }
@@ -48,7 +49,7 @@ private func session(
     )
 
     #expect(reminders.first?.fireDate == paris.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 7, minute: 30)))
-    #expect(reminders.first?.title == "Ta séance du jour t’attend")
+    #expect(reminders.first?.title == "🏃 Ta séance du jour t’attend")
 }
 
 @Test func aSessionDoneOrPastIsNeverAnnounced() {
@@ -72,5 +73,23 @@ private func session(
         now: day("2026-09-28"),
         calendar: paris
     )
-    #expect(reminders.first?.title == "Ta séance du jour t’attend")
+    #expect(reminders.first?.title == "🏃 Ta séance du jour t’attend")
+}
+
+@Test func theTitleOpensOnTheSessionsSport() {
+    let titles = ["BIKE", "STRENGTH", "SWIM", "OTHER", nil].map { type in
+        SessionReminderPlanner.reminders(
+            for: [session("s1", on: "2026-09-30", at: "18:00", type: type)],
+            now: day("2026-09-28"),
+            calendar: paris
+        ).first?.title
+    }
+
+    #expect(titles == [
+        "🚴 Ta séance t’attend à 18:00",
+        "🏋️ Ta séance t’attend à 18:00",
+        "🏊 Ta séance t’attend à 18:00",
+        "📅 Ta séance t’attend à 18:00",
+        "📅 Ta séance t’attend à 18:00",
+    ])
 }

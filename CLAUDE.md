@@ -471,7 +471,7 @@ Notifications speak as a coach who knows the athlete: « tu », warm and plain (
 à 18:00 », « Dommage pour hier », « On se retrouve demain pour ton vélo endurance »), one honest
 remark at most, every figure true — never hype, praise for its own sake or guilt. A title states a
 fact or an action, never a question the lock screen cannot answer; one emoji at most opens it as the
-topic's icon (💧 ☕ 🙂 🌙 ✅ 🎯 📊 📅 💬), none on the verdict, a missed session, pain or a failure
+topic's icon (💧 ☕ 🙂 🌙 ✅ 🎯 📊 📅 💬; a session reminder takes its sport's, `V1ActivityType.emoji`: 🏃 🚴 🏊 🏋️ 🥾 🏅, 📅 when the sport is unknown), none on the verdict, a missed session, pain or a failure
 (SHARPIT-WEBAPP ADR-170). Each notification opens the page it speaks of (`PushNotificationManager.destination`).
 The server writes the pushes (`session-alerts.ts`, `athlete-notifications.ts`); the app its local reminders.
 

@@ -43,6 +43,20 @@ nonisolated enum V1ActivityType: String, Codable, Sendable {
         }
     }
 
+    /// The sport as the one emoji that opens a notification title (`docs/adr/0044`); nil for a
+    /// sport with no face of its own.
+    var emoji: String? {
+        switch self {
+        case .run: "🏃"
+        case .bike: "🚴"
+        case .swim: "🏊"
+        case .strength: "🏋️"
+        case .hike: "🥾"
+        case .triathlon: "🏅"
+        case .other: nil
+        }
+    }
+
     /// The sport's identity color, from the web's `SPORT_IDENTITY_HEX` — the one mapping, read
     /// by the app's `SharpitSportTone` and by the widgets.
     var identity: SharpitRGBA {

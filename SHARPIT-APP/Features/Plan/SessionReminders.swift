@@ -48,14 +48,20 @@ enum SessionReminderPlanner {
             return SessionReminder(
                 id: identifierPrefix + session.id,
                 fireDate: start.addingTimeInterval(-leadTime),
-                title: String(localized: "Ta séance t’attend à \(session.startTime ?? "")"),
+                title: titled(String(localized: "Ta séance t’attend à \(session.startTime ?? "")"), session),
                 body: body(detail)
             )
         }
         guard let morning = calendar.date(bySettingHour: morningHour, minute: morningMinute, second: 0, of: day) else {
             return nil
         }
-        return SessionReminder(id: identifierPrefix + session.id, fireDate: morning, title: String(localized: "Ta séance du jour t’attend"), body: body(detail))
+        return SessionReminder(id: identifierPrefix + session.id, fireDate: morning, title: titled(String(localized: "Ta séance du jour t’attend"), session), body: body(detail))
+    }
+
+    /// « 🚴 Ta séance t’attend à 18:00 »: the sport's emoji when the plan says the sport, a
+    /// calendar otherwise.
+    private static func titled(_ title: String, _ session: V1PlannedSessionItem) -> String {
+        "\(session.activityType.emoji ?? "📅") \(title)"
     }
 
     /// « Seuil · 55 min. Jette un œil au déroulé avant de partir. »: what it is, then what to do with it.
