@@ -46,7 +46,19 @@ nonisolated protocol PushDeviceTokenServing: Sendable {
     func unregisterDeviceToken(_ deviceToken: String, token: String) async throws
 }
 
-actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, RecoveryServing, EffortServing, AdaptationServing, TrainingLoadServing, NutritionServing, DataDaysServing, SyncServing, HealthUploadServing, PushDeviceTokenServing, ProviderOAuthHandoffServing, SourcePrefsServing, AppleHealthLinking, AppleCalendarLinking, AppleCalendarBusyServing {
+/// What a push-to-start token starts: the server keys its sends by it.
+nonisolated enum LiveActivityTokenKind: String, Sendable {
+    case sessionDay = "session-day"
+    case raceDay = "race-day"
+}
+
+/// Registers the push-to-start tokens of the plan's Live Activities (`docs/adr/0052`).
+nonisolated protocol LiveActivityTokenServing: Sendable {
+    func registerLiveActivityToken(_ hex: String, kind: LiveActivityTokenKind, debug: Bool, token: String) async throws
+    func forgetLiveActivityTokens(token: String) async throws
+}
+
+actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, RecoveryServing, EffortServing, AdaptationServing, TrainingLoadServing, NutritionServing, DataDaysServing, SyncServing, HealthUploadServing, PushDeviceTokenServing, LiveActivityTokenServing, ProviderOAuthHandoffServing, SourcePrefsServing, AppleHealthLinking, AppleCalendarLinking, AppleCalendarBusyServing {
     private let session: URLSession
     private let baseURL: URL
     private let dayReads: DayReadCache
@@ -209,6 +221,15 @@ actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, Recover
             token: token,
             body: body
         )
+    }
+
+    func registerLiveActivityToken(_ hex: String, kind: LiveActivityTokenKind, debug: Bool, token: String) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["token": hex, "kind": kind.rawValue, "debug": debug] as [String: Any])
+        _ = try await send(V1DeviceTokenResponse.self, path: "/api/v1/push/live-activity-token", method: "POST", token: token, body: body)
+    }
+
+    func forgetLiveActivityTokens(token: String) async throws {
+        _ = try await send(V1DeviceTokenResponse.self, path: "/api/v1/push/live-activity-token", method: "DELETE", token: token, body: Data("{}".utf8))
     }
 
     func unregisterDeviceToken(_ deviceToken: String, token: String) async throws {

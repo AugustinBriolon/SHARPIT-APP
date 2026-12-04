@@ -44,7 +44,7 @@ final class PushNotificationManager {
     @discardableResult
     func setEnabled(
         _ enabled: Bool,
-        tokenProvider: () async throws -> String,
+        tokenProvider: @escaping () async throws -> String,
         client: PushDeviceTokenServing = SharpitClient()
     ) async -> Bool {
         isEnabledByAthlete = enabled
@@ -57,6 +57,10 @@ final class PushNotificationManager {
         if let registered = lastRegisteredToken ?? deviceToken,
            let authToken = try? await tokenProvider() {
             try? await client.unregisterDeviceToken(registered, token: authToken)
+        }
+        // The same client as the device token's: a test's stub reaches no server here either.
+        if let liveActivities = client as? LiveActivityTokenServing {
+            await PlanDayLiveActivityTokens.shared.forget(tokenProvider: tokenProvider, client: liveActivities)
         }
         lastRegisteredToken = nil
         return false
@@ -96,10 +100,14 @@ final class PushNotificationManager {
 
     /// Registers the device token with the server if available and not yet synced.
     func syncDeviceTokenIfNeeded(
-        tokenProvider: () async throws -> String,
+        tokenProvider: @escaping () async throws -> String,
         client: PushDeviceTokenServing = SharpitClient()
     ) async {
-        guard isEnabledByAthlete, let deviceToken, deviceToken != lastRegisteredToken else { return }
+        guard isEnabledByAthlete else { return }
+        if let liveActivities = client as? LiveActivityTokenServing {
+            PlanDayLiveActivityTokens.shared.watch(tokenProvider: tokenProvider, client: liveActivities)
+        }
+        guard let deviceToken, deviceToken != lastRegisteredToken else { return }
         do {
             let authToken = try await tokenProvider()
             #if DEBUG

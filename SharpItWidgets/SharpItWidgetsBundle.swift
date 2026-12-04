@@ -24,5 +24,7 @@ struct SharpItWidgetsBundle: WidgetBundle {
         ScanFoodControl()
         CoachReplyLiveActivity()
         GuidedStrengthRestLiveActivity()
+        SessionDayLiveActivity()
+        RaceDayLiveActivity()
     }
 }
