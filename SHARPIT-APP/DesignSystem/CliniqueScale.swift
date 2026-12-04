@@ -93,10 +93,12 @@ struct CliniqueScale: View {
                         Capsule().frame(width: index == nil && dragX == nil ? 0 : knobX, height: 8)
                     }
                 // White in both appearances, as the system's slider knob: a card-coloured knob
-                // vanished into the dark sheet.
+                // vanished into the dark sheet. A ring in the sheet's colour parts it from the fill,
+                // which in dark mode is near-white ink.
                 Circle()
                     .fill(Color.white)
                     .overlay(Circle().strokeBorder(Color.black.opacity(0.08), lineWidth: 1))
+                    .background(Circle().fill(SharpitColor.card).padding(-2))
                     .sharpitShadow(.control)
                     .frame(width: Self.knob, height: Self.knob)
                     // Grows under the finger, as the system's own slider knob does.
