@@ -102,3 +102,20 @@ at minute precision, spelled out (« 13 minutes »): in the clock's 120 pt it wr
 `maxPrecision: .seconds(60)`, which draws what the dimmed screen draws. The old clock broke and this one held on
 the simulator's dimmed Lock Screen (iPhone 18 Pro, LOCK on the notification screen), during a set; not seen on a
 real iPhone, nor dimmed during a rest.
+
+**Live Activities in Clinique, acting from the lock screen (2026-12-04, `docs/adr/0052`).** The activities left Ink &
+Lime: `LiveActivityStyle` is the card in the phone's own appearance, ink figures and capsule buttons, slate words,
+the subject's hue on a round tile only (`SportHue`, shared; the coach's purple), the good status for what went well,
+caution for a pause or a cut. Dimmed (`isLuminanceReduced`) the tile is an outline, hues turn slate and
+the buttons become slate outlines — kept, since the system holds the bright height and a removed row left a hole.
+Spacing comes from `LiveActivityStyle` (insets 14/16, `blockGap` 8, `lineGap` 2); a trailing timer takes
+`.multilineTextAlignment(.trailing)` or it draws left of its reserved width. Each activity also has the small family (Watch, CarPlay). The guided session
+leads with « Exercice 3/6 · série 2/4 », the exercise and its load, a pip per set; at rest the countdown, the set just
+done and the next; once saved the summary stays 15 min. Its buttons are `LiveActivityIntent`s (`GuidedStrengthLiveIntents`)
+handed to the running workout by `GuidedStrengthLiveActions`. The coach shows the question, its reads
+(`CoachActivity.steps`) and the answer's first sentence. « Séance du jour » and « Jour de course »
+(`PlanDayLiveActivities`) are started by the server's push-to-start (SHARPIT-WEBAPP ADR-182); the app registers the
+tokens (`PlanDayLiveActivityTokens`). Seen on the simulator: the compact Island in a set and the dimmed lock screen in
+a set (iPhone 18 Pro Max, `-SharpitScreenDemo strength`). Not seen: the bright lock screen with its buttons (the
+simulator held iOS's « Autoriser les activités en direct » prompt over it), the rest state, the expanded Island, the
+coach, the two plan activities and a real push-to-start.
