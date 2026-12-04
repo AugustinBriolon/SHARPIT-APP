@@ -255,3 +255,12 @@ notification « On allège la suite ? » opens « Ajuster le planning » with th
 n'est pas passée », which opens the session. The page reads the same status for a session of the
 last week and after each answer given on it (zone check-in, feeling): « Après ta réponse · Alléger la
 suite » under « Zones à réévaluer » opens the adapter the same way.
+
+**The next-morning check (web ADR-181, 2026-12-04).** After the morning verdict, a zone read at 3/10
+or more yesterday is asked again by a push titled « Genou droit » ce matin, with the post-session
+pain buttons. A tap opens `MorningZoneCheckSheet` over the current tab (`ShellRouter.pendingMorningCheck`,
+the push's `morningCheck` payload, URL `/zones/morning-check`): the zone and the moment, last
+evening's reading as a bordered line, the 0–10 `CliniqueScale`; saved (`answerMorning`, a `severity`),
+the server's `overnight` gives « Redescendue » (good) or « Remontée » (watch) with what it changes,
+and « Alléger la suite » when `adaptFocus` calls for it. Follows its mock-up, white and ink, the pill
+the one colour. `SharpitScreenDemo morning-check` shows it.

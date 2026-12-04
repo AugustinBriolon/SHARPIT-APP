@@ -40,6 +40,8 @@ final class ShellRouter {
     var pendingCatchUp: PlanCatchUp?
     /// What « Ajuster le planning » opens with after a post-session answer (web ADR-153).
     var pendingAdaptFocus: String?
+    /// The morning sheet to show over the app, once — the next-morning push tapped (web ADR-181).
+    var pendingMorningCheck: MorningZoneCheck?
     /// A trip the plan no longer fits, to adjust in Plan, once — Résumé's conflict card tapped.
     var pendingTravelConflict: V1TodayTravelConflict?
     /// A page of Résumé to show, once — a widget tapped: the day itself, Sommeil, Nutrition or
@@ -168,6 +170,8 @@ final class ShellRouter {
         case .adapt(let focus):
             select(.plan)
             present(after: settingsWasUp) { $0.pendingAdaptFocus = focus }
+        case .morningCheck(let check):
+            present(after: settingsWasUp) { $0.pendingMorningCheck = check }
         case .morningBrief(let day):
             // Today first (verdict surface), then the coach with the morning-brief chip.
             select(.today)
@@ -227,6 +231,8 @@ enum NotificationDestination: Equatable, Sendable {
     case catchUp(label: String, day: String)
     /// A post-session answer calling for adapting, by what the coach is told.
     case adapt(focus: String)
+    /// The next-morning check: its sheet over whichever tab is showing (web ADR-181).
+    case morningCheck(MorningZoneCheck)
     /// Morning verdict → Today then coach with `morning-brief` discuss context.
     case morningBrief(day: String)
     /// Day check-in local reminder → Résumé then Journal.

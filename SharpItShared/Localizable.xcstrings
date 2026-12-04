@@ -67105,6 +67105,166 @@
           }
         }
       }
+    },
+    "Redescendue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settled"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redescendue"
+          }
+        }
+      }
+    },
+    "Remontée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remontée"
+          }
+        }
+      }
+    },
+    "La douleur est retombée pendant la nuit. Ta séance du jour reste prévue, chargée en douceur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pain eased overnight. Today's session stays planned, loaded gently."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La douleur est retombée pendant la nuit. Ta séance du jour reste prévue, chargée en douceur."
+          }
+        }
+      }
+    },
+    "La douleur a monté pendant la nuit. On protège la zone aujourd’hui : rien qui la charge directement." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pain rose overnight. The area is protected today: nothing loads it directly."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La douleur a monté pendant la nuit. On protège la zone aujourd’hui : rien qui la charge directement."
+          }
+        }
+      }
+    },
+    "Noté. Ce point rejoint le suivi de la zone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted. This reading joins the area's follow-up."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noté. Ce point rejoint le suivi de la zone."
+          }
+        }
+      }
+    },
+    "%@, ce matin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, this morning"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ce matin"
+          }
+        }
+      }
+    },
+    "Après %@ d’hier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After %@ yesterday"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après %@ d’hier"
+          }
+        }
+      }
+    },
+    "Hier soir, après la séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night, after the session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier soir, après la séance"
+          }
+        }
+      }
+    },
+    "%lld/10 hier soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/10 last night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/10 hier soir"
+          }
+        }
+      }
+    },
+    "C’est noté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est noté"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

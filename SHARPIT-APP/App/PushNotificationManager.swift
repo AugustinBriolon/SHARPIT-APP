@@ -150,6 +150,8 @@ final class PushNotificationManager {
     nonisolated static let catchUpPath = "/plan/catch-up"
     /// A post-session answer that calls for adapting (web ADR-153): the adapter, the reason said.
     nonisolated static let adaptPath = "/plan/adapt"
+    /// The next-morning check (web ADR-181, `MORNING_CHECK_PATH`).
+    nonisolated static let morningCheckPath = "/zones/morning-check"
 
     /// Where a notification leads: by its category for the morning verdict, by its `url`
     /// otherwise. Pure, so every push the server sends is routed in a test.
@@ -183,6 +185,9 @@ final class PushNotificationManager {
                   let day = missed["day"] as? String
             else { return .tab(.plan) }
             return .catchUp(label: label, day: day)
+        // The next-morning check opens its sheet; without its payload, Résumé.
+        case morningCheckPath:
+            return MorningZoneCheck.from(userInfo: userInfo).map { .morningCheck($0) } ?? .tab(.today)
         // « On allège la suite ? » opens « Ajuster le planning » with the answer said.
         case adaptPath:
             guard let adapt = userInfo["adapt"] as? [String: Any],

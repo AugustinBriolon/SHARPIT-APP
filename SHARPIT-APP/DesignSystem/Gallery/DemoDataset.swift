@@ -236,6 +236,31 @@ struct DemoCoachCheckIns: CoachCheckInServing {
     func delete(id: String, token: String) async throws {}
 }
 
+/// The morning answer read as the server reads it (web ADR-181): settled at or under last
+/// evening and 5/10, rose by 2 or more — the latter offering « Alléger la suite ».
+struct DemoMorningCheck: PostSessionCheckInServing {
+    static let check = MorningZoneCheck(
+        noteId: "n1", activityId: "a1", zoneTitle: "Genou droit", sessionName: "ta course seuil", eveningSeverity: 4
+    )
+
+    func postSessionStatus(activityId: String, token: String) async throws -> V1PostSessionStatus {
+        V1PostSessionStatus(checkIn: nil, adaptFocus: nil)
+    }
+
+    func answerPostSession(_ checkIn: V1PostSessionCheckIn, answer: String, token: String) async throws -> V1PostSessionStatus {
+        V1PostSessionStatus(checkIn: nil, adaptFocus: nil)
+    }
+
+    func answerMorning(_ check: MorningZoneCheck, severity: Int, token: String) async throws -> V1PostSessionStatus {
+        try? await Task.sleep(for: .milliseconds(400))
+        if severity >= check.eveningSeverity + 2 {
+            return V1PostSessionStatus(checkIn: nil, adaptFocus: "Allège ma semaine.", overnight: "rose")
+        }
+        let settled = severity <= check.eveningSeverity && severity <= 5
+        return V1PostSessionStatus(checkIn: nil, adaptFocus: nil, overnight: settled ? "settled" : nil)
+    }
+}
+
 struct DemoPrivacyConsents: PrivacyConsentServing {
     private static let consents = V1PrivacyConsents(
         termsAcceptedAt: .now, privacyAcceptedAt: .now, privacyVersion: "2026-11-03", healthDataConsentAt: .now,

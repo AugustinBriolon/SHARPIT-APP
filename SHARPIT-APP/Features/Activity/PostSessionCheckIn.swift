@@ -22,6 +22,10 @@ nonisolated struct V1PostSessionStatus: Decodable, Equatable, Sendable {
     let checkIn: V1PostSessionCheckIn?
     /// What « Ajuster le planning » opens with when the answers call for it, else nil.
     let adaptFocus: String?
+    /// After a pain answer: « settled » or « rose » since last evening (web ADR-181), else nil.
+    var overnight: String? = nil
+
+    private enum CodingKeys: String, CodingKey { case checkIn, adaptFocus, overnight }
 }
 
 nonisolated protocol PostSessionCheckInServing: Sendable {
@@ -31,6 +35,14 @@ nonisolated protocol PostSessionCheckInServing: Sendable {
         answer: String,
         token: String
     ) async throws -> V1PostSessionStatus
+    /// The morning sheet's reading, 0–10, filed under yesterday's session (web ADR-181).
+    func answerMorning(_ check: MorningZoneCheck, severity: Int, token: String) async throws -> V1PostSessionStatus
+}
+
+extension PostSessionCheckInServing {
+    func answerMorning(_ check: MorningZoneCheck, severity: Int, token: String) async throws -> V1PostSessionStatus {
+        throw SharpitAPIError.server
+    }
 }
 
 actor PostSessionCheckInClient: PostSessionCheckInServing {
@@ -69,6 +81,23 @@ actor PostSessionCheckInClient: PostSessionCheckInServing {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(
             Body(activityId: checkIn.activityId, kind: checkIn.kind, noteId: checkIn.noteId, answer: answer)
+        )
+        return try await decode(request)
+    }
+
+    func answerMorning(_ check: MorningZoneCheck, severity: Int, token: String) async throws -> V1PostSessionStatus {
+        struct Body: Encodable {
+            let activityId: String
+            let kind = "pain"
+            let noteId: String
+            let severity: Int
+        }
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(
+            Body(activityId: check.activityId, noteId: check.noteId, severity: severity)
         )
         return try await decode(request)
     }

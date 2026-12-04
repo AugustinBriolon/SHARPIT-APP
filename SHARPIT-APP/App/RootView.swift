@@ -123,6 +123,12 @@ struct RootView: View {
         // Paramètres is a sheet over whichever tab is showing, opened from the avatar.
         // The sheet sits above this view's overlay, so the toast host is mounted again
         // inside it — otherwise sync / connect toasts hide behind Paramètres.
+        // The next-morning check, over whichever tab is showing (web ADR-181).
+        .sheet(item: $router.pendingMorningCheck) { check in
+            MorningZoneCheckSheet(check: check, tokenProvider: liveToken) { focus in
+                router.open(.adapt(focus: focus))
+            }
+        }
         .sheet(isPresented: $router.isShowingSettings) {
             SettingsView(
                 appleHealth: appleHealth,

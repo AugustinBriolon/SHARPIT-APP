@@ -715,6 +715,12 @@ struct ScreenDemoHost: View {
                         tokenProvider: { "demo" }
                     )
                 }
+            case "morning-check":
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    MorningZoneCheckSheet(
+                        check: DemoMorningCheck.check, client: DemoMorningCheck(), tokenProvider: { "demo" }
+                    ) { _ in }
+                }
             case "coach-checkin":
                 NavigationStack {
                     CoachCheckInForm(store: CoachCheckInsStore(client: DemoCoachCheckIns(), tokenProvider: { "demo" }))
