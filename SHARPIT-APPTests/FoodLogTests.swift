@@ -1446,3 +1446,21 @@ private nonisolated let skyrItem = V1SavedMealItem(
     #expect(DescribedMealTotal.name(String(repeating: "a", count: 200))?.count == 80)
 }
 
+
+@Test func aChainsFoodSaysItsDataComesFromTheChainAndForWhichCountry() {
+    var bigMac = rice
+    bigMac.source = "MENU"
+    bigMac.country = "US"
+    let per100g = V1DescribedFoodPer100g(kcal: 272, protein: 12, carbs: 21, fat: 16)
+    func caption(_ product: V1FoodProduct?) -> String? {
+        DescribedFoodLine(from: V1DescribedFood(
+            name: "Big Mac", grams: 217, kcal: 590, protein: 25, carbs: 46, fat: 34,
+            per100g: per100g, product: product, match: "menu"
+        )).matchCaption
+    }
+    let named = try? #require(caption(bigMac))
+    let country = Locale.current.localizedString(forRegionCode: "US") ?? ""
+    #expect(named?.hasSuffix(country) == true)
+    #expect(caption(rice) != nil)
+    #expect(caption(rice) != named)
+}

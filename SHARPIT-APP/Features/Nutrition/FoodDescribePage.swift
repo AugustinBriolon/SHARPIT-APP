@@ -342,6 +342,10 @@ struct DescribedFoodLine: Identifiable, Equatable {
         case "own": return String(localized: "Tes aliments")
         case "generic": return String(localized: "Table Ciqual")
         case "product": return String(localized: "Open Food Facts")
+        case "menu":
+            let country = product?.country.flatMap { Locale.current.localizedString(forRegionCode: $0) }
+            return country.map { String(localized: "Donnée de l’enseigne · \($0)") }
+                ?? String(localized: "Donnée de l’enseigne")
         default: return product == nil ? String(localized: "Estimation (sans note)") : nil
         }
     }

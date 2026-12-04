@@ -106,6 +106,8 @@ nonisolated struct V1FoodProduct: Codable, Sendable, Equatable, Hashable, Identi
     var verifiedBy: String? = nil
     /// Set on an own food made of other foods (SHARPIT ADR-071).
     var recipe: V1Recipe? = nil
+    /// A chain's menu item only (`source` `MENU`, SHARPIT ADR-179): the country whose menu it is.
+    var country: String? = nil
 
     var isVerified: Bool { verified == true }
     var isRecipe: Bool { recipe != nil }
@@ -533,7 +535,7 @@ nonisolated struct V1DescribedFood: Decodable, Sendable, Equatable, Identifiable
     let fat: Double
     let per100g: V1DescribedFoodPer100g
     let product: V1FoodProduct?
-    /// `eaten`, `own`, `generic`, or `product` (Open Food Facts) when matched.
+    /// `eaten`, `own`, `generic`, `product` (Open Food Facts) or `menu` (a chain's own page) when matched.
     let match: String?
 
     init(

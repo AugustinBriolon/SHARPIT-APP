@@ -204,7 +204,11 @@ actor FoodLogClient: FoodLogServing {
 
     func describeMeal(_ description: String, token: String) async throws -> [V1DescribedDish] {
         var request = try request("\(Self.path)/describe", method: "POST", token: token)
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["description": description])
+        // The region tells the server which country's menu a chain's food is read on (ADR-179).
+        let country = Locale.current.region?.identifier
+        request.httpBody = try JSONSerialization.data(
+            withJSONObject: ["description": description, "country": country].compactMapValues { $0 }
+        )
         return try decode(V1DescribedFoodList.self, from: try await sendDescribe(request)).asDishes
     }
 

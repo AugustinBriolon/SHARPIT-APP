@@ -23856,6 +23856,38 @@
         }
       }
     },
+    "Donnée de l’enseigne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chain’s own data"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnée de l’enseigne"
+          }
+        }
+      }
+    },
+    "Donnée de l’enseigne · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chain’s own data · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnée de l’enseigne · %@"
+          }
+        }
+      }
+    },
     "Donne ta course ou ton objectif. Le plan se remplit autour de tes jours libres et se répare seul si tu rates une séance." : {
       "localizations" : {
         "en" : {
