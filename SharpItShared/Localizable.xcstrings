@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Quand tes séances donnent un nouveau repère à accepter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When your sessions give a new reference to accept."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand tes séances donnent un nouveau repère à accepter."
+          }
+        }
+      }
+    },
+    "Seuils à mettre à jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thresholds to update"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuils à mettre à jour"
+          }
+        }
+      }
+    },
     "💧 Pas encore d’eau notée" : {
       "localizations" : {
         "en" : {
