@@ -95,7 +95,7 @@ private let hipStretch: JSONValue = .object([
 
 @MainActor
 @Test func theDockRunsOneSessionAndBringsItBack() throws {
-    let dock = GuidedWorkoutDock()
+    let dock = GuidedWorkoutDock(kept: temporaryKeep())
     let first = try #require(GuidedStrengthSession.make(title: "A", plannedSessionId: nil, prescription: prescription([hipStretch])))
     let second = try #require(GuidedStrengthSession.make(title: "B", plannedSessionId: nil, prescription: prescription([hipStretch])))
     let finish = GuidedStrengthFinishContext(client: ActivityClient(), linker: PlannedSessionClient(), tokenProvider: { "t" })
@@ -113,4 +113,33 @@ private let hipStretch: JSONValue = .object([
     #expect(dock.active == nil)
     dock.minimize()
     #expect(!dock.isMinimized)
+}
+
+private func temporaryKeep() -> GuidedSessionKeep {
+    GuidedSessionKeep(fileURL: FileManager.default.temporaryDirectory.appending(path: "GuidedSession-\(UUID().uuidString).json"))
+}
+
+/// The app killed mid-session: the next launch finds the sets ticked so far, in the bar.
+@MainActor
+@Test func aSessionTheAppWasKilledInComesBackWithItsSets() throws {
+    let kept = temporaryKeep()
+    let finish = GuidedStrengthFinishContext(client: ActivityClient(), linker: PlannedSessionClient(), tokenProvider: { "t" })
+    var session = try #require(GuidedStrengthSession.make(title: "A", plannedSessionId: "p1", prescription: prescription([hipStretch])))
+    let running = GuidedWorkoutDock(kept: kept)
+    running.start(session, finish: finish)
+    session.completeSet(id: session.targets[0].id)
+    running.keep(session)
+
+    let relaunched = GuidedWorkoutDock(kept: kept)
+    relaunched.restore(finish: finish)
+
+    #expect(relaunched.active?.session == session)
+    #expect(relaunched.active?.session.completedCount == 1)
+    #expect(relaunched.isMinimized)
+
+    // Saved or quit, it is gone for good; and one left since yesterday is not brought back.
+    relaunched.end()
+    #expect(kept.load() == nil)
+    kept.save(session)
+    #expect(kept.load(now: session.startedAt.addingTimeInterval(13 * 3600)) == nil)
 }

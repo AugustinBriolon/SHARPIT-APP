@@ -2,7 +2,7 @@ import Foundation
 
 /// What a set was for (SHARPIT ADR-163). A warm-up counts in no volume, load or record; a set to
 /// failure without an effort reads as the hardest; a drop set counts as work.
-nonisolated enum StrengthSetKind: String, CaseIterable, Sendable {
+nonisolated enum StrengthSetKind: String, CaseIterable, Codable, Sendable {
     case working = ""
     case warmup = "WARMUP"
     case drop = "DROP"

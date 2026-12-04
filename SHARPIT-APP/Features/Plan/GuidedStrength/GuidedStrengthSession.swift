@@ -1,7 +1,7 @@
 import Foundation
 
 /// One prescribed set the athlete ticks off on the phone — Strong's CellSet, without the grid.
-struct GuidedStrengthSetTarget: Identifiable, Equatable, Sendable {
+struct GuidedStrengthSetTarget: Identifiable, Equatable, Codable, Sendable {
     let id: UUID
     /// Changes when the athlete replaces the exercise, its sets kept (`replaceExercise`).
     var exerciseName: String
@@ -110,7 +110,7 @@ struct GuidedStrengthExerciseGroup: Identifiable, Equatable, Sendable {
 }
 
 /// A phone-guided STRENGTH / mobilité workout expanded from `strengthPrescription`.
-struct GuidedStrengthSession: Equatable, Sendable {
+struct GuidedStrengthSession: Equatable, Codable, Sendable {
     let title: String
     let plannedSessionId: String?
     var targets: [GuidedStrengthSetTarget]

@@ -56,6 +56,7 @@ enum LocalAccountData {
         WellnessCheckInLocalStore.shared.erase()
         ActivityDraftLocalStore.shared.erase()
         OnboardingDraftFile.eraseAccountDrafts()
+        GuidedSessionKeep.shared.clear()
         GuidedHeartRatePreference.clear()
         ReviewPrompt.erase(defaults)
         SpotlightIndex.eraseAll()

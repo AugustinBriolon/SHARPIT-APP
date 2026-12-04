@@ -61,10 +61,13 @@ struct LanguageSettingsView: View {
         // The device's language is learned at the next launch, once the bundle has resolved it.
         guard language != .system else { return }
         Task {
-            guard let token = try? await tokenProvider() else { return }
             var patch = AthleteProfilePatch()
             patch.set(.locale, string: language.rawValue)
-            _ = try? await client.patchAthleteProfile(patch, token: token)
+            // Tried again on a dropped connection; a pick that still fails is sent at the next
+            // launch (`syncToProfile`), so it is not said.
+            _ = try? await SharpitRetry.run {
+                try await client.patchAthleteProfile(patch, token: try await tokenProvider())
+            }
         }
     }
 }

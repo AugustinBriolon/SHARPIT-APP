@@ -272,6 +272,9 @@ struct GuidedStrengthWorkoutView: View {
             }
         }
         .onChange(of: phase) { _, _ in publishLiveActivityIfNeeded() }
+        .onChange(of: session) { _, now in
+            if !isLogging { dock?.keep(now) }
+        }
         .onChange(of: path) { old, new in
             // Back from the rest page (button or edge swipe) ends the rest, as before.
             if old.last == .rest, new.last != .rest, restEndsAt != nil || restPaused {

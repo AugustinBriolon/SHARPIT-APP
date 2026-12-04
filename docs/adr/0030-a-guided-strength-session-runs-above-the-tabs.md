@@ -44,7 +44,7 @@ It is more explicit, but it doubles the list and the ticks for one movement. Str
 
 ### Negative
 
-- A reduced session is lost if the app is killed. Persisting it is a separate change.
+- A reduced session is lost if the app is killed. Persisting it is a separate change. Done on 2026-12-04: the session is written to `GuidedSessionKeep` on each change and comes back in the bar at the next launch, for 12 hours; the rest, the pushed page and the heart rate are not kept.
 - The accessory before iOS 26.1 clears the tab bar by a fixed height.
 
 ### Neutral

@@ -16,11 +16,32 @@ final class GuidedWorkoutDock {
 
     private(set) var active: Active?
     private(set) var isMinimized = false
+    private let kept: GuidedSessionKeep
+
+    init(kept: GuidedSessionKeep = .shared) {
+        self.kept = kept
+    }
 
     /// Starts a session, or brings back the one already running: two at once would split the sets.
     func start(_ session: GuidedStrengthSession, finish: GuidedStrengthFinishContext) {
-        if active == nil { active = Active(session: session, finish: finish) }
+        if active == nil {
+            active = Active(session: session, finish: finish)
+            kept.save(session)
+        }
         isMinimized = false
+    }
+
+    /// The running session as it is now, written down so an app killed mid-session loses no set.
+    func keep(_ session: GuidedStrengthSession) {
+        guard active != nil else { return }
+        kept.save(session)
+    }
+
+    /// At launch: the session the app was killed in comes back in the bar above the tabs.
+    func restore(finish: GuidedStrengthFinishContext, now: Date = .now) {
+        guard active == nil, let session = kept.load(now: now) else { return }
+        active = Active(session: session, finish: finish)
+        isMinimized = true
     }
 
     func minimize() {
@@ -34,6 +55,51 @@ final class GuidedWorkoutDock {
     func end() {
         active = nil
         isMinimized = false
+        kept.clear()
+    }
+}
+
+/// The running session on disk (`docs/adr/0030`'s open point): Application Support, protected
+/// until first unlock and out of device backups, as the onboarding draft is.
+nonisolated struct GuidedSessionKeep: Sendable {
+    let fileURL: URL
+    /// A session started longer ago than this was abandoned, not interrupted.
+    static let maximumAge: TimeInterval = 12 * 3600
+
+    static let shared = GuidedSessionKeep(
+        fileURL: (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory)
+            .appending(path: "GuidedSession.json")
+    )
+
+    @MainActor
+    func load(now: Date = .now) -> GuidedStrengthSession? {
+        guard let data = try? Data(contentsOf: fileURL),
+              let session = try? JSONDecoder().decode(GuidedStrengthSession.self, from: data) else { return nil }
+        guard now.timeIntervalSince(session.startedAt) < Self.maximumAge else {
+            clear()
+            return nil
+        }
+        return session
+    }
+
+    @MainActor
+    func save(_ session: GuidedStrengthSession) {
+        do {
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(session).write(
+                to: fileURL,
+                options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+            )
+            // An atomic write replaces the file and drops the flag.
+            BackupExclusion.exclude(fileURL)
+        } catch {
+            // A convenience: a failed write only means a kill loses the session, as before.
+        }
+    }
+
+    func clear() {
+        try? FileManager.default.removeItem(at: fileURL)
     }
 }
 

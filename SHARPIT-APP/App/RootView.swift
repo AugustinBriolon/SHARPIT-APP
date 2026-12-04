@@ -155,6 +155,13 @@ struct RootView: View {
         // A session's activity left by a launch that died mid-session would stay on the lock screen.
         .onAppear {
             ExerciseMotionLibrary.warmUp()
+            // A session the app was killed in comes back in the bar, its sets kept.
+            workoutDock.restore(finish: GuidedStrengthFinishContext(
+                client: ActivityClient(),
+                linker: PlannedSessionClient(),
+                tokenProvider: liveToken,
+                onFinished: { _ in router.noteActivitiesChanged() }
+            ))
             GuidedStrengthRestLiveActivityController.shared.endOrphans(sessionIsActive: workoutDock.active != nil)
         }
         .task {

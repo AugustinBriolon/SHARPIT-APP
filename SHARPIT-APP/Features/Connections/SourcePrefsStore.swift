@@ -14,6 +14,7 @@ final class SourcePrefsStore {
     }
 
     private(set) var phase: Phase = .loading
+    private var lastWrite: Task<Void, Never>?
     private(set) var prefs = V1SourcePrefs(classes: [:])
     private(set) var connected: [String] = []
     /// The classes where a choice exists: at least one connected provider can feed them.
@@ -109,7 +110,18 @@ final class SourcePrefsStore {
         let before = prefs
         prefs.classes[classId] = slot
         pendingWrites += 1
-        defer { pendingWrites -= 1 }
+        // One at a time, in the order tapped: a first write retried must not land after the second.
+        let previous = lastWrite
+        let write = Task {
+            await previous?.value
+            await self.send(action, classId: classId, provider: provider, before: before)
+        }
+        lastWrite = write
+        await write.value
+        pendingWrites -= 1
+    }
+
+    private func send(_ action: SourcePrefsAction, classId: String, provider: String, before: V1SourcePrefs) async {
         do {
             let saved = try await SharpitRetry.run {
                 try await client.updateSourcePrefs(action, dataClass: classId, provider: provider, token: try await tokenProvider())
