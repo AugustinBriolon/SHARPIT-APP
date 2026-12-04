@@ -155,8 +155,8 @@ struct CoachCheckInForm: View {
             .lineLimit(3...6)
             .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
             .focused($instructionFocused)
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(SharpitColor.outline))
+            .padding(.vertical, SharpitSpacing.sm)
+            .sharpitFieldWell(isActive: instructionFocused)
             Text("\(draft.instruction.count) / 280")
                 .font(SharpitTypography.meta)
                 .foregroundStyle(SharpitColor.slate)
@@ -205,7 +205,7 @@ struct CoachCheckInForm: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(SharpitColor.pillarCoach)
                     .frame(width: 34, height: 34)
-                    .background(SharpitColor.pillarCoach.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(SharpitColor.pillarCoach.opacity(0.14), in: RoundedRectangle(cornerRadius: SharpitRadius.tile, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(draft.instruction.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -232,7 +232,7 @@ struct CoachCheckInForm: View {
             Text(emoji)
                 .font(.system(size: 18))
                 .frame(width: 36, height: 36)
-                .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: SharpitRadius.tile, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -248,10 +248,10 @@ struct CoachCheckInForm: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(isOn ? SharpitColor.foreground : SharpitColor.divider, lineWidth: isOn ? 2 : 1)
+                RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
+                    .strokeBorder(isOn ? SharpitColor.foreground : SharpitColor.divider, lineWidth: isOn ? 1.5 : 1)
             )
             .contentShape(.rect)
         }

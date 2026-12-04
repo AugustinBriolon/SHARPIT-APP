@@ -49,7 +49,9 @@ struct AssistantInvitationRow: View {
     let onCopy: () -> Void
 
     var body: some View {
-        HStack(spacing: SharpitSpacing.sm) {
+        // The address button sits under the words: beside them it squeezed the disclosure into
+        // a column of eight short lines.
+        HStack(alignment: .top, spacing: SharpitSpacing.sm) {
             ProviderLogo(provider: provider)
             VStack(alignment: .leading, spacing: 2) {
                 Text(ConnectedAssistantReadout.name(of: provider))
@@ -65,10 +67,11 @@ struct AssistantInvitationRow: View {
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
                     .fixedSize(horizontal: false, vertical: true)
+                Button("Copier l'adresse", action: onCopy)
+                    .buttonStyle(CliniqueButtonStyle(kind: .outline))
+                    .padding(.top, SharpitSpacing.xs)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Copier l'adresse", action: onCopy)
-                .buttonStyle(CliniqueButtonStyle(kind: .outline))
         }
     }
 }

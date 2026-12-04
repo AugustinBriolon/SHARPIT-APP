@@ -363,12 +363,11 @@ enum GoalsReadout {
         return "\(goal.title), \(day)"
     }
 
-    /// A leg's hue on the bar: a data mark, so the pillars' hues; a transition stays quiet.
+    /// A leg's hue: its sport's own (`docs/adr/0043`), as `RaceLegsBar` draws it; a transition
+    /// stays quiet. The pillars' hues it took before read a swim as sleep.
     static func hue(_ sport: V1ActivityType?) -> Color {
         switch sport {
-        case .swim?: SharpitColor.pillarSleep
-        case .bike?: SharpitColor.pillarRecovery
-        case .run?: SharpitColor.pillarNutrition
+        case .swim?, .bike?, .run?: SharpitSportTone.hue(for: sport ?? .other)
         default: SharpitColor.outline
         }
     }

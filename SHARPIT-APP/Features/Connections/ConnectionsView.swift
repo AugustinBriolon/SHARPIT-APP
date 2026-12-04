@@ -51,10 +51,14 @@ struct ConnectionsView: View {
                         .tracking(-0.6)
                         .foregroundStyle(SharpitColor.foreground)
                         .accessibilityAddTraits(.isHeader)
-                    Text(ConnectionsReadout.sourcesSummary(linked))
-                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
-                        .foregroundStyle(SharpitColor.slate)
-                        .redacted(reason: status == nil ? .placeholder : [])
+                    // Unread and failed, there is no count to give: the line waits redacted only
+                    // while the read is under way.
+                    if status != nil || statusFailure == nil {
+                        Text(ConnectionsReadout.sourcesSummary(linked))
+                            .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
+                            .foregroundStyle(SharpitColor.slate)
+                            .redacted(reason: status == nil ? .placeholder : [])
+                    }
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     sectionTitle(String(localized: "Sources"))
@@ -72,11 +76,13 @@ struct ConnectionsView: View {
                         .redacted(reason: status == nil ? .placeholder : [])
                         .disabled(status == nil)
                     }
-                    Text(ConnectionsReadout.sourcesFooter)
-                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
-                        .foregroundStyle(SharpitColor.slate)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
+                    if status != nil {
+                        Text(ConnectionsReadout.sourcesFooter)
+                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
+                            .foregroundStyle(SharpitColor.slate)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
+                    }
                 }
                 assistantsSection
                 if ConnectionsReadout.offersPriorities(connectedCount: lists.connected.count) {

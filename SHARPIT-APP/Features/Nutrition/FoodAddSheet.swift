@@ -340,7 +340,7 @@ private struct FoodSearchPage: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1))
             .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
