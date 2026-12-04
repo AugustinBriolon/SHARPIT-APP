@@ -27,8 +27,14 @@ Two more things read from the screens: « Ton profil » was one row among five, 
   others. A first draft put it on a wash with the tier pill; the athlete turned both down the same
   day. It replaces the « Ton profil » row and the pill in the bar; « SharpIt Pro » says the tier.
 - Notifications groups its kinds by what they speak of — « Ta journée », « Tes séances », « Journal
-  et sommeil », « Écran verrouillé ». A kind whose notification opens on an emoji (SHARPIT-WEBAPP
-  ADR-170) shows that emoji on its tile; the others keep a glyph.
+  et sommeil », « Écran verrouillé ». Every row takes an SF Symbol on the alerts' tile: the first
+  draft put a notification's emoji on some rows and a glyph on others, and the athlete turned the
+  mix down (2026-12-04).
+- The tile follows the iOS Settings grid: a 30 pt squircle, corner 0.235 of its side, the symbol
+  fitted into a box of 0.6 of it (`resizable` + `scaledToFit`), so wide and narrow symbols fill the
+  same area. A row is laid out side by side (`SharpitSettingsRowLabel`, and `SharpitListLabelStyle`
+  for every `Label` in a settings list): a `List` label keeps its icon in a column of fixed width,
+  which cut a tile grown with the text on its leading side.
 - Sub-pages take the same tile through `SharpitRowIcon.tile(_:tone:)`.
 
 ## Consequences

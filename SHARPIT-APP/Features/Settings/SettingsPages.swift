@@ -382,12 +382,7 @@ struct NotificationPrefsView: View {
         List {
             Section(eyebrow: String(localized: "Sur cet appareil"), footer: masterFooter) {
                 Toggle(isOn: masterBinding) {
-                    Label {
-                        Text("Autoriser les notifications")
-                            .font(SharpitTypography.bodyEmphasis)
-                    } icon: {
-                        SharpitRowIcon.tile("bell.badge", tone: .alerts)
-                    }
+                    SharpitSettingsRowLabel(title: String(localized: "Autoriser les notifications"), symbol: "bell.badge", tone: .alerts)
                 }
                 .tint(SharpitColor.primary)
             }
@@ -486,18 +481,17 @@ struct NotificationPrefsView: View {
         )
     }
 
-    /// The kinds, grouped by what they speak of. A row carries the emoji its notification opens
-    /// on (SHARPIT-WEBAPP ADR-170); the ones that carry none keep a glyph.
+    /// The kinds, grouped by what they speak of.
     @ViewBuilder
     private var kinds: some View {
         Group {
             Section(eyebrow: String(localized: "Ta journée")) {
-                toggle(String(localized: "Verdict du matin"), detail: String(localized: "Ta lecture du jour, une fois ta nuit synchronisée."), icon: .symbol("sun.horizon"), key: "morningVerdict", value: prefs.morningVerdict)
+                toggle(String(localized: "Verdict du matin"), detail: String(localized: "Ta lecture du jour, une fois ta nuit synchronisée."), icon: "sun.horizon", key: "morningVerdict", value: prefs.morningVerdict)
                 if prefs.morningVerdict {
                     morningTimePicker
                 }
-                toggle(String(localized: "Cible du jour"), detail: String(localized: "Quand ton effort entre dans la bande cible du jour."), icon: .emoji("🎯"), key: "targetStrain", value: prefs.targetStrain)
-                toggle(String(localized: "Alertes de synchronisation"), detail: String(localized: "Quand une source doit être reconnectée."), icon: .symbol("arrow.triangle.2.circlepath"), key: "syncAlerts", value: prefs.syncAlerts)
+                toggle(String(localized: "Cible du jour"), detail: String(localized: "Quand ton effort entre dans la bande cible du jour."), icon: "target", key: "targetStrain", value: prefs.targetStrain)
+                toggle(String(localized: "Alertes de synchronisation"), detail: String(localized: "Quand une source doit être reconnectée."), icon: "arrow.triangle.2.circlepath", key: "syncAlerts", value: prefs.syncAlerts)
             }
             .sharpitListRows()
 
@@ -505,19 +499,19 @@ struct NotificationPrefsView: View {
                 eyebrow: String(localized: "Tes séances"),
                 footer: String(localized: "Les rappels de séance partent de cet appareil, depuis ton plan : une heure avant, ou à 7 h 30 le jour même si la séance n'a pas d'heure.")
             ) {
-                toggle(String(localized: "Rappel de séance"), detail: String(localized: "Une heure avant une séance prévue."), icon: .symbol("figure.run"), key: "sessionReminder", value: prefs.sessionReminder)
-                toggle(String(localized: "Séance faite"), detail: String(localized: "Après une séance synchronisée : sa part du plan et la suivante."), icon: .emoji("✅"), key: "sessionDone", value: prefs.sessionDone)
-                toggle(String(localized: "Séance manquée"), detail: String(localized: "Le lendemain, pour réorganiser ta semaine en un geste."), icon: .symbol("arrow.uturn.forward"), key: "missedSession", value: prefs.missedSession)
-                toggle(String(localized: "Bilan de la semaine"), detail: String(localized: "Le résumé de ta semaine d'entraînement."), icon: .emoji("📊"), key: "weeklyReview", value: prefs.weeklyReview)
-                toggle(String(localized: "Seuils à mettre à jour"), detail: String(localized: "Quand tes séances donnent un nouveau repère à accepter."), icon: .emoji("📈"), key: "thresholdProposal", value: prefs.thresholdProposal)
+                toggle(String(localized: "Rappel de séance"), detail: String(localized: "Une heure avant une séance prévue."), icon: "figure.run", key: "sessionReminder", value: prefs.sessionReminder)
+                toggle(String(localized: "Séance faite"), detail: String(localized: "Après une séance synchronisée : sa part du plan et la suivante."), icon: "checkmark.seal", key: "sessionDone", value: prefs.sessionDone)
+                toggle(String(localized: "Séance manquée"), detail: String(localized: "Le lendemain, pour réorganiser ta semaine en un geste."), icon: "arrow.uturn.forward", key: "missedSession", value: prefs.missedSession)
+                toggle(String(localized: "Bilan de la semaine"), detail: String(localized: "Le résumé de ta semaine d'entraînement."), icon: "chart.bar", key: "weeklyReview", value: prefs.weeklyReview)
+                toggle(String(localized: "Seuils à mettre à jour"), detail: String(localized: "Quand tes séances donnent un nouveau repère à accepter."), icon: "chart.line.uptrend.xyaxis", key: "thresholdProposal", value: prefs.thresholdProposal)
             }
             .sharpitListRows()
 
             Section(eyebrow: journalIsOn ? String(localized: "Journal et sommeil") : String(localized: "Sommeil")) {
-                toggle(String(localized: "Heure du coucher"), detail: String(localized: "La veille d'une séance, quand commencer à décompresser."), icon: .emoji("🌙"), key: "windDown", value: prefs.windDown)
+                toggle(String(localized: "Heure du coucher"), detail: String(localized: "La veille d'une séance, quand commencer à décompresser."), icon: "moon.zzz", key: "windDown", value: prefs.windDown)
                 if journalIsOn {
-                toggle(String(localized: "Rappel d’eau"), detail: String(localized: "À 10 h, tant que tu n’as pas noté d’eau."), icon: .emoji("💧"), key: "hydrationReminder", value: prefs.hydrationReminder)
-                toggle(String(localized: "Rappel de caféine"), detail: String(localized: "À 16 h, pour noter l’heure de ton dernier café."), icon: .emoji("☕"), key: "caffeineReminder", value: prefs.caffeineReminder)
+                toggle(String(localized: "Rappel d’eau"), detail: String(localized: "À 10 h, tant que tu n’as pas noté d’eau."), icon: "drop", key: "hydrationReminder", value: prefs.hydrationReminder)
+                toggle(String(localized: "Rappel de caféine"), detail: String(localized: "À 16 h, pour noter l’heure de ton dernier café."), icon: "cup.and.saucer", key: "caffeineReminder", value: prefs.caffeineReminder)
                 }
             }
             .sharpitListRows()
@@ -526,19 +520,19 @@ struct NotificationPrefsView: View {
                 row(
                     String(localized: "Live Activity coach"),
                     detail: String(localized: "Sur l'écran verrouillé pendant que le coach répond."),
-                    icon: .symbol("lock.iphone", .coach),
+                    icon: "lock.iphone",
                     isOn: Binding(get: { CoachReplyLiveActivityPreference.isEnabled }, set: { CoachReplyLiveActivityPreference.setEnabled($0) })
                 )
                 row(
                     String(localized: "Live Activity muscu"),
                     detail: String(localized: "Séance et timer de repos sur l'écran verrouillé."),
-                    icon: .symbol("timer", .training(.strength)),
+                    icon: "timer",
                     isOn: Binding(get: { GuidedStrengthRestLiveActivityPreference.isEnabled }, set: { GuidedStrengthRestLiveActivityPreference.setEnabled($0) })
                 )
                 row(
                     String(localized: "Capteur FC Bluetooth"),
                     detail: String(localized: "Ou tape « FC » en haut pendant un suivi muscu pour choisir le capteur BLE."),
-                    icon: .symbol("heart", .training(.strength)),
+                    icon: "heart",
                     isOn: Binding(get: { GuidedHeartRatePreference.isEnabled }, set: { GuidedHeartRatePreference.setEnabled($0) })
                 )
             }
@@ -572,29 +566,18 @@ struct NotificationPrefsView: View {
             Text("Dès que ta nuit est lue").tag("")
             ForEach(morningTimes, id: \.self) { Text($0).tag($0) }
         } label: {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Heure du verdict")
-                        .font(SharpitTypography.bodyEmphasis)
-                    Text("Jamais avant cette heure.")
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                }
-            } icon: {
-                SharpitRowIcon.tile("clock", tone: .alerts)
-            }
+            SharpitSettingsRowLabel(
+                title: String(localized: "Heure du verdict"),
+                detail: String(localized: "Jamais avant cette heure."),
+                symbol: "clock",
+                tone: .alerts
+            )
         }
         .pickerStyle(.menu)
         .tint(SharpitColor.slate)
     }
 
-    /// What stands on a row's tile.
-    private enum RowIcon {
-        case symbol(String, SharpitSettingsTone = .alerts)
-        case emoji(String)
-    }
-
-    private func toggle(_ title: String, detail: String, icon: RowIcon, key: String, value: Bool) -> some View {
+    private func toggle(_ title: String, detail: String, icon: String, key: String, value: Bool) -> some View {
         row(title, detail: detail, icon: icon, isOn: Binding(
             get: { value },
             set: { on in
@@ -609,22 +592,11 @@ struct NotificationPrefsView: View {
         ))
     }
 
-    private func row(_ title: String, detail: String, icon: RowIcon, isOn: Binding<Bool>) -> some View {
+    private func row(_ title: String, detail: String, icon: String, isOn: Binding<Bool>) -> some View {
+        // One family and one hue on the page: SF Symbols in the alerts' tone, never an emoji
+        // beside a glyph (the athlete's call, 2026-12-04).
         Toggle(isOn: isOn) {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(SharpitTypography.bodyEmphasis)
-                    Text(detail)
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                }
-            } icon: {
-                switch icon {
-                case .symbol(let name, let tone): SharpitSettingsGlyph(symbol: name, tone: tone)
-                case .emoji(let emoji): SharpitSettingsEmoji(emoji: emoji)
-                }
-            }
+            SharpitSettingsRowLabel(title: title, detail: detail, symbol: icon, tone: .alerts)
         }
         .tint(SharpitColor.primary)
     }

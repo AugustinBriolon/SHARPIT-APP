@@ -31,10 +31,12 @@ struct ScreenSnapshotTests {
             ForEach(rows, id: \.0) { row in
                 SharpitSettingsLabel(title: row.0, detail: "Détail", symbol: row.1, tone: row.2)
             }
-            HStack(spacing: SharpitSpacing.sm) {
-                SharpitSettingsEmoji(emoji: "💧")
-                Text("Rappel d’eau")
-            }
+            SharpitSettingsRowLabel(
+                title: "Rappel d’eau",
+                detail: "À 10 h, tant que tu n’as pas noté d’eau.",
+                symbol: "drop",
+                tone: .alerts
+            )
         }
         .frame(width: 340)
         try await assertSnapshot(onCanvas(list), named: "settings-tones", style: style)

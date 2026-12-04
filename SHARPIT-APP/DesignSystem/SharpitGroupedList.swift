@@ -36,6 +36,18 @@ private struct SharpitListDress: ViewModifier {
             .font(SharpitTypography.body)
             .foregroundStyle(SharpitColor.foreground)
             .environment(\.sharpitSectionTitles, true)
+            .labelStyle(SharpitListLabelStyle())
+    }
+}
+
+/// A row's `Label` laid out side by side. The list's own style puts the icon in a column of fixed
+/// width, which cut a settings tile grown with the text on its leading side.
+struct SharpitListLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            configuration.icon
+            configuration.title
+        }
     }
 }
 

@@ -88,8 +88,8 @@ its subject (`SharpitSettingsTone`): Seuils, Matériel and Disponibilités in th
 practised first, coach rows and SharpIt Pro purple, Objectifs green, Mes aliments orange, Connexions
 and Pages et widgets « data », Notifications « alerts »; language, appearance, density, feedback and
 privacy neutral. Notifications is four sections — « Ta journée », « Tes séances », « Journal et
-sommeil », « Écran verrouillé » — and a kind whose notification opens on an emoji shows it on its
-tile (`SharpitSettingsEmoji`). No motion added.
+sommeil », « Écran verrouillé » — every row an SF Symbol on the alerts' tile, never an emoji beside
+a glyph (the athlete's call, 2026-12-04), laid out by `SharpitSettingsRowLabel`. No motion added.
 
 **A hidden page sends nothing (the athlete's call, 2026-12-03).** The Journal turned off in Pages et
 widgets silences its reminders: `DayCheckInReminderPlanner.wantedKinds(_:journalIsOn:)` returns none,

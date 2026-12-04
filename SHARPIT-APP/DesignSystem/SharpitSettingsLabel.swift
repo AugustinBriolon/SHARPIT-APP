@@ -94,9 +94,11 @@ enum SharpitSettingsTone: Equatable {
     )
 }
 
-/// A settings row's glyph on its tile: a fixed squircle, so every title starts on the same line
-/// and a wide symbol (`bicycle`) sits inside it as a narrow one does. Dropped at the accessibility
-/// text sizes, as `SharpitCardHeader` drops its tile: there it doubled and broke the titles beside it.
+/// A settings row's glyph on its tile, drawn on the iOS Settings grid: a 30 pt squircle (corner
+/// 0.235 of its side) and the symbol fitted into a box of 0.6 of it, so a wide symbol (`bicycle`)
+/// and a narrow one (`flag`) fill the same area instead of the wide one running to the edges.
+/// Dropped at the accessibility text sizes, as `SharpitCardHeader` drops its tile: there it doubled
+/// and broke the titles beside it.
 struct SharpitSettingsGlyph: View {
     let symbol: String
     var tone: SharpitSettingsTone = .neutral
@@ -110,32 +112,40 @@ struct SharpitSettingsGlyph: View {
 
     private var tile: some View {
         Image(systemName: symbol)
-            .font(.system(size: side * 0.5, weight: .medium))
+            .resizable()
+            .scaledToFit()
+            .fontWeight(.medium)
             .foregroundStyle(tone.glyph)
+            .frame(width: side * 0.6, height: side * 0.6)
             .frame(width: side, height: side)
-            .background(tone.fill, in: RoundedRectangle(cornerRadius: side * 0.28, style: .continuous))
+            .background(tone.fill, in: RoundedRectangle(cornerRadius: side * 0.235, style: .continuous))
+            .fixedSize()
             .accessibilityHidden(true)
     }
 }
 
-/// An emoji on the settings tile, for a row whose subject already has one (a notification's own,
-/// `docs/adr/0044`).
-struct SharpitSettingsEmoji: View {
-    let emoji: String
-
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
-    @Environment(\.dynamicTypeSize) private var typeSize
+/// A row's label in a settings list: the tile, then the title and what it says under it, side by
+/// side. Not a `Label`: inside a `List` a label's icon sits in a column of fixed width, and a tile
+/// grown with the text was cut on its leading side.
+struct SharpitSettingsRowLabel: View {
+    let title: String
+    var detail: String?
+    let symbol: String
+    var tone: SharpitSettingsTone = .neutral
 
     var body: some View {
-        if !typeSize.isAccessibilitySize { tile }
-    }
-
-    private var tile: some View {
-        Text(emoji)
-            .font(.system(size: side * 0.5))
-            .frame(width: side, height: side)
-            .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: side * 0.28, style: .continuous))
-            .accessibilityHidden(true)
+        HStack(spacing: SharpitSpacing.sm) {
+            SharpitSettingsGlyph(symbol: symbol, tone: tone)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(SharpitTypography.bodyEmphasis)
+                if let detail {
+                    Text(detail)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+            }
+        }
     }
 }
 
