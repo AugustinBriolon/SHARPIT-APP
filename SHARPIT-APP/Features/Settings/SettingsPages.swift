@@ -509,6 +509,7 @@ struct NotificationPrefsView: View {
                 toggle(String(localized: "Séance faite"), detail: String(localized: "Après une séance synchronisée : sa part du plan et la suivante."), icon: .emoji("✅"), key: "sessionDone", value: prefs.sessionDone)
                 toggle(String(localized: "Séance manquée"), detail: String(localized: "Le lendemain, pour réorganiser ta semaine en un geste."), icon: .symbol("arrow.uturn.forward"), key: "missedSession", value: prefs.missedSession)
                 toggle(String(localized: "Bilan de la semaine"), detail: String(localized: "Le résumé de ta semaine d'entraînement."), icon: .emoji("📊"), key: "weeklyReview", value: prefs.weeklyReview)
+                toggle(String(localized: "Seuils à mettre à jour"), detail: String(localized: "Quand tes séances donnent un nouveau repère à accepter."), icon: .emoji("📈"), key: "thresholdProposal", value: prefs.thresholdProposal)
             }
             .sharpitListRows()
 

@@ -41,6 +41,6 @@ import Testing
     prefs.morningVerdict = false; prefs.weeklyReview = false; prefs.sessionReminder = false
     prefs.sessionDone = false; prefs.targetStrain = false; prefs.windDown = false
     prefs.missedSession = false; prefs.syncAlerts = false; prefs.hydrationReminder = false
-    prefs.caffeineReminder = false
+    prefs.caffeineReminder = false; prefs.thresholdProposal = false
     #expect(SettingsReadout.notifications(prefs, journalIsOn: true) == String(localized: "Aucune"))
 }

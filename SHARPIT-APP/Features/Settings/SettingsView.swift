@@ -348,6 +348,7 @@ nonisolated enum SettingsReadout {
         let kinds = [
             prefs.morningVerdict, prefs.weeklyReview, prefs.sessionReminder, prefs.sessionDone,
             prefs.targetStrain, prefs.windDown, prefs.missedSession, prefs.syncAlerts,
+            prefs.thresholdProposal,
             journalIsOn && prefs.hydrationReminder, journalIsOn && prefs.caffeineReminder,
         ]
         let count = kinds.filter(\.self).count

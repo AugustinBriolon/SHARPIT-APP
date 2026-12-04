@@ -221,6 +221,8 @@ nonisolated struct V1NotificationPrefs: Codable, Sendable, Equatable {
     var syncAlerts = true
     /// « Cible du jour atteinte » when strain enters the target band.
     var targetStrain = true
+    /// « FTP vélo : 170 W → 185 W » when a sync brings a new threshold proposal (web ADR-176).
+    var thresholdProposal = true
     /// The on-device 10:00 reminder while no water is logged that day.
     var hydrationReminder = true
     /// The on-device 16:00 reminder to log the last coffee's time; off unless asked for.
@@ -231,7 +233,7 @@ nonisolated struct V1NotificationPrefs: Codable, Sendable, Equatable {
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case morningVerdict, morningTime, weeklyReview, sessionReminder, sessionDone, missedSession, syncAlerts, targetStrain, hydrationReminder, caffeineReminder, windDown
+        case morningVerdict, morningTime, weeklyReview, sessionReminder, sessionDone, missedSession, syncAlerts, targetStrain, thresholdProposal, hydrationReminder, caffeineReminder, windDown
     }
 
     /// The one switch both reminders had before 2026-12-03, read where the new one is absent.
@@ -247,6 +249,7 @@ nonisolated struct V1NotificationPrefs: Codable, Sendable, Equatable {
         missedSession = (try? container.decodeIfPresent(Bool.self, forKey: .missedSession)) ?? true
         syncAlerts = (try? container.decodeIfPresent(Bool.self, forKey: .syncAlerts)) ?? true
         targetStrain = (try? container.decodeIfPresent(Bool.self, forKey: .targetStrain)) ?? true
+        thresholdProposal = (try? container.decodeIfPresent(Bool.self, forKey: .thresholdProposal)) ?? true
         let legacy = try? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(Bool.self, forKey: .dayCheckIns)
         hydrationReminder = (try? container.decodeIfPresent(Bool.self, forKey: .hydrationReminder)) ?? legacy ?? true
         caffeineReminder = (try? container.decodeIfPresent(Bool.self, forKey: .caffeineReminder)) ?? false

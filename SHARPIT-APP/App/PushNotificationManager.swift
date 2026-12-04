@@ -143,6 +143,8 @@ final class PushNotificationManager {
     nonisolated static let planGeneratorPath = "/plan/generator"
     nonisolated static let weeklyReviewPath = "/plan/review"
     nonisolated static let sourcesPath = "/settings/sources"
+    /// « FTP vélo : 170 W → 185 W » opens Seuils & repères, where the proposal waits (web ADR-176).
+    nonisolated static let thresholdsPath = "/settings/thresholds"
     nonisolated static let activityPathPrefix = "/activity/"
     nonisolated static let plannedSessionPathPrefix = "/plan/session/"
     nonisolated static let catchUpPath = "/plan/catch-up"
@@ -171,6 +173,7 @@ final class PushNotificationManager {
         case planGeneratorPath: return .planGenerator
         case weeklyReviewPath: return .weeklyReview
         case sourcesPath: return .settings(.sources)
+        case thresholdsPath: return .settings(.thresholds)
         // Local day-check-in reminders — Journal lives under Résumé.
         case "/journal": return .journal
         // « Dommage pour hier » opens « Ajuster le planning » with the miss said.

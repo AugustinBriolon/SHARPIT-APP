@@ -119,6 +119,7 @@ struct PushAndHandoffTests {
         #expect(PushNotificationManager.destination(for: ["url": "/plan/generator"]) == .planGenerator)
         #expect(PushNotificationManager.destination(for: ["url": "/plan/review"]) == .weeklyReview)
         #expect(PushNotificationManager.destination(for: ["url": "/settings/sources"]) == .settings(.sources))
+        #expect(PushNotificationManager.destination(for: ["url": "/settings/thresholds"]) == .settings(.thresholds))
         #expect(PushNotificationManager.destination(for: ["url": "/settings"]) == .settings(nil))
         #expect(PushNotificationManager.destination(for: ["url": "/plan"]) == .tab(.plan))
         #expect(PushNotificationManager.destination(for: ["url": "https://sharpit.app/today"]) == .tab(.today))
