@@ -42,7 +42,7 @@ the coach's proposal for the rest of the week. Two or three sessions a week are 
 F2, `isKey`: a race, the hard sessions, the long outing, a brick — chosen by the web's rule, marked
 on the proposal in `GeneratedWeekView` and stored on « Ajouter »): « Clé » (`SharpitInlineTag`,
 shared with « Brick ») in Plan, Résumé, the proposal, and the session drawer's header — the coach
-marks it; the athlete does not toggle it. The rest is optional: « Dommage pour hier » speaks
+marks it, and the athlete may set it on the session's edit page (`docs/adr/0051`). The rest is optional: « Dommage pour hier » speaks
 of a missed key session only, and a week with none marked counts every session as key.
 « Bilan de la semaine » (Plan's « … ») is SharpIt Pro: `WeeklyReviewView` reads the latest review
 from `/api/v1/coach/weekly-review`, writes the current week's on demand, and shows a
@@ -85,6 +85,13 @@ checks the déroulé (or a strength session's exercises) on a creation or a chan
 coach's session with structured steps and no prose stays editable; a change of sport clears those
 steps. A strength exercise keeps the keys the form does not show (rest, the watch's exercise), and a
 rename drops the two that name the old one. A brick is the coach's chain and is not edited by hand.
+Since `docs/adr/0051` the edit page is the session's page written in place (`SharpitSessionEditor`:
+the sport's tile as a menu, the title typed in place, day / hour / « ⭐ Clé » as chips, the duration
+with its wheels and − +, the six intensities as a 3 × 2 grid with their zone's dot), and the coach's
+steps are edited (`EnduranceStepsDraft`, `EnduranceStepsEditor`): a repeat's count, a step's kind
+and length in its sheet, a step added or removed, the prescription written back whole with what
+the page does not edit kept; a creation with steps and no prose sends the steps in words as its
+déroulé. `SharpitScreenDemo session-edit` / `session-edit-stress` show it.
 A done session's « Conformité au plan » sheet can delink the activity (`link` with
 `activityId: null`): the session is to do again and its analysis is gone.
 

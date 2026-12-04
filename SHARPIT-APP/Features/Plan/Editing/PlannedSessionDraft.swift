@@ -21,8 +21,13 @@ struct PlannedSessionDraft: Equatable {
     var description: String
     /// Strength's exercises, required by the server for a strength session.
     var exercises: [StrengthExerciseDraft]
-    /// The session already carries structured endurance steps the form does not edit.
+    /// The session already carried structured endurance steps when the form opened.
     var hasStructuredSteps: Bool
+    /// The structured steps the page edits (`docs/adr/0051`); nil for a sport the watch cannot run
+    /// as steps, or for steps this page cannot rewrite whole (left as they are).
+    var steps: EnduranceStepsDraft?
+    /// One of the week's key sessions (SHARPIT F2).
+    var isKey: Bool = false
 
     static let defaultDurationMin = 45
 
@@ -37,7 +42,8 @@ struct PlannedSessionDraft: Equatable {
             intensity: .endurance,
             description: "",
             exercises: [],
-            hasStructuredSteps: false
+            hasStructuredSteps: false,
+            steps: EnduranceStepsDraft.empty(for: .run)
         )
     }
 
@@ -50,7 +56,9 @@ struct PlannedSessionDraft: Equatable {
         intensity: PlannedSessionIntensity?,
         description: String,
         exercises: [StrengthExerciseDraft],
-        hasStructuredSteps: Bool
+        hasStructuredSteps: Bool,
+        steps: EnduranceStepsDraft? = nil,
+        isKey: Bool = false
     ) {
         self.sport = sport
         self.day = day
@@ -61,12 +69,16 @@ struct PlannedSessionDraft: Equatable {
         self.description = description
         self.exercises = exercises
         self.hasStructuredSteps = hasStructuredSteps
+        self.steps = steps
+        self.isKey = isKey
     }
 
     init(session: V1PlannedSessionItem, calendar: Calendar = .current) {
         let day = calendar.startOfDay(for: session.date)
+        let sport = session.type.flatMap { V1ActivityType(rawValue: $0.uppercased()) } ?? .other
+        let read = session.breakdown.flatMap { $0.derived ? nil : $0.steps } ?? []
         self.init(
-            sport: session.type.flatMap { V1ActivityType(rawValue: $0.uppercased()) } ?? .other,
+            sport: sport,
             day: day,
             startTime: session.startTime.flatMap { PlannedSessionClock.date(from: $0, on: day, calendar: calendar) },
             title: session.title ?? "",
@@ -74,8 +86,30 @@ struct PlannedSessionDraft: Equatable {
             intensity: session.intensity.flatMap { PlannedSessionIntensity(rawValue: $0.uppercased()) },
             description: session.description ?? "",
             exercises: StrengthExerciseDraft.exercises(in: session.strengthPrescription),
-            hasStructuredSteps: session.endurancePrescription != nil
+            hasStructuredSteps: session.endurancePrescription != nil,
+            steps: session.endurancePrescription == nil
+                ? EnduranceStepsDraft.empty(for: sport)
+                : EnduranceStepsDraft(json: session.endurancePrescription, breakdown: read),
+            isKey: session.isKey
         )
+    }
+
+    /// A new sport takes its own steps: written for one sport, steps say nothing of another.
+    mutating func changeSport(to sport: V1ActivityType, from original: PlannedSessionDraft?) {
+        self.sport = sport
+        if let original, original.sport == sport {
+            steps = original.steps
+        } else {
+            steps = EnduranceStepsDraft.empty(for: sport)
+        }
+    }
+
+    private var hasSteps: Bool { !(steps?.isEmpty ?? true) }
+
+    /// What goes as the written déroulé: the athlete's, else the steps in words — the server asks for one.
+    private var writtenDescription: String {
+        let written = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        return written.isEmpty && hasSteps ? steps?.summary ?? "" : description
     }
 
     var isStrength: Bool { sport == .strength }
@@ -91,7 +125,7 @@ struct PlannedSessionDraft: Equatable {
             return exercises.contains(where: \.isNamed) ? nil : String(localized: "Ajoute au moins un exercice.")
         }
         let written = description.trimmingCharacters(in: .whitespacesAndNewlines)
-        return written.isEmpty ? String(localized: "Décris le déroulé de la séance.") : nil
+        return written.isEmpty && !hasSteps ? String(localized: "Ajoute une étape ou décris la séance.") : nil
     }
 
     /// Every field, for a creation.
@@ -103,6 +137,7 @@ struct PlannedSessionDraft: Equatable {
         fields.setTitle(title)
         fields.setDurationMin(durationMin)
         fields.setIntensity(intensity)
+        if isKey { fields.setKey(true) }
         writeDetails(into: &fields)
         return fields
     }
@@ -120,14 +155,18 @@ struct PlannedSessionDraft: Equatable {
         if title != original.title { fields.setTitle(title) }
         if durationMin != original.durationMin { fields.setDurationMin(durationMin) }
         if intensity != original.intensity { fields.setIntensity(intensity) }
+        if isKey != original.isKey { fields.setKey(isKey) }
         if sport != original.sport {
             fields.setType(sport)
             writeDetails(into: &fields)
-            if original.hasStructuredSteps { fields.clearEndurancePrescription() }
-        } else if isStrength, exercises != original.exercises {
-            fields.setStrengthPrescription(StrengthExerciseDraft.prescription(exercises))
-        } else if !isStrength, description != original.description {
-            fields.setDescription(description)
+            if original.hasStructuredSteps, !hasSteps { fields.clearEndurancePrescription() }
+        } else if isStrength {
+            if exercises != original.exercises {
+                fields.setStrengthPrescription(StrengthExerciseDraft.prescription(exercises))
+            }
+        } else {
+            if description != original.description { fields.setDescription(description) }
+            if steps != original.steps { fields.setEndurancePrescription(steps?.json) }
         }
         return fields
     }
@@ -136,7 +175,8 @@ struct PlannedSessionDraft: Equatable {
         if isStrength {
             fields.setStrengthPrescription(StrengthExerciseDraft.prescription(exercises))
         } else {
-            fields.setDescription(description)
+            fields.setDescription(writtenDescription)
+            if hasSteps { fields.setEndurancePrescription(steps?.json) }
         }
     }
 }

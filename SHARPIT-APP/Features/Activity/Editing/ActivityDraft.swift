@@ -76,6 +76,14 @@ struct ActivityDraft: Equatable {
         guard let paceSeconds, let total = Int(exactly: paceSeconds.rounded()) else { return nil }
         return String(format: "%d:%02d %@", total / 60, total % 60, paceUnit)
     }
+
+    /// « 24,7 km/h » for a ride, which reads in speed rather than pace; nil while it cannot be told.
+    var speedText: String? {
+        guard sport == .bike, let distanceM, distanceM > 0, let durationMin, durationMin > 0 else { return nil }
+        let kmh = distanceM / 1000 / (Double(durationMin) / 60)
+        return "\(kmh.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale))) km/h"
+    }
+
     static let durationRange = 5...1440
 
     /// The word for an RPE on the 1–10 scale.

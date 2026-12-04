@@ -63,7 +63,8 @@ struct ActivityFormSheet: View {
                     draft = original
                 } : nil
             )
-                .navigationTitle(isCreating ? String(localized: "Saisir une séance") : String(localized: "Modifier la séance"))
+                // An edit names the session at the page's head; a new one says what the sheet is for.
+                .navigationTitle(isCreating ? String(localized: "Saisir une séance") : "")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -140,8 +141,9 @@ struct ActivityFormSheet: View {
     }
 }
 
-/// The fields of a done session, in the order the athlete remembers it: what and how long on the
-/// ink plate, when, what the watch would have said, then how it felt.
+/// A done session written in place, laid as its own page reads it (`docs/adr/0051`): the sport's
+/// tile and title, the day and the hour as chips, the figures between hairlines, the exercises of a
+/// strength session, then how it felt and the notes.
 private struct ActivityFormContent: View {
     @Binding var draft: ActivityDraft
     let requirement: String?
@@ -150,9 +152,7 @@ private struct ActivityFormContent: View {
     /// Throws the kept draft away; nil when there is nothing typed to throw.
     var onReset: (() -> Void)?
     @State private var isLoggingExercises = false
-
-    private let durationPresets = [30, 45, 60, 90, 120]
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var picking: Picking?
 
     /// The exercises as lines, entered as a session is run: the same sets view as a programmed
     /// session, with its search and the athlete's last figures.
@@ -200,16 +200,18 @@ private struct ActivityFormContent: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                plate
-                whenCard
+            VStack(alignment: .leading, spacing: 20) {
+                SessionEditHeader(sports: ActivityDraft.sports, sport: $draft.sport, title: $draft.title) {
+                    SessionEditChip(text: "\(SessionEditEmoji.day) \(PlannedSessionFormReadout.day(draft.date))") { picking = .day }
+                    SessionEditChip(text: "\(SessionEditEmoji.clock(draft.date)) \(PlannedSessionClock.string(draft.date))") { picking = .hour }
+                }
+                figures
                 if draft.isStrength {
                     exercisesCard
-                } else if draft.measuresDistance || draft.measuresElevation {
-                    measuresCard
                 }
-                effortCard
-                detailsCard
+                effort
+                feelingRow
+                notesField
                 messages
                 if let onReset {
                     Button("Effacer la saisie", role: .destructive, action: onReset)
@@ -217,297 +219,143 @@ private struct ActivityFormContent: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, SharpitSpacing.md)
+            .padding(.horizontal, SharpitSpacing.pageInset)
+            .padding(.top, SharpitSpacing.md)
+            .padding(.bottom, SharpitSpacing.xl)
             .animation(SharpitMotion.reveal, value: draft.sport)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(SharpitColor.card)
-    }
-
-    // MARK: - Plate
-
-    /// The sport and the time, big, with what they add up to while it is typed.
-    private var plate: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            sportMenu
-            durationReadout
-            durationPresetRow
+        .cliniqueSheet(washColor: SharpitSportTone.hue(for: draft.sport).opacity(0.16), height: 240)
+        .sheet(item: $picking) { picking in
+            switch picking {
+            case .day: SessionEditDaySheet(day: $draft.date, range: ...Date.now)
+            case .hour: SessionEditDaySheet(day: $draft.date, range: ...Date.now, components: .hourAndMinute)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var sportMenu: some View {
-        Menu {
-            Picker("Sport", selection: $draft.sport) {
-                ForEach(ActivityDraft.sports, id: \.self) { sport in
-                    Label { Text(sport.label) } icon: { Image(sharpitSymbol: sport.symbolName) }.tag(sport)
+    // MARK: - Figures
+
+    private enum Picking: String, Identifiable {
+        case day, hour
+        var id: String { rawValue }
+    }
+
+    /// One figure of the grid: typed, or worked out from the others.
+    private struct Cell: Identifiable {
+        let id: String
+        let label: SessionEditLabel
+        let text: Binding<String>
+        var unit: String?
+        var keyboard: UIKeyboardType = .decimalPad
+        var isDerived = false
+    }
+
+    /// The duration on its own row, then what the sport measures two to a row: distance and the
+    /// pace (or speed) it makes, climb and heart rate.
+    private var figures: some View {
+        let cells = figureCells
+        let pairs = stride(from: 0, to: cells.count, by: 2).map { Array(cells[$0..<min($0 + 2, cells.count)]) }
+        return VStack(alignment: .leading, spacing: 0) {
+            CliniqueDivider()
+            SessionEditDurationRow(minutes: $draft.durationMin, range: ActivityDraft.durationRange)
+            CliniqueDivider()
+            ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
+                SessionEditFigurePair {
+                    field(pair[0])
+                } trailing: {
+                    if pair.count > 1 { field(pair[1]) } else { Color.clear }
                 }
             }
-        } label: {
-            HStack(spacing: SharpitSpacing.xs) {
-                Image(sharpitSymbol: draft.sport.symbolName)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(SharpitColor.foreground)
-                    .frame(width: 40, height: 40)
-                    .background(SharpitColor.tile, in: Circle())
-                    .contentTransition(.symbolEffect(.replace))
-                Text(draft.sport.label)
-                    .font(SharpitTypography.cardTitle)
-                    .foregroundStyle(SharpitColor.foreground)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(SharpitColor.slate)
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Sport")
-        .accessibilityValue(draft.sport.label)
-    }
-
-    private var durationReadout: some View {
-        let minus = SharpitStepButton(symbol: "minus", label: String(localized: "Moins 5 minutes")) { draft.adjustDuration(by: -5) }
-        let plus = SharpitStepButton(symbol: "plus", label: String(localized: "Plus 5 minutes")) { draft.adjustDuration(by: 5) }
-        return Group {
-            if typeSize.isAccessibilitySize {
-                VStack(spacing: SharpitSpacing.sm) {
-                    durationFigure
-                    HStack { minus; Spacer(); plus }
-                }
-            } else {
-                HStack(alignment: .center, spacing: SharpitSpacing.sm) { minus; durationFigure; plus }
-            }
         }
     }
 
-    private var durationFigure: some View {
-            VStack(spacing: 2) {
-                Text(draft.durationMin.map(PlannedSessionFormat.duration) ?? "—")
-                    .font(SharpitTypography.heroScore)
-                    .tracking(SharpitTypography.heroScoreTracking)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                summary
-            }
-            .frame(maxWidth: .infinity)
+    private func field(_ cell: Cell) -> some View {
+        SessionEditFigureField(label: cell.label, text: cell.text, unit: cell.unit, keyboard: cell.keyboard, isDerived: cell.isDerived)
     }
 
-    /// « 10 km · 5:30 /km »: the distance and the pace the time makes, once they can be told.
-    @ViewBuilder
-    private var summary: some View {
-        let parts = [draft.measuresDistance && !draft.distanceText.isEmpty ? "\(draft.distanceText) \(draft.distanceUnit)" : nil, draft.paceText]
-            .compactMap { $0 }
-        if !parts.isEmpty {
-            Text(parts.joined(separator: " · "))
-                .font(SharpitTypography.bodyEmphasis)
-                .monospacedDigit()
-                .foregroundStyle(SharpitColor.foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+    private var figureCells: [Cell] {
+        var cells: [Cell] = []
+        if draft.measuresDistance {
+            cells.append(Cell(id: "distance", label: SessionEditLabel("📏", String(localized: "Distance")), text: $draft.distanceText, unit: draft.distanceUnit))
+            let rate = draft.sport == .bike ? draft.speedText : draft.paceText
+            cells.append(Cell(
+                id: "rate",
+                label: SessionEditLabel("⚡", draft.sport == .bike ? String(localized: "Vitesse") : String(localized: "Allure")),
+                text: .constant(rate ?? ""),
+                isDerived: true
+            ))
         }
-    }
-
-    /// Equal shares of the plate's width: a scrolled row cut its last preset at the edge.
-    private var durationPresetRow: some View {
-        let columns = Array(
-            repeating: GridItem(.flexible(), spacing: SharpitSpacing.xxs),
-            count: typeSize.isAccessibilitySize ? 2 : durationPresets.count
-        )
-        return LazyVGrid(columns: columns, spacing: SharpitSpacing.xxs) {
-            ForEach(durationPresets, id: \.self) { minutes in
-                let isSelected = draft.durationMin == minutes
-                Button {
-                    SharpitMotion.run(SharpitMotion.selection) { draft.durationMin = minutes }
-                } label: {
-                    Text(PlannedSessionFormat.duration(minutes))
-                        .font(SharpitTypography.bodyEmphasis)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .foregroundStyle(isSelected ? SharpitColor.primaryForeground : SharpitColor.foreground)
-                        .padding(.horizontal, 4)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(
-                            isSelected ? SharpitColor.primary : SharpitColor.tile,
-                            in: Capsule()
-                        )
-                }
-                .buttonStyle(.sharpitPressable)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
+        if draft.measuresElevation {
+            cells.append(Cell(id: "elevation", label: SessionEditLabel("⛰️", String(localized: "Dénivelé")), text: $draft.elevationText, unit: "m", keyboard: .numberPad))
         }
-    }
-
-    // MARK: - Cards
-
-    private var whenCard: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            SharpitFieldLabel(String(localized: "Quand"))
-            SharpitSegmentedChoice(
-                options: [0, 1, 2],
-                label: dayLabel,
-                selection: Binding(
-                    get: { dayOffset },
-                    set: { if let days = $0 { draft.move(toDaysAgo: days) } }
-                )
-            )
-            DatePicker("Début", selection: $draft.date, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
-                .font(SharpitTypography.body)
-                .sharpitFieldWell()
+        if draft.measuresHeartRate {
+            cells.append(Cell(id: "hr", label: SessionEditLabel("❤️", String(localized: "FC moyenne")), text: $draft.avgHrText, unit: "bpm", keyboard: .numberPad))
         }
-        .tint(SharpitColor.primary)
-        .environment(\.locale, AppLanguage.locale)
+        return cells
     }
 
-    /// 0, 1 or 2 when the session sits on today, yesterday or the day before; nil elsewhere.
-    private var dayOffset: Int? {
-        let days = Calendar.current.dateComponents(
-            [.day],
-            from: Calendar.current.startOfDay(for: draft.date),
-            to: Calendar.current.startOfDay(for: .now)
-        ).day
-        return days.flatMap { (0...2).contains($0) ? $0 : nil }
-    }
+    // MARK: - Effort and feeling
 
-    private func dayLabel(_ daysAgo: Int) -> String {
-        switch daysAgo {
-        case 0: String(localized: "Aujourd’hui")
-        case 1: String(localized: "Hier")
-        default: String(localized: "Avant-hier")
-        }
-    }
-
-    private var measuresCard: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            if draft.measuresDistance {
-                SharpitFormField(
-                    String(localized: "Distance (\(draft.distanceUnit))"),
-                    placeholder: draft.sport == .swim ? "1500" : "10,0",
-                    text: $draft.distanceText,
-                    keyboard: .decimalPad
-                )
-            }
-            if draft.measuresElevation {
-                SharpitFormField(String(localized: "Dénivelé positif (m)"), placeholder: "120", text: $draft.elevationText, keyboard: .numberPad)
-            }
-            if draft.measuresHeartRate {
-                SharpitFormField(String(localized: "FC moyenne (bpm)"), placeholder: "145", text: $draft.avgHrText, keyboard: .numberPad)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .transition(.opacity)
-    }
-
-    private var effortCard: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            rpeSlider
-            feelingRow
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var rpeSlider: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            let header = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: SharpitSpacing.xxs))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
-            header {
-                SharpitFieldLabel(String(localized: "Effort perçu (RPE)"))
-                Spacer(minLength: 0)
-                if let rpe = draft.rpe {
-                    HStack(spacing: SharpitSpacing.xs) {
-                    Text("\(rpe)/10 · \(ActivityDraft.effortWord(rpe))")
-                        .font(SharpitTypography.bodyEmphasis)
-                        .monospacedDigit()
-                        .foregroundStyle(SharpitColor.foreground)
-                        .contentTransition(.numericText(value: Double(rpe)))
-                    Button {
-                        SharpitMotion.run(SharpitMotion.selection) { draft.rpe = nil }
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                    .buttonStyle(.sharpitPressable)
-                    .accessibilityLabel("Effacer l’effort")
-                    }
-                } else {
-                    Text("Non précisé")
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                }
-            }
-            Slider(
-                value: Binding(
-                    get: { Double(draft.rpe ?? 5) },
-                    set: { value in
-                        let next = Int(value.rounded())
-                        guard next != draft.rpe else { return }
-                        draft.rpe = next
-                        SharpitHaptics.play(.notch(major: next % 5 == 0))
-                    }
-                ),
-                in: 1...10,
-                step: 1
-            )
-            .tint(SharpitColor.primary)
-            .opacity(draft.rpe == nil ? 0.5 : 1)
-            .accessibilityLabel("Effort perçu")
-            .accessibilityValue(draft.rpe.map { "\($0) sur 10" } ?? String(localized: "Non précisé"))
+    private var effort: some View {
+        CliniqueScale(
+            title: String(localized: "Effort perçu"),
+            values: Array(1...10),
+            selection: draft.rpe,
+            word: { ActivityDraft.effortWord($0) },
+            ends: (String(localized: "Très facile"), String(localized: "Maximal"))
+        ) { rpe in
+            draft.rpe = draft.rpe == rpe ? nil : rpe
         }
     }
 
     private var feelingRow: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            SharpitFieldLabel(String(localized: "Ressenti"))
-            HStack(spacing: SharpitSpacing.xxs) {
+            Text("Ressenti")
+                .font(SharpitTypography.sectionTitle)
+                .tracking(SharpitTypography.sectionTitleTracking)
+                .foregroundStyle(SharpitColor.foreground)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 6) {
                 ForEach(SessionFeeling.allCases) { feeling in
                     let isSelected = draft.feeling == feeling
                     Button {
-                        SharpitMotion.run(SharpitMotion.selection) {
-                            draft.feeling = isSelected ? nil : feeling
-                        }
+                        SharpitMotion.run(SharpitMotion.selection) { draft.feeling = isSelected ? nil : feeling }
                     } label: {
-                        Text(feeling.emoji)
-                            .font(.system(size: 26))
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(
-                                isSelected ? SharpitColor.primary : SharpitColor.tile,
-                                in: RoundedRectangle(cornerRadius: SharpitSpacing.chipRadius, style: .continuous)
-                            )
-                            .scaleEffect(isSelected ? 1.06 : 1)
+                        VStack(spacing: 2) {
+                            Text(feeling.emoji).font(.system(size: 24))
+                            Text(feeling.storedValue)
+                                .font(SharpitTypography.system(size: 12, weight: isSelected ? .semibold : .regular, relativeTo: .caption))
+                                .foregroundStyle(SharpitColor.foreground)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                        .padding(.horizontal, 2)
+                        .frame(maxWidth: .infinity, minHeight: 64)
+                        .background(isSelected ? SharpitColor.card : SharpitColor.tile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(isSelected ? SharpitColor.foreground : .clear, lineWidth: 2)
+                        )
                     }
                     .buttonStyle(.sharpitPressable)
                     .accessibilityLabel(feeling.storedValue)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
-            if let feeling = draft.feeling {
-                Text("\(feeling.storedValue) — \(feeling.hint)")
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .transition(.opacity)
-            }
         }
-        .animation(SharpitMotion.selection, value: draft.feeling)
     }
 
-    private var detailsCard: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            SharpitFormField(String(localized: "Titre (facultatif)"), placeholder: draft.sport.label, text: $draft.title)
-            VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-                SharpitFieldLabel(String(localized: "Notes"))
-                TextField("Ce qu’il faut retenir de la séance", text: $draft.notes, axis: .vertical)
-                    .font(SharpitTypography.body)
-                    .lineLimit(3...8)
-                    .padding(.vertical, SharpitSpacing.sm)
-                    .sharpitFieldWell()
-            }
+    private var notesField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SessionEditLabel("📝", String(localized: "Notes"))
+            TextField("Ce qu’il faut retenir de la séance", text: $draft.notes, axis: .vertical)
+                .font(SharpitTypography.body)
+                .foregroundStyle(SharpitColor.foreground)
+                .lineLimit(2...8)
+                .padding(.bottom, 8)
+                .overlay(alignment: .bottom) { CliniqueDivider() }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder

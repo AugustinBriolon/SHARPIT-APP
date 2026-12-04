@@ -896,6 +896,16 @@ struct ScreenDemoHost: View {
                     onSaved: { _ in }
                 )
                 .defaultScrollAnchor(screen.hasSuffix("bottom") ? .bottom : .top)
+            case "session-edit", "session-edit-stress": // The planned session written in place (docs/adr/0051).
+                DemoSessionEdit(isStress: screen.hasSuffix("stress"))
+            case "form-edit", "form-edit-stress":
+                ActivityFormSheet(
+                    mode: .edit(id: "demo"),
+                    draft: screen == "form-edit" ? DemoSessionEdit.doneRun : StressDemo.formDraft,
+                    client: DemoActivityMutator(),
+                    tokenProvider: { "demo" },
+                    onSaved: { _ in }
+                )
             case "session", "session-weather":
                 // Full screen rather than in its sheet: the simulator cannot drag a detent open.
                 PlannedSessionDrawer(
@@ -1814,3 +1824,103 @@ private struct DemoWidgetSeed: View {
     }
 }
 #endif
+
+/// A planned session's edit page on a coach's run, or on the worst a generated week writes
+/// (`SharpitScreenDemo session-edit`, `session-edit-stress`).
+private struct DemoSessionEdit: View {
+    let isStress: Bool
+    @State private var draft: PlannedSessionDraft
+    private let original: PlannedSessionDraft
+
+    init(isStress: Bool) {
+        self.isStress = isStress
+        let session = isStress ? Self.stressSession : Self.coachSession
+        let draft = PlannedSessionDraft(session: session)
+        original = draft
+        _draft = State(initialValue: draft)
+    }
+
+    var body: some View {
+        NavigationStack {
+            PlannedSessionFormContent(draft: $draft, original: original, requirement: nil, failure: nil, load: isStress ? nil : 62)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Annuler") {} }
+                    ToolbarItem(placement: .confirmationAction) { Button("Enregistrer") {}.disabled(draft == original) }
+                }
+        }
+    }
+
+    static var doneRun: ActivityDraft {
+        var draft = ActivityDraft(date: .now.addingTimeInterval(-3 * 3600))
+        draft.title = "Sortie du matin"
+        draft.durationMin = 52
+        draft.distanceText = "10,1"
+        draft.elevationText = "120"
+        draft.avgHrText = "146"
+        draft.rpe = 6
+        draft.feeling = .good
+        draft.notes = "Jambes lourdes au début, bien ensuite"
+        return draft
+    }
+
+    private static func step(_ kind: String, seconds: Double? = nil, meters: Double? = nil) -> JSONValue {
+        let duration: JSONValue = seconds.map { .object(["type": .string("time"), "seconds": .number($0)]) }
+            ?? .object(["type": .string("distance"), "meters": .number(meters ?? 400)])
+        return .object(["kind": .string(kind), "duration": duration, "target": .object(["metric": .string("none")])])
+    }
+
+    private static func prescription(_ blocks: [JSONValue]) -> JSONValue {
+        .object(["version": .number(1), "sport": .string("RUN"), "blocks": .array(blocks)])
+    }
+
+    private static func repeated(_ times: Double, _ steps: [JSONValue]) -> JSONValue {
+        .object(["kind": .string("repeat"), "iterations": .number(times), "steps": .array(steps)])
+    }
+
+    private static func single(_ step: JSONValue) -> JSONValue {
+        .object(["kind": .string("step"), "step": step])
+    }
+
+    private static var coachSession: V1PlannedSessionItem {
+        V1PlannedSessionItem(
+            id: "demo-edit", date: PlannedSessionPreview.demoDate, startTime: "18:00", title: "Seuil 5 × 3 min",
+            type: "RUN", durationMin: 50, intensity: "THRESHOLD", load: 62,
+            endurancePrescription: prescription([
+                single(step("warmup", seconds: 900)),
+                repeated(5, [step("interval", seconds: 180), step("recovery", seconds: 90)]),
+                single(step("cooldown", seconds: 600)),
+            ]),
+            breakdown: V1PlannedSessionBreakdown(steps: [
+                V1PlannedSessionStep(key: "0", label: "Échauffement", detail: "15 min"),
+                V1PlannedSessionStep(key: "1-0", label: "Bloc", detail: "3 min", target: "4:05 – 4:20 /km", group: "1", repeatCount: 5),
+                V1PlannedSessionStep(key: "1-1", label: "Récup", detail: "90 s", group: "1", repeatCount: 5),
+                V1PlannedSessionStep(key: "2", label: "Retour au calme", detail: "10 min"),
+            ]),
+            isKey: true
+        )
+    }
+
+    private static var stressSession: V1PlannedSessionItem {
+        V1PlannedSessionItem(
+            id: "demo-edit-stress", date: PlannedSessionPreview.demoDate.addingTimeInterval(5 * 86_400),
+            title: "Endurance fondamentale avec 12 × 400 m et 3 × 2 km allure semi",
+            type: "RUN", durationMin: 185,
+            endurancePrescription: prescription([
+                single(step("warmup", seconds: 1500)),
+                repeated(12, [step("interval", meters: 400), step("recovery", seconds: 75)]),
+                repeated(3, [step("interval", meters: 2000), step("recovery", meters: 500)]),
+                single(step("cooldown", seconds: 1200)),
+            ]),
+            breakdown: V1PlannedSessionBreakdown(steps: [
+                V1PlannedSessionStep(key: "0", label: "Échauffement progressif jusqu’en zone 2, avec 4 éducatifs", target: "Z1 → Z2 · 130–145 bpm"),
+                V1PlannedSessionStep(key: "1-0", label: "Bloc au seuil anaérobie, relâché", target: "3:35 – 3:45 /km · 172–178 bpm", group: "1", repeatCount: 12),
+                V1PlannedSessionStep(key: "1-1", label: "Récupération en trot très lent", group: "1", repeatCount: 12),
+                V1PlannedSessionStep(key: "2-0", label: "Allure semi-marathon", target: "4:12 – 4:18 /km", group: "2", repeatCount: 3),
+                V1PlannedSessionStep(key: "2-1", label: "Footing", group: "2", repeatCount: 3),
+                V1PlannedSessionStep(key: "3", label: "Retour au calme en footing très lent puis étirements"),
+            ]),
+            isKey: false
+        )
+    }
+}

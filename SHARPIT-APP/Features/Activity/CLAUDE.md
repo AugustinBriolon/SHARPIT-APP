@@ -54,7 +54,10 @@ km, in metres for a swim; elevation; average heart rate), the strength exercises
 `StrengthExercisesEditor`), effort, feeling and notes — `POST /api/v1/activities`, the web's
 `createActivitySchema`. A done session's « … » (`ActivityActionsMenu`, among the page's floating
 controls) edits it in the same sheet (PATCH, only what moved), links it to a goal and deletes it
-after a confirmation.
+after a confirmation. The sheet is the session's page written in place (`docs/adr/0051`, shared
+with a planned session's edit): sport tile and title, day and hour as chips, the duration, distance
+with its pace (a speed for a ride) worked out, climb and heart rate two to a row, the effort on
+`CliniqueScale`, the feeling as five tiles; `SharpitScreenDemo form-edit` / `form-edit-stress`.
 Both forms wait for the server, whose figures the page shows; every change bumps
 `ShellRouter.activitiesRevision` (and the calendar's), so the list and the plan read again. The
 compliance sheet's « … » adds « Réanalyser » (`/api/v1/planned-sessions/[id]/analyze`): the

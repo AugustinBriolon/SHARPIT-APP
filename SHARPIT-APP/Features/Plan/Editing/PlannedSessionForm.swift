@@ -89,8 +89,8 @@ struct PlannedSessionEditPage: View {
     private var requirement: String? { draft.missingRequirement(editing: original) }
 
     var body: some View {
-        PlannedSessionFormContent(draft: $draft, original: original, requirement: requirement, failure: nil)
-            .navigationTitle("Modifier la séance")
+        // No title in the bar: the page names the session at its head, as its drawer does.
+        PlannedSessionFormContent(draft: $draft, original: original, requirement: requirement, failure: nil, load: session.load)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -104,131 +104,170 @@ struct PlannedSessionEditPage: View {
     }
 }
 
-/// The fields of a planned session, in the order the athlete thinks of them: what, when, how
-/// long and how hard, then what to do.
+/// A planned session written in place, laid as its drawer reads it (`docs/adr/0051`): the sport's
+/// tile and title, the day, the hour and « Clé » as chips, the duration and the intensity between
+/// hairlines, then the déroulé — its steps, or a strength session's exercises — and the description.
 struct PlannedSessionFormContent: View {
     @Binding var draft: PlannedSessionDraft
     /// The session as it was before this edit; nil for a new one.
     let original: PlannedSessionDraft?
     let requirement: String?
     let failure: String?
+    /// The session's load as the server last worked it out; nil for a new one.
+    var load: Double? = nil
 
-    private let grid = Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.xs), count: 3)
+    @State private var picking: Picking?
+
+    private enum Picking: String, Identifiable {
+        case day, hour
+        var id: String { rawValue }
+    }
+
+    private let intensityColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-                sportPicker
-                SharpitFormField(String(localized: "Titre (facultatif)"), placeholder: draft.sport.label, text: $draft.title)
-                whenFields
-                durationField
-                intensityPicker
-                if draft.isStrength {
-                    StrengthExercisesEditor(exercises: $draft.exercises)
-                } else {
-                    descriptionField
+            VStack(alignment: .leading, spacing: 20) {
+                SessionEditHeader(
+                    sports: PlannedSessionDraft.sports,
+                    sport: $draft.sport,
+                    title: $draft.title,
+                    onSportChange: { sport in
+                        SharpitMotion.run(SharpitMotion.reveal) { draft.changeSport(to: sport, from: original) }
+                    }
+                ) {
+                    SessionEditChip(text: "\(SessionEditEmoji.day) \(PlannedSessionFormReadout.day(draft.day))") { picking = .day }
+                    if let start = draft.startTime {
+                        SessionEditChip(text: "\(SessionEditEmoji.clock(start)) \(PlannedSessionClock.string(start))") { picking = .hour }
+                    } else {
+                        SessionEditChip(text: String(localized: "+ Heure"), style: .empty) {
+                            draft.startTime = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: draft.day)
+                            picking = .hour
+                        }
+                    }
+                    SessionEditChip(text: String(localized: "⭐ Clé"), style: draft.isKey ? .on : .value) {
+                        SharpitMotion.run(SharpitMotion.selection) { draft.isKey.toggle() }
+                    }
                 }
+                figures
+                deroule
+                descriptionField
                 messages
             }
-            .padding(SharpitSpacing.pageInset)
+            .padding(.horizontal, SharpitSpacing.pageInset)
+            .padding(.top, SharpitSpacing.md)
+            .padding(.bottom, SharpitSpacing.xl)
             .animation(SharpitMotion.reveal, value: draft.isStrength)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(SharpitCanvasBackground())
+        .cliniqueSheet(washColor: SharpitSportTone.hue(for: draft.sport).opacity(0.16), height: 240)
+        .sheet(item: $picking) { picking in
+            switch picking {
+            case .day:
+                SessionEditDaySheet(day: $draft.day)
+            case .hour:
+                hourSheet
+            }
+        }
     }
 
-    private var sportPicker: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            SharpitFieldLabel(String(localized: "Sport"))
-            LazyVGrid(columns: grid, spacing: SharpitSpacing.xs) {
-                ForEach(PlannedSessionDraft.sports, id: \.self) { sport in
-                    OnboardingChoiceChip(title: sport.label, symbol: sport.symbolName, isSelected: draft.sport == sport) {
-                        SharpitMotion.run(SharpitMotion.selection) { draft.sport = sport }
+    // MARK: - Figures
+
+    private var figures: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CliniqueDivider()
+            SessionEditDurationRow(minutes: $draft.durationMin, fallback: PlannedSessionDraft.defaultDurationMin)
+            CliniqueDivider()
+            VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
+                SessionEditLabel("🔥", String(localized: "Intensité"))
+                LazyVGrid(columns: intensityColumns, spacing: 6) {
+                    ForEach(PlannedSessionIntensity.allCases) { intensity in
+                        intensityChip(intensity)
                     }
                 }
-            }
-        }
-    }
-
-    private var whenFields: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            SharpitFieldLabel(String(localized: "Quand"))
-            DatePicker("Jour", selection: $draft.day, displayedComponents: .date)
-                .font(SharpitTypography.body)
-                .sharpitFieldWell()
-            Toggle("Heure précise", isOn: hasStartTime)
-                .font(SharpitTypography.body)
-                .tint(SharpitColor.primary)
-                .sharpitFieldWell()
-            if draft.startTime != nil {
-                DatePicker("Heure", selection: startTime, displayedComponents: .hourAndMinute)
-                    .font(SharpitTypography.body)
-                    .sharpitFieldWell()
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .tint(SharpitColor.primary)
-        .environment(\.locale, AppLanguage.locale)
-        .animation(SharpitMotion.reveal, value: draft.startTime != nil)
-    }
-
-    private var durationField: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            SharpitFieldLabel(String(localized: "Durée"))
-            Stepper(value: duration, in: 5...600, step: 5) {
-                Text(draft.durationMin.map(PlannedSessionFormat.duration) ?? String(localized: "Non précisée"))
-                    .font(SharpitTypography.body)
-                    .monospacedDigit()
-                    .foregroundStyle(draft.durationMin == nil ? SharpitColor.slate : SharpitColor.foreground)
-                    .contentTransition(.numericText())
-            }
-            .sharpitFieldWell()
-        }
-    }
-
-    private var intensityPicker: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            SharpitFieldLabel(String(localized: "Intensité"))
-            LazyVGrid(columns: grid, spacing: SharpitSpacing.xs) {
-                ForEach(PlannedSessionIntensity.allCases) { intensity in
-                    OnboardingChoiceChip(title: intensity.label, isSelected: draft.intensity == intensity) {
-                        // A second tap on the pick takes it back: intensity is optional.
-                        SharpitMotion.run(SharpitMotion.selection) {
-                            draft.intensity = draft.intensity == intensity ? nil : intensity
-                        }
-                    }
+                if let loadLine {
+                    Text(loadLine)
+                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote, digits: true))
+                        .foregroundStyle(SharpitColor.slate)
                 }
             }
+            .padding(.vertical, 12)
+            CliniqueDivider()
         }
     }
 
-    private var descriptionField: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            SharpitFieldLabel(String(localized: "Déroulé"))
-            TextField(
-                String(localized: "Ex. : 15 min d’échauffement, 5 × 3 min au seuil, 10 min de retour au calme"),
-                text: $draft.description,
-                axis: .vertical
-            )
-            .font(SharpitTypography.body)
-            .lineLimit(4...10)
-            .padding(.vertical, SharpitSpacing.sm)
-            .sharpitFieldWell()
-            if let stepsNote {
-                Text(stepsNote)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func intensityChip(_ intensity: PlannedSessionIntensity) -> some View {
+        let isSelected = draft.intensity == intensity
+        return Button {
+            // A second tap on the pick takes it back: intensity is optional.
+            SharpitMotion.run(SharpitMotion.selection) { draft.intensity = isSelected ? nil : intensity }
+        } label: {
+            HStack(spacing: 6) {
+                Circle().fill(intensity.zoneColor).frame(width: 8, height: 8)
+                Text(intensity.label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
+            .font(SharpitTypography.system(size: 14, weight: isSelected ? .semibold : .regular, relativeTo: .subheadline))
+            .foregroundStyle(isSelected ? SharpitColor.primaryForeground : SharpitColor.foreground)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .background(isSelected ? SharpitColor.primary : SharpitColor.tile, in: Capsule())
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// « Charge 62 », and that it is worked out again once the duration or the intensity moves.
+    private var loadLine: String? {
+        guard let load else { return nil }
+        let moved = original.map { $0.durationMin != draft.durationMin || $0.intensity != draft.intensity } ?? false
+        let figure = Int(load.rounded())
+        return moved
+            ? String(localized: "Charge \(figure), recalculée à l’enregistrement")
+            : String(localized: "Charge \(figure)")
+    }
+
+    // MARK: - Déroulé
+
+    @ViewBuilder
+    private var deroule: some View {
+        if draft.isStrength {
+            StrengthExercisesEditor(exercises: $draft.exercises)
+        } else if let steps = Binding($draft.steps) {
+            EnduranceStepsEditor(steps: steps, intensity: draft.intensity)
+        } else if let stepsNote {
+            Text(stepsNote)
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// What happens to the coach's structured steps, which this form does not edit.
+    /// What happens to a coach's steps this page cannot rewrite, or that a new sport drops.
     private var stepsNote: String? {
         guard let original, original.hasStructuredSteps else { return nil }
         return draft.sport == original.sport
             ? String(localized: "Les étapes détaillées du coach restent telles quelles.")
             : String(localized: "Changer de sport retire les étapes détaillées du coach.")
+    }
+
+    private var descriptionField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SessionEditLabel("📝", draft.isStrength || draft.steps != nil ? String(localized: "Note") : String(localized: "Déroulé"))
+            TextField(
+                draft.steps != nil || draft.isStrength
+                    ? String(localized: "Ce que tu veux garder en tête")
+                    : String(localized: "Ex. : 15 min d’échauffement, 5 × 3 min au seuil, 10 min de retour au calme"),
+                text: $draft.description,
+                axis: .vertical
+            )
+            .font(SharpitTypography.body)
+            .foregroundStyle(SharpitColor.foreground)
+            .lineLimit(2...8)
+            .padding(.bottom, 8)
+            .overlay(alignment: .bottom) { CliniqueDivider() }
+        }
     }
 
     @ViewBuilder
@@ -245,28 +284,36 @@ struct PlannedSessionFormContent: View {
         }
     }
 
-    // MARK: - Bindings
+    // MARK: - Hour
 
-    private var hasStartTime: Binding<Bool> {
-        Binding(
-            get: { draft.startTime != nil },
-            set: { on in
-                draft.startTime = on
-                    ? Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: draft.day)
-                    : nil
-            }
-        )
+    private var hourSheet: some View {
+        NavigationStack {
+            DatePicker("Heure", selection: Binding(get: { draft.startTime ?? draft.day }, set: { draft.startTime = $0 }), displayedComponents: .hourAndMinute)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .environment(\.locale, AppLanguage.locale)
+                .padding(.horizontal, SharpitSpacing.pageInset)
+                .navigationTitle("Heure")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Sans heure") {
+                            draft.startTime = nil
+                            picking = nil
+                        }
+                    }
+                    ToolbarItem(placement: .confirmationAction) { Button("OK") { picking = nil } }
+                }
+        }
+        .presentationDetents([.height(300)])
+        .sharpitSheet()
     }
+}
 
-    private var startTime: Binding<Date> {
-        Binding(get: { draft.startTime ?? draft.day }, set: { draft.startTime = $0 })
-    }
-
-    private var duration: Binding<Int> {
-        Binding(
-            get: { draft.durationMin ?? PlannedSessionDraft.defaultDurationMin },
-            set: { draft.durationMin = $0 }
-        )
+/// How the edit page words a day: « Lun. 26 oct. ».
+enum PlannedSessionFormReadout {
+    static func day(_ date: Date) -> String {
+        date.sharpitFormatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).capitalizedFirst
     }
 }
 

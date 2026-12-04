@@ -66,8 +66,13 @@ nonisolated struct PlannedSessionFields: Encodable, Equatable, Sendable {
         values["strengthPrescription"] = prescription ?? .null
     }
 
-    /// The structured endurance steps. The app does not write them yet; it only clears
-    /// them when the sport changes, since steps written for one sport mean nothing in another.
+    /// The structured endurance steps, rewritten whole by the edit page (`docs/adr/0051`); nil
+    /// clears them.
+    mutating func setEndurancePrescription(_ prescription: JSONValue?) {
+        values["endurancePrescription"] = prescription ?? .null
+    }
+
+    /// Steps written for one sport mean nothing in another: cleared when the sport changes.
     mutating func clearEndurancePrescription() {
         values["endurancePrescription"] = .null
     }

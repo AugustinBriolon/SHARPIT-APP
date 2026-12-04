@@ -49,6 +49,18 @@ import Testing
     #expect(draft.creation()["swimMetrics"]?["avgPaceSecPer100m"] == .number(120))
 }
 
+@Test func aRideTellsItsSpeedNotAPace() {
+    var draft = ActivityDraft(date: .now.addingTimeInterval(-600))
+    draft.sport = .bike
+    draft.durationMin = 347
+    draft.distanceText = "142,8"
+
+    #expect(draft.paceText == nil)
+    #expect(draft.speedText == "24,7 km/h")
+    draft.sport = .run
+    #expect(draft.speedText == nil)
+}
+
 @Test func noDistanceMeansNoPace() {
     var draft = ActivityDraft(date: .now.addingTimeInterval(-600))
     #expect(draft.paceText == nil)

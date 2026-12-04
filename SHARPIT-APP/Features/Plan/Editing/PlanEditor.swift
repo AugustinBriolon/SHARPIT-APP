@@ -112,6 +112,8 @@ extension V1PlannedSessionItem {
     /// was, and goes when the sport changes: steps written for one sport say nothing of another.
     func applying(_ draft: PlannedSessionDraft) -> V1PlannedSessionItem {
         let sportChanged = draft.sport.rawValue != type?.uppercased()
+        // Compared as written: a draft read again gets new step ids.
+        let stepsChanged = draft.steps?.json != PlannedSessionDraft(session: self).steps?.json
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
         return V1PlannedSessionItem(
@@ -126,15 +128,16 @@ extension V1PlannedSessionItem {
             notes: notes,
             description: description.isEmpty ? nil : description,
             strengthPrescription: draft.isStrength ? StrengthExerciseDraft.prescription(draft.exercises) : nil,
-            endurancePrescription: sportChanged ? nil : endurancePrescription,
+            endurancePrescription: draft.isStrength ? nil : draft.steps.map { $0.json } ?? (sportChanged ? nil : endurancePrescription),
             goalId: goalId,
             completed: completed,
             activityId: activityId,
             activity: activity,
-            breakdown: sportChanged ? nil : breakdown,
+            // Steps the page rewrote read as the page wrote them; the server resolves the targets again.
+            breakdown: stepsChanged ? draft.steps.map(\.breakdown) : sportChanged ? nil : breakdown,
             brickGroupId: brickGroupId,
             brickOrder: brickOrder,
-            isKey: isKey,
+            isKey: draft.isKey,
             // The watch keeps what was sent: a new day reads as moved until it is sent again.
             garminWorkoutId: garminWorkoutId,
             garminWorkoutScheduledDate: garminWorkoutScheduledDate,

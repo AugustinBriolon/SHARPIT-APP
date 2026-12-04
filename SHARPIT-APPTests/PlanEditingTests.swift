@@ -52,7 +52,7 @@ private func coachRun() -> V1PlannedSessionItem {
     let original = PlannedSessionDraft(session: coachRun())
     var draft = original
     draft.sport = .bike
-    #expect(draft.missingRequirement(editing: original) == "Décris le déroulé de la séance.")
+    #expect(draft.missingRequirement(editing: original) == "Ajoute une étape ou décris la séance.")
 
     draft.description = "1 h en zone 2"
     #expect(draft.missingRequirement(editing: original) == nil)
@@ -64,7 +64,7 @@ private func coachRun() -> V1PlannedSessionItem {
 
 @Test func aNewSessionNeedsItsDerouleOrItsExercises() {
     var draft = PlannedSessionDraft.new(on: day("2026-10-08"))
-    #expect(draft.missingRequirement() == "Décris le déroulé de la séance.")
+    #expect(draft.missingRequirement() == "Ajoute une étape ou décris la séance.")
 
     draft.sport = .strength
     draft.exercises = [StrengthExerciseDraft()]
@@ -86,6 +86,68 @@ private func coachRun() -> V1PlannedSessionItem {
     #expect(fields["durationMin"] == .number(Double(PlannedSessionDraft.defaultDurationMin)))
     let sent = try Date.fromPlannedAPI(try #require(fields["date"]?.string))
     #expect(TrainingDayId.today(now: sent) == "2026-10-08")
+}
+
+@Test func aNewSessionWithStepsWritesThemAndTheirWordsAsItsDeroule() throws {
+    var draft = PlannedSessionDraft.new(on: day("2026-10-08"))
+    draft.steps?.append(EnduranceStepDraft(kind: .warmup, length: .time(seconds: 900)))
+    draft.steps?.append(EnduranceStepDraft(kind: .interval, length: .distance(meters: 400)))
+    #expect(draft.missingRequirement() == nil)
+
+    let fields = draft.creation()
+    #expect(fields["description"] == .string("15 min échauffement, 400 m effort"))
+    #expect(fields["endurancePrescription"]?["blocks"]?.array?.count == 2)
+    #expect(fields["endurancePrescription"]?["sport"] == .string("RUN"))
+}
+
+@Test func editedStepsAreWrittenWholeAndOnlyWhenTheyChanged() throws {
+    let prescription: JSONValue = .object([
+        "version": .number(1),
+        "sport": .string("RUN"),
+        "blocks": .array([
+            .object(["kind": .string("repeat"), "iterations": .number(5), "steps": .array([
+                .object([
+                    "kind": .string("interval"),
+                    "duration": .object(["type": .string("time"), "seconds": .number(180)]),
+                    "target": .object(["metric": .string("pace"), "pctMin": .number(98)]),
+                ]),
+            ])]),
+        ]),
+    ])
+    let session = V1PlannedSessionItem(
+        id: "s2", date: day("2026-10-07"), startTime: nil, title: "Seuil", type: "RUN",
+        durationMin: 50, intensity: "THRESHOLD", endurancePrescription: prescription
+    )
+    let original = PlannedSessionDraft(session: session)
+    #expect(original.changes(from: original)["endurancePrescription"] == nil)
+
+    var draft = original
+    let block = try #require(draft.steps?.blocks.first)
+    draft.steps?.setIterations(6, ofBlock: block.id)
+    let written = draft.changes(from: original)["endurancePrescription"]
+    #expect(written?["blocks"]?.array?.first?["iterations"]?.number == 6)
+    #expect(written?["blocks"]?.array?.first?["steps"]?.array?.first?["target"]?["pctMin"]?.number == 98)
+
+    let shown = session.applying(draft)
+    #expect(PlannedStepSet.sets(from: shown.breakdown?.steps ?? []).first?.repeatCount == 6)
+}
+
+@Test func theKeyMarkIsWrittenWhenTheAthleteChangesIt() {
+    let original = PlannedSessionDraft(session: coachRun())
+    #expect(original.isKey)
+    var draft = original
+    draft.isKey = false
+    #expect(draft.changes(from: original)["isKey"] == .bool(false))
+}
+
+@Test func aNewSportTakesItsOwnEmptySteps() {
+    var draft = PlannedSessionDraft.new(on: day("2026-10-08"))
+    draft.steps?.append(EnduranceStepDraft(kind: .interval, length: .time(seconds: 300)))
+    draft.changeSport(to: .bike, from: nil)
+    #expect(draft.steps?.sport == "BIKE")
+    #expect(draft.steps?.isEmpty == true)
+    draft.changeSport(to: .strength, from: nil)
+    #expect(draft.steps == nil)
 }
 
 @Test func aMoveWritesTheDayAlone() {
