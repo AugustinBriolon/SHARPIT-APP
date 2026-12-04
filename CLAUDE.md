@@ -35,7 +35,7 @@ xcodebuild -project SHARPIT-APP.xcodeproj -scheme SHARPIT-APP \
 
 A push waits for the smoke test and the unit tests: `.githooks/pre-push` runs `scripts/pre-push.sh` on a clean
 worktree of the commit, so ignored files cannot make it greener than a runner. It runs `scripts/check.sh`: one
-signed build, the cold-launch smoke test, then the serial unit tests — launch before tests, since xcodebuild shuts
+signed build, a Release compile (code a `#if DEBUG` leaves out breaks only the archive), the cold-launch smoke test, then the serial unit tests — launch before tests, since xcodebuild shuts
 the simulator down some time after a test run. CI (`.github/workflows/ci.yml`) runs the build only, with Xcode's
 compilation cache written by main: its 3-core runner took 17 min with a simulator. `ci-audit/report.sh` measures it. Once per clone: `git config core.hooksPath .githooks`.
 

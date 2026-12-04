@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs, before a push, the checks that gate it (scripts/check.sh: one signed build, the
+# Runs, before a push, the checks that gate it (scripts/check.sh: one signed build, a Release compile, the
 # cold-launch smoke test, then the serial unit tests), on the commit being pushed. CI only builds
 # (.github/workflows/ci.yml), so the tests and the launch run here and nowhere else.
 #
@@ -26,10 +26,12 @@ cd "$worktree"
 udid=${PREPUSH_SIMULATOR_UDID:-$(xcrun simctl list devices available -j \
   | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")}
 
-echo "pre-push 1/3 · one signed build"
+echo "pre-push 1/4 · one signed build"
 scripts/check.sh build "$udid" "$derived"
-echo "pre-push 2/3 · cold-launch smoke test"
+echo "pre-push 2/4 · the Release configuration compiles"
+scripts/check.sh release "$udid" "$derived"
+echo "pre-push 3/4 · cold-launch smoke test"
 scripts/check.sh launch "$udid" "$derived"
-echo "pre-push 3/3 · unit tests, serial"
+echo "pre-push 4/4 · unit tests, serial"
 scripts/check.sh test "$udid" "$derived"
 echo "pre-push: all green"
