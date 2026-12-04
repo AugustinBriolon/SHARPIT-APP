@@ -46,6 +46,8 @@ enum SharpitSpacing {
     static let pageInset: CGFloat = md
     /// Reading width on a wide screen (an iPad, the iPhone Duo open): a phone column, centred.
     static let regularColumn: CGFloat = 680
+    /// From this width a screen lays its parts side by side (the iPhone Duo open is ~860 pt).
+    static let wideLayout: CGFloat = 760
     /// Gap between the causal-column sections of a screen.
     static let section: CGFloat = lg
     /// Card padding (`--space-card`).

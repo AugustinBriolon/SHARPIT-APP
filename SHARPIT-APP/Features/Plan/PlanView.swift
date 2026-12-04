@@ -719,6 +719,54 @@ private struct PlanWeekContent: View {
 
     private var totals: PlanWeekTotals { PlanWeekTotals(entries) }
     private var days: [Date] { store.weekDays(forOffset: offset) }
+    @State private var isWide = false
+    /// The column beside the week on a wide screen: the rings' three figures fit it side by side.
+    private static let sideColumn: CGFloat = 340
+
+    /// The rings stay in place while a week is turned, and dissolve over the first quarter of the
+    /// turn: gone before the next week's page reaches them, back once it has landed.
+    private var heldRings: some View {
+        rings
+            .visualEffect { content, proxy in
+                let x = proxy.frame(in: .named(PlanWeekPager.space)).minX
+                return content.offset(x: -x).opacity(max(0, 1 - abs(x) / (proxy.size.width / 4)))
+            }
+    }
+
+    /// The week's name, then its days down the rail, or the empty week's offer.
+    @ViewBuilder private var week: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            weekHeading
+            if isEmptyWeekAhead {
+                emptyWeek
+            } else {
+                PlanTimeline(
+                    days: days,
+                    entriesOn: { store.entries(on: $0, from: entries) },
+                    trips: PlanTravel.trips(chrome.travels, overlapping: days),
+                    onOpenTravel: chrome.onOpenTravel,
+                    activityClient: activityClient,
+                    tokenProvider: tokenProvider,
+                    onSelect: onSelect
+                )
+                .padding(.horizontal, SharpitSpacing.lg)
+            }
+        }
+    }
+
+    /// Form, the trajectory and « Autour du plan »: what the week leads to.
+    private var around: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+            if let trainingLoad, !trainingLoad.days.isEmpty {
+                TrainingLoadCard(load: trainingLoad)
+            }
+            // After the week, as the IA orders My week: the plan, then the trajectory.
+            if let trajectory {
+                PlanTrajectoryCards(trajectory: trajectory, onOpen: onOpenTrajectory)
+            }
+            PlanAroundSection(chrome: chrome, weekStart: store.weekStart(forOffset: offset))
+        }
+    }
 
     var body: some View {
         let standing = PlanWeekReadout.status(totals)
@@ -734,44 +782,31 @@ private struct PlanWeekContent: View {
                         let x = proxy.frame(in: .named(PlanWeekPager.space)).minX
                         return content.offset(x: -x).opacity(abs(x) < proxy.size.width / 2 ? 1 : 0)
                     }
-                if !isEmptyWeekAhead {
-                    // The rings stay in place too, and dissolve over the first quarter of the
-                    // turn: gone before the next week's page reaches them, back once it has landed.
-                    rings
-                        .visualEffect { content, proxy in
-                            let x = proxy.frame(in: .named(PlanWeekPager.space)).minX
-                            return content.offset(x: -x).opacity(max(0, 1 - abs(x) / (proxy.size.width / 4)))
+                if isWide {
+                    // A wide screen (the iPhone Duo open): the week down the left, what it adds up
+                    // to and where it leads beside it, instead of one phone column stretched.
+                    HStack(alignment: .top, spacing: SharpitSpacing.lg) {
+                        week
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
+                            if !isEmptyWeekAhead { heldRings }
+                            around
                         }
-                }
-                weekHeading
-                if isEmptyWeekAhead { emptyWeek }
-                if !isEmptyWeekAhead {
-                PlanTimeline(
-                    days: days,
-                    entriesOn: { store.entries(on: $0, from: entries) },
-                    trips: PlanTravel.trips(chrome.travels, overlapping: days),
-                    onOpenTravel: chrome.onOpenTravel,
-                    activityClient: activityClient,
-                    tokenProvider: tokenProvider,
-                    onSelect: onSelect
-                )
-                .padding(.horizontal, SharpitSpacing.lg)
-                }
-                VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                    if let trainingLoad, !trainingLoad.days.isEmpty {
-                        TrainingLoadCard(load: trainingLoad)
+                        .frame(width: Self.sideColumn)
+                        .padding(.top, SharpitSpacing.md)
+                        .padding(.trailing, SharpitSpacing.lg)
                     }
-                    // After the week, as the IA orders My week: the plan, then the trajectory.
-                    if let trajectory {
-                        PlanTrajectoryCards(trajectory: trajectory, onOpen: onOpenTrajectory)
-                    }
-                    PlanAroundSection(chrome: chrome, weekStart: store.weekStart(forOffset: offset))
+                } else {
+                    if !isEmptyWeekAhead { heldRings }
+                    week
+                    around
+                        .padding(.horizontal, SharpitSpacing.lg)
+                        .padding(.top, SharpitSpacing.lg)
                 }
-                .padding(.horizontal, SharpitSpacing.lg)
-                .padding(.top, SharpitSpacing.lg)
             }
             .padding(.bottom, SharpitSpacing.xl)
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= SharpitSpacing.wideLayout } action: { isWide = $0 }
         // A week turned to opens at its top, as a day does (`scrollsToTop`).
         .scrollsToTop(whenChanged: store.selectedOffset)
         // The held header and rings are drawn outside their page while a week is turned: a

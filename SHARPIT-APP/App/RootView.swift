@@ -67,7 +67,6 @@ struct RootView: View {
                     activityClient: ActivityClient(),
                     tokenProvider: liveToken
                 )
-                .sharpitRegularColumn()
             } label: {
                 SharpitTabLabel(ShellDestination.plan.title, systemImage: ShellDestination.plan.systemImage)
             }
