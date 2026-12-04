@@ -316,3 +316,15 @@ import Testing
     let hips = Mannequin.bones(twist, at: 0.5).first { $0.name == "thighL" }?.from.x ?? 1
     #expect(abs(hips) < 0.01, "the hips stay square")
 }
+
+@Test func aRunningRepetitionIsCutIntoSixtyPosesASecond() {
+    #expect(MannequinLoop.steps(duration: 2) == 120)
+    #expect(MannequinLoop.step(elapsed: 0, duration: 2) == 0)
+    // Two frames of a 120 Hz screen fall on one pose: the second costs nothing.
+    #expect(MannequinLoop.step(elapsed: 1.0 / 120, duration: 2) == 0)
+    #expect(MannequinLoop.step(elapsed: 1.5 / 60, duration: 2) == 1)
+    // The next repetition reads the poses of the first again, and never runs past the last.
+    #expect(MannequinLoop.step(elapsed: 2 + 1.5 / 60, duration: 2) == 1)
+    #expect(MannequinLoop.step(elapsed: 1.9999, duration: 2) == 119)
+    #expect(MannequinLoop.step(elapsed: 5, duration: 0) == 0)
+}

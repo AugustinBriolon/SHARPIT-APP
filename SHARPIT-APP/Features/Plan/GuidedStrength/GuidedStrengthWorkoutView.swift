@@ -63,7 +63,8 @@ struct GuidedStrengthWorkoutView: View {
     @State private var weightDraft: [UUID: String] = [:]
     @State private var durationDraft: [UUID: String] = [:]
     @FocusState private var focusedField: FieldFocus?
-    @StateObject private var heartRate = GuidedHeartRateMonitor()
+    /// Held, not observed: only `GuidedHeartRateChip` and the picker read what it publishes.
+    @State private var heartRate = GuidedHeartRateMonitor()
     @State private var showingHeartRatePicker = false
 
     private enum FieldFocus: Hashable {
@@ -341,7 +342,7 @@ struct GuidedStrengthWorkoutView: View {
 
     private var sessionStatus: some View {
         HStack(spacing: SharpitSpacing.sm) {
-            sessionHeartRateChip
+            GuidedHeartRateChip(monitor: heartRate) { showingHeartRatePicker = true }
             sessionElapsedClock
         }
     }
@@ -357,76 +358,6 @@ struct GuidedStrengthWorkoutView: View {
         }
     }
 
-    /// Tap opens the BLE device picker. BPM only after a real connection.
-    /// Toolbar `Label` drops its title; use Image + Text so the bpm stays visible.
-    private var sessionHeartRateChip: some View {
-        Button {
-            showingHeartRatePicker = true
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: heartRateChipSymbol)
-                    .font(SharpitTypography.meta)
-                if let bpm = heartRate.bpm, heartRate.status == .connected {
-                    Text("\(bpm)")
-                        .font(SharpitTypography.bodyEmphasis)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text("bpm")
-                        .font(SharpitTypography.meta)
-                } else {
-                    Text(heartRateChipTitle)
-                        .font(SharpitTypography.meta)
-                }
-            }
-            .foregroundStyle(heartRateChipColor)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .fixedSize(horizontal: true, vertical: false)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        // Force the toolbar to refresh when bpm ticks (principal placement can stall).
-        .id("\(heartRate.status)-\(heartRate.bpm ?? -1)")
-        .accessibilityLabel(heartRateAccessibilityLabel)
-        .accessibilityHint("Choisir un capteur cardiaque Bluetooth")
-    }
-
-    private var heartRateChipSymbol: String {
-        switch heartRate.status {
-        case .connected: return "heart.fill"
-        case .unauthorized, .unavailable: return "heart.slash"
-        default: return "heart"
-        }
-    }
-
-    private var heartRateChipTitle: String {
-        switch heartRate.status {
-        case .scanning, .connecting: return "…"
-        case .connected where heartRate.bpm == nil: return "…"
-        case .connected: return "FC"
-        default: return "FC"
-        }
-    }
-
-    private var heartRateChipColor: Color {
-        // Red only beside a figure: connected but silent, the red heart said nothing.
-        if heartRate.status == .connected, heartRate.bpm != nil {
-            return SharpitColor.destructive
-        }
-        return SharpitColor.slate
-    }
-
-    private var heartRateAccessibilityLabel: String {
-        if let bpm = heartRate.bpm, heartRate.status == .connected {
-            return String(localized: "Fréquence cardiaque \(bpm) battements par minute")
-        }
-        switch heartRate.status {
-        case .scanning, .connecting: return String(localized: "Recherche du capteur cardiaque")
-        case .unauthorized, .unavailable: return String(localized: "Capteur cardiaque indisponible")
-        case .connected: return String(localized: "Capteur cardiaque connecté")
-        default: return String(localized: "Connecter un capteur cardiaque")
-        }
-    }
 
     // MARK: - Overview (image 3)
 
@@ -1477,3 +1408,81 @@ private struct GuidedSessionSavedSeal: View {
     }
 }
 
+/// The heart-rate chip of the session's bar, on its own: it alone is redrawn when the sensor
+/// speaks. Read in the session's page, each beat redrew every exercise card, once a second, under
+/// a scrolling finger.
+private struct GuidedHeartRateChip: View {
+    @ObservedObject var monitor: GuidedHeartRateMonitor
+    let open: () -> Void
+
+    /// Tap opens the BLE device picker. BPM only after a real connection.
+    /// Toolbar `Label` drops its title; use Image + Text so the bpm stays visible.
+    var body: some View {
+        Button {
+            open()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: heartRateChipSymbol)
+                    .font(SharpitTypography.meta)
+                if let bpm = monitor.bpm, monitor.status == .connected {
+                    Text("\(bpm)")
+                        .font(SharpitTypography.bodyEmphasis)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text("bpm")
+                        .font(SharpitTypography.meta)
+                } else {
+                    Text(heartRateChipTitle)
+                        .font(SharpitTypography.meta)
+                }
+            }
+            .foregroundStyle(heartRateChipColor)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .fixedSize(horizontal: true, vertical: false)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // Force the toolbar to refresh when bpm ticks (principal placement can stall).
+        .id("\(monitor.status)-\(monitor.bpm ?? -1)")
+        .accessibilityLabel(heartRateAccessibilityLabel)
+        .accessibilityHint("Choisir un capteur cardiaque Bluetooth")
+    }
+
+    private var heartRateChipSymbol: String {
+        switch monitor.status {
+        case .connected: return "heart.fill"
+        case .unauthorized, .unavailable: return "heart.slash"
+        default: return "heart"
+        }
+    }
+
+    private var heartRateChipTitle: String {
+        switch monitor.status {
+        case .scanning, .connecting: return "…"
+        case .connected where monitor.bpm == nil: return "…"
+        case .connected: return "FC"
+        default: return "FC"
+        }
+    }
+
+    private var heartRateChipColor: Color {
+        // Red only beside a figure: connected but silent, the red heart said nothing.
+        if monitor.status == .connected, monitor.bpm != nil {
+            return SharpitColor.destructive
+        }
+        return SharpitColor.slate
+    }
+
+    private var heartRateAccessibilityLabel: String {
+        if let bpm = monitor.bpm, monitor.status == .connected {
+            return String(localized: "Fréquence cardiaque \(bpm) battements par minute")
+        }
+        switch monitor.status {
+        case .scanning, .connecting: return String(localized: "Recherche du capteur cardiaque")
+        case .unauthorized, .unavailable: return String(localized: "Capteur cardiaque indisponible")
+        case .connected: return String(localized: "Capteur cardiaque connecté")
+        default: return String(localized: "Connecter un capteur cardiaque")
+        }
+    }
+}

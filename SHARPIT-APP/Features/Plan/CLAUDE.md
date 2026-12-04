@@ -562,3 +562,14 @@ letter. Measured: the dark tone reads ≥ 5:1 on its tint and ≥ 3:1 on the car
 where amber's `mark` gave 2.46:1 on white. Under deuteranopia amber and red come close, so the letter
 É / D / F stays: the colour helps, the letter decides.
 
+
+**Scroll pass on the guided session (the athlete's remark, 2026-12-04).** Two costs read in the code,
+neither measured on a device. The Bluetooth heart-rate monitor was a `@StateObject` of
+`GuidedStrengthWorkoutView`: each beat it published redrew the whole page — every exercise card —
+once a second, under a scrolling finger. It is now held in `@State` and read only by
+`GuidedHeartRateChip` and the picker. The live mannequin asked `Mannequin.bones` (dictionaries and
+arrays) on every frame of the scene's clock: `MannequinRig.play` cuts a repetition into sixty poses
+a second (`MannequinLoop`), skips a frame that falls on the pose already shown (every other one at
+120 Hz), reads a pose of an earlier repetition back instead of computing it, and holds still while
+scrolled out of sight (`onScrollVisibilityChange`). Left as it is, unmeasured: the dock's sheet is
+drawn under a full-screen `.mask` (`GuidedWorkoutDockHost`), a likely offscreen pass per frame.

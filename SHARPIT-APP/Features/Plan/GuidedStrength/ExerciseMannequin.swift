@@ -555,8 +555,30 @@ final class MannequinRig {
     }
 
     /// Places every part between its joints, and the carried equipment with the body.
+    /// The repetition's poses, computed once each: `Mannequin.bones` builds dictionaries and arrays,
+    /// which the scene's clock asked for on every frame, on the main thread, while the page scrolls.
+    private var loop: [Int: [Mannequin.Bone]] = [:]
+    private var shownStep: Int?
+
+    /// The pose of a running repetition at `elapsed` seconds, sixty a second: a frame that falls on
+    /// the pose already shown (every other one at 120 Hz) costs nothing, and a pose seen in an
+    /// earlier repetition is read back instead of computed.
+    func play(_ motion: ExerciseMotion, elapsed: TimeInterval) {
+        let steps = MannequinLoop.steps(duration: motion.duration)
+        let step = MannequinLoop.step(elapsed: elapsed, duration: motion.duration)
+        guard step != shownStep else { return }
+        shownStep = step
+        let bones = loop[step] ?? Mannequin.bones(motion, at: Double(step) / Double(steps))
+        loop[step] = bones
+        apply(bones, motion)
+    }
+
     func pose(_ motion: ExerciseMotion, at phase: Double) {
-        let bones = Mannequin.bones(motion, at: phase)
+        shownStep = nil
+        apply(Mannequin.bones(motion, at: phase), motion)
+    }
+
+    private func apply(_ bones: [Mannequin.Bone], _ motion: ExerciseMotion) {
         let lateral = Mannequin.lateralAxis(motion)
         var byName: [String: Mannequin.Bone] = [:]
         for bone in bones { byName[bone.name] = bone }
@@ -682,6 +704,17 @@ final class MannequinRig {
     }
 }
 
+/// How a running repetition is cut into poses: sixty a second, whatever the screen's rate.
+nonisolated enum MannequinLoop {
+    static func steps(duration: Double) -> Int { max(1, Int((duration * 60).rounded())) }
+
+    static func step(elapsed: TimeInterval, duration: Double) -> Int {
+        guard duration > 0 else { return 0 }
+        let phase = elapsed.truncatingRemainder(dividingBy: duration) / duration
+        return min(steps(duration: duration) - 1, Int(phase * Double(steps(duration: duration))))
+    }
+}
+
 /// The mannequin doing the exercise on its own small stage; a finger turns the camera around it.
 /// Under Reduce Motion it holds the exercise's hardest point, still.
 struct ExerciseMannequinView: View {
@@ -692,6 +725,8 @@ struct ExerciseMannequinView: View {
     var isInteractive = true
 
     @State private var frames: EventSubscription?
+    /// Scrolled out of sight, the figure holds its pose: nothing is computed for a scene nobody sees.
+    @State private var isOnScreen = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
@@ -733,10 +768,11 @@ struct ExerciseMannequinView: View {
             let motion = motion
             let start = Date()
             frames = content.subscribe(to: SceneEvents.Update.self) { _ in
-                let elapsed = Date().timeIntervalSince(start)
-                rig.pose(motion, at: elapsed.truncatingRemainder(dividingBy: motion.duration) / motion.duration)
+                guard isOnScreen else { return }
+                rig.play(motion, elapsed: Date().timeIntervalSince(start))
             }
         }
+        .onScrollVisibilityChange(threshold: 0.05) { isOnScreen = $0 }
         .realityViewCameraControls(isInteractive ? .orbit : .none)
         .allowsHitTesting(isInteractive)
         // The stage: a quiet tile behind the figure, as the exercise's thumbnail has.
