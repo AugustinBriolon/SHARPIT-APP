@@ -211,7 +211,7 @@ private struct EnduranceStepSheet: View {
                     }
                     if let target = step.targetText {
                         VStack(alignment: .leading, spacing: 4) {
-                            SessionEditLabel("🎯", String(localized: "Cible du coach"))
+                            SessionEditLabel("scope", String(localized: "Cible du coach"))
                             Text(target)
                                 .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
                                 .foregroundStyle(SharpitColor.foreground)

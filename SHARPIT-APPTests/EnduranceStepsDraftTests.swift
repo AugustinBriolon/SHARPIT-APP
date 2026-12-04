@@ -148,17 +148,3 @@ private func coachPrescription() -> JSONValue {
         #expect(EnduranceStepFormat.distance(2500) == "2,5 km")
     }
 }
-
-@Suite struct SessionEditEmojiTests {
-    private func at(_ hour: Int, _ minute: Int) -> Date {
-        Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: TrainingDayId.date("2026-10-08")!)!
-    }
-
-    @Test func theClockFaceShowsTheHourOfTheChip() {
-        #expect(SessionEditEmoji.clock(at(18, 0)) == "🕕")
-        #expect(SessionEditEmoji.clock(at(7, 12)) == "🕖")
-        #expect(SessionEditEmoji.clock(at(16, 33)) == "🕟")
-        #expect(SessionEditEmoji.clock(at(11, 50)) == "🕛")
-        #expect(SessionEditEmoji.clock(at(0, 0)) == "🕛")
-    }
-}

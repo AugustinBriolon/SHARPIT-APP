@@ -933,6 +933,7 @@ private struct ActivityDetailContent: View {
     @State private var recordWins: [ActivityRecordWin] = []
     @State private var progressWin: ActivityWinsReadout.Progress?
     @State private var showsConfetti = false
+    @State private var showsMoment = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.section) {
@@ -972,10 +973,7 @@ private struct ActivityDetailContent: View {
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text(ActivitySheetReadout.moment(detail.date, weather: detail.weather.flatMap { V1ActivityWeather(rawValue: $0).line }))
-                        .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
-                        .foregroundStyle(SharpitColor.slate)
-                        .fixedSize(horizontal: false, vertical: true)
+                    momentLine
                     winPills
                     // Said once, here: the score and the way into its reading sit among the figures below.
                     if let verdict {
@@ -1036,6 +1034,37 @@ private struct ActivityDetailContent: View {
             if showsConfetti { GuidedConfetti().frame(height: 700) }
         }
         .task(id: detail.id) { readWins() }
+    }
+
+    /// The day and the hour; when there is more (the end, the place, the weather), an info mark
+    /// says it and the line opens it in a drawer (the athlete's call, 2026-12-04).
+    @ViewBuilder
+    private var momentLine: some View {
+        let weather = detail.weather.map { V1ActivityWeather(rawValue: $0) }
+        let text = Text(ActivitySheetReadout.moment(detail.date))
+            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
+            .foregroundStyle(SharpitColor.slate)
+        if ActivityMomentReadout.hasMore(durationSec: detail.duration, weather: weather) {
+            Button { showsMoment = true } label: {
+                HStack(spacing: 6) {
+                    text
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundStyle(SharpitColor.slate)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.sharpitPressable)
+            .accessibilityHint(String(localized: "Voir le lieu, la météo et l’heure de fin"))
+            .sheet(isPresented: $showsMoment) {
+                ActivityMomentSheet(rows: ActivityMomentReadout.rows(
+                    date: detail.date, durationSec: detail.duration, weather: weather
+                ))
+            }
+        } else {
+            text
+        }
     }
 
     /// What the session won: its records, its progress on the last of its sport. Gold for a record,
@@ -1657,14 +1686,13 @@ enum ActivitySheetReadout {
         return title.localizedCaseInsensitiveContains(sport) ? title : "\(sport) · \(title)"
     }
 
-    /// « Jeudi 13 novembre · 18 h 05 », the weather after it when it was noted.
-    static func moment(_ date: Date, weather: String? = nil, calendar: Calendar = .current) -> String {
+    /// « Jeudi 13 novembre · 18 h 05 »: the head says when; where and in what weather open in its
+    /// drawer (`ActivityMomentSheet`).
+    static func moment(_ date: Date, calendar: Calendar = .current) -> String {
         let day = date.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         let clock = "\(parts.hour ?? 0) h \(String(format: "%02d", parts.minute ?? 0))"
-        // The weather is the athlete's own sentence: it wraps, but a degree stays with its figure.
-        let sky = weather?.replacingOccurrences(of: " °", with: "\u{00A0}°")
-        return [[day, clock].joinedAsFacts(), sky].compactMap { $0 }.joined(separator: " · ")
+        return [day, clock].joinedAsFacts()
     }
 
     /// « 7/10 · 4/5 », the effort then the feeling; « Noter » while neither is said.

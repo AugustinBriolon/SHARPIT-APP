@@ -225,6 +225,22 @@
         }
       }
     },
+    "Détails de la séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session details"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails de la séance"
+          }
+        }
+      }
+    },
     "Envoyée · %@" : {
       "localizations" : {
         "en" : {
@@ -449,6 +465,22 @@
         }
       }
     },
+    "Température" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperature"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Température"
+          }
+        }
+      }
+    },
     "Type d’étape" : {
       "localizations" : {
         "en" : {
@@ -525,6 +557,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une séance ajoutée au plan"
+          }
+        }
+      }
+    },
+    "Voir le lieu, la météo et l’heure de fin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the place, the weather and the end time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir le lieu, la météo et l’heure de fin"
           }
         }
       }

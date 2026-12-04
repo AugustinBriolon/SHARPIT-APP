@@ -136,16 +136,16 @@ struct PlannedSessionFormContent: View {
                         SharpitMotion.run(SharpitMotion.reveal) { draft.changeSport(to: sport, from: original) }
                     }
                 ) {
-                    SessionEditChip(text: "\(SessionEditEmoji.day) \(PlannedSessionFormReadout.day(draft.day))") { picking = .day }
+                    SessionEditChip(text: PlannedSessionFormReadout.day(draft.day), symbol: "calendar") { picking = .day }
                     if let start = draft.startTime {
-                        SessionEditChip(text: "\(SessionEditEmoji.clock(start)) \(PlannedSessionClock.string(start))") { picking = .hour }
+                        SessionEditChip(text: PlannedSessionClock.string(start), symbol: "clock") { picking = .hour }
                     } else {
                         SessionEditChip(text: String(localized: "+ Heure"), style: .empty) {
                             draft.startTime = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: draft.day)
                             picking = .hour
                         }
                     }
-                    SessionEditChip(text: String(localized: "⭐ Clé"), style: draft.isKey ? .on : .value) {
+                    SessionEditChip(text: String(localized: "Clé"), symbol: draft.isKey ? "star.fill" : "star", style: draft.isKey ? .on : .value) {
                         SharpitMotion.run(SharpitMotion.selection) { draft.isKey.toggle() }
                     }
                 }
@@ -179,7 +179,7 @@ struct PlannedSessionFormContent: View {
             SessionEditDurationRow(minutes: $draft.durationMin, fallback: PlannedSessionDraft.defaultDurationMin)
             CliniqueDivider()
             VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-                SessionEditLabel("🔥", String(localized: "Intensité"))
+                SessionEditLabel("flame", String(localized: "Intensité"))
                 LazyVGrid(columns: intensityColumns, spacing: 6) {
                     ForEach(PlannedSessionIntensity.allCases) { intensity in
                         intensityChip(intensity)
@@ -254,7 +254,7 @@ struct PlannedSessionFormContent: View {
 
     private var descriptionField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SessionEditLabel("📝", draft.isStrength || draft.steps != nil ? String(localized: "Note") : String(localized: "Déroulé"))
+            SessionEditLabel("text.alignleft", draft.isStrength || draft.steps != nil ? String(localized: "Note") : String(localized: "Déroulé"))
             TextField(
                 draft.steps != nil || draft.isStrength
                     ? String(localized: "Ce que tu veux garder en tête")

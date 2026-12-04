@@ -202,8 +202,8 @@ private struct ActivityFormContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 SessionEditHeader(sports: ActivityDraft.sports, sport: $draft.sport, title: $draft.title) {
-                    SessionEditChip(text: "\(SessionEditEmoji.day) \(PlannedSessionFormReadout.day(draft.date))") { picking = .day }
-                    SessionEditChip(text: "\(SessionEditEmoji.clock(draft.date)) \(PlannedSessionClock.string(draft.date))") { picking = .hour }
+                    SessionEditChip(text: PlannedSessionFormReadout.day(draft.date), symbol: "calendar") { picking = .day }
+                    SessionEditChip(text: PlannedSessionClock.string(draft.date), symbol: "clock") { picking = .hour }
                 }
                 figures
                 if draft.isStrength {
@@ -277,20 +277,20 @@ private struct ActivityFormContent: View {
     private var figureCells: [Cell] {
         var cells: [Cell] = []
         if draft.measuresDistance {
-            cells.append(Cell(id: "distance", label: SessionEditLabel("📏", String(localized: "Distance")), text: $draft.distanceText, unit: draft.distanceUnit))
+            cells.append(Cell(id: "distance", label: SessionEditLabel("arrow.left.and.right", String(localized: "Distance")), text: $draft.distanceText, unit: draft.distanceUnit))
             let rate = draft.sport == .bike ? draft.speedText : draft.paceText
             cells.append(Cell(
                 id: "rate",
-                label: SessionEditLabel("⚡", draft.sport == .bike ? String(localized: "Vitesse") : String(localized: "Allure")),
+                label: SessionEditLabel("speedometer", draft.sport == .bike ? String(localized: "Vitesse") : String(localized: "Allure")),
                 text: .constant(rate ?? ""),
                 isDerived: true
             ))
         }
         if draft.measuresElevation {
-            cells.append(Cell(id: "elevation", label: SessionEditLabel("⛰️", String(localized: "Dénivelé")), text: $draft.elevationText, unit: "m", keyboard: .numberPad))
+            cells.append(Cell(id: "elevation", label: SessionEditLabel("mountain.2", String(localized: "Dénivelé")), text: $draft.elevationText, unit: "m", keyboard: .numberPad))
         }
         if draft.measuresHeartRate {
-            cells.append(Cell(id: "hr", label: SessionEditLabel("❤️", String(localized: "FC moyenne")), text: $draft.avgHrText, unit: "bpm", keyboard: .numberPad))
+            cells.append(Cell(id: "hr", label: SessionEditLabel("heart", String(localized: "FC moyenne")), text: $draft.avgHrText, unit: "bpm", keyboard: .numberPad))
         }
         return cells
     }
@@ -349,7 +349,7 @@ private struct ActivityFormContent: View {
 
     private var notesField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SessionEditLabel("📝", String(localized: "Notes"))
+            SessionEditLabel("text.alignleft", String(localized: "Notes"))
             TextField("Ce qu’il faut retenir de la séance", text: $draft.notes, axis: .vertical)
                 .font(SharpitTypography.body)
                 .foregroundStyle(SharpitColor.foreground)

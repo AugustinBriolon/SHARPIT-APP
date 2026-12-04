@@ -353,24 +353,6 @@ struct V1ActivityWeather: Sendable, Equatable {
         temperature = object["avgTempC"] as? Double
         note = nil
     }
-
-    /// The temperature as an emoji (`docs/adr/0044`): the payload carries no sky, so none is guessed.
-    var emoji: String? {
-        guard let temperature else { return nil }
-        if temperature <= 3 { return "🥶" }
-        if temperature >= 27 { return "🥵" }
-        return "🌡️"
-    }
-
-    /// « 📍 Lyon · 🌡️ 12° »: the pin names the place, the thermometer sits against its figure.
-    /// A session with no place of its own says none.
-    var line: String? {
-        if let note { return note }
-        let place = city.map { "📍\u{00A0}\($0)" }
-        let degrees = temperature.map { "\(emoji ?? "🌡️")\u{00A0}\(Int($0.rounded()))°" }
-        let parts = [place, degrees].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
 }
 
 nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiable {

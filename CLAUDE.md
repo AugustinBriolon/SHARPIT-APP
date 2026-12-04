@@ -287,7 +287,9 @@ softened in dark mode. The rules:
 - **One wash per screen**, at the top of the sheet (`cliniqueSheet(wash:)`); everything below is white.
 - **A sport has its own hue** (`docs/adr/0043`): its glyph, tile, route and wash take it; its text stays ink.
 - **An Apple emoji names a thing** (`docs/adr/0044`, `SharpitEmoji`): food, weather, the body, a habit,
-  a feeling — the journal, the forecast, the meals, the check-in scales. Controls keep SF Symbols.
+  a feeling — the journal, the forecast, the meals, the check-in scales. Controls keep SF Symbols, and so
+  does a datum: a figure's label, a field, a date or hour chip takes a small SF Symbol in slate, never an
+  emoji (the athlete's call, 2026-12-04: emojis on every label read cheap).
 - **One action stands alone; two or more share one glass bar** (the athlete's call, 2026-11-29):
   `SharpitActionDock` counts what it holds and draws the glass only for two or more, `SharpitBareActions`
   is the single button, and a conditional row says the same with `SharpitGroupedActions`. No card band

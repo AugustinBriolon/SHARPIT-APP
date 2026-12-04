@@ -28,3 +28,18 @@ The session's feeling already used faces (`SessionFeeling.emoji`).
 
 - A new journal signal must bring its emoji (`everyJournalSignalHasItsOwnEmoji`).
 - Emoji render in colour in both appearances; a tile behind them keeps its group's faint hue.
+
+## Amendment (2026-12-04): a datum is labelled by an SF Symbol
+
+The athlete found the session's edit page cheap: every figure (duration, distance, pace, elevation,
+heart rate), the notes, the day and hour chips and « Clé » opened on an emoji, beside the feeling's
+large faces. A label in front of a measured value is not a thing being named; it is the name of a
+field, and Apple's own Fitness and Health label theirs with SF Symbols.
+
+- A figure's label, a field's name, a date or hour chip and a status take a small SF Symbol in slate
+  (`SessionEditLabel`, `SessionEditChip(symbol:)`).
+- Emojis stay where a thing is named: a feeling (the feeling's faces), a food, a habit, the body, the
+  forecast's advice.
+- A session's head reads the day and the hour; the end, the place, the temperature and a weather noted
+  in words open in a drawer (`ActivityMomentSheet`) behind an info mark. The temperature line with its
+  emoji is gone.

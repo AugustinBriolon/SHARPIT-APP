@@ -47,15 +47,20 @@ private func day(_ iso: String) -> Date { TrainingDayId.date(iso)! }
     #expect(ActivitySheetReadout.feedback(rpe: nil, feeling: nil) == "Noter")
 }
 
-/// A session with no place of its own names none; a place takes the pin, a temperature its thermometer.
-@Test func theWeatherLineNamesAPlaceOnlyWhenTheSessionHasOne() {
-    let both = V1ActivityWeather(rawValue: #"{"v":4,"city":"Courbevoie","avgTempC":8.95,"condition":"rain"}"#)
-    #expect(both.line == "📍\u{00A0}Courbevoie · 🌡️\u{00A0}9°")
-    #expect(V1ActivityWeather(rawValue: #"{"v":4,"avgTempC":2}"#).line == "🥶\u{00A0}2°")
-    #expect(V1ActivityWeather(rawValue: #"{"v":4,"city":"Lyon"}"#).line == "📍\u{00A0}Lyon")
-    #expect(V1ActivityWeather(rawValue: #"{"v":4}"#).line == nil)
-    #expect(V1ActivityWeather(rawValue: nil).line == nil)
-    #expect(V1ActivityWeather(rawValue: "Vent de face").line == "Vent de face")
+/// The head says when; the drawer says the rest, and only what the session has (the athlete's call,
+/// 2026-12-04): no place for a session without one, no drawer when it would only repeat the head.
+@Test func theMomentDrawerSaysOnlyWhatTheHeadDoesNot() {
+    var paris = Calendar(identifier: .gregorian)
+    paris.timeZone = TimeZone(identifier: "Europe/Paris")!
+    let start = paris.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 18, minute: 5))!
+    let weather = V1ActivityWeather(rawValue: #"{"v":4,"city":"Courbevoie","avgTempC":8.95,"condition":"rain"}"#)
+    let rows = ActivityMomentReadout.rows(date: start, durationSec: 75 * 60, weather: weather, calendar: paris)
+    #expect(rows.map(\.label) == ["Jour", "Début", "Fin", "Lieu", "Température"])
+    #expect(rows.map(\.value).suffix(3) == ["19 h 20", "Courbevoie", "9\u{00A0}°C"])
+    #expect(rows.map(\.symbol).contains { $0.unicodeScalars.contains { $0.properties.isEmojiPresentation } } == false)
+    #expect(ActivityMomentReadout.hasMore(durationSec: nil, weather: V1ActivityWeather(rawValue: nil)) == false)
+    #expect(ActivityMomentReadout.hasMore(durationSec: nil, weather: V1ActivityWeather(rawValue: #"{"v":4,"city":"Lyon"}"#)))
+    #expect(ActivitySheetReadout.moment(start, calendar: paris).hasSuffix("18\u{00A0}h\u{00A0}05"))
 }
 
 @Test func aNewPageJoinsTheListOnceAndInOrder() {

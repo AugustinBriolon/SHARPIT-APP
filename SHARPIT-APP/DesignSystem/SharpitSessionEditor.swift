@@ -66,68 +66,68 @@ nonisolated private struct SessionEditDashLine: Shape {
     }
 }
 
-/// A chip under the title: an outlined capsule with its emoji and its value; dashed while empty
-/// (« + Heure »), tinted when it is on (« ⭐ Clé »).
+/// A chip under the title: an outlined capsule with its icon and its value; dashed while empty
+/// (« + Heure »), tinted when it is on (« Clé »). Icons, not emojis: a chip is a field's value,
+/// and an emoji names a thing (`docs/adr/0044`, amended 2026-12-04).
 struct SessionEditChip: View {
     enum Style { case value, empty, on }
 
     let text: String
+    var symbol: String? = nil
     var style: Style = .value
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(text)
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
-                .foregroundStyle(style == .empty ? SharpitColor.slate : SharpitColor.foreground)
-                .lineLimit(1)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 32)
-                .background(style == .on ? SharpitColor.pillarCoach.opacity(0.12) : SharpitColor.card, in: Capsule())
-                .overlay(
-                    Capsule().strokeBorder(
-                        style == .on ? SharpitColor.pillarCoach.opacity(0.45) : SharpitColor.outline,
-                        style: StrokeStyle(lineWidth: 1, dash: style == .empty ? [4, 3] : [])
-                    )
+            HStack(spacing: 6) {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(SharpitColor.slate)
+                        .accessibilityHidden(true)
+                }
+                Text(text)
+                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
+                    .foregroundStyle(style == .empty ? SharpitColor.slate : SharpitColor.foreground)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 32)
+            .background(style == .on ? SharpitColor.pillarCoach.opacity(0.12) : SharpitColor.card, in: Capsule())
+            .overlay(
+                Capsule().strokeBorder(
+                    style == .on ? SharpitColor.pillarCoach.opacity(0.45) : SharpitColor.outline,
+                    style: StrokeStyle(lineWidth: 1, dash: style == .empty ? [4, 3] : [])
                 )
-                .padding(.vertical, (SharpitSpacing.minimumTouchTarget - 32) / 2)
-                .contentShape(Rectangle())
+            )
+            .padding(.vertical, (SharpitSpacing.minimumTouchTarget - 32) / 2)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.sharpitPressable)
         .accessibilityAddTraits(style == .on ? .isSelected : [])
     }
 }
 
-/// The emoji of a chip: 🗓️ for a day (📅 always reads 17 July beside the date), the clock face
-/// nearest the hour for a time.
-enum SessionEditEmoji {
-    static let day = "🗓️"
-
-    static func clock(_ date: Date, calendar: Calendar = .current) -> String {
-        let parts = calendar.dateComponents([.hour, .minute], from: date)
-        let faces = ["🕛", "🕐", "🕑", "🕒", "🕓", "🕔", "🕕", "🕖", "🕗", "🕘", "🕙", "🕚"]
-        let halves = ["🕧", "🕜", "🕝", "🕞", "🕟", "🕠", "🕡", "🕢", "🕣", "🕤", "🕥", "🕦"]
-        let minute = parts.minute ?? 0
-        var hour = (parts.hour ?? 0) % 12
-        if minute >= 45 { hour = (hour + 1) % 12 }
-        return (15..<45).contains(minute) ? halves[hour] : faces[hour]
-    }
-}
-
-/// A figure's label: its emoji, then the word, in slate.
+/// A figure's label: a small SF Symbol, then the word, both in slate — the system's way of naming a
+/// datum, as Fitness and Health do. Emojis stay for what is a thing (a feeling, a food).
 struct SessionEditLabel: View {
-    let emoji: String
+    let symbol: String
     let text: String
 
-    init(_ emoji: String, _ text: String) {
-        self.emoji = emoji
+    init(_ symbol: String, _ text: String) {
+        self.symbol = symbol
         self.text = text
     }
 
     var body: some View {
-        Text(verbatim: "\(emoji) \(text)")
-            .font(SharpitTypography.meta)
-            .foregroundStyle(SharpitColor.slate)
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .accessibilityHidden(true)
+            Text(text)
+        }
+        .font(SharpitTypography.meta)
+        .foregroundStyle(SharpitColor.slate)
     }
 }
 
@@ -146,7 +146,7 @@ struct SessionEditDurationRow: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: SharpitSpacing.sm))
         layout {
             VStack(alignment: .leading, spacing: 2) {
-                SessionEditLabel("⏱️", String(localized: "Durée"))
+                SessionEditLabel("stopwatch", String(localized: "Durée"))
                 Button { isPicking = true } label: {
                     Text(minutes.map(PlannedSessionFormat.duration) ?? String(localized: "Non précisée"))
                         .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title, digits: true))
