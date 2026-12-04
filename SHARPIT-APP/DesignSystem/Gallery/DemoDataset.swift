@@ -216,6 +216,26 @@ struct DemoCoachMemory: CoachMemoryServing {
     func deleteEntry(id: String, token: String) async throws {}
 }
 
+/// Two scheduled points, one paused; a new one is kept for the page's life.
+struct DemoCoachCheckIns: CoachCheckInServing {
+    func checkIns(token: String) async throws -> [V1CoachCheckIn] {
+        [
+            V1CoachCheckIn(id: "c1", instruction: "Ai-je assez récupéré de ma dernière séance ?", moment: .morning, weekdays: [1, 4], once: false, active: true),
+            V1CoachCheckIn(id: "c2", instruction: "Suis-je dans les temps pour ma course ?", moment: .midday, weekdays: [], once: false, active: false),
+        ]
+    }
+
+    func create(_ draft: CoachCheckInDraft, token: String) async throws -> V1CoachCheckIn {
+        V1CoachCheckIn(
+            id: UUID().uuidString, instruction: draft.instruction, moment: draft.moment,
+            weekdays: draft.weekdays.sorted(), once: draft.once, active: true
+        )
+    }
+
+    func setActive(id: String, active: Bool, token: String) async throws {}
+    func delete(id: String, token: String) async throws {}
+}
+
 struct DemoPrivacyConsents: PrivacyConsentServing {
     private static let consents = V1PrivacyConsents(
         termsAcceptedAt: .now, privacyAcceptedAt: .now, privacyVersion: "2026-11-03", healthDataConsentAt: .now,

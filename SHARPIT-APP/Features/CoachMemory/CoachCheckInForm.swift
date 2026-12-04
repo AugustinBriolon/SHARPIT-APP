@@ -82,15 +82,18 @@ struct CoachCheckInForm: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button {
-                if step == .summary { Task { await save() } } else { go(to: Step(rawValue: step.rawValue + 1) ?? .summary) }
-            } label: {
-                Text(actionTitle).frame(maxWidth: .infinity)
+            SharpitBareActions {
+                Button {
+                    if step == .summary { Task { await save() } } else { go(to: Step(rawValue: step.rawValue + 1) ?? .summary) }
+                } label: {
+                    Text(actionTitle).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
+                .disabled(!draft.canSave || saving)
+                // A disabled button is see-through; over the ideas scrolled under it, their
+                // words read through its label. The sheet's own white keeps it solid.
+                .background(SharpitColor.card, in: Capsule())
             }
-            .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-            .disabled(!draft.canSave || saving)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 8)
         }
         .onAppear { instructionFocused = step == .subject }
         .onChange(of: draft.instruction) { _, text in

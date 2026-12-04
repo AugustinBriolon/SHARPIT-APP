@@ -687,6 +687,18 @@ struct ScreenDemoHost: View {
                     ScrollView { MuscleFreshnessCard(store: store).padding(24) }
                         .task { await store.load() }
                 }
+            case "coach-memory":
+                NavigationStack {
+                    CoachMemoryView(
+                        client: DemoCoachMemory(), checkInClient: DemoCoachCheckIns(),
+                        zones: SensitiveZonesStore(client: DemoZones(), tokenProvider: { "demo" }),
+                        tokenProvider: { "demo" }
+                    )
+                }
+            case "coach-checkin":
+                NavigationStack {
+                    CoachCheckInForm(store: CoachCheckInsStore(client: DemoCoachCheckIns(), tokenProvider: { "demo" }))
+                }
             case "zones":
                 NavigationStack {
                     SensitiveZonesView(store: SensitiveZonesStore(client: DemoZones(), tokenProvider: { "demo" }))
