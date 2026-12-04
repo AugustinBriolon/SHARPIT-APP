@@ -268,6 +268,7 @@ struct AccountGate<Content: View>: View {
             stepMemory: OnboardingStepMemory(userId: userId),
             firstName: Clerk.shared.user?.firstName,
             draftFile: .shared,
+            accountDraftFile: .account(userId),
             onExit: {
                 Task {
                     try? await Clerk.shared.auth.signOut()

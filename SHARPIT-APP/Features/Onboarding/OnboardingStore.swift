@@ -88,10 +88,6 @@ final class OnboardingStore {
     private var addedFirstWeek = false
     private var hasAIConsent: Bool
     private var generation: Task<Void, Never>?
-    /// Injuries are health data: with the consents still owed they wait on the phone and are
-    /// written once the privacy step is accepted, before the first week is planned.
-    private var injuriesAwaitingConsent: [OnboardingInjuryDraft] = []
-    private var groundsAwaitingConsent: [HealthGroundInput] = []
 
     /// False for the wizard before sign-up: nothing goes to the server, the draft holds it all.
     let hasAccount: Bool
@@ -102,6 +98,8 @@ final class OnboardingStore {
     private let tokenProvider: () async throws -> String
     private let stepMemory: OnboardingStepMemory?
     private let draftFile: OnboardingDraftFile?
+    /// The account's own copy of the answers and of what was written, until the wizard is done.
+    private let accountDraftFile: OnboardingDraftFile?
     private let onAccountNeeded: (() -> Void)?
     /// Leaves the pre-account wizard for the welcome screen (back on the first step).
     private let onExit: (() -> Void)?
@@ -119,6 +117,7 @@ final class OnboardingStore {
         firstName: String? = nil,
         hasAccount: Bool = true,
         draftFile: OnboardingDraftFile? = nil,
+        accountDraftFile: OnboardingDraftFile? = nil,
         onAccountNeeded: (() -> Void)? = nil,
         onExit: (() -> Void)? = nil,
         tokenProvider: @escaping () async throws -> String
@@ -128,6 +127,7 @@ final class OnboardingStore {
         self.stepMemory = stepMemory
         self.hasAccount = hasAccount
         self.draftFile = draftFile
+        self.accountDraftFile = accountDraftFile
         self.onAccountNeeded = onAccountNeeded
         self.onExit = onExit
         path = OnboardingStep.allCases.filter { $0 != .privacy || consentsOwed }
@@ -217,6 +217,13 @@ final class OnboardingStore {
             return
         }
         guard hasAccount else { return }
+        let kept = accountDraftFile?.load()
+        if let kept {
+            adopt(kept)
+            createdGoalId = kept.createdGoalId
+            sentIntention = kept.sentIntention
+            writtenInjuries = kept.writtenInjuries ?? []
+        }
         if let remembered = stepMemory?.step, path.contains(remembered), remembered != .firstWeek {
             step = remembered
         }
@@ -224,7 +231,9 @@ final class OnboardingStore {
             let token = try? await tokenProvider(),
             let profile = try? await services.profile.athleteProfile(token: token)
         else { return }
-        adopt(profile)
+        // The answers kept on the phone are newer than the profile, and hold what it does not
+        // (the goal, the zones still waiting for the consent).
+        if kept == nil { adopt(profile) }
     }
 
     private func adopt(_ profile: V1AthleteProfile) {
@@ -280,7 +289,10 @@ final class OnboardingStore {
             step: step, answered: answered, identity: identity, motivations: motivations,
             sports: sports, ownedEquipment: ownedEquipment, strengthVenue: strengthVenue,
             availability: availability, intention: intention, injuries: injuries,
-            healthGrounds: healthGrounds
+            healthGrounds: healthGrounds,
+            // A goal still on its way is not noted as sent: reopened, the step sends it again.
+            createdGoalId: createdGoalId, sentIntention: createdGoalId == nil ? nil : sentIntention,
+            writtenInjuries: writtenInjuries
         )
     }
 
@@ -550,9 +562,10 @@ final class OnboardingStore {
         case .injuries:
             let declared = injuries
             let grounds = healthGrounds
+            // Health data: with the consents still owed they stay on the phone, and the privacy
+            // step writes them once accepted, before the first week is planned.
             if path.contains(.privacy) {
-                injuriesAwaitingConsent = declared
-                groundsAwaitingConsent = grounds
+                break
             } else if !declared.isEmpty || !grounds.isEmpty {
                 enqueue(failure: String(localized: "Impossible d'enregistrer tes blessures.")) { token in
                     try await self.write(declared, token: token)
@@ -581,16 +594,14 @@ final class OnboardingStore {
     /// The consents go first in the queue, then the injuries they allow; the first week is
     /// generated once both are in (`startFirstWeek` waits for the queue).
     private func leavePrivacy() {
-        let waiting = injuriesAwaitingConsent
-        let waitingGrounds = groundsAwaitingConsent
+        let waiting = injuries
+        let waitingGrounds = healthGrounds
         let update = PrivacyConsentUpdate.wall(ai: consents.ai, unofficialProviders: false)
         enqueue(failure: String(localized: "Impossible d'enregistrer tes choix de confidentialité.")) { token in
             _ = try await self.services.consents.updateConsents(update, token: token)
             try await self.write(waiting, token: token)
             try await self.write(waitingGrounds, token: token)
         }
-        injuriesAwaitingConsent = []
-        groundsAwaitingConsent = []
         hasAIConsent = consents.ai
         // Generated while the athlete links their sources, so it is waiting at the end.
         startFirstWeek()
@@ -644,6 +655,7 @@ final class OnboardingStore {
         do {
             try await write.work(try await tokenProvider())
             if let key = write.key { landed[key] = max(landed[key] ?? 0, write.order) }
+            saveAccountDraft()
         } catch {
             failedWrites.append(write)
             self.error = message(for: error, failure: String(localized: "\(write.failure) On réessaie avant de continuer."))
@@ -808,8 +820,13 @@ final class OnboardingStore {
             try await self.services.onboarding.completeOnboarding(token: token)
         } onSuccess: {
             self.stepMemory?.step = nil
+            self.accountDraftFile?.clear()
             self.phase = .bootstrap
         }
+    }
+
+    private func saveAccountDraft() {
+        if hasAccount { accountDraftFile?.save(currentDraft) }
     }
 
     // MARK: - Writes
@@ -828,6 +845,7 @@ final class OnboardingStore {
         }
         stepMemory?.step = target
         if !hasAccount { draftFile?.save(currentDraft) }
+        saveAccountDraft()
     }
 
     private func perform(

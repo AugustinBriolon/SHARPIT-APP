@@ -1366,22 +1366,22 @@ struct GuidedStrengthWorkoutView: View {
         failure = nil
         defer { isSaving = false }
         guard let finish else { return }
-        let draft = session.activityDraft(rpe: rpe, feeling: feeling, efforts: efforts)
+        let draft = session.activityDraft(finishedAt: endedAt ?? .now, rpe: rpe, feeling: feeling, efforts: efforts)
         guard draft.missingRequirement == nil else {
             failure = draft.missingRequirement
             return
         }
         do {
-            let token = try await finish.tokenProvider()
+            // A fresh token per try: one read before a slow first try is refused on the next.
             let activityId = try await SharpitRetry.run {
-                try await finish.client.createActivity(draft.creation(), token: token)
+                try await finish.client.createActivity(draft.creation(), token: try await finish.tokenProvider())
             }
-            if let plannedId = session.plannedSessionId {
+            if let plannedId = session.plannedSessionId, let token = try? await finish.tokenProvider() {
                 try? await finish.linker?.link(sessionId: plannedId, activityId: activityId, token: token)
             }
             ReviewPrompt.askAfterWin(requestReview)
             // Mirrored into Apple Santé behind: the session is saved either way.
-            let (title, start, end) = (session.title, session.startedAt, Date.now)
+            let (title, start, end) = (session.title, session.startedAt, endedAt ?? .now)
             Task { try? await HealthKitWriter().saveStrengthWorkout(activityId: activityId, title: title, start: start, end: end) }
             // The sets just saved are the next session's defaults.
             Task { await StrengthLibraryStore.shared.load(tokenProvider: finish.tokenProvider, fresh: true) }

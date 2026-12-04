@@ -19,8 +19,16 @@ final class CoachCheckInsStore {
     }
 
     func load() async {
-        guard let fresh = try? await client.checkIns(token: try await tokenProvider()) else { return }
-        checkIns = fresh
+        do {
+            checkIns = try await client.checkIns(token: try await tokenProvider())
+        } catch is CancellationError {
+        } catch SharpitAPIError.proRequired {
+            // Below Pro there is no point to read; the form says so when one is asked for.
+        } catch {
+            // The points already shown stay; a list left empty by a failed read is said, so it
+            // is not taken for « none ».
+            SharpitWriteFailures.shared.reportStaleRead(String(localized: "Tes points programmés n’ont pas pu être lus."))
+        }
     }
 
     /// Nil when saved; the server's refusal otherwise, said under the form.

@@ -18,11 +18,17 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     var injuries: [OnboardingInjuryDraft] = []
     /// Optional so a draft saved before health grounds still decodes.
     var healthGrounds: [HealthGroundInput]? = nil
+    /// What the account's writes already put on the server, kept so a wizard reopened after a
+    /// quit sends nothing twice. Absent from a draft written before sign-up.
+    var createdGoalId: String? = nil
+    var sentIntention: OnboardingIntentionDraft? = nil
+    var writtenInjuries: [OnboardingInjuryDraft]? = nil
 }
 
 /// The draft on disk: Application Support, protected until first unlock and out of device
-/// backups (`docs/adr/0017`) — the injuries are health data. One per iPhone: there is no account
-/// to key it by yet.
+/// backups (`docs/adr/0017`) — the injuries are health data. `shared` is the one written before
+/// sign-up, when there is no account to key it by; `account(_:)` is an account's own, kept until
+/// its wizard is finished, so a quit mid-way loses no answer and another account never reads it.
 nonisolated struct OnboardingDraftFile: Sendable {
     let fileURL: URL
 
@@ -31,6 +37,21 @@ nonisolated struct OnboardingDraftFile: Sendable {
             ?? FileManager.default.temporaryDirectory)
             .appending(path: "OnboardingDraft.json")
     )
+
+    static func account(_ userId: String) -> OnboardingDraftFile {
+        OnboardingDraftFile(
+            fileURL: shared.fileURL.deletingLastPathComponent().appending(path: "OnboardingDraft-\(userId).json")
+        )
+    }
+
+    /// Every account's draft, gone with the rest of the account's data on this iPhone.
+    static func eraseAccountDrafts() {
+        let folder = shared.fileURL.deletingLastPathComponent()
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.hasPrefix("OnboardingDraft-") {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
 
     func load() -> OnboardingDraft? {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }

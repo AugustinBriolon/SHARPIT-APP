@@ -24,6 +24,8 @@ struct ConnectionsView: View {
     @State private var disconnecting: DisconnectableSource?
     @State private var managing: ManagedSource?
     @State private var isSynchronizing = false
+    /// Why the sources could not be read, while there is no earlier answer to show.
+    @State private var statusFailure: String?
     @State private var assistants: ConnectedAssistantsStore?
     @State private var confirmsRevoke: V1ConnectedAssistant?
 
@@ -52,14 +54,23 @@ struct ConnectionsView: View {
                     Text(ConnectionsReadout.sourcesSummary(linked))
                         .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
                         .foregroundStyle(SharpitColor.slate)
+                        .redacted(reason: status == nil ? .placeholder : [])
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     sectionTitle(String(localized: "Sources"))
-                    VStack(spacing: 0) {
-                        ForEach(lists.connected + lists.available) { source in
-                            if source != (lists.connected + lists.available).first { CliniqueDivider() }
-                            if lists.connected.contains(source) { connectedRow(source) } else { availableRow(source) }
+                    if status == nil, let statusFailure {
+                        // Unread is not « nothing connected »: no « Connecter » on a linked source.
+                        SharpitStateMessage.failed(statusFailure) { Task { await loadStatus() } }
+                            .embedded()
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(lists.connected + lists.available) { source in
+                                if source != (lists.connected + lists.available).first { CliniqueDivider() }
+                                if lists.connected.contains(source) { connectedRow(source) } else { availableRow(source) }
+                            }
                         }
+                        .redacted(reason: status == nil ? .placeholder : [])
+                        .disabled(status == nil)
                     }
                     Text(ConnectionsReadout.sourcesFooter)
                         .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
@@ -372,9 +383,13 @@ struct ConnectionsView: View {
         do {
             let tok = try await tokenProvider()
             status = try await syncClient.syncStatus(token: tok)
+            statusFailure = nil
             let answer = try await sourcePrefsClient.sourcePrefs(token: tok)
             appleCalendar.syncLinkedFromServer(answer.connected.contains(AppleCalendarSync.providerId))
+        } catch is CancellationError {
         } catch {
+            statusFailure = SharpitErrorGuidance.message(for: error, subject: String(localized: "L’état des connexions"))
+            guard status != nil else { return }
             toastCenter.show(
                 SharpitErrorGuidance.message(for: error, subject: String(localized: "L’état des connexions")),
                 symbol: "exclamationmark.triangle",

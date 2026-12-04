@@ -32,7 +32,7 @@ ADR-124's catalog; cycle, pregnancy, postpartum for a woman only), each asking i
 ordered track (`HealthGroundSheet`, sized to its content, a stethoscope on the stages owing a medical
 go-ahead), sent as one set to `/api/v1/health-grounds`. Zones and grounds wait for the health consent. `AccountGateModel` owns the
 `OnboardingStore`, so a session refresh that resolves the gate again never rebuilds the wizard, and
-`OnboardingStepMemory` reopens the step reached after a quit. Each step is written as the athlete
+`OnboardingStepMemory` reopens the step reached after a quit. The answers and what was already written (the goal's id, the zones sent) are kept per account in `OnboardingDraftFile.account(userId)` until the wizard is finished, so a quit before the consent loses no zone and a reopened step creates no second goal; `LocalAccountData` erases it with the account's other data. Each step is written as the athlete
 leaves it: the first name on the Clerk user, the body, practiced sports, equipment,
 `trainingAvailability`, a first goal through `/api/v1/goals` (its place picked from MapKit
 suggestions, `OnboardingPlaceField`; a triathlete picks the distance — Sprint, M, 70.3, Ironman,

@@ -66561,6 +66561,38 @@
           }
         }
       }
+    },
+    "Tes points programmés n’ont pas pu être lus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your scheduled check-ins could not be read."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes points programmés n’ont pas pu être lus."
+          }
+        }
+      }
+    },
+    "Apple Santé est coupé ici, mais le serveur ne l’a pas encore noté. Réessaie plus tard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health is off here, but the server has not noted it yet. Try again later."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Santé est coupé ici, mais le serveur ne l’a pas encore noté. Réessaie plus tard."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

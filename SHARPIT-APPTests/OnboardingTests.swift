@@ -145,6 +145,7 @@ private func makeStore(
     stepMemory: OnboardingStepMemory? = nil,
     hasAccount: Bool = true,
     draftFile: OnboardingDraftFile? = nil,
+    accountDraftFile: OnboardingDraftFile? = nil,
     onAccountNeeded: (() -> Void)? = nil,
     onExit: (() -> Void)? = nil
 ) -> OnboardingStore {
@@ -164,6 +165,7 @@ private func makeStore(
         stepMemory: stepMemory,
         hasAccount: hasAccount,
         draftFile: draftFile,
+        accountDraftFile: accountDraftFile,
         onAccountNeeded: onAccountNeeded,
         onExit: onExit,
         tokenProvider: { "t" }
@@ -1560,4 +1562,53 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(store.availability.intensity == .hard)
     #expect(store.availability.earliestStart == "07:30")
     #expect(store.availability.dayPlan(1)?.length == .long)
+}
+
+/// The app killed on the privacy step: the zones were waiting for the consent in memory only,
+/// and the goal's id with them. The account's draft brings both back, and sends nothing twice.
+@MainActor
+@Test func aQuitBeforeTheConsentLosesNoZoneAndCreatesNoSecondGoal() async throws {
+    let draft = temporaryDraftFile()
+    let kept = temporaryDraftFile()
+    await answerTheProfileSteps(makeStore(consentsOwed: true, hasAccount: false, draftFile: draft))
+    let goals = RecordingGoalClient()
+    let notes = NoteRecorder()
+    let defaults = try freshDefaults("onboarding-quit-before-consent")
+    let first = makeStore(
+        goals: goals, notes: notes, consentsOwed: true,
+        stepMemory: OnboardingStepMemory(userId: "user_quit", defaults: defaults),
+        draftFile: draft, accountDraftFile: kept
+    )
+    await first.load()
+    await first.flushWrites()
+    #expect(first.step == .privacy)
+
+    let relaunched = makeStore(
+        goals: goals, notes: notes, consentsOwed: true,
+        stepMemory: OnboardingStepMemory(userId: "user_quit", defaults: defaults),
+        draftFile: draft, accountDraftFile: kept
+    )
+    await relaunched.load()
+    #expect(relaunched.step == .privacy)
+    #expect(relaunched.injuries == [kneePain()])
+    #expect(relaunched.intention.raceTitle == "Triathlon de Nice")
+
+    relaunched.consents.acceptAll()
+    await relaunched.advance()
+    await relaunched.flushWrites()
+
+    #expect(await notes.notes.map(\.title) == ["Douleur genou droit"])
+    #expect(await goals.created.count == 1)
+    kept.clear()
+}
+
+@MainActor
+@Test func anotherAccountNeverReadsAnAccountsDraft() {
+    let mine = OnboardingDraftFile.account("user_a")
+    let theirs = OnboardingDraftFile.account("user_b")
+    mine.save(OnboardingDraft(injuries: [kneePain()]))
+
+    #expect(theirs.load() == nil)
+    OnboardingDraftFile.eraseAccountDrafts()
+    #expect(mine.load() == nil)
 }

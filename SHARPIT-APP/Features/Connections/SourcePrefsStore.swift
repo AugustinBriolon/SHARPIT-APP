@@ -106,6 +106,7 @@ final class SourcePrefsStore {
     }
 
     private func apply(_ slot: V1ClassSources, to classId: String, action: SourcePrefsAction, provider: String) async {
+        let before = prefs
         prefs.classes[classId] = slot
         pendingWrites += 1
         defer { pendingWrites -= 1 }
@@ -116,6 +117,8 @@ final class SourcePrefsStore {
             if pendingWrites == 1 { prefs = saved }
         } catch {
             failures.report(String(localized: "Source non enregistrée. Réessaie plus tard."))
+            // Back to what the server holds; the read corrects it further when it answers.
+            prefs = before
             await load()
         }
     }

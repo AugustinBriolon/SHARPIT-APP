@@ -112,8 +112,16 @@ final class AppleHealthSource {
     /// Tells the web the switch moved, so Apple Health counts among the athlete's sources
     /// (SHARPIT ADR-054). Sending links it too, so a failure here costs nothing lasting.
     private func link(_ linked: Bool, token: @escaping () async throws -> String) async {
-        _ = try? await SharpitRetry.run {
-            try await client.linkAppleHealth(linked, token: try await token())
+        do {
+            try await SharpitRetry.run {
+                try await client.linkAppleHealth(linked, token: try await token())
+            }
+        } catch {
+            // Linking heals itself at the next send; an unlink that failed leaves the web
+            // counting Apple Santé among the sources, so it is said.
+            if !linked {
+                SharpitWriteFailures.shared.report(String(localized: "Apple Santé est coupé ici, mais le serveur ne l’a pas encore noté. Réessaie plus tard."))
+            }
         }
     }
 

@@ -330,9 +330,9 @@ struct GoalDetailView: View {
                 ForEach(Array(legs.enumerated()), id: \.element.id) { index, leg in
                     HStack(alignment: .center, spacing: 10) {
                         // The leg's hue as a mark; a transition carries none.
-                        Capsule()
+                        Circle()
                             .fill(leg.segment.isTransition ? Color.clear : GoalsReadout.hue(leg.segment.sport))
-                            .frame(width: 4, height: 24)
+                            .frame(width: 8, height: 8)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(leg.segment.label)

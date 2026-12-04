@@ -202,6 +202,8 @@ struct SourcePrioritiesView: View {
     }
 
     private func resyncAppleCalendarLink() {
+        // A failed read knows no source: taken as « not linked », it unlinked the calendar here.
+        guard store.phase == .loaded else { return }
         appleCalendar?.syncLinkedFromServer(store.isConnected(AppleCalendarSync.providerId))
     }
 

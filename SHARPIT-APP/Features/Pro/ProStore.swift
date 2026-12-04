@@ -169,8 +169,9 @@ final class ProStore {
             await transaction.finish()
             message = String(localized: "Cet achat est rattaché à un autre compte.")
         } catch SharpitAPIError.badRequest {
-            // A receipt the web could not verify (forged, or an Xcode one against a production API).
-            await transaction.finish()
+            // Not finished: the web answers 400 for any verifier failure, a setting or Apple's
+            // certificate check included, and a paid purchase finished here could never be
+            // granted. It is offered again at the next foreground.
             message = String(localized: "Achat refusé par le serveur : transaction invalide.")
         } catch {
             message = String(localized: "L'abonnement sera confirmé dès que le serveur répondra.")
@@ -267,6 +268,8 @@ final class ProStore {
     func listenForTransactions() async {
         guard !listening else { return }
         listening = true
+        // Cancelled with the view that started it: the next one must be able to listen again.
+        defer { listening = false }
         for await unfinished in Transaction.unfinished {
             await handle(unfinished)
         }

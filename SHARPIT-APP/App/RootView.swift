@@ -181,7 +181,11 @@ struct RootView: View {
             Task { await refreshSessionReminders() }
             Task { await refreshDayCheckIns() }
             Task { await refreshWindDown() }
-            Task { await pro?.drainUnfinished() }
+            // The tier too: a purchase made on the web, a renewal or an expiry while away.
+            Task {
+                await pro?.drainUnfinished()
+                await pro?.load()
+            }
             Task(priority: .utility) { await WidgetSnapshotPublisher.refreshLatestActivity(tokenProvider: liveToken) }
             Task { await coachInbox.refresh(token: liveToken) }
         }

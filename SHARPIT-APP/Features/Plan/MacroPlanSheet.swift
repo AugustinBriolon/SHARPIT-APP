@@ -284,9 +284,9 @@ private struct MacroPhaseSection: View {
         VStack(alignment: .leading, spacing: 0) {
             Button { withAnimation(SharpitMotion.fade) { isOpen.toggle() } } label: {
                 HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    Circle()
                         .fill(MacroPlanReadout.hue(run.phase))
-                        .frame(width: 4, height: 36)
+                        .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: SharpitSpacing.xs) {
