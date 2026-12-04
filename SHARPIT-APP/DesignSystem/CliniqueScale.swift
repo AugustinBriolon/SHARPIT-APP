@@ -3,7 +3,8 @@ import SwiftUI
 /// A scale answered with one finger, as Apple's own sliders answer (WWDC 2018, fluid interfaces): its
 /// name and the answer at the top, a continuous track with a knob that follows the finger one to one
 /// and settles on the nearest step when it lets go. A tap or a slide sets it; a notch per step under
-/// the finger. Ink only: an answer is not a warning.
+/// the finger. Ink by default: an answer is not a warning. The effort of a done session is the one
+/// exception (`docs/adr/0051`): its track fills with the ramp of the zones, easy to hard.
 struct CliniqueScale: View {
     let title: String
     let values: [Int]
@@ -12,6 +13,9 @@ struct CliniqueScale: View {
     var word: (Int) -> String? = { _ in nil }
     /// What the two ends of the track mean.
     let ends: (low: String, high: String)
+    /// Fills the track with these colours laid along its whole length, revealed up to the knob; nil
+    /// keeps the ink.
+    var ramp: [Gradient.Stop]? = nil
     let onPick: (Int) -> Void
 
     /// The knob's x while the finger is down; nil at rest, when the knob sits on the answer.
@@ -83,9 +87,11 @@ struct CliniqueScale: View {
                 Capsule()
                     .fill(SharpitColor.divider)
                     .frame(height: 8)
-                Capsule()
-                    .fill(SharpitColor.foreground)
-                    .frame(width: index == nil && dragX == nil ? 0 : knobX, height: 8)
+                fill(width: width)
+                    .frame(width: width, height: 8)
+                    .mask(alignment: .leading) {
+                        Capsule().frame(width: index == nil && dragX == nil ? 0 : knobX, height: 8)
+                    }
                 Circle()
                     .fill(SharpitColor.card)
                     .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
@@ -116,11 +122,33 @@ struct CliniqueScale: View {
         .onAppear { SharpitHaptics.prepare() }
     }
 
+    /// The ramp laid along the whole track, so a colour stands for a place on the scale, not for
+    /// how far the knob went; the ink when there is none.
+    @ViewBuilder
+    private func fill(width: CGFloat) -> some View {
+        if let ramp {
+            Capsule().fill(LinearGradient(stops: ramp, startPoint: .leading, endPoint: .trailing))
+        } else {
+            Capsule().fill(SharpitColor.foreground)
+        }
+    }
+
     private func pick(at index: Int) {
         guard values.indices.contains(index), values[index] != selection else { return }
         SharpitHaptics.play(.notch(major: false))
         onPick(values[index])
     }
+}
+
+extension CliniqueScale {
+    /// Effort from very easy to all out, in the zones' hues: grey, then the endurance green, the
+    /// threshold orange and the red of the top zone.
+    static let effortRamp: [Gradient.Stop] = [
+        .init(color: SharpitColor.outline, location: 0),
+        .init(color: SharpitColor.zone2, location: 0.45),
+        .init(color: SharpitColor.zone4, location: 0.75),
+        .init(color: SharpitColor.zone5, location: 1),
+    ]
 }
 
 nonisolated enum CliniqueScaleReadout {

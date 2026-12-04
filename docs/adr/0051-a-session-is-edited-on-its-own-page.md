@@ -48,7 +48,8 @@ title runs to three lines.
   `CliniqueScale`; the feeling as five tiles, emoji and word.
 - **Colour, by the athlete's rule** (« more colour » = emojis on neutral tiles): an emoji before
   each label, a zone's dot before an intensity and a step, the sport's wash and tile. The effort
-  scale stays ink, as `CliniqueScale` is everywhere; the mock-up's coloured track is not built.
+  scale's track takes the zones' ramp, grey to red (`CliniqueScale.effortRamp`, the athlete's call
+  once the first build showed it in ink); every other scale stays ink.
 
 ## Options considered
 
@@ -79,7 +80,6 @@ title runs to three lines.
 - A changed step's target is the coach's until the server reads the prescription again: the page
   shows the old target text on that step until Plan reloads.
 - Steps the page cannot read whole (an unknown kind) are left untouched and not shown as editable.
-- The effort scale is not coloured as the mock-up drew it.
 
 ### Neutral
 

@@ -532,7 +532,8 @@ inside a screen that has its own sheet. `SharpitScreenDemo offline` / `notfound`
 
 **Scales.** A rating is answered on `CliniqueScale`: its name, the answer in figures and words, one
 track of steps to tap or slide on (44 pt under the finger, a notch per step), the two ends named
-under. Ink only. No grid of numbered tiles.
+under. Ink only, but for a done session's effort, whose track takes the zones' ramp (`docs/adr/0051`,
+the athlete's call, 2026-12-04). No grid of numbered tiles.
 
 **Settings rows** carry their page's glyph on a squircle tile in the hue of what the row governs
 (`SharpitSettingsLabel(symbol:tone:)`, `SharpitSettingsGlyph`, `SharpitSettingsTone`, `docs/adr/0049`):

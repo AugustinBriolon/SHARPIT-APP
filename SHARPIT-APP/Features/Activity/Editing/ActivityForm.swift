@@ -303,7 +303,8 @@ private struct ActivityFormContent: View {
             values: Array(1...10),
             selection: draft.rpe,
             word: { ActivityDraft.effortWord($0) },
-            ends: (String(localized: "Très facile"), String(localized: "Maximal"))
+            ends: (String(localized: "Très facile"), String(localized: "Maximal")),
+            ramp: CliniqueScale.effortRamp
         ) { rpe in
             draft.rpe = draft.rpe == rpe ? nil : rpe
         }
