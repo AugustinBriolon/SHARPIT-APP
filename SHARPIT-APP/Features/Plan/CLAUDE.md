@@ -588,7 +588,10 @@ event of the next 60 days that is one-off (not recurring), not a SharpIt session
 over two days or more, or a title or place that says travel (vol, train, hôtel, séminaire, vacances…).
 One a declared trip or constraint already covers, or one dismissed, is left out. « Ajouter » pushes the
 trip's form filled from the event (`CalendarTripDetector.draft`: name, place, days), saveable as it
-opens; « Ignorer » keeps it out for good on this iPhone (`CalendarTripDismissals`). The home town is not
+opens. The place is the event's town (`CalendarTripDetector.destination`, the athlete's call,
+2026-12-04): its location's text, else the place picked on a map (`EKStructuredLocation.title`),
+read down to the town when it is an address (the word after the postcode); else the town the title
+names after « à », « pour », « vers » or « → »; « Ignorer » keeps it out for good on this iPhone (`CalendarTripDismissals`). The home town is not
 known, so a long event at home is proposed too. In the form, « Tu t'entraînes ? »'s sports are one tile
 shape in both states (`TripSportTile`): kept, the ink tile with a white glyph; left out, an empty tile
 with a hairline and a grey glyph — no check, the fill says it. Plan's ring around today's tile now sits

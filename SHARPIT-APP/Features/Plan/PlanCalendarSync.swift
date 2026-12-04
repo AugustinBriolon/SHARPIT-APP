@@ -450,6 +450,7 @@ final class AppleCalendarSync {
                 id: event.calendarItemIdentifier,
                 title: event.title ?? "",
                 location: event.location,
+                placeName: event.structuredLocation?.title,
                 start: event.startDate,
                 end: event.endDate,
                 isAllDay: event.isAllDay,

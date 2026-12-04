@@ -5,6 +5,9 @@ nonisolated struct CalendarEventFacts: Equatable, Sendable {
     let id: String
     let title: String
     let location: String?
+    /// The place picked from a map (`EKStructuredLocation.title`), which some calendars send without
+    /// filling the location's text.
+    var placeName: String? = nil
     let start: Date
     let end: Date
     let isAllDay: Bool
@@ -64,16 +67,51 @@ nonisolated enum CalendarTripDetector {
                 guard !taken.contains(where: { $0.0 <= lastKey && $0.1 >= firstKey }) else { return nil }
                 let key = "\(firstKey)-\(lastKey)-\(fold(event.title))"
                 guard seen.insert(key).inserted else { return nil }
-                let place = event.location?.trimmingCharacters(in: .whitespacesAndNewlines)
                 return CalendarTripCandidate(
                     id: event.id,
                     title: event.title.trimmingCharacters(in: .whitespacesAndNewlines),
-                    location: place?.isEmpty == false ? place : nil,
+                    location: destination(of: event),
                     firstDay: first,
                     lastDay: last
                 )
             }
             .sorted { $0.firstDay < $1.firstDay }
+    }
+
+    /// Where the event goes, as the trip's « Destination » asks it — a town, not an address: the
+    /// event's place (its text, else the place picked on a map), read down to the town when it is an
+    /// address; else the town its title names (« Week-end à Lyon », « Vol → Lisbonne »).
+    static func destination(of event: CalendarEventFacts) -> String? {
+        for place in [event.location, event.placeName] {
+            if let town = town(inPlace: place) { return town }
+        }
+        return town(inTitle: event.title)
+    }
+
+    /// « Gare de Lyon⏎Pl. Louis-Armand, 75012 Paris, France » → « Paris »; « Lyon, France » →
+    /// « Lyon »; « Chamonix-Mont-Blanc » as it is. The town follows a postcode when there is one;
+    /// otherwise the place's first part.
+    static func town(inPlace place: String?) -> String? {
+        let text = place?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !text.isEmpty else { return nil }
+        let parts = text
+            .components(separatedBy: CharacterSet(charactersIn: ",\n"))
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        for part in parts {
+            if let match = part.firstMatch(of: /^(?:[A-Z]{1,2}-?)?\d{4,5}\s+(.+)$/) {
+                return String(match.1).trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return parts.first { !$0.contains(where: \.isNumber) } ?? parts.first
+    }
+
+    /// The town after « à », « pour », « vers », « → » or « - » in a title, when it opens on a capital.
+    static func town(inTitle title: String) -> String? {
+        let pattern = /(?:\s(?:à|a|pour|vers|en)\s|\s?(?:→|->|–|—)\s?)(\p{Lu}[\p{L}'’\-]+(?:[ \-](?:\p{Lu}[\p{L}'’\-]+|sur|sous|de|du|la|le|les|en))*)/
+        guard let match = title.matches(of: pattern).last else { return nil }
+        let town = String(match.1).trimmingCharacters(in: .whitespaces)
+        return town.count >= 2 ? town : nil
     }
 
     static func saysTravel(_ event: CalendarEventFacts) -> Bool {

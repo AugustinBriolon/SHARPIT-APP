@@ -63,3 +63,51 @@ private func event(
     #expect(draft.location == "Lyon")
     #expect(draft.startDay == day(10) && draft.endDay == day(12))
 }
+
+// MARK: - The event's place in the trip's form
+
+@Test(arguments: [
+    ("Lyon", "Lyon"),
+    ("Lyon, France", "Lyon"),
+    ("Chamonix-Mont-Blanc", "Chamonix-Mont-Blanc"),
+    ("Gare de Lyon\nPl. Louis-Armand, 75012 Paris, France", "Paris"),
+    ("Hôtel Mercure, 12 rue de la République, 69002 Lyon, France", "Lyon"),
+    ("  ", nil),
+] as [(String, String?)])
+func theTripTakesTheTownOfTheEventsPlace(place: String, town: String?) {
+    #expect(CalendarTripDetector.town(inPlace: place) == town)
+}
+
+@Test(arguments: [
+    ("Week-end à Lyon", "Lyon"),
+    ("Vol pour Lisbonne", "Lisbonne"),
+    ("Train Paris → Bordeaux", "Bordeaux"),
+    ("Séminaire à Aix-en-Provence", "Aix-en-Provence"),
+    ("Vacances à Saint-Jean-de-Luz", "Saint-Jean-de-Luz"),
+    ("Séminaire équipe", nil),
+    ("Vol AF 1234", nil),
+] as [(String, String?)])
+func aTitleNamingATownGivesIt(title: String, town: String?) {
+    #expect(CalendarTripDetector.town(inTitle: title) == town)
+}
+
+@Test func thePlaceComesFromTheTextThenTheMapThenTheTitle() {
+    func facts(location: String?, placeName: String?, title: String) -> CalendarEventFacts {
+        CalendarEventFacts(id: "e", title: title, location: location, placeName: placeName, start: day(10), end: day(12),
+                           isAllDay: false, isRecurring: false, isSharpit: false)
+    }
+    #expect(CalendarTripDetector.destination(of: facts(location: "Lyon", placeName: "Bordeaux", title: "Vol pour Nice")) == "Lyon")
+    #expect(CalendarTripDetector.destination(of: facts(location: "", placeName: "Bordeaux", title: "Vol pour Nice")) == "Bordeaux")
+    #expect(CalendarTripDetector.destination(of: facts(location: nil, placeName: nil, title: "Vol pour Nice")) == "Nice")
+    #expect(CalendarTripDetector.destination(of: facts(location: nil, placeName: nil, title: "Séminaire équipe")) == nil)
+}
+
+@Test func addingAProposalOpensTheFormOnTheTown() throws {
+    let found = CalendarTripDetector.candidates(
+        [CalendarEventFacts(id: "e", title: "Séminaire", location: "Gare de Lyon\nPl. Louis-Armand, 75012 Paris, France",
+                            start: day(10), end: day(12, 18), isAllDay: false, isRecurring: false, isSharpit: false)],
+        declared: [], dismissed: [], today: day(4), calendar: paris
+    )
+    let proposal = try #require(found.first)
+    #expect(CalendarTripDetector.draft(proposal).location == "Paris")
+}
