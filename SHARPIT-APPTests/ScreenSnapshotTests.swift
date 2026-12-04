@@ -42,6 +42,16 @@ struct ScreenSnapshotTests {
         try await assertSnapshot(onCanvas(list), named: "settings-tones", style: style)
     }
 
+    // MARK: Trip sports
+
+    /// A trip's sports: kept ones the ink tile, the others an empty outlined tile.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func aTripsSportsSayWhichAreKept(style: UIUserInterfaceStyle) async throws {
+        let grid = TripSportGrid(sports: .constant([.run, .strength]))
+            .frame(width: 340)
+        try await assertSnapshot(onCanvas(grid), named: "trip-sports", style: style)
+    }
+
     // MARK: Zones
 
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])

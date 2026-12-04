@@ -21664,6 +21664,22 @@
         }
       }
     },
+    "Dans ton calendrier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your calendar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans ton calendrier"
+          }
+        }
+      }
+    },
     "Dans ton plan" : {
       "localizations" : {
         "en" : {
@@ -27207,6 +27223,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Étirements ciblés"
+          }
+        }
+      }
+    },
+    "Événement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Événement"
           }
         }
       }
@@ -49709,6 +49741,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprise prévue"
+          }
+        }
+      }
+    },
+    "Repérés dans ton calendrier : ajoute ceux où tu pars, le plan en tiendra compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found in your calendar: add the ones you travel for, and the plan will take them into account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repérés dans ton calendrier : ajoute ceux où tu pars, le plan en tiendra compte."
           }
         }
       }

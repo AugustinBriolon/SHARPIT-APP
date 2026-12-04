@@ -1154,8 +1154,9 @@ private struct PlanSportNode: View {
             .frame(width: size, height: size)
             .background(fill, in: Circle())
             .overlay {
+                // Drawn just outside the tile, its inner edge on the tile's own: no gap between them.
                 if state == .today {
-                    Circle().strokeBorder(SharpitColor.foreground, lineWidth: 2).padding(-4)
+                    Circle().strokeBorder(SharpitColor.foreground, lineWidth: 2).padding(-2)
                 }
             }
     }

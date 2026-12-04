@@ -439,6 +439,26 @@ final class AppleCalendarSync {
         return V1CalendarBusyInterval(start: APIDate.string(from: start), end: APIDate.string(from: end))
     }
 
+    /// The coming events of every calendar, as the trip finder reads them (`CalendarTripDetector`).
+    /// Nothing without full access: the finder then proposes nothing.
+    func upcomingEventFacts(days: Int = CalendarTripDetector.horizonDays, now: Date = .now) -> [CalendarEventFacts] {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
+        let end = Calendar.current.date(byAdding: .day, value: days, to: now) ?? now
+        let predicate = store.predicateForEvents(withStart: now, end: end, calendars: store.calendars(for: .event))
+        return store.events(matching: predicate).prefix(2_000).map { event in
+            CalendarEventFacts(
+                id: event.calendarItemIdentifier,
+                title: event.title ?? "",
+                location: event.location,
+                start: event.startDate,
+                end: event.endDate,
+                isAllDay: event.isAllDay,
+                isRecurring: event.hasRecurrenceRules,
+                isSharpit: event.url.flatMap(AppleCalendarPull.sessionId(fromSharpitURL:)) != nil
+            )
+        }
+    }
+
     private func busyIntervals(from start: Date, to end: Date) -> [V1CalendarBusyInterval] {
         let calendars = store.calendars(for: .event)
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)

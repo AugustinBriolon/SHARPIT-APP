@@ -42,6 +42,7 @@ struct CoachMemoryEntryForm: View {
         kinds: [CoachMemoryType],
         entry: CoachMemoryEntry?,
         isPickedKind: Bool = false,
+        prefill: MemoryEntryDraft? = nil,
         onSaved: (() -> Void)? = nil
     ) {
         self.store = store
@@ -49,8 +50,10 @@ struct CoachMemoryEntryForm: View {
         self.entry = entry
         self.isPickedKind = isPickedKind
         self.onSaved = onSaved
-        let start = entry.map { MemoryEntryDraft(entry: $0) } ?? MemoryEntryDraft(type: kinds.first ?? .travel)
-        initial = start
+        let blank = MemoryEntryDraft(type: kinds.first ?? .travel)
+        let start = entry.map { MemoryEntryDraft(entry: $0) } ?? prefill ?? blank
+        // A form filled from the calendar can be saved as it opens: it differs from a blank one.
+        initial = prefill == nil ? start : blank
         _draft = State(initialValue: start)
     }
 
@@ -438,8 +441,10 @@ struct CoachMemoryEntryForm: View {
     }
 }
 
-/// The five sports, side by side: on is the ink tile every sport wears elsewhere, off the same
-/// glyph left on the plain well, so the row reads at a glance what can be done.
+/// The five sports, side by side, each a tile of one shape whatever its state: a sport kept is
+/// the ink tile with its glyph in white, as the app marks every choice; a sport left out is the
+/// empty tile, a hairline round a grey glyph. Fill and weight say it, no check (the athlete's
+/// call, 2026-12-04).
 struct TripSportGrid: View {
     @Binding var sports: Set<AllowedDiscipline>
     @ScaledMetric(relativeTo: .caption) private var minimumWidth: CGFloat = 58
@@ -452,9 +457,9 @@ struct TripSportGrid: View {
                     if isOn { sports.remove(sport) } else { sports.insert(sport) }
                 } label: {
                     VStack(spacing: SharpitSpacing.xxs) {
-                        tile(sport, isOn: isOn)
+                        TripSportTile(symbol: sport.symbol, isOn: isOn)
                         Text(sport.label)
-                            .font(SharpitTypography.meta)
+                            .font(SharpitTypography.system(size: 12, weight: isOn ? .semibold : .regular, relativeTo: .caption))
                             .foregroundStyle(isOn ? SharpitColor.foreground : SharpitColor.slate)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -463,24 +468,31 @@ struct TripSportGrid: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)
+                .animation(SharpitMotion.selection, value: isOn)
                 .accessibilityLabel(sport.label)
                 .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
             }
         }
     }
+}
 
-    @ViewBuilder private func tile(_ sport: AllowedDiscipline, isOn: Bool) -> some View {
-        if isOn {
-            SharpitIconTile(symbol: sport.symbol)
-        } else {
-            let side = SharpitTokens.tileSize
-            Image(systemName: sport.symbol)
-                .font(.system(size: side * 0.42, weight: .semibold))
-                .foregroundStyle(SharpitColor.slate)
-                .frame(width: side, height: side)
-                .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: SharpitRadius.tile, style: .continuous))
-                .accessibilityHidden(true)
-        }
+/// A sport's tile in the trip's choice: the ink tile when kept, the empty one when not.
+struct TripSportTile: View {
+    let symbol: String
+    let isOn: Bool
+
+    private let side = SharpitTokens.tileSize
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: SharpitRadius.tile, style: .continuous) }
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: side * 0.42, weight: .semibold))
+            .foregroundStyle(isOn ? SharpitColor.primaryForeground : SharpitColor.slate)
+            .frame(width: side, height: side)
+            // `primary`, not `inkSurface`: in the dark the ink tile was a grey barely off the empty one.
+            .background(isOn ? SharpitColor.primary : .clear, in: shape)
+            .overlay { if !isOn { shape.strokeBorder(SharpitColor.outline, lineWidth: 1) } }
+            .accessibilityHidden(true)
     }
 }
 

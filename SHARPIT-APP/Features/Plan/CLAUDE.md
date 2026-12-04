@@ -573,3 +573,16 @@ a second (`MannequinLoop`), skips a frame that falls on the pose already shown (
 120 Hz), reads a pose of an earlier repetition back instead of computing it, and holds still while
 scrolled out of sight (`onScrollVisibilityChange`). Left as it is, unmeasured: the dock's sheet is
 drawn under a full-screen `.mask` (`GuidedWorkoutDockHost`), a likely offscreen pass per frame.
+
+**Trips found in the calendar, the trip's sports, today's ring (the athlete's call, 2026-12-04).**
+Déplacements opens on « Dans ton calendrier » when the athlete's calendars hold trips not declared
+yet (`CalendarTripDetector`, read from `AppleCalendarSync.upcomingEventFacts`, full access only): an
+event of the next 60 days that is one-off (not recurring), not a SharpIt session, and reads as a trip —
+over two days or more, or a title or place that says travel (vol, train, hôtel, séminaire, vacances…).
+One a declared trip or constraint already covers, or one dismissed, is left out. « Ajouter » pushes the
+trip's form filled from the event (`CalendarTripDetector.draft`: name, place, days), saveable as it
+opens; « Ignorer » keeps it out for good on this iPhone (`CalendarTripDismissals`). The home town is not
+known, so a long event at home is proposed too. In the form, « Tu t'entraînes ? »'s sports are one tile
+shape in both states (`TripSportTile`): kept, the ink tile with a white glyph; left out, an empty tile
+with a hairline and a grey glyph — no check, the fill says it. Plan's ring around today's tile now sits
+on the tile's edge (2 pt out for a 2 pt line), no gap between them.
