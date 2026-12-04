@@ -176,7 +176,9 @@ lines, « Exercice 1 sur 4 », a check per set. The set in hand (`GuidedStrength
 exercise's first neither done nor skipped, a hold aside) is the mock-up's ink-lined card — its
 number, repetitions and load each stepped in place (`stepReps`, `stepWeight` by 2,5 kg, unset rather
 than « 0 kg ») — with « Série terminée » docked at the foot; the other sets stay lines typed in
-place. The rest keeps its own page and « Ça fait mal » is not built. A week read, not over and holding nothing shows
+place. The rest has no page of its own (the athlete's call, 2026-12-04): a bar under the list shows the
+time left, the next set, −15 s / +15 s / « Passer », so the next set is typed while it runs; the lock screen
+and the Island keep the full clock. « Ça fait mal » is not built. A week read, not over and holding nothing shows
 « Ta semaine est vide » with « Remplir ma semaine » and « Ajouter une séance à la main » instead of
 empty rings. `SharpitScreenDemo generator` shows the proposal's lines.
 
@@ -309,7 +311,7 @@ alert), then each set as a line — its number in a ring, « 12 rép. » and « 
 capsule typed in place (« 45 s » and a ▶ for a hold, « /côté » for a set covering both sides), the
 tick; a line slides left to reveal « Supprimer » (`SharpitSwipeToDelete`, a UIKit pan that only
 begins sideways, so the page still scrolls and the tick it starts on never fires), asked in an alert
-before the set goes, and never on an exercise's last set — and at its foot « Évolution » (an exercise already logged) and « Ajouter une série ». No
+before the set goes, and never on an exercise's last set — and at its foot « Évolution » (whenever signed in: its page reads the days from the server and says when there are none) and « Ajouter une série ». No
 stepper card, no « Valider la série », no per-exercise page to type the sets on. The name opens
 `ExerciseGuidePage`: « Guide » — the catalog's GIF, « Voir l'exécution sur YouTube » (a search for
 « <name> technique », `ExerciseGuideReadout`), the figures strip (last time, best, today's volume:

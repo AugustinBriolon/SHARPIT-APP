@@ -109,7 +109,6 @@ struct GuidedStrengthWorkoutView: View {
 
     private enum Route: Hashable {
         case exercise(String)
-        case rest
         /// A timed hold's countdown, both sides for a one-sided move.
         case hold(UUID)
         /// The exercise's sheet opened on « Évolution », from its card's foot.
@@ -121,10 +120,7 @@ struct GuidedStrengthWorkoutView: View {
         return name
     }
 
-    private var isResting: Bool { path.last == .rest }
-
-    /// A rest under way, shown on a page or not: the clock, the Live Activity and its buttons
-    /// follow it, not the navigation.
+    /// A rest under way: the bar under the list, the Live Activity and its buttons follow it.
     private var restIsRunning: Bool { restEndsAt != nil || restPaused }
 
     init(session: GuidedStrengthSession, finish: GuidedStrengthFinishContext?, logging: GuidedStrengthLogging? = nil) {
@@ -162,7 +158,6 @@ struct GuidedStrengthWorkoutView: View {
                 Group {
                     switch route {
                     case let .exercise(name): exerciseGuide(name: name)
-                    case .rest: restPage
                     case let .hold(id): holdPage(id: id)
                     case let .evolution(name): exerciseGuide(name: name, opening: .evolution)
                     }
@@ -282,13 +277,7 @@ struct GuidedStrengthWorkoutView: View {
         .onChange(of: session) { _, now in
             if !isLogging { dock?.keep(now) }
         }
-        .onChange(of: path) { old, new in
-            // Back from the rest page (button or edge swipe) ends the rest, as before.
-            if old.last == .rest, new.last != .rest, restEndsAt != nil || restPaused {
-                stopRest()
-            }
-            publishLiveActivityIfNeeded()
-        }
+        .onChange(of: path) { _, _ in publishLiveActivityIfNeeded() }
     }
 
     /// Absolute rest end → displayed seconds (paused freezes the value).
@@ -419,6 +408,15 @@ struct GuidedStrengthWorkoutView: View {
             .padding(.vertical, SharpitSpacing.md)
         }
         .scrollDismissesKeyboard(.interactively)
+        // The rest stays under the list, not on a page of its own (the athlete's call, 2026-12-04):
+        // the next set can be set while it runs; the lock screen keeps the full clock.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if restIsRunning, focusedField == nil {
+                restBar
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(SharpitMotion.reveal, value: restIsRunning)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -435,7 +433,9 @@ struct GuidedStrengthWorkoutView: View {
         let total = group.indices.count
         let setIds = group.indices.map { session.targets[$0].id }
         let usesDuration = group.indices.first.map { session.targets[$0].usesDuration } ?? false
-        let hasHistory = tokenProvider != nil && StrengthLibraryStore.shared.history(of: group.name) != nil
+        // Signed in is enough: the page reads the days from the server, and says so when there are none.
+        // Waiting on the library kept on the iPhone hid it for exercises already logged.
+        let hasHistory = tokenProvider != nil
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: SharpitSpacing.sm) {
                 NavigationLink(value: Route.exercise(group.name)) {
@@ -746,99 +746,60 @@ struct GuidedStrengthWorkoutView: View {
         }
     }
 
-    // MARK: - Rest (image 2)
+    // MARK: - Rest
 
-    private var restPage: some View {
-        let last = lastCompletedSet
+    /// The rest under the list: the time left over a line that empties, the next set, then
+    /// − 15 s, + 15 s and « Passer ». A pause from the lock screen reads « Repos en pause ».
+    private var restBar: some View {
         let next = session.current
-        return VStack(spacing: SharpitSpacing.lg) {
-            VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Repos")
-                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
-                        .tracking(-0.5)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(restSubtitle(next: next))
+        return TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let remaining = restRemaining
+            let progress = restTotal > 0 ? Double(remaining) / Double(restTotal) : 0
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
+                    Text(restPaused ? String(localized: "Repos en pause") : String(localized: "Repos"))
                         .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
                         .foregroundStyle(SharpitColor.slate)
+                    Text(PlannedSessionFormat.restClock(remaining))
+                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title, digits: true))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .contentTransition(.numericText())
+                    Spacer(minLength: SharpitSpacing.xs)
+                    if let next {
+                        Text(next.readoutLine)
+                            .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
-
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    let remaining = restRemaining
-                    let progress = restTotal > 0 ? Double(restTotal - remaining) / Double(restTotal) : 1
-                    ZStack {
-                        SharpitScoreRing(fraction: 1 - progress, lineWidth: 18)
-                        VStack(spacing: SharpitSpacing.xxs) {
-                            Text(PlannedSessionFormat.restClock(remaining))
-                                .font(SharpitTypography.heroScore)
-                                .tracking(SharpitTypography.heroScoreTracking)
-                                .foregroundStyle(SharpitColor.foreground)
-                                .contentTransition(.numericText())
-                            Text("jusqu’à la prochaine série")
-                                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
-                                .foregroundStyle(SharpitColor.slate)
+                .accessibilityElement(children: .combine)
+                Capsule()
+                    .fill(SharpitColor.divider)
+                    .frame(height: 4)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { geo in
+                            Capsule().fill(SharpitColor.foreground).frame(width: geo.size.width * progress)
                         }
                     }
-                    .frame(width: 220, height: 220)
-                    .frame(maxWidth: .infinity)
-                    .onChange(of: remaining) { _, value in
-                        if value <= 0 { syncRestIfExpired() }
+                    .accessibilityHidden(true)
+                HStack(spacing: SharpitSpacing.xs) {
+                    SharpitPrimaryButton(title: "−15 s", style: .secondary) {
+                        if remaining <= 15 { endRest() } else { extendRest(by: -15) }
                     }
-                }
-
-                HStack {
-                    restLine(String(localized: "Dernière"), last?.readoutLine)
-                    Spacer(minLength: SharpitSpacing.sm)
-                    restLine(String(localized: "Prochaine"), next?.readoutLine)
-                }
-
-                HStack(spacing: SharpitSpacing.sm) {
-                    SharpitPrimaryButton(title: "+15 s", style: .secondary) {
-                        extendRest(by: 15)
-                    }
-                    // One ink action (« Passer »), the others neutral; glyphs stroked, as in content.
-                    SharpitPrimaryButton(
-                        title: restPaused ? String(localized: "Reprendre") : String(localized: "Pause"),
-                        style: .secondary,
-                        trailingSymbol: restPaused ? "play" : "pause"
-                    ) {
-                        toggleRestPause()
-                    }
-                    SharpitPrimaryButton(title: String(localized: "Passer"), trailingSymbol: "forward.end") {
-                        endRest()
-                    }
+                    SharpitPrimaryButton(title: "+15 s", style: .secondary) { extendRest(by: 15) }
+                    SharpitPrimaryButton(title: String(localized: "Passer"), trailingSymbol: "forward.end") { endRest() }
                 }
             }
-
-            Spacer(minLength: 0)
+            .padding(SharpitSpacing.md)
+            .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1))
+            .padding(.horizontal, SharpitSpacing.sm)
+            .padding(.bottom, SharpitSpacing.xs)
+            .onChange(of: remaining) { _, value in
+                if value <= 0 { syncRestIfExpired() }
+            }
         }
-        // The page is the sheet: no card on it, the margins of the session's other pages.
-        .padding(.horizontal, 24)
-        .padding(.vertical, SharpitSpacing.lg)
-    }
-
-    /// « Dernière  102,5 kg × 8 »: the word muted, the set bold.
-    private func restLine(_ label: String, _ value: String?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
-            Text(label)
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
-                .foregroundStyle(SharpitColor.slate)
-            Text(value ?? "—")
-                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
-                .foregroundStyle(SharpitColor.foreground)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-
-    private func restSubtitle(next: GuidedStrengthSetTarget?) -> String {
-        guard let next else { return String(localized: "Dernière série terminée") }
-        return String(localized: "\(next.exerciseName) · série \(next.setNumber) sur \(next.setCount)")
-    }
-
-    private var lastCompletedSet: GuidedStrengthSetTarget? {
-        session.targets.last(where: \.isDone)
     }
 
     // MARK: - Ressenti
@@ -1261,7 +1222,6 @@ struct GuidedStrengthWorkoutView: View {
     /// The rest ends where the athlete is; only a rest page on top is closed.
     private func endRest() {
         stopRest()
-        if path.last == .rest { path.removeLast() }
     }
 
     private func stopRest(keepingLiveActivity: Bool = true) {
