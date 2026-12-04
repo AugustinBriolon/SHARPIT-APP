@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import Sharpit
 
@@ -44,6 +45,17 @@ private let statusJSON = #"""
         #expect(decoded.results.first?.measured?.ftpW == 247)
         #expect(decoded.results.last?.needsSwimTimes == true)
         #expect(decoded.results.last?.measured == nil)
+    }
+
+    @Test func theSectionOpensOnTheAnswerKeptOnTheIPhone() async throws {
+        let context = ModelContext(try SharpitPersistence.makeContainer(inMemory: true))
+        let first = ThresholdTestStore(client: StubThresholdTests(try status()), tokenProvider: { "t" }, modelContext: context)
+        #expect(first.status == nil)
+        await first.load()
+
+        let reopened = ThresholdTestStore(client: StubThresholdTests(try status()), tokenProvider: { "t" }, modelContext: context)
+        #expect(reopened.status == first.status)
+        #expect(reopened.status?.due.map(\.testId) == ["run-threshold-30"])
     }
 
     @Test func aTestIsPlannedOnTheDayPicked() async throws {

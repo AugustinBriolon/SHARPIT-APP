@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 import SwiftUI
 
 // MARK: - Wire
@@ -7,8 +8,8 @@ import SwiftUI
 /// `/api/v1/threshold-tests` (SHARPIT ADR-157): the sports owed a guided test, the tests in the
 /// plan, and the results of the tests done, waiting to be applied. The server holds the protocols
 /// and reads the results; the app offers them.
-nonisolated struct V1ThresholdTestStatus: Decodable, Equatable, Sendable {
-    struct Due: Decodable, Equatable, Sendable, Identifiable {
+nonisolated struct V1ThresholdTestStatus: Codable, Equatable, Sendable {
+    struct Due: Codable, Equatable, Sendable, Identifiable {
         let sport: String
         let testId: String
         let title: String
@@ -16,21 +17,21 @@ nonisolated struct V1ThresholdTestStatus: Decodable, Equatable, Sendable {
         var id: String { testId }
     }
 
-    struct Scheduled: Decodable, Equatable, Sendable, Identifiable {
+    struct Scheduled: Codable, Equatable, Sendable, Identifiable {
         let sessionId: String
         let testId: String
         let date: String
         var id: String { sessionId }
     }
 
-    struct Values: Decodable, Equatable, Sendable {
+    struct Values: Codable, Equatable, Sendable {
         var ftpW: Double?
         var runThresholdPaceSecPerKm: Double?
         var lthr: Double?
         var swimCssSecPer100m: Double?
     }
 
-    struct Result: Decodable, Equatable, Sendable, Identifiable {
+    struct Result: Codable, Equatable, Sendable, Identifiable {
         let sessionId: String
         let testId: String
         let date: String
@@ -111,10 +112,18 @@ final class ThresholdTestStore {
 
     private let client: any ThresholdTestServing
     private let tokenProvider: () async throws -> String
+    private let modelContext: ModelContext?
 
-    init(client: any ThresholdTestServing = ThresholdTestClient(), tokenProvider: @escaping () async throws -> String) {
+    /// Opens on the answer kept on the iPhone, so the section paints with the page.
+    init(
+        client: any ThresholdTestServing = ThresholdTestClient(),
+        tokenProvider: @escaping () async throws -> String,
+        modelContext: ModelContext? = nil
+    ) {
         self.client = client
         self.tokenProvider = tokenProvider
+        self.modelContext = modelContext
+        status = ResponseCache.read(V1ThresholdTestStatus.self, key: ResponseCacheKey.thresholdTests, context: modelContext)
     }
 
     var hasContent: Bool {
@@ -125,6 +134,7 @@ final class ThresholdTestStore {
     func load() async {
         guard let fresh = try? await client.status(token: try await tokenProvider()) else { return }
         status = fresh
+        ResponseCache.write(fresh, key: ResponseCacheKey.thresholdTests, context: modelContext)
     }
 
     /// True once the test is in the plan.

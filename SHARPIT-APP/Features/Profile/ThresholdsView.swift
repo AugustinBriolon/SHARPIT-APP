@@ -29,7 +29,7 @@ struct ThresholdsView: View {
         _suggestions = State(initialValue: (client as? any ThresholdEstimating).map {
             ThresholdSuggestionStore(client: $0, tokenProvider: tokenProvider)
         })
-        _tests = State(initialValue: ThresholdTestStore(tokenProvider: tokenProvider))
+        _tests = State(initialValue: ThresholdTestStore(tokenProvider: tokenProvider, modelContext: modelContext))
     }
 
     private static let ownedFields: [ProfileFormField] = [
@@ -89,14 +89,17 @@ struct ThresholdsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .principal) { Text("") } }
         .task {
+            // The reads are independent: asked together, the guided test no longer waits
+            // behind the profile, the history and the estimates, one after the other.
+            async let history: Void = store.loadHistory()
+            async let preview: Void? = suggestions?.loadPreview()
+            async let guidedTests: Void = tests.load()
             if store.phase != .loaded {
                 await store.load()
             }
             form = ProfileFormState(profile: store.profile)
             hasLoaded = true
-            await store.loadHistory()
-            await suggestions?.loadPreview()
-            await tests.load()
+            _ = await (history, preview, guidedTests)
         }
         // The server's profile after an apply: the form takes the stored values,
         // even where the server wrote them differently from what was shown.
@@ -177,23 +180,23 @@ struct ThresholdsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .tint(SharpitColor.slate)
+                .tint(SharpitColor.foreground)
                 .fixedSize()
             }
             // shortcut: no resting HR is read on this screen, so the reserve shows in percentages.
             Text(HrZoneBounds.line(method, maxHr: maxHr, lthr: ProfileFieldFormat.parseInteger(form.lthr), restingHr: nil))
                 .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
+                .foregroundStyle(SharpitColor.foreground)
                 .fixedSize(horizontal: false, vertical: true)
             if method != .lthr, maxHr == nil {
                 Text("Renseigne ta FC max pour utiliser cette méthode.")
                     .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
+                    .foregroundStyle(SharpitColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
             } else if method == .hrReserve {
                 Text("La réserve part de ta FC de repos, lue sur ta montre.")
                     .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
+                    .foregroundStyle(SharpitColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let since = HrZoneBounds.sinceLine(
@@ -202,7 +205,7 @@ struct ThresholdsView: View {
             ) {
                 Text(since)
                     .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
+                    .foregroundStyle(SharpitColor.foreground)
             }
         }
         .padding(.vertical, 12)
