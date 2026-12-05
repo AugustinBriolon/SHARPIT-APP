@@ -579,7 +579,7 @@ struct CoachView: View {
             Image(systemName: "waveform")
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(SharpitColor.foreground)
-                .symbolEffect(.variableColor.iterative, isActive: true)
+                .symbolEffect(.variableColor.iterative, isActive: !SharpitMotion.isCalm)
             Text("Écoute…")
                 .font(SharpitTypography.meta)
                 .foregroundStyle(SharpitColor.slate)

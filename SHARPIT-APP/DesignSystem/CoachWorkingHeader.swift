@@ -209,7 +209,7 @@ private struct PlaceholderPulse: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .phaseAnimator(reduceMotion ? [1.0] : [1.0, 0.45]) { row, opacity in
+            .phaseAnimator(reduceMotion || SharpitPower.shared.isLow ? [1.0] : [1.0, 0.45]) { row, opacity in
                 row.opacity(opacity)
             } animation: { _ in
                 .easeInOut(duration: 0.9).delay(Double(index) * 0.15)

@@ -94,7 +94,7 @@ private struct CoachScoreBar: View {
             }
             SharpitBarTrack(fraction: isShown ? value / 100 : 0, tone: hue)
                 .frame(height: 5)
-                .animation(.easeOut(duration: 0.6).delay(0.1), value: isShown)
+                .animation(SharpitMotion.gated(.easeOut(duration: 0.6).delay(0.1)), value: isShown)
                 .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)

@@ -150,7 +150,7 @@ struct CoachActivityLine: View {
         .accessibilityLabel(String(localized: "Le coach répond : \(label)"))
         .accessibilityAddTraits(.updatesFrequently)
         .onAppear {
-            guard !reduceMotion else { return }
+            guard !reduceMotion, !SharpitPower.shared.isLow else { return }
             withAnimation(.linear(duration: 1.9).repeatForever(autoreverses: false)) { sweeps = true }
         }
         .task(id: activity.label) {

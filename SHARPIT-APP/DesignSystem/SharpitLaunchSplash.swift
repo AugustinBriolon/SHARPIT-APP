@@ -38,7 +38,7 @@ struct SharpitLaunchSplash: View {
             if markExit != .gone {
                 Self.mark
                     // Stopped only once landed: switched off mid-flight, it left a pale copy at the centre.
-                    .symbolEffect(.breathe, isActive: !reduceMotion && (markExit == nil || markExit == .flying))
+                    .symbolEffect(.breathe, isActive: !reduceMotion && !SharpitPower.shared.isLow && (markExit == nil || markExit == .flying))
                     .modifier(LaunchMarkFlight(progress: hasLanded ? 1 : 0, landing: curtain?.markLanding))
                     .scaleEffect(markExit == .fading ? 1.08 : 1)
                     .opacity(markExit == .fading || markExit == .landed ? 0 : 1)

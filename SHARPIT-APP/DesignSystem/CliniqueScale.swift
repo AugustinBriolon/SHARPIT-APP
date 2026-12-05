@@ -71,7 +71,7 @@ struct CliniqueScale: View {
         }
         .font(SharpitTypography.system(size: 15, weight: selection == nil ? .regular : .semibold, relativeTo: .subheadline, digits: true))
         .foregroundStyle(selection == nil ? SharpitColor.slate : SharpitColor.foreground)
-        .animation(.spring(duration: 0.3, bounce: 0), value: selection)
+        .animation(SharpitMotion.gated(.spring(duration: 0.3, bounce: 0)), value: selection)
     }
 
     /// The track, 44 pt tall under the finger: a hairline groove, the ink up to the knob, the knob
@@ -103,7 +103,7 @@ struct CliniqueScale: View {
                     .frame(width: Self.knob, height: Self.knob)
                     // Grows under the finger, as the system's own slider knob does.
                     .scaleEffect(dragX == nil ? 1 : 1.18)
-                    .animation(.spring(duration: 0.25, bounce: 0), value: dragX == nil)
+                    .animation(SharpitMotion.gated(.spring(duration: 0.25, bounce: 0)), value: dragX == nil)
                     .offset(x: knobX - Self.knob / 2)
                     .transition(.opacity)
             }

@@ -90,7 +90,7 @@ struct ProPerkConveyor: View {
     private static let visibleRows: CGFloat = 4.5
 
     var body: some View {
-        if reduceMotion || typeSize.isAccessibilitySize {
+        if reduceMotion || SharpitPower.shared.isLow || typeSize.isAccessibilitySize {
             list
         } else {
             conveyor

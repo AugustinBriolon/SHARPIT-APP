@@ -81,11 +81,11 @@ private struct SharpitStreamFade: ViewModifier {
             guard let current = front else { return }
             // The front runs to the end of what is written, at a pace that follows the stream:
             // each new word retargets it rather than restarting it.
-            withAnimation(.linear(duration: 0.22)) { front = max(current, Double(count)) }
+            withAnimation(SharpitMotion.gated(.linear(duration: 0.22))) { front = max(current, Double(count)) }
             try? await Task.sleep(for: .milliseconds(240))
             guard !Task.isCancelled else { return }
             // No more words for a moment: the last ones finish coming up.
-            withAnimation(.easeOut(duration: 0.25)) {
+            withAnimation(SharpitMotion.gated(.easeOut(duration: 0.25))) {
                 front = max(front ?? 0, Double(count) + SharpitFadeFrontRenderer.edge)
             }
             try? await Task.sleep(for: .milliseconds(300))

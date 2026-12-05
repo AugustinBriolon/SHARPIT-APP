@@ -686,7 +686,7 @@ private struct OnboardingInjuryRow: View {
                     .foregroundStyle(SharpitColor.destructiveForeground)
                     .frame(width: buttonWidth)
                     .scaleEffect(hasPassedDeleteThreshold ? 1.15 : 1.0)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.75), value: hasPassedDeleteThreshold)
+                    .animation(SharpitMotion.gated(.spring(response: 0.25, dampingFraction: 0.75)), value: hasPassedDeleteThreshold)
                 }
             }
         }
@@ -731,7 +731,7 @@ private struct OnboardingInjuryRow: View {
         .contentShape(.rect)
         .onTapGesture {
             if isRevealed {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                withAnimation(SharpitMotion.gated(.spring(response: 0.3, dampingFraction: 0.85))) {
                     offset = 0
                     isRevealed = false
                 }
@@ -782,13 +782,13 @@ private struct OnboardingInjuryRow: View {
                 } else if offset < -36 || velocityX < -150 {
                     // Snap open to reveal delete button
                     isRevealed = true
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                    withAnimation(SharpitMotion.gated(.spring(response: 0.32, dampingFraction: 0.82))) {
                         offset = -buttonWidth
                     }
                 } else {
                     // Snap back closed
                     isRevealed = false
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                    withAnimation(SharpitMotion.gated(.spring(response: 0.32, dampingFraction: 0.82))) {
                         offset = 0
                     }
                 }
@@ -797,7 +797,7 @@ private struct OnboardingInjuryRow: View {
     }
 
     private func triggerRemove() {
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+        withAnimation(SharpitMotion.gated(.spring(response: 0.28, dampingFraction: 0.88))) {
             offset = -400
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {

@@ -25,7 +25,7 @@ struct SharpitDoneSeal: View {
         .accessibilityLabel(String(localized: "Enregistré"))
         .onAppear {
             SharpitHaptics.play(.success)
-            withAnimation(.spring(duration: 0.35, bounce: 0)) { landed = true }
+            withAnimation(SharpitMotion.gated(.spring(duration: 0.35, bounce: 0))) { landed = true }
         }
     }
 }

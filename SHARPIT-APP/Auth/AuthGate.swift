@@ -259,7 +259,7 @@ private struct SignInWelcome: View {
             guard launchCurtain?.isHandedOver ?? true, !hasAppeared else { return }
             withAnimation(arrivedUnderSplash ? nil : SharpitMotion.arrival) { markIsShown = true }
             hasAppeared = true
-            if !reduceMotion {
+            if !reduceMotion, !SharpitPower.shared.isLow {
                 withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { washIsFull = false }
                 // One turn in 40 s: slow enough to be noticed only by someone looking at it.
                 withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { markTurns = true }

@@ -409,7 +409,7 @@ private struct JournalDaySeal: View {
                     .padding(.top, 6)
             }
         }
-        .animation(.spring(duration: 0.35, bounce: 0), value: isComplete)
+        .animation(SharpitMotion.gated(.spring(duration: 0.35, bounce: 0)), value: isComplete)
         .onChange(of: isComplete) { _, complete in
             if complete { SharpitHaptics.play(.success) }
         }

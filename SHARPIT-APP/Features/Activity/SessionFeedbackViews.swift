@@ -82,7 +82,7 @@ struct CompliancePendingTile: View {
                 Image(systemName: "hourglass")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(SharpitColor.slate)
-                    .symbolEffect(.pulse)
+                    .symbolEffect(.pulse, isActive: !SharpitMotion.isCalm)
                     .accessibilityHidden(true)
             }
             HStack(alignment: .center, spacing: SharpitSpacing.xs) {

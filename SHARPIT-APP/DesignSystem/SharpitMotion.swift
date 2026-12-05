@@ -29,6 +29,12 @@ enum SharpitMotion {
         UIAccessibility.isReduceMotionEnabled
     }
 
+    /// Any curve a screen tunes itself (a map's spring, a streaming caret), near-instant under
+    /// Reduce Motion as the named ones are.
+    static func gated(_ animation: Animation) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.01) : animation
+    }
+
     static var reveal: Animation {
         if reduceMotion {
             return .easeOut(duration: 0.01)

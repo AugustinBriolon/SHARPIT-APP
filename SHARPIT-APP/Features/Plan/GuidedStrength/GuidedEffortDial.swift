@@ -151,7 +151,7 @@ struct GuidedConfetti: View {
 
     var body: some View {
         Group {
-            if !reduceMotion, let startedAt {
+            if !reduceMotion, !SharpitPower.shared.isLow, let startedAt {
                 TimelineView(.animation) { context in
                     let t = context.date.timeIntervalSince(startedAt)
                     Canvas { canvas, size in
@@ -176,7 +176,7 @@ struct GuidedConfetti: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task {
-            guard !reduceMotion, startedAt == nil else { return }
+            guard !reduceMotion, !SharpitPower.shared.isLow, startedAt == nil else { return }
             pieces = Self.burst()
             startedAt = .now
             try? await Task.sleep(for: .seconds(Self.duration))

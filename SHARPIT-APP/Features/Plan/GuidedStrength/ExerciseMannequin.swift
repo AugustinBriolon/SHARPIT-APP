@@ -742,7 +742,8 @@ struct ExerciseMannequinView: View {
 
     /// The point shown when nothing moves: asked for, or the hardest one under Reduce Motion.
     private var stillPhase: Double? {
-        frozenPhase ?? (reduceMotion ? motion.still ?? 0.5 : nil)
+        // Low Power Mode too: the figure holds its hardest point, nothing is computed per frame.
+        frozenPhase ?? (reduceMotion || SharpitPower.shared.isLow ? motion.still ?? 0.5 : nil)
     }
 
     var body: some View {
@@ -788,7 +789,7 @@ struct ExerciseMannequinView: View {
         .allowsHitTesting(isInteractive)
         // The stage: a quiet tile behind the figure, as the exercise's thumbnail has.
         .background(showsStage ? SharpitColor.tile : Color.clear)
-        .id("\(colorScheme)-\(reduceMotion)")
+        .id("\(colorScheme)-\(reduceMotion)-\(SharpitPower.shared.isLow)")
         .accessibilityElement()
         .accessibilityLabel(String(localized: "Démonstration de l’exercice"))
         .accessibilityHint(isInteractive ? String(localized: "Fais glisser pour tourner autour") : "")

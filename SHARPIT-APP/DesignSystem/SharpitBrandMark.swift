@@ -20,7 +20,7 @@ struct SharpitLaunchMark: View {
         Image(systemName: "circle.hexagonpath.fill")
             .font(.system(size: 40, weight: .regular))
             .foregroundStyle(SharpitColor.brandMarkGradient)
-            .symbolEffect(.breathe, isActive: !SharpitMotion.reduceMotion)
+            .symbolEffect(.breathe, isActive: !SharpitMotion.isCalm)
             .accessibilityLabel("Chargement")
     }
 }
