@@ -1,9 +1,13 @@
 """Offline cases for review-sign-in-check.py: each outcome App Review could meet."""
 
 import importlib.util
+import os
 import pathlib
 import unittest
 from unittest import mock
+
+# The failures below are expected: printed as GitHub annotations they read as the real check failing.
+os.environ.pop("GITHUB_ACTIONS", None)
 
 spec = importlib.util.spec_from_file_location("check", pathlib.Path(__file__).with_name("review-sign-in-check.py"))
 check = importlib.util.module_from_spec(spec)
