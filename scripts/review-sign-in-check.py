@@ -64,6 +64,11 @@ def http(method: str, url: str, headers: dict, body: dict | None = None):
         return error.code, dict(error.headers), parsed
 
 
+def asc_error(body: dict) -> str:
+    errors = body.get("errors") or [{}]
+    return errors[0].get("detail") or errors[0].get("title") or "no detail"
+
+
 def asc_token() -> str:
     key = os.environ["ASC_KEY_P8"].replace("\\n", "\n")
     now = int(time.time())
@@ -78,11 +83,11 @@ def review_account() -> tuple[str, str, str]:
     if wanted:
         query["filter[versionString]"] = wanted
     else:
-        query["filter[appStoreVersionState]"] = OPEN_STATES
+        query["filter[appVersionState]"] = OPEN_STATES
     url = f"https://api.appstoreconnect.apple.com/v1/apps/{APP_ID}/appStoreVersions?{urllib.parse.urlencode(query)}"
     status, _, body = http("GET", url, headers)
     if status != 200:
-        fail(f"App Store Connect answered {status} when listing versions")
+        fail(f"App Store Connect answered {status} when listing versions: {asc_error(body)}")
     if not body.get("data"):
         if wanted:
             fail(f"no App Store version {wanted}")

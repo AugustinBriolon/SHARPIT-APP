@@ -19,6 +19,20 @@ def attempt(status):
     }
 
 
+class ReviewAccountTests(unittest.TestCase):
+    def test_versions_are_filtered_by_a_name_app_store_connect_accepts(self):
+        # « appStoreVersionState » answered 400 on 2026-12-05; « appVersionState » is the filter.
+        urls = []
+        def answer(method, url, headers, body=None):
+            urls.append(url)
+            return (200, {}, {"data": []})
+        with mock.patch.object(check, "http", side_effect=answer), mock.patch.object(check, "asc_token", return_value="t"):
+            with self.assertRaises(SystemExit) as stop:
+                check.review_account()
+        self.assertEqual(stop.exception.code, 0)
+        self.assertIn("filter%5BappVersionState%5D", urls[0])
+
+
 class SignInTests(unittest.TestCase):
     def run_sign_in(self, second):
         answers = iter([(200, {"Authorization": "client_1"}, SIGN_IN), second])
