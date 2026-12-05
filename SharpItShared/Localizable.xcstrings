@@ -10873,6 +10873,38 @@
         }
       }
     },
+    "Ajouter après" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add after"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter après"
+          }
+        }
+      }
+    },
+    "Ajouter avant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add before"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter avant"
+          }
+        }
+      }
+    },
     "Ajouter au-dessus" : {
       "localizations" : {
         "en" : {
@@ -11081,6 +11113,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter un exercice"
+          }
+        }
+      }
+    },
+    "Ajouter un exercice après" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an exercise after"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un exercice après"
+          }
+        }
+      }
+    },
+    "Ajouter un exercice avant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an exercise before"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un exercice avant"
           }
         }
       }

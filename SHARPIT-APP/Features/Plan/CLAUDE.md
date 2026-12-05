@@ -583,6 +583,26 @@ a second (`MannequinLoop`), skips a frame that falls on the pose already shown (
 scrolled out of sight (`onScrollVisibilityChange`). Left as it is, unmeasured: the dock's sheet is
 drawn under a full-screen `.mask` (`GuidedWorkoutDockHost`), a likely offscreen pass per frame.
 
+**One exercise at a time (the athlete's mock-up, 2026-12-05; supersedes the list of cards of
+« Exercises as cards » — what a card holds and its « … » are unchanged).** The guided session's page
+shows one exercise: its mannequin moving on the sheet's wash, no tile (`exerciseHero`,
+`ExerciseMannequinView(showsStage: false)`; none for an exercise no motion draws), then the session's
+exercises as a strip of round pictures — the shown one larger in an ink ring, a done one ticked,
+centred while they fit and scrolled otherwise (`exerciseStrip`; hidden for a single exercise) — then
+that exercise's card. The card opens on the exercise's name in slate (it still opens the sheet) over
+the set in hand, « Série 2 sur 4 », « 4 séries faites » at the end
+(`GuidedStrengthReadout.setInHand`); this brings back the count the card had lost on 2026-11-28. A
+figure sits in a tile capsule (an ink line while typed), the tick is a disc — ink once done, a tile
+waiting — and the set in hand (`GuidedStrengthSession.setInHand(ofExercise:)`) has its number on an
+ink ring; a set's kind keeps its colour. Ink, not the mock-up's green and blue: a check is ink. The
+page follows the session's next set to do until an exercise is picked in the strip
+(`selectedExercise`), and an exercise's last set ticked turns it to the one holding the next
+(`exerciseToTurnTo(after:)`); an exercise added or put in another's place is shown at once. Under the
+card, the sets done out of all and the volume once a loaded set is done (`sessionFigures`) — no
+calories: the app measures none. The clock and the heart rate stay in the bar. The menu says
+« Ajouter un exercice avant / après », the strip running sideways. Written without Xcode at hand:
+parsed, not built — to be looked at with `SharpitScreenDemo strength`.
+
 **Trips found in the calendar, the trip's sports, today's ring (the athlete's call, 2026-12-04).**
 Déplacements opens on « Dans ton calendrier » when the athlete's calendars hold trips not declared
 yet (`CalendarTripDetector`, read from `AppleCalendarSync.upcomingEventFacts`, full access only): an

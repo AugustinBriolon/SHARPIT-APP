@@ -723,6 +723,8 @@ struct ExerciseMannequinView: View {
     var frozenPhase: Double? = nil
     /// Whether a finger turns the camera. Off for a thumbnail, which is part of its row.
     var isInteractive = true
+    /// The quiet tile behind the figure. Off where the figure stands on the sheet's own wash.
+    var showsStage = true
 
     @State private var frames: EventSubscription?
     /// Scrolled out of sight, the figure holds its pose: nothing is computed for a scene nobody sees.
@@ -776,7 +778,7 @@ struct ExerciseMannequinView: View {
         .realityViewCameraControls(isInteractive ? .orbit : .none)
         .allowsHitTesting(isInteractive)
         // The stage: a quiet tile behind the figure, as the exercise's thumbnail has.
-        .background(SharpitColor.tile)
+        .background(showsStage ? SharpitColor.tile : Color.clear)
         .id("\(colorScheme)-\(reduceMotion)")
         .accessibilityElement()
         .accessibilityLabel(String(localized: "Démonstration de l’exercice"))

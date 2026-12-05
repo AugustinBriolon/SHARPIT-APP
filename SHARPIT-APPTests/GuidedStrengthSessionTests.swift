@@ -473,3 +473,39 @@ import Testing
     #expect(GuidedRestPolicy.seconds(after: plank, next: session.current) == nil)
     #expect(GuidedRestPolicy.seconds(after: plank, next: second) == GuidedRestPolicy.defaultSec)
 }
+
+// MARK: - One exercise at a time (the athlete's mock-up, 2026-12-05)
+
+@Test func thePageTurnsOnceAnExerciseHasNoSetLeft() throws {
+    let prescription: JSONValue = .object([
+        "sets": .array([
+            .object(["exercise": .string("Squat"), "sets": .number(2), "reps": .number(5), "order": .number(0)]),
+            .object(["exercise": .string("Row"), "sets": .number(1), "reps": .number(5), "order": .number(1)]),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Mix", plannedSessionId: nil, prescription: prescription))
+    let squat = session.targets.filter { $0.exerciseName == "Squat" }.map(\.id)
+    let row = session.targets.filter { $0.exerciseName == "Row" }.map(\.id)
+    #expect(session.setInHand(ofExercise: "Squat")?.id == squat[0])
+
+    session.completeSet(id: squat[0])
+    #expect(session.setInHand(ofExercise: "Squat")?.id == squat[1])
+    #expect(session.exerciseToTurnTo(after: "Squat") == nil, "a set is left: the page stays")
+
+    session.completeSet(id: squat[1])
+    #expect(session.setInHand(ofExercise: "Squat") == nil)
+    #expect(session.exerciseToTurnTo(after: "Squat") == "Row")
+
+    session.completeSet(id: row[0])
+    #expect(session.exerciseToTurnTo(after: "Row") == nil, "nothing left to do: nowhere to turn")
+}
+
+@Test func theCardNamesTheSetInHand() {
+    let open = GuidedStrengthReadout.setInHand(number: 2, done: 1, total: 4)
+    #expect(open.lead == "Série 2")
+    #expect(open.trail == "sur 4")
+
+    let done = GuidedStrengthReadout.setInHand(number: nil, done: 4, total: 4)
+    #expect(done.lead == "4 séries faites")
+    #expect(done.trail == nil)
+}

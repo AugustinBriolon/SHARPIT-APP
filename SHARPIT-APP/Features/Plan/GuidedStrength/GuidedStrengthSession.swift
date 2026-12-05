@@ -418,6 +418,23 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         targets.first { $0.exerciseName == name && !$0.isDone && !$0.isSkipped }.flatMap { $0.isHold ? nil : $0 }
     }
 
+    /// An exercise's set in hand: its first one neither done nor skipped, a hold included.
+    func setInHand(ofExercise name: String) -> GuidedStrengthSetTarget? {
+        targets.first { $0.exerciseName == name && !$0.isDone && !$0.isSkipped }
+    }
+
+    /// The exercise the page turns to once a set of `name` is ticked: none while it has a set
+    /// left, else the one holding the session's next set to do — nil when everything is done.
+    func exerciseToTurnTo(after name: String) -> String? {
+        guard setInHand(ofExercise: name) == nil else { return nil }
+        return current?.exerciseName
+    }
+
+    /// What the done sets weigh together, in kilograms.
+    var doneVolumeKg: Double {
+        exerciseGroups.reduce(0) { $0 + $1.volumeKg(in: targets) }
+    }
+
     /// One repetition more or fewer, never below zero.
     mutating func stepReps(id: UUID, by delta: Int) {
         guard let index = targets.firstIndex(where: { $0.id == id }) else { return }
@@ -623,6 +640,13 @@ nonisolated enum GuidedStrengthReadout {
         }
         if done > 0 { return String(localized: "\(done) sur \(total) \(noun)") }
         return "\(total) \(noun)"
+    }
+
+    /// The shown exercise's title: « Série 2 » then « sur 4 » while it has a set to do,
+    /// « 4 séries faites » alone once it has none.
+    static func setInHand(number: Int?, done: Int, total: Int) -> (lead: String, trail: String?) {
+        guard let number, done < total else { return (setsLine(done: done, total: total), nil) }
+        return (String(localized: "Série \(number)"), String(localized: "sur \(total)"))
     }
 
     /// What an effort level means for a strength session, under the scale: told by the

@@ -19,7 +19,8 @@ struct GuidedStrengthLogging {
     let onLogged: ([StrengthExerciseDraft]) -> Void
 }
 
-/// Full-screen phone follow — Strong's overview → sets card → rest ring, in Sharpit tokens.
+/// The session followed on the phone, one exercise at a time: its mannequin, the strip of the
+/// session's exercises, then its sets on one card (the athlete's mock-up, 2026-12-05).
 struct GuidedStrengthWorkoutView: View {
     @State private var session: GuidedStrengthSession
     /// Nil when the session is only being logged (`logging`).
@@ -34,6 +35,8 @@ struct GuidedStrengthWorkoutView: View {
     /// « Abandonner » asks first: the sets done so far are lost (the athlete's call, 2026-11-29).
     @State private var isConfirmingAbandon = false
     @State private var noteTarget: ExerciseNoteTarget?
+    /// The exercise the page shows, picked in the strip. Nil follows the session's next set to do.
+    @State private var selectedExercise: String?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(ShellRouter.self) private var router: ShellRouter?
@@ -92,8 +95,8 @@ struct GuidedStrengthWorkoutView: View {
         var title: String {
             switch self {
             case .add(.end): String(localized: "Ajouter un exercice")
-            case .add(.before): String(localized: "Ajouter au-dessus")
-            case .add(.after): String(localized: "Ajouter en dessous")
+            case .add(.before): String(localized: "Ajouter avant")
+            case .add(.after): String(localized: "Ajouter après")
             case .replace: String(localized: "Remplacer l’exercice")
             }
         }
@@ -119,7 +122,19 @@ struct GuidedStrengthWorkoutView: View {
         return name
     }
 
-    /// A rest under way: the bar under the list, the Live Activity and its buttons follow it.
+    /// The exercise on the page and its place in the session: the one picked in the strip, else the
+    /// one holding the next set to do, else the last. Nil for a session with no exercise yet.
+    private var shownExercise: (group: GuidedStrengthExerciseGroup, order: Int)? {
+        let groups = session.exerciseGroups
+        let wanted = [selectedExercise, session.current?.exerciseName].compactMap { $0 }
+        for name in wanted {
+            if let index = groups.firstIndex(where: { $0.name == name }) { return (groups[index], index + 1) }
+        }
+        guard let last = groups.last else { return nil }
+        return (last, groups.count)
+    }
+
+    /// A rest under way: the bar under the page, the Live Activity and its buttons follow it.
     private var restIsRunning: Bool { restEndsAt != nil || restPaused }
 
     init(session: GuidedStrengthSession, finish: GuidedStrengthFinishContext?, logging: GuidedStrengthLogging? = nil) {
@@ -189,12 +204,20 @@ struct GuidedStrengthWorkoutView: View {
                 tokenProvider: tokenProvider,
                 isReplacing: intent.isReplacing
             ) { picks in
-                SharpitMotion.run {
-                    switch intent {
-                    case let .add(placement): session.insertExercises(picks, placement)
-                    case let .replace(name):
-                        if let pick = picks.first { session.replaceExercise(name, with: pick) }
+                // The page turns to what was just picked: the first exercise added, or the one put
+                // in the replaced one's place.
+                switch intent {
+                case let .add(placement):
+                    let before = Set(session.exerciseGroups.map(\.name))
+                    session.insertExercises(picks, placement)
+                    if let added = session.exerciseGroups.first(where: { !before.contains($0.name) }) {
+                        selectedExercise = added.name
                     }
+                case let .replace(name):
+                    let index = session.exerciseGroups.firstIndex { $0.name == name }
+                    if let pick = picks.first { session.replaceExercise(name, with: pick) }
+                    let groups = session.exerciseGroups
+                    if let index, groups.indices.contains(index) { selectedExercise = groups[index].name }
                 }
             }
         }
@@ -353,19 +376,12 @@ struct GuidedStrengthWorkoutView: View {
     }
 
 
-    // MARK: - Overview (image 3)
+    // MARK: - Overview
 
     private var overviewPage: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(session.title)
-                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
-                        .tracking(-0.5)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .accessibilityAddTraits(.isHeader)
-                }
-
+        let shown = shownExercise
+        return ScrollView {
+            VStack(alignment: .leading, spacing: SharpitSpacing.md) {
                 if session.isPaused {
                     HStack(spacing: SharpitSpacing.sm) {
                         CliniqueStatusPill(String(localized: "En pause"), status: .watch)
@@ -373,20 +389,29 @@ struct GuidedStrengthWorkoutView: View {
                         Button("Reprendre") { togglePause() }
                             .buttonStyle(CliniqueButtonStyle(kind: .primary))
                     }
+                    .padding(.horizontal, SharpitSpacing.pageInset)
                     .transition(.opacity)
                 }
 
-                // Each exercise a card holding its sets, done in place; its name opens its sheet.
-                VStack(spacing: SharpitSpacing.sm) {
-                    ForEach(Array(session.exerciseGroups.enumerated()), id: \.element.id) { offset, group in
-                        exerciseCard(group: group, order: offset + 1)
+                if let shown {
+                    // The exercise in hand leads the page, on the sheet's wash; the strip under it
+                    // names the session's exercises and turns the page to another.
+                    exerciseHero(shown.group)
+                    if session.exerciseGroups.count > 1 {
+                        exerciseStrip(selected: shown.group.name)
                     }
+                    // One exercise, one card: its sets, done in place; its name opens its sheet.
+                    exerciseCard(group: shown.group, order: shown.order)
+                        .id(shown.group.name)
+                        .padding(.horizontal, SharpitSpacing.pageInset)
+                    sessionFigures
                 }
 
                 // Outside the plan if need be: what was done on top is better noted than left out.
                 SharpitDashedAddButton(title: String(localized: "Ajouter un exercice")) {
                     pickerIntent = .add(.end)
                 }
+                .padding(.horizontal, SharpitSpacing.pageInset)
 
                 // A session followed live ends from « … » (the athlete's call, 2026-11-28); a session
                 // logged by hand has no « … » to end it, so it keeps its button.
@@ -401,9 +426,9 @@ struct GuidedStrengthWorkoutView: View {
                     }
                     .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
                     .disabled(session.completedCount == 0)
+                    .padding(.horizontal, SharpitSpacing.pageInset)
                 }
             }
-            .padding(.horizontal, SharpitSpacing.pageInset)
             .padding(.vertical, SharpitSpacing.md)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -424,40 +449,157 @@ struct GuidedStrengthWorkoutView: View {
         }
     }
 
-    /// An exercise as the session shows it: its picture and name (opening its sheet), how many
-    /// sets and where it stands, then the sets themselves, typed and ticked in place, and at its
-    /// foot « Évolution » and « Ajouter une série » (the athlete's call, 2026-11-28).
+    /// The shown exercise's mannequin, moving, on the wash itself — no tile, no frame. An exercise
+    /// no motion draws has no hero: its card comes first.
+    @ViewBuilder
+    private func exerciseHero(_ group: GuidedStrengthExerciseGroup) -> some View {
+        if let motion = ExerciseMotionLibrary.motion(catalogId: group.exerciseCatalogId, name: group.name) {
+            ExerciseMannequinView(motion: motion, showsStage: false)
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .id(group.name)
+        }
+    }
+
+    /// The session's exercises as round pictures: the shown one larger in an ink ring, a done one
+    /// ticked. Centred while they fit, scrolled — the shown one kept in sight — when they do not.
+    private func exerciseStrip(selected: String) -> some View {
+        let row = HStack(spacing: SharpitSpacing.sm) {
+            ForEach(Array(session.exerciseGroups.enumerated()), id: \.element.id) { offset, group in
+                exerciseStripItem(group, order: offset + 1, isSelected: group.name == selected)
+                    .id(group.name)
+            }
+        }
+        .padding(.horizontal, SharpitSpacing.pageInset)
+        .frame(height: 72)
+        return ViewThatFits(in: .horizontal) {
+            row.frame(maxWidth: .infinity)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { row }
+                    .scrollIndicators(.hidden)
+                    .onAppear { proxy.scrollTo(selected, anchor: .center) }
+                    .onChange(of: selected) { _, name in
+                        SharpitMotion.run { proxy.scrollTo(name, anchor: .center) }
+                    }
+            }
+        }
+    }
+
+    private func exerciseStripItem(_ group: GuidedStrengthExerciseGroup, order: Int, isSelected: Bool) -> some View {
+        let done = group.doneCount(in: session.targets)
+        let total = group.indices.count
+        let isDone = total > 0 && done >= total
+        return Button {
+            focusedField = nil
+            selectedExercise = group.name
+        } label: {
+            ExerciseThumbView(catalogId: group.exerciseCatalogId, name: group.name, size: isSelected ? 56 : 48)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
+                .padding(isSelected ? 4 : 0)
+                .overlay {
+                    if isSelected {
+                        Circle().strokeBorder(SharpitColor.foreground, lineWidth: 2)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if isDone {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .background(Circle().fill(SharpitColor.card))
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.sharpitPressable)
+        .animation(SharpitMotion.selection, value: isSelected)
+        .accessibilityLabel("\(group.name), exercice \(order), \(GuidedStrengthReadout.setsLine(done: done, total: total))")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// The session so far, under the card: the sets done out of all, and what they weigh once a
+    /// loaded set is done. The clock and the heart rate stay in the bar.
+    private var sessionFigures: some View {
+        let done = session.completedCount
+        let total = session.targets.count
+        let volume = session.doneVolumeKg
+        return HStack(spacing: SharpitSpacing.lg) {
+            sessionFigure(symbol: "checkmark.circle", value: "\(done) / \(total)")
+                .accessibilityLabel(GuidedStrengthReadout.setsLine(done: done, total: total))
+            if volume > 0 {
+                let figure = GuidedStrengthSetTarget.volumeFigure(volume)
+                sessionFigure(symbol: "scalemass", value: "\(figure) kg")
+                    .accessibilityLabel(Text(verbatim: "\(figure) kilogrammes"))
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func sessionFigure(symbol: String, value: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(SharpitColor.slate)
+                .accessibilityHidden(true)
+            Text(value)
+                .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
+                .foregroundStyle(SharpitColor.foreground)
+                .contentTransition(.numericText())
+        }
+        .accessibilityElement(children: .ignore)
+    }
+
+    /// The shown exercise's card: its name (opening its sheet) over the set in hand, « Série 2
+    /// sur 4 », then the sets themselves, typed and ticked in place, and at its foot « Évolution »
+    /// and « Ajouter une série ».
     private func exerciseCard(group: GuidedStrengthExerciseGroup, order: Int) -> some View {
         let done = group.doneCount(in: session.targets)
         let total = group.indices.count
         let setIds = group.indices.map { session.targets[$0].id }
         let usesDuration = group.indices.first.map { session.targets[$0].usesDuration } ?? false
+        let title = GuidedStrengthReadout.setInHand(
+            number: session.setInHand(ofExercise: group.name)?.setNumber, done: done, total: total
+        )
         // Signed in is enough: the page reads the days from the server, and says so when there are none.
         // Waiting on the library kept on the iPhone hid it for exercises already logged.
         let hasHistory = tokenProvider != nil
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: SharpitSpacing.sm) {
+            HStack(alignment: .top, spacing: SharpitSpacing.sm) {
                 NavigationLink(value: Route.exercise(group.name)) {
-                    HStack(spacing: SharpitSpacing.sm) {
-                        ExerciseThumbView(catalogId: group.exerciseCatalogId, name: group.name, size: 48)
-                        VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
                             Text(group.name)
-                                .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
-                                .foregroundStyle(SharpitColor.foreground)
+                                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                                .foregroundStyle(SharpitColor.slate)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(SharpitColor.slate)
+                                .accessibilityHidden(true)
                         }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(SharpitColor.slate)
-                            .accessibilityHidden(true)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(title.lead)
+                                .foregroundStyle(SharpitColor.foreground)
+                            if let trail = title.trail {
+                                Text(trail)
+                                    .foregroundStyle(SharpitColor.slate)
+                            }
+                        }
+                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title, digits: true))
+                        .tracking(-0.5)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)
                 .accessibilityLabel("\(group.name), exercice \(order), \(GuidedStrengthReadout.setsLine(done: done, total: total))")
                 .accessibilityHint("Ouvre la fiche de l’exercice")
+                .accessibilityAddTraits(.isHeader)
 
                 Menu {
                     Button("Voir la fiche", systemImage: "doc.text") {
@@ -479,11 +621,11 @@ struct GuidedStrengthWorkoutView: View {
                         focusedField = nil
                         pickerIntent = .replace(group.name)
                     }
-                    Button("Ajouter un exercice au-dessus", systemImage: "arrow.up.to.line") {
+                    Button("Ajouter un exercice avant", systemImage: "arrow.left.to.line") {
                         focusedField = nil
                         pickerIntent = .add(.before(group.name))
                     }
-                    Button("Ajouter un exercice en dessous", systemImage: "arrow.down.to.line") {
+                    Button("Ajouter un exercice après", systemImage: "arrow.right.to.line") {
                         focusedField = nil
                         pickerIntent = .add(.after(group.name))
                     }
@@ -502,6 +644,9 @@ struct GuidedStrengthWorkoutView: View {
                 }
                 .accessibilityLabel("Actions sur \(group.name)")
             }
+
+            CliniqueDivider()
+                .padding(.top, SharpitSpacing.sm)
 
             VStack(spacing: 0) {
                 ForEach(setIds, id: \.self) { id in
@@ -592,6 +737,8 @@ struct GuidedStrengthWorkoutView: View {
     @ViewBuilder
     private func setRow(id: UUID) -> some View {
         if let set = session.targets.first(where: { $0.id == id }) {
+            // The set in hand is the one its exercise asks for next: its ring is ink.
+            let inHand = session.setInHand(ofExercise: set.exerciseName)?.id == set.id
             HStack(spacing: SharpitSpacing.xs) {
                 // The set's ring says what it is for: its number, or É / D / F; a tap picks it
                 // (SHARPIT ADR-163).
@@ -607,10 +754,13 @@ struct GuidedStrengthWorkoutView: View {
                 } label: {
                     Text(set.kind.badge ?? "\(set.setNumber)")
                         .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body, digits: true))
-                        .foregroundStyle(set.kind.status?.foreground ?? (set.isDone ? SharpitColor.slate : SharpitColor.foreground))
+                        .foregroundStyle(set.kind.status?.foreground ?? setNumberInk(isDone: set.isDone, inHand: inHand))
                         .frame(width: 32, height: 32)
-                        .background(Circle().fill(set.kind.status?.fill ?? .clear))
-                        .overlay(Circle().strokeBorder(set.kind.status?.foreground ?? SharpitColor.outline, lineWidth: set.kind == .working ? 1 : 1.5))
+                        .background(Circle().fill(set.kind.status?.fill ?? (inHand ? SharpitColor.foreground : Color.clear)))
+                        .overlay(Circle().strokeBorder(
+                            set.kind.status?.foreground ?? (inHand ? SharpitColor.foreground : SharpitColor.outline),
+                            lineWidth: set.kind == .working ? 1 : 1.5
+                        ))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -634,8 +784,8 @@ struct GuidedStrengthWorkoutView: View {
                         Image(systemName: "play.fill")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(SharpitColor.foreground)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().strokeBorder(SharpitColor.outline, lineWidth: 1))
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(SharpitColor.tile))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -673,19 +823,27 @@ struct GuidedStrengthWorkoutView: View {
                         completeSet(id: set.id)
                     }
                 } label: {
-                    Image(systemName: set.isDone ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 28, weight: .regular))
-                        .foregroundStyle(set.isDone ? SharpitColor.foreground : SharpitColor.outline)
-                        .contentTransition(.symbolEffect(.replace))
+                    // A filled disc once done, a quiet one waiting: the tick is always there to tap.
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(set.isDone ? SharpitColor.card : (inHand ? SharpitColor.foreground : SharpitColor.slate))
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(set.isDone ? SharpitColor.foreground : SharpitColor.tile))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(set.isDone ? String(localized: "Série faite") : String(localized: "Marquer la série"))
             }
-            .frame(minHeight: 52)
+            .frame(minHeight: 56)
             .animation(SharpitMotion.reveal, value: set.isDone)
         }
+    }
+
+    /// A plain set's number: the card's colour on the ink ring of the set in hand, slate once done.
+    private func setNumberInk(isDone: Bool, inHand: Bool) -> Color {
+        if inHand { return SharpitColor.card }
+        return isDone ? SharpitColor.slate : SharpitColor.foreground
     }
 
     /// « /côté » after a unit when one set covers both sides.
@@ -693,7 +851,7 @@ struct GuidedStrengthWorkoutView: View {
         set.perSide ? String(localized: "/côté") : ""
     }
 
-    /// A figure typed in place, in a hairline capsule with its unit after it.
+    /// A figure typed in place, in a tile capsule with its unit after it; an ink line while typed.
     private func setField(
         text: Binding<String>,
         unit: String,
@@ -721,10 +879,13 @@ struct GuidedStrengthWorkoutView: View {
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, SharpitSpacing.sm)
-        .frame(maxWidth: .infinity, minHeight: 40)
-        .background(
-            Capsule().strokeBorder(focusedField == focus ? SharpitColor.foreground : SharpitColor.outline, lineWidth: 1)
-        )
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Capsule().fill(SharpitColor.tile))
+        .overlay {
+            if focusedField == focus {
+                Capsule().strokeBorder(SharpitColor.foreground, lineWidth: 1)
+            }
+        }
         .contentShape(Capsule())
         .onTapGesture { focusedField = focus }
     }
@@ -1098,6 +1259,8 @@ struct GuidedStrengthWorkoutView: View {
         // The card closes into its line and the next set opens into the card, rather than swapping.
         SharpitMotion.run { session.completeSet(id: id) }
         SharpitHaptics.play(.notch(major: true))
+        // Its last set ticked, the page turns to the exercise holding the next set to do.
+        if let next = session.exerciseToTurnTo(after: done.exerciseName) { selectedExercise = next }
         guard !isLogging, let seconds = GuidedRestPolicy.seconds(after: done, next: session.current) else { return }
         startRest(seconds: seconds)
     }
