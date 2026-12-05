@@ -58,13 +58,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With SharpIt Pro, your planned sessions are written to a “SharpIt” calendar and follow the changes to your plan. SharpIt never touches any other calendar."
+            "value" : "SharpIt writes your sessions to the calendar you choose, fits your plan around your busy times and spots your trips to suggest them. Only the times, without titles, and the trips you accept leave your iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec SharpIt Pro, tes séances planifiées s'écrivent dans un calendrier « SharpIt » et suivent les changements de ton plan. SharpIt ne touche à aucun autre calendrier."
+            "value" : "SharpIt écrit tes séances dans le calendrier de ton choix, place ton plan autour de tes créneaux occupés et repère tes voyages pour te les proposer. Seuls les horaires, sans titre, et les voyages que tu acceptes quittent ton iPhone."
           }
         }
       }

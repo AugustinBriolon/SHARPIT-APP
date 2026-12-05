@@ -97,6 +97,7 @@ Matches the manifest. Tracking: **No**. For every type below: linked to the user
 tracking, purpose App Functionality.
 
 - Health & Fitness: Health, Fitness
+- Location: Precise Location — an Apple Health workout's route goes up with it (`HealthWorkout.latlng`). Added for 1.1 (2026-12-05): it was collected since 1.0 but not declared.
 - Identifiers: User ID
 - Contact Info: Email Address, Name
 - Purchases: Purchase History
@@ -143,6 +144,17 @@ consent.
 - App Privacy: Health & Fitness is already declared as collected. Whether data sent to an
   assistant at the athlete's request is « shared with a third party » in App Store Connect's sense
   is not settled here; check Apple's App Privacy definitions before publishing.
+
+Found on 2026-12-05 by diffing the 1.0 build (`2e2425e`) against 1.1, not from these notes:
+
+- **App Privacy** must add Location › Precise Location (linked, not tracking, App Functionality):
+  workout routes read from Apple Health are uploaded. The manifest declares it since 1.1.
+- **Calendar purpose string** said « SharpIt ne touche à aucun autre calendrier » while the app
+  already sent busy times of every calendar (1.0) and now reads events to spot trips (1.1).
+  Rewritten (5.1.1(i)); the privacy policy names the iPhone calendar and drops the Apple Weather
+  location line left from before ADR 0041.
+- **Review sign-in** is checked by `.github/workflows/review-sign-in.yml`: the demo account from
+  this version's App Review Information signs in from a fresh runner. Run it before submitting.
 
 Review notes to add for 1.1 (2.3.1 asks for specificity):
 

@@ -49,6 +49,8 @@ private func requiredReasons(_ plist: [String: Any]) throws -> [String: [String]
     #expect(types.isSuperset(of: [
         "NSPrivacyCollectedDataTypeHealth",
         "NSPrivacyCollectedDataTypeFitness",
+        // An Apple Health workout's route goes up with it (`HealthWorkout.latlng`).
+        "NSPrivacyCollectedDataTypePreciseLocation",
         "NSPrivacyCollectedDataTypeUserID",
         "NSPrivacyCollectedDataTypeCrashData",
     ]))
