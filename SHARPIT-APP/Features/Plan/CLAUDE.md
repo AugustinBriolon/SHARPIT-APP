@@ -391,6 +391,10 @@ holds the hands, not the reverse (`planted(hand_target:)` in the script: the pul
 bars stay put and the body moves, the head passing behind the bar; a bar on the back or the hips is
 held all the way); and a list's picture is the mannequin too, still at the exercise's hardest point
 (`ExerciseThumbView`), the catalog's drawing only where no motion exists.
+The stills have a dark twin (`exercise-thumb-<motion>-dark.heic`, 301 more, ~0.6 MB): rendered on the dark tile by
+`scripts/exercise-thumbs.sh <udid> <app> dark` (the simulator put in dark appearance, `-SharpitThumbDark YES`), and
+picked by `ExerciseThumbView` from the colour scheme (`ExerciseMotionLibrary.thumbName(_, dark:)`, `ExerciseThumbCache`);
+`everyMotionHasItsBundledPicture` checks both.
 
 **The picker ticks several, and shows the exercise first (the athlete's call, 2026-11-28).** In
 `ExercisePickerSheet` a line opens the exercise's sheet inside the picker (`ExerciseGuidePage`, « Retour »,
@@ -610,7 +614,9 @@ screen): the wash covers hero and strip; the strip's pictures sit on their grey 
 the blue ring (`statusProtectMark`) stays fixed in the strip's middle and the exercise shown comes into it — the strip is a dial
 (`scrollTargetBehavior(.viewAligned)`, `scrollPosition`): it rests with a picture in the ring, the ring widens (×1.16) while the strip turns and closes onto the picture,
 no gap, when it rests, a notch is felt at each one
-entering it, and the page turns when the strip comes to rest, not at each picture crossed (the athlete's call, 2026-12-05); a done one with a green check (`statusGoodMark`) on its circle's rim at 45°, the blue ring on the picture's own edge — no gap,
+entering it, and the page turns when the strip comes to rest, not at each picture crossed (the athlete's call, 2026-12-05); a finished one receding into the page (a veil of the card's colour, 84 %) with one thin green check
+(`statusGoodMark`) in its middle — no badge, no fill; in the dark the pictures that are not shown wait at 60 %
+and the ring is 3.5 pt instead of 2.5, the blue ring on the picture's own edge — no gap,
 no second (green) ring for a half-done one; the strip is an arc, its ends 30 pt lower than its middle, always scrolled with half its width as margins so the first and the last exercise reach the screen's middle
 (in two parts: at rest a laid-out offset from the picture's place in the dial, so the reorder flight starts
 where it is drawn, its check with it — plan 008; while the strip turns, a `visualEffect` adds the change frame by

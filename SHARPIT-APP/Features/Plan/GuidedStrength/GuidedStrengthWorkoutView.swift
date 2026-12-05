@@ -54,6 +54,7 @@ struct GuidedStrengthWorkoutView: View {
     @State private var heroTakesTouches = true
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(ShellRouter.self) private var router: ShellRouter?
     /// When « Terminer » was tapped: the session's end, for its recap.
     @State private var endedAt: Date?
@@ -496,6 +497,12 @@ struct GuidedStrengthWorkoutView: View {
                     UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
                         .fill(SharpitColor.card)
                         .shadow(color: .black.opacity(0.06), radius: 18, y: -4)
+                        // A hairline edge: in the dark the sheet and the page share a colour and
+                        // the shadow does not show, so the sheet's curve was lost.
+                        .overlay(
+                            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
+                                .stroke(SharpitColor.divider, lineWidth: 1)
+                        )
                         // Runs on under the page's foot, so the sheet never ends mid-screen.
                         .padding(.bottom, -1_000)
                 }
@@ -647,7 +654,8 @@ struct GuidedStrengthWorkoutView: View {
             // Wider while the strip turns, closing onto the picture when it rests: the ring alone
             // moves, the pictures keep their size.
             Circle()
-                .strokeBorder(SharpitColor.statusProtectMark, lineWidth: 2.5)
+                // Thicker in the dark, where 2.5 pt of blue on near-black read too thin.
+                .strokeBorder(SharpitColor.statusProtectMark, lineWidth: colorScheme == .dark ? 3.5 : 2.5)
                 .frame(width: Self.stripItem, height: Self.stripItem)
                 .scaleEffect(stripIsMoving ? Self.stripRingTurning : 1)
                 .animation(SharpitMotion.selection, value: stripIsMoving)
@@ -713,21 +721,24 @@ struct GuidedStrengthWorkoutView: View {
             ExerciseThumbView(catalogId: group.exerciseCatalogId, name: group.name, size: Self.stripItem)
                 // Opaque: the strip scrolls over the hero, which must not show through.
                 .background(SharpitColor.tile)
+                // In the dark the pictures wait dimmed, so the shown one — in its ring — stands out;
+                // the picture alone, not the check laid over it.
+                .opacity(colorScheme == .dark && !isSelected ? 0.6 : 1)
                 .clipShape(Circle())
                 .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
-                .overlay(alignment: .center) {
-                    // On the circle's rim at 45°, not the square's corner; shown by scale and fade
-                    // about its own centre.
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .heavy))
-                        .foregroundStyle(.white)
-                        .frame(width: 20, height: 20)
-                        .background(Circle().fill(SharpitColor.statusGoodMark))
-                        .overlay(Circle().strokeBorder(SharpitColor.card, lineWidth: 2))
-                        .scaleEffect(isDone ? 1 : 0.6)
-                        .opacity(isDone ? 1 : 0)
-                        .offset(x: Self.stripItem / 2 * 0.7071, y: Self.stripItem / 2 * 0.7071)
-                        .accessibilityHidden(true)
+                .overlay {
+                    // A finished exercise recedes into the page and carries one thin check in its
+                    // middle (the athlete's call, 2026-12-05): no badge, no fill — shown by fade and
+                    // a small scale about its centre.
+                    ZStack {
+                        Circle().fill(SharpitColor.card.opacity(0.84))
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(SharpitColor.statusGoodMark)
+                            .scaleEffect(isDone ? 1 : 0.7)
+                    }
+                    .opacity(isDone ? 1 : 0)
+                    .accessibilityHidden(true)
                 }
                 .contentShape(Circle())
         }
@@ -783,7 +794,9 @@ struct GuidedStrengthWorkoutView: View {
             statDivider
             GuidedSessionStat(
                 symbol: "checkmark", tint: SharpitColor.statusGood, mark: SharpitColor.statusGoodMark,
-                value: "\(session.completedCount)/\(session.targets.count)", widest: "000/000"
+                value: "\(session.completedCount)/\(session.targets.count)",
+                // As wide as « 35/35 » from the start: 9 → 10 sets does not widen the row.
+                reserve: "\(session.targets.count)/\(session.targets.count)"
             )
             .accessibilityLabel(GuidedStrengthReadout.setsLine(done: session.completedCount, total: session.targets.count))
             .frame(maxWidth: .infinity)
@@ -802,7 +815,11 @@ struct GuidedStrengthWorkoutView: View {
             GuidedSessionStat(
                 symbol: session.isPaused ? "pause.fill" : "hourglass",
                 tint: SharpitColor.statusProtect, mark: SharpitColor.statusProtectMark,
-                value: PlannedSessionFormat.restClock(remaining), widest: Self.widestClock,
+                value: PlannedSessionFormat.restClock(remaining),
+                // A countdown only shrinks: it holds the width of where it started, so 10:00 → 9:59
+                // does not narrow the row mid-transition (seen on the simulator, 2026-12-05).
+                reserve: PlannedSessionFormat.restClock(max(restTotal, remaining)),
+                countsDown: true,
                 progress: restTotal > 0 ? Double(remaining) / Double(restTotal) : 0
             )
             .onChange(of: remaining) { _, value in
@@ -812,13 +829,11 @@ struct GuidedStrengthWorkoutView: View {
             GuidedSessionStat(
                 symbol: session.isPaused ? "pause.fill" : "timer",
                 tint: SharpitColor.statusProtect, mark: SharpitColor.statusProtectMark,
-                value: PlannedSessionFormat.elapsedClock(Int(session.elapsed(at: date))), widest: Self.widestClock
+                value: PlannedSessionFormat.elapsedClock(Int(session.elapsed(at: date)))
             )
         }
     }
 
-    /// The clock's widest reading: an hour and more, so a session crossing it never moves the row.
-    private static let widestClock = "0:00:00"
 
     private var statDivider: some View {
         Rectangle().fill(SharpitColor.divider).frame(width: 1, height: 22).accessibilityHidden(true)
@@ -1899,12 +1914,19 @@ private struct GuidedReorderRow: View {
 
 /// A figure of the page's foot: its glyph on a round tile in its hue, the value in ink.
 private struct GuidedSessionStat: View {
+    /// A value's shape: its digits as 0, the rest kept — « 12:34 » → « 00:00 ».
+    nonisolated static func shape(of value: String) -> String {
+        String(value.map { $0.isNumber ? "0" : $0 })
+    }
+
     let symbol: String
     let tint: Color
     let mark: Color
     let value: String
-    /// The widest value this figure can show: its width is held, so the row never moves.
-    let widest: String
+    /// The value whose shape sets the width, when it is not the value itself (a countdown's start).
+    var reserve: String? = nil
+    /// The figures roll downwards, as a countdown's do.
+    var countsDown = false
     /// What is left of a countdown, 1 → 0: a ring round the tile that empties.
     var progress: Double? = nil
 
@@ -1929,13 +1951,15 @@ private struct GuidedSessionStat: View {
                     }
                 }
                 .accessibilityHidden(true)
-            // The widest value, hidden, sets the width; the value sits at its leading edge.
-            Text(widest)
+            // Centred on its own shape: every digit read as 0, so the value holds its width from one
+            // second to the next (tabular figures) and the block stays centred in its column; the
+            // width changes only when a digit is added — at 10 min, at an hour, at 100 bpm.
+            Text(Self.shape(of: reserve ?? value))
                 .hidden()
-                .overlay(alignment: .leading) {
+                .overlay {
                     Text(value)
                         .foregroundStyle(SharpitColor.foreground)
-                        .contentTransition(.numericText())
+                        .contentTransition(.numericText(countsDown: countsDown))
                 }
                 .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
                 .lineLimit(1)
@@ -1962,8 +1986,7 @@ private struct GuidedHeartRateChip: View {
             if style == .stat {
                 GuidedSessionStat(
                     symbol: heartRateChipSymbol, tint: SharpitColor.statusAlert, mark: SharpitColor.statusAlertMark,
-                    value: monitor.status == .connected ? monitor.bpm.map(String.init) ?? "…" : heartRateChipTitle,
-                    widest: "000"
+                    value: monitor.status == .connected ? monitor.bpm.map(String.init) ?? "…" : heartRateChipTitle
                 )
                 .contentShape(Rectangle())
             } else {
