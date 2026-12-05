@@ -490,14 +490,11 @@ import Testing
 
     session.completeSet(id: squat[0])
     #expect(session.setInHand(ofExercise: "Squat")?.id == squat[1])
-    #expect(session.exerciseToTurnTo(after: "Squat") == nil, "a set is left: the page stays")
 
     session.completeSet(id: squat[1])
     #expect(session.setInHand(ofExercise: "Squat") == nil)
-    #expect(session.exerciseToTurnTo(after: "Squat") == "Row")
 
     session.completeSet(id: row[0])
-    #expect(session.exerciseToTurnTo(after: "Row") == nil, "nothing left to do: nowhere to turn")
 }
 
 @Test func theCardNamesTheSetInHand() {
@@ -506,6 +503,6 @@ import Testing
     #expect(open.trail == "sur 4")
 
     let done = GuidedStrengthReadout.setInHand(number: nil, done: 4, total: 4)
-    #expect(done.lead == "4 séries faites")
-    #expect(done.trail == nil)
+    #expect(done.lead == "Série 4", "all done: the title keeps its shape")
+    #expect(done.trail == "sur 4")
 }

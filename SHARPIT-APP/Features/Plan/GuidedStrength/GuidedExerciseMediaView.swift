@@ -30,8 +30,9 @@ struct ExerciseThumbView: View {
             } else if key != nil {
                 SharpitColor.tile
             } else {
+                // The hero's glyph, scaled to the picture: the same mark in a list as on the page.
                 Image(systemName: "figure.strengthtraining.traditional")
-                    .font(SharpitTypography.label)
+                    .font(.system(size: size * 0.44, weight: .light))
                     .foregroundStyle(SharpitColor.slate)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(SharpitColor.tile)

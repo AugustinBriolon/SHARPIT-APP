@@ -31,12 +31,24 @@ struct GuidedStrengthWorkoutView: View {
     /// Asked before it goes: an exercise's sets and a single set each wait for a confirmation.
     @State private var exerciseToRemove: String?
     @State private var setToRemove: UUID?
+    /// Reordering in the page: everything leaves but the exercises, laid as a column with their names.
     @State private var isReordering = false
+    /// The exercise lifted by the finger while reordering; its offset lives in its own row.
+    @State private var liftedExercise: String?
+    /// The pictures travel between the strip and the reorder column.
+    @Namespace private var stripNamespace
     /// « Abandonner » asks first: the sets done so far are lost (the athlete's call, 2026-11-29).
     @State private var isConfirmingAbandon = false
     @State private var noteTarget: ExerciseNoteTarget?
     /// The exercise the page shows, picked in the strip. Nil follows the session's next set to do.
     @State private var selectedExercise: String?
+    /// Which way the strip was turned (+1 forward, -1 back): the new exercise slides in from that side.
+    @State private var turnDirection: CGFloat = 1
+    /// The sheet scrolled over the whole hero: the mannequin holds still, nobody sees it move.
+    @State private var heroIsCovered = false
+    /// The page at its top: the hero is in front, so a finger turns the mannequin. Scrolled, the page
+    /// is in front and slides over it. At the top the two do not overlap, so the swap never shows.
+    @State private var heroTakesTouches = true
 
     @Environment(\.dismiss) private var dismiss
     @Environment(ShellRouter.self) private var router: ShellRouter?
@@ -134,6 +146,21 @@ struct GuidedStrengthWorkoutView: View {
         return (last, groups.count)
     }
 
+    /// Turns the page to another exercise: it slides in from the side the strip was pressed on.
+    private func selectExercise(_ name: String) {
+        let groups = session.exerciseGroups
+        let from = groups.firstIndex { $0.name == shownExercise?.group.name } ?? 0
+        guard let to = groups.firstIndex(where: { $0.name == name }), to != from else { return }
+        turnDirection = to > from ? 1 : -1
+        SharpitMotion.run(SharpitMotion.selection) { selectedExercise = name }
+    }
+
+    /// The hero and the card of the exercise shown: a quiet fade over a short slide from the side
+    /// of the turn, the leaving one only fading — never a bounce (`SharpitMotion`'s arrival).
+    private var turnTransition: AnyTransition {
+        .asymmetric(insertion: .opacity.combined(with: .offset(x: turnDirection * 16)), removal: .opacity)
+    }
+
     /// A rest under way: the bar under the page, the Live Activity and its buttons follow it.
     private var restIsRunning: Bool { restEndsAt != nil || restPaused }
 
@@ -164,8 +191,9 @@ struct GuidedStrengthWorkoutView: View {
             .animation(SharpitMotion.reveal, value: phase)
             // A wash names a state: a session under way is neutral, a saved one is good. The coach's
             // purple belongs to the coach.
-            .cliniqueSheet(wash: isRecap ? .good : .neutral, height: 220)
-            .navigationTitle(session.title)
+            .cliniqueSheet(wash: isRecap ? .good : .neutral, height: phase == .overview ? 470 : 220)
+            // The session's page has no title in its bar, as the mock-up: the exercise names itself.
+            .navigationTitle(phase == .overview && !isLogging ? "" : session.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .navigationDestination(for: Route.self) { route in
@@ -190,11 +218,6 @@ struct GuidedStrengthWorkoutView: View {
         .sharpitRegularColumn()
         .sheet(isPresented: $showingHeartRatePicker) {
             GuidedHeartRatePickerSheet(monitor: heartRate)
-        }
-        .sheet(isPresented: $isReordering) {
-            ExerciseReorderSheet(names: session.exerciseGroups.map(\.name)) { source, destination in
-                SharpitMotion.run { session.moveExercises(fromOffsets: source, toOffset: destination) }
-            }
         }
         .sheet(item: $pickerIntent) { intent in
             ExercisePickerSheet(
@@ -315,10 +338,23 @@ struct GuidedStrengthWorkoutView: View {
         // quitting sit in « … » (a Menu, not a confirmationDialog: it opens from the button).
         // Saved, the session has nothing left to hide or to quit: the recap's own buttons close it.
         if !isRecap {
-            if phase == .overview, !isLogging {
-                ToolbarItem(placement: .principal) { sessionStatus }
+            if isReordering {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("OK") { SharpitMotion.run { isReordering = false } }
+                        .fontWeight(.semibold)
+                }
+            } else if phase == .overview, !isLogging {
+                // « Terminer » out of the menu, on the right (the athlete's call, 2026-12-05); « … » left.
+                ToolbarItem(placement: .topBarLeading) { moreMenu }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Terminer") { finishSession() }
+                        .fontWeight(.semibold)
+                        .disabled(isSaving)
+                        .accessibilityLabel("Terminer la séance")
+                }
+            } else {
+                ToolbarItem(placement: .primaryAction) { moreMenu }
             }
-            ToolbarItem(placement: .primaryAction) { moreMenu }
         }
     }
 
@@ -326,11 +362,6 @@ struct GuidedStrengthWorkoutView: View {
         Menu {
             // Only on the session overview — never on a single exercise's sets.
             if phase == .overview, !isLogging {
-                // Never greyed out (the athlete's remark, 2026-11-28): ended before a first set, the
-                // session has nothing to save and simply closes from the recap.
-                Button("Terminer la séance", systemImage: "checkmark.circle") {
-                    finishSession()
-                }
                 Button(
                     session.isPaused ? String(localized: "Reprendre la séance") : String(localized: "Mettre en pause"),
                     systemImage: session.isPaused ? "play.circle" : "pause.circle"
@@ -340,7 +371,7 @@ struct GuidedStrengthWorkoutView: View {
                 if session.exerciseGroups.count > 1 {
                     Button("Réordonner les exercices", systemImage: "arrow.up.arrow.down") {
                         focusedField = nil
-                        isReordering = true
+                        SharpitMotion.run { isReordering = true }
                     }
                 }
             }
@@ -378,69 +409,117 @@ struct GuidedStrengthWorkoutView: View {
 
     // MARK: - Overview
 
+    /// The hero's height, and the room the scrolled page leaves for it above the strip.
+    private static let heroHeight: CGFloat = 260
+
     private var overviewPage: some View {
         let shown = shownExercise
-        return ScrollView {
+        // The hero stays put; the strip and the sheet scroll over it (the athlete's call, 2026-12-05).
+        return ZStack(alignment: .top) {
+            // Kept mounted while reordering, only unseen: the mannequin is not rebuilt on the way back.
+            if let shown {
+                exerciseHero(shown.group)
+                    .padding(.top, SharpitSpacing.md)
+                    .zIndex(heroTakesTouches ? 1 : 0)
+                    .opacity(isReordering ? 0 : 1)
+            }
+            overviewScroll(shown)
+                .zIndex(0.5)
+                .opacity(isReordering ? 0 : 1)
+                .allowsHitTesting(!isReordering)
+            if isReordering {
+                reorderColumn
+                    .zIndex(2)
+            }
+        }
+    }
+
+    private func overviewScroll(_ shown: (group: GuidedStrengthExerciseGroup, order: Int)?) -> some View {
+        ScrollView {
             VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                if session.isPaused {
-                    HStack(spacing: SharpitSpacing.sm) {
-                        CliniqueStatusPill(String(localized: "En pause"), status: .watch)
-                        Spacer(minLength: 0)
-                        Button("Reprendre") { togglePause() }
-                            .buttonStyle(CliniqueButtonStyle(kind: .primary))
-                    }
-                    .padding(.horizontal, SharpitSpacing.pageInset)
-                    .transition(.opacity)
-                }
-
                 if let shown {
-                    // The exercise in hand leads the page, on the sheet's wash; the strip under it
-                    // names the session's exercises and turns the page to another.
-                    exerciseHero(shown.group)
+                    // The hero's room: it is drawn behind, pinned; the strip under it names the
+                    // session's exercises and turns the page to another.
+                    Color.clear
+                        .frame(height: Self.heroHeight)
+                        .allowsHitTesting(false)
                     if session.exerciseGroups.count > 1 {
-                        exerciseStrip(selected: shown.group.name)
+                        // Reordering, the pictures have left for the column: their room stays.
+                        if isReordering {
+                            Color.clear.frame(height: Self.stripHeight)
+                        } else {
+                            exerciseStrip(selected: shown.group.name)
+                        }
                     }
-                    // One exercise, one card: its sets, done in place; its name opens its sheet.
-                    exerciseCard(group: shown.group, order: shown.order)
-                        .id(shown.group.name)
-                        .padding(.horizontal, SharpitSpacing.pageInset)
-                    sessionFigures
                 }
 
-                // Outside the plan if need be: what was done on top is better noted than left out.
-                SharpitDashedAddButton(title: String(localized: "Ajouter un exercice")) {
-                    pickerIntent = .add(.end)
+                // Under them one white sheet rises over the wash (the athlete's mock-up, 2026-12-05):
+                // the exercise's sets, then what can be added.
+                VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+                    if let shown {
+                        exerciseCard(group: shown.group, order: shown.order)
+                            .id(shown.group.name)
+                            .transition(turnTransition)
+                        // Followed live, the figures stand at the page's foot; logged by hand, here.
+                        if isLogging { sessionFigures }
+                    }
+                    // Outside the plan if need be: what was done on top is better noted than left out.
+                    // Added right after the exercise shown, not at the session's end (the athlete's call, 2026-12-05).
+                    SharpitDashedAddButton(title: String(localized: "Ajouter un exercice")) {
+                        pickerIntent = .add(shown.map { .after($0.group.name) } ?? .end)
+                    }
+
+                    // A session followed live ends from « … » (the athlete's call, 2026-11-28); a session
+                    // logged by hand has no « … » to end it, so it keeps its button.
+                    if let logging {
+                        Button {
+                            stopTimers()
+                            logging.onLogged(session.activityExercises())
+                            dismiss()
+                        } label: {
+                            Text(GuidedStrengthReadout.finishTitle(done: session.completedCount, isLogging: true))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
+                        .disabled(session.completedCount == 0)
+                    }
                 }
                 .padding(.horizontal, SharpitSpacing.pageInset)
-
-                // A session followed live ends from « … » (the athlete's call, 2026-11-28); a session
-                // logged by hand has no « … » to end it, so it keeps its button.
-                if let logging {
-                    Button {
-                        stopTimers()
-                        logging.onLogged(session.activityExercises())
-                        dismiss()
-                    } label: {
-                        Text(GuidedStrengthReadout.finishTitle(done: session.completedCount, isLogging: true))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-                    .disabled(session.completedCount == 0)
-                    .padding(.horizontal, SharpitSpacing.pageInset)
+                .padding(.top, SharpitSpacing.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(alignment: .top) {
+                    UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
+                        .fill(SharpitColor.card)
+                        .shadow(color: .black.opacity(0.06), radius: 18, y: -4)
+                        // Runs on under the page's foot, so the sheet never ends mid-screen.
+                        .padding(.bottom, -1_000)
                 }
             }
-            .padding(.vertical, SharpitSpacing.md)
+            .padding(.top, SharpitSpacing.md)
+            .padding(.bottom, SharpitSpacing.xl)
         }
         .scrollDismissesKeyboard(.interactively)
-        // The rest stays under the list, not on a page of its own (the athlete's call, 2026-12-04):
-        // the next set can be set while it runs; the lock screen keeps the full clock.
+        // Only a Bool crosses into the view's state, so a scroll redraws nothing but on that edge.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > Self.heroHeight + SharpitSpacing.md
+        } action: { _, covered in
+            heroIsCovered = covered
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top <= 1
+        } action: { _, atTop in
+            heroTakesTouches = atTop
+        }
+        // No rest bar in the page (the athlete's call, 2026-12-05): the foot's clock counts the rest
+        // down, and the Live Activity carries it — − 15 s, + 15 s, « Passer » — on the lock screen
+        // and in the Island, where the iPhone is looked at between sets.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if restIsRunning, focusedField == nil {
-                restBar
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            // The heart rate, the clock and the sets done at the foot, as the mock-up keeps them.
+            if !isLogging, focusedField == nil, !isReordering {
+                sessionStats
+                    .background(SharpitColor.card.ignoresSafeArea(edges: .bottom))
             }
         }
-        .animation(SharpitMotion.reveal, value: restIsRunning)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -449,39 +528,129 @@ struct GuidedStrengthWorkoutView: View {
         }
     }
 
-    /// The shown exercise's mannequin, moving, on the wash itself — no tile, no frame. An exercise
-    /// no motion draws has no hero: its card comes first.
-    @ViewBuilder
+    /// The shown exercise's mannequin, moving, on the wash itself — no tile, no frame. The slot is
+    /// always 220 pt: an exercise no motion draws shows its glyph there, so the page never jumps
+    /// from one exercise to the next. The mannequin fades out at the top, where a bar or a cable
+    /// leaves the frame, instead of being cut.
     private func exerciseHero(_ group: GuidedStrengthExerciseGroup) -> some View {
-        if let motion = ExerciseMotionLibrary.motion(catalogId: group.exerciseCatalogId, name: group.name) {
-            ExerciseMannequinView(motion: motion, showsStage: false)
-                .frame(maxWidth: .infinity)
-                .frame(height: 220)
-                .id(group.name)
+        Group {
+            if let motion = ExerciseMotionLibrary.motion(catalogId: group.exerciseCatalogId, name: group.name) {
+                ExerciseMannequinView(motion: motion, showsStage: false, isHeld: heroIsCovered || isReordering)
+                    .mask(
+                        LinearGradient(
+                            stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 1)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    )
+            } else {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.system(size: 56, weight: .light))
+                    .foregroundStyle(SharpitColor.slate)
+                    .frame(width: 136, height: 136)
+                    .background(Circle().fill(SharpitColor.tile))
+                    .accessibilityHidden(true)
+                    // Nothing to turn: a drag here scrolls the page.
+                    .allowsHitTesting(false)
+            }
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.heroHeight)
+        .id(group.name)
+        .transition(turnTransition)
     }
 
     /// The session's exercises as round pictures: the shown one larger in an ink ring, a done one
     /// ticked. Centred while they fit, scrolled — the shown one kept in sight — when they do not.
+    /// How far the strip's ends dip below its middle, in points.
+    private static let stripArc: CGFloat = 30
+    private static let stripItem: CGFloat = 56
+    private static let stripHeight: CGFloat = 80 + stripArc
+    private static let stripSpace = "exerciseStrip"
+
     private func exerciseStrip(selected: String) -> some View {
-        let row = HStack(spacing: SharpitSpacing.sm) {
-            ForEach(Array(session.exerciseGroups.enumerated()), id: \.element.id) { offset, group in
-                exerciseStripItem(group, order: offset + 1, isSelected: group.name == selected)
-                    .id(group.name)
+        // Always scrolled, with half the strip's width as margins: the first and the last exercise
+        // come to the screen's middle like any other (the athlete's call, 2026-12-05).
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 2) {
+                        ForEach(Array(session.exerciseGroups.enumerated()), id: \.element.id) { offset, group in
+                            exerciseStripItem(group, order: offset + 1, isSelected: group.name == selected)
+                                .id(group.name)
+                                // An arc: the further from the strip's middle, the lower — computed by the
+                                // system from the item's place as it scrolls, never stored in state.
+                                .visualEffect { content, proxy in
+                                    let frame = proxy.frame(in: .named(Self.stripSpace))
+                                    let width = proxy.bounds(of: .named(Self.stripSpace))?.width ?? frame.maxX
+                                    let half = max(width / 2, 1)
+                                    let distance = min(abs(frame.midX - half) / half, 1.2)
+                                    return content.offset(y: Self.stripArc * distance * distance)
+                                }
+                        }
+                    }
+                    .frame(height: 80)
+                    .padding(.bottom, Self.stripArc)
+                }
+                .contentMargins(.horizontal, max((geometry.size.width - Self.stripItem) / 2, 0), for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0), .init(color: .black, location: 0.06),
+                            .init(color: .black, location: 0.94), .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                )
+                // After the first layout: asked on appear, the margins were not in yet and it landed off-centre.
+                .task { proxy.scrollTo(selected, anchor: .center) }
+                .onChange(of: selected) { _, name in
+                    SharpitMotion.run { proxy.scrollTo(name, anchor: .center) }
+                }
             }
         }
-        .padding(.horizontal, SharpitSpacing.pageInset)
-        .frame(height: 72)
-        return ViewThatFits(in: .horizontal) {
-            row.frame(maxWidth: .infinity)
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) { row }
-                    .scrollIndicators(.hidden)
-                    .onAppear { proxy.scrollTo(selected, anchor: .center) }
-                    .onChange(of: selected) { _, name in
-                        SharpitMotion.run { proxy.scrollTo(name, anchor: .center) }
-                    }
+        .frame(height: Self.stripHeight)
+        // Fixed to the strip, not its scrolled content: the arc is measured from the strip's middle.
+        .coordinateSpace(.named(Self.stripSpace))
+    }
+
+    // MARK: - Reorder
+
+    private static let reorderRowHeight: CGFloat = 64
+
+    /// The session's exercises as a column, each picture arrived from the strip beside its name;
+    /// a row is dragged by its handle, the rest of the page gone until « OK ».
+    private var reorderColumn: some View {
+        let groups = session.exerciseGroups
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                    GuidedReorderRow(
+                        group: group, index: index, count: groups.count,
+                        namespace: stripNamespace, rowHeight: Self.reorderRowHeight,
+                        isLifted: liftedExercise == group.name,
+                        lift: { liftedExercise = group.name },
+                        move: { target in
+                            SharpitMotion.run(SharpitMotion.selection) {
+                                session.moveExercises(fromOffsets: [index], toOffset: target > index ? target + 1 : target)
+                            }
+                            SharpitHaptics.play(.notch(major: false))
+                        },
+                        drop: { SharpitMotion.run(SharpitMotion.selection) { liftedExercise = nil } },
+                        moveBy: { delta in moveExercise(from: index, to: index + delta) }
+                    )
+                }
             }
+            .padding(.horizontal, SharpitSpacing.pageInset)
+            .padding(.vertical, SharpitSpacing.md)
+        }
+        .scrollDisabled(liftedExercise != nil)
+    }
+
+    private func moveExercise(from index: Int, to target: Int) {
+        guard session.exerciseGroups.indices.contains(target) else { return }
+        SharpitMotion.run(SharpitMotion.selection) {
+            session.moveExercises(fromOffsets: [index], toOffset: target > index ? target + 1 : target)
         }
     }
 
@@ -491,30 +660,41 @@ struct GuidedStrengthWorkoutView: View {
         let isDone = total > 0 && done >= total
         return Button {
             focusedField = nil
-            selectedExercise = group.name
+            selectExercise(group.name)
         } label: {
-            ExerciseThumbView(catalogId: group.exerciseCatalogId, name: group.name, size: isSelected ? 56 : 48)
+            // One size for every picture: the shown one is scaled up from its centre, never laid
+            // out larger, so nothing slides in from a corner and the row never relays out.
+            ExerciseThumbView(catalogId: group.exerciseCatalogId, name: group.name, size: Self.stripItem)
+                // Opaque: the strip scrolls over the hero, which must not show through.
+                .background(SharpitColor.tile)
                 .clipShape(Circle())
+                .matchedGeometryEffect(id: group.name, in: stripNamespace)
                 .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
-                .padding(isSelected ? 4 : 0)
+                // The ring sits on the picture's own edge: one border, no gap.
                 .overlay {
-                    if isSelected {
-                        Circle().strokeBorder(SharpitColor.foreground, lineWidth: 2)
-                    }
+                    Circle()
+                        .strokeBorder(SharpitColor.statusProtectMark, lineWidth: 2.5)
+                        .scaleEffect(isSelected ? 1 : 0.9)
+                        .opacity(isSelected ? 1 : 0)
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    if isDone {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(SharpitColor.foreground)
-                            .background(Circle().fill(SharpitColor.card))
-                            .accessibilityHidden(true)
-                    }
+                    // Always there, shown by scale and fade about its own centre.
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(SharpitColor.statusGoodMark))
+                        .overlay(Circle().strokeBorder(SharpitColor.card, lineWidth: 2))
+                        .scaleEffect(isDone ? 1 : 0.6)
+                        .opacity(isDone ? 1 : 0)
+                        .accessibilityHidden(true)
                 }
+                .scaleEffect(isSelected ? 1 : 0.8)
                 .contentShape(Circle())
         }
         .buttonStyle(.sharpitPressable)
         .animation(SharpitMotion.selection, value: isSelected)
+        .animation(SharpitMotion.selection, value: done)
         .accessibilityLabel("\(group.name), exercice \(order), \(GuidedStrengthReadout.setsLine(done: done, total: total))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -535,6 +715,75 @@ struct GuidedStrengthWorkoutView: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// The page's foot (the athlete's mock-up, 2026-12-05): the heart rate (a tap picks the sensor),
+    /// the session's clock (a tap pauses or resumes it) and the sets done out of all. Bounded figures
+    /// only: the volume ran to six digits and broke the row. No calories: the app measures none.
+    private var sessionStats: some View {
+        HStack(spacing: 0) {
+            GuidedHeartRateChip(monitor: heartRate, style: .stat) { showingHeartRatePicker = true }
+                .frame(maxWidth: .infinity)
+            statDivider
+            // A tap pauses or resumes at once. The gesture sits on the timeline, not on a Button inside
+            // it: the label redrawn every second dropped the button's taps (seen in the simulator).
+            TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
+                clockStat(at: context.date)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { togglePause() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { togglePause() }
+            .accessibilityLabel(
+                session.isPaused ? String(localized: "Séance en pause")
+                    : restIsRunning ? String(localized: "Repos, \(PlannedSessionFormat.restClock(restRemaining))")
+                    : String(localized: "Durée de la séance")
+            )
+            .accessibilityHint(session.isPaused ? String(localized: "Reprendre la séance") : String(localized: "Mettre en pause"))
+            .frame(maxWidth: .infinity)
+            statDivider
+            GuidedSessionStat(
+                symbol: "checkmark", tint: SharpitColor.statusGood, mark: SharpitColor.statusGoodMark,
+                value: "\(session.completedCount)/\(session.targets.count)", widest: "000/000"
+            )
+            .accessibilityLabel(GuidedStrengthReadout.setsLine(done: session.completedCount, total: session.targets.count))
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, SharpitSpacing.pageInset)
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { Rectangle().fill(SharpitColor.divider).frame(height: 1) }
+    }
+
+    /// The foot's clock: the session's time, or the rest left — its tile ringed by what remains —
+    /// while one runs. Paused, the glyph says so and nothing counts.
+    @ViewBuilder
+    private func clockStat(at date: Date) -> some View {
+        if restIsRunning {
+            let remaining = restRemaining
+            GuidedSessionStat(
+                symbol: session.isPaused ? "pause.fill" : "hourglass",
+                tint: SharpitColor.statusProtect, mark: SharpitColor.statusProtectMark,
+                value: PlannedSessionFormat.restClock(remaining), widest: Self.widestClock,
+                progress: restTotal > 0 ? Double(remaining) / Double(restTotal) : 0
+            )
+            .onChange(of: remaining) { _, value in
+                if value <= 0 { syncRestIfExpired() }
+            }
+        } else {
+            GuidedSessionStat(
+                symbol: session.isPaused ? "pause.fill" : "timer",
+                tint: SharpitColor.statusProtect, mark: SharpitColor.statusProtectMark,
+                value: PlannedSessionFormat.elapsedClock(Int(session.elapsed(at: date))), widest: Self.widestClock
+            )
+        }
+    }
+
+    /// The clock's widest reading: an hour and more, so a session crossing it never moves the row.
+    private static let widestClock = "0:00:00"
+
+    private var statDivider: some View {
+        Rectangle().fill(SharpitColor.divider).frame(width: 1, height: 22).accessibilityHidden(true)
     }
 
     private func sessionFigure(symbol: String, value: String) -> some View {
@@ -570,11 +819,12 @@ struct GuidedStrengthWorkoutView: View {
                 NavigationLink(value: Route.exercise(group.name)) {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
+                            // One line, cut at its end: the full name is on its sheet.
                             Text(group.name)
                                 .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
                                 .foregroundStyle(SharpitColor.slate)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(SharpitColor.slate)
@@ -695,7 +945,6 @@ struct GuidedStrengthWorkoutView: View {
             .foregroundStyle(SharpitColor.foreground)
             .padding(.bottom, -SharpitSpacing.xs)
         }
-        .cliniqueCard()
     }
 
     /// Trailing volume, width reserved for the widest figure so 3–5 digits never move the row.
@@ -826,13 +1075,17 @@ struct GuidedStrengthWorkoutView: View {
                     // A filled disc once done, a quiet one waiting: the tick is always there to tap.
                     Image(systemName: "checkmark")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(set.isDone ? SharpitColor.card : (inHand ? SharpitColor.foreground : SharpitColor.slate))
+                        .foregroundStyle(set.isDone ? Color.white : (inHand ? SharpitColor.foreground : SharpitColor.slate))
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(set.isDone ? SharpitColor.foreground : SharpitColor.tile))
+                        .background(Circle().fill(set.isDone ? SharpitColor.statusGoodMark : SharpitColor.tile))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Paused, repetitions and loads can still be typed; only a set cannot be ticked.
+                .disabled(session.isPaused && !set.isDone)
+                .opacity(session.isPaused && !set.isDone ? 0.35 : 1)
+                .animation(SharpitMotion.selection, value: session.isPaused)
                 .accessibilityLabel(set.isDone ? String(localized: "Série faite") : String(localized: "Marquer la série"))
             }
             .frame(minHeight: 56)
@@ -907,60 +1160,6 @@ struct GuidedStrengthWorkoutView: View {
     }
 
     // MARK: - Rest
-
-    /// The rest under the list: the time left over a line that empties, the next set, then
-    /// − 15 s, + 15 s and « Passer ». A pause from the lock screen reads « Repos en pause ».
-    private var restBar: some View {
-        let next = session.current
-        return TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let remaining = restRemaining
-            let progress = restTotal > 0 ? Double(remaining) / Double(restTotal) : 0
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
-                    Text(restPaused ? String(localized: "Repos en pause") : String(localized: "Repos"))
-                        .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
-                        .foregroundStyle(SharpitColor.slate)
-                    Text(PlannedSessionFormat.restClock(remaining))
-                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title, digits: true))
-                        .foregroundStyle(SharpitColor.foreground)
-                        .contentTransition(.numericText())
-                    Spacer(minLength: SharpitSpacing.xs)
-                    if let next {
-                        Text(next.readoutLine)
-                            .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
-                            .foregroundStyle(SharpitColor.foreground)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                Capsule()
-                    .fill(SharpitColor.divider)
-                    .frame(height: 4)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geo in
-                            Capsule().fill(SharpitColor.foreground).frame(width: geo.size.width * progress)
-                        }
-                    }
-                    .accessibilityHidden(true)
-                HStack(spacing: SharpitSpacing.xs) {
-                    SharpitPrimaryButton(title: "−15 s", style: .secondary) {
-                        if remaining <= 15 { endRest() } else { extendRest(by: -15) }
-                    }
-                    SharpitPrimaryButton(title: "+15 s", style: .secondary) { extendRest(by: 15) }
-                    SharpitPrimaryButton(title: String(localized: "Passer"), trailingSymbol: "forward.end") { endRest() }
-                }
-            }
-            .padding(SharpitSpacing.md)
-            .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1))
-            .padding(.horizontal, SharpitSpacing.sm)
-            .padding(.bottom, SharpitSpacing.xs)
-            .onChange(of: remaining) { _, value in
-                if value <= 0 { syncRestIfExpired() }
-            }
-        }
-    }
 
     // MARK: - Ressenti
 
@@ -1255,12 +1454,14 @@ struct GuidedStrengthWorkoutView: View {
     // MARK: - Actions
 
     private func completeSet(id: UUID) {
-        guard let done = session.targets.first(where: { $0.id == id }) else { return }
+        // Paused, nothing is ticked — from the page or the Live Activity.
+        guard !session.isPaused, let done = session.targets.first(where: { $0.id == id }) else { return }
         // The card closes into its line and the next set opens into the card, rather than swapping.
         SharpitMotion.run { session.completeSet(id: id) }
         SharpitHaptics.play(.notch(major: true))
-        // Its last set ticked, the page turns to the exercise holding the next set to do.
-        if let next = session.exerciseToTurnTo(after: done.exerciseName) { selectedExercise = next }
+        // The page stays on the exercise: it never turns by itself, not even on its last set (the
+        // athlete's call, 2026-12-05). Pinned, or it would follow the session's next set.
+        if selectedExercise == nil { selectedExercise = done.exerciseName }
         guard !isLogging, let seconds = GuidedRestPolicy.seconds(after: done, next: session.current) else { return }
         startRest(seconds: seconds)
     }
@@ -1566,8 +1767,139 @@ private struct GuidedSessionSavedSeal: View {
 /// The heart-rate chip of the session's bar, on its own: it alone is redrawn when the sensor
 /// speaks. Read in the session's page, each beat redrew every exercise card, once a second, under
 /// a scrolling finger.
+/// A row of the reorder column (plan 007). The finger's offset is this row's own gesture state, so a
+/// drag frame redraws the row alone; the page hears only a lift, each place crossed, and the drop.
+/// Lifted, the row takes no animation: the rows it passes spring, it stays under the finger.
+private struct GuidedReorderRow: View {
+    let group: GuidedStrengthExerciseGroup
+    let index: Int
+    let count: Int
+    let namespace: Namespace.ID
+    let rowHeight: CGFloat
+    let isLifted: Bool
+    let lift: () -> Void
+    let move: (_ toIndex: Int) -> Void
+    let drop: () -> Void
+    let moveBy: (_ delta: Int) -> Void
+
+    @GestureState private var translation: CGFloat = 0
+    /// Where the row stood when the finger took it: the offset is counted from there.
+    @State private var startIndex: Int?
+
+    var body: some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            ExerciseThumbView(catalogId: group.exerciseCatalogId, name: group.name, size: 48)
+                .background(SharpitColor.tile)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
+                .matchedGeometryEffect(id: group.name, in: namespace)
+            Text(group.name)
+                .font(SharpitTypography.bodyEmphasis)
+                .foregroundStyle(SharpitColor.foreground)
+                .lineLimit(1)
+            Spacer(minLength: SharpitSpacing.xs)
+            // The handle alone drags: the row itself still scrolls a long column.
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(SharpitColor.slate)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                // Before the column's own scroll, which otherwise takes a vertical drag first.
+                .highPriorityGesture(dragGesture)
+                .accessibilityHidden(true)
+        }
+        .frame(height: rowHeight)
+        .background {
+            if isLifted {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(SharpitColor.card)
+                    .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+                    .padding(.horizontal, -SharpitSpacing.xs)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if index < count - 1, !isLifted { Rectangle().fill(SharpitColor.divider).frame(height: 1) }
+        }
+        .offset(y: isLifted ? translation - CGFloat(index - (startIndex ?? index)) * rowHeight : 0)
+        .transaction { if isLifted { $0.animation = nil } }
+        .zIndex(isLifted ? 1 : 0)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(group.name), exercice \(index + 1) sur \(count)")
+        .accessibilityAction(named: Text("Monter")) { moveBy(-1) }
+        .accessibilityAction(named: Text("Descendre")) { moveBy(1) }
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
+            .updating($translation) { value, state, _ in state = value.translation.height }
+            .onChanged { value in
+                let start = startIndex ?? index
+                if startIndex == nil {
+                    startIndex = index
+                    lift()
+                }
+                let steps = Int((value.translation.height / rowHeight).rounded())
+                let target = min(max(start + steps, 0), count - 1)
+                if target != index { move(target) }
+            }
+            .onEnded { _ in
+                startIndex = nil
+                drop()
+            }
+    }
+}
+
+/// A figure of the page's foot: its glyph on a round tile in its hue, the value in ink.
+private struct GuidedSessionStat: View {
+    let symbol: String
+    let tint: Color
+    let mark: Color
+    let value: String
+    /// The widest value this figure can show: its width is held, so the row never moves.
+    let widest: String
+    /// What is left of a countdown, 1 → 0: a ring round the tile that empties.
+    var progress: Double? = nil
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(mark)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(tint))
+                .overlay {
+                    if let progress {
+                        Circle()
+                            .trim(from: 0, to: progress)
+                            .stroke(mark, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(.linear(duration: 1), value: progress)
+                    }
+                }
+                .accessibilityHidden(true)
+            // The widest value, hidden, sets the width; the value sits at its leading edge.
+            Text(widest)
+                .hidden()
+                .overlay(alignment: .leading) {
+                    Text(value)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .contentTransition(.numericText())
+                }
+                .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .fixedSize()
+        }
+        .accessibilityElement(children: .ignore)
+    }
+}
+
 private struct GuidedHeartRateChip: View {
+    enum Style { case bar, stat }
+
     @ObservedObject var monitor: GuidedHeartRateMonitor
+    var style: Style = .bar
     let open: () -> Void
 
     /// Tap opens the BLE device picker. BPM only after a real connection.
@@ -1576,6 +1908,25 @@ private struct GuidedHeartRateChip: View {
         Button {
             open()
         } label: {
+            if style == .stat {
+                GuidedSessionStat(
+                    symbol: heartRateChipSymbol, tint: SharpitColor.statusAlert, mark: SharpitColor.statusAlertMark,
+                    value: monitor.status == .connected ? monitor.bpm.map(String.init) ?? "…" : heartRateChipTitle,
+                    widest: "000"
+                )
+                .contentShape(Rectangle())
+            } else {
+                barLabel
+            }
+        }
+        .buttonStyle(.plain)
+        // Force the toolbar to refresh when bpm ticks (principal placement can stall).
+        .id("\(monitor.status)-\(monitor.bpm ?? -1)")
+        .accessibilityLabel(heartRateAccessibilityLabel)
+        .accessibilityHint("Choisir un capteur cardiaque Bluetooth")
+    }
+
+    private var barLabel: some View {
             HStack(spacing: 4) {
                 Image(systemName: heartRateChipSymbol)
                     .font(SharpitTypography.meta)
@@ -1596,12 +1947,6 @@ private struct GuidedHeartRateChip: View {
             .padding(.vertical, 6)
             .fixedSize(horizontal: true, vertical: false)
             .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        // Force the toolbar to refresh when bpm ticks (principal placement can stall).
-        .id("\(monitor.status)-\(monitor.bpm ?? -1)")
-        .accessibilityLabel(heartRateAccessibilityLabel)
-        .accessibilityHint("Choisir un capteur cardiaque Bluetooth")
     }
 
     private var heartRateChipSymbol: String {

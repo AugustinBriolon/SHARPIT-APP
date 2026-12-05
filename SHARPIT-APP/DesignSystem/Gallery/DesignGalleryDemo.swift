@@ -1138,18 +1138,32 @@ private enum StressDemo {
                 "weightKg": .number(kg), "restSec": .number(600), "order": .number(Double(order)),
             ])
         }
-        return GuidedStrengthSession.make(
+        // The strip's worst case: ten exercises (it scrolls), a name that runs three lines, one no motion
+        // draws (no hero, the strength glyph), a lone set, a hold, and exercises done and half done.
+        let names = [
+            longName, String(localized: "Squat"), String(localized: "Curl"),
+            String(localized: "Tirage horizontal aux anneaux (Rowing)"), String(localized: "Mon exercice perso"),
+            String(localized: "Fentes marchées"), String(localized: "Traction (lestée)"),
+            String(localized: "Soulevé de terre roumain"), String(localized: "Élévations latérales"),
+        ]
+        var sets: [JSONValue] = names.enumerated().map { offset, name in
+            exercise(name, sets: offset == 2 ? 1 : 4, reps: offset == 0 ? 100 : 10, kg: offset == 1 ? 1_250 : 20, order: offset)
+        }
+        sets.append(.object([
+            "exercise": .string(String(localized: "Gainage planche")), "sets": .number(2), "reps": .number(0),
+            "durationSec": .number(5_400), "order": .number(Double(names.count)),
+        ]))
+        var session = GuidedStrengthSession.make(
             title: longName,
             plannedSessionId: nil,
-            prescription: .object([
-                "version": .number(1),
-                "sets": .array([
-                    exercise(longName, sets: 12, reps: 100, kg: 287.5, order: 0),
-                    exercise(String(localized: "Squat"), sets: 10, reps: 50, kg: 1_250, order: 1),
-                    exercise(String(localized: "Curl"), sets: 1, reps: 1, kg: 0.5, order: 2),
-                ]),
-            ])
+            prescription: .object(["version": .number(1), "sets": .array(sets)])
         )
+        // Squat and Curl finished, the long name half done: a done thumbnail, a partial one, the rest waiting.
+        for target in session?.targets ?? []
+        where target.exerciseName == names[1] || target.exerciseName == names[2] || (target.exerciseName == longName && target.setNumber <= 6) {
+            session?.completeSet(id: target.id)
+        }
+        return session
     }
 }
 

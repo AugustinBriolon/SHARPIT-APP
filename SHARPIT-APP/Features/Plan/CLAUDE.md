@@ -595,11 +595,44 @@ the set in hand, « Série 2 sur 4 », « 4 séries faites » at the end
 figure sits in a tile capsule (an ink line while typed), the tick is a disc — ink once done, a tile
 waiting — and the set in hand (`GuidedStrengthSession.setInHand(ofExercise:)`) has its number on an
 ink ring; a set's kind keeps its colour. Ink, not the mock-up's green and blue: a check is ink. The
-page follows the session's next set to do until an exercise is picked in the strip
-(`selectedExercise`), and an exercise's last set ticked turns it to the one holding the next
-(`exerciseToTurnTo(after:)`); an exercise added or put in another's place is shown at once. Under the
-card, the sets done out of all and the volume once a loaded set is done (`sessionFigures`) — no
-calories: the app measures none. The clock and the heart rate stay in the bar. The menu says
+page opens on the session's next set to do, then stays on the exercise shown (`selectedExercise`,
+pinned by the first tick): it never turns by itself, not even on an exercise's last set (the athlete's
+call, 2026-12-05); only the strip turns it. A turn slides the hero and the card in from the side it
+was pressed on, 16 pt and a fade (`turnTransition`), the leaving one only fading, `SharpitMotion.selection`.
+The hero's slot is always 220 pt: an exercise no motion draws shows its glyph on a tile there, and its
+strip picture shows its initials, so the page never jumps between exercises; the mannequin fades out at
+the top where a bar leaves the frame. A picture carries an ink arc for the sets done of an exercise
+half done, a check once it is whole; the strip fades at its edges when it scrolls. An exercise added or
+put in another's place is shown at once; « Ajouter un exercice » under the sheet adds right after the
+exercise shown, not at the session's end (the athlete's call, 2026-12-05).
+Second pass, closer to the mock-up (the athlete's call, 2026-12-05, over the ink-only rule for this
+screen): the wash covers hero and strip; the strip's pictures sit on their grey tile (opaque: the strip scrolls over the hero), one size, the shown one scaled up from its centre
+in a blue ring (`statusProtectMark`), a done one with a green check (`statusGoodMark`), the blue ring on the picture's own edge — no gap,
+no second (green) ring for a half-done one; the strip is an arc, its ends 30 pt lower than its middle, always scrolled with half its width as margins so the first and the last exercise reach the screen's middle
+(`visualEffect` on each picture, measured in the strip's fixed coordinate space as it scrolls); an exercise no motion draws shows the hero's glyph in the strip too. Under them one
+white sheet rises over the wash (32 pt top corners) holding the card — no bordered card — and « Ajouter
+un exercice ». The name is one line, cut at its end. All sets done, the title keeps its shape: « Série 4
+sur 4 ». A done set's tick is green. The bar carries no title on this page, only « … »: the heart rate
+(a tap picks the sensor), the clock (one tap pauses or resumes, no menu; paused, its glyph is ⏸ and only the sets' ticks grey out —
+repetitions and loads stay editable, `completeSet` refuses a tick, the Live Activity's too — no « En pause » pill,
+no « Reprendre » button). Each foot figure holds the width of its widest value (`widest`: « 0:00:00 », « 000 »,
+« 000/000 »), so the row never moves as the clock, the heart rate or the count changes and the sets done out of all — never the
+volume, which ran to six digits — stand at the page's foot as three figures on round tinted tiles (`sessionStats`, `GuidedSessionStat`), under the rest
+bar when one runs — no calories: the app measures none. A session logged by hand keeps
+`sessionFigures` in the sheet. No rest bar in the page (the athlete's call, 2026-12-05; supersedes « The rest has
+no page of its own » of 2026-12-04): during a rest the foot's clock counts it down, an hourglass on its tile
+ringed by what remains; − 15 s, + 15 s and « Passer » live in the Live Activity (lock screen, Island). « Terminer » left the menu for the bar's right; « … » sits on the left (the athlete's call, 2026-12-05).
+« Réordonner les exercices » no longer opens a sheet (`ExerciseReorderSheet` is gone): in the page, the hero,
+the sheet and the foot fade — kept mounted, so the mannequin is not rebuilt — and the strip's pictures travel
+(`matchedGeometryEffect`) into a column with each exercise's name (`reorderColumn`); a row (`GuidedReorderRow`) is dragged by its
+handle (a high-priority gesture, before the column's scroll; the finger's offset is the row's own `@GestureState`,
+so a drag frame redraws that row alone, and the lifted row takes no animation, so it never leaves the finger), one row height crossed moves the exercise and
+its sets one place with a notch felt, VoiceOver has « Monter » / « Descendre », and « OK » brings the page back.
+The hero is pinned behind the page: the strip and the sheet scroll over
+it, and once it is covered the mannequin holds its pose (`isHeld`, from `onScrollGeometryChange`).
+At the page's top the hero is in front (`heroTakesTouches`, `zIndex`), so a finger turns the mannequin
+(orbit); scrolled even a point, the page is in front. The two do not overlap at the top, so the swap never
+shows; the glyph hero passes its touches through. The menu says
 « Ajouter un exercice avant / après », the strip running sideways. Written without Xcode at hand:
 parsed, not built — to be looked at with `SharpitScreenDemo strength`.
 

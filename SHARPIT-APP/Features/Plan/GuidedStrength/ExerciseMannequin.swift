@@ -725,8 +725,12 @@ struct ExerciseMannequinView: View {
     var isInteractive = true
     /// The quiet tile behind the figure. Off where the figure stands on the sheet's own wash.
     var showsStage = true
+    /// Held by its page (a sheet scrolled over it): the figure keeps its pose, nothing is computed.
+    var isHeld = false
 
     @State private var frames: EventSubscription?
+    /// `isHeld` mirrored into state: the frame callback reads state, not the struct it was built from.
+    @State private var isHeldNow = false
     /// Scrolled out of sight, the figure holds its pose: nothing is computed for a scene nobody sees.
     @State private var isOnScreen = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -770,11 +774,12 @@ struct ExerciseMannequinView: View {
             let motion = motion
             let start = Date()
             frames = content.subscribe(to: SceneEvents.Update.self) { _ in
-                guard isOnScreen else { return }
+                guard isOnScreen, !isHeldNow else { return }
                 rig.play(motion, elapsed: Date().timeIntervalSince(start))
             }
         }
         .onScrollVisibilityChange(threshold: 0.05) { isOnScreen = $0 }
+        .onChange(of: isHeld, initial: true) { _, held in isHeldNow = held }
         .realityViewCameraControls(isInteractive ? .orbit : .none)
         .allowsHitTesting(isInteractive)
         // The stage: a quiet tile behind the figure, as the exercise's thumbnail has.
