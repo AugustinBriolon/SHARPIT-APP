@@ -71,3 +71,15 @@ import Testing
     #expect(decoded.legs.first?.activityType == .swim)
     #expect(decoded.targetSec == nil)
 }
+
+@MainActor
+@Test func aSessionCardLeavesOnceItsStartHasCome() {
+    let start = Date(timeIntervalSince1970: 1_796_000_000)
+    let attributes = SessionDayAttributes(
+        sessionId: "s", sport: "RUN", title: "Sortie longue", detail: "70 min",
+        startsAt: start.timeIntervalSince1970, isKey: false, blocks: []
+    )
+    #expect(!PlanDayLiveActivityTokens.hasStarted(attributes, now: start.addingTimeInterval(-60)))
+    #expect(PlanDayLiveActivityTokens.hasStarted(attributes, now: start))
+    #expect(PlanDayLiveActivityTokens.hasStarted(attributes, now: start.addingTimeInterval(600)))
+}

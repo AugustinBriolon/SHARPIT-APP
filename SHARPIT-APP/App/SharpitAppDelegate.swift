@@ -18,6 +18,9 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
             MainActor.assumeIsolated {
                 HealthUploadObserver.start()
                 CrashReporting.note("health.observer.started", category: "health")
+                // Also before anything else: iOS wakes the app to hand over a started « Séance du
+                // jour »'s token, which the server needs to end it at the session's start.
+                PlanDayLiveActivityTokens.watchSessionEnds()
             }
         }
         return true

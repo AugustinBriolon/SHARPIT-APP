@@ -190,6 +190,7 @@ struct RootView: View {
             guard phase == .active else { return }
             ReviewPrompt.noteUse()
             pushManager.clearIconBadge()
+            Task { await PlanDayLiveActivityTokens.endStartedSessions() }
             Task { await refreshSessionReminders() }
             Task { await refreshDayCheckIns() }
             Task { await refreshWindDown() }

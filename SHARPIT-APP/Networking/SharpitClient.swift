@@ -56,6 +56,8 @@ nonisolated enum LiveActivityTokenKind: String, Sendable {
 nonisolated protocol LiveActivityTokenServing: Sendable {
     func registerLiveActivityToken(_ hex: String, kind: LiveActivityTokenKind, debug: Bool, token: String) async throws
     func forgetLiveActivityTokens(token: String) async throws
+    /// The update token of one « Séance du jour » iOS started: the server ends it at `startsAt`.
+    func registerSessionDayEndToken(_ hex: String, startsAt: Double, debug: Bool, token: String) async throws
 }
 
 actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, RecoveryServing, EffortServing, AdaptationServing, TrainingLoadServing, NutritionServing, DataDaysServing, SyncServing, HealthUploadServing, PushDeviceTokenServing, LiveActivityTokenServing, ProviderOAuthHandoffServing, SourcePrefsServing, AppleHealthLinking, AppleCalendarLinking, AppleCalendarBusyServing {
@@ -225,6 +227,12 @@ actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, Recover
 
     func registerLiveActivityToken(_ hex: String, kind: LiveActivityTokenKind, debug: Bool, token: String) async throws {
         let body = try JSONSerialization.data(withJSONObject: ["token": hex, "kind": kind.rawValue, "debug": debug] as [String: Any])
+        _ = try await send(V1DeviceTokenResponse.self, path: "/api/v1/push/live-activity-token", method: "POST", token: token, body: body)
+    }
+
+    func registerSessionDayEndToken(_ hex: String, startsAt: Double, debug: Bool, token: String) async throws {
+        let payload: [String: Any] = ["token": hex, "kind": "session-day-update", "startsAt": Int(startsAt), "debug": debug]
+        let body = try JSONSerialization.data(withJSONObject: payload)
         _ = try await send(V1DeviceTokenResponse.self, path: "/api/v1/push/live-activity-token", method: "POST", token: token, body: body)
     }
 

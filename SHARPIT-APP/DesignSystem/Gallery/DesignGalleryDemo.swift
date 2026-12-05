@@ -1941,6 +1941,11 @@ private struct DemoSessionEdit: View {
 /// Starts « Séance du jour » for a run an hour ahead, as push-to-start would (SHARPIT-WEBAPP ADR-182).
 private struct LiveSessionDayDemo: View {
     @State private var started = false
+    /// Seconds to the start: an hour by default, `-SharpitLiveStartsIn 60` to watch it end.
+    private static var lead: TimeInterval {
+        let value = UserDefaults.standard.double(forKey: "SharpitLiveStartsIn")
+        return value > 0 ? value : 3_540
+    }
 
     var body: some View {
         Text(started ? "Séance du jour lancée : verrouille l'écran." : "Lancement…")
@@ -1948,7 +1953,7 @@ private struct LiveSessionDayDemo: View {
                 for activity in Activity<SessionDayAttributes>.activities { await activity.end(nil, dismissalPolicy: .immediate) }
                 let attributes = SessionDayAttributes(
                     sessionId: "demo", sport: "RUN", title: "Sortie longue · Course", detail: "70 min",
-                    startsAt: Date.now.addingTimeInterval(3_540).timeIntervalSince1970, isKey: false,
+                    startsAt: Date.now.addingTimeInterval(Self.lead).timeIntervalSince1970, isKey: false,
                     blocks: [.init(work: false, seconds: 600), .init(work: true, seconds: 3_000), .init(work: false, seconds: 600)]
                 )
                 started = (try? Activity.request(attributes: attributes, content: .init(state: .init(), staleDate: nil))) != nil
