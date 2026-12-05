@@ -612,8 +612,10 @@ exercise shown, not at the session's end (the athlete's call, 2026-12-05).
 Second pass, closer to the mock-up (the athlete's call, 2026-12-05, over the ink-only rule for this
 screen): the wash covers hero and strip; the strip's pictures sit on their grey tile (opaque: the strip scrolls over the hero), one size, all the same size — no picture scales;
 the blue ring (`statusProtectMark`) stays fixed in the strip's middle and the exercise shown comes into it — the strip is a dial
-(`scrollTargetBehavior(.viewAligned)`, `scrollPosition`): it rests with a picture in the ring, the ring widens (×1.16) while the strip turns and closes onto the picture,
-no gap, when it rests, a notch is felt at each one
+(`scrollTargetBehavior(.viewAligned)`, `scrollPosition`): it rests with a picture in the ring, the ring is drawn outside the picture's edge — at rest it sits on the circle, never over the picture (it hid a
+pull-up's head) — and widens (×1.16) only under the finger (a drag, its fling; a programmatic scroll may never
+report idle); after a finger's scroll the strip re-centres the picture nearest the ring, since the aligned target
+sometimes left it between two, a notch is felt at each one
 entering it, and the page turns when the strip comes to rest, not at each picture crossed (the athlete's call, 2026-12-05); a finished one receding into the page (a veil of the card's colour, 84 %) with one thin green check
 (`statusGoodMark`) in its middle — no badge, no fill; in the dark the pictures that are not shown wait at 60 %
 and the ring is 3.5 pt instead of 2.5, the blue ring on the picture's own edge — no gap,

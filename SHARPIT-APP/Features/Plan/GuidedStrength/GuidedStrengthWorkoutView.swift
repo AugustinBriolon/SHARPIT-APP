@@ -593,6 +593,7 @@ struct GuidedStrengthWorkoutView: View {
             let half = max(geometry.size.width / 2, 1)
             let groups = session.exerciseGroups
             let centre = groups.firstIndex { $0.name == (stripCentre ?? selected) } ?? 0
+            ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 // Lazy: a session of forty exercises builds only the pictures on screen, so the
                 // dial turns as lightly as with four.
@@ -636,9 +637,19 @@ struct GuidedStrengthWorkoutView: View {
             )
             // The page turns when the strip comes to rest, not at each picture crossed: the
             // mannequin is rebuilt once. A notch is felt at each picture entering the ring.
-            .onScrollPhaseChange { _, phase in
-                stripIsMoving = phase != .idle
-                if phase == .idle, let name = stripCentre, name != selected { selectExercise(name) }
+            .onScrollPhaseChange { old, phase in
+                // The ring widens under the finger only (a drag, its fling): a programmatic scroll —
+                // a tap, the re-centring below — may never report « idle » when it does not move,
+                // and the ring stayed wide.
+                stripIsMoving = phase == .interacting || phase == .decelerating
+                guard phase == .idle, let name = stripCentre else { return }
+                // The aligned target sometimes left the strip resting between two pictures: after a
+                // finger's scroll, the one nearest the ring is brought right into it. Only then — not
+                // after this re-centring's own animation, which would start it again and again.
+                if old == .interacting || old == .decelerating {
+                    SharpitMotion.run(SharpitMotion.selection) { proxy.scrollTo(name, anchor: .center) }
+                }
+                if name != selected { selectExercise(name) }
             }
             .onChange(of: stripCentre) { _, _ in
                 if stripIsMoving { SharpitHaptics.play(.notch(major: false)) }
@@ -649,19 +660,23 @@ struct GuidedStrengthWorkoutView: View {
                 // The page's own turn curve, so the strip and the card settle together.
                 SharpitMotion.run(SharpitMotion.selection) { stripCentre = name }
             }
+            }
         }
         // The ring stays put in the strip's middle (the athlete's call, 2026-12-05); the exercise
         // shown comes into it.
         .overlay(alignment: .top) {
             // Wider while the strip turns, closing onto the picture when it rests: the ring alone
             // moves, the pictures keep their size.
+            // Drawn outside the picture's edge: at rest it sits on the circle, never over the picture
+            // (it hid the head of a pull-up); turning, it stands wider than the circle.
+            // Thicker in the dark, where 2.5 pt of blue on near-black read too thin.
+            let line: CGFloat = colorScheme == .dark ? 3.5 : 2.5
             Circle()
-                // Thicker in the dark, where 2.5 pt of blue on near-black read too thin.
-                .strokeBorder(SharpitColor.statusProtectMark, lineWidth: colorScheme == .dark ? 3.5 : 2.5)
-                .frame(width: Self.stripItem, height: Self.stripItem)
+                .strokeBorder(SharpitColor.statusProtectMark, lineWidth: line)
+                .frame(width: Self.stripItem + 2 * line, height: Self.stripItem + 2 * line)
                 .scaleEffect(stripIsMoving ? Self.stripRingTurning : 1)
                 .animation(SharpitMotion.selection, value: stripIsMoving)
-                .padding(.top, (80 - Self.stripItem) / 2)
+                .padding(.top, (80 - Self.stripItem) / 2 - line)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
