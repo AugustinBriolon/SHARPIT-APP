@@ -285,8 +285,11 @@ enum ExerciseMotionLibrary {
         key(catalogId: catalogId, name: name).flatMap { file.motions[$0] }
     }
 
-    /// The bundled picture of a motion, still: `exercise-thumb-bench-press.heic`.
-    nonisolated static func thumbName(_ key: String) -> String { "exercise-thumb-\(key)" }
+    /// The bundled picture of a motion, still: `exercise-thumb-bench-press.heic`, and its dark twin
+    /// `exercise-thumb-bench-press-dark.heic`, rendered on the dark tile (the athlete's call, 2026-12-05).
+    nonisolated static func thumbName(_ key: String, dark: Bool = false) -> String {
+        "exercise-thumb-\(key)" + (dark ? "-dark" : "")
+    }
 
     /// The motion's name for an exercise: its own alias first, then its catalog id.
     static func key(catalogId: String? = nil, name: String? = nil) -> String? {
@@ -347,8 +350,9 @@ final class MannequinRig {
         )
         head = ModelEntity(mesh: .generateSphere(radius: Mannequin.headRadius), materials: [limb])
         // A soft dark disc under the figure: it sits on the ground without a floor being drawn.
+        // Light in the dark, where a deeper disc read as a hole.
         var shade = UnlitMaterial(color: .black)
-        shade.blending = .transparent(opacity: .init(floatLiteral: dark ? 0.35 : 0.1))
+        shade.blending = .transparent(opacity: .init(floatLiteral: dark ? 0.18 : 0.1))
         shadow = ModelEntity(mesh: .generateCylinder(height: 0.002, radius: 1), materials: [shade])
         for entity in [trunk, pelvis, head, shadow] { root.addChild(entity) }
 

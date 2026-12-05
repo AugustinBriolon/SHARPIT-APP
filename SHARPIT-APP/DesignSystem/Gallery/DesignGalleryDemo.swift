@@ -833,7 +833,8 @@ struct ScreenDemoHost: View {
                 .padding(.leading, 21)
                 .padding(.top, 100)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color.white)
+                // Dark pass (`scripts/exercise-thumbs.sh … dark`): the simulator is dark, the cells sit on black.
+                .background(UserDefaults.standard.bool(forKey: "SharpitThumbDark") ? Color.black : Color.white)
                 .ignoresSafeArea()
             case "exercise-3d":
                 // One exercise's mannequin as its sheet shows it (-SharpitMotion <name>, default the bench press).

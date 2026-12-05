@@ -93,9 +93,11 @@ import Testing
     // Rendered ahead by scripts/exercise-thumbs.sh: a motion added without it would fall back to
     // the catalog's drawing in lists.
     for key in ExerciseMotionLibrary.file.motions.keys {
-        let name = ExerciseMotionLibrary.thumbName(key)
-        let url = Bundle.allBundles.lazy.compactMap { $0.url(forResource: name, withExtension: "heic") }.first
-        #expect(url != nil, "no picture for \(key)")
+        for dark in [false, true] {
+            let name = ExerciseMotionLibrary.thumbName(key, dark: dark)
+            let url = Bundle.allBundles.lazy.compactMap { $0.url(forResource: name, withExtension: "heic") }.first
+            #expect(url != nil, "no \(dark ? "dark " : "")picture for \(key)")
+        }
     }
 }
 
@@ -194,7 +196,7 @@ import Testing
     #expect((try JSONSerialization.jsonObject(with: poses) as? [String: Any])?.keys.sorted() == ["motions"], "the poses file carries no catalog")
     let thumbs = (bundle.urls(forResourcesWithExtension: "heic", subdirectory: nil) ?? []).filter { $0.lastPathComponent.hasPrefix("exercise-thumb-") }
     let weight = try thumbs.reduce(0) { $0 + (try $1.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) }
-    #expect(weight < 1_000_000, "the bundled pictures stay under 1 MB (\(weight) bytes)")
+    #expect(weight < 1_500_000, "the bundled pictures, light and dark, stay under 1.5 MB (\(weight) bytes)")
     #expect((bundle.urls(forResourcesWithExtension: "png", subdirectory: nil) ?? []).allSatisfy { !$0.lastPathComponent.hasPrefix("exercise-thumb-") })
 }
 

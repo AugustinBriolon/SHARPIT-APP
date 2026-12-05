@@ -19,14 +19,13 @@ struct ExerciseThumbView: View {
     var body: some View {
         // Already decoded: drawn on the first frame. Else the tile holds the place while the
         // picture is decoded off the main thread, so a scrolled list never waits on a decode.
-        let shown = image ?? key.flatMap(ExerciseThumbCache.shared.ready)
+        let isDark = colorScheme == .dark
+        let shown = image ?? key.flatMap { ExerciseThumbCache.shared.ready($0, dark: isDark) }
         Group {
             if let shown {
                 Image(uiImage: shown)
                     .resizable()
                     .scaledToFill()
-                    // Rendered on the light tile: dimmed in the dark.
-                    .colorMultiply(colorScheme == .dark ? Color(white: 0.82) : .white)
             } else if key != nil {
                 SharpitColor.tile
             } else {
@@ -41,9 +40,10 @@ struct ExerciseThumbView: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: SharpitRadius.small, style: .continuous))
         .accessibilityHidden(true)
-        .task(id: key) {
-            guard let key, ExerciseThumbCache.shared.ready(key) == nil else { return }
-            image = await ExerciseThumbCache.shared.image(key)
+        .task(id: "\(key ?? "")-\(isDark)") {
+            guard let key else { return }
+            image = nil
+            image = await ExerciseThumbCache.shared.image(key, dark: isDark)
         }
     }
 }
@@ -54,18 +54,21 @@ nonisolated final class ExerciseThumbCache: @unchecked Sendable {
     static let shared = ExerciseThumbCache()
     private let cache = NSCache<NSString, UIImage>()
 
-    func ready(_ key: String) -> UIImage? { cache.object(forKey: key as NSString) }
+    /// The picture on its light tile, or its twin on the dark one.
+    func ready(_ key: String, dark: Bool = false) -> UIImage? {
+        cache.object(forKey: ExerciseMotionLibrary.thumbName(key, dark: dark) as NSString)
+    }
 
-    func image(_ key: String) async -> UIImage? {
-        if let ready = ready(key) { return ready }
-        let name = ExerciseMotionLibrary.thumbName(key)
+    func image(_ key: String, dark: Bool = false) async -> UIImage? {
+        if let ready = ready(key, dark: dark) { return ready }
+        let name = ExerciseMotionLibrary.thumbName(key, dark: dark)
         let prepared = await Task.detached(priority: .userInitiated) { () -> UIImage? in
             let url = Bundle.main.url(forResource: name, withExtension: "heic")
                 ?? Bundle.allBundles.lazy.compactMap { $0.url(forResource: name, withExtension: "heic") }.first
             guard let url, let image = UIImage(contentsOfFile: url.path) else { return nil }
             return image.preparingForDisplay() ?? image
         }.value
-        if let prepared { cache.setObject(prepared, forKey: key as NSString) }
+        if let prepared { cache.setObject(prepared, forKey: name as NSString) }
         return prepared
     }
 }
