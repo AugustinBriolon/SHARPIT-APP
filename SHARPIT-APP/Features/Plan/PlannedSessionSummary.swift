@@ -56,7 +56,7 @@ struct PlannedSessionSummary<Actions: View>: View {
                 CliniqueStatusPill(String(localized: "Clé"), status: .pro)
             }
             HStack(alignment: .center, spacing: 14) {
-                CliniqueSportTile(symbol: preview.symbolName, size: 56, sport: preview.sportType)
+                CliniqueSportTile(symbol: preview.symbolName, size: 56, sport: preview.sportType, isGlass: true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(PlannedSessionReadout.title(sport: preview.sport, title: preview.title))
                         .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title2, digits: true))

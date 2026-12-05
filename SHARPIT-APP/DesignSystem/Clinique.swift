@@ -290,15 +290,26 @@ struct CliniqueSportTile: View {
     var isDimmed = false
     /// The sport whose hue the tile takes (`docs/adr/0043`); nil keeps the neutral tile.
     var sport: V1ActivityType?
+    /// Liquid Glass tinted in the sport's hue, for the one tile that heads a page — an activity's,
+    /// a planned session's (the athlete's call, 2026-12-05, past ADR-041's chrome-only rule). Never in
+    /// a list: glass on every row of a scrolled list costs frames. Flat under Reduce Transparency.
+    var isGlass = false
 
     var body: some View {
         let hue = sport.map(SharpitSportTone.hue(for:))
-        Image(sharpitSymbol: symbol)
+        let fill = isDimmed ? SharpitColor.tile : hue?.opacity(0.14) ?? SharpitColor.tile
+        let glyph = Image(sharpitSymbol: symbol)
             .font(.system(size: size * 0.42, weight: hue == nil ? .regular : .medium))
             .foregroundStyle(isDimmed ? SharpitColor.slate : hue ?? SharpitColor.foreground)
             .frame(width: size, height: size)
-            .background(isDimmed ? SharpitColor.tile : hue?.opacity(0.14) ?? SharpitColor.tile, in: Circle())
-            .accessibilityHidden(true)
+        Group {
+            if isGlass {
+                glyph.sharpitGlassControl(in: Circle(), tint: hue?.opacity(0.22), fallback: fill)
+            } else {
+                glyph.background(fill, in: Circle())
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

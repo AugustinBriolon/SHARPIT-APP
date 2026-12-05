@@ -407,8 +407,7 @@ struct ActivityActionsMenu: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(SharpitColor.foreground)
                 .frame(width: 48, height: 48)
-                .background(.ultraThinMaterial, in: Circle())
-                .sharpitShadow(.control)
+                .sharpitGlassControl(in: Circle(), fallback: SharpitColor.tile)
         }
         .accessibilityLabel("Actions sur la séance")
     }

@@ -187,7 +187,7 @@ struct ActivityDetailView: View {
                                     .allowsHitTesting(!isMapExpanded)
                                     .onTapGesture {
                                         guard !route.isEmpty else { return }
-                                        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                                        withAnimation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.82))) {
                                             isMapExpanded = true
                                         }
                                     }
@@ -207,7 +207,7 @@ struct ActivityDetailView: View {
                                     tokenProvider: tokenProvider,
                                     isMapExpanded: isMapExpanded,
                                     onExpandToggle: {
-                                        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                                        withAnimation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.82))) {
                                             isMapExpanded.toggle()
                                         }
                                     },
@@ -229,7 +229,7 @@ struct ActivityDetailView: View {
                         .offset(y: isMapExpanded ? proxy.size.height : 0)
                         .opacity(isMapExpanded ? 0 : 1)
                         .allowsHitTesting(!isMapExpanded)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: isMapExpanded)
+                        .animation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.82)), value: isMapExpanded)
                     }
                     .ignoresSafeArea()
                 } else {
@@ -291,7 +291,7 @@ struct ActivityDetailView: View {
         .overlay(alignment: .topLeading) {
             Button {
                 if isMapExpanded {
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                    withAnimation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.82))) {
                         isMapExpanded = false
                     }
                 } else {
@@ -303,8 +303,7 @@ struct ActivityDetailView: View {
                     .contentTransition(.symbolEffect(.replace))
                     .foregroundStyle(SharpitColor.foreground)
                     .frame(width: 48, height: 48)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .sharpitShadow(.control)
+                    .sharpitGlassControl(in: Circle(), fallback: SharpitColor.tile)
             }
             .buttonStyle(.plain)
             .padding(.leading, 16)
@@ -326,14 +325,13 @@ struct ActivityDetailView: View {
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(SharpitColor.foreground)
                                 .frame(width: 44, height: 44)
-                                .background(.ultraThinMaterial, in: Circle())
-                                .sharpitShadow(.control)
+                                .sharpitGlassControl(in: Circle(), fallback: SharpitColor.tile)
                         }
                         .accessibilityLabel("Discuter de cette séance")
                     }
                     if !route.isEmpty, !isMapExpanded {
                         Button {
-                            withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                            withAnimation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.82))) {
                                 isMapExpanded = true
                             }
                         } label: {
@@ -341,8 +339,7 @@ struct ActivityDetailView: View {
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(SharpitColor.foreground)
                                 .frame(width: 48, height: 48)
-                                .background(.ultraThinMaterial, in: Circle())
-                                .sharpitShadow(.control)
+                                .sharpitGlassControl(in: Circle(), fallback: SharpitColor.tile)
                         }
                         .accessibilityLabel("Agrandir la carte")
                     }
@@ -359,7 +356,7 @@ struct ActivityDetailView: View {
                 .buttonStyle(.plain)
                 .padding(.trailing, 16)
                 .padding(.top, 12)
-                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: isMapExpanded)
+                .animation(SharpitMotion.gated(.spring(response: 0.4, dampingFraction: 0.8)), value: isMapExpanded)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -388,7 +385,7 @@ struct ActivityDetailView: View {
                         CliniqueDivider().frame(width: 46)
                         Button {
                             guard let camera = mapCamera else { return }
-                            withAnimation(.easeInOut(duration: 0.45)) {
+                            withAnimation(SharpitMotion.gated(.easeInOut(duration: 0.45))) {
                                 mapCameraPosition = .camera(MapCamera(
                                     centerCoordinate: camera.centerCoordinate,
                                     distance: camera.distance,
@@ -408,7 +405,7 @@ struct ActivityDetailView: View {
                         if isMapOffRoute {
                             CliniqueDivider().frame(width: 46)
                             Button {
-                                withAnimation(.easeInOut(duration: 0.35)) {
+                                withAnimation(SharpitMotion.gated(.easeInOut(duration: 0.35))) {
                                     mapCameraPosition = .region(computeRouteRegion(for: mapRoute(for: detail)))
                                 }
                             } label: {
@@ -444,7 +441,7 @@ struct ActivityDetailView: View {
                     replayLabel: replayLabel,
                     onReplay: { routeReplay.toggle() },
                     onDetails: {
-                        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                        withAnimation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.82))) {
                             isMapExpanded = false
                         }
                     }
@@ -564,7 +561,7 @@ struct ActivityDetailView: View {
     /// The leg's reading changes at once; the camera flies to the leg, or jumps under Reduce
     /// Motion, and stays put for a leg without GPS.
     private func select(_ selection: TriathlonSelection, viewport: CGSize) {
-        withAnimation(.easeOut(duration: 0.25)) { courseSelection = selection }
+        withAnimation(SharpitMotion.gated(.easeOut(duration: 0.25))) { courseSelection = selection }
         guard let region = courseRegion(selection, viewport: viewport) else { return }
         SharpitMotion.run(.easeInOut(duration: 0.8)) { mapCameraPosition = .region(region) }
     }
@@ -964,7 +961,7 @@ private struct ActivityDetailContent: View {
             // The session's head: its sport's tile on the leading side, then what it was, when, and
             // how it went against the plan (the athlete's call, 2026-11-29).
             HStack(alignment: .center, spacing: 14) {
-                CliniqueSportTile(symbol: detail.type.symbolName, size: 56, sport: detail.type)
+                CliniqueSportTile(symbol: detail.type.symbolName, size: 56, sport: detail.type, isGlass: true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(ActivitySheetReadout.title(sport: detail.type.label, title: detail.title))
                         .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title2))
@@ -1101,7 +1098,7 @@ private struct ActivityDetailContent: View {
             type: detail.type, duration: detail.duration, distanceM: effectiveDistanceM,
             volumeKg: detail.strengthVolumeKg, previous: previous
         )
-        withAnimation(.spring(duration: 0.35, bounce: 0)) {
+        withAnimation(SharpitMotion.gated(.spring(duration: 0.35, bounce: 0))) {
             recordWins = wins
             progressWin = progress
         }
