@@ -594,7 +594,9 @@ struct GuidedStrengthWorkoutView: View {
             let groups = session.exerciseGroups
             let centre = groups.firstIndex { $0.name == (stripCentre ?? selected) } ?? 0
             ScrollView(.horizontal) {
-                HStack(spacing: Self.stripSpacing) {
+                // Lazy: a session of forty exercises builds only the pictures on screen, so the
+                // dial turns as lightly as with four.
+                LazyHStack(spacing: Self.stripSpacing) {
                     ForEach(Array(groups.enumerated()), id: \.element.id) { offset, group in
                         // The arc in two parts. At rest it is laid out (`offset`), from the picture's
                         // place in the dial, so the flight to the reorder column starts where it is
@@ -677,7 +679,7 @@ struct GuidedStrengthWorkoutView: View {
     private var reorderColumn: some View {
         let groups = session.exerciseGroups
         return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                     GuidedReorderRow(
                         group: group, index: index, count: groups.count,

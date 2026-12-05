@@ -887,8 +887,9 @@ struct ScreenDemoHost: View {
                             .navigationTitle("Sommeil")
                     }
                 }
-            case "stress-strength":
-                if let session = StressDemo.strengthSession {
+            case "stress-strength", "stress-strength-many":
+                // « many »: forty exercises, to check the strip and the reorder column stay light.
+                if let session = screen == "stress-strength-many" ? StressDemo.manyExercises : StressDemo.strengthSession {
                     GuidedStrengthWorkoutView(
                         session: session,
                         finish: GuidedStrengthFinishContext(
@@ -1130,6 +1131,29 @@ private enum StressDemo {
         }
         """#
         return try? JSONDecoder().decode(V1SleepResponse.self, from: Data(json.utf8))
+    }
+
+    /// Forty exercises: the nine of `strengthSession` again and again, each name told apart by a
+    /// bracket (read past for the picture), the way a long circuit would be.
+    static var manyExercises: GuidedStrengthSession? {
+        let base = [
+            String(localized: "Squat"), String(localized: "Curl"), String(localized: "Fentes marchées"),
+            String(localized: "Traction (lestée)"), String(localized: "Soulevé de terre roumain"),
+            String(localized: "Élévations latérales"), String(localized: "Tirage horizontal aux anneaux (Rowing)"),
+            String(localized: "Mon exercice perso"),
+        ]
+        let sets: [JSONValue] = (0..<40).map { index in
+            .object([
+                "exercise": .string("\(base[index % base.count]) (\(index / base.count + 1))"),
+                "sets": .number(3), "reps": .number(10), "weightKg": .number(20),
+                "restSec": .number(90), "order": .number(Double(index)),
+            ])
+        }
+        return GuidedStrengthSession.make(
+            title: String(localized: "Circuit"),
+            plannedSessionId: nil,
+            prescription: .object(["version": .number(1), "sets": .array(sets)])
+        )
     }
 
     static var strengthSession: GuidedStrengthSession? {

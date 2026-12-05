@@ -311,6 +311,10 @@ source of figures for the app. Two Debug galleries show the components: `-Sharpi
 `-SharpitCliniqueGallery YES` (the primitives). Résumé, Plan, Coach, Activité, the session, Santé and the day screens (Sommeil, Récupération, Nutrition) are rebuilt on their mock-ups, checked side by side against them (`docs/adr/0035`); the screens without a mock-up followed have Clinique's colours inside their earlier structure. Apple chrome
 (tab bar, navigation, Liquid Glass) stays system.
 
+A page's floating buttons are glass, never a material (`sharpitGlassControl(in: Circle(), …)`; the activity page's
+buttons were `.ultraThinMaterial`, read as a plain veil — 2026-12-05), and the one sport tile that heads a page — an
+activity's, a planned session's — is glass tinted in the sport's hue (`CliniqueSportTile(isGlass: true)`), never a list's
+tiles: glass on every row of a scrolled list costs frames.
 Liquid Glass is chrome and controls (`docs/adr/0046`): the app's own rows of choices and filter chips take a glass track (`sharpitGlassTrack`) under an ink choice, an empty list says so (`SharpitAllClear`); before that it was only the tab and navigation bars, toolbar controls — Plan's
 `SharpitTodayButton` sits there, left of its title; the day screens put « Aujourd'hui » beside
 the date instead (`SharpitTodayChip` in `DayDetailDatePicker`), since in the bar it merged into one
@@ -416,6 +420,11 @@ What makes a surface feel finished, applied everywhere new work lands:
   left, the thick-border look (the athlete's call, 2026-12-03). A hue that names a line is a dot
   (8 pt) or its glyph's tile; a status is a pill with a word. A thin ink rail that brackets
   repeated steps or links two legs of a brick is structure, not a mark, and stays.
+- **Reduce Motion and Low Power Mode (the athlete's call, 2026-12-05).** A curve a screen tunes itself goes through
+  `SharpitMotion.gated(_:)`, near-instant under Reduce Motion like the named ones — never a bare `withAnimation(.spring…)`.
+  Low Power Mode is followed live by `SharpitPower.shared.isLow` (Observation; `SharpitMotion.isCalm` joins both): what
+  moves on its own rests — the mannequin holds its hardest point, no confetti, the welcome's wash and mark, the breathing
+  marks, the coach's sweep, pulse and listening wave, the Pro conveyor — while what answers the finger keeps its short motion.
 - **Animate meaning only.** A seal arrives once; a new day's words and figures change in place (no
   roll, no fade — the athlete's call, 2026-10-23), only the page slides; nothing animates on
   input or on every refresh, and `SharpitMotion` honours Reduce Motion.

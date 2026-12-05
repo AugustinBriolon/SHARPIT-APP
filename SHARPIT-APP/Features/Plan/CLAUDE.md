@@ -617,7 +617,8 @@ no gap, when it rests, a notch is felt at each one
 entering it, and the page turns when the strip comes to rest, not at each picture crossed (the athlete's call, 2026-12-05); a finished one receding into the page (a veil of the card's colour, 84 %) with one thin green check
 (`statusGoodMark`) in its middle — no badge, no fill; in the dark the pictures that are not shown wait at 60 %
 and the ring is 3.5 pt instead of 2.5, the blue ring on the picture's own edge — no gap,
-no second (green) ring for a half-done one; the strip is an arc, its ends 30 pt lower than its middle, always scrolled with half its width as margins so the first and the last exercise reach the screen's middle
+no second (green) ring for a half-done one; the strip (a `LazyHStack`, as the reorder column is a `LazyVStack`: forty exercises build only what is on screen —
+`SharpitScreenDemo stress-strength-many`) is an arc, its ends 30 pt lower than its middle, always scrolled with half its width as margins so the first and the last exercise reach the screen's middle
 (in two parts: at rest a laid-out offset from the picture's place in the dial, so the reorder flight starts
 where it is drawn, its check with it — plan 008; while the strip turns, a `visualEffect` adds the change frame by
 frame, with no state — a state-driven arc trembled, one frame late); an exercise no motion draws shows the hero's glyph in the strip too. Under them, with no gap, one
