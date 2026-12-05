@@ -67,11 +67,22 @@ final class ProStore {
 
     private let client: any ProServing
     private let tokenProvider: () async throws -> String
+    private let events: any ProductEventServing
     private var listening = false
 
-    init(client: any ProServing = ProClient(), tokenProvider: @escaping () async throws -> String) {
+    init(
+        client: any ProServing = ProClient(),
+        events: any ProductEventServing = ProductEventClient(),
+        tokenProvider: @escaping () async throws -> String
+    ) {
         self.client = client
+        self.events = events
         self.tokenProvider = tokenProvider
+    }
+
+    /// The paywall was shown: the step between a free athlete and a subscriber (web ADR-186).
+    func notePaywallViewed() async {
+        await ProductEventClient.send(.paywallViewed, client: events, tokenProvider: tokenProvider)
     }
 
     /// StoreKit must never purchase without this — Apple's notifications would not name the account.

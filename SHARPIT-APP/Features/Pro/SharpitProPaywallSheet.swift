@@ -67,6 +67,7 @@ struct SharpitProPaywallSheet: View {
         .sharpitSheet()
         .onAppear { hasAppeared = true }
         .task { await loadOffers() }
+        .task { await store.notePaywallViewed() }
         .task { if store.pro == nil { await store.load() } }
     }
 

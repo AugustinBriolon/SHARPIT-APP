@@ -189,6 +189,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             ReviewPrompt.noteUse()
+            Task(priority: .utility) { await ProductEventClient.send(.appOpened, tokenProvider: liveToken) }
             pushManager.clearIconBadge()
             Task { await PlanDayLiveActivityTokens.endStartedSessions() }
             Task { await refreshSessionReminders() }
@@ -209,6 +210,7 @@ struct RootView: View {
             // the default tab while prefs load and thinks the notification did nothing.
             openPendingNotificationIfNeeded()
             Task(priority: .utility) { await WidgetSnapshotPublisher.refreshLatestActivity(tokenProvider: liveToken) }
+            Task(priority: .utility) { await ProductEventClient.send(.appOpened, tokenProvider: liveToken) }
 
             // Read here, on the main actor: the `async let` below runs off it.
             // Only while the athlete has not switched SharpIt's notifications off.
