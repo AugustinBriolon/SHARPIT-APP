@@ -1,6 +1,6 @@
 # 008 — Start the strip → column flight from where the pictures are drawn
 
-- **Status**: TODO
+- **Status**: DONE (2026-12-05; a slowed recording showed the pictures jump up at the first frame and their ring and checks stay behind; the arc is now a real offset (`GuidedStripArcItem`) and the match wraps the whole picture; re-recorded: no jump, checks travel)
 - **Commit**: 742a462, plus the uncommitted guided-session work of 2026-12-05.
 - **Severity**: MEDIUM
 - **Category**: Physicality & origin

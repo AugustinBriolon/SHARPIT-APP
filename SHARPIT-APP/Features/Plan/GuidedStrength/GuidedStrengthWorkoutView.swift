@@ -46,6 +46,9 @@ struct GuidedStrengthWorkoutView: View {
     @State private var turnDirection: CGFloat = 1
     /// The sheet scrolled over the whole hero: the mannequin holds still, nobody sees it move.
     @State private var heroIsCovered = false
+    /// The exercise under the strip's fixed ring, as the strip scrolls; picked once the strip rests.
+    @State private var stripCentre: String?
+    @State private var stripIsMoving = false
     /// The page at its top: the hero is in front, so a finger turns the mannequin. Scrolled, the page
     /// is in front and slides over it. At the top the two do not overlap, so the swap never shows.
     @State private var heroTakesTouches = true
@@ -436,7 +439,9 @@ struct GuidedStrengthWorkoutView: View {
 
     private func overviewScroll(_ shown: (group: GuidedStrengthExerciseGroup, order: Int)?) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+            // No gap between the hero's room, the strip and the sheet: the strip's own height
+            // (the ring's row plus the arc's dip) is the only space, so it sits on the sheet.
+            VStack(alignment: .leading, spacing: 0) {
                 if let shown {
                     // The hero's room: it is drawn behind, pinned; the strip under it names the
                     // session's exercises and turns the page to another.
@@ -499,6 +504,8 @@ struct GuidedStrengthWorkoutView: View {
             .padding(.bottom, SharpitSpacing.xl)
         }
         .scrollDismissesKeyboard(.interactively)
+        // No soft edge under the bar: it veiled the top of the mannequin, which never scrolls.
+        .modifier(ScrollUnderGlass(hidesTopEdge: true))
         // Only a Bool crosses into the view's state, so a scroll redraws nothing but on that edge.
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > Self.heroHeight + SharpitSpacing.md
@@ -535,13 +542,8 @@ struct GuidedStrengthWorkoutView: View {
     private func exerciseHero(_ group: GuidedStrengthExerciseGroup) -> some View {
         Group {
             if let motion = ExerciseMotionLibrary.motion(catalogId: group.exerciseCatalogId, name: group.name) {
+                // No fade at the top (the athlete's call, 2026-12-05): the figure is drawn whole.
                 ExerciseMannequinView(motion: motion, showsStage: false, isHeld: heroIsCovered || isReordering)
-                    .mask(
-                        LinearGradient(
-                            stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 1)],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    )
             } else {
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.system(size: 56, weight: .light))
@@ -564,6 +566,16 @@ struct GuidedStrengthWorkoutView: View {
     /// How far the strip's ends dip below its middle, in points.
     private static let stripArc: CGFloat = 30
     private static let stripItem: CGFloat = 56
+    /// Room between two pictures: the ring, wider while the strip turns, never touches a neighbour.
+    private static let stripSpacing: CGFloat = 10
+    /// The ring's size while the strip turns; at rest it closes onto the picture, no gap.
+    private static let stripRingTurning: CGFloat = 1.16
+
+    /// How far a picture dips, from its distance to the middle in half-widths (0 at the middle).
+    nonisolated private static func arcDip(_ distance: CGFloat) -> CGFloat {
+        let clamped = min(distance, 1.2)
+        return stripArc * clamped * clamped
+    }
     private static let stripHeight: CGFloat = 80 + stripArc
     private static let stripSpace = "exerciseStrip"
 
@@ -571,44 +583,77 @@ struct GuidedStrengthWorkoutView: View {
         // Always scrolled, with half the strip's width as margins: the first and the last exercise
         // come to the screen's middle like any other (the athlete's call, 2026-12-05).
         GeometryReader { geometry in
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    HStack(spacing: 2) {
-                        ForEach(Array(session.exerciseGroups.enumerated()), id: \.element.id) { offset, group in
-                            exerciseStripItem(group, order: offset + 1, isSelected: group.name == selected)
-                                .id(group.name)
-                                // An arc: the further from the strip's middle, the lower — computed by the
-                                // system from the item's place as it scrolls, never stored in state.
-                                .visualEffect { content, proxy in
-                                    let frame = proxy.frame(in: .named(Self.stripSpace))
-                                    let width = proxy.bounds(of: .named(Self.stripSpace))?.width ?? frame.maxX
-                                    let half = max(width / 2, 1)
-                                    let distance = min(abs(frame.midX - half) / half, 1.2)
-                                    return content.offset(y: Self.stripArc * distance * distance)
-                                }
-                        }
+            let half = max(geometry.size.width / 2, 1)
+            let groups = session.exerciseGroups
+            let centre = groups.firstIndex { $0.name == (stripCentre ?? selected) } ?? 0
+            ScrollView(.horizontal) {
+                HStack(spacing: Self.stripSpacing) {
+                    ForEach(Array(groups.enumerated()), id: \.element.id) { offset, group in
+                        // The arc in two parts. At rest it is laid out (`offset`), from the picture's
+                        // place in the dial, so the flight to the reorder column starts where it is
+                        // drawn (plan 008). While the strip turns, the system adds what the motion
+                        // changes, frame by frame and without state, so nothing trembles.
+                        let rest = Self.arcDip(CGFloat(abs(offset - centre)) * (Self.stripItem + Self.stripSpacing) / half)
+                        exerciseStripItem(group, order: offset + 1, isSelected: group.name == selected)
+                            .visualEffect { content, proxy in
+                                let frame = proxy.frame(in: .named(Self.stripSpace))
+                                let width = proxy.bounds(of: .named(Self.stripSpace))?.width ?? frame.maxX
+                                let mid = max(width / 2, 1)
+                                return content.offset(y: Self.arcDip(abs(frame.midX - mid) / mid) - rest)
+                            }
+                            // Laid out at once, never animated: the visual effect above already accounts for it.
+                            .animation(nil) { $0.offset(y: rest) }
+                            .matchedGeometryEffect(id: group.name, in: stripNamespace)
+                            .id(group.name)
                     }
-                    .frame(height: 80)
-                    .padding(.bottom, Self.stripArc)
                 }
-                .contentMargins(.horizontal, max((geometry.size.width - Self.stripItem) / 2, 0), for: .scrollContent)
-                .scrollIndicators(.hidden)
-                .mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0), .init(color: .black, location: 0.06),
-                            .init(color: .black, location: 0.94), .init(color: .clear, location: 1),
-                        ],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                )
-                // After the first layout: asked on appear, the margins were not in yet and it landed off-centre.
-                .task { proxy.scrollTo(selected, anchor: .center) }
-                .onChange(of: selected) { _, name in
-                    // The page's own turn curve, so the strip and the card settle together.
-                    SharpitMotion.run(SharpitMotion.selection) { proxy.scrollTo(name, anchor: .center) }
-                }
+                .scrollTargetLayout()
+                .frame(height: 80)
+                .padding(.bottom, Self.stripArc)
             }
+            .contentMargins(.horizontal, max((geometry.size.width - Self.stripItem) / 2, 0), for: .scrollContent)
+            // A dial: the strip rests with a picture in the fixed ring, never between two.
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $stripCentre, anchor: .center)
+            .scrollIndicators(.hidden)
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0), .init(color: .black, location: 0.06),
+                        .init(color: .black, location: 0.94), .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .leading, endPoint: .trailing
+                )
+            )
+            // The page turns when the strip comes to rest, not at each picture crossed: the
+            // mannequin is rebuilt once. A notch is felt at each picture entering the ring.
+            .onScrollPhaseChange { _, phase in
+                stripIsMoving = phase != .idle
+                if phase == .idle, let name = stripCentre, name != selected { selectExercise(name) }
+            }
+            .onChange(of: stripCentre) { _, _ in
+                if stripIsMoving { SharpitHaptics.play(.notch(major: false)) }
+            }
+            .task { stripCentre = selected }
+            .onChange(of: selected) { _, name in
+                guard stripCentre != name else { return }
+                // The page's own turn curve, so the strip and the card settle together.
+                SharpitMotion.run(SharpitMotion.selection) { stripCentre = name }
+            }
+        }
+        // The ring stays put in the strip's middle (the athlete's call, 2026-12-05); the exercise
+        // shown comes into it.
+        .overlay(alignment: .top) {
+            // Wider while the strip turns, closing onto the picture when it rests: the ring alone
+            // moves, the pictures keep their size.
+            Circle()
+                .strokeBorder(SharpitColor.statusProtectMark, lineWidth: 2.5)
+                .frame(width: Self.stripItem, height: Self.stripItem)
+                .scaleEffect(stripIsMoving ? Self.stripRingTurning : 1)
+                .animation(SharpitMotion.selection, value: stripIsMoving)
+                .padding(.top, (80 - Self.stripItem) / 2)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .frame(height: Self.stripHeight)
         // Fixed to the strip, not its scrolled content: the arc is measured from the strip's middle.
@@ -669,17 +714,10 @@ struct GuidedStrengthWorkoutView: View {
                 // Opaque: the strip scrolls over the hero, which must not show through.
                 .background(SharpitColor.tile)
                 .clipShape(Circle())
-                .matchedGeometryEffect(id: group.name, in: stripNamespace)
                 .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
-                // The ring sits on the picture's own edge: one border, no gap.
-                .overlay {
-                    Circle()
-                        .strokeBorder(SharpitColor.statusProtectMark, lineWidth: 2.5)
-                        .scaleEffect(isSelected ? 1 : 0.9)
-                        .opacity(isSelected ? 1 : 0)
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    // Always there, shown by scale and fade about its own centre.
+                .overlay(alignment: .center) {
+                    // On the circle's rim at 45°, not the square's corner; shown by scale and fade
+                    // about its own centre.
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .heavy))
                         .foregroundStyle(.white)
@@ -688,13 +726,12 @@ struct GuidedStrengthWorkoutView: View {
                         .overlay(Circle().strokeBorder(SharpitColor.card, lineWidth: 2))
                         .scaleEffect(isDone ? 1 : 0.6)
                         .opacity(isDone ? 1 : 0)
+                        .offset(x: Self.stripItem / 2 * 0.7071, y: Self.stripItem / 2 * 0.7071)
                         .accessibilityHidden(true)
                 }
-                .scaleEffect(isSelected ? 1 : 0.8)
                 .contentShape(Circle())
         }
         .buttonStyle(.sharpitPressable)
-        .animation(SharpitMotion.selection, value: isSelected)
         .animation(SharpitMotion.selection, value: done)
         .accessibilityLabel("\(group.name), exercice \(order), \(GuidedStrengthReadout.setsLine(done: done, total: total))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])

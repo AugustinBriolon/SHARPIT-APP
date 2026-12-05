@@ -600,16 +600,21 @@ pinned by the first tick): it never turns by itself, not even on an exercise's l
 call, 2026-12-05); only the strip turns it. A turn slides the hero and the card in from the side it
 was pressed on, 16 pt and a fade (`turnTransition`), the leaving one only fading, `SharpitMotion.selection`.
 The hero's slot is always 220 pt: an exercise no motion draws shows its glyph on a tile there, and its
-strip picture shows its initials, so the page never jumps between exercises; the mannequin fades out at
-the top where a bar leaves the frame. A picture carries an ink arc for the sets done of an exercise
+strip picture shows its initials, so the page never jumps between exercises; the mannequin is drawn whole, with no fade at
+the top and no soft edge under the bar (`ScrollUnderGlass(hidesTopEdge: true)`; the athlete's call, 2026-12-05). A picture carries an ink arc for the sets done of an exercise
 half done, a check once it is whole; the strip fades at its edges when it scrolls. An exercise added or
 put in another's place is shown at once; « Ajouter un exercice » under the sheet adds right after the
 exercise shown, not at the session's end (the athlete's call, 2026-12-05).
 Second pass, closer to the mock-up (the athlete's call, 2026-12-05, over the ink-only rule for this
-screen): the wash covers hero and strip; the strip's pictures sit on their grey tile (opaque: the strip scrolls over the hero), one size, the shown one scaled up from its centre
-in a blue ring (`statusProtectMark`), a done one with a green check (`statusGoodMark`), the blue ring on the picture's own edge — no gap,
+screen): the wash covers hero and strip; the strip's pictures sit on their grey tile (opaque: the strip scrolls over the hero), one size, all the same size — no picture scales;
+the blue ring (`statusProtectMark`) stays fixed in the strip's middle and the exercise shown comes into it — the strip is a dial
+(`scrollTargetBehavior(.viewAligned)`, `scrollPosition`): it rests with a picture in the ring, the ring widens (×1.16) while the strip turns and closes onto the picture,
+no gap, when it rests, a notch is felt at each one
+entering it, and the page turns when the strip comes to rest, not at each picture crossed (the athlete's call, 2026-12-05); a done one with a green check (`statusGoodMark`) on its circle's rim at 45°, the blue ring on the picture's own edge — no gap,
 no second (green) ring for a half-done one; the strip is an arc, its ends 30 pt lower than its middle, always scrolled with half its width as margins so the first and the last exercise reach the screen's middle
-(`visualEffect` on each picture, measured in the strip's fixed coordinate space as it scrolls); an exercise no motion draws shows the hero's glyph in the strip too. Under them one
+(in two parts: at rest a laid-out offset from the picture's place in the dial, so the reorder flight starts
+where it is drawn, its check with it — plan 008; while the strip turns, a `visualEffect` adds the change frame by
+frame, with no state — a state-driven arc trembled, one frame late); an exercise no motion draws shows the hero's glyph in the strip too. Under them, with no gap, one
 white sheet rises over the wash (32 pt top corners) holding the card — no bordered card — and « Ajouter
 un exercice ». The name is one line, cut at its end. All sets done, the title keeps its shape: « Série 4
 sur 4 ». A done set's tick is green. The bar carries no title on this page, only « … »: the heart rate

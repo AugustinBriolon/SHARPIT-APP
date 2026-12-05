@@ -1,6 +1,6 @@
 # 009 — Measure the hero's fade mask, replace it if it costs frames
 
-- **Status**: TODO
+- **Status**: DONE (2026-12-05; the mask is gone at the athlete's request — it veiled the top of the figure — so there is nothing left to measure)
 - **Commit**: 742a462, plus the uncommitted guided-session work of 2026-12-05.
 - **Severity**: MEDIUM
 - **Category**: Performance
