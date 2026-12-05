@@ -8,8 +8,7 @@ struct SessionDayLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SessionDayAttributes.self) { context in
             SessionDayFace(attributes: context.attributes, state: context.state)
-                .activityBackgroundTint(LiveActivityStyle.ground)
-                .activitySystemActionForegroundColor(LiveActivityStyle.ink)
+                .liveActivityGround()
                 .widgetURL(SessionDayLink.url(context.attributes))
         } dynamicIsland: { context in
             let attributes = context.attributes
@@ -178,8 +177,7 @@ struct RaceDayLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RaceDayAttributes.self) { context in
             RaceDayFace(attributes: context.attributes, state: context.state)
-                .activityBackgroundTint(LiveActivityStyle.ground)
-                .activitySystemActionForegroundColor(LiveActivityStyle.ink)
+                .liveActivityGround()
                 .widgetURL(WidgetSnapshot.link("/goals"))
         } dynamicIsland: { context in
             let attributes = context.attributes

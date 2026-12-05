@@ -213,6 +213,7 @@ private struct GalleryCard<Content: View>: View {
 #endif
 
 #if DEBUG
+import ActivityKit
 import ClerkKit
 import SwiftUI
 
@@ -866,6 +867,9 @@ struct ScreenDemoHost: View {
                         ),
                     ]) { _ in }
                 }
+            case "live-session-day":
+                // « Séance du jour » as the server's push starts it, to look at it on the lock screen.
+                LiveSessionDayDemo()
             case "checkin":
                 CheckinDemo()
             case "stress":
@@ -1929,6 +1933,26 @@ private struct DemoSessionEdit: View {
             ]),
             isKey: false
         )
+    }
+}
+#endif
+
+#if DEBUG
+/// Starts « Séance du jour » for a run an hour ahead, as push-to-start would (SHARPIT-WEBAPP ADR-182).
+private struct LiveSessionDayDemo: View {
+    @State private var started = false
+
+    var body: some View {
+        Text(started ? "Séance du jour lancée : verrouille l'écran." : "Lancement…")
+            .task {
+                for activity in Activity<SessionDayAttributes>.activities { await activity.end(nil, dismissalPolicy: .immediate) }
+                let attributes = SessionDayAttributes(
+                    sessionId: "demo", sport: "RUN", title: "Sortie longue · Course", detail: "70 min",
+                    startsAt: Date.now.addingTimeInterval(3_540).timeIntervalSince1970, isKey: false,
+                    blocks: [.init(work: false, seconds: 600), .init(work: true, seconds: 3_000), .init(work: false, seconds: 600)]
+                )
+                started = (try? Activity.request(attributes: attributes, content: .init(state: .init(), staleDate: nil))) != nil
+            }
     }
 }
 #endif

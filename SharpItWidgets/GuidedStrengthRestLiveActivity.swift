@@ -16,8 +16,7 @@ struct GuidedStrengthRestLiveActivity: Widget {
                 startedAt: context.attributes.startedAt,
                 isStale: context.isStale
             )
-            .activityBackgroundTint(LiveActivityStyle.ground)
-            .activitySystemActionForegroundColor(LiveActivityStyle.ink)
+            .liveActivityGround()
             .widgetURL(WidgetSnapshot.link("/plan"))
         } dynamicIsland: { context in
             let state = context.state

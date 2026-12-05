@@ -10,8 +10,7 @@ struct CoachReplyLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CoachReplyAttributes.self) { context in
             CoachReplyFace(state: context.state, question: context.attributes.question)
-                .activityBackgroundTint(LiveActivityStyle.ground)
-                .activitySystemActionForegroundColor(LiveActivityStyle.ink)
+                .liveActivityGround()
                 .widgetURL(WidgetSnapshot.link("/coach"))
         } dynamicIsland: { context in
             let state = context.state

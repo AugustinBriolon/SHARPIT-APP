@@ -31,6 +31,19 @@ enum LiveActivityStyle {
     static let maxHeight: CGFloat = 160
 }
 
+extension View {
+    /// The lock-screen card, drawn by the activity itself rather than handed to the system as
+    /// `activityBackgroundTint`: the system kept the tint it resolved once while the words were
+    /// resolved again on each draw, so after an appearance change the card stayed white under white
+    /// words (seen on the athlete's iPhone, 2026-12-05). Drawn here, both read the same appearance.
+    func liveActivityGround() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(LiveActivityStyle.ground)
+            .activityBackgroundTint(.clear)
+            .activitySystemActionForegroundColor(LiveActivityStyle.ink)
+    }
+}
+
 /// The subject's mark: its glyph in its hue on a round tile of that hue — an outline when dimmed.
 struct LiveActivityTile: View {
     let symbol: String
