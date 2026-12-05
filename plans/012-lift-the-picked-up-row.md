@@ -1,6 +1,6 @@
 # 012 — Lift the row picked up, mark an exercise finished, fly « OK » in with the column
 
-- **Status**: TODO
+- **Status**: DONE (2026-12-05; names arrive through an `onAppear` state rather than a transition — a child's transition is not run when its parent column is inserted; the success haptic needs « iPhone Agt » to be felt)
 - **Commit**: 742a462, plus the uncommitted guided-session work of 2026-12-05.
 - **Severity**: LOW
 - **Category**: Missed opportunities

@@ -38,9 +38,9 @@ that work before running these plans.
 | 007 | [Keep the dragged exercise under the finger, and out of the page's state](007-keep-the-dragged-exercise-under-the-finger.md) | HIGH | DONE |
 | 008 | [Start the strip → column flight from the arc](008-start-the-column-flight-from-the-arc.md) | MEDIUM | TODO |
 | 009 | [Measure the hero's fade mask](009-measure-the-hero-mask.md) | MEDIUM | TODO |
-| 010 | [One spring for a tap in the strip](010-one-spring-for-a-strip-tap.md) | LOW | TODO |
-| 011 | [Step the rest ring under Reduce Motion](011-step-the-rest-ring-under-reduce-motion.md) | LOW | TODO |
-| 012 | [Lift the picked-up row, mark a finished exercise, fly the names in](012-lift-the-picked-up-row.md) | LOW | TODO |
+| 010 | [One spring for a tap in the strip](010-one-spring-for-a-strip-tap.md) | LOW | DONE |
+| 011 | [Step the rest ring under Reduce Motion](011-step-the-rest-ring-under-reduce-motion.md) | LOW | DONE |
+| 012 | [Lift the picked-up row, mark a finished exercise, fly the names in](012-lift-the-picked-up-row.md) | LOW | DONE |
 
 ## Order and dependencies
 

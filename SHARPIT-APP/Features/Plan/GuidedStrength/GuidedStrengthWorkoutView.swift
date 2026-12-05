@@ -605,7 +605,8 @@ struct GuidedStrengthWorkoutView: View {
                 // After the first layout: asked on appear, the margins were not in yet and it landed off-centre.
                 .task { proxy.scrollTo(selected, anchor: .center) }
                 .onChange(of: selected) { _, name in
-                    SharpitMotion.run { proxy.scrollTo(name, anchor: .center) }
+                    // The page's own turn curve, so the strip and the card settle together.
+                    SharpitMotion.run(SharpitMotion.selection) { proxy.scrollTo(name, anchor: .center) }
                 }
             }
         }
@@ -1458,7 +1459,9 @@ struct GuidedStrengthWorkoutView: View {
         guard !session.isPaused, let done = session.targets.first(where: { $0.id == id }) else { return }
         // The card closes into its line and the next set opens into the card, rather than swapping.
         SharpitMotion.run { session.completeSet(id: id) }
-        SharpitHaptics.play(.notch(major: true))
+        // An exercise's last set is a win, felt as one (docs/adr/0045); any other set, a notch.
+        let finishesExercise = session.setInHand(ofExercise: done.exerciseName) == nil
+        SharpitHaptics.play(finishesExercise ? .success : .notch(major: true))
         // The page stays on the exercise: it never turns by itself, not even on its last set (the
         // athlete's call, 2026-12-05). Pinned, or it would follow the session's next set.
         if selectedExercise == nil { selectedExercise = done.exerciseName }
@@ -1783,6 +1786,8 @@ private struct GuidedReorderRow: View {
     let moveBy: (_ delta: Int) -> Void
 
     @GestureState private var translation: CGFloat = 0
+    /// The name arrives once the picture has flown in: a 6 pt rise and a fade (`SharpitMotion.arrival`).
+    @State private var hasArrived = false
     /// Where the row stood when the finger took it: the offset is counted from there.
     @State private var startIndex: Int?
 
@@ -1797,6 +1802,8 @@ private struct GuidedReorderRow: View {
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(SharpitColor.foreground)
                 .lineLimit(1)
+                .opacity(hasArrived ? 1 : 0)
+                .offset(y: hasArrived ? 0 : 6)
             Spacer(minLength: SharpitSpacing.xs)
             // The handle alone drags: the row itself still scrolls a long column.
             Image(systemName: "line.3.horizontal")
@@ -1809,6 +1816,10 @@ private struct GuidedReorderRow: View {
                 .accessibilityHidden(true)
         }
         .frame(height: rowHeight)
+        // In the hand: a touch larger, centred, as a card picked up.
+        .scaleEffect(isLifted ? 1.02 : 1)
+        .animation(SharpitMotion.selection, value: isLifted)
+        .onAppear { SharpitMotion.run(SharpitMotion.arrival) { hasArrived = true } }
         .background {
             if isLifted {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -1860,6 +1871,8 @@ private struct GuidedSessionStat: View {
     /// What is left of a countdown, 1 → 0: a ring round the tile that empties.
     var progress: Double? = nil
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
@@ -1874,7 +1887,8 @@ private struct GuidedSessionStat: View {
                             .trim(from: 0, to: progress)
                             .stroke(mark, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                            .animation(.linear(duration: 1), value: progress)
+                            // Reduce Motion: the ring steps once a second instead of draining.
+                            .animation(reduceMotion ? nil : .linear(duration: 1), value: progress)
                     }
                 }
                 .accessibilityHidden(true)

@@ -1,6 +1,6 @@
 # 010 — One spring for a tap in the strip
 
-- **Status**: TODO
+- **Status**: DONE (2026-12-05; built, unit tests green; feel check on the simulator below)
 - **Commit**: 742a462, plus the uncommitted guided-session work of 2026-12-05.
 - **Severity**: LOW
 - **Category**: Cohesion & tokens

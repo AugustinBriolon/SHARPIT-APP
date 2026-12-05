@@ -1,6 +1,6 @@
 # 011 — Step the rest ring under Reduce Motion
 
-- **Status**: TODO
+- **Status**: DONE (2026-12-05; built, unit tests green; feel check on the simulator below)
 - **Commit**: 742a462, plus the uncommitted guided-session work of 2026-12-05.
 - **Severity**: LOW
 - **Category**: Accessibility
