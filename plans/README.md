@@ -23,3 +23,32 @@ Baseline: commit 4da7d4c plus the uncommitted avatar flight in `SharpitLaunchSpl
 
 Not planned on purpose: under Reduce Motion the splash leaves without any fade. That is the
 documented choice of `docs/adr/0018-cold-launch-holds-one-splash-until-the-landing-screen-is-ready.md`.
+
+---
+
+# Animation plans — guided strength session (2026-12-05)
+
+From an `improve-animations` audit of the guided session's new motion: exercise strip on an arc,
+pinned hero, in-page reorder column, rest ring. Baseline: commit 742a462 plus the uncommitted
+guided-session work of 2026-12-05 (`GuidedStrengthWorkoutView.swift` with `reorderColumn`). Commit
+that work before running these plans.
+
+| # | Plan | Severity | Status |
+| --- | --- | --- | --- |
+| 007 | [Keep the dragged exercise under the finger, and out of the page's state](007-keep-the-dragged-exercise-under-the-finger.md) | HIGH | DONE |
+| 008 | [Start the strip → column flight from the arc](008-start-the-column-flight-from-the-arc.md) | MEDIUM | TODO |
+| 009 | [Measure the hero's fade mask](009-measure-the-hero-mask.md) | MEDIUM | TODO |
+| 010 | [One spring for a tap in the strip](010-one-spring-for-a-strip-tap.md) | LOW | TODO |
+| 011 | [Step the rest ring under Reduce Motion](011-step-the-rest-ring-under-reduce-motion.md) | LOW | TODO |
+| 012 | [Lift the picked-up row, mark a finished exercise, fly the names in](012-lift-the-picked-up-row.md) | LOW | TODO |
+
+## Order and dependencies
+
+1. **007** first: it moves the reorder row into `GuidedReorderRow`, which 012 edits.
+2. **010** and **011** at any point: one line each, independent.
+3. **008** after 007 (same reorder toggle); it starts with a feel check and may end there.
+4. **009** needs « iPhone Agt » for the measure; it may end at the measure.
+5. **012** last.
+
+Audit findings 1 (dragged row leaves the finger) and 2 (per-frame page redraw) share their code and
+are merged into 007.
