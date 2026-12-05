@@ -1,0 +1,38 @@
+# Signs in as App Review will, from a fresh runner Clerk has never seen, with the demo account
+# written in the version's App Review Information (scripts/review-sign-in-check.py). Red means
+# App Review would be stopped at sign-in, as 1.0 was by Device Trust on 2026-11-15.
+#
+# Run it by hand before every submission (gh workflow run review-sign-in.yml); it also runs
+# every morning while a version is being prepared or reviewed.
+name: Review sign-in
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App Store version to check (empty: the one being prepared or reviewed)"
+        required: false
+  schedule:
+    - cron: "30 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  sign-in:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pyjwt cryptography
+      - run: python3 scripts/test_review_sign_in_check.py
+      - name: Sign in as App Review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_VERSION: ${{ inputs.version }}
+        run: python3 scripts/review-sign-in-check.py
