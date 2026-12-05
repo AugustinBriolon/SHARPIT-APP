@@ -79,6 +79,10 @@ import Testing
     // Names the catalog's aliases do not spell are found by the motions' own.
     #expect(ExerciseMotionLibrary.motion(name: "Développé militaire") != nil)
     #expect(ExerciseMotionLibrary.motion(name: "Soulevé de terre roumain") != nil)
+    // The app read in English: the names an athlete types there keep their mannequin.
+    for name in ["Bench press", "Overhead press", "Cable fly", "Hip flexor stretch"] {
+        #expect(ExerciseMotionLibrary.motion(name: name) != nil, "\(name) has a motion")
+    }
     for (alias, key) in ExerciseMotionLibrary.index.aliases ?? [:] {
         #expect(ExerciseMotionLibrary.file.motions[key] != nil, "alias \(alias) points to a motion")
         #expect(ExerciseMediaCatalog.normalize(alias) == alias, "alias \(alias) is written folded")

@@ -1453,8 +1453,8 @@ private struct GuidedHeartRateChip: View {
         switch monitor.status {
         case .scanning, .connecting: return "…"
         case .connected where monitor.bpm == nil: return "…"
-        case .connected: return "FC"
-        default: return "FC"
+        case .connected: return String(localized: "FC")
+        default: return String(localized: "FC")
         }
     }
 

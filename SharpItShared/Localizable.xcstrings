@@ -28590,6 +28590,70 @@
         }
       }
     },
+    "Développé couché" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bench press"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développé couché"
+          }
+        }
+      }
+    },
+    "Développé militaire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overhead press"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développé militaire"
+          }
+        }
+      }
+    },
+    "Écarté poulie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cable fly"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écarté poulie"
+          }
+        }
+      }
+    },
+    "Étirement des fléchisseurs de la hanche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hip flexor stretch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étirement des fléchisseurs de la hanche"
+          }
+        }
+      }
+    },
     "FC" : {
       "localizations" : {
         "en" : {

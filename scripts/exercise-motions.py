@@ -572,6 +572,10 @@ ALIASES = {
     "fentes halteres": "dumbbell-lunge", "fente arriere": "dumbbell-lunge", "fentes arriere": "dumbbell-lunge",
     "fentes marchees": "split-squat", "souleve de terre sumo": "deadlift", "pont fessier": "glute-bridge",
     "gainage": "plank",
+    # English names an athlete types, for an app read in English.
+    "overhead press": "overhead-press", "military press": "overhead-press",
+    "shoulder press": "overhead-press-dumbbell", "cable fly": "cable-crossover",
+    "hip flexor stretch": "hip-flexor-stretch",
 }
 # The coach's French names (the athlete's remarks, 2026-11-29): a face pull is « tirage face », a
 # goblet squat sometimes « gobelet squat », and an « oiseau » with a band is pulled apart standing.

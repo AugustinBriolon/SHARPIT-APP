@@ -1783,7 +1783,7 @@ enum ActivityChartMetric: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .heartRate: "FC"
+        case .heartRate: String(localized: "FC")
         case .pace: String(localized: "Allure")
         case .power: String(localized: "Puissance")
         case .elevation: String(localized: "Dénivelé")
