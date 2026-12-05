@@ -155,14 +155,14 @@ final class TodayStore {
                 do {
                     return try await applyNetworkToday(dayId: dayId, token: refreshed)
                 } catch let error as SharpitAPIError where error == .unauthorized {
-                    await AuthSession.shared.expireSession()
+                    await AuthSession.shared.expireIfSessionGone(reason: "today")
                     phase = .unauthorized
                     return false
                 } catch {
                     return keepOrFail(hadCache: hadCache, error: error)
                 }
             }
-            await AuthSession.shared.expireSession()
+            await AuthSession.shared.expireIfSessionGone(reason: "today")
             phase = .unauthorized
             return false
         } catch {

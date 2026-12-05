@@ -23,6 +23,10 @@ final class AuthSession {
     var performSignOut: () async throws -> Void = {
         try await Clerk.shared.auth.signOut()
     }
+    /// True while Clerk still holds the session — or has not loaded it yet, which says nothing.
+    var clerkHoldsSession: () -> Bool = {
+        !Clerk.shared.isLoaded || Clerk.shared.session != nil
+    }
 
     func bind(
         context: ModelContext,
@@ -38,6 +42,18 @@ final class AuthSession {
     func refreshTokenOnce() async -> String? {
         guard let token = try? await refreshToken(), !token.isEmpty else { return nil }
         return token
+    }
+
+    /// A 401 the refresh did not mend. Clerk, not a 401, decides that a session is over: it
+    /// re-syncs its client when its own API says the auth is invalid, and `clerk.user` goes nil.
+    /// While it still holds the session, the 401 is the network, a cold start or the server
+    /// refusing a valid token — signing out would erase the athlete's local data and fix none.
+    func expireIfSessionGone(reason: String) async {
+        guard clerkHoldsSession() else {
+            await expireSession()
+            return
+        }
+        CrashReporting.note("401 kept, Clerk still holds the session: \(reason)", category: "auth")
     }
 
     /// Hard expiry: purge local data, then sign out. Concurrent callers share one task;
@@ -78,6 +94,9 @@ final class AuthSession {
         }
         performSignOut = {
             try await Clerk.shared.auth.signOut()
+        }
+        clerkHoldsSession = {
+            !Clerk.shared.isLoaded || Clerk.shared.session != nil
         }
     }
 }

@@ -359,7 +359,7 @@ actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, Recover
                         allowingAuthRetry: false
                     )
                 }
-                await AuthSession.shared.expireSession()
+                await AuthSession.shared.expireIfSessionGone(reason: "\(method) \(path)")
                 throw SharpitAPIError.unauthorized
             }
 

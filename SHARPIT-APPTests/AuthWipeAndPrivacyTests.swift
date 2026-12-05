@@ -73,6 +73,48 @@ struct AuthWipeAndPrivacyTests {
     }
 
     @MainActor
+    @Test func aRefusalWhileClerkHoldsTheSessionKeepsTheAthleteSignedIn() async throws {
+        let (context, defaults, disk) = try makeContext()
+        AuthSession.shared.resetForTests()
+        AuthSession.shared.bind(context: context, defaults: defaults, disk: disk)
+        LocalAccountData.claim(userId: "user_lea", context: context, defaults: defaults, disk: disk)
+        disk.write(Data("{}".utf8), .detail, id: "act-1")
+
+        // The refresh itself failed (offline, a cold start): the token is nil, the session is not gone.
+        AuthSession.shared.refreshToken = { throw URLError(.notConnectedToInternet) }
+        AuthSession.shared.clerkHoldsSession = { true }
+        var signedOut = 0
+        AuthSession.shared.performSignOut = { signedOut += 1 }
+
+        #expect(await AuthSession.shared.refreshTokenOnce() == nil)
+        await AuthSession.shared.expireIfSessionGone(reason: "test")
+
+        #expect(signedOut == 0)
+        #expect(!AuthSession.shared.expiredNotice)
+        #expect(defaults.string(forKey: LocalAccountData.ownerKey) == "user_lea")
+        #expect(disk.read(.detail, id: "act-1") != nil)
+
+        AuthSession.shared.resetForTests()
+    }
+
+    @MainActor
+    @Test func aRefusalOnceClerkHasLostTheSessionSignsOut() async throws {
+        let (context, defaults, disk) = try makeContext()
+        AuthSession.shared.resetForTests()
+        AuthSession.shared.bind(context: context, defaults: defaults, disk: disk)
+        AuthSession.shared.clerkHoldsSession = { false }
+        var signedOut = 0
+        AuthSession.shared.performSignOut = { signedOut += 1 }
+
+        await AuthSession.shared.expireIfSessionGone(reason: "test")
+
+        #expect(signedOut == 1)
+        #expect(AuthSession.shared.expiredNotice)
+
+        AuthSession.shared.resetForTests()
+    }
+
+    @MainActor
     @Test func repeatedUnauthorizedPurgesAndSignsOutOnce() async throws {
         let (context, defaults, disk) = try makeContext()
         AuthSession.shared.resetForTests()
