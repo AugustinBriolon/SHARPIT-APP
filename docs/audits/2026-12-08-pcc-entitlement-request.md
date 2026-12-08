@@ -4,6 +4,14 @@ Form: https://developer.apple.com/contact/request/private-cloud-compute/ (signed
 holder). Entitlement: `com.apple.developer.private-cloud-compute`. Without it,
 `PrivateCloudComputeLanguageModel` traps at the first call (seen 2026-12-08, `probe.swift`).
 
+## Prerequisite: App Store Small Business Program
+
+PCC is offered with no cloud API cost to developers enrolled in the Small Business Program with fewer
+than two million first-time App Store downloads (program page, read 2026-12-08). Enrol first, as the
+Account Holder, after accepting the latest Paid Apps agreement in App Store Connect:
+https://developer.apple.com/app-store/small-business-program/enroll/ — then request the entitlement.
+Enrolment also lowers Apple's commission on Pro to 15 %.
+
 ## Draft answers (to adapt, then submit by hand)
 
 **App.** SharpIt (iOS, `app.sharpit.ios`), a training coach for endurance athletes and triathletes.
