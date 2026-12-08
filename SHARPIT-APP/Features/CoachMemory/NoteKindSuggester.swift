@@ -174,3 +174,55 @@ extension EnvironmentValues {
         set { self[NoteKindSuggesterKey.self] = newValue }
     }
 }
+
+/// Reads a note while it is typed, so the answer is there when the athlete stops (the athlete's
+/// call, 2026-12-08: the pause-then-read felt slow). One reading at a time; a note asked for
+/// while one runs waits, and only the latest waits — the model is never asked for words already
+/// replaced. A note read before answers from memory, so the pause after a finished word costs nothing.
+@MainActor @Observable
+final class NoteKindReader {
+    /// What the model last read in the note, kept while a newer reading runs: no flicker.
+    private(set) var kind: CoachMemoryType?
+    private(set) var isReading = false
+
+    @ObservationIgnored private var answers: [String: CoachMemoryType?] = [:]
+    @ObservationIgnored private var waiting: String?
+    @ObservationIgnored private var loop: Task<Void, Never>?
+
+    /// A note is read as soon as a word is finished, not only when the athlete pauses.
+    nonisolated static func endsOnAWord(_ text: String) -> Bool {
+        text.last.map { $0.isWhitespace || $0.isPunctuation } ?? false
+    }
+
+    func read(_ text: String, with suggester: any NoteKindSuggesting) {
+        let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let known = answers[note] {
+            waiting = nil
+            kind = known
+            return
+        }
+        waiting = note
+        guard loop == nil else { return }
+        isReading = true
+        loop = Task {
+            while let next = waiting {
+                waiting = nil
+                let answer = await suggester.suggestKind(for: next)
+                answers[next] = .some(answer)
+                // A newer note is waiting: its answer is the one to show, not this one.
+                if waiting == nil { kind = answer }
+            }
+            isReading = false
+            loop = nil
+        }
+    }
+
+    /// The note no longer calls for a reading (too short, consent withdrawn): nothing is shown.
+    func clear() {
+        waiting = nil
+        kind = nil
+    }
+
+    /// Waits for the readings asked so far; for tests.
+    func settle() async { await loop?.value }
+}

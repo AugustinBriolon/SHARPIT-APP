@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What re-reads a note: its words and the athlete's answer. A new value cancels the reading
-/// in flight, so only the last pause in typing is read.
+/// What re-reads a note: its words and the athlete's answer. A new value cancels the pause being
+/// waited, never a reading in flight (`NoteKindReader`).
 nonisolated struct NoteReading: Equatable {
     let text: String
     let preference: OnDeviceSuggestionsPreference

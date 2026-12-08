@@ -245,7 +245,9 @@ on screen (`sharpitOnscreenEntity`).
 **Apple Intelligence** (`docs/adr/0054`, audit `docs/audits/2026-12-08-apple-intelligence.md`). On-device
 only, off until the athlete says yes (`OnDeviceSuggestionsPreference`, asked once in the note form,
 changed in Confidentialité, wiped with the account): a free coach note that reads as an injury, a trip or
-a constraint offers a move to that kind's form, never moving it alone. Unavailable is silent. The
+a constraint offers a move to that kind's form, never moving it alone. Unavailable is silent. The note is read
+while it is typed — at each finished word, one reading at a time, the latest words winning
+(`NoteKindReader`) — so the answer is there when the athlete stops. The
 simulator says the model is available and then refuses to run it: check the reading on an iPhone.
 Every field sets its keyboard with `sharpitKeyboard(_:)`, which turns Writing Tools off on figures,
 e-mails and codes; never call `keyboardType` directly.

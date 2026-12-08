@@ -36,11 +36,9 @@ struct CoachMemoryEntryForm: View {
     /// The kind picked on the choice page, pushed as its own form.
     @State private var pickedKind: CoachMemoryType?
     /// The kind the on-device model reads in a free note (Apple Intelligence audit, 2026-12-08).
-    @State private var suggestedKind: CoachMemoryType?
+    @State private var reader = NoteKindReader()
     /// The note moved to its own kind's form, its words carried over.
     @State private var reclassifiedKind: CoachMemoryType?
-    /// The model is reading the note: said quietly under the field, so a pause is not a silence.
-    @State private var isReadingNote = false
     @AppStorage(OnDeviceSuggestionsPreference.storageKey) private var suggestionsChoice: OnDeviceSuggestionsPreference = .undecided
     @Environment(\.noteKindSuggester) private var suggester
     @Environment(\.dismiss) private var dismiss
@@ -143,6 +141,8 @@ struct CoachMemoryEntryForm: View {
                             noteField
                             noteKindHelp
                         }
+                        .animation(SharpitMotion.reveal, value: reader.kind)
+                        .animation(SharpitMotion.reveal, value: reader.isReading)
                     }
                 case .travel, .constraint:
                     question(nameQuestion) { nameField }
@@ -430,7 +430,7 @@ struct CoachMemoryEntryForm: View {
                 .lineLimit(draft.type.isOpenEnded ? 4...10 : 2...5)
                 .padding(.vertical, SharpitSpacing.sm)
                 .sharpitFieldWell()
-                .sharpitIntelligenceGlow(isActive: isReadingNote)
+                .sharpitIntelligenceGlow(isActive: reader.isReading)
         }
     }
 
@@ -443,35 +443,28 @@ struct CoachMemoryEntryForm: View {
         ) {
             NoteSuggestionsConsent { suggestionsChoice = $0 ? .on : .off }
                 .transition(.opacity)
-        } else if let suggestedKind {
+        } else if let suggestedKind = NoteKindSuggestionPolicy.accepted(reader.kind, from: draft.type) {
             NoteKindSuggestionRow(kind: suggestedKind) { reclassifiedKind = suggestedKind }
                 .transition(.opacity)
-        } else if isReadingNote {
+        } else if reader.isReading {
             NoteReadingLine()
                 .transition(.opacity)
         }
     }
 
+    /// A finished word is read at once; a word still being typed waits for a short pause.
     private func readNoteKind() async {
         guard NoteKindSuggestionPolicy.shouldRead(
             text: draft.note, type: draft.type, isNew: entry == nil, preference: suggestionsChoice
         ) else {
-            suggestedKind = nil
-            isReadingNote = false
+            reader.clear()
             return
         }
-        try? await Task.sleep(for: NoteKindSuggestionPolicy.pause)
-        guard !Task.isCancelled else { return }
-        withAnimation(SharpitMotion.reveal) {
-            suggestedKind = nil
-            isReadingNote = true
+        if !NoteKindReader.endsOnAWord(draft.note) {
+            try? await Task.sleep(for: NoteKindSuggestionPolicy.pause)
+            guard !Task.isCancelled else { return }
         }
-        let kind = await suggester.suggestKind(for: draft.note)
-        guard !Task.isCancelled else { return }
-        withAnimation(SharpitMotion.reveal) {
-            isReadingNote = false
-            suggestedKind = NoteKindSuggestionPolicy.accepted(kind, from: draft.type)
-        }
+        reader.read(draft.note, with: suggester)
     }
 
     private var notePlaceholder: String {

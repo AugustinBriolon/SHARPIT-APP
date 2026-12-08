@@ -42,3 +42,63 @@ private let note = "Gêne au tendon d'Achille gauche depuis dimanche"
     #expect(moved.note == note)
     #expect(moved.title.isEmpty)
 }
+
+/// Answers what it is told, slowly enough for notes to pile up, and counts what it was asked.
+private actor CountingSuggester {
+    var asked: [String] = []
+    func ask(_ text: String) -> CoachMemoryType? {
+        asked.append(text)
+        return text.contains("genou") ? .injury : .note
+    }
+}
+
+private struct SlowSuggester: NoteKindSuggesting {
+    let counter = CountingSuggester()
+    var isAvailable: Bool { true }
+    func prewarm() {}
+    func suggestKind(for text: String) async -> CoachMemoryType? {
+        try? await Task.sleep(for: .milliseconds(30))
+        return await counter.ask(text)
+    }
+}
+
+@MainActor
+@Test func aNoteTypedFastIsReadOnceForItsLatestWords() async {
+    let suggester = SlowSuggester()
+    let reader = NoteKindReader()
+    // Three words typed faster than the model answers.
+    reader.read("Douleur ", with: suggester)
+    reader.read("Douleur au ", with: suggester)
+    reader.read("Douleur au genou ", with: suggester)
+    #expect(reader.isReading)
+    await reader.settle()
+    // Whether or not the first word was already being read, the middle one never is.
+    let asked = await suggester.counter.asked
+    #expect(asked.last == "Douleur au genou")
+    #expect(!asked.contains("Douleur au"))
+    #expect(asked.count <= 2)
+    #expect(reader.kind == .injury)
+    #expect(!reader.isReading)
+}
+
+@MainActor
+@Test func aNoteAlreadyReadAnswersWithoutTheModel() async {
+    let suggester = SlowSuggester()
+    let reader = NoteKindReader()
+    reader.read("Douleur au genou ", with: suggester)
+    await reader.settle()
+    // The pause after the finished word asks for the same note: no second reading.
+    reader.read("Douleur au genou", with: suggester)
+    #expect(!reader.isReading)
+    #expect(reader.kind == .injury)
+    #expect(await suggester.counter.asked.count == 1)
+    reader.clear()
+    #expect(reader.kind == nil)
+}
+
+@Test func aFinishedWordIsReadAtOnce() {
+    #expect(NoteKindReader.endsOnAWord("Douleur au genou "))
+    #expect(NoteKindReader.endsOnAWord("Douleur au genou."))
+    #expect(!NoteKindReader.endsOnAWord("Douleur au gen"))
+    #expect(!NoteKindReader.endsOnAWord(""))
+}
