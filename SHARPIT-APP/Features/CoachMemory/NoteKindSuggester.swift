@@ -35,7 +35,7 @@ nonisolated enum NoteKindSuggestionPolicy {
     /// Shorter than this, a note says too little to be told apart.
     static let minimumLength = 20
     /// How long the athlete stops typing before the note is read.
-    static let pause: Duration = .milliseconds(500)
+    static let pause: Duration = .milliseconds(300)
     /// The kinds a note may be moved to. A preference or a plain note stays where it is.
     static let offered: Set<CoachMemoryType> = [.injury, .travel, .constraint]
 
@@ -90,8 +90,9 @@ nonisolated enum NoteKindSuggestionPolicy {
     }
 }
 
-/// Apple's on-device model (iOS 26+). Prompt and schema are the ones measured at 9/10 in
-/// `docs/audits/apple-intelligence-evals/tag.swift`: one line per kind beats the tagging use case.
+/// Apple's on-device model (iOS 26+). The prompt is the one measured at 9/10 in
+/// `docs/audits/apple-intelligence-evals/tag.swift` (one line per kind beats the tagging use case);
+/// the schema and sampling are the fastest of `speed.swift` at that accuracy.
 nonisolated struct OnDeviceNoteKindSuggester: NoteKindSuggesting {
     var isAvailable: Bool {
         #if canImport(FoundationModels)
@@ -115,7 +116,10 @@ nonisolated struct OnDeviceNoteKindSuggester: NoteKindSuggesting {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), isAvailable {
             let session = LanguageModelSession(instructions: Self.instructions)
-            let answer = try? await session.respond(to: text, generating: NoteKindAnswer.self).content
+            // Greedy: the same note always reads the same, and it answers sooner (`speed.swift`).
+            let answer = try? await session.respond(
+                to: text, generating: NoteKindAnswer.self, options: GenerationOptions(sampling: .greedy)
+            ).content
             return answer?.kind.memoryType
         }
         #endif
@@ -137,8 +141,8 @@ nonisolated struct OnDeviceNoteKindSuggester: NoteKindSuggesting {
 @available(iOS 26.0, *)
 @Generable
 nonisolated struct NoteKindAnswer {
-    @Guide(description: "titre de 2 à 5 mots, en français uniquement")
-    var title: String
+    /// The kind alone: a title written first cost a third of the wait for the same accuracy
+    /// (18/20 either way), and a bare enum without the struct lost accuracy (14/20) — `speed.swift`.
     var kind: NoteKind
 }
 
