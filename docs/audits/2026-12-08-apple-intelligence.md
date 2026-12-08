@@ -103,6 +103,16 @@ unknown (one real athlete today).
 - A run on a real iPhone (the Mac's `AFM 3 Core` is assumed identical, not checked).
 - Apple's answer to the PCC entitlement request.
 
+## Follow-ups done 2026-12-08
+
+- **Acceptance is counted**: `note_suggestion_shown` / `note_suggestion_accepted` (web ADR-186
+  addendum), counts only, sent through `CoachMemoryStore.report`. Under 80 % accepted → retire.
+- **Short notes** (`short.swift`, 20 notes of 10–25 characters, two runs): 28/40 with « bonjour coach »
+  offered as a constraint; with the last prompt line reworded (« note = tout le reste… ») 32/40, the
+  only wrong offer left being « pas de tapis » → constraint, and full sentences at 20/20 (`speed.swift`).
+  Injuries and trips: all right in both.
+- **Creatinine in µmol/L** is read and converted to mg/L (÷ 8.84, the molar mass), bounds included.
+
 ## Not checked
 
 - Prod `AiUsageEvent` per call site: the Neon API answered 503 today; numbers above come from the
