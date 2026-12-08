@@ -46,7 +46,7 @@ capsule a tap walks through — « À noter », « Oui », « Non » (`JournalFa
 « Ce que ton journal montre » closes the page with the analyses' headline and opens them.
 `SharpitScreenDemo journal` shows it. « Ton ressenti ce matin » (`RessentiDuJourSheet`) is five bordered
 tiles, as many bars as the step (`RessentiStepPicker`), details on five dashes (`RessentiScaleRow`),
-« Enregistrer » and « Plus tard » under them; `SharpitScreenDemo ressenti`.
+« Enregistrer » alone under them, no bar (a swipe down closes it for the day, 2026-12-08); `SharpitScreenDemo ressenti`.
 
 **Analyses, Clinique.** `JournalAnalysesView` takes the sleep wash and the large title; « À retenir »
 is a bordered card — the sentence to act on, what it rests on, what already holds — and each

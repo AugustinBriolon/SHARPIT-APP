@@ -23,6 +23,8 @@ struct RessentiDuJourSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var showsSeal = false
+    /// Set once « Enregistrer » starts the save: a close after it is not a « not today ».
+    @State private var isSaving = false
     @Environment(SharpitToastCenter.self) private var toastCenter: SharpitToastCenter?
 
     init(
@@ -89,6 +91,13 @@ struct RessentiDuJourSheet: View {
         .presentationDragIndicator(.visible)
         .sharpitDoneSeal(showsSeal)
         .sharpitSheet()
+        // A swipe down is « not today » (the athlete's call, 2026-12-08: « Plus tard » is gone):
+        // the draft is kept and the sheet does not open on its own again today.
+        .onDisappear {
+            guard !isSaving else { return }
+            store.dismissForLater()
+            onDismissLater()
+        }
     }
 
     private var header: some View {
@@ -178,8 +187,9 @@ struct RessentiDuJourSheet: View {
         }
     }
 
+    /// One action, so no bar behind it (`SharpitBareActions`); closing is the swipe down.
     private var saveBar: some View {
-        SharpitActionDock {
+        SharpitBareActions {
             Button(action: save) {
                 Group {
                     if store.phase == .submitting {
@@ -193,12 +203,6 @@ struct RessentiDuJourSheet: View {
             .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
             .disabled(!store.canSubmit)
             .accessibilityHint(store.canSubmit ? String(localized: "Enregistre ton ressenti du matin") : String(localized: "Choisis d'abord comment tu te sens"))
-            Button("Plus tard") {
-                store.dismissForLater()
-                onDismissLater()
-                dismiss()
-            }
-            .buttonStyle(CliniqueButtonStyle(kind: .plain))
         }
     }
 
@@ -219,6 +223,7 @@ struct RessentiDuJourSheet: View {
             }
         )
         guard started else { return }
+        isSaving = true
         showsSeal = true
         Task {
             try? await Task.sleep(for: SharpitWinTiming.seal)

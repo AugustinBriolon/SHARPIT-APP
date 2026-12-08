@@ -46,7 +46,7 @@ or from 10 h (`RessentiPromptTiming`).
 (`RessentiStepPicker`, « Très mal » … « Très bien », the chosen one lime, no hue per step). Energy,
 body, stress and a note for the coach wait under « Ajouter un détail », in the same picker with their
 own words (`WellnessDimension.label`). The button says « Enregistrer », greyed until there is an
-answer; « Plus tard » is the bar's cancel action.
+answer, alone at the foot with no bar behind it; a swipe down is « not today » (the athlete's call, 2026-12-08: « Plus tard » is gone).
 
 **Clinique.** Résumé follows its mock-up (`docs/adr/0035`). The date and its chips sit on the
 backdrop (`CliniqueBackdrop`, ink on light), in the dark colour scheme; the day rises over it as a
