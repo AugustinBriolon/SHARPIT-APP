@@ -88,7 +88,6 @@ nonisolated struct V1PrivacyConsents: Codable, Sendable, Equatable {
 
     var hasHealthConsent: Bool { healthDataConsentAt != nil }
     var hasAIConsent: Bool { aiProcessingConsentAt != nil }
-    var hasUnofficialProvidersAck: Bool { unofficialProvidersAckAt != nil }
 }
 
 /// One consent write. An absent field leaves that consent as it is, `true` grants it and
@@ -97,18 +96,13 @@ nonisolated struct PrivacyConsentUpdate: Equatable, Sendable {
     var acceptLegal = false
     var healthDataConsent: Bool?
     var aiProcessingConsent: Bool?
-    var unofficialProvidersAck: Bool?
 
     /// What the wall sends: the documents and the health consent together — the server refuses
-    /// one without the other — plus whichever optional consents were ticked. An unticked
-    /// optional stays absent, never `false`, as on the web.
-    static func wall(ai: Bool, unofficialProviders: Bool) -> PrivacyConsentUpdate {
-        PrivacyConsentUpdate(
-            acceptLegal: true,
-            healthDataConsent: true,
-            aiProcessingConsent: ai ? true : nil,
-            unofficialProvidersAck: unofficialProviders ? true : nil
-        )
+    /// one without the other — plus the AI consent when ticked. An unticked optional stays absent,
+    /// never `false`, as on the web. The unofficial-sources acknowledgement is never asked here:
+    /// it covers Renpho only, which the iPhone cannot link (2026-12-08); the web still asks it.
+    static func wall(ai: Bool) -> PrivacyConsentUpdate {
+        PrivacyConsentUpdate(acceptLegal: true, healthDataConsent: true, aiProcessingConsent: ai ? true : nil)
     }
 
     var body: [String: Bool] {
@@ -116,7 +110,6 @@ nonisolated struct PrivacyConsentUpdate: Equatable, Sendable {
         if acceptLegal { body["acceptLegal"] = true }
         if let healthDataConsent { body["healthDataConsent"] = healthDataConsent }
         if let aiProcessingConsent { body["aiProcessingConsent"] = aiProcessingConsent }
-        if let unofficialProvidersAck { body["unofficialProvidersAck"] = unofficialProvidersAck }
         return body
     }
 }

@@ -641,7 +641,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await store.advance()
     #expect(store.step == .sources)
     await store.flushWrites()
-    #expect(await consents.updates == [.wall(ai: true, unofficialProviders: false)])
+    #expect(await consents.updates == [.wall(ai: true)])
     await store.flushWrites()
     #expect(await notes.notes.map(\.title) == ["Douleur genou droit"])
 
@@ -1175,16 +1175,37 @@ private func makeGate(
 }
 
 @Test func theWallSendsHealthWithTheDocumentsAndLeavesUntickedOptionsAbsent() {
-    #expect(PrivacyConsentUpdate.wall(ai: false, unofficialProviders: false).body == [
+    #expect(PrivacyConsentUpdate.wall(ai: false).body == [
         "acceptLegal": true,
         "healthDataConsent": true,
     ])
-    #expect(PrivacyConsentUpdate.wall(ai: true, unofficialProviders: true).body == [
+    // The unofficial-sources acknowledgement is never sent from the iPhone: it covers Renpho
+    // only, which the app cannot link.
+    #expect(PrivacyConsentUpdate.wall(ai: true).body == [
         "acceptLegal": true,
         "healthDataConsent": true,
         "aiProcessingConsent": true,
-        "unofficialProvidersAck": true,
     ])
+}
+
+@Test func acceptAllTicksAppleIntelligenceOnlyWhereItWasOffered() {
+    var offered = OnboardingConsents()
+    offered.onDeviceSuggestions = false
+    offered.acceptAll()
+    #expect(offered.onDeviceSuggestions == true)
+    var notOffered = OnboardingConsents()
+    notOffered.acceptAll()
+    #expect(notOffered.onDeviceSuggestions == nil)
+}
+
+@Test func theOnboardingAnswerIsWhatTheNoteFormReads() {
+    let name = "OnDeviceSuggestions-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: name)!
+    defer { defaults.removePersistentDomain(forName: name) }
+    OnDeviceSuggestionsPreference.save(true, defaults: defaults)
+    #expect(defaults.string(forKey: OnDeviceSuggestionsPreference.storageKey) == OnDeviceSuggestionsPreference.on.rawValue)
+    OnDeviceSuggestionsPreference.save(false, defaults: defaults)
+    #expect(defaults.string(forKey: OnDeviceSuggestionsPreference.storageKey) == OnDeviceSuggestionsPreference.off.rawValue)
 }
 
 @Test func aWithdrawalIsAnExplicitFalse() {
@@ -1210,7 +1231,7 @@ private func makeGate(
     let consents = try JSONDecoder().decode(V1PrivacyConsents.self, from: json)
 
     #expect(consents.hasAIConsent)
-    #expect(!consents.hasUnofficialProvidersAck)
+    #expect(consents.unofficialProvidersAckAt == nil)
     #expect(consents.wallReason == .healthWithdrawn)
 }
 

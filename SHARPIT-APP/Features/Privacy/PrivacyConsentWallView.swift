@@ -14,7 +14,6 @@ struct PrivacyConsentWallView: View {
     @State private var privacy = false
     @State private var health = false
     @State private var ai: Bool
-    @State private var unofficialProviders: Bool
     @State private var isSaving = false
     @State private var error: String?
     @State private var openDocument: LegalDocument?
@@ -33,7 +32,6 @@ struct PrivacyConsentWallView: View {
         self.onAccepted = onAccepted
         // An optional consent already given stays ticked: the wall never withdraws one.
         _ai = State(initialValue: initial?.hasAIConsent ?? false)
-        _unofficialProviders = State(initialValue: initial?.hasUnofficialProvidersAck ?? false)
     }
 
     private var canSubmit: Bool { terms && privacy && health && !isSaving }
@@ -63,12 +61,6 @@ struct PrivacyConsentWallView: View {
                         ConsentLabel(
                             title: String(localized: "Lecture par l'IA du coach"),
                             detail: String(localized: "Sans elle : tes données et ton plan, sans coach ni ajustements.")
-                        )
-                    }
-                    ConsentCheckRow(isOn: $unofficialProviders) {
-                        ConsentLabel(
-                            title: String(localized: "Sources non officielles"),
-                            detail: String(localized: "Connexions sans partenariat avec le fabricant, moins stables.")
                         )
                     }
                 }
@@ -140,7 +132,7 @@ struct PrivacyConsentWallView: View {
             }
             Button {
                 SharpitMotion.run(SharpitMotion.selection) {
-                    terms = true; privacy = true; health = true; ai = true; unofficialProviders = true
+                    terms = true; privacy = true; health = true; ai = true
                 }
                 Task { await submit() }
             } label: {
@@ -182,7 +174,7 @@ struct PrivacyConsentWallView: View {
         do {
             let token = try await tokenProvider()
             let saved = try await client.updateConsents(
-                .wall(ai: ai, unofficialProviders: unofficialProviders),
+                .wall(ai: ai),
                 token: token
             )
             await onAccepted(saved)

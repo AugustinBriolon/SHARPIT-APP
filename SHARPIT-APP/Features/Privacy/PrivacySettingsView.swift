@@ -358,16 +358,6 @@ struct PrivacySettingsView: View {
                         consentLabel(OnDeviceSuggestionsCopy.title, detail: OnDeviceSuggestionsCopy.detail)
                     }
                 }
-                Toggle(isOn: binding(\.hasUnofficialProvidersAck) { on in
-                    var update = PrivacyConsentUpdate()
-                    update.unofficialProvidersAck = on
-                    return update
-                }) {
-                    consentLabel(
-                        String(localized: "Fournisseurs non officiels"),
-                        detail: String(localized: "J'ai pris connaissance que certaines intégrations sont non officielles / « en l'état ».")
-                    )
-                }
             }
             .sharpitListRows()
 
