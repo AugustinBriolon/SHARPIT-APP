@@ -313,12 +313,18 @@ struct PlannedSessionDrawer: View {
         preview.steps.isEmpty ? loadedBreakdown?.derived ?? false : preview.stepsAreDerived
     }
 
+    /// The session's page link, so Siri knows which session is on screen.
+    private var onscreenLink: URL? {
+        preview.sessionId.map { WidgetSnapshot.link("/plan/session/\($0)") }
+    }
+
     var body: some View {
         if isEmbedded {
-            page
+            page.sharpitOnscreenEntity(onscreenLink)
         } else {
             NavigationStack {
                 page
+                    .sharpitOnscreenEntity(onscreenLink)
                     .navigationDestination(isPresented: $isEditing) {
                         if let editing {
                             PlannedSessionEditPage(session: editing.session, editor: editing.editor, onSaved: editing.onSaved)

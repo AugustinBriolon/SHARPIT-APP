@@ -61,6 +61,26 @@
         }
       }
     },
+    "Montre ${target} dans ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Show ${target} in ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Montre ${target} dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Noter un repas dans ${applicationName}" : {
       "localizations" : {
         "en" : {
@@ -76,6 +96,26 @@
             "state" : "translated",
             "values" : [
               "Noter un repas dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Ouvre ${target} dans ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open ${target} in ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ouvre ${target} dans ${applicationName}"
             ]
           }
         }

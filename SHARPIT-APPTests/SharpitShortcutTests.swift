@@ -58,3 +58,12 @@ private let run = WidgetSnapshot.Session(id: "line-1", isDone: false, title: "Co
     let snapshot = WidgetSnapshot(features: hidden)
     #expect(WidgetSnapshot.foodScanLink(snapshot: snapshot).path == "/settings/features")
 }
+
+@Test func theVerdictSnippetLaysOutTheSameReadingAsTheDialog() {
+    #expect(SharpitShortcutReadout.lines(snapshot: snapshot(sessions: [run]), now: morning, calendar: paris)
+        == .init(headline: "Reste en endurance facile.", session: "Course · Seuil 40 min", isDone: false))
+    #expect(SharpitShortcutReadout.lines(snapshot: snapshot(sessions: []), now: morning, calendar: paris)?.session == nil)
+    // No snippet before today holds a verdict: Siri only says the words.
+    #expect(SharpitShortcutReadout.lines(snapshot: snapshot(verdict: false, sessions: [run]), now: morning, calendar: paris) == nil)
+    #expect(SharpitShortcutReadout.lines(snapshot: snapshot(dayId: "2026-12-02", sessions: [run]), now: morning, calendar: paris) == nil)
+}

@@ -1,4 +1,5 @@
 import AppIntents
+import SwiftUI
 import Foundation
 
 /// What Siri, Spotlight and the Shortcuts app can do with SharpIt without opening a menu
@@ -35,6 +36,15 @@ struct SharpitShortcuts: AppShortcutsProvider {
             systemImageName: "barcode.viewfinder"
         )
         AppShortcut(
+            intent: OpenSharpitPageIntent(),
+            phrases: [
+                "Ouvre \(\.$target) dans \(.applicationName)",
+                "Montre \(\.$target) dans \(.applicationName)",
+            ],
+            shortTitle: "Ouvrir une séance",
+            systemImageName: "calendar"
+        )
+        AppShortcut(
             intent: AskCoachIntent(),
             phrases: [
                 "Demander au coach \(.applicationName)",
@@ -51,8 +61,14 @@ struct TodayVerdictIntent: AppIntent {
     static let title: LocalizedStringResource = "Verdict du jour"
     static let description = IntentDescription("Ce que SharpIt conseille aujourd'hui, et la séance prévue.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: IntentDialog(stringLiteral: SharpitShortcutReadout.verdict(snapshot: WidgetSnapshotStore.read(), now: .now)))
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let snapshot = WidgetSnapshotStore.read()
+        let dialog = IntentDialog(stringLiteral: SharpitShortcutReadout.verdict(snapshot: snapshot, now: .now))
+        guard let lines = SharpitShortcutReadout.lines(snapshot: snapshot, now: .now) else {
+            return .result(dialog: dialog, view: AnyView(EmptyView()))
+        }
+        return .result(dialog: dialog, view: AnyView(TodayVerdictSnippet(lines: lines)))
     }
 }
 
@@ -97,19 +113,31 @@ nonisolated enum SharpitShortcutReadout {
     /// « Reste en endurance facile. Aujourd'hui : Course · Seuil 40 min. » — only from today's
     /// day: a day the app has not read yet is said as such, never yesterday's verdict.
     static func verdict(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) -> String {
-        guard let day = snapshot?.day(on: now, calendar: calendar) else {
+        guard snapshot?.day(on: now, calendar: calendar) != nil else {
             return String(localized: "Ouvre SharpIt pour charger ta journée.")
         }
-        guard let verdict = day.verdict else {
+        guard let lines = lines(snapshot: snapshot, now: now, calendar: calendar) else {
             return String(localized: "Ton verdict attend ta nuit. Ouvre SharpIt une fois ta montre synchronisée.")
         }
-        let headline = verdict.headline.hasSuffix(".") ? verdict.headline : verdict.headline + "."
-        guard let session = day.leadSession else {
-            return headline + " " + String(localized: "Pas de séance prévue aujourd'hui.")
+        guard let session = lines.session else {
+            return lines.headline + " " + String(localized: "Pas de séance prévue aujourd'hui.")
         }
-        return session.isDone
-            ? headline + " " + String(localized: "Séance faite : \(session.title).")
-            : headline + " " + String(localized: "Aujourd'hui : \(session.title).")
+        return lines.isDone
+            ? lines.headline + " " + String(localized: "Séance faite : \(session).")
+            : lines.headline + " " + String(localized: "Aujourd'hui : \(session).")
+    }
+
+    /// Today's verdict and session, as the snippet lays them out; nil until today holds a verdict.
+    struct Lines: Equatable {
+        let headline: String
+        let session: String?
+        let isDone: Bool
+    }
+
+    static func lines(snapshot: WidgetSnapshot?, now: Date, calendar: Calendar = .current) -> Lines? {
+        guard let day = snapshot?.day(on: now, calendar: calendar), let verdict = day.verdict else { return nil }
+        let headline = verdict.headline.hasSuffix(".") ? verdict.headline : verdict.headline + "."
+        return Lines(headline: headline, session: day.leadSession?.title, isDone: day.leadSession?.isDone ?? false)
     }
 
     /// Today's session, done or to do; the plan when the day holds none or is not read yet.

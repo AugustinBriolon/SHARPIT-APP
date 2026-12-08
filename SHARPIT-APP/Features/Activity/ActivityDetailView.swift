@@ -112,6 +112,7 @@ struct ActivityDetailView: View {
     var body: some View {
         // Handed down outside the page's expression, already at the type-checker's limit.
         page.environment(\.postSessionAdaptFocus, adaptFocus)
+            .sharpitOnscreenEntity(WidgetSnapshot.link("/activity/\(activity)"))
     }
 
     private var page: some View {

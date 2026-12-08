@@ -20,6 +20,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>app.sharpit.page</string>
+	</array>
 	<key>SharpitAPIOrigin</key>
 	<string>$(SHARPIT_API_ORIGIN)</string>
 	<key>SharpitWebOrigin</key>
