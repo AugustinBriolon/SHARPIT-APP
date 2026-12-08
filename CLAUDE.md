@@ -502,7 +502,8 @@ topic's icon (💧 ☕ 🙂 🌙 ✅ 🎯 📊 📅 💬; a session reminder tak
 The server writes the pushes (`session-alerts.ts`, `athlete-notifications.ts`); the app its local reminders.
 
 Forbidden, on both platforms: radial gauges dominating a hero, sparkle / chatbot chrome, colored
-glow shadows, invented metrics. Streak counters and celebration are allowed since `docs/adr/0045`
+glow shadows, invented metrics. One glow is allowed: Apple Intelligence's working edge
+(`sharpitIntelligenceGlow`, `docs/adr/0056`), only while SharpIt's own model reads something. Streak counters and celebration are allowed since `docs/adr/0045`
 (the athlete's call, 2026-11-29): confetti (`GuidedConfetti`, off under Reduce Motion) falls on a
 guided strength session's recap and the first time a fresh record is seen; a win's words may cheer,
 as long as every figure in them is true.
