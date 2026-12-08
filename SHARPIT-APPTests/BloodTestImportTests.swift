@@ -217,6 +217,10 @@ private let confirmedReport = ParsedBloodReport(sampledAt: nil, results: [
         #expect(BloodReportParser.parse([line(text, y: 400)]).results.map(\.markerKey) == [key], "\(text)")
         #expect(result(key, in: [line(text, y: 400)])?.value == value, "\(text)")
     }
+    // Creatinine printed in µmol/L is converted to the catalog's mg/L, bounds included (÷ 8.84).
+    let creatinine = result("creatinine", in: [line("Créatinine 82 µmol/L (59-104)", y: 400)])
+    #expect(creatinine == ParsedBloodResult(markerKey: "creatinine", value: 9.3, unit: "mg/L", refLow: 6.7, refHigh: 11.8, confidence: 1))
+    #expect(result("creatinine", in: [line("Créatinine 9,3 mg/L (6,7-11,7)", y: 400)])?.value == 9.3)
     let unread = [
         "Fer sérique 18,2 µmol/L (12,5-32,2)",
         "Hémoglobine glyquée (HbA1c) 5,4 % (4,0-6,0)",

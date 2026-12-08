@@ -120,10 +120,26 @@ nonisolated enum BloodReportParser {
         // The marker's own unit picks the value: « 46,6 % 1,70 G/L » yields 1,70 for a G/L marker.
         guard let value = try? Regex("([0-9]+(?:[.,][0-9]+)?) ?\(unit)(?![a-z0-9/])", as: (Substring, Substring).self),
               let match = rest.firstMatch(of: value),
-              let number = BloodReportText.number(match.1) else { return nil }
+              let number = BloodReportText.number(match.1)
+        else { return molarResult(for: marker, in: rest, confidence: row.confidence) }
         let bounds = referenceBounds(after: rest[match.range.upperBound...])
         return ParsedBloodResult(markerKey: marker.key, value: number, unit: marker.unit,
                                  refLow: bounds.low, refHigh: bounds.high, confidence: row.confidence)
+    }
+
+    /// µmol/L per mg/L for the markers some labs print in molar units only: the molar mass, a
+    /// constant of the molecule (creatinine 113.12 g/mol), never a lab's own factor.
+    private static let micromolesPerMilligram: [String: Double] = ["creatinine": 8.84]
+
+    /// A value printed in µmol/L, converted to the catalog's mg/L with its bounds, to one decimal.
+    private static func molarResult(for marker: BloodMarker, in rest: Substring, confidence: Double) -> ParsedBloodResult? {
+        guard let factor = micromolesPerMilligram[marker.key],
+              let match = rest.firstMatch(of: #/([0-9]+(?:[.,][0-9]+)?) ?umol\/l(?![a-z0-9\/])/#),
+              let micromoles = BloodReportText.number(match.1) else { return nil }
+        func milligrams(_ value: Double?) -> Double? { value.map { ($0 / factor * 10).rounded() / 10 } }
+        let bounds = referenceBounds(after: rest[match.range.upperBound...])
+        return ParsedBloodResult(markerKey: marker.key, value: milligrams(micromoles) ?? 0, unit: marker.unit,
+                                 refLow: milligrams(bounds.low), refHigh: milligrams(bounds.high), confidence: confidence)
     }
 
     /// « (4,39-5,68) », « (< 1,50) » or « (> 0,40) » right after the unit; anything else is no bound.
