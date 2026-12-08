@@ -12,8 +12,9 @@ struct NutritionView: View {
     @State private var foodLog: FoodLogStore
     @State private var addRequest: FoodAddRequest?
     @State private var isEditingTargets = false
-    @State private var scannerOpened = false
-    private let opensScanner: Bool
+    @State private var addOpened = false
+    /// Opened from a widget or Visual Intelligence: the add sheet comes up once, on that start.
+    private let opensAdd: FoodAddStart?
     private let profileClient: any AthleteProfileServing
     private let foodLogClient: any FoodLogServing
     private let tokenProvider: () async throws -> String
@@ -25,10 +26,10 @@ struct NutritionView: View {
         profileClient: any AthleteProfileServing = AthleteProfileClient(),
         foodLogClient: any FoodLogServing = FoodLogClient(),
         day: Date = .now,
-        opensScanner: Bool = false,
+        opensAdd: FoodAddStart? = nil,
         modelContext: ModelContext? = nil
     ) {
-        self.opensScanner = opensScanner
+        self.opensAdd = opensAdd
         self.profileClient = profileClient
         self.foodLogClient = foodLogClient
         self.tokenProvider = tokenProvider
@@ -100,9 +101,9 @@ struct NutritionView: View {
             }
         }
         .onAppear {
-            guard opensScanner, !scannerOpened else { return }
-            scannerOpened = true
-            addRequest = FoodAddRequest(meal: suggestedMeal, start: .scan)
+            guard let opensAdd, !addOpened else { return }
+            addOpened = true
+            addRequest = FoodAddRequest(meal: suggestedMeal, start: opensAdd)
         }
         .task(id: selectedDayId) { await foodLog.load(trainingDayId: selectedDayId) }
         .sheet(item: $addRequest) { FoodAddSheet(store: foodLog, request: $0) }

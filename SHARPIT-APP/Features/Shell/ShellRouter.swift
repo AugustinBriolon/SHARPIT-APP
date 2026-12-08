@@ -249,6 +249,8 @@ nonisolated enum TodayPage: Equatable, Sendable {
     case nutrition
     /// Nutrition with the barcode scanner up.
     case foodScan
+    /// Nutrition with « Décrire un repas » open on these words (Visual Intelligence, docs/adr/0055).
+    case foodDescribe(String)
 }
 
 enum ShellTab: Hashable, CaseIterable {

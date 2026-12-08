@@ -747,13 +747,17 @@ private struct TodayFoldView: View {
         case .sleep:
             openedNutrition = nil
             openedSignal = signalClient == nil ? nil : .sleep
-        case .nutrition, .foodScan:
+        case .nutrition, .foodScan, .foodDescribe:
             openedSignal = nil
             guard features.isOn(.nutrition) else {
                 openedNutrition = nil
                 return
             }
-            openedNutrition = page == .foodScan ? .scan : .day
+            openedNutrition = switch page {
+            case .foodScan: .scan
+            case .foodDescribe(let seed): .describe(seed)
+            default: .day
+            }
         }
     }
 
@@ -775,7 +779,11 @@ private struct TodayFoldView: View {
             }
         case .scan:
             if let nutritionClient, let tokenProvider {
-                NutritionView(client: nutritionClient, tokenProvider: tokenProvider, day: foldDay, opensScanner: true, modelContext: modelContext)
+                NutritionView(client: nutritionClient, tokenProvider: tokenProvider, day: foldDay, opensAdd: .scan, modelContext: modelContext)
+            }
+        case .describe(let seed):
+            if let nutritionClient, let tokenProvider {
+                NutritionView(client: nutritionClient, tokenProvider: tokenProvider, day: foldDay, opensAdd: .describe(seed), modelContext: modelContext)
             }
         }
     }
@@ -1180,6 +1188,8 @@ private enum NutritionDestination: Hashable, Identifiable {
     case day
     /// Opened from the « Scanner un produit » widget: the day, its scanner already up.
     case scan
+    /// Opened from Visual Intelligence: the day, « Décrire un repas » open on what it saw.
+    case describe(String)
 
     var id: Self { self }
 }

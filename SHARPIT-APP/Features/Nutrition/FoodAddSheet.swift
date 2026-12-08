@@ -1,9 +1,25 @@
 import SwiftUI
 
-/// How the add-food sheet opens: on the search, or straight on the camera.
+/// How the add-food sheet opens: on the search, straight on the camera, or on « Décrire un
+/// repas » with words already typed (what Visual Intelligence saw, the athlete's to edit).
 enum FoodAddStart: Hashable {
     case search
     case scan
+    case describe(String)
+
+    /// The pages the sheet opens on.
+    var path: [FoodAddRoute] {
+        switch self {
+        case .search: []
+        case .scan: BarcodeScannerView.isSupported ? [.scanner] : []
+        case .describe: [.describe]
+        }
+    }
+
+    /// The words « Décrire un repas » opens with.
+    var describeSeed: String {
+        if case .describe(let seed) = self { seed } else { "" }
+    }
 }
 
 /// What the add-food sheet is asked to open, from a meal's « + » or the empty day.
@@ -37,7 +53,7 @@ struct FoodAddSheet: View {
         _search = State(initialValue: FoodSearchStore(client: store.client, tokenProvider: store.tokenProvider))
         _ownFoods = State(initialValue: OwnFoodsStore(client: store.client, tokenProvider: store.tokenProvider))
         _savedMeals = State(initialValue: SavedMealsStore(client: store.client, tokenProvider: store.tokenProvider))
-        _path = State(initialValue: request.start == .scan && BarcodeScannerView.isSupported ? [.scanner] : [])
+        _path = State(initialValue: request.start.path)
     }
 
     var body: some View {
@@ -127,7 +143,8 @@ struct FoodAddSheet: View {
                 trainingDayId: store.trainingDayId,
                 meal: meal,
                 client: store.client,
-                tokenProvider: store.tokenProvider
+                tokenProvider: store.tokenProvider,
+                initialDescription: request.start.describeSeed
             ) { dishes in
                 logDishes(dishes)
             }

@@ -53,6 +53,11 @@ enum IncomingLink: Equatable {
         if components.path == "/goals" {
             return .goals
         }
+        // Visual Intelligence's « Décrire ce repas »: the describe page, opened on what it saw.
+        if components.path == "/nutrition/describe" {
+            let seed = components.queryItems?.first(where: { $0.name == "text" })?.value ?? ""
+            return .today(.foodDescribe(seed))
+        }
         if let page = todayPage(forPath: components.path) {
             return .today(page)
         }
