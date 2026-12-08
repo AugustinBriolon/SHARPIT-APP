@@ -32,8 +32,9 @@ protocol NoteKindSuggesting: Sendable {
 
 /// When a note is read and which answers are worth saying.
 nonisolated enum NoteKindSuggestionPolicy {
-    /// Shorter than this, a note says too little to be told apart.
-    static let minimumLength = 20
+    /// Shorter than this, a note says too little to be told apart. Two short words are enough:
+    /// « douleur genou » went unread at 20 (the athlete's remark, 2026-12-08).
+    static let minimumLength = 10
     /// How long the athlete stops typing before the note is read.
     static let pause: Duration = .milliseconds(300)
     /// The kinds a note may be moved to. A preference or a plain note stays where it is.
@@ -184,18 +185,33 @@ final class NoteKindReader {
     /// What the model last read in the note, kept while a newer reading runs: no flicker.
     private(set) var kind: CoachMemoryType?
     private(set) var isReading = false
+    /// What the screen shows of the work: on with the first reading, off only once the readings
+    /// have stopped for `workHold` — a light that blinked at every word read as a glitch.
+    private(set) var showsWork = false
+    /// The note last asked for, read or not: what a reading ahead is measured against.
+    private(set) var lastAsked = ""
 
+    nonisolated static let workHold: Duration = .milliseconds(700)
+    /// How much a note must have changed for a reading ahead: about two words. Reading at every
+    /// word kept the model busy the whole time the athlete typed.
+    nonisolated static let readAheadStep = 12
+
+    @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private var answers: [String: CoachMemoryType?] = [:]
     @ObservationIgnored private var waiting: String?
     @ObservationIgnored private var loop: Task<Void, Never>?
 
-    /// A note is read as soon as a word is finished, not only when the athlete pauses.
-    nonisolated static func endsOnAWord(_ text: String) -> Bool {
-        text.last.map { $0.isWhitespace || $0.isPunctuation } ?? false
+    /// A note is read ahead, without waiting for a pause, when a word has just been finished and
+    /// the note has moved enough since the last one asked for.
+    nonisolated static func isWorthReadingAhead(_ text: String, since last: String) -> Bool {
+        guard let end = text.last, end.isWhitespace || end.isPunctuation else { return false }
+        let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return abs(note.count - last.count) >= readAheadStep
     }
 
     func read(_ text: String, with suggester: any NoteKindSuggesting) {
         let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        lastAsked = note
         if let known = answers[note] {
             waiting = nil
             kind = known
@@ -204,6 +220,8 @@ final class NoteKindReader {
         waiting = note
         guard loop == nil else { return }
         isReading = true
+        rest?.cancel()
+        showsWork = true
         loop = Task {
             while let next = waiting {
                 waiting = nil
@@ -214,6 +232,10 @@ final class NoteKindReader {
             }
             isReading = false
             loop = nil
+            rest = Task {
+                try? await Task.sleep(for: Self.workHold)
+                if !Task.isCancelled { showsWork = false }
+            }
         }
     }
 
@@ -221,6 +243,7 @@ final class NoteKindReader {
     func clear() {
         waiting = nil
         kind = nil
+        lastAsked = ""
     }
 
     /// Waits for the readings asked so far; for tests.

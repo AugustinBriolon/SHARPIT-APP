@@ -139,10 +139,11 @@ struct CoachMemoryEntryForm: View {
                     question(String(localized: "Qu'est-ce que le coach doit savoir ?")) {
                         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
                             noteField
+                            // Animated here, not on the field: its growth with the text must not ride along.
                             noteKindHelp
+                                .animation(SharpitMotion.reveal, value: reader.kind)
+                                .animation(SharpitMotion.reveal, value: reader.showsWork)
                         }
-                        .animation(SharpitMotion.reveal, value: reader.kind)
-                        .animation(SharpitMotion.reveal, value: reader.isReading)
                     }
                 case .travel, .constraint:
                     question(nameQuestion) { nameField }
@@ -430,7 +431,7 @@ struct CoachMemoryEntryForm: View {
                 .lineLimit(draft.type.isOpenEnded ? 4...10 : 2...5)
                 .padding(.vertical, SharpitSpacing.sm)
                 .sharpitFieldWell()
-                .sharpitIntelligenceGlow(isActive: reader.isReading)
+                .sharpitIntelligenceGlow(isActive: reader.showsWork)
         }
     }
 
@@ -446,13 +447,13 @@ struct CoachMemoryEntryForm: View {
         } else if let suggestedKind = NoteKindSuggestionPolicy.accepted(reader.kind, from: draft.type) {
             NoteKindSuggestionRow(kind: suggestedKind) { reclassifiedKind = suggestedKind }
                 .transition(.opacity)
-        } else if reader.isReading {
+        } else if reader.showsWork {
             NoteReadingLine()
                 .transition(.opacity)
         }
     }
 
-    /// A finished word is read at once; a word still being typed waits for a short pause.
+    /// Read ahead every couple of words; otherwise after a short pause in typing.
     private func readNoteKind() async {
         guard NoteKindSuggestionPolicy.shouldRead(
             text: draft.note, type: draft.type, isNew: entry == nil, preference: suggestionsChoice
@@ -460,7 +461,7 @@ struct CoachMemoryEntryForm: View {
             reader.clear()
             return
         }
-        if !NoteKindReader.endsOnAWord(draft.note) {
+        if !NoteKindReader.isWorthReadingAhead(draft.note, since: reader.lastAsked) {
             try? await Task.sleep(for: NoteKindSuggestionPolicy.pause)
             guard !Task.isCancelled else { return }
         }

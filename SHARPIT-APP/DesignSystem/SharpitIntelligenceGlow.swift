@@ -20,6 +20,8 @@ private struct SharpitIntelligenceGlow: ViewModifier {
         Color(red: 1.00, green: 0.73, blue: 0.44),
         Color(red: 0.55, green: 0.62, blue: 1.00),
     ]
+    /// How far the halo spreads past the edge.
+    static let halo: CGFloat = 20
     /// One turn, in seconds.
     static let period = 4.0
 
@@ -37,7 +39,8 @@ private struct SharpitIntelligenceGlow: ViewModifier {
     }
 
     private var glow: some View {
-        TimelineView(.animation(paused: reduceMotion || SharpitPower.shared.isLow)) { context in
+        // 30 frames a second is plenty for one turn in four seconds, and halves the drawing.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || SharpitPower.shared.isLow)) { context in
             let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
             let gradient = AngularGradient(colors: Self.colors, center: .center, angle: .degrees(turn * 360))
             let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -45,6 +48,10 @@ private struct SharpitIntelligenceGlow: ViewModifier {
                 shape.strokeBorder(gradient, lineWidth: 6).blur(radius: 8).opacity(0.55)
                 shape.strokeBorder(gradient, lineWidth: 1.5)
             }
+            // One Metal layer for the line and its blur; the padding keeps the halo from being cut.
+            .padding(Self.halo)
+            .drawingGroup()
+            .padding(-Self.halo)
         }
     }
 }

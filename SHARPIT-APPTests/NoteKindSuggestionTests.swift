@@ -12,6 +12,7 @@ private let note = "Gêne au tendon d'Achille gauche depuis dimanche"
     #expect(!NoteKindSuggestionPolicy.shouldRead(text: note, type: .note, isNew: false, preference: .on))
     #expect(!NoteKindSuggestionPolicy.shouldRead(text: note, type: .injury, isNew: true, preference: .on))
     #expect(!NoteKindSuggestionPolicy.shouldRead(text: "genou   ", type: .note, isNew: true, preference: .on))
+    #expect(NoteKindSuggestionPolicy.shouldRead(text: "douleur genou", type: .note, isNew: true, preference: .on))
 }
 
 @Test func theConsentIsAskedOnceAndOnlyWhereTheModelRuns() {
@@ -96,9 +97,29 @@ private struct SlowSuggester: NoteKindSuggesting {
     #expect(reader.kind == nil)
 }
 
-@Test func aFinishedWordIsReadAtOnce() {
-    #expect(NoteKindReader.endsOnAWord("Douleur au genou "))
-    #expect(NoteKindReader.endsOnAWord("Douleur au genou."))
-    #expect(!NoteKindReader.endsOnAWord("Douleur au gen"))
-    #expect(!NoteKindReader.endsOnAWord(""))
+@Test func aNoteIsReadAheadEveryCoupleOfWordsNotAtEachOne() {
+    #expect(NoteKindReader.isWorthReadingAhead("Douleur au genou ", since: ""))
+    #expect(NoteKindReader.isWorthReadingAhead("Douleur au genou droit en descente.", since: "Douleur au genou"))
+    // One more word: the pause will read it, not a reading of its own.
+    #expect(!NoteKindReader.isWorthReadingAhead("Douleur au genou droit ", since: "Douleur au genou"))
+    // A word still being typed is never read ahead.
+    #expect(!NoteKindReader.isWorthReadingAhead("Douleur au genou droit en desc", since: ""))
+    #expect(!NoteKindReader.isWorthReadingAhead("", since: ""))
+}
+
+@MainActor
+@Test func theWorkStaysShownBetweenReadingsAndRestsAfterThem() async {
+    let suggester = SlowSuggester()
+    let reader = NoteKindReader()
+    reader.read("Douleur au genou ", with: suggester)
+    #expect(reader.showsWork)
+    await reader.settle()
+    // The reading is over, the light is not: a second reading right after finds it still on.
+    #expect(!reader.isReading)
+    #expect(reader.showsWork)
+    reader.read("Douleur au genou droit en descente ", with: suggester)
+    await reader.settle()
+    #expect(reader.showsWork)
+    try? await Task.sleep(for: NoteKindReader.workHold + .milliseconds(300))
+    #expect(!reader.showsWork)
 }
