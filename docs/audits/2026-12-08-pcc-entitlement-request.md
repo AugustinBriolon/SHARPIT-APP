@@ -42,4 +42,4 @@ cost reason behind that rule, not the product reason (Pro sells the coach). Opti
 - **A small Free coach on PCC**: a few questions a day for Free, the full coach (memory, plan
   changes, tools) stays Pro. Needs a new ADR, paywall copy, and a measure of conversion.
 
-Until decided, nothing in the app changes.
+**Decided 2026-12-08 by the owner: keep ADR-097.** PCC, once granted, only lowers the cost of Pro's coach; Free gets no AI coaching.
