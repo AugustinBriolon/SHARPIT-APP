@@ -197,3 +197,34 @@ private let confirmedReport = ParsedBloodReport(sampledAt: nil, results: [
     #expect(result("crp", in: [line("CRP ultrasensible 0,8 mg/L", y: 260)])?.value == 0.8)
     #expect(result("crp", in: [line("CRP 3 mg/L", y: 240)])?.refHigh == nil)
 }
+
+/// The labels the Apple Intelligence audit's rows showed the aliases missing (2026-12-08), and the
+/// look-alikes that must stay unread: serum iron is not ferritin, glycated haemoglobin not haemoglobin.
+@Test func labelsLabsPrintOtherwiseAreReadAndLookAlikesAreNot() {
+    let read: [(String, String, Double)] = [
+        ("Numération des leucocytes 6,2 G/L (4,0-10,0)", "white_blood_cells", 6.2),
+        ("Dosage de la ferritine 85 µg/L (30-400)", "ferritin", 85),
+        ("Glucose à jeun 0,92 g/L (0,70-1,10)", "glucose_fasting", 0.92),
+        ("Thrombocytes 245 G/L (150-400)", "platelets", 245),
+        ("Gamma-glutamyltransférase 32 U/L (< 55)", "ggt", 32),
+        ("Transaminases ASAT (TGO) 24 U/L (< 35)", "ast", 24),
+        ("PNN 3,4 G/L (1,8-7,5)", "neutrophils", 3.4),
+        ("Lipoprotéines de haute densité (HDL) 0,58 g/L (> 0,40)", "cholesterol_hdl", 0.58),
+        ("Thyréostimuline (TSH) 1,85 mUI/L (0,40-4,00)", "tsh", 1.85),
+        ("Débit de filtration glomérulaire 98 mL/min/1,73m² (> 90)", "egfr", 98),
+    ]
+    for (text, key, value) in read {
+        #expect(BloodReportParser.parse([line(text, y: 400)]).results.map(\.markerKey) == [key], "\(text)")
+        #expect(result(key, in: [line(text, y: 400)])?.value == value, "\(text)")
+    }
+    let unread = [
+        "Fer sérique 18,2 µmol/L (12,5-32,2)",
+        "Hémoglobine glyquée (HbA1c) 5,4 % (4,0-6,0)",
+        "Bilirubine libre 4,1 mg/L (< 8)",
+        "Urée 0,32 g/L (0,15-0,45)",
+        "Prélevé le 02/12/2026 à 08:10 par Dr X",
+    ]
+    for text in unread {
+        #expect(BloodReportParser.parse([line(text, y: 400)]).results.isEmpty, "\(text)")
+    }
+}

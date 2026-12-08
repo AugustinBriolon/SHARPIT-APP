@@ -100,10 +100,22 @@ nonisolated enum BloodReportParser {
         .flatMap { marker in marker.aliases.map { (alias: $0, marker: marker) } }
         .sorted { $0.alias.count > $1.alias.count }
 
+    /// Words some labs print before the analyte's name (« Dosage de la ferritine »), dropped so the
+    /// name starts the row. Measured on the Apple Intelligence audit's rows (2026-12-08): a model
+    /// that read these labels also took serum iron for ferritin, so the reading stays deterministic.
+    private static let leadWords = ["numeration des ", "numeration de la ", "numeration de ", "dosage de la ",
+                                    "dosage des ", "dosage du ", "dosage de "]
+
+    private static func analyteFirst(_ text: String) -> String {
+        guard let lead = leadWords.first(where: { text.hasPrefix($0) }) else { return text }
+        return String(text.dropFirst(lead.count))
+    }
+
     private static func result(in row: Row) -> ParsedBloodResult? {
-        guard let (alias, marker) = aliases.first(where: { row.text.starts(with: $0.alias, wholeWord: true) })
+        let text = analyteFirst(row.text)
+        guard let (alias, marker) = aliases.first(where: { text.starts(with: $0.alias, wholeWord: true) })
         else { return nil }
-        let rest = row.text.dropFirst(alias.count)
+        let rest = text.dropFirst(alias.count)
         let unit = NSRegularExpression.escapedPattern(for: BloodReportText.folded(marker.unit))
         // The marker's own unit picks the value: « 46,6 % 1,70 G/L » yields 1,70 for a G/L marker.
         guard let value = try? Regex("([0-9]+(?:[.,][0-9]+)?) ?\(unit)(?![a-z0-9/])", as: (Substring, Substring).self),
