@@ -665,3 +665,8 @@ known, so a long event at home is proposed too. In the form, « Tu t'entraînes 
 shape in both states (`TripSportTile`): kept, the ink tile with a white glyph; left out, an empty tile
 with a hairline and a grey glyph — no check, the fill says it. Plan's ring around today's tile now sits
 on the tile's edge (2 pt out for a 2 pt line), no gap between them.
+
+**Staircases (2026-12-07, `docs/adr/0053`).** Every scale here is now `CliniqueScale`'s staircase — bars
+rising step by step, lit up to the answer, the figure rolling to it — and every feeling the five tiles
+(`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
+(`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. The guided strength session's ressenti is the five tiles (`SessionFeelingPicker`).

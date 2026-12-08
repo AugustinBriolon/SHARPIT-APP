@@ -264,3 +264,10 @@ evening's reading as a bordered line, the 0–10 `CliniqueScale`; saved (`answer
 the server's `overnight` gives « Redescendue » (good) or « Remontée » (watch) with what it changes,
 and « Alléger la suite » when `adaptFocus` calls for it. Follows its mock-up, white and ink, the pill
 the one colour. `SharpitScreenDemo morning-check` shows it.
+
+**Staircases (2026-12-07, `docs/adr/0053`).** Every scale here is now `CliniqueScale`'s staircase — bars
+rising step by step, lit up to the answer, the figure rolling to it — and every feeling the five tiles
+(`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
+(`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. « Comment s'est passée la séance ? » has no emoji beside the effort and no save line; the morning pain
+marks last evening on the bars (« hier ») and says the night's change opposite « Douleur »
+(`MorningZoneReadout.overnight`), the bordered evening line is gone.

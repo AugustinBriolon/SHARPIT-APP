@@ -161,3 +161,8 @@ repose » — one line per `contributions` entry (VO₂max, PhenoAge, resting HR
 the `missingBloodMarkers` by their catalog names, and the estimate-not-diagnosis line. The new fields
 are optional strings, so an older payload or an unknown key still decodes. The blood catalog carries
 `albumin` (g/L) and `crp` (mg/L) so an import can feed PhenoAge.
+
+**Staircases (2026-12-07, `docs/adr/0053`).** Every scale here is now `CliniqueScale`'s staircase — bars
+rising step by step, lit up to the answer, the figure rolling to it — and every feeling the five tiles
+(`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
+(`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. `ZoneCheckinSheet`'s pain lights caution from 4, risk from 7.

@@ -45,7 +45,7 @@ or from 10 h (`RessentiPromptTiming`).
 **Ressenti du jour.** The half-sheet (`RessentiDuJourSheet`) asks one thing: five named steps
 (`RessentiStepPicker`, « Très mal » … « Très bien », the chosen one lime, no hue per step). Energy,
 body, stress and a note for the coach wait under « Ajouter un détail », in the same picker with their
-own words (`WellnessDimension.label`). The button says « Choisis ton ressenti » until there is an
+own words (`WellnessDimension.label`). The button says « Enregistrer », greyed until there is an
 answer; « Plus tard » is the bar's cancel action.
 
 **Clinique.** Résumé follows its mock-up (`docs/adr/0035`). The date and its chips sit on the
@@ -81,3 +81,9 @@ each beat of « Fil de la journée »: a meal at its foods' time (ADR-137), the 
 a session at its activity's start or else its plan's. Only a session done fills its dot
 (`V1DayTimelineEvent.isDoneSession`: the server's `state`, else « Faite » in the detail); a planned
 one stays hollow — a green dot before the session read as done.
+
+**Staircases (2026-12-07, `docs/adr/0053`).** Every scale here is now `CliniqueScale`'s staircase — bars
+rising step by step, lit up to the answer, the figure rolling to it — and every feeling the five tiles
+(`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
+(`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. The brick's sheet is the session's: effort staircase, transitions as a compact row
+(`BrickTransitionRating.label`), the five tiles, the note.

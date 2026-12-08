@@ -110,3 +110,10 @@ together. « Journée complète » lands, and is felt, only when a tap completes
 never on turning to a day already full (`JournalDaySeal`, a new identity per day and once the day
 has settled, `isSettlingDay`). The streak is the same on every page. A day never read still shows
 its rows with their values redacted until its answer comes.
+
+**Staircases (2026-12-07, `docs/adr/0053`).** Every scale here is now `CliniqueScale`'s staircase — bars
+rising step by step, lit up to the answer, the figure rolling to it — and every feeling the five tiles
+(`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
+(`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. « Ton ressenti ce matin » keeps « Enregistrer » as its only word; its details and the check-in's four
+questions are `.compact` rows lit in the answer's colour, green where the answer is good news
+(`WellnessDimension.highIsGood`).

@@ -544,10 +544,15 @@ offline (« Pas de connexion », told from `SharpitErrorGuidance.offline`), fail
 app's 404, `notFound`), session — pick the wash and the ring; `.embedded()` drops the background
 inside a screen that has its own sheet. `SharpitScreenDemo offline` / `notfound` show them.
 
-**Scales.** A rating is answered on `CliniqueScale`: its name, the answer in figures and words, one
-track of steps to tap or slide on (44 pt under the finger, a notch per step), the two ends named
-under. Ink only, but for a done session's effort, whose track takes the zones' ramp (`docs/adr/0051`,
-the athlete's call, 2026-12-04). No grid of numbered tiles.
+**Scales.** A rating is a staircase (`CliniqueScale`, `docs/adr/0053`, the athlete's call,
+2026-12-07): one bar per step, each taller than the last, lit up to the answer, tapped or slid
+across, a notch per step and a firmer one where the colour band changes. `.hero` asks one question —
+its name, the figure rolling up or down to the step, the word, the bars, the two ends; `.compact`
+is one row among several. Colour lights the bars (`CliniqueScaleHue`: the effort's vivid ramp, a
+row in its answer's colour), never the type, but for pain from 4 (caution, then risk). A feeling is
+always the five tiles (`RessentiStepPicker`). A question sheet opens at the height of what it asks
+(`sharpitSheetPart()`, `sharpitFittedDetents()`), and one that saves on each answer says so in the
+toast inside it (`sharpitSaveToast`). No grid of numbered tiles.
 
 **Settings rows** carry their page's glyph on a squircle tile in the hue of what the row governs
 (`SharpitSettingsLabel(symbol:tone:)`, `SharpitSettingsGlyph`, `SharpitSettingsTone`, `docs/adr/0049`):
