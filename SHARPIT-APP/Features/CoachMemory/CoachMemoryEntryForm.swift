@@ -39,6 +39,8 @@ struct CoachMemoryEntryForm: View {
     @State private var suggestedKind: CoachMemoryType?
     /// The note moved to its own kind's form, its words carried over.
     @State private var reclassifiedKind: CoachMemoryType?
+    /// The model is reading the note: said quietly under the field, so a pause is not a silence.
+    @State private var isReadingNote = false
     @AppStorage(OnDeviceSuggestionsPreference.storageKey) private var suggestionsChoice: OnDeviceSuggestionsPreference = .undecided
     @Environment(\.noteKindSuggester) private var suggester
     @Environment(\.dismiss) private var dismiss
@@ -177,6 +179,9 @@ struct CoachMemoryEntryForm: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: NoteReading(text: draft.note, preference: suggestionsChoice)) { await readNoteKind() }
+        .task(id: suggestionsChoice) {
+            if suggestionsChoice == .on, entry == nil, draft.type.isOpenEnded { suggester.prewarm() }
+        }
         .navigationDestination(item: $reclassifiedKind) { kind in
             CoachMemoryEntryForm(
                 store: store,
@@ -440,6 +445,9 @@ struct CoachMemoryEntryForm: View {
         } else if let suggestedKind {
             NoteKindSuggestionRow(kind: suggestedKind) { reclassifiedKind = suggestedKind }
                 .transition(.opacity)
+        } else if isReadingNote {
+            NoteReadingLine()
+                .transition(.opacity)
         }
     }
 
@@ -448,13 +456,19 @@ struct CoachMemoryEntryForm: View {
             text: draft.note, type: draft.type, isNew: entry == nil, preference: suggestionsChoice
         ) else {
             suggestedKind = nil
+            isReadingNote = false
             return
         }
         try? await Task.sleep(for: NoteKindSuggestionPolicy.pause)
         guard !Task.isCancelled else { return }
+        withAnimation(SharpitMotion.reveal) {
+            suggestedKind = nil
+            isReadingNote = true
+        }
         let kind = await suggester.suggestKind(for: draft.note)
         guard !Task.isCancelled else { return }
         withAnimation(SharpitMotion.reveal) {
+            isReadingNote = false
             suggestedKind = NoteKindSuggestionPolicy.accepted(kind, from: draft.type)
         }
     }

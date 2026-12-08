@@ -66,6 +66,19 @@ struct NoteKindSuggestionRow: View {
     }
 }
 
+/// While the model reads: a small spinner and what it does, in slate. No sparkle, no shimmer.
+struct NoteReadingLine: View {
+    var body: some View {
+        HStack(spacing: SharpitSpacing.xs) {
+            ProgressView().controlSize(.mini)
+            Text("Lecture de ta note sur l'iPhone…")
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// The words of the on-device consent, shared by the note form and Réglages › Confidentialité.
 nonisolated enum OnDeviceSuggestionsCopy {
     static var title: String { String(localized: "Suggestions Apple Intelligence") }

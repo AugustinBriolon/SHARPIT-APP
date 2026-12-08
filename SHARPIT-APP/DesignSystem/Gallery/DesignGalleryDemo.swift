@@ -2056,6 +2056,10 @@ private struct DemoBrickEvaluation: BrickEvaluationServing {
 /// The demo's stand-in for Apple's model: reads every note as an injury.
 struct DemoNoteKindSuggester: NoteKindSuggesting {
     var isAvailable: Bool { true }
-    func suggestKind(for text: String) async -> CoachMemoryType? { .injury }
+    func prewarm() {}
+    func suggestKind(for text: String) async -> CoachMemoryType? {
+        try? await Task.sleep(for: .seconds(1))
+        return .injury
+    }
 }
 #endif

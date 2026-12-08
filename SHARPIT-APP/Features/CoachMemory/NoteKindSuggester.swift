@@ -13,6 +13,11 @@ nonisolated enum OnDeviceSuggestionsPreference: String, Sendable {
     case off
 
     static let storageKey = "sharpit.onDeviceSuggestions"
+
+    /// The onboarding's answer, written where the note form and Confidentialité read it.
+    static func save(_ isOn: Bool, defaults: UserDefaults = .standard) {
+        defaults.set((isOn ? Self.on : Self.off).rawValue, forKey: storageKey)
+    }
 }
 
 /// Reads a note typed as « une info pour le coach » and tells whether it is in fact an injury, a
@@ -20,6 +25,8 @@ nonisolated enum OnDeviceSuggestionsPreference: String, Sendable {
 protocol NoteKindSuggesting: Sendable {
     /// The model is on this iPhone and ready: Apple Intelligence on, an eligible device.
     var isAvailable: Bool { get }
+    /// Loads the model before the first reading, so the athlete does not wait for it.
+    func prewarm()
     func suggestKind(for text: String) async -> CoachMemoryType?
 }
 
@@ -28,7 +35,7 @@ nonisolated enum NoteKindSuggestionPolicy {
     /// Shorter than this, a note says too little to be told apart.
     static let minimumLength = 20
     /// How long the athlete stops typing before the note is read.
-    static let pause: Duration = .milliseconds(700)
+    static let pause: Duration = .milliseconds(500)
     /// The kinds a note may be moved to. A preference or a plain note stays where it is.
     static let offered: Set<CoachMemoryType> = [.injury, .travel, .constraint]
 
@@ -94,6 +101,14 @@ nonisolated struct OnDeviceNoteKindSuggester: NoteKindSuggesting {
         }
         #endif
         return false
+    }
+
+    func prewarm() {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), isAvailable {
+            LanguageModelSession(instructions: Self.instructions).prewarm()
+        }
+        #endif
     }
 
     func suggestKind(for text: String) async -> CoachMemoryType? {
