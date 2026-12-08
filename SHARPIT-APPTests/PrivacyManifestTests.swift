@@ -53,6 +53,8 @@ private func requiredReasons(_ plist: [String: Any]) throws -> [String: [String]
         "NSPrivacyCollectedDataTypePreciseLocation",
         "NSPrivacyCollectedDataTypeUserID",
         "NSPrivacyCollectedDataTypeCrashData",
+        // « App opened » and « paywall viewed » go to /api/v1/product-events (web ADR-186).
+        "NSPrivacyCollectedDataTypeProductInteraction",
     ]))
     #expect(entries.allSatisfy { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == false })
 }
