@@ -237,6 +237,18 @@ adds a route. The Control Center buttons use the same opener (`OpenCoachControlI
 Never an `OpenURLIntent` on a `sharpit.app` link: the site's `apple-app-site-association` claims only
 the sign-in callbacks, so the system opens any other path in Safari (seen 2026-11-25). Their
 phrases are French in code and translated in `SHARPIT-APP/AppShortcuts.xcstrings`.
+A fifth, « Ouvre \(séance) dans SharpIt », takes `SharpitPageEntity` — a Spotlight entry as an
+`IndexedEntity`, its id the page's link, resolved offline from `SpotlightEntryStore` — and « Verdict du
+jour » shows a snippet (`docs/adr/0054`). The session drawer and the activity page declare their entity
+on screen (`sharpitOnscreenEntity`).
+
+**Apple Intelligence** (`docs/adr/0054`, audit `docs/audits/2026-12-08-apple-intelligence.md`). On-device
+only, off until the athlete says yes (`OnDeviceSuggestionsPreference`, asked once in the note form,
+changed in Confidentialité, wiped with the account): a free coach note that reads as an injury, a trip or
+a constraint offers a move to that kind's form, never moving it alone. Unavailable is silent. The
+simulator says the model is available and then refuses to run it: check the reading on an iPhone.
+Every field sets its keyboard with `sharpitKeyboard(_:)`, which turns Writing Tools off on figures,
+e-mails and codes; never call `keyboardType` directly.
 
 **Spotlight** (`Features/Spotlight/SpotlightIndex.swift`, 2026-11-25): the iPhone's search finds the
 sessions planned in the next 21 days, the 60 latest sessions done and the goals in progress — a title,
