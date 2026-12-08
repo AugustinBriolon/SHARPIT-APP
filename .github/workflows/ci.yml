@@ -23,7 +23,8 @@ concurrency:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 15
+    # 15 cut a green build while it saved the compilation cache (2026-12-08); a run takes 12–15.
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
