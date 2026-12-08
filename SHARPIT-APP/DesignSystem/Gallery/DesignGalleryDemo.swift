@@ -718,6 +718,27 @@ struct ScreenDemoHost: View {
                         check: DemoMorningCheck.check, client: DemoMorningCheck(), tokenProvider: { "demo" }
                     ) { _ in }
                 }
+            case "coach-note", "coach-note-on":
+                // A free note that reads as an injury: « coach-note » asks the on-device consent,
+                // « coach-note-on » has it and shows the model's suggestion (Apple Intelligence on the Mac).
+                let _ = UserDefaults.standard.set(
+                    screen == "coach-note-on" ? OnDeviceSuggestionsPreference.on.rawValue : OnDeviceSuggestionsPreference.undecided.rawValue,
+                    forKey: OnDeviceSuggestionsPreference.storageKey
+                )
+                NavigationStack {
+                    CoachMemoryEntryForm(
+                        store: CoachMemoryStore(client: DemoCoachMemory(), tokenProvider: { "demo" }),
+                        kinds: [.note], entry: nil,
+                        prefill: {
+                            var draft = MemoryEntryDraft(type: .note)
+                            draft.note = "Gêne au tendon d'Achille gauche depuis la sortie longue de dimanche"
+                            return draft
+                        }()
+                    )
+                }
+                // The simulator answers « available » but refuses to run the model, so the demo
+                // stands in for it; the real reading is measured on device and in the evals.
+                .environment(\.noteKindSuggester, DemoNoteKindSuggester())
             case "coach-checkin":
                 NavigationStack {
                     CoachCheckInForm(store: CoachCheckInsStore(client: DemoCoachCheckIns(), tokenProvider: { "demo" }))
@@ -2029,4 +2050,12 @@ private struct DemoBrickEvaluation: BrickEvaluationServing {
     }
 }
 
+#endif
+
+#if DEBUG
+/// The demo's stand-in for Apple's model: reads every note as an injury.
+struct DemoNoteKindSuggester: NoteKindSuggesting {
+    var isAvailable: Bool { true }
+    func suggestKind(for text: String) async -> CoachMemoryType? { .injury }
+}
 #endif

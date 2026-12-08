@@ -35,6 +35,12 @@ struct CoachMemoryEntryForm: View {
     @State private var isSelectingSuggestion = false
     /// The kind picked on the choice page, pushed as its own form.
     @State private var pickedKind: CoachMemoryType?
+    /// The kind the on-device model reads in a free note (Apple Intelligence audit, 2026-12-08).
+    @State private var suggestedKind: CoachMemoryType?
+    /// The note moved to its own kind's form, its words carried over.
+    @State private var reclassifiedKind: CoachMemoryType?
+    @AppStorage(OnDeviceSuggestionsPreference.storageKey) private var suggestionsChoice: OnDeviceSuggestionsPreference = .undecided
+    @Environment(\.noteKindSuggester) private var suggester
     @Environment(\.dismiss) private var dismiss
 
     init(
@@ -130,7 +136,12 @@ struct CoachMemoryEntryForm: View {
                     question(String(localized: "Un mot pour le coach"), isOptional: true) { noteField }
                 case .preference, .note:
                     if !(entry?.label ?? "").isEmpty { question(String(localized: "Titre")) { nameField } }
-                    question(String(localized: "Qu'est-ce que le coach doit savoir ?")) { noteField }
+                    question(String(localized: "Qu'est-ce que le coach doit savoir ?")) {
+                        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+                            noteField
+                            noteKindHelp
+                        }
+                    }
                 case .travel, .constraint:
                     question(nameQuestion) { nameField }
                     if draft.hasDates { question(String(localized: "Quand ?")) { dates } }
@@ -165,6 +176,16 @@ struct CoachMemoryEntryForm: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: NoteReading(text: draft.note, preference: suggestionsChoice)) { await readNoteKind() }
+        .navigationDestination(item: $reclassifiedKind) { kind in
+            CoachMemoryEntryForm(
+                store: store,
+                kinds: [kind],
+                entry: nil,
+                isPickedKind: true,
+                prefill: MemoryEntryDraft(reclassifying: draft, as: kind)
+            ) { if let onSaved { onSaved() } else { dismiss() } }
+        }
         // A half-typed entry is not thrown away by a swipe back: « Annuler » says it — except when
         // the form was picked on the choice page, whose back is the way out.
         .navigationBarBackButtonHidden(!isPickedKind)
@@ -404,6 +425,37 @@ struct CoachMemoryEntryForm: View {
                 .lineLimit(draft.type.isOpenEnded ? 4...10 : 2...5)
                 .padding(.vertical, SharpitSpacing.sm)
                 .sharpitFieldWell()
+        }
+    }
+
+    /// Under a free note: the one-time question about on-device suggestions, then the model's
+    /// reading when it names a kind with its own form. Never moves the note by itself.
+    @ViewBuilder private var noteKindHelp: some View {
+        if NoteKindSuggestionPolicy.shouldAsk(
+            text: draft.note, type: draft.type, isNew: entry == nil,
+            preference: suggestionsChoice, isAvailable: suggester.isAvailable
+        ) {
+            NoteSuggestionsConsent { suggestionsChoice = $0 ? .on : .off }
+                .transition(.opacity)
+        } else if let suggestedKind {
+            NoteKindSuggestionRow(kind: suggestedKind) { reclassifiedKind = suggestedKind }
+                .transition(.opacity)
+        }
+    }
+
+    private func readNoteKind() async {
+        guard NoteKindSuggestionPolicy.shouldRead(
+            text: draft.note, type: draft.type, isNew: entry == nil, preference: suggestionsChoice
+        ) else {
+            suggestedKind = nil
+            return
+        }
+        try? await Task.sleep(for: NoteKindSuggestionPolicy.pause)
+        guard !Task.isCancelled else { return }
+        let kind = await suggester.suggestKind(for: draft.note)
+        guard !Task.isCancelled else { return }
+        withAnimation(SharpitMotion.reveal) {
+            suggestedKind = NoteKindSuggestionPolicy.accepted(kind, from: draft.type)
         }
     }
 

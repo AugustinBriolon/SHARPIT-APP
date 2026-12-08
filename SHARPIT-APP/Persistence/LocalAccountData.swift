@@ -60,6 +60,7 @@ enum LocalAccountData {
         GuidedHeartRatePreference.clear()
         ReviewPrompt.erase(defaults)
         SpotlightIndex.eraseAll()
+        defaults.removeObject(forKey: OnDeviceSuggestionsPreference.storageKey)
         defaults.removeObject(forKey: ownerKey)
         WidgetSnapshotPublisher.erase()
         WidgetCenter.shared.reloadAllTimelines()

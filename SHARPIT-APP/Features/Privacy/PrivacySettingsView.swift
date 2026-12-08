@@ -85,6 +85,9 @@ struct PrivacySettingsView: View {
     @State private var isExporting = false
     @State private var exportError: String?
     @State private var exportedFile: SharpitSharedFile?
+    /// On-device only, so kept on the iPhone and shown only where the model can run.
+    @AppStorage(OnDeviceSuggestionsPreference.storageKey) private var onDeviceSuggestions: OnDeviceSuggestionsPreference = .undecided
+    @Environment(\.noteKindSuggester) private var noteKindSuggester
     private let accountDeletion: any AccountDeletionServing
     private let exporter: any PrivacyExporting
     private let tokenProvider: () async throws -> String
@@ -346,6 +349,14 @@ struct PrivacySettingsView: View {
                         String(localized: "Traitement par IA"),
                         detail: String(localized: "Coach et bilans rédigés. Sans ce consentement, les moteurs déterministes restent disponibles.")
                     )
+                }
+                if noteKindSuggester.isAvailable {
+                    Toggle(isOn: Binding(
+                        get: { onDeviceSuggestions == .on },
+                        set: { onDeviceSuggestions = $0 ? .on : .off }
+                    )) {
+                        consentLabel(OnDeviceSuggestionsCopy.title, detail: OnDeviceSuggestionsCopy.detail)
+                    }
                 }
                 Toggle(isOn: binding(\.hasUnofficialProvidersAck) { on in
                     var update = PrivacyConsentUpdate()
