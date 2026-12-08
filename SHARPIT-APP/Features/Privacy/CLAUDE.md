@@ -6,8 +6,10 @@ Feature notes, loaded when working in this directory. Repo-wide rules live in th
 consents inside the onboarding, as its step just before Sources; the legal wall
 (`PrivacyConsentWallView`, the web's `/consent`) stands only in front of an athlete already
 onboarded. CGU, Politique de confidentialité and the health consent are required together (the
-server refuses one without the other), AI processing and the unofficial-providers notice are
-optional; the wizard's « Tout accepter » ticks all five, since the first week needs AI. The wall's
+server refuses one without the other), AI processing is optional; the wizard's « Tout accepter »
+ticks every line shown, since the first week needs AI. The unofficial-sources acknowledgement is
+not asked on the iPhone (2026-12-08): it covers Renpho only, linked from the web. The wizard adds
+« Suggestions Apple Intelligence » where the model runs, kept on the iPhone (`docs/adr/0054`). The wall's
 reason and the version in force come from `/api/v1/privacy/consent` (`V1PrivacyConsents.wallReason`
 mirrors `needsLegalConsentFromProfile`), so a new version of the documents brings the wall back
 without an app release. The documents are the web's published `/terms` and `/privacy`, opened
@@ -34,7 +36,7 @@ the assistant too — never « access cut » when Clerk refused.
 
 **Clinique.** The wall follows its mock-up (`docs/adr/0035`): « Avant de continuer », the consents
 as lines under « Nécessaires pour utiliser SharpIt » and « Facultatifs, modifiables à tout moment »
-(`ConsentLabel`: what it is, what it covers), « Tout accepter » (ticks all five and saves) over
+(`ConsentLabel`: what it is, what it covers), « Tout accepter » (ticks every line and saves) over
 « Continuer avec ma sélection » (the required three ticked). `SharpitScreenDemo consent` shows it.
 
 The settings page is never redacted while the consents are read: its words are static, only the
