@@ -2058,7 +2058,8 @@ struct DemoNoteKindSuggester: NoteKindSuggesting {
     var isAvailable: Bool { true }
     func prewarm() {}
     func suggestKind(for text: String) async -> CoachMemoryType? {
-        try? await Task.sleep(for: .seconds(1))
+        // Long enough to see the reading's edge on a screenshot.
+        try? await Task.sleep(for: .seconds(4))
         return .injury
     }
 }

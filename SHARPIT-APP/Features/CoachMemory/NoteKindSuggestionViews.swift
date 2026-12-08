@@ -66,16 +66,13 @@ struct NoteKindSuggestionRow: View {
     }
 }
 
-/// While the model reads: a small spinner and what it does, in slate. No sparkle, no shimmer.
+/// While the model reads, what it does, in slate (HIG, Generative AI: specific feedback, not
+/// « Processing… »); the field's Apple Intelligence edge carries the motion.
 struct NoteReadingLine: View {
     var body: some View {
-        HStack(spacing: SharpitSpacing.xs) {
-            ProgressView().controlSize(.mini)
-            Text("Lecture de ta note sur l'iPhone…")
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-        }
-        .accessibilityElement(children: .combine)
+        Text("Apple Intelligence lit ta note sur l'iPhone…")
+            .font(SharpitTypography.meta)
+            .foregroundStyle(SharpitColor.slate)
     }
 }
 

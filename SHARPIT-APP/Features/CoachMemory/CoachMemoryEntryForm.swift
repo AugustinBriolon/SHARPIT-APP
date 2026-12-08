@@ -430,6 +430,7 @@ struct CoachMemoryEntryForm: View {
                 .lineLimit(draft.type.isOpenEnded ? 4...10 : 2...5)
                 .padding(.vertical, SharpitSpacing.sm)
                 .sharpitFieldWell()
+                .sharpitIntelligenceGlow(isActive: isReadingNote)
         }
     }
 
