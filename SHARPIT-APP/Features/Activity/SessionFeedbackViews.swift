@@ -112,7 +112,9 @@ struct CompliancePendingTile: View {
 
 // MARK: - Effort and feeling drawer
 
-/// Two scales, no buttons: each answer saves. Closing the drawer writes anything still pending.
+/// The effort on its staircase and the feeling on five tiles, no buttons: each answer saves, said
+/// by the sheet's toast; closing the drawer writes anything still pending. The sheet opens at the
+/// height of what it asks (`docs/adr/0053`).
 struct SubjectiveEditorSheet: View {
     @Bindable var store: ActivitySubjectiveStore
     @Environment(\.dismiss) private var dismiss
@@ -120,24 +122,18 @@ struct SubjectiveEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             CliniqueSheetTitle(String(localized: "Comment s'est passée la séance ?"))
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 22)
             CliniqueScale(
                 title: String(localized: "Effort perçu"),
                 values: Array(1...10),
                 selection: store.rpe,
-                word: { rpe in SessionEffortReadout.word(rpe).map { "\(SessionEffortReadout.emoji(rpe)) \($0)" } },
-                ends: (String(localized: "Très facile"), String(localized: "Maximal"))
+                word: SessionEffortReadout.word,
+                ends: (String(localized: "Très facile"), String(localized: "Maximal")),
+                hue: CliniqueScaleHue.effort
             ) { store.setRPE($0) }
             CliniqueDivider().padding(.vertical, 18)
-            CliniqueScale(
-                title: String(localized: "Ressenti"),
-                values: SessionFeeling.allCases.map(\.rawValue),
-                selection: store.feeling?.rawValue,
-                word: { SessionFeeling(rawValue: $0).map { "\($0.emoji) \($0.storedValue)" } },
-                ends: (SessionFeeling.veryBad.storedValue, SessionFeeling.veryGood.storedValue)
-            ) { raw in
-                if let feeling = SessionFeeling(rawValue: raw) { store.setFeeling(feeling) }
-            }
+            SessionFeelingPicker(selection: store.feeling) { store.setFeeling($0) }
             if let hint = store.feeling?.hint {
                 Text(hint)
                     .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
@@ -145,32 +141,42 @@ struct SubjectiveEditorSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
             }
-            Spacer(minLength: SharpitSpacing.md)
-            // Said only when it matters: a save in progress or refused, never « each touch is saved ».
-            if store.status != .idle { SaveStatusLine(status: store.status) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 30)
-        .padding(.bottom, SharpitSpacing.md)
+        .padding(.bottom, SharpitSpacing.lg)
+        .sharpitSheetPart()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(SharpitColor.card)
         .cliniqueSheetCross { dismiss() }
+        .sharpitSaveToast(store.status)
+        .sharpitFittedDetents()
         .onDisappear { Task { await store.flush() } }
     }
 }
 
-nonisolated enum SessionEffortReadout {
-    /// The effort's face, changing as the knob climbs (`docs/adr/0044`).
-    static func emoji(_ rpe: Int) -> String {
-        switch rpe {
-        case ...3: "😌"
-        case 4...5: "🙂"
-        case 6: "😤"
-        case 7...8: "🥵"
-        default: "🔥"
+/// « Ressenti » on the five tiles the morning asks it on, under its name: the same question
+/// answered the same way wherever it is asked.
+struct SessionFeelingPicker: View {
+    let selection: SessionFeeling?
+    let onPick: (SessionFeeling) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Ressenti")
+                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
+                .foregroundStyle(SharpitColor.foreground)
+            RessentiStepPicker(
+                steps: SessionFeeling.allCases.map { ($0.rawValue, $0.storedValue, $0.emoji) },
+                selection: selection?.rawValue
+            ) { raw in
+                if let feeling = SessionFeeling(rawValue: raw) { onPick(feeling) }
+            }
         }
     }
+}
 
+nonisolated enum SessionEffortReadout {
     /// The word a perceived effort stands for, on the 1–10 scale.
     static func word(_ rpe: Int) -> String? {
         switch rpe {
@@ -183,32 +189,6 @@ nonisolated enum SessionEffortReadout {
         case 10: String(localized: "Maximal")
         default: nil
         }
-    }
-}
-
-struct SaveStatusLine: View {
-    let status: SubjectiveSaveStatus
-
-    var body: some View {
-        Group {
-            switch status {
-            case .idle:
-                EmptyView()
-            case .saving:
-                Label("Enregistrement…", systemImage: "arrow.triangle.2.circlepath")
-                    .foregroundStyle(SharpitColor.slate)
-            case .saved:
-                Label("Enregistré", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(SharpitColor.foreground)
-            case .failed(let message):
-                Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(SharpitColor.signalCaution)
-            }
-        }
-        .font(SharpitTypography.meta)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .contentTransition(.opacity)
-        .animation(SharpitMotion.fade, value: status)
     }
 }
 

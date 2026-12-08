@@ -1367,18 +1367,10 @@ struct GuidedStrengthWorkoutView: View {
         Binding(get: { efforts[name] }, set: { efforts[name] = $0 })
     }
 
-    /// The feeling on the same kind of track as the effort, as the session's own sheet asks it.
+    /// The feeling on the five tiles, as the session's own sheet asks it.
     private var feelingPicker: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            CliniqueScale(
-                title: String(localized: "Ressenti"),
-                values: SessionFeeling.allCases.map(\.rawValue),
-                selection: feeling?.rawValue,
-                word: { SessionFeeling(rawValue: $0)?.storedValue },
-                ends: (SessionFeeling.veryBad.storedValue, SessionFeeling.veryGood.storedValue)
-            ) { raw in
-                feeling = SessionFeeling(rawValue: raw)
-            }
+            SessionFeelingPicker(selection: feeling) { feeling = $0 }
             // Reserve height so selecting doesn't jump the layout (CLS).
             Text(feeling?.hint ?? " ")
                 .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))

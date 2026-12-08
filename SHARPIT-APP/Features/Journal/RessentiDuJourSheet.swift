@@ -4,14 +4,14 @@ import SwiftUI
 ///
 /// One answer is enough: five named steps (`RessentiStepPicker`), the chosen one ink. Energy,
 /// body and stress, and a note for the coach, wait under « Ajouter un détail », each on one
-/// track to slide on (`WellnessDimensionRow`); opening them switches the detent to `.large`.
+/// short staircase (`WellnessDimensionRow`); the sheet opens at the height of what it asks and
+/// grows when they unfold (`docs/adr/0053`).
 ///
 /// « Enregistrer » is optimistic: the sheet closes at once; the host clears the
 /// morning-feel badge. Server confirmation finalises; a refusal reopens with the
 /// draft and `RessentiDuJourStore.saveFailureMessage`.
 struct RessentiDuJourSheet: View {
     @State private var store: RessentiDuJourStore
-    @State private var detent: PresentationDetent = .medium
 
     /// Fired on tap — host closes the sheet and clears the badge before the network returns.
     let onOptimisticClose: () -> Void
@@ -78,21 +78,17 @@ struct RessentiDuJourSheet: View {
             .padding(.horizontal, 24)
             .padding(.top, 36)
             .padding(.bottom, SharpitSpacing.lg)
+            .sharpitSheetPart()
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(SharpitColor.card)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            saveBar
+            saveBar.sharpitSheetPart()
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .sharpitFittedDetents()
         .presentationDragIndicator(.visible)
         .sharpitDoneSeal(showsSeal)
         .sharpitSheet()
-        .onChange(of: store.detailsExpanded) { _, expanded in
-            if expanded {
-                detent = .large
-            }
-        }
     }
 
     private var header: some View {
@@ -135,8 +131,8 @@ struct RessentiDuJourSheet: View {
             .accessibilityHint("Énergie, corps, stress, un mot pour le coach")
 
             if store.detailsExpanded {
-                // Each detail on one track to slide on, the whole row under the finger.
-                VStack(alignment: .leading, spacing: 18) {
+                // Each detail on a short staircase, the whole row under the finger.
+                VStack(alignment: .leading, spacing: 14) {
                     ForEach([WellnessDimension.energy, .soreness, .stress], id: \.self) { dimension in
                         WellnessDimensionRow(dimension: dimension, selected: binding(for: dimension)) { score in
                             set(score, for: dimension)
@@ -189,7 +185,7 @@ struct RessentiDuJourSheet: View {
                     if store.phase == .submitting {
                         ProgressView().tint(SharpitColor.primaryForeground)
                     } else {
-                        Text(store.canSubmit ? String(localized: "Enregistrer") : String(localized: "Choisis ton ressenti"))
+                        Text("Enregistrer")
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -233,33 +229,37 @@ struct RessentiDuJourSheet: View {
 }
 
 /// Five named steps in a row: the step's face, its word under it (`docs/adr/0044`). The chosen one
-/// is ink; the others are bordered tiles. No hue per step — a feeling is not a warning.
+/// takes an ink border on the grey tile and its face grows a touch; the others are bordered tiles.
+/// No hue per step — a feeling is not a warning. Asked the same way wherever a feeling is asked
+/// (`docs/adr/0053`): the morning, a session, a brick, a guided strength session.
 struct RessentiStepPicker: View {
     let steps: [(value: Int, label: String, emoji: String)]
     let selection: Int?
     let onPick: (Int) -> Void
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             ForEach(steps, id: \.value) { step in
                 let isOn = step.value == selection
-                let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
                 Button {
                     withAnimation(SharpitMotion.selection) { onPick(step.value) }
                 } label: {
-                    VStack(spacing: 8) {
-                        SharpitEmoji(step.emoji, size: 24)
+                    VStack(spacing: 6) {
+                        SharpitEmoji(step.emoji, size: 26)
                             .frame(height: 28)
+                            .scaleEffect(isOn ? 1.18 : 1)
+                            .animation(SharpitMotion.gated(.spring(duration: 0.3, bounce: 0.25)), value: isOn)
                         Text(step.label)
-                            .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
+                            .font(SharpitTypography.system(size: 12, weight: .semibold, relativeTo: .caption))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(isOn ? SharpitColor.primaryForeground : SharpitColor.foreground)
-                    .frame(maxWidth: .infinity, minHeight: 76)
-                    .padding(.horizontal, 6)
-                    .background(isOn ? SharpitColor.primary : .clear, in: shape)
-                    .overlay(shape.strokeBorder(SharpitColor.divider, lineWidth: isOn ? 0 : 1))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .frame(maxWidth: .infinity, minHeight: 72)
+                    .padding(.horizontal, 4)
+                    .background(isOn ? SharpitColor.tile : .clear, in: shape)
+                    .overlay(shape.strokeBorder(isOn ? SharpitColor.foreground : SharpitColor.outline, lineWidth: isOn ? 2 : 1))
                     .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)

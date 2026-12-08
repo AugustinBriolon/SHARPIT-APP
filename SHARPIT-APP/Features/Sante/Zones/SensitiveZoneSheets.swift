@@ -488,7 +488,8 @@ struct ZoneCheckinSheet: View {
                     values: Array(0...10),
                     selection: draft.severity,
                     word: ZoneSeverityTint.caption,
-                    ends: (String(localized: "Aucune"), String(localized: "Insupportable"))
+                    ends: (String(localized: "Aucune"), String(localized: "Insupportable")),
+                    hue: CliniqueScaleHue.pain
                 ) { draft.severity = $0 }
                 CliniqueDivider().padding(.vertical, 18)
                 impactBlock
@@ -504,13 +505,15 @@ struct ZoneCheckinSheet: View {
             .padding(.horizontal, 24)
             .padding(.top, 30)
             .padding(.bottom, SharpitSpacing.lg)
+            .sharpitSheetPart()
         }
         .scrollDismissesKeyboard(.interactively)
+        .scrollBounceBehavior(.basedOnSize)
         .background(SharpitColor.card)
         .cliniqueSheetCross { dismiss() }
         .sharpitDoneSeal(showsSeal)
-        .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
-        .presentationDetents([.large])
+        .safeAreaInset(edge: .bottom, spacing: 0) { saveBar.sharpitSheetPart() }
+        .sharpitFittedDetents()
         .presentationDragIndicator(.visible)
         .sharpitSheet()
     }

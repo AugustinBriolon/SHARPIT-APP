@@ -113,6 +113,22 @@
         }
       }
     },
+    "Bonnes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonnes"
+          }
+        }
+      }
+    },
     "Ce que tu veux garder en tête" : {
       "localizations" : {
         "en" : {
@@ -209,6 +225,54 @@
         }
       }
     },
+    "Comme hier soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as last night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comme hier soir"
+          }
+        }
+      }
+    },
+    "Correctes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fair"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correctes"
+          }
+        }
+      }
+    },
+    "Difficiles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Difficiles"
+          }
+        }
+      }
+    },
     "Déconnexion de %@ impossible" : {
       "localizations" : {
         "en" : {
@@ -253,6 +317,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyée · %@"
+          }
+        }
+      }
+    },
+    "Hier soir : %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier soir : %lld"
+          }
+        }
+      }
+    },
+    "hier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "last night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hier"
           }
         }
       }
@@ -589,6 +685,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À la distance"
+          }
+        }
+      }
+    },
+    "↑ %lld depuis hier soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ %lld since last night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ %lld depuis hier soir"
+          }
+        }
+      }
+    },
+    "↓ %lld depuis hier soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓ %lld since last night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓ %lld depuis hier soir"
           }
         }
       }

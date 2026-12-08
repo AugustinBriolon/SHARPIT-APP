@@ -72,15 +72,21 @@ enum MorningZoneReadout {
         String(localized: "Après \(check.sessionName) d’hier")
     }
 
-    /// « 4/10 · modérée »
-    static func evening(_ severity: Int) -> String {
-        "\(severity)/10 · \(ZoneSeverityTint.caption(severity).lowercased())"
+    /// Opposite the scale's name: last evening's reading before an answer, then how the morning
+    /// moved from it — « Hier soir : 4 », « ↓ 1 depuis hier soir », « Comme hier soir ».
+    static func overnight(evening: Int, morning: Int?) -> String {
+        guard let morning else { return String(localized: "Hier soir : \(evening)") }
+        let change = morning - evening
+        if change == 0 { return String(localized: "Comme hier soir") }
+        return change < 0
+            ? String(localized: "↓ \(-change) depuis hier soir")
+            : String(localized: "↑ \(change) depuis hier soir")
     }
 }
 
-/// The sheet a tap on the morning push opens: one question on the zone's 0–10 scale, against last
-/// evening's reading, then what the answer changes. Follows its mock-up (2026-12-04): a white
-/// sheet in ink, the status pill the one colour.
+/// The sheet a tap on the morning push opens: one question on the zone's 0–10 staircase, last
+/// evening's reading marked on it (« hier ») and the night's change said opposite its name, then
+/// what the answer changes. Opens at the height of what it asks (`docs/adr/0053`).
 struct MorningZoneCheckSheet: View {
     let check: MorningZoneCheck
     var client: any PostSessionCheckInServing = PostSessionCheckInClient()
@@ -112,11 +118,13 @@ struct MorningZoneCheckSheet: View {
             .padding(.top, 30)
             .padding(.bottom, SharpitSpacing.lg)
             .animation(SharpitMotion.reveal, value: phase)
+            .sharpitSheetPart()
         }
+        .scrollBounceBehavior(.basedOnSize)
         .background(SharpitColor.card)
         .cliniqueSheetCross { dismiss() }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actions }
-        .presentationDetents([.large])
+        .safeAreaInset(edge: .bottom, spacing: 0) { actions.sharpitSheetPart() }
+        .sharpitFittedDetents()
         .presentationDragIndicator(.visible)
         .sharpitSheet()
     }
@@ -134,13 +142,15 @@ struct MorningZoneCheckSheet: View {
 
     private var question: some View {
         VStack(alignment: .leading, spacing: 22) {
-            eveningRow
             CliniqueScale(
                 title: String(localized: "Douleur"),
                 values: Array(0...10),
                 selection: selection,
                 word: ZoneSeverityTint.caption,
-                ends: (String(localized: "Aucune"), String(localized: "Insupportable"))
+                ends: (String(localized: "Aucune"), String(localized: "Insupportable")),
+                hue: CliniqueScaleHue.pain,
+                note: MorningZoneReadout.overnight(evening: check.eveningSeverity, morning: selection),
+                marker: (check.eveningSeverity, String(localized: "hier"))
             ) { selection = $0 }
             if failed {
                 Text("L'enregistrement a échoué. Réessaie.")
@@ -149,28 +159,6 @@ struct MorningZoneCheckSheet: View {
             }
         }
         .transition(.opacity)
-    }
-
-    /// Last evening's reading, the one the morning is compared with.
-    private var eveningRow: some View {
-        HStack(spacing: SharpitSpacing.sm) {
-            SharpitRowIcon.tile("moon")
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Hier soir, après la séance")
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                Text(MorningZoneReadout.evening(check.eveningSeverity))
-                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
-                    .foregroundStyle(SharpitColor.foreground)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
-                .strokeBorder(SharpitColor.divider, lineWidth: 1)
-        )
-        .accessibilityElement(children: .combine)
     }
 
     private func answer(severity: Int, outcome: MorningZoneOutcome) -> some View {

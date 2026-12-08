@@ -118,8 +118,6 @@ private func week(_ start: Date, _ index: Int, _ phase: V1PlanPhase, load: Doubl
     #expect(CliniqueScaleReadout.answer(7, outOf: 10, word: SessionEffortReadout.word(7)) == "7 / 10 · Dur")
     #expect(CliniqueScaleReadout.answer(4, outOf: 5, word: nil) == "4 / 5")
     #expect(CliniqueScaleReadout.answer(nil, outOf: 5, word: nil) == "– / 5")
-    #expect(CliniqueScaleReadout.center(of: 0, width: 300, count: 10) == 14)
-    #expect(CliniqueScaleReadout.center(of: 9, width: 300, count: 10) == 286)
     #expect((1...10).allSatisfy { SessionEffortReadout.word($0) != nil })
     #expect(SessionEffortReadout.word(11) == nil)
     #expect(WellnessReadout.ends(.energy) == ("Épuisé", "Plein"))
@@ -357,4 +355,36 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     #expect(StrengthSetKind.warmup.status == .watch)
     #expect(StrengthSetKind.failure.status == .alert)
     #expect(StrengthSetKind.drop.status == .protect)
+}
+
+@Test func aStaircaseRisesFromAQuarterToTheWholeRow() {
+    #expect(CliniqueScaleReadout.barHeight(index: 0, count: 10, maxHeight: 100) == 23)
+    #expect(CliniqueScaleReadout.barHeight(index: 9, count: 10, maxHeight: 100) == 100)
+    #expect(CliniqueScaleReadout.barHeight(index: 0, count: 5, maxHeight: 40, lowest: 0.4) == 16)
+    #expect(CliniqueScaleReadout.barHeight(index: 0, count: 1, maxHeight: 40) == 40)
+}
+
+@Test func aScaleLightsItsBandsAndKeepsFiguresInkButForPain() {
+    #expect(CliniqueScaleHue.effort(1) == .cool)
+    #expect(CliniqueScaleHue.effort(4) == .easy)
+    #expect(CliniqueScaleHue.effort(6) == .steady)
+    #expect(CliniqueScaleHue.effort(7) == .hard)
+    #expect(CliniqueScaleHue.effort(10) == .max)
+    // Pain in Santé's bands: ink while light, caution from 4, risk from 7.
+    #expect(CliniqueScaleHue.pain(3) == .ink)
+    #expect(CliniqueScaleHue.pain(4) == .caution)
+    #expect(CliniqueScaleHue.pain(7) == .risk)
+    #expect(CliniqueScaleHue.hard.text == SharpitColor.foreground)
+    #expect(CliniqueScaleHue.caution.text == SharpitColor.signalCaution)
+    // Good news is green whichever end it sits at.
+    #expect(CliniqueScaleHue.wellness(5, highIsGood: true) == .easy)
+    #expect(CliniqueScaleHue.wellness(1, highIsGood: true) == .max)
+    #expect(CliniqueScaleHue.wellness(1, highIsGood: false) == .easy)
+    #expect(CliniqueScaleHue.wellness(5, highIsGood: false) == .max)
+    #expect(WellnessDimension.energy.highIsGood && !WellnessDimension.stress.highIsGood)
+}
+
+@Test func aFittedSheetAddsTheHomeIndicatorAndRoundsUp() {
+    #expect(SharpitFittedSheetReadout.height(parts: 420.3, bottomInset: 34) == 455)
+    #expect(SharpitFittedSheetReadout.height(parts: 0, bottomInset: 0) == 0)
 }

@@ -35,7 +35,7 @@ struct MorningWellnessSheet: View {
             .background(SharpitColor.card)
             .cliniqueSheetCross { dismiss() }
             .sharpitDoneSeal(showsSeal)
-            .presentationDetents([.large])
+            .sharpitFittedDetents()
             .sharpitSheet()
             .presentationDragIndicator(.visible)
             .task { await store.load() }
@@ -71,6 +71,8 @@ struct MorningWellnessSheet: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, 30)
+            .padding(.bottom, SharpitSpacing.lg)
+            .sharpitSheetPart()
         case .failed(let message) where store.picks.isEmpty:
             SharpitStateMessage.failed(message) { Task { await store.load() } }
                 .embedded()
@@ -98,6 +100,7 @@ struct MorningWellnessSheet: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 30)
                 .padding(.bottom, SharpitSpacing.md)
+                .sharpitSheetPart()
             }
             .scrollDismissesKeyboard(.interactively)
             // Docked, so « Enregistrer » is never cut by the sheet's height.
@@ -118,12 +121,14 @@ struct MorningWellnessSheet: View {
                 .disabled(!store.canSubmit)
                 .padding(.horizontal, 16)
                 .padding(.vertical, SharpitSpacing.xs)
+                .sharpitSheetPart()
             }
         }
     }
 }
 
-/// One question of the check-in: its name, the word the answer stands for, one track to slide on.
+/// One question of the check-in: its name, the word the answer stands for, a short staircase whose
+/// colour says which end is good news (energy up, stress down).
 struct WellnessDimensionRow: View {
     let dimension: WellnessDimension
     let selected: WellnessScore?
@@ -134,10 +139,22 @@ struct WellnessDimensionRow: View {
             title: dimension.title,
             values: WellnessScore.allCases.map(\.rawValue),
             selection: selected?.rawValue,
-            word: { WellnessScore(rawValue: $0).map { "\(dimension.emoji(for: $0)) \(dimension.label(for: $0))" } },
-            ends: WellnessReadout.ends(dimension)
+            word: { WellnessScore(rawValue: $0).map { dimension.label(for: $0) } },
+            ends: WellnessReadout.ends(dimension),
+            hue: { CliniqueScaleHue.wellness($0, highIsGood: dimension.highIsGood) },
+            style: .compact
         ) { raw in
             if let score = WellnessScore(rawValue: raw) { onPick(score) }
+        }
+    }
+}
+
+extension WellnessDimension {
+    /// Which end of the 1–5 answer is good news: more mood and energy, less soreness and stress.
+    var highIsGood: Bool {
+        switch self {
+        case .mood, .energy: true
+        case .soreness, .stress: false
         }
     }
 }

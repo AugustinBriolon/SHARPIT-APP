@@ -520,7 +520,6 @@ struct ActivityDetailView: View {
         }
         .sheet(item: $subjectiveStore) { store in
             SubjectiveEditorSheet(store: store)
-                .presentationDetents([.height(470)])
                 .sharpitSheet()
                 .presentationDragIndicator(.visible)
         }

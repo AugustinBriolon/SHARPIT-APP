@@ -659,13 +659,7 @@ struct ScreenDemoHost: View {
                     .padding(24)
                 }
             case "feeling":
-                Color.clear.sheet(isPresented: .constant(true)) {
-                    SubjectiveEditorSheet(store: ActivitySubjectiveStore(
-                        activityId: "demo", rpe: 7, feeling: nil, client: DemoActivities(), tokenProvider: { "demo" }
-                    ))
-                    .presentationDetents([.large])
-                    .sharpitSheet()
-                }
+                Color.clear.sheet(isPresented: .constant(true)) { DemoSubjectiveSheet() }
             case "goal":
                 NavigationStack { DemoGoalPage() }
             case "thresholds":
@@ -1354,7 +1348,9 @@ private struct DemoActivities: ActivityServing {
     /// The run's time in each heart-rate zone, as the server words them.
     private static let analysis = #"{"hr":{"zones":[{"id":"z1","label":"Récupération","shortLabel":"Z1","seconds":420,"percent":12},{"id":"z2","label":"Endurance","shortLabel":"Z2","seconds":1080,"percent":31},{"id":"z3","label":"Tempo","shortLabel":"Z3","seconds":1260,"percent":36},{"id":"z4","label":"Seuil","shortLabel":"Z4","seconds":600,"percent":17},{"id":"z5","label":"VO2max","shortLabel":"Z5","seconds":120,"percent":4}]}}"#
     func generateNarrative(id: String, token: String) async throws -> V1ActivityDetail { throw SharpitAPIError.server }
-    func updateSubjective(id: String, rpe: Double?, feeling: String?, token: String) async throws {}
+    func updateSubjective(id: String, rpe: Double?, feeling: String?, token: String) async throws {
+        try await Task.sleep(for: .milliseconds(300))  // a network's pace, so the save is seen
+    }
 }
 
 /// A day half noted — a mood, two coffees, some water, one signal still open — and a reading.
@@ -1999,4 +1995,15 @@ private struct LiveSessionDayDemo: View {
             }
     }
 }
+/// The session's drawer on a store the demo keeps, so a tap is seen to stick.
+private struct DemoSubjectiveSheet: View {
+    @State private var store = ActivitySubjectiveStore(
+        activityId: "demo", rpe: 7, feeling: nil, client: DemoActivities(), tokenProvider: { "demo" }
+    )
+
+    var body: some View {
+        SubjectiveEditorSheet(store: store).sharpitSheet()
+    }
+}
+
 #endif

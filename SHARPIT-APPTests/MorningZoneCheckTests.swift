@@ -46,7 +46,10 @@ import Testing
         )
         #expect(MorningZoneReadout.title(check) == "Genou droit, ce matin")
         #expect(MorningZoneReadout.subtitle(check) == "Après ta course seuil d’hier")
-        #expect(MorningZoneReadout.evening(4) == "4/10 · modérée")
+        #expect(MorningZoneReadout.overnight(evening: 4, morning: nil) == "Hier soir : 4")
+        #expect(MorningZoneReadout.overnight(evening: 4, morning: 4) == "Comme hier soir")
+        #expect(MorningZoneReadout.overnight(evening: 4, morning: 3) == "↓ 1 depuis hier soir")
+        #expect(MorningZoneReadout.overnight(evening: 4, morning: 7) == "↑ 3 depuis hier soir")
     }
 
     @Test func theStatusDecodesTheNightAndStaysReadableWithoutIt() throws {

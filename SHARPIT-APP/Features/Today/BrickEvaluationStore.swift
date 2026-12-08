@@ -9,6 +9,17 @@ enum BrickTransitionRating: Int, CaseIterable, Sendable {
     case good
     case smooth
 
+    /// The step's word on the scale, « Fluides ».
+    var label: String {
+        switch self {
+        case .missed: String(localized: "Ratées")
+        case .hard: String(localized: "Difficiles")
+        case .fair: String(localized: "Correctes")
+        case .good: String(localized: "Bonnes")
+        case .smooth: String(localized: "Fluides")
+        }
+    }
+
     var hint: String {
         switch self {
         case .missed: String(localized: "Jambes coupées, rythme jamais retrouvé.")

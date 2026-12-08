@@ -41,49 +41,54 @@ reading(String(localized: "Ressenti"), value: store.feeling?.rawValue, outOf: 5)
     }
 }
 
-/// Three scales and a note about the chain, no buttons: each tap saves, closing writes the rest.
+/// The brick's effort on its staircase, the transitions on a short one, the feeling on the five
+/// tiles and a note about the chain, as the session's own sheet asks them (`docs/adr/0053`): no
+/// buttons, each answer saves and the sheet's toast says so; closing writes the rest.
 struct BrickEvaluationSheet: View {
     @Bindable var store: BrickEvaluationStore
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-                    CliniqueScale(
-                        title: String(localized: "Effort global"),
-                        values: Array(1...10),
-                        selection: store.rpe,
-                        word: SessionEffortReadout.word,
-                        ends: (String(localized: "Très facile"), String(localized: "Maximal"))
-                    ) { store.setRPE($0) }
-                    // The brick entire, transitions included — not each sport.
-                    CliniqueScale(
-                        title: String(localized: "Transitions"),
-                        values: BrickTransitionRating.allCases.map(\.rawValue),
-                        selection: store.transitionRating,
-                        ends: (String(localized: "Ratées"), String(localized: "Fluides"))
-                    ) { store.setTransitionRating($0) }
-                    CliniqueScale(
-                        title: String(localized: "Ressenti"),
-                        values: SessionFeeling.allCases.map(\.rawValue),
-                        selection: store.feeling?.rawValue,
-                        word: { SessionFeeling(rawValue: $0)?.storedValue },
-                        ends: (SessionFeeling.veryBad.storedValue, SessionFeeling.veryGood.storedValue)
-                    ) { raw in
-                        if let feeling = SessionFeeling(rawValue: raw) { store.setFeeling(feeling) }
-                    }
-
-                    notesField
-
-                    SaveStatusLine(status: store.status)
-                }
-                .padding(SharpitSpacing.pageInset)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                CliniqueSheetTitle(String(localized: "Comment s'est passé le brick ?"))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 22)
+                CliniqueScale(
+                    title: String(localized: "Effort global"),
+                    values: Array(1...10),
+                    selection: store.rpe,
+                    word: SessionEffortReadout.word,
+                    ends: (String(localized: "Très facile"), String(localized: "Maximal")),
+                    hue: CliniqueScaleHue.effort
+                ) { store.setRPE($0) }
+                CliniqueDivider().padding(.vertical, 18)
+                // The brick entire, transitions included — not each sport.
+                CliniqueScale(
+                    title: String(localized: "Transitions"),
+                    values: BrickTransitionRating.allCases.map(\.rawValue),
+                    selection: store.transitionRating,
+                    word: { BrickTransitionRating(rawValue: $0)?.label },
+                    ends: (String(localized: "Ratées"), String(localized: "Fluides")),
+                    hue: { CliniqueScaleHue.wellness($0, highIsGood: true) },
+                    style: .compact
+                ) { store.setTransitionRating($0) }
+                CliniqueDivider().padding(.vertical, 18)
+                SessionFeelingPicker(selection: store.feeling) { store.setFeeling($0) }
+                CliniqueDivider().padding(.vertical, 18)
+                notesField
             }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Comment s'est passé le brick ?")
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(.horizontal, 24)
+            .padding(.top, 30)
+            .padding(.bottom, SharpitSpacing.lg)
+            .sharpitSheetPart()
         }
-        .presentationDetents([.large])
+        .scrollDismissesKeyboard(.interactively)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(SharpitColor.card)
+        .cliniqueSheetCross { dismiss() }
+        .sharpitSaveToast(store.status)
+        .sharpitFittedDetents()
         .sharpitSheet()
         .onDisappear { Task { await store.flush() } }
     }
