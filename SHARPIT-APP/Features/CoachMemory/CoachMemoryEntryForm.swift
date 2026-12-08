@@ -37,6 +37,8 @@ struct CoachMemoryEntryForm: View {
     @State private var pickedKind: CoachMemoryType?
     /// The kind the on-device model reads in a free note (Apple Intelligence audit, 2026-12-08).
     @State private var reader = NoteKindReader()
+    /// The suggestion is counted as shown once per note, however often its words change.
+    @State private var reportedSuggestion = false
     /// The note moved to its own kind's form, its words carried over.
     @State private var reclassifiedKind: CoachMemoryType?
     @AppStorage(OnDeviceSuggestionsPreference.storageKey) private var suggestionsChoice: OnDeviceSuggestionsPreference = .undecided
@@ -445,8 +447,16 @@ struct CoachMemoryEntryForm: View {
             NoteSuggestionsConsent { suggestionsChoice = $0 ? .on : .off }
                 .transition(.opacity)
         } else if let suggestedKind = NoteKindSuggestionPolicy.accepted(reader.kind, from: draft.type) {
-            NoteKindSuggestionRow(kind: suggestedKind) { reclassifiedKind = suggestedKind }
-                .transition(.opacity)
+            NoteKindSuggestionRow(kind: suggestedKind) {
+                store.report(.noteSuggestionAccepted)
+                reclassifiedKind = suggestedKind
+            }
+            .transition(.opacity)
+            .onAppear {
+                guard !reportedSuggestion else { return }
+                reportedSuggestion = true
+                store.report(.noteSuggestionShown)
+            }
         } else if reader.showsWork {
             NoteReadingLine()
                 .transition(.opacity)

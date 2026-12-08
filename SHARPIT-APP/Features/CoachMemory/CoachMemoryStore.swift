@@ -16,15 +16,23 @@ final class CoachMemoryStore {
     private let client: any CoachMemoryServing
     private let tokenProvider: () async throws -> String
     private let failures: SharpitWriteFailures
+    private let events: any ProductEventServing
 
     init(
         client: any CoachMemoryServing,
         tokenProvider: @escaping () async throws -> String,
-        failures: SharpitWriteFailures = .shared
+        failures: SharpitWriteFailures = .shared,
+        events: any ProductEventServing = ProductEventClient()
     ) {
         self.client = client
         self.tokenProvider = tokenProvider
         self.failures = failures
+        self.events = events
+    }
+
+    /// Whether the note suggestion earns its place: shown against taken (web ADR-186).
+    func report(_ event: ProductEvent) {
+        Task { await ProductEventClient.send(event, client: events, tokenProvider: tokenProvider) }
     }
 
     var isContextDirty: Bool {

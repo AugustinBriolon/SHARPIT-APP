@@ -35,5 +35,19 @@ struct ProductEventTests {
     @Test func eventNamesMatchWhatTheServerAccepts() {
         #expect(ProductEvent.appOpened.rawValue == "app_opened")
         #expect(ProductEvent.paywallViewed.rawValue == "paywall_viewed")
+        #expect(ProductEvent.noteSuggestionShown.rawValue == "note_suggestion_shown")
+        #expect(ProductEvent.noteSuggestionAccepted.rawValue == "note_suggestion_accepted")
+    }
+
+    @MainActor
+    @Test func theNoteSuggestionIsCountedThroughTheMemoryStore() async {
+        let inbox = EventInbox()
+        let store = CoachMemoryStore(client: DemoCoachMemory(), tokenProvider: { "t" }, events: inbox)
+
+        store.report(.noteSuggestionShown)
+        store.report(.noteSuggestionAccepted)
+        try? await Task.sleep(for: .milliseconds(100))
+
+        #expect(Set(await inbox.sent.map(\.0)) == [.noteSuggestionShown, .noteSuggestionAccepted])
     }
 }

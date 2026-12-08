@@ -5,6 +5,10 @@ nonisolated enum ProductEvent: String, Sendable {
     /// Sent on every return to the foreground; the server keeps one a day.
     case appOpened = "app_opened"
     case paywallViewed = "paywall_viewed"
+    /// The on-device note suggestion was shown, then taken (`docs/adr/0054`). The event is the
+    /// count alone: the note and the kind read in it stay on the iPhone.
+    case noteSuggestionShown = "note_suggestion_shown"
+    case noteSuggestionAccepted = "note_suggestion_accepted"
 }
 
 nonisolated protocol ProductEventServing: Sendable {
