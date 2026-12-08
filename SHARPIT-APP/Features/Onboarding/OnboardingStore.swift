@@ -596,7 +596,8 @@ final class OnboardingStore {
     private func leavePrivacy() {
         let waiting = injuries
         let waitingGrounds = healthGrounds
-        let update = PrivacyConsentUpdate.wall(ai: consents.ai, unofficialProviders: false)
+        let update = PrivacyConsentUpdate.wall(ai: consents.ai)
+        if let onDevice = consents.onDeviceSuggestions { OnDeviceSuggestionsPreference.save(onDevice) }
         enqueue(failure: String(localized: "Impossible d'enregistrer tes choix de confidentialité.")) { token in
             _ = try await self.services.consents.updateConsents(update, token: token)
             try await self.write(waiting, token: token)
@@ -895,6 +896,9 @@ struct OnboardingConsents: Equatable {
     var privacy = false
     var health = false
     var ai = false
+    /// Apple Intelligence's note suggestions, on this iPhone only (`docs/adr/0054`); nil when the
+    /// iPhone cannot run the model, so the line is not shown and nothing is recorded.
+    var onDeviceSuggestions: Bool?
 
     var requiredAccepted: Bool { terms && privacy && health }
 
@@ -905,6 +909,7 @@ struct OnboardingConsents: Equatable {
         privacy = true
         health = true
         ai = true
+        if onDeviceSuggestions != nil { onDeviceSuggestions = true }
     }
 }
 

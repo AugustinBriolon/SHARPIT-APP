@@ -816,6 +816,7 @@ private struct OnboardingInjuryRow: View {
 struct OnboardingPrivacyStep: View {
     @Binding var consents: OnboardingConsents
     @State private var openDocument: LegalDocument?
+    @Environment(\.noteKindSuggester) private var suggester
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
@@ -854,6 +855,20 @@ struct OnboardingPrivacyStep: View {
                             .foregroundStyle(SharpitColor.slate)
                     }
                 }
+                if consents.onDeviceSuggestions != nil {
+                    CliniqueDivider()
+                    ConsentCheckRow(isOn: Binding(
+                        get: { consents.onDeviceSuggestions ?? false },
+                        set: { consents.onDeviceSuggestions = $0 }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(OnDeviceSuggestionsCopy.title)
+                            Text(OnDeviceSuggestionsCopy.detail)
+                                .font(SharpitTypography.meta)
+                                .foregroundStyle(SharpitColor.slate)
+                        }
+                    }
+                }
             }
 
             Text(PrivacyCopy.healthDisclaimer)
@@ -862,6 +877,10 @@ struct OnboardingPrivacyStep: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .animation(SharpitMotion.selection, value: consents.requiredAccepted)
+        // Offered only where the model runs: elsewhere the line would promise nothing.
+        .onAppear {
+            if consents.onDeviceSuggestions == nil, suggester.isAvailable { consents.onDeviceSuggestions = false }
+        }
         .sheet(item: $openDocument) { document in
             LegalDocumentSheet(document: document)
         }
