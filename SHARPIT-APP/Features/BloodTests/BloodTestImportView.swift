@@ -182,7 +182,7 @@ private struct BloodTestReviewRow: View {
             }
             Spacer(minLength: SharpitSpacing.xs)
             TextField("Valeur", value: $row.value, format: .number)
-                .keyboardType(.decimalPad)
+                .sharpitKeyboard(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(SharpitTypography.bodyEmphasis)
                 .monospacedDigit()

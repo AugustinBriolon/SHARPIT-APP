@@ -266,7 +266,7 @@ struct SessionEditFigureField: View {
                 } else {
                     TextField(placeholder, text: $text)
                         .font(SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title2, digits: true))
-                        .keyboardType(keyboard)
+                        .sharpitKeyboard(keyboard)
                         .foregroundStyle(SharpitColor.foreground)
                         .fixedSize(horizontal: !text.isEmpty, vertical: false)
                 }

@@ -63,7 +63,7 @@ struct SharpitFormField: View {
             TextField(placeholder, text: $text)
                 .font(SharpitTypography.body)
                 .foregroundStyle(SharpitColor.foreground)
-                .keyboardType(keyboard)
+                .sharpitKeyboard(keyboard)
                 .submitLabel(.done)
                 .focused($isFocused)
                 .sharpitFieldWell(isActive: isFocused)

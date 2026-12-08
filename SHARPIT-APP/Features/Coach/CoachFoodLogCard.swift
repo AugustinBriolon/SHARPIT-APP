@@ -360,7 +360,7 @@ struct CoachFoodLogCard: View {
 
             HStack(spacing: SharpitSpacing.xxs) {
                 TextField("100", text: line.gramsText)
-                    .keyboardType(.decimalPad)
+                    .sharpitKeyboard(.decimalPad)
                     .font(SharpitTypography.data)
                     .foregroundStyle(SharpitColor.foreground)
                     .focused($focusedLineId, equals: line.wrappedValue.id)

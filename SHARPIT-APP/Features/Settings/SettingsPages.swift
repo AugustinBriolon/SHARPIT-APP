@@ -97,7 +97,7 @@ struct AccountView: View {
                 AccountFieldRow(title: String(localized: "Taille"), symbol: "ruler") {
                     HStack(spacing: SharpitSpacing.xxs) {
                         TextField("178", text: $form.heightCm)
-                            .keyboardType(.numberPad)
+                            .sharpitKeyboard(.numberPad)
                             .multilineTextAlignment(.trailing)
                         Text("cm")
                             .foregroundStyle(SharpitColor.slate)

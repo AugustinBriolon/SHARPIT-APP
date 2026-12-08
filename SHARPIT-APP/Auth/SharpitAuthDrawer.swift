@@ -115,7 +115,7 @@ struct SharpitAuthDrawer: View {
                 TextField("Adresse e-mail", text: $email)
                     .font(SharpitTypography.body)
                     .foregroundStyle(SharpitColor.foreground)
-                    .keyboardType(.emailAddress)
+                    .sharpitKeyboard(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }

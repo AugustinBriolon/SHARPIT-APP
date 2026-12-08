@@ -372,7 +372,7 @@ struct ThresholdTestsSection: View {
 
     private func timeField(_ label: String, text: Binding<String>) -> some View {
         SharpitFormField(label, placeholder: "m:ss", text: text)
-            .keyboardType(.numbersAndPunctuation)
+            .sharpitKeyboard(.numbersAndPunctuation)
     }
 
     private func canApply(_ result: V1ThresholdTestStatus.Result) -> Bool {

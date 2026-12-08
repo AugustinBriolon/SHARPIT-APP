@@ -165,9 +165,9 @@ private struct GoalFormFields: View {
                     // Keep fit has neither a figure nor a day: a name is all it takes.
                     if draft.kind == .metric {
                         TextField("Valeur cible", text: $draft.targetValueText)
-                            .keyboardType(.decimalPad)
+                            .sharpitKeyboard(.decimalPad)
                         TextField("Valeur actuelle", text: $draft.currentValueText)
-                            .keyboardType(.decimalPad)
+                            .sharpitKeyboard(.decimalPad)
                         TextField("Unité (W, km, kg…)", text: $draft.unit)
                             .textInputAutocapitalization(.never)
                         Toggle("Date cible", isOn: $draft.hasTargetDate.animation(SharpitMotion.selection))

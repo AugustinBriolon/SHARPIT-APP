@@ -516,7 +516,7 @@ private struct ThresholdRow: View {
                     .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
                     .foregroundStyle(error != nil ? SharpitColor.signalRisk : SharpitColor.foreground)
                     .multilineTextAlignment(.trailing)
-                    .keyboardType(keyboard)
+                    .sharpitKeyboard(keyboard)
                     .focused($isFocused)
                     .frame(width: 72)
                     .onChange(of: text) { _, _ in onChange() }

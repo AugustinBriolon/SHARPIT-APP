@@ -378,7 +378,7 @@ struct StrengthExercisesEditor: View {
                 Text("Charge")
                 Spacer()
                 TextField("Poids du corps", value: exercise.weightKg, format: .number)
-                    .keyboardType(.decimalPad)
+                    .sharpitKeyboard(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 140)
                 Text("kg")

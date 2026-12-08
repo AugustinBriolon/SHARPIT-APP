@@ -696,7 +696,7 @@ struct FoodNumberRow: View {
         LabeledContent(title) {
             HStack(spacing: SharpitSpacing.xxs) {
                 TextField(placeholder, text: $text)
-                    .keyboardType(.decimalPad)
+                    .sharpitKeyboard(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
                 Text(unit)
@@ -800,7 +800,7 @@ private struct FoodScannerPage: View {
         }
         .alert("Code-barres", isPresented: $isTypingCode) {
             TextField("Les chiffres sous les barres", text: $typedCode)
-                .keyboardType(.numberPad)
+                .sharpitKeyboard(.numberPad)
             Button("Chercher") { lookUpTyped() }
             Button("Annuler", role: .cancel) { typedCode = "" }
         }

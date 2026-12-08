@@ -86,7 +86,7 @@ struct FoodGramsRows: View {
                 SharpitStepButton(symbol: "minus", label: String(localized: "Moins 10 grammes")) { move(by: -Self.step) }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     TextField("100", text: $text)
-                        .keyboardType(.decimalPad)
+                        .sharpitKeyboard(.decimalPad)
                         .font(SharpitTypography.system(size: 56, weight: .semibold, relativeTo: .largeTitle, digits: true))
                         .tracking(-1.6)
                         .multilineTextAlignment(.center)

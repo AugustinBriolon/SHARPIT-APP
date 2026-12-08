@@ -18,7 +18,7 @@ struct SharpitOTPField: View {
     var body: some View {
         ZStack {
             TextField("", text: $code)
-                .keyboardType(.numberPad)
+                .sharpitKeyboard(.numberPad)
                 .textContentType(.oneTimeCode)
                 .focused($isFocused)
                 .foregroundStyle(.clear)

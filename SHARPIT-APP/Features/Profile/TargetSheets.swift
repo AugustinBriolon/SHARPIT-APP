@@ -306,7 +306,7 @@ struct WeightTargetPlate: View {
                 SharpitStepButton(symbol: "minus", label: String(localized: "Moins 0,5 kg")) { step(-0.5) }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     TextField("72,0", text: $text)
-                        .keyboardType(.decimalPad)
+                        .sharpitKeyboard(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(SharpitTypography.system(size: 44, weight: .semibold, relativeTo: .largeTitle, digits: true))
                         .tracking(-1.5)

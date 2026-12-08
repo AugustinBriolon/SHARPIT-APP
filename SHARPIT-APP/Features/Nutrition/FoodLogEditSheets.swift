@@ -206,7 +206,7 @@ struct NutritionTargetsSheet: View {
                 SharpitStepButton(symbol: "minus", label: String(localized: "Moins 50 kcal")) { stepKcal(-50) }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     TextField("—", text: $kcal)
-                        .keyboardType(.numberPad)
+                        .sharpitKeyboard(.numberPad)
                         .multilineTextAlignment(.center)
                         .font(SharpitTypography.system(size: 56, weight: .semibold, relativeTo: .largeTitle, digits: true))
                         .tracking(-1.6)
@@ -372,7 +372,7 @@ private struct NutritionShareRow: View {
             }
             HStack(spacing: SharpitSpacing.xxs) {
                 TextField("—", text: $text)
-                    .keyboardType(.numberPad)
+                    .sharpitKeyboard(.numberPad)
                     .font(SharpitTypography.body)
                     .foregroundStyle(SharpitColor.foreground)
                     .accessibilityLabel("\(title) en pourcentage")

@@ -1185,7 +1185,7 @@ struct GuidedStrengthWorkoutView: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             TextField(placeholder, text: text)
-                .keyboardType(keyboard)
+                .sharpitKeyboard(keyboard)
                 .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
                 .foregroundStyle(SharpitColor.foreground)
                 .multilineTextAlignment(.trailing)

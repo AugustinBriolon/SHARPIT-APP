@@ -122,6 +122,7 @@ struct FoodDescribePage: View {
                 )
                 .lineLimit(4...10)
                 .textInputAutocapitalization(.sentences)
+                .sharpitQuantityProse()
                 .disabled(phase == .loading)
                 .padding(.vertical, 12)
                 .sharpitFieldWell()
