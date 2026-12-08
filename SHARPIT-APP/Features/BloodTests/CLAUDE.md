@@ -8,3 +8,9 @@ line — its day, how many markers, « Tout dans la plage » or « 2 à surveill
 « Évolution » lists the followed markers. No card around a group. `SharpitScreenDemo blood` shows it.
 The mock-up's evolution chart with marker chips on the list is not built: a marker's history opens
 on its own page.
+
+**No model reads a report (`docs/adr/0055`, 2026-12-08).** Apple's on-device model, given rows the
+aliases miss, took serum iron for ferritin and invented a value on a date line: a missed label
+becomes an alias, and a lab's lead words (« Numération des », « Dosage de la ») are dropped before
+matching (`BloodReportParser.analyteFirst`). `labelsLabsPrintOtherwiseAreReadAndLookAlikesAreNot`
+holds what must be read and what must not.

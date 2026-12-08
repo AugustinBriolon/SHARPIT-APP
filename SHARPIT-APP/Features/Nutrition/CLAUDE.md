@@ -209,3 +209,9 @@ page), fibre on a line of its own. `FoodNutrientLines` is removed. A health reas
 (`FoodHighlightRow`) is its words, what they rest on under them, and a status pill that says which
 way it weighs — « Atout », « À limiter » (`FoodHealthPresentation.highlightWord`); a neutral reason
 carries none.
+
+**A photographed meal (`docs/adr/0055`, 2026-12-08).** Visual Intelligence's camera or screenshot
+search offers « Décrire ce repas » when its labels name food (`MealPhotoValueQuery`,
+`MealPhotoLabels`); the result opens `/nutrition/describe?text=…`, which Résumé turns into Nutrition
+with the add sheet on « Décrire un repas » and the words typed (`FoodAddStart.describe`,
+`NutritionView(opensAdd:)`). The estimate is unchanged (server, Pro). Not runnable in the simulator.

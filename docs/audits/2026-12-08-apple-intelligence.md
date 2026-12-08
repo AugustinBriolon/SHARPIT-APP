@@ -54,6 +54,11 @@ unknown (one real athlete today).
    `.writingToolsBehavior(.disabled)` on OTP, numbers, grams, thresholds and the food-describe field
    (a rewrite can change a quantity); `.complete` on the coach composer, exercise note, feedback.
 
+> **Lot 2 decided 2026-12-08** (`docs/adr/0055`). Blood fallback **rejected** on evidence
+> (`blood.swift`: 4/7 look-alikes read as a marker, one invented value); the missed labels became
+> parser aliases. Visual Intelligence → « Décrire ce repas » built. **Lot 3**: entitlement request
+> drafted in `2026-12-08-pcc-entitlement-request.md`, submission and the Free decision are the owner's.
+
 ### Lot 2 — needs an eval on real inputs first
 
 4. **Blood report fallback.** Today `BloodReportReader` reads by position (ADR 0033). When a line
