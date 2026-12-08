@@ -660,6 +660,8 @@ struct ScreenDemoHost: View {
                 }
             case "feeling":
                 Color.clear.sheet(isPresented: .constant(true)) { DemoSubjectiveSheet() }
+            case "brick-evaluation":
+                Color.clear.sheet(isPresented: .constant(true)) { DemoBrickEvaluationSheet() }
             case "goal":
                 NavigationStack { DemoGoalPage() }
             case "thresholds":
@@ -2003,6 +2005,27 @@ private struct DemoSubjectiveSheet: View {
 
     var body: some View {
         SubjectiveEditorSheet(store: store).sharpitSheet()
+    }
+}
+
+/// The brick's evaluation on a store the demo keeps, read from an answer the web left half done.
+private struct DemoBrickEvaluationSheet: View {
+    @State private var store = BrickEvaluationStore(
+        brickGroupId: "demo-brick", client: DemoBrickEvaluation(), tokenProvider: { "demo" }
+    )
+
+    var body: some View {
+        BrickEvaluationSheet(store: store).task { await store.load() }
+    }
+}
+
+private struct DemoBrickEvaluation: BrickEvaluationServing {
+    func evaluation(brickGroupId: String, token: String) async throws -> V1BrickEvaluation? {
+        V1BrickEvaluation(brickGroupId: brickGroupId, rpe: 7, transitionRating: 3, feeling: nil, notes: nil)
+    }
+
+    func save(_ evaluation: V1BrickEvaluation, token: String) async throws {
+        try await Task.sleep(for: .milliseconds(300))  // a network's pace, so the save is seen
     }
 }
 
