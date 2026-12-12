@@ -31,6 +31,9 @@ struct RootView: View {
     @State private var workoutDock = GuidedWorkoutDock()
     /// Push notification manager for Moment 1 (Wake / Morning verdict) APNs registration and routing.
     @State private var pushManager = PushNotificationManager.shared
+    /// iOS asks once and never again: the athlete first reads what the notifications are for.
+    @State private var showsNotificationPrimer = false
+    @AppStorage("sharpit.notificationPrimerShown") private var notificationPrimerShown = false
     /// SharpIt Pro: the tier as the web states it, and every App Store transaction handed to
     /// the web to verify — listened to for as long as the app runs.
     @State private var pro: ProStore?
@@ -169,6 +172,19 @@ struct RootView: View {
             ))
             GuidedStrengthRestLiveActivityController.shared.endOrphans(sessionIsActive: workoutDock.active != nil)
         }
+        .sheet(isPresented: $showsNotificationPrimer, onDismiss: { notificationPrimerShown = true }) {
+            NotificationPrimerSheet {
+                notificationPrimerShown = true
+                showsNotificationPrimer = false
+                Task {
+                    _ = await pushManager.requestAuthorization()
+                    await pushManager.syncDeviceTokenIfNeeded(tokenProvider: liveToken, client: sharpitClient)
+                }
+            } onLater: {
+                notificationPrimerShown = true
+                showsNotificationPrimer = false
+            }
+        }
         .task {
             let store = pro ?? ProStore(tokenProvider: liveToken)
             pro = store
@@ -215,15 +231,22 @@ struct RootView: View {
             // Read here, on the main actor: the `async let` below runs off it.
             // Only while the athlete has not switched SharpIt's notifications off.
             let pushEnabled = pushManager.isEnabledByAthlete
+            let notificationStatus = await pushManager.authorizationStatus()
+            let needsPrimer = pushEnabled && !notificationPrimerShown && notificationStatus == .notDetermined
             async let modeLoad: () = displayMode.load(tokenProvider: liveToken)
             async let featuresLoad: () = features.load(tokenProvider: liveToken)
             async let languageSync: () = AppLanguage.syncToProfile(client: AthleteProfileClient(), tokenProvider: liveToken)
             async let pushSetup: () = {
-                guard pushEnabled else { return }
+                // Never asked yet: the primer asks, once Résumé has arrived.
+                guard pushEnabled, !needsPrimer else { return }
                 _ = await pushManager.requestAuthorization()
                 await pushManager.syncDeviceTokenIfNeeded(tokenProvider: liveToken, client: sharpitClient)
             }()
             _ = await (modeLoad, featuresLoad, languageSync, pushSetup)
+            if needsPrimer {
+                try? await Task.sleep(for: .seconds(1.5))
+                showsNotificationPrimer = true
+            }
 
             openPendingNotificationIfNeeded()
             await coachInbox.refresh(token: liveToken)
@@ -379,5 +402,38 @@ private struct LiquidTabBarModifier: ViewModifier {
                 .toolbarBackground(.thinMaterial, for: .tabBar)
                 .toolbarBackground(.visible, for: .tabBar)
         }
+    }
+}
+
+/// What SharpIt's notifications are for, before iOS's own question — asked once.
+private struct NotificationPrimerSheet: View {
+    let onEnable: () -> Void
+    let onLater: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+            Text("Je te préviens au bon moment")
+                .font(SharpitTypography.sectionTitle)
+                .tracking(SharpitTypography.sectionTitleTracking)
+                .foregroundStyle(SharpitColor.foreground)
+                .accessibilityAddTraits(.isHeader)
+            Text("La décision du matin et un rappel avant ta séance. Tu choisis lesquelles dans Paramètres.")
+                .font(SharpitTypography.body)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button(action: onEnable) {
+                Text("Activer les notifications").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
+            Button(action: onLater) {
+                Text("Plus tard").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(CliniqueButtonStyle(kind: .plain))
+        }
+        .padding(SharpitSpacing.pageInset)
+        .presentationDetents([.height(300)])
+        .presentationDragIndicator(.visible)
+        .sharpitSheet()
     }
 }

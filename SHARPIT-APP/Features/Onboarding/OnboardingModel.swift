@@ -20,6 +20,13 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
 
     var id: Int { rawValue }
 
+    /// The order the athlete meets them: the race first — what brought them from the landing —
+    /// then who they are, the week, and what stays optional. Raw values keep the declaration
+    /// order, since step memories and drafts on the iPhone store them.
+    static let order: [OnboardingStep] = [
+        .sports, .goal, .identity, .week, .motivation, .equipment, .injuries, .privacy, .sources, .firstWeek,
+    ]
+
     /// Bare names — the header owns the counting.
     var label: String {
         switch self {
@@ -56,7 +63,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .identity:
             String(localized: "Quelques repères sur toi : le coach règle charges, allures et récupération à partir d'eux.")
         case .motivation:
-            String(localized: "Ton coach est toujours là. Ajoute ce que tu veux suivre en plus : le reste disparaît, et revient quand tu veux dans Paramètres.")
+            String(localized: "Ajoute ce que tu veux suivre en plus : le reste disparaît, et revient quand tu veux dans Paramètres.")
         case .sports:
             String(localized: "Touche tes disciplines. Un sport d'endurance, ou la musculation seule.")
         case .equipment:
@@ -70,9 +77,9 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .privacy:
             String(localized: "Avant de brancher tes appareils, choisis ce que SharpIt peut faire de tes données.")
         case .sources:
-            String(localized: "Montre, téléphone ou rien du tout : Apple Santé compte déjà tes pas et tes marches. Tu pourras brancher une montre plus tard.")
+            String(localized: "Branche ta montre maintenant : le coach lit ta première nuit dès demain matin. Sans montre, Apple Santé compte déjà tes pas.")
         case .firstWeek:
-            String(localized: "Le coach place tes premières séances sur tes jours.")
+            String(localized: "Le coach place tes premières séances, à partir de tes réponses.")
         }
     }
 
@@ -95,10 +102,20 @@ nonisolated struct OnboardingIdentityDraft: Equatable, Codable, Sendable {
     var birthDate: Date?
 
     var trimmedFirstName: String { firstName.trimmingCharacters(in: .whitespacesAndNewlines) }
-    /// Prénom, sexe, taille et date de naissance — le bouton « Commencer » reste gris tant
-    /// qu'un champ manque.
+    /// First name, sex, height and birth date are all required — the coach sets loads and
+    /// paces from them; `missing` says which one holds the button.
     var isValid: Bool {
-        !trimmedFirstName.isEmpty && sex != nil && heightCm != nil && birthDate != nil
+        missing.isEmpty
+    }
+
+    /// The fields still empty, in the page's order, as the hint names them.
+    var missing: [String] {
+        var fields: [String] = []
+        if trimmedFirstName.isEmpty { fields.append(String(localized: "ton prénom")) }
+        if sex == nil { fields.append(String(localized: "ton sexe")) }
+        if heightCm == nil { fields.append(String(localized: "ta taille")) }
+        if birthDate == nil { fields.append(String(localized: "ta date de naissance")) }
+        return fields
     }
 
     /// The profile fields this step holds — only those answered, so nothing saved is cleared.
@@ -340,6 +357,22 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
         Double(metricTargetText.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
     }
 
+    /// Why the button is held, in the athlete's words — nil when the goal can be sent.
+    var missingHint: String? {
+        switch kind {
+        case .race:
+            if discipline == nil { return String(localized: "Choisis le sport de ta course.") }
+            if formatKey.trimmed.isEmpty || RaceFormatCatalog.entry(key: formatKey) == nil {
+                return String(localized: "Choisis la distance de ta course.")
+            }
+            return nil
+        case .metric:
+            return isValid ? nil : String(localized: "Indique le chiffre visé, son nom et son unité.")
+        case .habit:
+            return nil
+        }
+    }
+
     var isValid: Bool {
         switch kind {
         case .race:
@@ -416,10 +449,10 @@ private extension String {
 /// Why the athlete comes, beyond the coaching every account gets: each answer turns a part of
 /// SharpIt on, and what is left unticked stays out of the app until Paramètres brings it back.
 nonisolated enum OnboardingMotivation {
-    /// The plan, the coach, the sessions — presented as available during onboarding; Pro is
-    /// asked later, when the week would enter the plan (SHARPIT ADR-097).
+    /// The plan and the coach — said to be Pro here, so the paywall on the first week is no
+    /// surprise (SHARPIT ADR-097); the athlete's own data stays free.
     static let coachingTitle = String(localized: "Être coaché vers mon objectif")
-    static let coachingDetail = String(localized: "Ton plan, tes séances et ton coach.")
+    static let coachingDetail = String(localized: "Ton plan et ton coach, avec SharpIt Pro. Tes données restent gratuites.")
 
     /// The question as the athlete reads it, one per feature.
     static func title(_ feature: SharpitFeature) -> String {

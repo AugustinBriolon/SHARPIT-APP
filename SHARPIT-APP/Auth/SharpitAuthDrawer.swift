@@ -2,8 +2,8 @@ import AuthenticationServices
 import ClerkKit
 import SwiftUI
 
-/// The sign-in and sign-up drawer, in Clinique: a title, the e-mail in a hairline capsule, the ink
-/// capsule that continues, then Apple and Google in the same shape. No shadow anywhere.
+/// The sign-in and sign-up drawer, in Clinique: a title, Apple and Google first in the same shape,
+/// then the e-mail in the shared well and the ink button that sends its code. No shadow anywhere.
 struct SharpitAuthDrawer: View {
     @Environment(Clerk.self) private var clerk
     @Environment(\.dismiss) private var dismiss
@@ -106,7 +106,27 @@ struct SharpitAuthDrawer: View {
                 errorBanner(message: errorMessage)
             }
 
-            // 1. Direct Email Input (Immediate top focus)
+            // Apple first — the fastest account on an iPhone — Google under it in the same shape.
+            VStack(spacing: SharpitSpacing.sm) {
+                SharpitAppleSignInButton { Task { await handleAppleSignIn() } }
+                    .disabled(isLoading)
+                SharpitGoogleSignInButton { Task { await handleGoogleSignIn() } }
+                    .disabled(isLoading)
+            }
+
+            HStack(spacing: SharpitSpacing.sm) {
+                Rectangle()
+                    .fill(SharpitColor.divider)
+                    .frame(height: 1)
+                Text("ou par e-mail")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                Rectangle()
+                    .fill(SharpitColor.divider)
+                    .frame(height: 1)
+            }
+            .padding(.vertical, SharpitSpacing.xxs)
+
             HStack(spacing: SharpitSpacing.sm) {
                 Image(systemName: "envelope")
                     .font(.system(size: 16))
@@ -118,76 +138,24 @@ struct SharpitAuthDrawer: View {
                     .sharpitKeyboard(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .onSubmit { Task { await handleEmailSubmit() } }
             }
-            .padding(.horizontal, SharpitSpacing.md)
-            .padding(.vertical, SharpitSpacing.md)
-            .background {
-                Capsule()
-                    .fill(SharpitColor.card)
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(SharpitColor.divider, lineWidth: 1)
-                    )
-            }
+            .sharpitFieldWell(isActive: !email.isEmpty)
 
-            // 2. Primary Action Button
             Button {
                 Task { await handleEmailSubmit() }
             } label: {
-                HStack(spacing: SharpitSpacing.xs) {
+                Group {
                     if isLoading {
-                        ProgressView()
-                            .tint(SharpitColor.primaryForeground)
+                        ProgressView().tint(SharpitColor.primaryForeground)
                     } else {
-                        Text("Continuer")
-                            .font(SharpitTypography.bodyEmphasis.weight(.semibold))
-                            .foregroundStyle(SharpitColor.primaryForeground)
-
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(SharpitColor.primaryForeground.opacity(0.8))
+                        Text("Recevoir un code")
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(SharpitColor.primary, in: Capsule())
             }
-            .buttonStyle(.sharpitPressable)
+            .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
             .disabled(email.trimmingCharacters(in: .whitespaces).isEmpty || isLoading)
-            .opacity(email.trimmingCharacters(in: .whitespaces).isEmpty ? 0.6 : 1.0)
-
-            // 3. Elegant "ou" Separator
-            HStack(spacing: SharpitSpacing.sm) {
-                Rectangle()
-                    .fill(SharpitColor.divider)
-                    .frame(height: 1)
-                Text("ou")
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                Rectangle()
-                    .fill(SharpitColor.divider)
-                    .frame(height: 1)
-            }
-            .padding(.vertical, SharpitSpacing.xxs)
-
-            // 4. Social Auth: Apple first, as App Review asks, Google beside it in the same shape
-            VStack(spacing: SharpitSpacing.sm) {
-                SharpitAppleSignInButton { Task { await handleAppleSignIn() } }
-                    .disabled(isLoading)
-                SharpitGoogleSignInButton { Task { await handleGoogleSignIn() } }
-                    .disabled(isLoading)
-            }
-
-            // 5. Trust Footnote
-            HStack(spacing: SharpitSpacing.xxs + 2) {
-                Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(SharpitColor.slate.opacity(0.8))
-                Text("Sécurisé par Clerk")
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate.opacity(0.8))
-            }
-            .padding(.top, SharpitSpacing.xs)
         }
     }
 
@@ -418,10 +386,8 @@ struct SharpitAuthDrawer: View {
         do {
             try await clerk.auth.signInWithApple()
             dismiss()
-        } catch is CancellationError {
-            // User dismissed Apple prompt
         } catch {
-            errorMessage = String(localized: "Échec de la connexion Apple : \(error.localizedDescription)")
+            errorMessage = Self.failure(error, fallback: String(localized: "La connexion Apple n'a pas abouti. Réessaie, ou passe par l'e-mail."))
         }
         isLoading = false
     }
@@ -432,12 +398,21 @@ struct SharpitAuthDrawer: View {
         do {
             try await clerk.auth.signInWithOAuth(provider: .google)
             dismiss()
-        } catch is CancellationError {
-            // User dismissed Google sheet
         } catch {
-            errorMessage = String(localized: "Échec de la connexion Google : \(error.localizedDescription)")
+            errorMessage = Self.failure(error, fallback: String(localized: "La connexion Google n'a pas abouti. Réessaie, ou passe par l'e-mail."))
         }
         isLoading = false
+    }
+
+    /// What a failed sign-in says: nothing when the athlete closed the sheet, the network when
+    /// it is the network, otherwise the step's own sentence — never the SDK's raw description.
+    private static func failure(_ error: Error, fallback: String) -> String? {
+        if error is CancellationError { return nil }
+        if let authorization = error as? ASAuthorizationError, authorization.code == .canceled { return nil }
+        if (error as NSError).domain == NSURLErrorDomain {
+            return String(localized: "Pas de connexion. Vérifie ton réseau et réessaie.")
+        }
+        return fallback
     }
 
     private func handleEmailSubmit() async {
@@ -484,7 +459,7 @@ struct SharpitAuthDrawer: View {
                 self.activeSignUp = preparedSignUp
                 step = .codeVerification(email: cleanEmail)
             } catch let signUpError {
-                errorMessage = String(localized: "Erreur : \(signUpError.localizedDescription)")
+                errorMessage = Self.failure(signUpError, fallback: String(localized: "Impossible de créer le compte avec cette adresse. Vérifie-la et réessaie."))
             }
         }
         isLoading = false
@@ -507,7 +482,7 @@ struct SharpitAuthDrawer: View {
                 step = .codeVerification(email: email)
             }
         } catch {
-            errorMessage = String(localized: "Impossible d'envoyer le code : \(error.localizedDescription)")
+            errorMessage = Self.failure(error, fallback: String(localized: "Impossible d'envoyer le code. Vérifie l'adresse et réessaie."))
         }
         isLoading = false
     }
@@ -540,7 +515,7 @@ struct SharpitAuthDrawer: View {
                 } else if result.status.rawValue == "missing_requirements" {
                     errorMessage = String(localized: "Inscription incomplète : des informations complémentaires sont requises.")
                 } else {
-                    errorMessage = String(localized: "Vérification incomplète : \(result.status.rawValue)")
+                    errorMessage = String(localized: "Vérification incomplète. Demande un nouveau code et réessaie.")
                 }
             } else if let activeSignUp {
                 let result = try await activeSignUp.verifyEmailCode(cleanCode)
@@ -554,7 +529,7 @@ struct SharpitAuthDrawer: View {
                 } else if result.status.rawValue == "missing_requirements" {
                     errorMessage = String(localized: "Inscription incomplète : des informations complémentaires sont requises.")
                 } else {
-                    errorMessage = String(localized: "Vérification incomplète : \(result.status.rawValue)")
+                    errorMessage = String(localized: "Vérification incomplète. Demande un nouveau code et réessaie.")
                 }
             }
         } catch let err {
@@ -564,7 +539,7 @@ struct SharpitAuthDrawer: View {
             if desc.lowercased().contains("already been verified") {
                 errorMessage = String(localized: "Ce code a déjà été validé. Demande un nouveau code pour continuer.")
             } else {
-                errorMessage = desc
+                errorMessage = Self.failure(err, fallback: String(localized: "Code incorrect. Vérifie-le, ou demande un nouveau code."))
             }
         }
         isLoading = false
@@ -586,7 +561,7 @@ struct SharpitAuthDrawer: View {
                 errorMessage = String(localized: "Un nouveau code a été envoyé !")
             }
         } catch {
-            errorMessage = String(localized: "Impossible de renvoyer le code : \(error.localizedDescription)")
+            errorMessage = Self.failure(error, fallback: String(localized: "Impossible de renvoyer le code. Réessaie dans un instant."))
         }
         isLoading = false
     }
@@ -609,7 +584,7 @@ struct SharpitAuthDrawer: View {
                 return
             }
             guard result.status == .complete, let sessionId = result.createdSessionId else {
-                errorMessage = "Connexion incomplète (\(result.status.rawValue))."
+                errorMessage = String(localized: "Connexion incomplète. Réessaie, ou passe par Apple ou Google.")
                 isLoading = false
                 return
             }

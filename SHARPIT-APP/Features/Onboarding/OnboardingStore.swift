@@ -37,7 +37,7 @@ final class OnboardingStore {
     }
 
     private(set) var phase: Phase = .loading
-    private(set) var step: OnboardingStep = .identity
+    private(set) var step: OnboardingStep = OnboardingStep.order[0]
     /// Which way the last move went, so a step slides in from the side the athlete is heading.
     private(set) var isMovingForward = true
     /// Set while a write is in flight, so the actions refuse a second tap.
@@ -130,7 +130,7 @@ final class OnboardingStore {
         self.accountDraftFile = accountDraftFile
         self.onAccountNeeded = onAccountNeeded
         self.onExit = onExit
-        path = OnboardingStep.allCases.filter { $0 != .privacy || consentsOwed }
+        path = OnboardingStep.order.filter { $0 != .privacy || consentsOwed }
         hasAIConsent = currentConsents?.hasAIConsent ?? false
         consents.ai = currentConsents?.hasAIConsent ?? false
         identity.firstName = firstName ?? ""
@@ -167,6 +167,10 @@ final class OnboardingStore {
         if previous != nil { return true }
         return onExit != nil
     }
+
+    /// Back on this step leaves the wizard (signs out once an account exists) instead of
+    /// going to a previous step — the header asks first.
+    var backLeavesWizard: Bool { canGoBack && previous == nil }
 
     /// Whether the step's primary action can run now.
     var canAdvance: Bool {
@@ -812,17 +816,33 @@ final class OnboardingStore {
         }
     }
 
+    /// Set once a finish was held by a write that still fails: the next tap lets the athlete in.
+    private var finishWasHeld = false
+
     private func finish() async {
         isBusy = true
         let saved = await flushWrites()
         isBusy = false
-        guard saved else { return }
+        if !saved {
+            // First time: the error line says it and the athlete may retry. A second tap never
+            // keeps them out (a refused write gets the same answer each time): what did not
+            // save is said once more, to be set again in Paramètres.
+            guard finishWasHeld else {
+                finishWasHeld = true
+                error = String(localized: "Une réponse n'a pas pu être enregistrée. Touche encore pour continuer sans elle.")
+                return
+            }
+        }
+        let unsaved = !saved
         await perform(failure: String(localized: "Impossible de terminer l'onboarding. Réessaie.")) { token in
             try await self.services.onboarding.completeOnboarding(token: token)
         } onSuccess: {
             self.stepMemory?.step = nil
             self.accountDraftFile?.clear()
             self.phase = .bootstrap
+            if unsaved {
+                SharpitWriteFailures.shared.report(String(localized: "Une réponse de l'onboarding n'a pas été enregistrée : retrouve-la dans Paramètres."))
+            }
         }
     }
 

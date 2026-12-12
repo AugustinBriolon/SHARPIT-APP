@@ -125,7 +125,8 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
 /// settling on each unit with a tick of haptic — a tape measure rather than a menu.
 ///
 /// A value left unanswered stays nil: the ruler starts at `resting` but records nothing until
-/// the athlete moves it.
+/// the athlete touches it — a drag, or a tap on the figure, which keeps the resting value (an
+/// athlete of exactly `resting` once had to move away and back).
 struct SharpitRulerPicker: View {
     @Binding var value: Int?
     let range: ClosedRange<Int>
@@ -160,12 +161,14 @@ struct SharpitRulerPicker: View {
                         .font(SharpitTypography.bodyEmphasis)
                         .foregroundStyle(SharpitColor.slate)
                 }
-                Text("Fais glisser la règle")
+                Text("Fais glisser la règle, ou touche le chiffre")
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
                     .opacity(value == nil ? 1 : 0)
             }
             .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { if value == nil { value = centred ?? resting } }
 
             GeometryReader { proxy in
                 ScrollView(.horizontal) {
@@ -184,6 +187,9 @@ struct SharpitRulerPicker: View {
                     if phase == .interacting {
                         isTouched = true
                         SharpitHaptics.prepare()
+                    } else if phase == .idle, isTouched, value == nil, let centred {
+                        // Touched and let go where it rested: that is an answer too.
+                        value = centred
                     }
                 }
                 .onScrollGeometryChange(for: Int.self) { geometry in

@@ -155,15 +155,16 @@ private struct SignInWelcome: View {
         var id: String { title }
     }
 
+    /// The landing's promise, said again on the first screen the App Store opens on.
     private let promises = [
-        Promise(pillar: .sleep, symbol: "moon", title: String(localized: "Tes nuits, lues chaque matin"),
-                detail: String(localized: "Sommeil, VFC et fréquence cardiaque, depuis ta montre.")),
-        Promise(pillar: .recovery, symbol: "bolt", title: String(localized: "Une séance à ta mesure"),
-                detail: String(localized: "Allégée après une nuit courte, tenue quand tu es prêt.")),
-        Promise(pillar: .nutrition, symbol: "flame", title: String(localized: "Ce que tu manges compte"),
-                detail: String(localized: "Ce qu'il te manque avant et après chaque séance.")),
-        Promise(pillar: .coach, symbol: "bubble.left", title: String(localized: "Un coach qui te connaît"),
-                detail: String(localized: "Il répond avec ta nuit, ta charge et ton plan.")),
+        Promise(pillar: .coach, symbol: "flag.checkered", title: String(localized: "Un plan construit vers ta course"),
+                detail: String(localized: "Deux ou trois séances clés par semaine. Rate le reste, le plan tient.")),
+        Promise(pillar: .sleep, symbol: "sunrise", title: String(localized: "Une décision chaque matin"),
+                detail: String(localized: "Ta nuit et ta charge lues : la séance tient ou s'allège.")),
+        Promise(pillar: .recovery, symbol: "arrow.triangle.2.circlepath", title: String(localized: "Une séance ratée, le plan se recale"),
+                detail: String(localized: "SharpIt replace la fin de ta semaine. Tu valides ou tu refuses.")),
+        Promise(pillar: .coach, symbol: "checkmark.shield", title: String(localized: "Des raisons, pas des ordres"),
+                detail: String(localized: "Chaque conseil montre ses raisons, et dit quand il ne sait pas.")),
     ]
 
     /// The page composes itself once: the mark, the name, then each line, its ring drawn in turn.
@@ -196,7 +197,7 @@ private struct SignInWelcome: View {
                             .tracking(-0.7)
                             .foregroundStyle(SharpitColor.foreground)
                             .accessibilityAddTraits(.isHeader)
-                        Text("L'intelligence de ton entraînement.")
+                        Text("Tu rates une séance, ton plan se recale.")
                             .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
                             .foregroundStyle(SharpitColor.slate)
                     }

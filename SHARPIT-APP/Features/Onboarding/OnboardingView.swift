@@ -12,7 +12,7 @@ struct OnboardingView: View {
     let appleHealth: AppleHealthSource
     let appleCalendar: AppleCalendarSource
     let tokenProvider: () async throws -> String
-    /// Called once the bootstrap beat is over — the gate then shows Résumé.
+    /// Called once the wizard is finished — the gate then shows Résumé.
     let onFinished: () -> Void
 
     init(
@@ -34,13 +34,16 @@ struct OnboardingView: View {
             Group {
                 switch store.phase {
                 case .loading:
-                    SharpitLaunchSplash()
+                    // Only the files on the iPhone are read here: the gate's splash has just
+                    // gone, a second one would flash for nothing.
+                    Color.clear
                 case .steps:
                     steps
                         .transition(.opacity)
                 case .bootstrap:
-                    OnboardingBootstrapView(onDone: onFinished)
-                        .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                    // Finished: straight to Résumé, whose own arrival is the welcome.
+                    Color.clear
+                        .task { onFinished() }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -49,7 +52,7 @@ struct OnboardingView: View {
             .blur(radius: isShowingProPaywall ? 12 : 0)
             .animation(SharpitMotion.reveal, value: isShowingProPaywall)
         }
-        .cliniqueSheet(wash: .sleep, height: 220)
+        .cliniqueSheet(wash: .good, height: 220)
         .animation(SharpitMotion.reveal, value: store.phase)
         .task { await store.load() }
         .sheet(isPresented: $isShowingProPaywall) {
@@ -193,14 +196,22 @@ private struct OnboardingPage<Content: View>: View {
 
 // MARK: - Header
 
-/// Back, the way done as dashes — one per step, the current one in the coach's hue — and the
-/// position, or « Passer » where a step can be skipped.
+/// Back, the way done as dashes — ink, done and current alike — and the position, or « Passer »
+/// where a step can be skipped.
 private struct OnboardingHeader: View {
     let store: OnboardingStore
+    @State private var isConfirmingSignOut = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            Button(action: store.goBack) {
+            Button {
+                // With an account, leaving from the first step signs out: never on one tap.
+                if store.backLeavesWizard, store.hasAccount {
+                    isConfirmingSignOut = true
+                } else {
+                    store.goBack()
+                }
+            } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(SharpitColor.foreground)
@@ -211,6 +222,15 @@ private struct OnboardingHeader: View {
             .opacity(store.canGoBack ? 1 : 0.35)
             .disabled(!store.canGoBack || store.isBusy)
             .accessibilityLabel(String(localized: "Retour"))
+            .confirmationDialog(
+                String(localized: "Te déconnecter ?"),
+                isPresented: $isConfirmingSignOut,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Se déconnecter"), role: .destructive) { store.goBack() }
+            } message: {
+                Text("Tes réponses restent sur l'iPhone : tu reprendras ici en te reconnectant.")
+            }
 
             HStack(spacing: 4) {
                 ForEach(1...max(store.path.count, 1), id: \.self) { index in
@@ -317,6 +337,9 @@ private struct OnboardingActionBar: View {
 
     private var hint: String? {
         switch store.step {
+        case .identity where !store.identity.isValid:
+            String(localized: "Il manque \(store.identity.missing.formatted(.list(type: .and))).")
+        case .goal where !store.intention.isValid: store.intention.missingHint
         case .sports where !store.canContinueFromSports: String(localized: "Choisis un sport d'endurance, ou la musculation.")
         case .week where store.availability.intensity == nil: String(localized: "Choisis d'abord une intensité.")
         case .week where !store.canContinueFromWeek:
@@ -338,7 +361,6 @@ private struct OnboardingActionBar: View {
 
     private var primaryLabel: String {
         switch store.step {
-        case .identity: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Commencer")
         case .injuries where !store.hasAccount:
             store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Continuer et créer mon compte")
         case .injuries where store.injuries.isEmpty: String(localized: "Rien à signaler")
@@ -352,95 +374,5 @@ private struct OnboardingActionBar: View {
             }
         default: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Continuer")
         }
-    }
-}
-
-// MARK: - Bootstrap
-
-/// A short beat after Finaliser — no real work, just pacing before Résumé, with the web's
-/// lines (`use-bootstrap-line-cycle.ts`). A ring closes as the lines advance and settles into
-/// a check, so the wizard ends on something finished rather than on a spinner.
-struct OnboardingBootstrapView: View {
-    static let lines = [
-        String(localized: "Onboarding terminé…"),
-        String(localized: "Ton Twin se met en place…"),
-        String(localized: "Première lecture en cours…"),
-        String(localized: "Bienvenue sur Résumé…"),
-    ]
-
-    let onDone: () -> Void
-
-    @State private var index = 0
-    @State private var progress: Double = 0
-    @State private var isComplete = false
-    @State private var hasAppeared = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(spacing: SharpitSpacing.lg) {
-            ZStack {
-                Circle()
-                    .stroke(SharpitColor.divider, lineWidth: 3)
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(SharpitColor.primary, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Image(systemName: "checkmark")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(SharpitColor.primary)
-                    .opacity(isComplete ? 1 : 0)
-                    .scaleEffect(isComplete ? 1 : 0.4)
-            }
-            .frame(width: 56, height: 56)
-            .revealed(hasAppeared, index: 0)
-
-            Text(Self.lines[index])
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .multilineTextAlignment(.center)
-                .id(index)
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .offset(y: 10)),
-                    removal: .opacity.combined(with: .offset(y: -10))
-                ))
-                .revealed(hasAppeared, index: 1)
-
-            Text("Tout est finalisé. SharpIt assemble ta première lecture à partir de ce que tu viens de renseigner.")
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-                .revealed(hasAppeared, index: 2)
-        }
-        .padding(SharpitSpacing.pageInset)
-        .accessibilityElement(children: .combine)
-        .task { await cycle() }
-    }
-
-    private var step: Double { 1 / Double(Self.lines.count) }
-
-    private func cycle() async {
-        hasAppeared = true
-        guard !reduceMotion else {
-            progress = 1
-            isComplete = true
-            try? await Task.sleep(for: .milliseconds(400))
-            onDone()
-            return
-        }
-        withAnimation(.easeInOut(duration: 1.2)) { progress = step }
-        for next in Self.lines.indices.dropFirst() {
-            try? await Task.sleep(for: .milliseconds(1400))
-            guard !Task.isCancelled else { return }
-            SharpitMotion.run(SharpitMotion.reveal) { index = next }
-            withAnimation(.easeInOut(duration: 1.2)) { progress = step * Double(next + 1) }
-        }
-        try? await Task.sleep(for: .milliseconds(1200))
-        guard !Task.isCancelled else { return }
-        SharpitMotion.run { isComplete = true }
-        try? await Task.sleep(for: .milliseconds(700))
-        guard !Task.isCancelled else { return }
-        onDone()
     }
 }

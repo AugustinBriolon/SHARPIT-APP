@@ -67569,6 +67569,806 @@
           }
         }
       }
+    },
+    "Tu rates une séance, ton plan se recale." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miss a session, your plan resets itself."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu rates une séance, ton plan se recale."
+          }
+        }
+      }
+    },
+    "Un plan construit vers ta course" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A plan built toward your race"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un plan construit vers ta course"
+          }
+        }
+      }
+    },
+    "Deux ou trois séances clés par semaine. Rate le reste, le plan tient." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two or three key sessions a week. Miss the rest, the plan holds."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux ou trois séances clés par semaine. Rate le reste, le plan tient."
+          }
+        }
+      }
+    },
+    "Une décision chaque matin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One decision every morning"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une décision chaque matin"
+          }
+        }
+      }
+    },
+    "Ta nuit et ta charge lues : la séance tient ou s'allège." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your night and your load read: the session holds or gets lighter."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta nuit et ta charge lues : la séance tient ou s'allège."
+          }
+        }
+      }
+    },
+    "Une séance ratée, le plan se recale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miss a session, the plan resets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une séance ratée, le plan se recale"
+          }
+        }
+      }
+    },
+    "SharpIt replace la fin de ta semaine. Tu valides ou tu refuses." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SharpIt reshuffles the end of your week. You accept or decline."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SharpIt replace la fin de ta semaine. Tu valides ou tu refuses."
+          }
+        }
+      }
+    },
+    "Des raisons, pas des ordres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reasons, not orders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des raisons, pas des ordres"
+          }
+        }
+      }
+    },
+    "Chaque conseil montre ses raisons, et dit quand il ne sait pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every piece of advice shows its reasons, and says when it doesn't know."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque conseil montre ses raisons, et dit quand il ne sait pas."
+          }
+        }
+      }
+    },
+    "ou par e-mail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "or by email"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ou par e-mail"
+          }
+        }
+      }
+    },
+    "Recevoir un code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a code"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recevoir un code"
+          }
+        }
+      }
+    },
+    "La connexion Apple n'a pas abouti. Réessaie, ou passe par l'e-mail." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing in with Apple didn't go through. Try again, or use your email."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion Apple n'a pas abouti. Réessaie, ou passe par l'e-mail."
+          }
+        }
+      }
+    },
+    "La connexion Google n'a pas abouti. Réessaie, ou passe par l'e-mail." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing in with Google didn't go through. Try again, or use your email."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion Google n'a pas abouti. Réessaie, ou passe par l'e-mail."
+          }
+        }
+      }
+    },
+    "Impossible de créer le compte avec cette adresse. Vérifie-la et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create an account with this address. Check it and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le compte avec cette adresse. Vérifie-la et réessaie."
+          }
+        }
+      }
+    },
+    "Impossible d'envoyer le code. Vérifie l'adresse et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send the code. Check the address and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'envoyer le code. Vérifie l'adresse et réessaie."
+          }
+        }
+      }
+    },
+    "Impossible de renvoyer le code. Réessaie dans un instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't resend the code. Try again in a moment."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de renvoyer le code. Réessaie dans un instant."
+          }
+        }
+      }
+    },
+    "Code incorrect. Vérifie-le, ou demande un nouveau code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong code. Check it, or ask for a new one."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code incorrect. Vérifie-le, ou demande un nouveau code."
+          }
+        }
+      }
+    },
+    "Vérification incomplète. Demande un nouveau code et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verification incomplete. Ask for a new code and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification incomplète. Demande un nouveau code et réessaie."
+          }
+        }
+      }
+    },
+    "Connexion incomplète. Réessaie, ou passe par Apple ou Google." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in incomplete. Try again, or use Apple or Google."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion incomplète. Réessaie, ou passe par Apple ou Google."
+          }
+        }
+      }
+    },
+    "Pas de connexion. Vérifie ton réseau et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection. Check your network and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de connexion. Vérifie ton réseau et réessaie."
+          }
+        }
+      }
+    },
+    "Fais glisser la règle, ou touche le chiffre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the ruler, or tap the number"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fais glisser la règle, ou touche le chiffre"
+          }
+        }
+      }
+    },
+    "Ajoute ce que tu veux suivre en plus : le reste disparaît, et revient quand tu veux dans Paramètres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add what else you want to follow: the rest goes away, and comes back whenever you like in Settings."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute ce que tu veux suivre en plus : le reste disparaît, et revient quand tu veux dans Paramètres."
+          }
+        }
+      }
+    },
+    "Branche ta montre maintenant : le coach lit ta première nuit dès demain matin. Sans montre, Apple Santé compte déjà tes pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect your watch now: the coach reads your first night tomorrow morning. Without a watch, Apple Health already counts your steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branche ta montre maintenant : le coach lit ta première nuit dès demain matin. Sans montre, Apple Santé compte déjà tes pas."
+          }
+        }
+      }
+    },
+    "Le coach place tes premières séances, à partir de tes réponses." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach places your first sessions, from your answers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach place tes premières séances, à partir de tes réponses."
+          }
+        }
+      }
+    },
+    "Ton plan et ton coach, avec SharpIt Pro. Tes données restent gratuites." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your plan and your coach, with SharpIt Pro. Your data stays free."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton plan et ton coach, avec SharpIt Pro. Tes données restent gratuites."
+          }
+        }
+      }
+    },
+    "ton prénom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your first name"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ton prénom"
+          }
+        }
+      }
+    },
+    "ton sexe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your sex"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ton sexe"
+          }
+        }
+      }
+    },
+    "ta taille" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your height"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ta taille"
+          }
+        }
+      }
+    },
+    "ta date de naissance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your date of birth"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ta date de naissance"
+          }
+        }
+      }
+    },
+    "Il manque %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still missing: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque %@."
+          }
+        }
+      }
+    },
+    "Choisis le sport de ta course." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your race's sport."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis le sport de ta course."
+          }
+        }
+      }
+    },
+    "Choisis la distance de ta course." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your race's distance."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis la distance de ta course."
+          }
+        }
+      }
+    },
+    "Indique le chiffre visé, son nom et son unité." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the target figure, its name and its unit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique le chiffre visé, son nom et son unité."
+          }
+        }
+      }
+    },
+    "Une réponse n'a pas pu être enregistrée. Touche encore pour continuer sans elle." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One answer couldn't be saved. Tap again to continue without it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une réponse n'a pas pu être enregistrée. Touche encore pour continuer sans elle."
+          }
+        }
+      }
+    },
+    "Une réponse de l'onboarding n'a pas été enregistrée : retrouve-la dans Paramètres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One onboarding answer wasn't saved: you'll find it in Settings."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une réponse de l'onboarding n'a pas été enregistrée : retrouve-la dans Paramètres."
+          }
+        }
+      }
+    },
+    "Te déconnecter ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te déconnecter ?"
+          }
+        }
+      }
+    },
+    "Tes réponses restent sur l'iPhone : tu reprendras ici en te reconnectant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answers stay on this iPhone: you'll pick up here when you sign back in."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes réponses restent sur l'iPhone : tu reprendras ici en te reconnectant."
+          }
+        }
+      }
+    },
+    "Une séance de moins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One session fewer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une séance de moins"
+          }
+        }
+      }
+    },
+    "Une séance de plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One more session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une séance de plus"
+          }
+        }
+      }
+    },
+    "J'autorise le traitement de mes données de santé et physiologiques (récupération, fatigue, forme du jour)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I allow the processing of my health and physiological data (recovery, fatigue, readiness)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'autorise le traitement de mes données de santé et physiologiques (récupération, fatigue, forme du jour)."
+          }
+        }
+      }
+    },
+    "Le coach, les bilans rédigés et ta première semaine en dépendent : sans lui, pas de semaine générée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach, written reviews and your first week depend on it: without it, no week is generated."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach, les bilans rédigés et ta première semaine en dépendent : sans lui, pas de semaine générée."
+          }
+        }
+      }
+    },
+    "Lecture de tes réponses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading your answers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture de tes réponses"
+          }
+        }
+      }
+    },
+    "Prise en compte de ton objectif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taking your goal into account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prise en compte de ton objectif"
+          }
+        }
+      }
+    },
+    "Le coach part de tes réponses, pas d'un modèle type." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach starts from your answers, not from a template."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach part de tes réponses, pas d'un modèle type."
+          }
+        }
+      }
+    },
+    "Ta séance aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta séance aujourd'hui"
+          }
+        }
+      }
+    },
+    "Ta première séance, demain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first session, tomorrow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta première séance, demain"
+          }
+        }
+      }
+    },
+    "Ta première séance, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first session, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta première séance, %@"
+          }
+        }
+      }
+    },
+    "Je te préviens au bon moment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'll let you know at the right time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je te préviens au bon moment"
+          }
+        }
+      }
+    },
+    "La décision du matin et un rappel avant ta séance. Tu choisis lesquelles dans Paramètres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The morning decision and a reminder before your session. You choose which ones in Settings."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La décision du matin et un rappel avant ta séance. Tu choisis lesquelles dans Paramètres."
+          }
+        }
+      }
+    },
+    "Activer les notifications" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on notifications"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer les notifications"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -5,7 +5,7 @@ import Foundation
 /// step would have made, then deletes it.
 nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     /// The step reached, so a relaunch before sign-up reopens it.
-    var step: OnboardingStep = .identity
+    var step: OnboardingStep = OnboardingStep.order[0]
     /// The steps left whose write the account will replay, in the path's order.
     var answered: Set<OnboardingStep> = []
     var identity = OnboardingIdentityDraft()

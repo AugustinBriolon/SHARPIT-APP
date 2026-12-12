@@ -126,7 +126,7 @@ struct TodayView: View {
                     )
                     .id(fold.trainingDayId)
                 case .empty(let empty):
-                    TodayEmptyView(empty: empty)
+                    TodayEmptyView(empty: empty, tokenProvider: tokenProvider)
                         .safeAreaInset(edge: .top) { pinnedDayTitle }
                 case .failed(let message):
                     // « Pas de connexion » only when the network is what failed.
@@ -1121,8 +1121,11 @@ private struct TodayRaceLink: View {
 /// the way to fill the page — a source to connect.
 private struct TodayEmptyView: View {
     let empty: V1TodayEmpty
+    /// Reads the plan's next session: a new account's first day has no data yet, but its plan.
+    var tokenProvider: (() async throws -> String)?
     @Environment(ShellRouter.self) private var router: ShellRouter?
     @Environment(\.features) private var features
+    @State private var nextSession: V1PlannedSessionItem?
 
     var body: some View {
         ScrollView {
@@ -1146,6 +1149,12 @@ private struct TodayEmptyView: View {
                 .padding(.top, SharpitSpacing.lg)
                 .padding(.bottom, 20)
                 ResumeScoreRow(gauges: OvernightGaugeModel.placeholders, showsNutrition: features.isOn(.nutrition))
+                if let nextSession {
+                    nextSessionCard(nextSession)
+                        .padding(.horizontal, SharpitSpacing.lg)
+                        .padding(.top, SharpitSpacing.lg)
+                        .transition(.opacity)
+                }
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Pour remplir cet écran")
@@ -1180,6 +1189,58 @@ private struct TodayEmptyView: View {
             .cliniqueRisingSheet(wash: .neutral)
         }
         .cliniqueBackdropPage()
+        .task { await loadNextSession() }
+    }
+
+    /// The first session ahead, what the plan holds before any night or activity is read.
+    private func nextSessionCard(_ session: V1PlannedSessionItem) -> some View {
+        Button {
+            router?.openPlannedSession(id: session.id)
+        } label: {
+            HStack(spacing: SharpitSpacing.md) {
+                Image(systemName: SharpitSportTone.symbolName(for: session.type ?? ""))
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .frame(width: 44, height: 44)
+                    .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(Self.nextLabel(session.date))
+                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
+                        .foregroundStyle(SharpitColor.slate)
+                    Text(session.title ?? String(localized: "Séance prévue"))
+                        .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .lineLimit(2)
+                    if let minutes = session.durationMin, minutes > 0 {
+                        Text("\(minutes) min")
+                            .font(SharpitTypography.meta)
+                            .foregroundStyle(SharpitColor.slate)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(SharpitTypography.label)
+                    .foregroundStyle(SharpitColor.slate)
+            }
+            .cliniqueCard()
+        }
+        .buttonStyle(.sharpitPressable)
+    }
+
+    static func nextLabel(_ day: Date, calendar: Calendar = .current) -> String {
+        if calendar.isDateInToday(day) { return String(localized: "Ta séance aujourd'hui") }
+        if calendar.isDateInTomorrow(day) { return String(localized: "Ta première séance, demain") }
+        return String(localized: "Ta première séance, \(PlanTimelineReadout.dayLabel(day, calendar: calendar))")
+    }
+
+    private func loadNextSession() async {
+        guard let tokenProvider, let token = try? await tokenProvider() else { return }
+        let today = Calendar.current.startOfDay(for: .now)
+        guard let end = Calendar.current.date(byAdding: .day, value: 7, to: today),
+              let sessions = try? await PlannedSessionClient().plannedSessions(from: today, to: end, token: token)
+        else { return }
+        let next = sessions.filter { $0.completed != true }.min { $0.date < $1.date }
+        SharpitMotion.run(SharpitMotion.reveal) { nextSession = next }
     }
 }
 

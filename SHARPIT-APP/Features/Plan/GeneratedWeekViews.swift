@@ -61,6 +61,8 @@ struct GeneratingWeekView: View {
     let drafts: [V1GeneratedSession]
     /// Under the stage line, e.g. that the sheet can close.
     var note: String?
+    /// The onboarding's week reads answers, not data: a new account has no load or night yet.
+    var readsAnswersOnly = false
 
     /// What the coach goes through before the first session, in the order it reads it.
     static let readingSteps = [
@@ -72,11 +74,21 @@ struct GeneratingWeekView: View {
         String(localized: "Choix des séances clés"),
     ]
 
+    /// The first week's stages: what a new account has to read.
+    static let answerReadingSteps = [
+        String(localized: "Lecture de tes réponses"),
+        String(localized: "Prise en compte de ton objectif"),
+        String(localized: "Prise en compte des blessures"),
+        String(localized: "Choix des séances clés"),
+    ]
+
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
             CoachWorkingHeader(
-                readingSteps: Self.readingSteps,
-                readingDetail: String(localized: "Le coach part de tes données, pas d'un modèle type."),
+                readingSteps: readsAnswersOnly ? Self.answerReadingSteps : Self.readingSteps,
+                readingDetail: readsAnswersOnly
+                    ? String(localized: "Le coach part de tes réponses, pas d'un modèle type.")
+                    : String(localized: "Le coach part de tes données, pas d'un modèle type."),
                 writingTitle: drafts.isEmpty ? nil : String(localized: "Rédaction des séances"),
                 writingDetail: drafts.isEmpty
                     ? nil

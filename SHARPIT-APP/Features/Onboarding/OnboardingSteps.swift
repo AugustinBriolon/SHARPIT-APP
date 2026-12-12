@@ -6,7 +6,7 @@ import UIKit
 // MARK: - Identity
 
 /// Who the athlete is: the first name the app greets them by, then the body the coach sizes
-/// loads against. Only the first name is required.
+/// loads against. All four are required (`OnboardingIdentityDraft.isValid`).
 struct OnboardingIdentityStep: View {
     @Binding var draft: OnboardingIdentityDraft
 
@@ -225,10 +225,8 @@ struct OnboardingWeekStep: View {
             }
 
             if store.availability.intensity != nil {
-                Stepper(
-                    value: Binding(get: { store.sessionsPerWeek }, set: { store.setSessionsPerWeek($0) }),
-                    in: 1...7
-                ) {
+                // The intensity seeded the count; the steppers only nudge it (1…7).
+                HStack(alignment: .center, spacing: SharpitSpacing.sm) {
                     HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
                         Text("\(store.sessionsPerWeek)")
                             .font(SharpitTypography.gaugeScore)
@@ -239,7 +237,17 @@ struct OnboardingWeekStep: View {
                             .font(SharpitTypography.bodyEmphasis)
                             .foregroundStyle(SharpitColor.slate)
                     }
+                    Spacer(minLength: 0)
+                    SharpitStepButton(symbol: "minus", label: String(localized: "Une séance de moins")) {
+                        store.setSessionsPerWeek(store.sessionsPerWeek - 1)
+                    }
+                    .disabled(store.sessionsPerWeek <= 1)
+                    SharpitStepButton(symbol: "plus", label: String(localized: "Une séance de plus")) {
+                        store.setSessionsPerWeek(store.sessionsPerWeek + 1)
+                    }
+                    .disabled(store.sessionsPerWeek >= 7)
                 }
+                .accessibilityElement(children: .contain)
                 .padding(SharpitSpacing.cardPadding)
                 .sharpitSurface(.panel)
 
@@ -392,9 +400,13 @@ struct OnboardingGoalStep: View {
                 }
 
                 VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-                    DatePicker("Date", selection: $draft.raceDate, in: Date()..., displayedComponents: .date)
-                        .font(SharpitTypography.bodyEmphasis)
-                        .tint(SharpitColor.primary)
+                    // The shared field, as Toi's birth date: the system's inline picker tinted its band.
+                    SharpitDateField(
+                        title: String(localized: "Date de la course"),
+                        date: Binding(get: { draft.raceDate }, set: { if let date = $0 { draft.raceDate = date } }),
+                        range: Calendar.current.startOfDay(for: .now)...Date.now.addingTimeInterval(3 * 365 * 86_400),
+                        resting: draft.raceDate
+                    )
                     Rectangle().fill(SharpitColor.divider).frame(height: 1)
                     HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
                         Text("\(weeksLeft)")
@@ -841,7 +853,7 @@ struct OnboardingPrivacyStep: View {
                 }
                 CliniqueDivider()
                 ConsentCheckRow(isOn: $consents.health) {
-                    Text("J'autorise le traitement de mes données de santé et physiologiques (récupération, fatigue, Twin).")
+                    Text("J'autorise le traitement de mes données de santé et physiologiques (récupération, fatigue, forme du jour).")
                 }
             }
 
@@ -850,7 +862,7 @@ struct OnboardingPrivacyStep: View {
                 ConsentCheckRow(isOn: $consents.ai) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("J'autorise le traitement par IA.")
-                        Text("Le coach, les bilans rédigés et ta première semaine de séances en dépendent.")
+                        Text("Le coach, les bilans rédigés et ta première semaine en dépendent : sans lui, pas de semaine générée.")
                             .font(SharpitTypography.meta)
                             .foregroundStyle(SharpitColor.slate)
                     }
@@ -911,14 +923,13 @@ struct OnboardingFirstWeekStep: View {
             VStack(alignment: .leading, spacing: SharpitSpacing.md) {
                 note(symbol: "exclamationmark.triangle", title: String(localized: "Semaine non préparée"), detail: message)
                 Button("Réessayer") { store.startFirstWeek() }
-                    .font(SharpitTypography.bodyEmphasis)
-                    .foregroundStyle(SharpitColor.primary)
+                    .buttonStyle(CliniqueButtonStyle(kind: .outline))
             }
         }
     }
 
     private var generating: some View {
-        GeneratingWeekView(drafts: store.firstWeekDrafts)
+        GeneratingWeekView(drafts: store.firstWeekDrafts, readsAnswersOnly: true)
     }
 
     private func ready(summary: String, sessions: [V1GeneratedSession]) -> some View {
@@ -933,7 +944,7 @@ struct OnboardingFirstWeekStep: View {
                 }
             } else {
                 HStack(spacing: SharpitSpacing.xs) {
-                    Image(systemName: "sparkles")
+                    Image(systemName: "flag.checkered")
                         .foregroundStyle(SharpitColor.primary)
                     Text(String(localized: "Écrite pour ton objectif, tes jours dispo et ta forme"))
                         .font(SharpitTypography.meta.weight(.semibold))
@@ -1050,7 +1061,7 @@ struct OnboardingSourcesStep: View {
                     .labelsHidden()
             }
 
-            if let errorMessage {
+            if let errorMessage = errorMessage ?? calendarFailure {
                 HStack(spacing: SharpitSpacing.xs) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(SharpitColor.signalRisk)
@@ -1144,6 +1155,12 @@ struct OnboardingSourcesStep: View {
                 }
             }
         )
+    }
+
+    /// A refused or failed calendar link says why — the switch alone just stayed off.
+    private var calendarFailure: String? {
+        if case .failed(let message) = appleCalendar.state { return message }
+        return nil
     }
 
     private var appleCalendarBinding: Binding<Bool> {
