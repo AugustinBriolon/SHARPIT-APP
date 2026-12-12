@@ -2,9 +2,16 @@
 
 Feature notes, loaded when working in this directory. Repo-wide rules live in the root `CLAUDE.md`.
 
-**Onboarding.** A new account answers the first-login wizard before it sees the tabs: Toi (first
-name, sex, height, birth date) → Ce que tu viens chercher → Sports → Matériel → Ta semaine → Objectif → Blessures →
-Confidentialité (only when owed) → Sources → Première semaine (`OnboardingStep`). The server
+**Onboarding.** A new account answers the first-login wizard before it sees the tabs, the race first —
+what brought the athlete from the landing (journey audit 2026-12-11, `docs/adr/0057`):
+Sports → Objectif → Toi (first name, sex, height, birth date) → Ta semaine → Ce que tu viens chercher →
+Matériel → Blessures → Confidentialité (only when owed) → Sources → Première semaine
+(`OnboardingStep.order`; the raw values keep the declaration order, which step memories and drafts on
+iPhones store). A held button says why (`OnboardingActionBar.hint`: the identity's missing fields, the
+race's sport or distance). « Ce que tu viens chercher » says the coaching is SharpIt Pro, so the paywall
+on the first week is no surprise. Back on the first step with an account signs out only after a
+confirmation. A write that still fails holds « Terminer » once, then lets the athlete in and says what was
+not saved in the toast. Finished, the gate shows Résumé at once — no scripted bootstrap, no second splash. The server
 decides who owes it (`onboardingCompletedAt` present and `null` on `/api/v1/athlete-profile`); the
 phone only remembers a "done" per Clerk user, so a finished athlete never waits on a profile read.
 The gate's read is retried, a refusal included (right after sign-up Clerk can hand out no token
@@ -17,7 +24,7 @@ at once (`AthleteProfilePatch.setFeatures`), so what stays unticked is out of th
 tab, back through Paramètres › Pages et widgets. Sports accepts an endurance sport or strength alone (SHARPIT ADR-086,
 `PracticedSportCatalog.isPlannable`); a strength-only athlete gets a palier goal only and no
 Seuils row in Paramètres. Ta semaine asks the effort first (`TrainingIntensity`: Tranquille 2 · Régulier 3 · Soutenu 4 ·
-Intensif 5 sessions), a stepper moves the count (1…7), and the week arrives spread for recovery
+Intensif 5 sessions), two `SharpitStepButton`s nudge the count (1…7), and the week arrives spread for recovery
 (`V1TrainingAvailability.spread`) until the athlete taps a day: sessions are tokens, a chosen day a
 lime disc with its number, free days fade once all are placed (`docs/adr/0032`). Objectif offers a
 race, a figure or « Garder la forme » (`HABIT`, SHARPIT ADR-123). Corps draws the Santé silhouette

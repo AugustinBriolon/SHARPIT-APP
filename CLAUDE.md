@@ -110,10 +110,13 @@ both appearances (Google's light theme) with the official « G » (`SharpitGoogl
 same shape and height.
 
 Signed out, the welcome (`SignInWelcome` in `AuthGate`) is Clinique like the rest (`docs/adr/0035`):
-the sheet under the brand's wash, the mark and the name, what SharpIt reads as four lines with a
-pillar's ring each, « Commencer » and « J'ai déjà un compte » docked. No dial, glow, particle or
-floating card. The drawer (`SharpitAuthDrawer`) opens on a title, takes the e-mail in a hairline
-capsule and continues with an ink capsule; the e-mailed code (and Clerk's second factor) is typed in six boxes
+the sheet under the brand's wash, the mark and the name, the landing's headline (« Tu rates une séance,
+ton plan se recale. ») and its promise as four lines with a pillar's ring each — a plan built toward the
+race, a decision each morning, the plan repaired after a missed session, reasons shown — so the first
+screen after the App Store says what sharpit.app sold, « Commencer » and « J'ai déjà un compte » docked. No dial, glow, particle or
+floating card. The drawer (`SharpitAuthDrawer`) opens on a title, Apple and Google first, then « ou par
+e-mail », the e-mail in the shared field well and « Recevoir un code » in `CliniqueButtonStyle`; a failure says the
+step's own sentence (the network, or nothing when the athlete closed Apple's sheet), never the SDK's raw text; the e-mailed code (and Clerk's second factor) is typed in six boxes
 (`SharpitOTPField`: digits only, the keyboard's code suggestion or a paste fills them, the sixth sends it,
 a refused code shakes and clears); Apple's and Google's buttons take the same capsule and
 keep their brands' own colours. Neither has a mock-up: they follow the system's rules.
