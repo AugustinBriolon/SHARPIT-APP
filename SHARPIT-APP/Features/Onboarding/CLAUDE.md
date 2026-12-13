@@ -149,3 +149,17 @@ sheet shows dashes and a way back, a tap shows its choice before the next questi
 is three rows. A shake during the wizard, and only there, asks « Réinitialiser le parcours ? »
 (`SharpitShake`, `OnboardingStore.resetJourney()`): both drafts and the step memory are erased and the
 first page opens; what an account already sent stays noted as sent.
+
+**The account after the week (`docs/adr/0061`, the athlete's call, 2026-12-13).** This replaces what is
+above where they differ. The path ends … Corps → Confidentialité → Première semaine → Compte → Sources,
+« Terminer » on Sources (`OnboardingStore.accountSteps == [.sources]`). Before sign-up, « Tout accepter
+et continuer » opens a guest athlete (`OnboardingGuestClient`, `POST /api/v1/onboarding/guest`,
+SHARPIT-WEBAPP ADR-190), writes the answers to it — consents first, no first name — and the coach writes
+the week there. « Garder cette semaine » and « Continuer sans ces séances » both ask for the account; the
+week and the choice wait in the draft (`keptWeek`, `weekDecided`, `guestToken`). On sign-in the gate
+claims the guest before any read (`AccountGateModel.claimGuest`): claimed, the wizard creates nothing
+twice, saves the first name, adds the kept week and opens on Sources; refused (an account that already
+has a profile), the draft forgets the guest and the answers are replayed onto the account. Without the AI
+consent, or when no guest can be opened or written to, the account is asked on Confidentialité as before
+and the signed-in wizard opens on the week. The Pro prompt shows only once signed in.
+`-SharpitOnboardingDemo YES -SharpitOnboardingGuest YES` walks the pre-account pages.
