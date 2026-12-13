@@ -93,7 +93,7 @@ struct AuthGate<SignedIn: View>: View {
             hasAccount: false,
             draftFile: .shared,
             onAccountNeeded: {
-                authHeadline = String(localized: "Crée ton compte pour brancher tes appareils et générer ton plan.")
+                authHeadline = String(localized: "Crée ton compte pour garder ta semaine et brancher tes appareils.")
                 authIsPresented = true
             },
             onExit: { leaveWizard() },

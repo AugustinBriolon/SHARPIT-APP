@@ -1985,3 +1985,33 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(read.insertBody == session.insertBody)
     #expect(read.isKey)
 }
+
+/// Back from the week's page and forward again with nothing changed: the same week, no second ask.
+@MainActor
+@Test func aWeekLeftAndComeBackToIsNotWrittenAgain() async {
+    let plan = RecordingPlanClient()
+    let store = makeStore(plan: plan, guest: StubGuest(token: "sg_guest"), consentsOwed: true, hasAccount: false)
+    await answerTheProfileSteps(store)
+    store.consents.acceptAll()
+    await store.advance()
+    _ = await settledFirstWeek(store)
+    #expect(plan.requestedGoalIds.count == 1)
+
+    // All the way back, then forward again, each page left as it was answered.
+    var guardrail = 0
+    while store.step != .sports, guardrail < 20 { store.goBack(); guardrail += 1 }
+    #expect(store.step == .sports)
+    guardrail = 0
+    while store.step != .firstWeek, guardrail < 20 {
+        if store.step == .goal { store.chooseGoal(store.intention.kind) }
+        let before = store.step
+        // A page the path's helper skipped is skipped again.
+        if store.canAdvance { await store.advance() } else { await store.skip() }
+        if store.step == before { Issue.record("stuck on \(before), canAdvance \(store.canAdvance), busy \(store.isBusy), week \(store.firstWeek)"); break }
+        guardrail += 1
+    }
+    _ = await settledFirstWeek(store)
+
+    #expect(store.step == .firstWeek)
+    #expect(plan.requestedGoalIds.count == 1)
+}

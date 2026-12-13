@@ -96,7 +96,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .sources:
             String(localized: "Branche ta montre maintenant : le coach lit ta première nuit dès demain matin. Sans montre, Apple Santé compte déjà tes pas.")
         case .firstWeek:
-            String(localized: "Le coach place tes premières séances, à partir de tes réponses.")
+            String(localized: "Écrite à partir de tes réponses.")
         case .goalDetail:
             String(localized: "L'essentiel suffit : le reste se précise plus tard, dans Plan.")
         case .measures:

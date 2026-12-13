@@ -1024,12 +1024,12 @@ struct OnboardingFirstWeekStep: View {
         case .unavailable:
             note(
                 symbol: "calendar.badge.exclamationmark",
-                title: String(localized: "Pas de séances générées"),
-                detail: String(localized: "Sans le traitement par IA, le coach ne rédige pas de séances. Tu peux l'activer plus tard dans Paramètres › Confidentialité, puis demander ta semaine depuis le Plan.")
+                title: String(localized: "Pas de semaine sans le coach IA"),
+                detail: String(localized: "Active-le dans Paramètres › Confidentialité, puis demande ta semaine depuis le Plan.")
             )
         case .failed(let message):
             VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                note(symbol: "exclamationmark.triangle", title: String(localized: "Semaine non préparée"), detail: message)
+                note(symbol: "exclamationmark.triangle", title: String(localized: "Semaine non prête"), detail: message)
                 Button("Réessayer") { store.startFirstWeek() }
                     .buttonStyle(CliniqueButtonStyle(kind: .outline))
             }
@@ -1037,26 +1037,18 @@ struct OnboardingFirstWeekStep: View {
     }
 
     private var generating: some View {
-        OnboardingWeekReading()
+        OnboardingWeekReading(startedAt: store.firstWeekStartedAt)
     }
 
-    /// The canvas's week: a flag line, the coach's sentence, one line a session under its
-    /// sport's tile, the key one named (`docs/adr/0063`).
+    /// The week: the coach's sentence, cut at two lines, then one line a session under its
+    /// sport's tile, the key one named (`docs/adr/0063`, `0064`).
     private func ready(summary: String, sessions: [V1GeneratedSession]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: SharpitSpacing.xs) {
-                Image(systemName: "flag")
-                Text("Écrite pour ton objectif, tes jours dispo et ta forme")
-            }
-            .font(SharpitTypography.meta.weight(.semibold))
-            .foregroundStyle(SharpitColor.foreground)
-
             if !summary.isEmpty {
                 Text(summary)
                     .font(SharpitTypography.body)
                     .foregroundStyle(SharpitColor.foreground)
-                    .lineLimit(4)
-                    .padding(.top, SharpitSpacing.xs)
+                    .lineLimit(2)
                     .padding(.bottom, SharpitSpacing.sm)
             }
 
@@ -1117,6 +1109,10 @@ private struct OnboardingWeekReading: View {
         String(localized: "Séances écrites et vérifiées"),
     ]
 
+    /// When the coach was asked: a page come back to resumes on the line reached, never from the top.
+    var startedAt: Date?
+    private static let pace = 0.62
+
     /// The line being read; the last one holds until the week replaces this view.
     @State private var current = 0
 
@@ -1128,8 +1124,11 @@ private struct OnboardingWeekReading: View {
         }
         .animation(SharpitMotion.fade, value: current)
         .task {
+            if let startedAt {
+                current = min(Self.steps.count - 1, max(0, Int(Date.now.timeIntervalSince(startedAt) / Self.pace)))
+            }
             while current < Self.steps.count - 1 {
-                try? await Task.sleep(for: .milliseconds(620))
+                try? await Task.sleep(for: .seconds(Self.pace))
                 guard !Task.isCancelled else { return }
                 current += 1
             }
@@ -1140,18 +1139,21 @@ private struct OnboardingWeekReading: View {
         HStack(spacing: SharpitSpacing.sm) {
             ZStack {
                 if isDone {
-                    Circle().fill(SharpitColor.foreground)
+                    // The ink button's pair: it turns with the appearance, a fixed lime did not.
+                    Circle().fill(SharpitColor.primary)
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(SharpitColor.highlight)
+                        .foregroundStyle(SharpitColor.primaryForeground)
+                } else if isNow {
+                    ProgressView().controlSize(.small)
                 } else {
-                    Circle().strokeBorder(isNow ? SharpitColor.foreground : SharpitColor.outline, lineWidth: 2)
+                    Circle().strokeBorder(SharpitColor.outline, lineWidth: 2)
                 }
             }
             .frame(width: 26, height: 26)
             Text(title)
                 .font(isDone ? SharpitTypography.bodyEmphasis : SharpitTypography.body)
-                .foregroundStyle(isDone ? SharpitColor.foreground : SharpitColor.slate)
+                .foregroundStyle(isDone || isNow ? SharpitColor.foreground : SharpitColor.slate)
         }
         .frame(minHeight: SharpitSpacing.minimumTouchTarget)
         .accessibilityElement(children: .combine)
@@ -1179,14 +1181,9 @@ private struct OnboardingWeekRow: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     if session.isKey {
-                        Text("Séance clé")
-                            .font(SharpitTypography.meta.weight(.semibold))
-                            .foregroundStyle(SharpitColor.highlight)
+                        SharpitInlineTag(String(localized: "Séance clé"))
                             .lineLimit(1)
                             .fixedSize()
-                            .padding(.horizontal, SharpitSpacing.xs)
-                            .padding(.vertical, 2)
-                            .background(Color.black, in: Capsule())
                     }
                 }
                 Text(detail)

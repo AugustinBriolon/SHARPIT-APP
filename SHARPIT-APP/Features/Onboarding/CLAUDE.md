@@ -180,3 +180,11 @@ and the length, « Séance clé » for the key one (`OnboardingWeekRow`); no acc
 athlete's way out reads « Continuer gratuitement ». The written week is saved in the draft
 (`generatedWeek`) as it arrives: a relaunch shows it without asking the coach again, and signed out it
 opens the wizard on it rather than the welcome.
+
+**The first week, second pass (the athlete's call, 2026-12-13).** This replaces what is above where
+they differ. The wait's done lines take the ink button's pair (`primary` / `primaryForeground`: a fixed
+black and lime vanished in dark mode), the line being read turns a spinner, and the lines are ticked
+from `OnboardingStore.firstWeekStartedAt`, so the page left and come back to resumes where the wait
+stands. The week opens on the coach's sentence, two lines at most — no flag line; « Séance clé » is
+`SharpitInlineTag`. The button reads « Garder ma semaine », the way out « Plus tard » in every state.
+`-SharpitOnboardingStep 9` now asks the demo's coach for the week.

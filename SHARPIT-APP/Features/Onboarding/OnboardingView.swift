@@ -361,12 +361,7 @@ private struct OnboardingActionBar: View {
     /// Both decisions already given: the button only continues.
     private var acceptsAll: Bool { store.consents.health && store.consents.ai }
 
-    private var finishWithoutLabel: String {
-        if store.step == .firstWeek, pro?.isPro != true, case .ready = store.firstWeek {
-            return String(localized: "Continuer gratuitement")
-        }
-        return String(localized: "Continuer sans ces séances")
-    }
+    private var finishWithoutLabel: String { String(localized: "Plus tard") }
 
     private var hint: String? {
         switch store.step {
@@ -398,9 +393,9 @@ private struct OnboardingActionBar: View {
         case .privacy: acceptsAll ? String(localized: "Continuer") : String(localized: "Tout accepter et continuer")
         case .firstWeek:
             switch store.firstWeek {
-            case .generating: String(localized: "Le coach prépare ta semaine…")
+            case .generating: String(localized: "Ton coach écrit…")
             case .ready:
-                store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Garder cette semaine")
+                store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Garder ma semaine")
             default: String(localized: "Continuer")
             }
         case .sources: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Terminer")

@@ -46,6 +46,9 @@ final class OnboardingStore {
     private(set) var isBusy = false
     private(set) var error: String?
     private(set) var firstWeek: FirstWeek = .idle
+    /// When the coach was asked: the wait's lines are ticked from it, so the page left and come
+    /// back to resumes where the wait stands instead of playing again.
+    private(set) var firstWeekStartedAt: Date?
     /// The sessions the coach has written so far, shown as they arrive.
     private(set) var firstWeekDrafts: [V1GeneratedSession] = []
     /// Sessions the server's safety check rejected: never offered, only counted and explained.
@@ -285,6 +288,10 @@ final class OnboardingStore {
         if let goal { intention.kind = goal }
         self.step = step
         phase = .steps
+        if step == .firstWeek {
+            hasAIConsent = true
+            startFirstWeek()
+        }
     }
     #endif
 
@@ -401,7 +408,7 @@ final class OnboardingStore {
         replayFloor = first
         move(to: first)
         if keptWeek != nil {
-            // « Garder cette semaine » was tapped before sign-up: it goes in without a second tap.
+            // « Garder ma semaine » was tapped before sign-up: it goes in without a second tap.
             Task { await self.addFirstWeekThenMoveOn() }
         } else {
             Task { await flushWrites() }
@@ -976,6 +983,7 @@ final class OnboardingStore {
             return
         }
         firstWeek = .generating
+        firstWeekStartedAt = .now
         firstWeekDrafts = []
         generation = Task { [weak self] in
             guard let self else { return }
