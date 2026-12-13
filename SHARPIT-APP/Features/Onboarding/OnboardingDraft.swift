@@ -25,6 +25,33 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     var createdGoalId: String? = nil
     var sentIntention: OnboardingIntentionDraft? = nil
     var writtenInjuries: [OnboardingInjuryDraft]? = nil
+    /// The guest athlete the answers were written to before sign-up (`docs/adr/0061`); the
+    /// gate hands it to the account, then removes it from here.
+    var guestToken: String? = nil
+    /// True once the account took the guest's profile: what is noted as sent above is on it.
+    var guestClaimed: Bool? = nil
+    /// The week the coach wrote for the guest and the athlete chose to keep: added to the plan
+    /// once the account exists.
+    var keptWeek: OnboardingKeptWeek? = nil
+    /// True once the week's page was left before sign-up, kept or not: it is not asked twice.
+    var weekDecided: Bool? = nil
+
+    /// The account could not take the guest: nothing noted as sent is on this account, so the
+    /// answers are replayed whole and the week is written again.
+    mutating func forgetGuest() {
+        guestToken = nil
+        guestClaimed = nil
+        keptWeek = nil
+        weekDecided = nil
+        createdGoalId = nil
+        sentIntention = nil
+        writtenInjuries = nil
+    }
+}
+
+nonisolated struct OnboardingKeptWeek: Codable, Equatable, Sendable {
+    var summary: String
+    var sessions: [V1GeneratedSession]
 }
 
 /// The draft on disk: Application Support, protected until first unlock and out of device

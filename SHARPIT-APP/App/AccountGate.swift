@@ -38,6 +38,7 @@ final class AccountGateModel {
 
     private let consentClient: any PrivacyConsentServing
     private let profileClient: any AthleteProfileServing
+    private let guestClient: any OnboardingGuestServing
     private let defaults: UserDefaults
     /// The wizard answered before sign-up: dropped when the account turns out to be onboarded.
     private let onboardingDraft: OnboardingDraftFile?
@@ -46,12 +47,14 @@ final class AccountGateModel {
     init(
         consentClient: any PrivacyConsentServing,
         profileClient: any AthleteProfileServing,
+        guestClient: any OnboardingGuestServing = OnboardingGuestClient(),
         defaults: UserDefaults = .standard,
         onboardingDraft: OnboardingDraftFile? = nil,
         makeOnboardingStore: @escaping @MainActor (_ consentsOwed: Bool, _ consents: V1PrivacyConsents?, _ userId: String) -> OnboardingStore
     ) {
         self.consentClient = consentClient
         self.profileClient = profileClient
+        self.guestClient = guestClient
         self.defaults = defaults
         self.onboardingDraft = onboardingDraft
         self.makeOnboardingStore = makeOnboardingStore
@@ -69,6 +72,8 @@ final class AccountGateModel {
         // A finished athlete is painted straight away; the check below can still send them
         // to the wall. Never back to `checking` from a screen already shown.
         if onboarded { status = .ready }
+        // Before any read: the first one would give this identity an empty profile of its own.
+        await claimGuest(tokenProvider: tokenProvider)
 
         do {
             // Right after sign-up Clerk can hand out no token, or one the server does not take
@@ -101,6 +106,26 @@ final class AccountGateModel {
             // A finished athlete works offline; a new one would land in empty tabs for good.
             move(to: onboarded ? .ready : .unreachable(Self.message(for: error)))
         }
+    }
+
+    /// Sign-up at the end of the first run (`docs/adr/0061`): the account takes the profile of
+    /// the guest athlete the answers were written to. Refused — the identity already has a
+    /// profile, the guest is gone — or unreachable, the draft forgets the guest and the wizard
+    /// replays the answers onto the account, as it did before guests.
+    private func claimGuest(tokenProvider: () async throws -> String) async {
+        guard var draft = onboardingDraft?.load(), let guestToken = draft.guestToken else { return }
+        let claim = try? await SharpitRetry.run(retryingOn: Self.isWorthRetrying) {
+            try await guestClient.claim(guestToken: guestToken, token: try await tokenProvider())
+        }
+        if claim == .claimed {
+            draft.guestToken = nil
+            draft.guestClaimed = true
+        } else {
+            // shortcut: a claim that landed but whose answer was lost replays a second goal;
+            // upgrade by making the claim answer « already yours » for the same identity.
+            draft.forgetGuest()
+        }
+        onboardingDraft?.save(draft)
     }
 
     /// « Réessayer » from the unreachable screen.

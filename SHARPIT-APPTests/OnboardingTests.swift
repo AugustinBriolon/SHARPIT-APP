@@ -108,6 +108,30 @@ private actor WeightRecorder: BodyWeightWriting {
     func saveWeight(kilograms: Double, on _: Date, token _: String) async throws { saved.append(kilograms) }
 }
 
+/// The guest route, in memory: refuses unless a token is given, and notes what was claimed.
+private actor StubGuest: OnboardingGuestServing {
+    private let token: String?
+    private(set) var opened = 0
+    private(set) var claimed: [String] = []
+    private let claim: GuestClaim
+
+    init(token: String? = nil, claim: GuestClaim = .claimed) {
+        self.token = token
+        self.claim = claim
+    }
+
+    func openGuest() async throws -> String {
+        opened += 1
+        guard let token else { throw SharpitAPIError.rateLimited }
+        return token
+    }
+
+    func claim(guestToken: String, token _: String) async throws -> GuestClaim {
+        claimed.append(guestToken)
+        return claim
+    }
+}
+
 private actor GroundRecorder: HealthGroundWriting {
     private(set) var sets: [[HealthGroundInput]] = []
 
@@ -147,6 +171,7 @@ private func makeStore(
     grounds: GroundRecorder = GroundRecorder(),
     names: NameRecorder = NameRecorder(),
     weights: WeightRecorder = WeightRecorder(),
+    guest: StubGuest = StubGuest(),
     consentsOwed: Bool = false,
     currentConsents: V1PrivacyConsents? = nil,
     stepMemory: OnboardingStepMemory? = nil,
@@ -166,6 +191,7 @@ private func makeStore(
             physicalNotes: notes,
             healthGrounds: grounds,
             bodyWeight: weights,
+            guest: guest,
             saveFirstName: { await names.save($0) }
         ),
         consentsOwed: consentsOwed,
@@ -351,10 +377,10 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     // step memories already on iPhones.
     #expect(OnboardingStep.order == [
         .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
-        .privacy, .account, .sources, .firstWeek,
+        .privacy, .firstWeek, .account, .sources,
     ])
-    // The account is the last thing asked: only what needs the server comes after it.
-    #expect(OnboardingStore.accountSteps == [.sources, .firstWeek])
+    // The account comes once the week is written: only the sources need it.
+    #expect(OnboardingStore.accountSteps == [.sources])
     #expect(Set(OnboardingStep.order) == Set(OnboardingStep.allCases))
     #expect(OnboardingStep.identity.rawValue == 0 && OnboardingStep.firstWeek.rawValue == 9)
 }
@@ -545,10 +571,11 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(!store.isBusy)
 
     // The finish is held once, then a second tap lets the athlete in without the answer.
-    await store.finishWithoutFirstWeek()
+    store.showForDemo(.sources)
+    await store.advance()
     #expect(store.phase == .steps)
     #expect(store.error == "Une réponse n'a pas pu être enregistrée. Touche encore pour continuer sans elle.")
-    await store.finishWithoutFirstWeek()
+    await store.advance()
     #expect(store.phase == .bootstrap)
 }
 
@@ -696,7 +723,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 
     store.consents.acceptAll()
     await store.advance()
-    #expect(store.step == .sources)
+    #expect(store.step == .firstWeek)
     await store.flushWrites()
     #expect(await consents.updates == [.wall(ai: true)])
     await store.flushWrites()
@@ -711,7 +738,8 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(plan.requestedGoalIds.first != nil)
 
     await store.advance()
-    #expect(store.step == .firstWeek)
+    #expect(store.step == .sources)
+    #expect(await onboarding.completions == 0)
     await store.advance()
 
     #expect(plan.inserted.count == 1)
@@ -734,18 +762,19 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     store.consents.privacy = true
     store.consents.health = true
     await store.advance()
-    await store.advance()
 
     #expect(store.step == .firstWeek)
     #expect(store.firstWeek == .unavailable)
     #expect(plan.requestedGoalIds.isEmpty)
 
     await store.advance()
+    #expect(store.step == .sources)
+    await store.advance()
     #expect(store.phase == .bootstrap)
     #expect(await onboarding.completions == 1)
 }
 
-/// An athlete who already consented walks no privacy step: the week starts from the sources.
+/// An athlete who already consented walks no privacy step: the week is written after the body.
 @MainActor
 @Test func consentsAlreadyGivenSkipThePrivacyStep() async {
     var consented = V1PrivacyConsents.accepted
@@ -754,9 +783,6 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await storeOnEquipment(store)
     await store.skip()
     await store.skip()
-    #expect(store.step == .sources)
-
-    await store.advance()
 
     #expect(store.step == .firstWeek)
     if case .ready = await settledFirstWeek(store) {} else {
@@ -831,8 +857,9 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await storeOnEquipment(store)
     await store.skip()
     await store.skip()
-    await store.advance()
     _ = await settledFirstWeek(store)
+    await store.advance()
+    #expect(store.step == .sources)
 
     await store.advance()
     #expect(store.error == "Impossible de terminer l'onboarding. Réessaie.")
@@ -961,14 +988,14 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     ankle.side = .left
     store.saveInjury(ankle)
     await store.advance()
-    #expect(store.step == .sources)
+    #expect(store.step == .firstWeek)
     await store.flushWrites()
     #expect(await notes.notes.count == 1)
 
     store.goBack()
     #expect(store.step == .injuries)
     await store.advance()
-    #expect(store.step == .sources)
+    #expect(store.step == .firstWeek)
     await store.flushWrites()
 
     #expect(await goals.created.count == 1)
@@ -1000,7 +1027,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     store.removeInjury("Dos")
     await store.advance()
 
-    #expect(store.step == .sources)
+    #expect(store.step == .firstWeek)
     await store.flushWrites()
     let written = await notes.notes
     #expect(written.map(\.title) == ["Blessure cheville gauche"])
@@ -1037,7 +1064,8 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await storeOnEquipment(store)
     #expect(memory.step == .equipment)
 
-    await store.finishWithoutFirstWeek()
+    store.showForDemo(.sources)
+    await store.advance()
 
     #expect(memory.step == nil)
     #expect(store.phase == .bootstrap)
@@ -1355,8 +1383,6 @@ private func makeGate(
     await storeOnEquipment(store)
     await store.skip()
     await store.skip()
-    #expect(store.firstWeekSessions == nil)
-    await store.advance()
     _ = await settledFirstWeek(store)
     // The paywall draws the week the coach wrote.
     #expect(store.firstWeekSessions?.isEmpty == false)
@@ -1370,6 +1396,8 @@ private func makeGate(
     #expect(store.phase == .steps)
 
     await store.finishWithoutFirstWeek()
+    #expect(store.step == .sources)
+    await store.advance()
     #expect(await onboarding.completions == 1)
     #expect(store.phase == .bootstrap)
 }
@@ -1456,15 +1484,14 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 }
 
 /// The consents chosen before sign-up are the account's first write, then the health data they
-/// allow; the wizard opens on the sources, the week already being written.
+/// allow; with no guest athlete (the server refused one) the wizard opens on the week, being written.
 @MainActor
 @Test func theConsentsChosenBeforeSignUpAreSentWithTheAccount() async {
     let file = temporaryDraftFile()
     let before = makeStore(consentsOwed: true, hasAccount: false, draftFile: file)
     await answerTheProfileSteps(before)
     before.consents.acceptAll()
-    await before.advance() // Confidentialité
-    await before.advance() // Compte: asks for the account, the draft is saved
+    await before.advance() // Confidentialité: no guest to be had, so the account is asked
     let consents = StubConsentClient()
     let notes = NoteRecorder()
     let plan = RecordingPlanClient()
@@ -1472,7 +1499,7 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 
     await store.load()
 
-    #expect(store.step == .sources)
+    #expect(store.step == .firstWeek)
     #expect(!store.canGoBack)
     #expect(await settledFirstWeek(store) != .unavailable)
     #expect(await notes.notes.map(\.title) == ["Douleur genou droit"])
@@ -1625,6 +1652,153 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     await store.load()
 
     #expect(store.step == .privacy)
+    file.clear()
+}
+
+// MARK: - The guest athlete (docs/adr/0061)
+
+/// Before sign-up, once AI is allowed: a guest is opened, the answers are written to it — the
+/// consents first — and the coach writes the week. The account is asked on that week.
+@MainActor
+@Test func theWeekIsWrittenForAGuestBeforeTheAccountIsAsked() async {
+    let goals = RecordingGoalClient()
+    let consents = StubConsentClient()
+    let names = NameRecorder()
+    let plan = RecordingPlanClient()
+    let guest = StubGuest(token: "sg_guest")
+    let file = temporaryDraftFile()
+    var askedForAccount = 0
+    let store = makeStore(
+        goals: goals, consents: consents, plan: plan, names: names, guest: guest, consentsOwed: true,
+        hasAccount: false, draftFile: file, onAccountNeeded: { askedForAccount += 1 }
+    )
+    await answerTheProfileSteps(store)
+
+    store.consents.acceptAll()
+    await store.advance()
+
+    #expect(store.step == .firstWeek)
+    #expect(askedForAccount == 0)
+    #expect(await guest.opened == 1)
+    #expect(await consents.updates == [.wall(ai: true)])
+    #expect(await goals.created.count == 1)
+    // The first name lives on the Clerk user, which a guest is not.
+    #expect(await names.names.isEmpty)
+    guard case .ready = await settledFirstWeek(store) else {
+        Issue.record("The guest's week was not written")
+        return
+    }
+
+    await store.advance()
+
+    #expect(askedForAccount == 1)
+    #expect(plan.inserted.isEmpty)
+    let draft = file.load()
+    #expect(draft?.guestToken == "sg_guest")
+    #expect(draft?.keptWeek?.sessions.count == 2)
+    #expect(draft?.weekDecided == true)
+    #expect(draft?.createdGoalId != nil)
+    file.clear()
+}
+
+/// The account took the guest's profile: nothing is created twice, the kept week goes in the
+/// plan without a second tap, and the wizard carries on with the sources.
+@MainActor
+@Test func theAccountAddsTheGuestsWeekAndCreatesNothingTwice() async {
+    let file = temporaryDraftFile()
+    let before = makeStore(guest: StubGuest(token: "sg_guest"), consentsOwed: true, hasAccount: false, draftFile: file)
+    await answerTheProfileSteps(before)
+    before.consents.acceptAll()
+    await before.advance()
+    _ = await settledFirstWeek(before)
+    await before.advance()
+    // What the gate does on a successful claim.
+    var claimed = file.load() ?? OnboardingDraft()
+    claimed.guestToken = nil
+    claimed.guestClaimed = true
+    file.save(claimed)
+    let goals = RecordingGoalClient()
+    let names = NameRecorder()
+    let plan = RecordingPlanClient()
+    let store = makeStore(goals: goals, plan: plan, names: names, consentsOwed: true, draftFile: file)
+
+    await store.load()
+    for _ in 0..<500 where store.step != .sources {
+        try? await Task.sleep(for: .milliseconds(2))
+    }
+
+    #expect(store.step == .sources)
+    #expect(plan.inserted.count == 1)
+    #expect(plan.requestedGoalIds.isEmpty)
+    #expect(await goals.created.isEmpty)
+    #expect(await names.names == ["Zoé"])
+    #expect(file.load() == nil)
+}
+
+/// No AI consent, no guest: the account is asked first and the week's page says why it is empty.
+@MainActor
+@Test func withoutTheAIConsentNoGuestIsOpened() async {
+    let guest = StubGuest(token: "sg_guest")
+    var askedForAccount = 0
+    let store = makeStore(
+        guest: guest, consentsOwed: true, hasAccount: false, draftFile: temporaryDraftFile(),
+        onAccountNeeded: { askedForAccount += 1 }
+    )
+    await answerTheProfileSteps(store)
+
+    store.consents.health = true
+    await store.advance()
+
+    #expect(await guest.opened == 0)
+    #expect(askedForAccount == 1)
+    #expect(store.step == .privacy)
+}
+
+@MainActor
+@Test func theGateHandsTheGuestToTheAccountBeforeAnyRead() async throws {
+    let file = temporaryDraftFile()
+    var draft = OnboardingDraft(step: .firstWeek, answered: [.identity])
+    draft.guestToken = "sg_guest"
+    draft.createdGoalId = "goal_1"
+    file.save(draft)
+    let guest = StubGuest()
+    let gate = AccountGateModel(
+        consentClient: StubConsentClient(), profileClient: RecordingProfileClient(V1AthleteProfile(needsOnboarding: true)),
+        guestClient: guest, defaults: try freshDefaults("gate-guest-claimed"), onboardingDraft: file
+    ) { owed, current, _ in makeStore(consentsOwed: owed, currentConsents: current) }
+
+    await gate.resolve(userId: "user_1") { "t" }
+
+    #expect(await guest.claimed == ["sg_guest"])
+    #expect(file.load()?.guestToken == nil)
+    #expect(file.load()?.guestClaimed == true)
+    #expect(file.load()?.createdGoalId == "goal_1")
+    file.clear()
+}
+
+/// An identity that already has a profile keeps it: the draft forgets the guest, so the
+/// answers are replayed whole onto the account.
+@MainActor
+@Test func aRefusedClaimForgetsTheGuest() async throws {
+    let file = temporaryDraftFile()
+    var draft = OnboardingDraft(step: .firstWeek, answered: [.identity])
+    draft.guestToken = "sg_guest"
+    draft.createdGoalId = "goal_1"
+    draft.weekDecided = true
+    file.save(draft)
+    let gate = AccountGateModel(
+        consentClient: StubConsentClient(), profileClient: RecordingProfileClient(V1AthleteProfile(needsOnboarding: true)),
+        guestClient: StubGuest(claim: .refused), defaults: try freshDefaults("gate-guest-refused"), onboardingDraft: file
+    ) { owed, current, _ in makeStore(consentsOwed: owed, currentConsents: current) }
+
+    await gate.resolve(userId: "user_1") { "t" }
+
+    let kept = file.load()
+    #expect(kept?.guestToken == nil)
+    #expect(kept?.guestClaimed == nil)
+    #expect(kept?.createdGoalId == nil)
+    #expect(kept?.weekDecided == nil)
+    #expect(kept?.answered == [.identity])
     file.clear()
 }
 

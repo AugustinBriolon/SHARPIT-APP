@@ -314,7 +314,7 @@ private struct OnboardingActionBar: View {
             }
 
             Button { [step = store.step] in
-                if step == .firstWeek, case .ready = store.firstWeek, pro?.isPro != true {
+                if step == .firstWeek, store.hasAccount, case .ready = store.firstWeek, pro?.isPro != true {
                     onOpenProModal?()
                 } else if step == .privacy, !acceptsAll {
                     // « Tout accepter et continuer »: the switches turn on, then the page is left.
@@ -361,10 +361,10 @@ private struct OnboardingActionBar: View {
     private var acceptsAll: Bool { store.consents.health && store.consents.ai }
 
     private var finishWithoutLabel: String {
-        if store.step == .firstWeek, pro?.isPro != true {
+        if store.step == .firstWeek, store.hasAccount, pro?.isPro != true {
             return String(localized: "Continuer gratuitement")
         }
-        return String(localized: "Terminer sans ces séances")
+        return String(localized: "Continuer sans ces séances")
     }
 
     private var hint: String? {
@@ -379,7 +379,8 @@ private struct OnboardingActionBar: View {
             store.injuries.count == 1
                 ? String(localized: "Le coach adapte les séances qui sollicitent cette zone.")
                 : String(localized: "Le coach adapte les séances qui sollicitent ces zones.")
-        case .privacy where !store.hasAccount: String(localized: "Ensuite, ton compte : Apple, Google ou e-mail.")
+        case .firstWeek where !store.hasAccount && store.firstWeek != .generating:
+            String(localized: "Ensuite, ton compte : Apple, Google ou e-mail.")
         default: nil
         }
     }
@@ -401,8 +402,9 @@ private struct OnboardingActionBar: View {
             case .generating: String(localized: "Le coach prépare ta semaine…")
             case .ready:
                 store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Garder cette semaine")
-            default: String(localized: "Terminer")
+            default: String(localized: "Continuer")
             }
+        case .sources: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Terminer")
         default: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Continuer")
         }
     }

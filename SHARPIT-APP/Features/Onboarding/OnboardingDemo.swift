@@ -24,10 +24,13 @@ struct OnboardingDemoHost: View {
             physicalNotes: DemoPhysicalNoteClient(),
             healthGrounds: DemoHealthGroundClient(),
             bodyWeight: DemoBodyWeightClient(),
+            guest: DemoGuestClient(),
             saveFirstName: { _ in await demoLatency() }
         ),
         consentsOwed: true,
         firstName: String(localized: "Zoé"),
+        // `-SharpitOnboardingGuest YES` walks the pages as before sign-up, on a guest athlete.
+        hasAccount: !UserDefaults.standard.bool(forKey: "SharpitOnboardingGuest"),
         tokenProvider: { "demo" }
     )
 
@@ -60,6 +63,15 @@ struct OnboardingDemoHost: View {
 /// A beat of network, so busy states show as they do for real.
 private func demoLatency() async {
     try? await Task.sleep(for: .milliseconds(600))
+}
+
+private struct DemoGuestClient: OnboardingGuestServing {
+    func openGuest() async throws -> String {
+        await demoLatency()
+        return "demo"
+    }
+
+    func claim(guestToken: String, token: String) async throws -> GuestClaim { .claimed }
 }
 
 private struct DemoHealthGroundClient: HealthGroundWriting {
