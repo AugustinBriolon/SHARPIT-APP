@@ -27,11 +27,16 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
 
     /// The order the athlete meets them, one question a screen (`docs/adr/0058`): the race first —
     /// what brought them from the landing — then who they are, the week, and what stays optional.
+    /// The account is the last thing asked (`docs/adr/0059`): the consents come before it, kept on
+    /// the iPhone, and only what needs the server follows — the sources and the first week.
     /// Raw values keep the declaration order, since step memories and drafts on the iPhone store them.
     static let order: [OnboardingStep] = [
         .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
-        .account, .privacy, .sources, .firstWeek,
+        .privacy, .account, .sources, .firstWeek,
     ]
+
+    /// A page whose answer is one tap: it has no button, the tap moves on.
+    var advancesOnChoice: Bool { self == .goal }
 
     /// Bare names — the header owns the counting.
     var label: String {
@@ -55,16 +60,16 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     var title: String {
         switch self {
         case .identity: String(localized: "Parle-nous de toi")
-        case .motivation: String(localized: "Ce que tu viens chercher")
+        case .motivation: String(localized: "Ce que tu suis aussi")
         case .sports: String(localized: "Tes sports")
         case .equipment: String(localized: "En plus, si tu as")
         case .week: String(localized: "Ta semaine type")
-        case .goal: String(localized: "Ton objectif")
+        case .goal: String(localized: "Ce que tu vises")
         case .injuries: String(localized: "Ton corps")
         case .privacy: String(localized: "Tes données, tes règles")
         case .sources: String(localized: "Tes sources")
         case .firstWeek: String(localized: "Ta première semaine")
-        case .goalDetail: String(localized: "Dis-nous en plus")
+        case .goalDetail: String(localized: "Ta course")
         case .measures: String(localized: "Ta taille")
         case .account: String(localized: "Garde tes réponses")
         }
@@ -75,25 +80,25 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .identity:
             String(localized: "Le coach règle allures et récupération sur ton âge et ton sexe.")
         case .motivation:
-            String(localized: "Ajoute ce que tu veux suivre en plus : le reste disparaît, et revient quand tu veux dans Paramètres.")
+            String(localized: "Le coaching est toujours là. Ajoute ce qui t'intéresse autour : le reste revient quand tu veux dans Paramètres.")
         case .sports:
             String(localized: "Touche tes disciplines. Un sport d'endurance, ou la musculation seule.")
         case .equipment:
             String(localized: "Optionnel : ce qui ouvre d'autres séances. Sans rien coché, le coach prévoit des séances dehors, sans matériel.")
         case .week:
-            String(localized: "Choisis l'intensité que tu veux donner à tes semaines, puis les jours qui vont avec.")
+            String(localized: "Combien de séances, et quels jours tu préfères.")
         case .goal:
-            String(localized: "Ton plan se construit autour.")
+            String(localized: "Un seul choix. Tu pourras ajouter d'autres objectifs ensuite.")
         case .injuries:
-            String(localized: "Douleur, blessure en cours ou ancienne, ou un terrain à ménager : le coach en tient compte.")
+            String(localized: "Touche une zone à ménager, ou signale un terrain particulier. Sinon, continue.")
         case .privacy:
-            String(localized: "Avant de brancher tes appareils, choisis ce que SharpIt peut faire de tes données.")
+            String(localized: "Deux accords, pas un de plus. Tu les changes quand tu veux.")
         case .sources:
             String(localized: "Branche ta montre maintenant : le coach lit ta première nuit dès demain matin. Sans montre, Apple Santé compte déjà tes pas.")
         case .firstWeek:
             String(localized: "Le coach place tes premières séances, à partir de tes réponses.")
         case .goalDetail:
-            String(localized: "Le plan compte les semaines qu'il te reste et les remplit.")
+            String(localized: "L'essentiel suffit : le reste se précise plus tard, dans Plan.")
         case .measures:
             String(localized: "Elle sert à lire tes charges et ta foulée.")
         case .account:
@@ -350,9 +355,18 @@ nonisolated enum OnboardingIntentionKind: String, CaseIterable, Identifiable, Co
 
     var detail: String {
         switch self {
-        case .race: String(localized: "Une date, une distance.")
-        case .metric: String(localized: "Une FTP, une VMA, une charge…")
-        case .habit: String(localized: "Bouger régulièrement et rester en forme, sans échéance.")
+        case .race: String(localized: "Une date et une distance : ton plan y mène, semaine après semaine.")
+        case .metric: String(localized: "Une FTP, une VMA, une charge au squat.")
+        case .habit: String(localized: "Pas d'échéance. De la régularité, sans te blesser.")
+        }
+    }
+
+    /// The hue its row takes on the goal page.
+    var pillar: CliniquePillar {
+        switch self {
+        case .race: .coach
+        case .metric: .sleep
+        case .habit: .recovery
         }
     }
 }
@@ -360,6 +374,8 @@ nonisolated enum OnboardingIntentionKind: String, CaseIterable, Identifiable, Co
 /// The few fields the wizard asks for a first goal, turned into the same payload as the
 /// web's `buildOnboardingGoalPayload` (`src/lib/onboarding/status/intention.ts`).
 nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
+    /// What the plan aims at. Stored as soon as a choice is tapped; the page itself shows none
+    /// until then (`OnboardingStore.chosenGoal`).
     var kind: OnboardingIntentionKind = .race
 
     /// Optional custom name (« Marathon de Paris »); empty → format label.
@@ -399,7 +415,8 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
             }
             return nil
         case .metric:
-            return isValid ? nil : String(localized: "Indique le chiffre visé, son nom et son unité.")
+            if metricTitle.trimmed.isEmpty { return String(localized: "Choisis le chiffre que tu vises.") }
+            return isValid ? nil : String(localized: "Règle la valeur visée.")
         case .habit:
             return nil
         }
@@ -454,6 +471,91 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
     }
 }
 
+/// A figure an athlete commonly aims at, offered as a chip so nothing is typed: its name, its
+/// unit and the range its ruler covers. Anything else is a goal added later, in Objectifs.
+nonisolated struct OnboardingMetricPreset: Identifiable, Equatable, Sendable {
+    let id: String
+    let title: String
+    let unit: String
+    let symbol: String
+    let range: ClosedRange<Int>
+    /// Where the ruler rests before it is touched.
+    let resting: Int
+    /// The practiced sport it belongs to.
+    let sport: String
+
+    static let all: [OnboardingMetricPreset] = [
+        OnboardingMetricPreset(id: "vma", title: String(localized: "VMA"), unit: "km/h", symbol: "figure.run", range: 8...25, resting: 15, sport: "run"),
+        OnboardingMetricPreset(id: "ftp", title: String(localized: "FTP"), unit: "W", symbol: "bicycle", range: 80...500, resting: 220, sport: "bike"),
+        OnboardingMetricPreset(id: "swim100", title: String(localized: "100 m nage libre"), unit: "s", symbol: "figure.pool.swim", range: 50...180, resting: 105, sport: "swim"),
+        OnboardingMetricPreset(id: "squat", title: String(localized: "Squat"), unit: "kg", symbol: "figure.strengthtraining.traditional", range: 20...300, resting: 80, sport: "strength"),
+        OnboardingMetricPreset(id: "bench", title: String(localized: "Développé couché"), unit: "kg", symbol: "figure.strengthtraining.traditional", range: 20...250, resting: 60, sport: "strength"),
+        OnboardingMetricPreset(id: "deadlift", title: String(localized: "Soulevé de terre"), unit: "kg", symbol: "figure.strengthtraining.traditional", range: 20...350, resting: 100, sport: "strength"),
+        OnboardingMetricPreset(id: "pullups", title: String(localized: "Tractions"), unit: "reps", symbol: "figure.strengthtraining.functional", range: 1...50, resting: 8, sport: "strength"),
+    ]
+
+    /// The figures of the sports the athlete practices (a triathlete's three), catalog order.
+    static func offered(for sports: Set<String>) -> [OnboardingMetricPreset] {
+        let practiced = sports.contains("triathlon") ? sports.union(["run", "bike", "swim"]) : sports
+        return all.filter { practiced.contains($0.sport) }
+    }
+}
+
+nonisolated extension OnboardingIntentionDraft {
+    /// The preset the figure was chosen from, read back from its name and unit.
+    var metricPreset: OnboardingMetricPreset? {
+        OnboardingMetricPreset.all.first { $0.title == metricTitle && $0.unit == metricUnit }
+    }
+
+    /// Choosing a figure names the goal and its unit; the value is asked again, on its own ruler.
+    mutating func choose(_ preset: OnboardingMetricPreset) {
+        guard preset != metricPreset else { return }
+        metricTitle = preset.title
+        metricUnit = preset.unit
+        metricTargetText = ""
+    }
+
+    /// The whole number the ruler holds.
+    var metricValue: Int? {
+        get { metricTarget.flatMap { Int(exactly: $0.rounded()) } }
+        set { metricTargetText = newValue.map(String.init) ?? "" }
+    }
+
+    /// What the weeks left allow, said in a few words under their count.
+    static func preparationVerdict(weeks: Int) -> String {
+        switch weeks {
+        case ..<4: String(localized: "Court : on vise d'arriver frais.")
+        case ..<8: String(localized: "Serré, mais faisable.")
+        case ...20: String(localized: "Le temps d'un vrai plan.")
+        default: String(localized: "Large : on construit d'abord la base.")
+        }
+    }
+}
+
+/// How a weekly count of sessions reads on the week page: its name, and how the days chosen
+/// stand against it.
+nonisolated enum OnboardingWeekLevel {
+    static func label(sessions: Int) -> String {
+        switch sessions {
+        case ...1: String(localized: "Découverte")
+        case 2: String(localized: "Tranquille")
+        case 3: String(localized: "Régulier")
+        case 4: String(localized: "Soutenu")
+        case 5: String(localized: "Intensif")
+        case 6: String(localized: "Très intensif")
+        default: String(localized: "Tous les jours")
+        }
+    }
+
+    /// What the coach does with the days against the count — never a rule the athlete must meet.
+    static func note(sessions: Int, days: Int) -> String {
+        if days == 0 { return String(localized: "Le coach place tes séances sur ces jours.") }
+        if sessions > days { return String(localized: "Plus de séances que de jours : le coach en double certains, par exemple natation le matin et course le soir.") }
+        if sessions < days { return String(localized: "Plus de jours que de séances : le coach choisit les meilleurs selon ta récupération.") }
+        return String(localized: "Une séance par jour préféré, repos entre les deux.")
+    }
+}
+
 /// Weekday labels for the availability step, indexed by `Date#getDay` as the web stores them.
 nonisolated enum OnboardingWeekday {
     static let shortLabels = [String(localized: "Dim"), String(localized: "Lun"), String(localized: "Mar"), String(localized: "Mer"), String(localized: "Jeu"), String(localized: "Ven"), String(localized: "Sam")]
@@ -485,6 +587,16 @@ nonisolated enum OnboardingMotivation {
     /// surprise (SHARPIT ADR-097); the athlete's own data stays free.
     static let coachingTitle = String(localized: "Être coaché vers mon objectif")
     static let coachingDetail = String(localized: "Ton plan et ton coach, avec SharpIt Pro. Tes données restent gratuites.")
+
+    /// The pillar's hue a feature takes on its row.
+    static func hue(_ feature: SharpitFeature) -> CliniquePillar {
+        switch feature {
+        case .health: .sleep
+        case .journal: .coach
+        case .nutrition: .nutrition
+        case .regularity: .recovery
+        }
+    }
 
     /// The question as the athlete reads it, one per feature.
     static func title(_ feature: SharpitFeature) -> String {

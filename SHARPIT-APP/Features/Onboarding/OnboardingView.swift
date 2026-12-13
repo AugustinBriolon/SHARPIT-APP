@@ -75,7 +75,7 @@ struct OnboardingView: View {
 
             ZStack {
                 VStack(spacing: 0) {
-                    OnboardingTitle(step: store.step)
+                    OnboardingTitle(title: store.title, intro: store.intro)
                     OnboardingPage(onScrollProxyChange: { scrollProxy = $0 }) { stepContent }
                 }
                 .id(store.step)
@@ -85,10 +85,13 @@ struct OnboardingView: View {
             .clipped()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            OnboardingActionBar(
-                store: store,
-                onOpenProModal: { isShowingProPaywall = true }
-            )
+            // A page answered by one tap has no button to dock.
+            if !store.step.advancesOnChoice {
+                OnboardingActionBar(
+                    store: store,
+                    onOpenProModal: { isShowingProPaywall = true }
+                )
+            }
         }
     }
 
@@ -100,8 +103,8 @@ struct OnboardingView: View {
         case .sports: OnboardingSportsStep(store: store)
         case .equipment: OnboardingEquipmentStep(store: store)
         case .week: OnboardingWeekStep(store: store)
-        case .goal: OnboardingGoalStep(draft: $store.intention, isStrengthOnly: store.isStrengthOnly)
-        case .goalDetail: OnboardingGoalDetailStep(draft: $store.intention, sports: Set(store.sports), isStrengthOnly: store.isStrengthOnly)
+        case .goal: OnboardingGoalStep(store: store)
+        case .goalDetail: OnboardingGoalDetailStep(draft: $store.intention, sports: Set(store.sports))
         case .measures: OnboardingMeasuresStep(draft: $store.identity)
         case .account: OnboardingAccountStep(lines: store.recap)
         case .injuries: OnboardingInjuriesStep(store: store)
@@ -153,17 +156,18 @@ struct OnboardingStepSlide: Transition {
 
 /// The step's title and intro — slides with the page body.
 private struct OnboardingTitle: View {
-    let step: OnboardingStep
+    let title: String
+    let intro: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(step.title)
+            Text(title)
                 .font(SharpitTypography.system(size: 30, weight: .semibold, relativeTo: .largeTitle))
                 .tracking(-0.6)
                 .foregroundStyle(SharpitColor.foreground)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text(step.intro)
+            Text(intro)
                 .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
                 .foregroundStyle(SharpitColor.slate)
                 .fixedSize(horizontal: false, vertical: true)
@@ -301,6 +305,10 @@ private struct OnboardingActionBar: View {
             Button { [step = store.step] in
                 if step == .firstWeek, case .ready = store.firstWeek, pro?.isPro != true {
                     onOpenProModal?()
+                } else if step == .privacy, !acceptsAll {
+                    // « Tout accepter et continuer »: the switches turn on, then the page is left.
+                    store.consents.acceptAll()
+                    Task { await store.advance(from: step) }
                 } else {
                     Task { await store.advance(from: step) }
                 }
@@ -318,7 +326,14 @@ private struct OnboardingActionBar: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-            .disabled(!store.canAdvance || store.isBusy)
+            .disabled(!(store.canAdvance || store.step == .privacy) || store.isBusy)
+
+            if store.step == .privacy, store.consents.health, !store.consents.ai {
+                Button("Continuer sans le coach IA") { Task { await store.advance(from: .privacy) } }
+                    .buttonStyle(CliniqueButtonStyle(kind: .plain))
+                    .frame(maxWidth: .infinity)
+                    .disabled(store.isBusy)
+            }
 
             if showsFinishWithout {
                 Button(finishWithoutLabel) { Task { await store.finishWithoutFirstWeek() } }
@@ -330,6 +345,9 @@ private struct OnboardingActionBar: View {
         .animation(SharpitMotion.fade, value: store.error)
         .animation(SharpitMotion.selection, value: store.step)
     }
+
+    /// Both decisions already given: the button only continues.
+    private var acceptsAll: Bool { store.consents.health && store.consents.ai }
 
     private var finishWithoutLabel: String {
         if store.step == .firstWeek, pro?.isPro != true {
@@ -345,12 +363,12 @@ private struct OnboardingActionBar: View {
         case .measures where !store.identity.missingMeasures.isEmpty: String(localized: "Fais glisser la règle jusqu'à ta taille.")
         case .goalDetail where !store.intention.isValid: store.intention.missingHint
         case .sports where !store.canContinueFromSports: String(localized: "Choisis un sport d'endurance, ou la musculation.")
-        case .week where store.availability.intensity == nil: String(localized: "Choisis d'abord une intensité.")
-        case .week where !store.canContinueFromWeek:
-            store.sessionsPerWeek - store.availability.availableWeekdays.count == 1
-                ? String(localized: "Choisis encore 1 jour.")
-                : String(localized: "Choisis encore \(store.sessionsPerWeek - store.availability.availableWeekdays.count) jours.")
-        case .privacy where !store.consents.health: String(localized: "Les données de santé sont nécessaires.")
+        case .week where !store.canContinueFromWeek: String(localized: "Choisis au moins un jour.")
+        case .injuries where !store.injuries.isEmpty:
+            store.injuries.count == 1
+                ? String(localized: "Le coach adapte les séances qui sollicitent cette zone.")
+                : String(localized: "Le coach adapte les séances qui sollicitent ces zones.")
+        case .account: String(localized: "Apple, Google ou e-mail : tu choisis à l'écran suivant.")
         default: nil
         }
     }
@@ -366,8 +384,8 @@ private struct OnboardingActionBar: View {
     private var primaryLabel: String {
         switch store.step {
         case .account: String(localized: "Créer mon compte")
-        case .injuries where store.injuries.isEmpty: String(localized: "Rien à signaler")
-        case .privacy: String(localized: "Accepter et continuer")
+        case .injuries where store.injuries.isEmpty && store.healthGrounds.isEmpty: String(localized: "Rien à signaler, continuer")
+        case .privacy: acceptsAll ? String(localized: "Continuer") : String(localized: "Tout accepter et continuer")
         case .firstWeek:
             switch store.firstWeek {
             case .generating: String(localized: "Le coach prépare ta semaine…")

@@ -74,6 +74,9 @@ nonisolated enum ConveyorLoop {
 /// Reduce Motion or at the accessibility text sizes it is the plain list.
 struct ProPerkConveyor: View {
     var perks: [ProPerkLine] = ProPerkLine.paywall
+    /// Takes the height it is given instead of four rows and a half: the welcome's list runs
+    /// from its title down to its buttons (the athlete's call, 2026-12-13).
+    var fillsHeight = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -92,8 +95,10 @@ struct ProPerkConveyor: View {
     var body: some View {
         if reduceMotion || SharpitPower.shared.isLow || typeSize.isAccessibilitySize {
             list
+        } else if fillsHeight {
+            GeometryReader { proxy in conveyor(height: proxy.size.height) }
         } else {
-            conveyor
+            conveyor(height: rowHeight.rounded() * Self.visibleRows)
         }
     }
 
@@ -106,14 +111,16 @@ struct ProPerkConveyor: View {
         }
     }
 
-    private var conveyor: some View {
+    private func conveyor(height: CGFloat) -> some View {
         // Whole points: a fractional row lands on a rounded pixel, and the copy under it would
         // then start a hair off where the wrap expects it.
         let row = rowHeight.rounded()
         let length = Double(row) * Double(perks.count)
+        // One list above the window's height, so the window stays full wherever the wrap falls.
+        let copies = max(2, Int((Double(height) / max(length, 1)).rounded(.up)) + 1)
         return TimelineView(.animation) { context in
             let offset = ConveyorLoop.wrapped(position(at: context.date), length: length)
-            ProPerkStrip(perks: perks, rowHeight: row)
+            ProPerkStrip(perks: perks, rowHeight: row, copies: copies)
                 // Compared, not rebuilt: the clock ticks every frame and the lines never change.
                 .equatable()
                 // Drawn once into one layer that then slides. Moved as live text, each line was
@@ -121,7 +128,7 @@ struct ProPerkConveyor: View {
                 // showed as small jumps.
                 .drawingGroup()
                 .offset(y: -offset)
-                .frame(height: row * Self.visibleRows, alignment: .top)
+                .frame(height: height, alignment: .top)
                 // The wrap is a jump of one whole list: it must never ride an animation that
                 // happens to be running around it (the arrival, a plan being chosen).
                 .transaction { $0.animation = nil }
@@ -165,14 +172,15 @@ struct ProPerkConveyor: View {
     }
 }
 
-/// The list twice over, so the window is always full whatever part of it shows.
+/// The list repeated, so the window is always full whatever part of it shows.
 private struct ProPerkStrip: View, Equatable {
     let perks: [ProPerkLine]
     let rowHeight: CGFloat
+    let copies: Int
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(0..<2, id: \.self) { _ in
+            ForEach(0..<copies, id: \.self) { _ in
                 ForEach(perks) { perk in
                     ProPerkRow(perk: perk).frame(height: rowHeight)
                 }

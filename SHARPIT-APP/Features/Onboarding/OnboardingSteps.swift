@@ -24,7 +24,7 @@ struct OnboardingIdentityStep: View {
 
             VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
                 SharpitFieldLabel(String(localized: "Sexe"))
-                SharpitSegmentedChoice(options: AthleteSex.allCases, label: \.label, selection: $draft.sex)
+                SharpitSegmentedChoice(options: AthleteSex.allCases, label: \.label, selection: $draft.sex, hasGlassThumb: true)
             }
 
             SharpitDateField(
@@ -41,8 +41,8 @@ struct OnboardingIdentityStep: View {
     }
 }
 
-/// The height alone, on the tape measure. No weight: the profile holds none to write to, and a
-/// scale's reading comes through Apple Santé or Withings on the sources step.
+/// The height alone, on the tape measure, or typed by a tap on the figure. No weight: the
+/// server has no route that takes a typed one (only a scale's, through Apple Santé or Withings).
 struct OnboardingMeasuresStep: View {
     @Binding var draft: OnboardingIdentityDraft
 
@@ -101,7 +101,8 @@ struct OnboardingChoiceChip: View {
 // MARK: - Motivation
 
 /// Why the athlete comes: the coaching, always in, then what they want to follow besides — each
-/// a row ticked by its fill. What stays unticked leaves the app (Paramètres › Pages et widgets).
+/// a row in its pillar's hue, ticked by its fill. What stays unticked leaves the app
+/// (Paramètres › Pages et widgets).
 struct OnboardingMotivationStep: View {
     let store: OnboardingStore
 
@@ -121,7 +122,8 @@ struct OnboardingMotivationStep: View {
                     symbol: feature.symbolName,
                     title: OnboardingMotivation.title(feature),
                     detail: OnboardingMotivation.detail(feature),
-                    isSelected: store.motivations.contains(feature)
+                    isSelected: store.motivations.contains(feature),
+                    hue: OnboardingMotivation.hue(feature).color
                 ) {
                     SharpitMotion.run(SharpitMotion.selection) { store.toggleMotivation(feature) }
                 }
@@ -130,18 +132,28 @@ struct OnboardingMotivationStep: View {
     }
 }
 
-/// A row ticked by its fill — also the week step's intensity choice.
+/// A row ticked by its fill. Its glyph sits on a tile in the hue of what the row names: quiet
+/// until chosen, then the tile fills and the row takes a breath of the hue (the mock-up's rows,
+/// the athlete's call, 2026-12-13). The title stays ink.
 struct MotivationRow: View {
     let symbol: String
     let title: String
     let detail: String
     let isSelected: Bool
+    /// Ink when the row names no pillar (the coaching itself).
+    var hue: Color = SharpitColor.foreground
     let onToggle: () -> Void
 
     var body: some View {
-        Button(action: onToggle) {
+        let shape = RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
+        return Button(action: onToggle) {
             HStack(spacing: SharpitSpacing.md) {
-                SharpitIconTile(symbol: symbol, size: 44)
+                Image(sharpitSymbol: symbol)
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundStyle(isSelected ? SharpitColor.card : hue)
+                    .frame(width: 44, height: 44)
+                    .background(isSelected ? hue : SharpitColor.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(SharpitTypography.cardTitle)
@@ -158,11 +170,9 @@ struct MotivationRow: View {
                     .accessibilityHidden(true)
             }
             .padding(SharpitSpacing.md)
+            .background(isSelected ? hue.opacity(0.08) : Color.clear, in: shape)
             // The sports' tiles' own shape: the sheet's white, an ink line once chosen.
-            .overlay(
-                RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
-                    .strokeBorder(isSelected ? SharpitColor.primary : SharpitColor.outline, lineWidth: isSelected ? 1.5 : 1)
-            )
+            .overlay(shape.strokeBorder(isSelected ? SharpitColor.primary : SharpitColor.outline, lineWidth: isSelected ? 1.5 : 1))
             .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
@@ -201,161 +211,194 @@ struct OnboardingEquipmentStep: View {
 
 // MARK: - Week
 
-/// Effort first, then the days that carry it: the intensity seeds a count of sessions and a
-/// week spread for recovery; the athlete moves the count, then moves days with a tap. Each
-/// session is a token placed on a day; once all are placed, the free days fade — the limit is
-/// seen, not discovered.
+/// How many sessions a week, and the days the athlete likes best. The count is nudged by − and +
+/// around a flame that grows and warms with it; the days are preferences of their own, so the
+/// count may pass them or stay under, and the note says what the coach then does
+/// (the mock-up's page, the athlete's call, 2026-12-13).
 struct OnboardingWeekStep: View {
     let store: OnboardingStore
-
-    /// Shown after a tap on a faded day, until the week changes.
-    @State private var showsFullHint = false
 
     private let days = V1TrainingAvailability.weekdaysMondayFirst
 
     private var picked: [Int] { store.availability.availableWeekdays }
-    private var isFull: Bool { picked.count >= store.sessionsPerWeek }
+    private var sessions: Int { max(store.sessionsPerWeek, 1) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-            VStack(spacing: SharpitSpacing.sm) {
-                ForEach(TrainingIntensity.allCases) { intensity in
-                    MotivationRow(
-                        symbol: intensity.symbolName,
-                        title: intensity.label,
-                        detail: "\(intensity.detail) \(Self.sessionsLabel(intensity.idealSessions))",
-                        isSelected: store.availability.intensity == intensity
-                    ) {
-                        SharpitMotion.run(SharpitMotion.selection) { store.setIntensity(intensity) }
-                    }
-                }
-            }
-
-            if store.availability.intensity != nil {
-                // The intensity seeded the count; the steppers only nudge it (1…7).
-                HStack(alignment: .center, spacing: SharpitSpacing.sm) {
-                    HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
-                        Text("\(store.sessionsPerWeek)")
-                            .font(SharpitTypography.gaugeScore)
-                            .tracking(SharpitTypography.gaugeScoreTracking)
-                            .foregroundStyle(SharpitColor.foreground)
-                            .contentTransition(.numericText(value: Double(store.sessionsPerWeek)))
-                        Text(store.sessionsPerWeek == 1 ? String(localized: "séance par semaine") : String(localized: "séances par semaine"))
-                            .font(SharpitTypography.bodyEmphasis)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                    Spacer(minLength: 0)
+            VStack(spacing: SharpitSpacing.xs) {
+                HStack(alignment: .center) {
                     SharpitStepButton(symbol: "minus", label: String(localized: "Une séance de moins")) {
-                        store.setSessionsPerWeek(store.sessionsPerWeek - 1)
+                        store.setSessionsPerWeek(sessions - 1)
                     }
-                    .disabled(store.sessionsPerWeek <= 1)
+                    .disabled(sessions <= 1)
+                    Spacer(minLength: 0)
+                    OnboardingWeekFlame(sessions: sessions)
+                    Spacer(minLength: 0)
                     SharpitStepButton(symbol: "plus", label: String(localized: "Une séance de plus")) {
-                        store.setSessionsPerWeek(store.sessionsPerWeek + 1)
+                        store.setSessionsPerWeek(sessions + 1)
                     }
-                    .disabled(store.sessionsPerWeek >= 7)
+                    .disabled(sessions >= 7)
                 }
-                .accessibilityElement(children: .contain)
-                .padding(SharpitSpacing.cardPadding)
-                .sharpitSurface(.panel)
-
-                week
-                    .transition(.opacity)
+                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
+                    Text("\(sessions)")
+                        .font(SharpitTypography.heroScore)
+                        .tracking(SharpitTypography.heroScoreTracking)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .contentTransition(.numericText(value: Double(sessions)))
+                    Text(sessions == 1 ? String(localized: "séance par semaine") : String(localized: "séances par semaine"))
+                        .font(SharpitTypography.bodyEmphasis)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+                Text(OnboardingWeekLevel.label(sessions: sessions))
+                    .font(SharpitTypography.meta.weight(.semibold))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .padding(.horizontal, SharpitSpacing.sm)
+                    .frame(minHeight: 28)
+                    .background(OnboardingWeekFlame.hue(sessions: sessions).opacity(0.2), in: Capsule())
             }
-        }
-        .animation(SharpitMotion.selection, value: store.availability)
-        .onChange(of: store.availability) { showsFullHint = false }
-    }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
 
-    private static func sessionsLabel(_ count: Int) -> String {
-        String(localized: "Environ \(count) séances par semaine.")
-    }
-
-    private var week: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            HStack(alignment: .center) {
-                SharpitFieldLabel(String(localized: "Tes jours"))
-                Spacer(minLength: SharpitSpacing.xs)
-                tokens
-            }
-            HStack(spacing: SharpitSpacing.xxs) {
-                ForEach(days, id: \.self) { day in
-                    dayKey(day)
+            VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+                SharpitFieldLabel(String(localized: "Tes jours préférés"))
+                HStack(spacing: 0) {
+                    ForEach(days, id: \.self) { day in
+                        dayKey(day)
+                    }
                 }
             }
-            if showsFullHint {
-                Text("Retire un jour pour en choisir un autre.")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(dayLine)
+                    .font(SharpitTypography.bodyEmphasis)
+                    .foregroundStyle(SharpitColor.foreground)
+                Text(OnboardingWeekLevel.note(sessions: sessions, days: picked.count))
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
-                    .transition(.opacity)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(SharpitSpacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .padding(SharpitSpacing.cardPadding)
-        .sharpitSurface(.panel)
+        .animation(SharpitMotion.selection, value: store.availability)
+        .onAppear { store.proposeWeekIfNeeded() }
     }
 
-    /// One token per session, filled as it finds its day.
-    private var tokens: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<store.sessionsPerWeek, id: \.self) { index in
-                Capsule()
-                    .fill(index < picked.count ? SharpitColor.primary : SharpitColor.tile)
-                    .frame(width: 14, height: 6)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Tes jours : \(picked.count) sur \(store.sessionsPerWeek)"))
+    private var dayLine: String {
+        guard !picked.isEmpty else { return String(localized: "Choisis au moins un jour.") }
+        let names = days.filter(picked.contains).map { OnboardingWeekday.shortLabels[$0] }.joined(separator: ", ")
+        let count = picked.count == 1 ? String(localized: "1 jour préféré") : String(localized: "\(picked.count) jours préférés")
+        return "\(count) · \(names)"
     }
 
-    /// The weekday letter, then its key: a lime disc with the session's number when chosen, a
-    /// ring when free, faded once every session has its day.
+    /// A day as a round key with its three letters: lime under an ink line once preferred.
     private func dayKey(_ day: Int) -> some View {
-        let order = picked.firstIndex(of: day).map { $0 + 1 }
-        let isFaded = order == nil && isFull
+        let isOn = picked.contains(day)
         return Button {
-            if order == nil, isFull {
-                SharpitMotion.run(SharpitMotion.selection) { showsFullHint = true }
-            } else {
-                SharpitMotion.run(SharpitMotion.selection) { store.toggleWeekday(day) }
-            }
+            SharpitMotion.run(SharpitMotion.selection) { store.toggleWeekday(day) }
         } label: {
-            VStack(spacing: SharpitSpacing.xxs) {
-                Text(OnboardingWeekday.shortLabels[day].prefix(1))
-                    .font(SharpitTypography.label)
-                    .tracking(SharpitTypography.labelTracking)
-                    .foregroundStyle(SharpitColor.slate)
-                ZStack {
-                    Circle()
-                        .fill(order == nil ? Color.clear : SharpitColor.primary)
-                    Circle()
-                        .strokeBorder(SharpitColor.divider, lineWidth: order == nil ? 1.5 : 0)
-                    if let order {
-                        Text("\(order)")
-                            .font(SharpitTypography.instrument)
-                            .foregroundStyle(SharpitColor.primaryForeground)
-                            .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    }
-                }
-                .frame(width: 40, height: 40)
-            }
-            .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget)
-            .contentShape(.rect)
-            .opacity(isFaded ? 0.35 : 1)
+            Text(OnboardingWeekday.shortLabels[day])
+                .font(SharpitTypography.meta.weight(isOn ? .semibold : .regular))
+                // Ink on lime in both appearances: the disc does not turn with the theme.
+                .foregroundStyle(isOn ? Color.black : SharpitColor.foreground)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 44, height: 44)
+                .background(isOn ? SharpitColor.highlight : SharpitColor.card, in: Circle())
+                .overlay(Circle().strokeBorder(isOn ? SharpitColor.foreground : SharpitColor.outline, lineWidth: isOn ? 2 : 1))
+                .frame(maxWidth: .infinity)
+                .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
         .accessibilityLabel(OnboardingWeekday.label(day))
-        .accessibilityValue(order.map { String(localized: "séance \($0)") } ?? String(localized: "repos"))
-        .accessibilityAddTraits(order == nil ? .isButton : [.isButton, .isSelected])
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// The week's effort as a flame: taller, hotter and quicker with each session, two smaller ones
+/// joining from four. It stands still under Reduce Motion and Low Power Mode.
+struct OnboardingWeekFlame: View {
+    let sessions: Int
+
+    /// Yellow to red, one step a session.
+    static func hue(sessions: Int) -> Color {
+        let ramp: [Color] = [
+            Color(red: 1.00, green: 0.83, blue: 0.23), Color(red: 1.00, green: 0.76, blue: 0.20),
+            Color(red: 1.00, green: 0.65, blue: 0.17), Color(red: 1.00, green: 0.54, blue: 0.12),
+            Color(red: 0.98, green: 0.39, blue: 0.08), Color(red: 0.94, green: 0.27, blue: 0.06),
+            Color(red: 0.88, green: 0.15, blue: 0.04),
+        ]
+        return ramp[min(max(sessions, 1), ramp.count) - 1]
+    }
+
+    /// 0.585 at one session, 1.095 at seven: the mock-up's own growth.
+    static func scale(sessions: Int) -> CGFloat { 0.5 + CGFloat(min(max(sessions, 1), 7)) * 0.085 }
+
+    /// Seconds for one flicker: slow embers at one session, a blaze at seven.
+    static func flicker(sessions: Int) -> Double { [2.2, 1.9, 1.5, 1.2, 0.9, 0.7, 0.5][min(max(sessions, 1), 7) - 1] }
+
+    @State private var leans = false
+
+    var body: some View {
+        let hue = Self.hue(sessions: sessions)
+        let calm = SharpitMotion.isCalm
+        ZStack(alignment: .bottom) {
+            Circle()
+                .fill(RadialGradient(colors: [hue.opacity(0.28), hue.opacity(0)], center: .center, startRadius: 0, endRadius: 80))
+                .frame(width: 160, height: 160)
+                .scaleEffect(0.6 + CGFloat(sessions) * 0.08, anchor: .bottom)
+            if sessions >= 4 {
+                ForEach([-1.0, 1.0], id: \.self) { side in
+                    flame(hue: hue, height: 120)
+                        .scaleEffect(0.2 + CGFloat(sessions - 3) * 0.11, anchor: .bottom)
+                        .rotationEffect(.degrees(side * 12), anchor: .bottom)
+                        .offset(x: side * 34)
+                        .opacity(0.85)
+                        .transition(.scale(scale: 0.1, anchor: .bottom).combined(with: .opacity))
+                }
+            }
+            flame(hue: hue, height: 150)
+                .scaleEffect(Self.scale(sessions: sessions), anchor: .bottom)
+                .scaleEffect(x: leans ? 0.96 : 1.03, y: leans ? 1.06 : 0.97, anchor: .bottom)
+                .rotationEffect(.degrees(leans ? 2 : -1.5), anchor: .bottom)
+        }
+        .frame(width: 170, height: 180, alignment: .bottom)
+        .animation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.6)), value: sessions)
+        .task(id: "\(sessions)-\(calm)") {
+            leans = false
+            guard !calm else { return }
+            withAnimation(.easeInOut(duration: Self.flicker(sessions: sessions)).repeatForever(autoreverses: true)) { leans = true }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Intensité : \(OnboardingWeekLevel.label(sessions: sessions))"))
+    }
+
+    /// The flame and its lighter heart.
+    private func flame(hue: Color, height: CGFloat) -> some View {
+        Image(systemName: "flame.fill")
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(hue)
+            .frame(height: height)
+            .overlay(alignment: .bottom) {
+                Image(systemName: "flame.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.6).opacity(0.9))
+                    .frame(height: height * 0.48)
+                    .padding(.bottom, height * 0.06)
+            }
     }
 }
 
 // MARK: - Goal
 
-/// What the athlete trains for: a race, a figure to reach, or simply keeping fit. One tap, and
-/// the next page asks what that choice needs.
+/// What the athlete trains for: a race, a figure to reach, or simply keeping fit. Nothing is
+/// chosen for them and the page has no button: one tap shows the choice, then moves on to what
+/// that choice needs (the athlete's call, 2026-12-13).
 struct OnboardingGoalStep: View {
-    @Binding var draft: OnboardingIntentionDraft
-    /// Strength alone has no race: a palier or keeping fit.
-    var isStrengthOnly = false
+    let store: OnboardingStore
 
     var body: some View {
         VStack(spacing: SharpitSpacing.sm) {
@@ -364,26 +407,73 @@ struct OnboardingGoalStep: View {
                     symbol: kind.symbolName,
                     title: kind.label,
                     detail: kind.detail,
-                    isSelected: draft.kind == kind
+                    isSelected: store.chosenGoal == kind,
+                    hue: kind.pillar.color
                 ) {
-                    SharpitMotion.run(SharpitMotion.selection) { draft.kind = kind }
+                    choose(kind)
                 }
             }
         }
     }
 
+    /// Strength alone has no race: a palier or keeping fit.
     private var offeredKinds: [OnboardingIntentionKind] {
-        isStrengthOnly ? [.metric, .habit] : OnboardingIntentionKind.allCases
+        store.isStrengthOnly ? [.metric, .habit] : OnboardingIntentionKind.allCases
+    }
+
+    /// The choice is seen for a beat before the page leaves.
+    private func choose(_ kind: OnboardingIntentionKind) {
+        guard store.chosenGoal == nil else { return }
+        SharpitMotion.run(SharpitMotion.selection) { store.chooseGoal(kind) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(260))
+            await store.advance(from: .goal)
+        }
     }
 }
 
-/// The race with its date, or the figure to reach. The time left is read live, so the athlete
-/// sees what the plan has to work with. Race formats come from the ADR-082 catalog.
+/// One answer among a few, as a capsule that keeps its own width: an ink line once chosen.
+struct OnboardingPickChip: View {
+    let title: String
+    var symbol: String?
+    var hue: Color = SharpitColor.slate
+    let isSelected: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button {
+            SharpitMotion.run(SharpitMotion.selection, onSelect)
+        } label: {
+            HStack(spacing: SharpitSpacing.xs) {
+                if let symbol {
+                    Image(sharpitSymbol: symbol)
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(hue)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(SharpitTypography.meta.weight(isSelected ? .semibold : .medium))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, SharpitSpacing.md)
+            .frame(minHeight: SharpitSpacing.minimumTouchTarget)
+            .background(isSelected ? hue.opacity(0.08) : SharpitColor.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(isSelected ? SharpitColor.foreground : SharpitColor.outline, lineWidth: isSelected ? 2 : 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// What the chosen goal needs, with nothing to type: a race is a discipline, a distance and a
+/// day; a figure is one of the usual ones and its value on a ruler. A name, a place and an aim
+/// are set later, in Objectifs (the athlete's call, 2026-12-13).
 struct OnboardingGoalDetailStep: View {
     @Binding var draft: OnboardingIntentionDraft
-    /// Practiced sports — filters which race disciplines are offered.
+    /// Practiced sports — filters which race disciplines and which figures are offered.
     var sports: Set<String> = []
-    var isStrengthOnly = false
 
     private var disciplines: [RaceDiscipline] { RaceDiscipline.offered(for: sports) }
 
@@ -397,122 +487,145 @@ struct OnboardingGoalDetailStep: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+        VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
             switch draft.kind {
-            case .race:
-                if disciplines.count > 1 {
-                    SharpitSelectField(
-                        title: String(localized: "Discipline"),
-                        placeholder: String(localized: "Choisir"),
-                        selection: disciplineSelection,
-                        options: disciplines.map { ($0, $0.label) }
-                    )
-                }
-
-                // A single catalog entry is auto-selected — no need to list it.
-                if formats.count > 1 {
-                    SharpitSelectField(
-                        title: String(localized: "Format"),
-                        placeholder: String(localized: "Choisir"),
-                        selection: formatSelection,
-                        options: formats.map { ($0.key, $0.label) }
-                    )
-                }
-
-                VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-                    // The shared field, as Toi's birth date: the system's inline picker tinted its band.
-                    SharpitDateField(
-                        title: String(localized: "Date de la course"),
-                        date: Binding(get: { draft.raceDate }, set: { if let date = $0 { draft.raceDate = date } }),
-                        range: Calendar.current.startOfDay(for: .now)...Date.now.addingTimeInterval(3 * 365 * 86_400),
-                        resting: draft.raceDate
-                    )
-                    Rectangle().fill(SharpitColor.divider).frame(height: 1)
-                    HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
-                        Text("\(weeksLeft)")
-                            .font(SharpitTypography.gaugeScore)
-                            .tracking(SharpitTypography.gaugeScoreTracking)
-                            .foregroundStyle(SharpitColor.foreground)
-                            .contentTransition(.numericText(value: Double(weeksLeft)))
-                        Text(weeksLeft == 1 ? String(localized: "semaine de préparation") : String(localized: "semaines de préparation"))
-                            .font(SharpitTypography.bodyEmphasis)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                    .animation(SharpitMotion.selection, value: weeksLeft)
-                }
-                .padding(SharpitSpacing.cardPadding)
-                .sharpitSurface(.panel)
-
-                SharpitFormField(
-                    String(localized: "Nom personnalisé (optionnel)"),
-                    placeholder: draft.selectedFormat?.label ?? String(localized: "Marathon de Paris…"),
-                    text: $draft.raceTitle
-                )
-                SharpitFormField(String(localized: "Objectif visé (optionnel)"), placeholder: String(localized: "Terminer, sub 5 h…"), text: $draft.targetPerformance)
-                OnboardingPlaceField(title: String(localized: "Lieu (optionnel)"), text: $draft.raceLocation)
-            case .metric:
-                SharpitFormField(
-                    String(localized: "Ce que tu veux atteindre"),
-                    placeholder: isStrengthOnly ? String(localized: "Squat, développé couché, tractions…") : String(localized: "FTP, VMA, allure 10 km…"),
-                    text: $draft.metricTitle
-                )
-                HStack(spacing: SharpitSpacing.sm) {
-                    SharpitFormField(String(localized: "Valeur"), placeholder: isStrengthOnly ? "100" : "280", text: $draft.metricTargetText, keyboard: .decimalPad)
-                    SharpitFormField(String(localized: "Unité"), placeholder: isStrengthOnly ? String(localized: "kg, reps…") : "W, km/h…", text: $draft.metricUnit)
-                }
-            case .habit:
-                EmptyView()
+            case .race: race
+            case .metric: metric
+            case .habit: EmptyView()
             }
         }
-        .animation(SharpitMotion.selection, value: draft.discipline)
+        .animation(SharpitMotion.selection, value: draft)
         .onAppear(perform: seedDisciplineIfNeeded)
     }
 
-    private var disciplineSelection: Binding<RaceDiscipline?> {
-        Binding(
-            get: { draft.discipline },
-            set: { next in
-                guard let next else { return }
-                SharpitMotion.run(SharpitMotion.selection) {
-                    draft.discipline = next
-                    if RaceFormatCatalog.entry(key: draft.formatKey)?.discipline != next {
-                        draft.formatKey = RaceFormatCatalog.formats(for: next).first?.key ?? ""
+    @ViewBuilder
+    private var race: some View {
+        if disciplines.count > 1 {
+            choices(String(localized: "Discipline")) {
+                ForEach(disciplines) { discipline in
+                    OnboardingPickChip(
+                        title: discipline.label,
+                        symbol: discipline.symbolName,
+                        hue: discipline.hue,
+                        isSelected: draft.discipline == discipline
+                    ) {
+                        select(discipline)
                     }
                 }
             }
-        )
-    }
+        }
 
-    private var formatSelection: Binding<String?> {
-        Binding(
-            get: { draft.formatKey.isEmpty ? nil : draft.formatKey },
-            set: { next in
-                SharpitMotion.run(SharpitMotion.selection) {
-                    draft.formatKey = next ?? ""
+        // A single catalog entry is chosen with its discipline — nothing to list.
+        if formats.count > 1 {
+            choices(String(localized: "Distance")) {
+                ForEach(formats) { format in
+                    OnboardingPickChip(title: format.shortLabel, isSelected: draft.formatKey == format.key) {
+                        draft.formatKey = format.key
+                    }
                 }
             }
-        )
+        }
+
+        if draft.selectedFormat != nil {
+            VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+                SharpitDateField(
+                    title: String(localized: "Date de la course"),
+                    date: Binding(get: { draft.raceDate }, set: { if let date = $0 { draft.raceDate = date } }),
+                    range: Calendar.current.startOfDay(for: .now)...Date.now.addingTimeInterval(3 * 365 * 86_400),
+                    resting: draft.raceDate
+                )
+                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                    Text("\(weeksLeft)")
+                        .font(SharpitTypography.gaugeScore)
+                        .tracking(SharpitTypography.gaugeScoreTracking)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .contentTransition(.numericText(value: Double(weeksLeft)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(weeksLeft == 1 ? String(localized: "semaine de préparation") : String(localized: "semaines de préparation"))
+                            .font(SharpitTypography.meta)
+                            .foregroundStyle(SharpitColor.slate)
+                        Text(OnboardingIntentionDraft.preparationVerdict(weeks: weeksLeft))
+                            .font(SharpitTypography.bodyEmphasis)
+                            .foregroundStyle(SharpitColor.foreground)
+                    }
+                }
+                .padding(SharpitSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .accessibilityElement(children: .combine)
+            }
+            .transition(.opacity)
+        }
     }
 
-    private func seedDisciplineIfNeeded() {
-        guard draft.kind == .race else { return }
-        if draft.discipline == nil, let preferred = RaceDiscipline.preferred(for: sports) {
-            draft.discipline = preferred
-        }
-        if let discipline = draft.discipline {
-            let available = RaceFormatCatalog.formats(for: discipline)
-            if draft.formatKey.isEmpty || RaceFormatCatalog.entry(key: draft.formatKey)?.discipline != discipline {
-                draft.formatKey = available.first?.key ?? ""
+    @ViewBuilder
+    private var metric: some View {
+        choices(String(localized: "Ce que tu vises")) {
+            ForEach(OnboardingMetricPreset.offered(for: sports)) { preset in
+                OnboardingPickChip(title: preset.title, symbol: preset.symbol, isSelected: draft.metricPreset == preset) {
+                    draft.choose(preset)
+                }
             }
+        }
+
+        if let preset = draft.metricPreset {
+            SharpitRulerPicker(value: $draft.metricValue, range: preset.range, unit: preset.unit, resting: preset.resting)
+                // A ruler per figure: its range and where it rests are the figure's own.
+                .id(preset.id)
+                .transition(.opacity)
+        }
+    }
+
+    private func choices(_ title: String, @ViewBuilder chips: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+            SharpitFieldLabel(title)
+            SharpitFlowLayout(spacing: SharpitSpacing.xs) { chips() }
+        }
+    }
+
+    /// A discipline with one format is answered whole; with several, the distance is asked.
+    private func select(_ discipline: RaceDiscipline) {
+        guard draft.discipline != discipline else { return }
+        draft.discipline = discipline
+        let offered = RaceFormatCatalog.formats(for: discipline)
+        draft.formatKey = offered.count == 1 ? offered[0].key : ""
+    }
+
+    /// The discipline is read from the sports chosen two pages before; the distance is the athlete's to tap.
+    private func seedDisciplineIfNeeded() {
+        guard draft.kind == .race, draft.discipline == nil, let preferred = RaceDiscipline.preferred(for: sports) else { return }
+        select(preferred)
+    }
+}
+
+private extension RaceDiscipline {
+    var symbolName: String {
+        switch self {
+        case .run, .duathlon: "figure.run"
+        case .trail: "mountain.2"
+        case .bike: "bicycle"
+        case .swim, .swimrun: "figure.pool.swim"
+        case .triathlon: SharpitCustomSymbol.triathlon
+        }
+    }
+
+    /// The hue its sport's tile takes on the sports page.
+    var hue: Color {
+        switch self {
+        case .run, .trail: SharpitColor.pillarNutrition
+        case .bike: SharpitColor.pillarRecovery
+        case .swim: SharpitColor.pillarSleep
+        case .triathlon, .duathlon, .swimrun: SharpitColor.pillarCoach
         }
     }
 }
 
 // MARK: - Injuries
 
-/// The body step: what was declared first, then the silhouette — touching a zone opens its
-/// questions in a sheet, its side taken from where the finger landed — then the health grounds,
-/// conditions with no zone, each asked where the athlete is with it (SHARPIT ADR-124).
+/// The body step: the silhouette first — touching a zone opens its questions in a sheet, its
+/// side taken from where the finger landed — the zones declared as chips under it, then the
+/// health grounds, conditions with no zone, each asked where the athlete is with it
+/// (SHARPIT ADR-124).
 struct OnboardingInjuriesStep: View {
     let store: OnboardingStore
     @State private var editing: OnboardingInjuryDraft?
@@ -523,21 +636,7 @@ struct OnboardingInjuriesStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-            if !store.injuries.isEmpty {
-                VStack(spacing: SharpitSpacing.xs) {
-                    ForEach(store.injuries) { injury in
-                        OnboardingInjuryRow(injury: injury) {
-                            editing = injury
-                        } onRemove: {
-                            store.removeInjury(injury.bodyPart)
-                        }
-                    }
-                }
-            }
-
             VStack(spacing: SharpitSpacing.sm) {
-                SharpitFieldLabel(String(localized: "Touche la zone concernée"))
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 SharpitSegmentedControl(
                     selection: $face,
                     options: [
@@ -550,10 +649,11 @@ struct OnboardingInjuriesStep: View {
                     spots: SensitiveZoneBody.spots(on: face, offered: OnboardingInjuryDraft.bodyParts, figure: figure),
                     tint: { spot in isDeclared(spot) ? SharpitColor.statusGoodMark : nil },
                     onTap: open,
-                    height: 400,
+                    height: 360,
                     figure: figure
                 )
                 .frame(maxWidth: .infinity)
+                declaredZones
             }
 
             groundsBlock
@@ -580,6 +680,30 @@ struct OnboardingInjuriesStep: View {
             }
             .sharpitSheet()
         }
+    }
+
+    /// What was declared, under the silhouette: a chip per zone, which opens it again (its
+    /// sheet removes it); one quiet chip while there is none.
+    private var declaredZones: some View {
+        SharpitFlowLayout(spacing: SharpitSpacing.xs) {
+            if store.injuries.isEmpty {
+                OnboardingZoneChip(title: String(localized: "Rien à signaler"), symbol: "checkmark.circle", tint: SharpitColor.statusGoodMark)
+            } else {
+                ForEach(store.injuries) { injury in
+                    Button { editing = injury } label: {
+                        OnboardingZoneChip(
+                            title: injury.title.prefix(1).uppercased() + injury.title.dropFirst(),
+                            symbol: (injury.kind ?? .pain).symbolName,
+                            tint: ZoneSeverityTint.color(injury.asksForState ? injury.pain : nil)
+                        )
+                    }
+                    .buttonStyle(.sharpitPressable)
+                    .accessibilityHint(String(localized: "Ouvre la zone pour la modifier ou la retirer"))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(SharpitMotion.selection, value: store.injuries)
     }
 
     /// One row per ground: its stage once declared, a chevron to open its question.
@@ -651,194 +775,36 @@ struct OnboardingInjuriesStep: View {
     }
 }
 
-private struct OnboardingInjuryRow: View {
-    let injury: OnboardingInjuryDraft
-    let onEdit: () -> Void
-    let onRemove: () -> Void
-
-    @State private var offset: CGFloat = 0
-    @State private var isRevealed = false
-    @State private var hasPassedDeleteThreshold = false
-
-    private let buttonWidth: CGFloat = 76
-    private let deleteThreshold: CGFloat = -136
-
-    private var subtitle: String {
-        guard let kind = injury.kind else { return "" }
-        guard injury.asksForState else { return kind.label }
-        var parts = [kind.label]
-        if let pain = injury.pain { parts.append(String(localized: "\(pain)/10")) }
-        if let onset = injury.onset { parts.append(onset.label.lowercased()) }
-        return parts.joined(separator: " · ")
-    }
-
-    private var severityColor: Color { ZoneSeverityTint.color(injury.asksForState ? injury.pain : nil) }
+/// A declared zone under the silhouette: its glyph in the severity's hue, its name in ink.
+private struct OnboardingZoneChip: View {
+    let title: String
+    let symbol: String
+    let tint: Color
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            // Delete action surface revealed on swipe
-            deleteBackground
-
-            // Discreet front card
-            cardContent
-                .offset(x: offset)
-                .simultaneousGesture(dragGesture)
+        HStack(spacing: SharpitSpacing.xs) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(SharpitTypography.meta.weight(.semibold))
+                .foregroundStyle(SharpitColor.foreground)
+                .lineLimit(1)
         }
-        .clipShape(RoundedRectangle(cornerRadius: SharpitSpacing.cardRadius, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(injury.title). \(subtitle)")
-        .accessibilityHint(String(localized: "Touchez pour modifier, balayez vers la gauche pour supprimer."))
-        .accessibilityAction(named: String(localized: "Supprimer")) {
-            triggerRemove()
-        }
-    }
-
-    private var deleteBackground: some View {
-        Button {
-            triggerRemove()
-        } label: {
-            ZStack {
-                Rectangle()
-                    .fill(SharpitColor.destructive)
-
-                HStack {
-                    Spacer()
-                    VStack(spacing: SharpitSpacing.xxs) {
-                        Image(systemName: "trash.fill")
-                            .font(.system(size: 16, weight: .semibold))
-                        Text(String(localized: "Supprimer"))
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .foregroundStyle(SharpitColor.destructiveForeground)
-                    .frame(width: buttonWidth)
-                    .scaleEffect(hasPassedDeleteThreshold ? 1.15 : 1.0)
-                    .animation(SharpitMotion.gated(.spring(response: 0.25, dampingFraction: 0.75)), value: hasPassedDeleteThreshold)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var cardContent: some View {
-        HStack(alignment: .center, spacing: SharpitSpacing.sm) {
-            Circle()
-                .fill(severityColor)
-                .frame(width: 8, height: 8)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(injury.title.prefix(1).uppercased() + injury.title.dropFirst())
-                    .font(SharpitTypography.bodyEmphasis)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .lineLimit(1)
-
-                Text(subtitle)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: SharpitSpacing.xs)
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(SharpitColor.slate.opacity(0.35))
-        }
-        .padding(.horizontal, SharpitSpacing.md)
-        .padding(.vertical, SharpitSpacing.sm + 2)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: SharpitSpacing.cardRadius, style: .continuous)
-                .fill(SharpitColor.card)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: SharpitSpacing.cardRadius, style: .continuous)
-                .strokeBorder(SharpitColor.divider.opacity(0.7), lineWidth: 1)
-        )
+        .padding(.horizontal, SharpitSpacing.sm)
+        .frame(minHeight: 36)
+        .overlay(Capsule().strokeBorder(SharpitColor.outline, lineWidth: 1))
+        .padding(.vertical, (SharpitSpacing.minimumTouchTarget - 36) / 2)
         .contentShape(.rect)
-        .onTapGesture {
-            if isRevealed {
-                withAnimation(SharpitMotion.gated(.spring(response: 0.3, dampingFraction: 0.85))) {
-                    offset = 0
-                    isRevealed = false
-                }
-            } else {
-                onEdit()
-            }
-        }
-    }
-
-    private var dragGesture: some Gesture {
-        DragGesture(minimumDistance: 10, coordinateSpace: .local)
-            .onChanged { value in
-                let translationX = value.translation.width
-                // Only track horizontal gestures
-                if abs(translationX) < abs(value.translation.height) && abs(offset) < 2 {
-                    return
-                }
-
-                if isRevealed {
-                    let proposed = -buttonWidth + translationX
-                    if proposed > 0 {
-                        // Rubber-band resistance towards the right past 0
-                        offset = proposed * 0.15
-                    } else {
-                        offset = proposed
-                    }
-                } else {
-                    if translationX > 0 {
-                        // Rubber-band resistance to the right
-                        offset = translationX * 0.15
-                    } else {
-                        offset = translationX
-                    }
-                }
-
-                let crossed = offset < deleteThreshold
-                if crossed != hasPassedDeleteThreshold {
-                    hasPassedDeleteThreshold = crossed
-                    SharpitHaptics.play(.notch(major: crossed))
-                }
-            }
-            .onEnded { value in
-                let velocityX = value.velocity.width
-
-                if offset < deleteThreshold || velocityX < -550 {
-                    // Full swipe to delete
-                    triggerRemove()
-                } else if offset < -36 || velocityX < -150 {
-                    // Snap open to reveal delete button
-                    isRevealed = true
-                    withAnimation(SharpitMotion.gated(.spring(response: 0.32, dampingFraction: 0.82))) {
-                        offset = -buttonWidth
-                    }
-                } else {
-                    // Snap back closed
-                    isRevealed = false
-                    withAnimation(SharpitMotion.gated(.spring(response: 0.32, dampingFraction: 0.82))) {
-                        offset = 0
-                    }
-                }
-                hasPassedDeleteThreshold = false
-            }
-    }
-
-    private func triggerRemove() {
-        withAnimation(SharpitMotion.gated(.spring(response: 0.28, dampingFraction: 0.88))) {
-            offset = -400
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            withAnimation(SharpitMotion.reveal) {
-                onRemove()
-            }
-        }
     }
 }
 
 // MARK: - Privacy
 
-/// The consents, just before the sources that bring the data in. The documents and health are
-/// required together; AI (the coach, and the first week that follows) is optional, and says
-/// what it unlocks.
+/// The consents, the last thing asked before the account. Two decisions as cards — health, which
+/// SharpIt cannot work without, and the AI coach, optional — each with its switch; the two
+/// documents are accepted by the page's button, named and readable above it.
 struct OnboardingPrivacyStep: View {
     @Binding var consents: OnboardingConsents
     @State private var openDocument: LegalDocument?
@@ -846,37 +812,52 @@ struct OnboardingPrivacyStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            VStack(spacing: 0) {
-                OnboardingConsentSwitch(
-                    isOn: $consents.health,
-                    title: String(localized: "Mes données de santé"),
-                    detail: String(localized: "Récupération, fatigue, forme du jour : nécessaire pour que SharpIt les lise.")
+            OnboardingConsentCard(
+                isOn: $consents.health,
+                symbol: "heart",
+                hue: SharpitColor.pillarSleep,
+                title: String(localized: "Mes données de santé"),
+                detail: String(localized: "Sommeil, récupération, fatigue : sans elles, le coach ne peut rien décider."),
+                tag: String(localized: "Nécessaire")
+            )
+            OnboardingConsentCard(
+                isOn: $consents.ai,
+                symbol: "bolt",
+                hue: SharpitColor.pillarCoach,
+                title: String(localized: "Le coach IA"),
+                detail: String(localized: "Rédige tes séances, tes bilans et ta première semaine."),
+                tag: String(localized: "Recommandé")
+            )
+            if consents.onDeviceSuggestions != nil {
+                OnboardingConsentCard(
+                    isOn: Binding(get: { consents.onDeviceSuggestions ?? false }, set: { consents.onDeviceSuggestions = $0 }),
+                    symbol: "apple.intelligence",
+                    hue: SharpitColor.slate,
+                    title: OnDeviceSuggestionsCopy.title,
+                    detail: OnDeviceSuggestionsCopy.detail,
+                    tag: String(localized: "Optionnel")
                 )
-                CliniqueDivider()
-                OnboardingConsentSwitch(
-                    isOn: $consents.ai,
-                    title: String(localized: "Le traitement par IA"),
-                    detail: String(localized: "Optionnel. Le coach, les bilans et ta première semaine en dépendent.")
-                )
-                if consents.onDeviceSuggestions != nil {
-                    CliniqueDivider()
-                    OnboardingConsentSwitch(
-                        isOn: Binding(get: { consents.onDeviceSuggestions ?? false }, set: { consents.onDeviceSuggestions = $0 }),
-                        title: OnDeviceSuggestionsCopy.title,
-                        detail: OnDeviceSuggestionsCopy.detail
-                    )
-                }
             }
 
+            (Text("Jamais vendues, jamais de pub. ").foregroundStyle(SharpitColor.foreground).fontWeight(.semibold)
+                + Text("Tes données servent ton entraînement, et tu les supprimes avec ton compte dans Paramètres."))
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(SharpitSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
             // The two documents are accepted by the page's button, which says so.
-            VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("En continuant, tu acceptes :")
+                    .foregroundStyle(SharpitColor.slate)
                 ForEach(LegalDocument.allCases) { document in
                     Button { openDocument = document } label: { Text(document.title).underline() }
                         .frame(minHeight: SharpitSpacing.minimumTouchTarget)
                 }
             }
-            .font(SharpitTypography.body)
+            .font(SharpitTypography.meta)
             .foregroundStyle(SharpitColor.foreground)
 
             Text(PrivacyCopy.healthDisclaimer)
@@ -894,25 +875,48 @@ struct OnboardingPrivacyStep: View {
     }
 }
 
-/// One consent as a line with the system's switch.
-private struct OnboardingConsentSwitch: View {
+/// One consent as a card: its glyph on a tile in its hue, what it allows, whether it is needed,
+/// and the system's switch. Given, the card takes an ink line and a breath of the hue.
+private struct OnboardingConsentCard: View {
     @Binding var isOn: Bool
+    let symbol: String
+    let hue: Color
     let title: String
     let detail: String
+    let tag: String
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
         Toggle(isOn: $isOn) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
-                    .foregroundStyle(SharpitColor.foreground)
-                Text(detail)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: SharpitSpacing.md) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundStyle(isOn ? SharpitColor.card : hue)
+                    .frame(width: 44, height: 44)
+                    .background(isOn ? hue : SharpitColor.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(SharpitTypography.cardTitle)
+                        .foregroundStyle(SharpitColor.foreground)
+                    Text(detail)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(tag)
+                        .font(SharpitTypography.label.weight(.semibold))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .padding(.horizontal, SharpitSpacing.xs)
+                        .frame(minHeight: 22)
+                        .background(hue.opacity(0.14), in: Capsule())
+                        .padding(.top, 2)
+                }
             }
         }
-        .padding(.vertical, 14)
+        .padding(SharpitSpacing.md)
+        .background(isOn ? hue.opacity(0.08) : Color.clear, in: shape)
+        .overlay(shape.strokeBorder(isOn ? SharpitColor.primary : SharpitColor.outline, lineWidth: isOn ? 1.5 : 1))
+        .animation(SharpitMotion.selection, value: isOn)
     }
 }
 

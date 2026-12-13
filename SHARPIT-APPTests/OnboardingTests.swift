@@ -197,7 +197,8 @@ private func storeOnWeek(_ store: OnboardingStore, race: Bool = false) async {
     store.toggleSport("run")
     await store.advance()
     if race {
-        await store.advance() // Objectif: a race, then its detail
+        store.chooseGoal(.race) // Objectif: one tap, then its detail
+        await store.advance()
         setRace(store)
         await store.advance()
     } else {
@@ -342,8 +343,10 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     // step memories already on iPhones.
     #expect(OnboardingStep.order == [
         .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
-        .account, .privacy, .sources, .firstWeek,
+        .privacy, .account, .sources, .firstWeek,
     ])
+    // The account is the last thing asked: only what needs the server comes after it.
+    #expect(OnboardingStore.accountSteps == [.sources, .firstWeek])
     #expect(Set(OnboardingStep.order) == Set(OnboardingStep.allCases))
     #expect(OnboardingStep.identity.rawValue == 0 && OnboardingStep.firstWeek.rawValue == 9)
 }
@@ -492,7 +495,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await store.advance()
     #expect(store.path.contains(.goalDetail))
 
-    store.intention.kind = .habit
+    store.chooseGoal(.habit)
     #expect(!store.path.contains(.goalDetail))
     await store.advance()
 
@@ -587,54 +590,55 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 }
 
 @MainActor
-@Test func paintingADayTwiceKeepsItOnce() {
-    let store = makeStore()
-    store.setIntensity(.steady)
-
-    store.setWeekday(2, available: true)
-    store.setWeekday(2, available: true)
-    store.setWeekday(4, available: true)
-    store.toggleWeekday(2)
-
-    #expect(store.availability.availableWeekdays == [4, 6])
-}
-
-@MainActor
-@Test func theIntensitySeedsTheCountAndTheDaysStopThere() {
+@Test func theWeekPageProposesThreeSessionsSpreadAndSkippingDropsThem() async {
     let store = makeStore()
     #expect(!store.canContinueFromWeek)
 
-    store.setIntensity(.hard)
-    #expect(store.sessionsPerWeek == 4)
-    // Spread for recovery before anything is touched: Monday, Wednesday, Friday, Sunday.
-    #expect(store.availability.availableWeekdays == [1, 3, 5, 0])
+    store.proposeWeekIfNeeded()
+    #expect(store.sessionsPerWeek == 3)
+    #expect(store.availability.intensity == .steady)
+    #expect(store.availability.availableWeekdays == [2, 4, 6])
     #expect(store.canContinueFromWeek)
 
-    store.setWeekday(2, available: true)
-    #expect(store.availability.availableWeekdays == [1, 3, 5, 0])
-    store.setWeekday(0, available: false)
-    store.setWeekday(2, available: true)
-    #expect(store.availability.availableWeekdays == [1, 2, 3, 5])
+    // Seen again, the page proposes nothing over what is there.
+    store.setSessionsPerWeek(5)
+    store.proposeWeekIfNeeded()
+    #expect(store.sessionsPerWeek == 5)
 }
 
 @MainActor
-@Test func loweringTheCountLetsTheLastDaysGo() {
+@Test func theCountAndThePreferredDaysAreIndependent() {
     let store = makeStore()
-    store.setIntensity(.steady)
-    store.setSessionsPerWeek(2)
-    // Untouched, the week is spread again for the new count.
-    #expect(store.availability.availableWeekdays == [2, 6])
+    store.proposeWeekIfNeeded()
 
-    store.setSessionsPerWeek(3)
-    store.setWeekday(6, available: false)
-    store.setWeekday(5, available: true)
-    store.setSessionsPerWeek(2)
-    // Touched, the athlete's days stay and only the last goes.
-    #expect(store.availability.availableWeekdays == [2, 4])
-    #expect(store.availability.intensity == .steady)
+    // More sessions than days, and fewer: both are answers the coach works with.
+    store.setSessionsPerWeek(6)
+    #expect(store.availability.availableWeekdays == [2, 4, 6])
+    #expect(store.availability.intensity == .max)
+    #expect(store.canContinueFromWeek)
+    store.setSessionsPerWeek(1)
+    #expect(store.availability.intensity == .easy)
+    #expect(store.canContinueFromWeek)
+
     store.setSessionsPerWeek(9)
     #expect(store.sessionsPerWeek == 7)
+    store.setSessionsPerWeek(0)
+    #expect(store.sessionsPerWeek == 1)
+
+    store.toggleWeekday(2)
+    store.toggleWeekday(4)
+    store.toggleWeekday(6)
+    #expect(store.availability.availableWeekdays.isEmpty)
     #expect(!store.canContinueFromWeek)
+    store.toggleWeekday(1)
+    #expect(store.availability.availableWeekdays == [1])
+}
+
+@Test func theIntensityFollowsTheCount() {
+    #expect((1...7).map(TrainingIntensity.matching(sessions:)) == [.easy, .easy, .steady, .hard, .max, .max, .max])
+    #expect(OnboardingWeekLevel.label(sessions: 1) != OnboardingWeekLevel.label(sessions: 2))
+    #expect(Set((1...7).map(OnboardingWeekLevel.label(sessions:))).count == 7)
+    #expect(OnboardingWeekLevel.note(sessions: 3, days: 2) != OnboardingWeekLevel.note(sessions: 2, days: 3))
 }
 
 @Test func theTrainingWeekPatchCarriesTheIntensity() {
@@ -925,6 +929,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await store.load()
     store.toggleSport("run")
     await store.advance()
+    store.chooseGoal(.race)
     await store.advance()
     setRace(store)
     await store.advance()
@@ -1422,7 +1427,12 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 
     await answerTheProfileSteps(store)
 
-    // The account has its own page: it says why before anything is asked.
+    // The consents come before the account, kept on the iPhone like the rest.
+    #expect(store.step == .privacy)
+    store.consents.health = true
+    await store.advance()
+
+    // The account has its own page, the last one asked: it says why before anything is asked.
     #expect(askedForAccount == 0)
     #expect(store.step == .account)
     #expect(store.recap.map(\.text) == ["Course à pied", "Triathlon de Nice", "1 zone à ménager"])
@@ -1437,9 +1447,82 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(await names.names.isEmpty)
     let draft = file.load()
     #expect(draft?.identity.firstName == "Zoé")
-    #expect(draft?.answered == [.sports, .goal, .identity, .week, .motivation, .injuries])
+    #expect(draft?.answered == [.sports, .goal, .identity, .week, .motivation, .injuries, .privacy])
     #expect(draft?.injuries == [kneePain()])
+    #expect(draft?.consents?.health == true && draft?.consents?.ai == false)
     file.clear()
+}
+
+/// The consents chosen before sign-up are the account's first write, then the health data they
+/// allow; the wizard opens on the sources, the week already being written.
+@MainActor
+@Test func theConsentsChosenBeforeSignUpAreSentWithTheAccount() async {
+    let file = temporaryDraftFile()
+    let before = makeStore(consentsOwed: true, hasAccount: false, draftFile: file)
+    await answerTheProfileSteps(before)
+    before.consents.acceptAll()
+    await before.advance() // Confidentialité
+    await before.advance() // Compte: asks for the account, the draft is saved
+    let consents = StubConsentClient()
+    let notes = NoteRecorder()
+    let plan = RecordingPlanClient()
+    let store = makeStore(consents: consents, plan: plan, notes: notes, consentsOwed: true, draftFile: file)
+
+    await store.load()
+
+    #expect(store.step == .sources)
+    #expect(!store.canGoBack)
+    #expect(await settledFirstWeek(store) != .unavailable)
+    #expect(await notes.notes.map(\.title) == ["Douleur genou droit"])
+    #expect(plan.requestedGoalIds.count == 1)
+    #expect(file.load() == nil)
+}
+
+@MainActor
+@Test func theGoalPageShowsNoChoiceUntilTappedAndForgetsItOnTheWayBack() async {
+    let store = makeStore()
+    await store.load()
+    store.toggleSport("run")
+    await store.advance()
+
+    // Nothing chosen for the athlete, and no way on without a tap.
+    #expect(store.step == .goal && store.chosenGoal == nil)
+    #expect(!store.canAdvance)
+    await store.advance()
+    #expect(store.step == .goal)
+
+    store.chooseGoal(.metric)
+    #expect(store.chosenGoal == .metric)
+    await store.advance()
+    #expect(store.step == .goalDetail)
+
+    store.goBack()
+    #expect(store.step == .goal && store.chosenGoal == nil)
+}
+
+@Test func aFigureIsChosenFromThePresetsOfTheSportsPracticed() {
+    #expect(OnboardingMetricPreset.offered(for: ["run"]).map(\.id) == ["vma"])
+    #expect(OnboardingMetricPreset.offered(for: ["triathlon"]).map(\.id) == ["vma", "ftp", "swim100"])
+    #expect(OnboardingMetricPreset.offered(for: ["strength"]).count == 4)
+
+    var draft = OnboardingIntentionDraft()
+    draft.kind = .metric
+    #expect(draft.goalInput == nil)
+    let ftp = OnboardingMetricPreset.all[1]
+    draft.choose(ftp)
+    #expect(draft.metricPreset == ftp)
+    #expect(!draft.isValid)
+    draft.metricValue = 280
+    #expect(draft.goalInput?.title == "FTP" && draft.goalInput?.unit == "W" && draft.goalInput?.targetValue == 280)
+    // Another figure asks its value again: 280 means nothing in km/h.
+    draft.choose(OnboardingMetricPreset.all[0])
+    #expect(draft.metricValue == nil)
+    #expect(OnboardingMetricPreset.all.allSatisfy { $0.range.contains($0.resting) })
+}
+
+@Test func theWeeksLeftAreReadInAFewWords() {
+    let verdicts = [2, 6, 12, 30].map(OnboardingIntentionDraft.preparationVerdict(weeks:))
+    #expect(Set(verdicts).count == 4)
 }
 
 @MainActor
@@ -1626,12 +1709,12 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 /// SHARPIT ADR-152: the onboarding asks intensity and days; the structured week the profile holds
 /// (hours, days' shapes) is not its to erase.
 @MainActor
-@Test func choosingTheIntensityKeepsTheStructuredWeek() {
+@Test func choosingTheCountKeepsTheStructuredWeek() {
     let store = makeStore()
     store.availability.earliestStart = "07:30"
     store.availability.setDayPlan(V1DayPlan(length: .long), for: 1)
 
-    store.setIntensity(.hard)
+    store.setSessionsPerWeek(4)
 
     #expect(store.availability.intensity == .hard)
     #expect(store.availability.earliestStart == "07:30")

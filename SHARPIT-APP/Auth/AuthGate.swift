@@ -14,7 +14,7 @@ struct AuthGate<SignedIn: View>: View {
     /// Why the sign-up is asked for, when the wizard asks for it.
     @State private var authHeadline: String?
     @State private var authSession = AuthSession.shared
-    /// The wizard before an account (SHARPIT ADR-097): the profile steps, kept on the phone.
+    /// The wizard before an account (SHARPIT ADR-097): the profile steps and the consents, kept on the phone.
     @State private var preAccountWizard: OnboardingStore?
     /// True when the welcome → wizard push is forward; false when the back chevron pops it.
     @State private var wizardEntryForward = true
@@ -167,72 +167,94 @@ private struct SignInWelcome: View {
     /// It turns slowly while the page waits; still under Reduce Motion.
     @State private var markTurns = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 14) {
-                    Image(systemName: "circle.hexagonpath.fill")
-                        .font(.system(size: 40, weight: .regular))
-                        .foregroundStyle(SharpitColor.brandMarkGradient)
-                        .rotationEffect(.degrees(markTurns ? 360 : 0))
-                        .launchMarkLanding()
-                        .opacity(markIsShown ? 1 : 0)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: "SharpIt")
-                            .font(SharpitTypography.system(size: 34, weight: .semibold, relativeTo: .largeTitle))
-                            .tracking(-0.7)
-                            .foregroundStyle(SharpitColor.foreground)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Tu rates une séance, ton plan se recale.")
-                            .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                    .revealed(hasAppeared, index: 1)
+    /// The mark, the name and the landing's headline.
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "circle.hexagonpath.fill")
+                .font(.system(size: 40, weight: .regular))
+                .foregroundStyle(SharpitColor.brandMarkGradient)
+                .rotationEffect(.degrees(markTurns ? 360 : 0))
+                .launchMarkLanding()
+                .opacity(markIsShown ? 1 : 0)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: "SharpIt")
+                    .font(SharpitTypography.system(size: 34, weight: .semibold, relativeTo: .largeTitle))
+                    .tracking(-0.7)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Tu rates une séance, ton plan se recale.")
+                    .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
+                    .foregroundStyle(SharpitColor.slate)
+            }
+            .revealed(hasAppeared, index: 1)
+        }
+    }
+
+    /// The lines take what is left between the headline and the buttons. At the accessibility
+    /// sizes they are a plain list, which scrolls.
+    @ViewBuilder
+    private var page: some View {
+        if typeSize.isAccessibilitySize {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    heading
+                    ProPerkConveyor(perks: promises).revealed(hasAppeared, index: 2)
                 }
-                ProPerkConveyor(perks: promises)
+                .padding(.horizontal, 24)
+                .padding(.top, 48)
+                .padding(.bottom, SharpitSpacing.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 20) {
+                heading
+                ProPerkConveyor(perks: promises, fillsHeight: true)
                     .revealed(hasAppeared, index: 2)
             }
             .padding(.horizontal, 24)
             .padding(.top, 48)
-            .padding(.bottom, SharpitSpacing.lg)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
-            // Two words to start, no container: the welcome's actions stand on the sheet.
-            SharpitBareActions {
-                Button(action: onStart) {
-                    Text("Commencer").frame(maxWidth: .infinity)
+    }
+
+    var body: some View {
+        page
+            .safeAreaInset(edge: .bottom) {
+                // Two words to start, no container: the welcome's actions stand on the sheet.
+                SharpitBareActions {
+                    Button(action: onStart) {
+                        Text("Commencer").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
+                    Button("J'ai déjà un compte", action: onSignIn)
+                        .buttonStyle(CliniqueButtonStyle(kind: .plain))
                 }
-                .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-                Button("J'ai déjà un compte", action: onSignIn)
-                    .buttonStyle(CliniqueButtonStyle(kind: .plain))
+                .revealed(hasAppeared, index: SharpitMotion.maxStaggeredItems)
             }
-            .revealed(hasAppeared, index: SharpitMotion.maxStaggeredItems)
-        }
-        .background(alignment: .top) {
-            ZStack(alignment: .top) {
-                SharpitColor.card
-                LinearGradient(colors: [CliniqueWash.good.color, SharpitColor.card], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 360)
-                    .opacity(washIsFull ? 1 : 0.55)
+            .background(alignment: .top) {
+                ZStack(alignment: .top) {
+                    SharpitColor.card
+                    LinearGradient(colors: [CliniqueWash.good.color, SharpitColor.card], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 360)
+                        .opacity(washIsFull ? 1 : 0.55)
+                }
+                .ignoresSafeArea()
             }
-            .ignoresSafeArea()
-        }
-        // Under the launch splash nothing would be seen: the page composes itself on the hand-over.
-        .task(id: launchCurtain?.isHandedOver ?? true) {
-            if launchCurtain?.isUp == true { arrivedUnderSplash = true }
-            guard launchCurtain?.isHandedOver ?? true, !hasAppeared else { return }
-            withAnimation(arrivedUnderSplash ? nil : SharpitMotion.arrival) { markIsShown = true }
-            hasAppeared = true
-            if !reduceMotion, !SharpitPower.shared.isLow {
-                withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { washIsFull = false }
-                // One turn in 40 s: slow enough to be noticed only by someone looking at it.
-                withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { markTurns = true }
+            // Under the launch splash nothing would be seen: the page composes itself on the hand-over.
+            .task(id: launchCurtain?.isHandedOver ?? true) {
+                if launchCurtain?.isUp == true { arrivedUnderSplash = true }
+                guard launchCurtain?.isHandedOver ?? true, !hasAppeared else { return }
+                withAnimation(arrivedUnderSplash ? nil : SharpitMotion.arrival) { markIsShown = true }
+                hasAppeared = true
+                if !reduceMotion, !SharpitPower.shared.isLow {
+                    withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { washIsFull = false }
+                    // One turn in 40 s: slow enough to be noticed only by someone looking at it.
+                    withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { markTurns = true }
+                }
             }
-        }
     }
 }

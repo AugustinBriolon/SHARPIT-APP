@@ -164,6 +164,11 @@ nonisolated enum TrainingIntensity: String, CaseIterable, Identifiable, Codable,
         case .max: 5
         }
     }
+
+    /// The intensity a weekly count of sessions amounts to — the onboarding asks the count alone.
+    static func matching(sessions: Int) -> TrainingIntensity {
+        allCases.last { $0.idealSessions <= sessions } ?? .easy
+    }
 }
 
 /// How heart-rate zones are bounded (SHARPIT ADR-165).

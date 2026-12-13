@@ -18,6 +18,8 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     var injuries: [OnboardingInjuryDraft] = []
     /// Optional so a draft saved before health grounds still decodes.
     var healthGrounds: [HealthGroundInput]? = nil
+    /// The consents chosen before sign-up, sent once the account exists. Optional for older drafts.
+    var consents: OnboardingConsents? = nil
     /// What the account's writes already put on the server, kept so a wizard reopened after a
     /// quit sends nothing twice. Absent from a draft written before sign-up.
     var createdGoalId: String? = nil

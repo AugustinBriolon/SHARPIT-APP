@@ -11,9 +11,9 @@ import Observation
 /// sources, and it waits for them on the last step. The wizard is finished only by
 /// `/api/v1/onboarding/complete` — never by the app deciding it.
 ///
-/// Before an account exists (SHARPIT ADR-097) the profile steps, identity to injuries, write
+/// Before an account exists (SHARPIT ADR-097) the profile steps and the consents write
 /// nothing: what each step would write is noted in an `OnboardingDraft` on the phone, and the
-/// step after them asks for the account (`onAccountNeeded`). The account's wizard then replays
+/// account page after them asks for the account (`onAccountNeeded`, `docs/adr/0059`). The account's wizard then replays
 /// the draft through the same writes and opens on the first step that needs the account.
 @MainActor
 @Observable
@@ -65,9 +65,12 @@ final class OnboardingStore {
     var ownedEquipment: Set<String> = []
     var strengthVenue: V1AthleteEquipment.StrengthVenue = .bodyweight
     var availability = V1TrainingAvailability()
-    /// Whether the athlete chose days themselves (or brought them from their profile).
-    private var daysEdited = false
     var intention = OnboardingIntentionDraft()
+    /// The goal tapped on this visit of its page: nothing is chosen until the athlete taps, and
+    /// coming back to the page clears it (the athlete's call, 2026-12-13).
+    private(set) var chosenGoal: OnboardingIntentionKind?
+    /// True while the week shown is the one the page proposed, untouched: skipping drops it.
+    private var weekIsProposal = false
     var consents = OnboardingConsents()
     /// One per zone, in the order the athlete touched them.
     private(set) var injuries: [OnboardingInjuryDraft] = []
@@ -103,8 +106,9 @@ final class OnboardingStore {
 
     /// False for the wizard before sign-up: nothing goes to the server, the draft holds it all.
     let hasAccount: Bool
-    /// The steps that need an account: the wizard before sign-up stops in front of them.
-    static let accountSteps: Set<OnboardingStep> = [.privacy, .sources, .firstWeek]
+    /// The steps that need an account: the wizard before sign-up stops in front of them. The
+    /// consents are not one of them: chosen before sign-up, they are sent once the account exists.
+    static let accountSteps: Set<OnboardingStep> = [.sources, .firstWeek]
 
     private let services: OnboardingServices
     private let tokenProvider: () async throws -> String
@@ -179,6 +183,17 @@ final class OnboardingStore {
         return lines
     }
 
+    /// The page's title: the goal's detail names what was chosen.
+    var title: String {
+        step == .goalDetail && intention.kind == .metric ? String(localized: "Ton chiffre") : step.title
+    }
+
+    var intro: String {
+        step == .goalDetail && intention.kind == .metric
+            ? String(localized: "Choisis-en un, règle sa valeur. Les autres s'ajoutent plus tard, dans Objectifs.")
+            : step.intro
+    }
+
     var canContinueFromSports: Bool { PracticedSportCatalog.isPlannable(sports) }
 
     /// No race to aim at: the goal step offers a palier only.
@@ -212,7 +227,8 @@ final class OnboardingStore {
         switch step {
         case .identity: identity.missingWho.isEmpty
         case .measures: identity.missingMeasures.isEmpty
-        case .motivation, .goal, .account: true
+        case .motivation, .account: true
+        case .goal: chosenGoal != nil
         case .sports: canContinueFromSports
         case .goalDetail: intention.isValid
         case .privacy: consents.health
@@ -238,7 +254,11 @@ final class OnboardingStore {
     /// read still opens the wizard, empty: every step writes what it holds.
     #if DEBUG
     /// Opens the wizard on a step, for checking it by hand (`-SharpitOnboardingStep 4`).
-    func showForDemo(_ step: OnboardingStep) {
+    /// A page past the sports opens as for a runner who also rides and lifts, so the pages
+    /// that read the sports have something to show; `goal` picks the detail page's kind.
+    func showForDemo(_ step: OnboardingStep, goal: OnboardingIntentionKind? = nil) {
+        if sports.isEmpty, step != .sports { sports = ["run", "bike", "strength"] }
+        if let goal { intention.kind = goal }
         self.step = step
         phase = .steps
     }
@@ -291,7 +311,6 @@ final class OnboardingStore {
         }
         if let declared = profile.trainingAvailability {
             availability = declared
-            daysEdited = !declared.availableWeekdays.isEmpty
         }
     }
 
@@ -304,10 +323,10 @@ final class OnboardingStore {
         ownedEquipment = draft.ownedEquipment
         strengthVenue = draft.strengthVenue
         availability = draft.availability
-        daysEdited = !draft.availability.availableWeekdays.isEmpty
         intention = draft.intention
         injuries = draft.injuries
         healthGrounds = draft.healthGrounds ?? []
+        if let kept = draft.consents { consents = kept }
         answered = draft.answered
     }
 
@@ -317,10 +336,14 @@ final class OnboardingStore {
         for answeredStep in path where answered.contains(answeredStep) {
             write(answeredStep)
         }
-        if let first = path.first(where: Self.accountSteps.contains) {
+        // Consents still owed and never answered (a draft left before that page) are asked first.
+        let consentsAnswered = answered.contains(.privacy)
+        if let first = path.first(where: { ($0 == .privacy && !consentsAnswered) || Self.accountSteps.contains($0) }) {
             replayFloor = first
             move(to: first)
         }
+        // Written while the athlete links their sources, as when the consents are given signed in.
+        if consentsAnswered, path.contains(.privacy) { startFirstWeek() }
         Task { await flushWrites() }
     }
 
@@ -329,7 +352,7 @@ final class OnboardingStore {
             step: step, answered: answered, identity: identity, motivations: motivations,
             sports: sports, ownedEquipment: ownedEquipment, strengthVenue: strengthVenue,
             availability: availability, intention: intention, injuries: injuries,
-            healthGrounds: healthGrounds,
+            healthGrounds: healthGrounds, consents: consents,
             // A goal still on its way is not noted as sent: reopened, the step sends it again.
             createdGoalId: createdGoalId, sentIntention: createdGoalId == nil ? nil : sentIntention,
             writtenInjuries: writtenInjuries
@@ -382,55 +405,47 @@ final class OnboardingStore {
         equipmentIsDirty = true
     }
 
-    /// The intensity seeds the count it usually takes; days beyond it are let go.
-    func setIntensity(_ intensity: TrainingIntensity) {
-        setWeek(intensity: intensity, sessions: intensity.idealSessions)
-    }
-
-    /// One session per day, so the count never passes the week.
-    func setSessionsPerWeek(_ count: Int) {
-        guard let intensity = availability.intensity else { return }
-        setWeek(intensity: intensity, sessions: min(max(count, 1), 7))
-    }
-
-    /// A day is added only while fewer days than sessions are picked. The first touch makes the
-    /// week the athlete's: a later intensity or count keeps their days instead of re-spreading.
-    func setWeekday(_ day: Int, available: Bool) {
-        var days = availability.availableWeekdays
-        let has = days.contains(day)
-        guard has != available else { return }
-        if available {
-            guard days.count < sessionsPerWeek else { return }
-            days.append(day)
-        } else {
-            days.removeAll { $0 == day }
+    /// The page's proposal the first time it is seen: three sessions, spread for recovery.
+    /// A week already declared (the profile's, a draft's) is left as it is.
+    func proposeWeekIfNeeded() {
+        guard availability.targetSessionsPerWeek == nil else { return }
+        setSessionsPerWeek(TrainingIntensity.steady.idealSessions)
+        if availability.availableWeekdays.isEmpty {
+            availability.availableWeekdays = V1TrainingAvailability.ordered(V1TrainingAvailability.spread(sessionsPerWeek))
         }
-        daysEdited = true
+        weekIsProposal = true
+    }
+
+    /// 1…7. The intensity the server stores follows the count; the days are preferences of
+    /// their own, so the count may pass them (two sessions a day) or stay under (the coach picks).
+    func setSessionsPerWeek(_ count: Int) {
+        let sessions = min(max(count, 1), 7)
+        // Changed in place: the structured week the profile holds (hours, days' shapes, the
+        // gym — SHARPIT ADR-152) is not the onboarding's to erase.
+        availability.targetSessionsPerWeek = sessions
+        availability.intensity = TrainingIntensity.matching(sessions: sessions)
+        weekIsProposal = false
+    }
+
+    func toggleWeekday(_ day: Int) {
+        var days = availability.availableWeekdays
+        if days.contains(day) { days.removeAll { $0 == day } } else { days.append(day) }
         availability.availableWeekdays = V1TrainingAvailability.ordered(days)
+        weekIsProposal = false
     }
 
     var sessionsPerWeek: Int { availability.targetSessionsPerWeek ?? 0 }
 
-    /// The week is told once its intensity is chosen and every session has its day.
+    /// The week is told once it has a count and at least one preferred day.
     var canContinueFromWeek: Bool {
-        availability.intensity != nil && availability.availableWeekdays.count == sessionsPerWeek
+        sessionsPerWeek > 0 && !availability.availableWeekdays.isEmpty
     }
 
-    /// Until the athlete touches a day, the week is spread for them; after, their days stay
-    /// and only those beyond the count are let go.
-    private func setWeek(intensity: TrainingIntensity, sessions: Int) {
-        let days = daysEdited
-            ? Array(availability.availableWeekdays.prefix(sessions))
-            : V1TrainingAvailability.spread(sessions)
-        // Changed in place: the structured week the profile holds (hours, days' shapes, the
-        // gym — SHARPIT ADR-152) is not the onboarding's to erase.
-        availability.intensity = intensity
-        availability.targetSessionsPerWeek = sessions
-        availability.availableWeekdays = V1TrainingAvailability.ordered(days)
-    }
-
-    func toggleWeekday(_ day: Int) {
-        setWeekday(day, available: !availability.availableWeekdays.contains(day))
+    /// One tap on the goal page: the choice shows, and the page is left for what it needs.
+    func chooseGoal(_ kind: OnboardingIntentionKind) {
+        guard step == .goal, !isBusy else { return }
+        intention.kind = kind
+        chosenGoal = kind
     }
 
     // MARK: - Navigation
@@ -473,7 +488,15 @@ final class OnboardingStore {
         guard !isBusy, step.allowsSkip, origin == nil || origin == step else { return }
         switch step {
         case .equipment: leaveEquipment()
-        case .week: leaveWeek()
+        case .week:
+            // The page's own proposal is not an answer: skipped, the week stays undeclared.
+            if weekIsProposal {
+                availability.targetSessionsPerWeek = nil
+                availability.intensity = nil
+                availability.availableWeekdays = []
+                weekIsProposal = false
+            }
+            leaveWeek()
         case .goal, .goalDetail:
             // Passer on either page leaves both: no goal is sent.
             answered.remove(.goal)
@@ -625,7 +648,20 @@ final class OnboardingStore {
                     try await self.write(grounds, token: token)
                 }
             }
-        case .goalDetail, .measures, .account, .privacy, .sources, .firstWeek:
+        case .privacy:
+            // The consents go first in the queue, then the health data they allow; the first
+            // week waits for both (`startFirstWeek` flushes the queue).
+            let waiting = injuries
+            let waitingGrounds = healthGrounds
+            let update = PrivacyConsentUpdate.wall(ai: consents.ai)
+            if let onDevice = consents.onDeviceSuggestions { OnDeviceSuggestionsPreference.save(onDevice) }
+            enqueue(failure: String(localized: "Impossible d'enregistrer tes choix de confidentialité.")) { token in
+                _ = try await self.services.consents.updateConsents(update, token: token)
+                try await self.write(waiting, token: token)
+                try await self.write(waitingGrounds, token: token)
+            }
+            hasAIConsent = consents.ai
+        case .goalDetail, .measures, .account, .sources, .firstWeek:
             break
         }
     }
@@ -644,24 +680,14 @@ final class OnboardingStore {
         try await services.healthGrounds.replaceHealthGrounds(grounds, token: token)
     }
 
-    /// The consents go first in the queue, then the injuries they allow; the first week is
-    /// generated once both are in (`startFirstWeek` waits for the queue).
+    /// The consents are recorded like any step — sent at once with an account, kept for the
+    /// replay before one. Signed in, the first week is written while the athlete links their sources.
     private func leavePrivacy() {
         // The button says it accepts the two documents (`OnboardingPrivacyStep`).
         consents.terms = true
         consents.privacy = true
-        let waiting = injuries
-        let waitingGrounds = healthGrounds
-        let update = PrivacyConsentUpdate.wall(ai: consents.ai)
-        if let onDevice = consents.onDeviceSuggestions { OnDeviceSuggestionsPreference.save(onDevice) }
-        enqueue(failure: String(localized: "Impossible d'enregistrer tes choix de confidentialité.")) { token in
-            _ = try await self.services.consents.updateConsents(update, token: token)
-            try await self.write(waiting, token: token)
-            try await self.write(waitingGrounds, token: token)
-        }
-        hasAIConsent = consents.ai
-        // Generated while the athlete links their sources, so it is waiting at the end.
-        startFirstWeek()
+        record(.privacy)
+        if hasAccount { startFirstWeek() }
         moveNext()
     }
 
@@ -911,6 +937,8 @@ final class OnboardingStore {
             return
         }
         error = nil
+        // The goal page opens with nothing chosen, coming back to it included.
+        if target == .goal { chosenGoal = nil }
         let forward = (path.firstIndex(of: target) ?? 0) > (path.firstIndex(of: step) ?? 0)
         isMovingForward = forward
         SharpitMotion.run {
@@ -963,7 +991,7 @@ struct OnboardingServices {
 
 /// The consents the privacy step asks for: the two documents and health, required together
 /// (the server refuses one without the others); AI optional.
-struct OnboardingConsents: Equatable {
+nonisolated struct OnboardingConsents: Equatable, Codable, Sendable {
     var terms = false
     var privacy = false
     var health = false

@@ -80,9 +80,13 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
     let label: (Option) -> String
     @Binding var selection: Option?
     var allowsDeselection = false
+    /// The chosen one under a glass thumb that follows the finger across the row, as the tab
+    /// bar's does, instead of the ink one (the athlete's call, 2026-12-13).
+    var hasGlassThumb = false
 
     @Namespace private var thumb
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var width: CGFloat = 0
 
     var body: some View {
         // At the accessibility sizes the options stack: side by side they broke mid-word.
@@ -97,13 +101,18 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
                 } label: {
                     Text(label(option))
                         .font(SharpitTypography.bodyEmphasis)
-                        .foregroundStyle(isSelected ? SharpitColor.primaryForeground : SharpitColor.foreground)
+                        .foregroundStyle(isSelected && !hasGlassThumb ? SharpitColor.primaryForeground : SharpitColor.foreground)
+                        .opacity(hasGlassThumb && !isSelected ? 0.55 : 1)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .padding(.horizontal, SharpitSpacing.xs)
                         .frame(maxWidth: .infinity, minHeight: 42)
                         .background {
-                            if isSelected {
+                            if isSelected, hasGlassThumb {
+                                Color.clear
+                                    .sharpitGlassControl(in: Capsule(), fallback: SharpitColor.card)
+                                    .matchedGeometryEffect(id: "thumb", in: thumb)
+                            } else if isSelected {
                                 Capsule()
                                     .fill(SharpitColor.primary)
                                     .matchedGeometryEffect(id: "thumb", in: thumb)
@@ -116,8 +125,36 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
                 .accessibilityHint(allowsDeselection && isSelected ? String(localized: "Touche de nouveau pour retirer ta réponse") : "")
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .simultaneousGesture(slide, isEnabled: hasGlassThumb && !typeSize.isAccessibilitySize)
         .padding(4)
-        .sharpitGlassTrack(in: RoundedRectangle(cornerRadius: typeSize.isAccessibilitySize ? 25 : 100, style: .continuous))
+        .modifier(SegmentedTrack(isFlat: hasGlassThumb, radius: typeSize.isAccessibilitySize ? 25 : 100))
+    }
+
+    /// The finger dragged along the row takes the thumb with it, option by option.
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { value in
+                guard width > 0, !options.isEmpty else { return }
+                let index = min(max(Int(value.location.x / (width / CGFloat(options.count))), 0), options.count - 1)
+                guard selection != options[index] else { return }
+                SharpitMotion.run(SharpitMotion.selection) { selection = options[index] }
+            }
+    }
+}
+
+/// Glass under an ink thumb; flat under a glass one, since glass cannot sample glass.
+private struct SegmentedTrack: ViewModifier {
+    let isFlat: Bool
+    let radius: CGFloat
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if isFlat {
+            content.background(SharpitColor.tile, in: shape)
+        } else {
+            content.sharpitGlassTrack(in: shape)
+        }
     }
 }
 
@@ -141,6 +178,8 @@ struct SharpitRulerPicker: View {
     /// lagged a unit behind the needle once it settled.
     @State private var centred: Int?
     @State private var isTouched = false
+    @State private var isTyping = false
+    @State private var typed = ""
 
     /// Distance between two units on the ruler.
     private let pitch: CGFloat = 10
@@ -161,14 +200,23 @@ struct SharpitRulerPicker: View {
                         .font(SharpitTypography.bodyEmphasis)
                         .foregroundStyle(SharpitColor.slate)
                 }
-                Text("Fais glisser la règle, ou touche le chiffre")
+                Label("Touche le chiffre pour le saisir", systemImage: "keyboard")
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
-                    .opacity(value == nil ? 1 : 0)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
-            .onTapGesture { if value == nil { value = centred ?? resting } }
+            // The figure typed, for whoever knows it: the ruler said « touche le chiffre » and
+            // a tap only kept the resting value (the athlete's remark, 2026-12-13).
+            .onTapGesture {
+                typed = value.map(String.init) ?? ""
+                isTyping = true
+            }
+            .alert(String(localized: "Saisir en \(unit)"), isPresented: $isTyping) {
+                TextField(String(resting), text: $typed).sharpitKeyboard(.numberPad)
+                Button("OK") { commitTyped() }
+                Button("Annuler", role: .cancel) {}
+            }
 
             GeometryReader { proxy in
                 ScrollView(.horizontal) {
@@ -232,6 +280,15 @@ struct SharpitRulerPicker: View {
             value = next
             position = next
         }
+    }
+
+    /// A typed figure outside the ruler is brought back to its nearest end; anything else is dropped.
+    private func commitTyped() {
+        guard let number = Int(typed.trimmingCharacters(in: .whitespaces)) else { return }
+        let kept = min(max(number, range.lowerBound), range.upperBound)
+        isTouched = true
+        value = kept
+        position = kept
     }
 
     private func tick(_ mark: Int) -> some View {
@@ -322,8 +379,8 @@ struct SharpitDateField: View {
                             .font(SharpitTypography.meta)
                             .foregroundStyle(SharpitColor.slate)
                     }
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(SharpitTypography.label)
+                    Image(systemName: "calendar")
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(SharpitColor.slate)
                 }
                 .contentShape(.rect)

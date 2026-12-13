@@ -67,7 +67,8 @@ enum PracticedSportCatalog {
 /// onboarding and Paramètres › Matériel so both read and answer the same.
 struct SportChoiceGroups: View {
     let selected: Set<String>
-    /// Three across, a glyph and a name: every sport on one screen (the onboarding).
+    /// A glyph and a name, every sport on one screen (the onboarding): three across, or two by
+    /// two when a group holds four — endurance's (the athlete's call, 2026-12-13).
     var isCompact = false
     let onToggle: (String) -> Void
 
@@ -84,7 +85,7 @@ struct SportChoiceGroups: View {
                 .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
                 .foregroundStyle(SharpitColor.slate)
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.sm), count: isCompact ? 3 : 2),
+                columns: Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.sm), count: isCompact && items.count != 4 ? 3 : 2),
                 spacing: SharpitSpacing.sm
             ) {
                 ForEach(items) { item in

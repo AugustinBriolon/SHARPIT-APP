@@ -48,7 +48,9 @@ struct OnboardingDemoHost: View {
             .onAppear {
                 // `-SharpitOnboardingStep 4` opens on that step (the launch argument is a default).
                 let asked = UserDefaults.standard.object(forKey: "SharpitOnboardingStep") as? Int ?? Int(UserDefaults.standard.string(forKey: "SharpitOnboardingStep") ?? "")
-                if let step = asked.flatMap(OnboardingStep.init(rawValue:)) { store.showForDemo(step) }
+                // `-SharpitOnboardingGoal metric` opens the goal's detail on the figure.
+                let goal = UserDefaults.standard.string(forKey: "SharpitOnboardingGoal").flatMap(OnboardingIntentionKind.init(rawValue:))
+                if let step = asked.flatMap(OnboardingStep.init(rawValue:)) { store.showForDemo(step, goal: goal) }
             }
         }
     }
