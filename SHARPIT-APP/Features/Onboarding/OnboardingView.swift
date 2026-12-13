@@ -8,6 +8,7 @@ struct OnboardingView: View {
     @Bindable var store: OnboardingStore
     @State private var scrollProxy: ScrollViewProxy?
     @State private var isShowingProPaywall = false
+    @State private var isAskingReset = false
     @Environment(ProStore.self) private var pro: ProStore?
     let appleHealth: AppleHealthSource
     let appleCalendar: AppleCalendarSource
@@ -55,6 +56,16 @@ struct OnboardingView: View {
         .cliniqueSheet(wash: .good, height: 220)
         .animation(SharpitMotion.reveal, value: store.phase)
         .task { await store.load() }
+        // Shaken, on any page of the wizard and nowhere else: start over, after a yes.
+        .onReceive(NotificationCenter.default.publisher(for: .sharpitDeviceShaken)) { _ in
+            if store.phase == .steps { isAskingReset = true }
+        }
+        .alert(String(localized: "Réinitialiser le parcours ?"), isPresented: $isAskingReset) {
+            Button(String(localized: "Réinitialiser"), role: .destructive) { store.resetJourney() }
+            Button(String(localized: "Annuler"), role: .cancel) {}
+        } message: {
+            Text("Toutes tes réponses gardées sur cet iPhone sont effacées et tu reprends au début.")
+        }
         .sheet(isPresented: $isShowingProPaywall) {
             if let pro {
                 SharpitProPaywallSheet(
@@ -106,7 +117,7 @@ struct OnboardingView: View {
         case .goal: OnboardingGoalStep(store: store)
         case .goalDetail: OnboardingGoalDetailStep(draft: $store.intention, sports: Set(store.sports))
         case .measures: OnboardingMeasuresStep(draft: $store.identity)
-        case .account: OnboardingAccountStep(lines: store.recap)
+        case .account: EmptyView()
         case .injuries: OnboardingInjuriesStep(store: store)
         case .privacy: OnboardingPrivacyStep(consents: $store.consents)
         case .sources:
@@ -360,7 +371,7 @@ private struct OnboardingActionBar: View {
         switch store.step {
         case .identity where !store.identity.missingWho.isEmpty:
             String(localized: "Il manque \(store.identity.missingWho.formatted(.list(type: .and))).")
-        case .measures where !store.identity.missingMeasures.isEmpty: String(localized: "Fais glisser la règle jusqu'à ta taille.")
+        case .measures where !store.identity.missingMeasures.isEmpty: String(localized: "Il manque ta taille.")
         case .goalDetail where !store.intention.isValid: store.intention.missingHint
         case .sports where !store.canContinueFromSports: String(localized: "Choisis un sport d'endurance, ou la musculation.")
         case .week where !store.canContinueFromWeek: String(localized: "Choisis au moins un jour.")
@@ -368,7 +379,7 @@ private struct OnboardingActionBar: View {
             store.injuries.count == 1
                 ? String(localized: "Le coach adapte les séances qui sollicitent cette zone.")
                 : String(localized: "Le coach adapte les séances qui sollicitent ces zones.")
-        case .account: String(localized: "Apple, Google ou e-mail : tu choisis à l'écran suivant.")
+        case .privacy where !store.hasAccount: String(localized: "Ensuite, ton compte : Apple, Google ou e-mail.")
         default: nil
         }
     }
@@ -383,7 +394,6 @@ private struct OnboardingActionBar: View {
 
     private var primaryLabel: String {
         switch store.step {
-        case .account: String(localized: "Créer mon compte")
         case .injuries where store.injuries.isEmpty && store.healthGrounds.isEmpty: String(localized: "Rien à signaler, continuer")
         case .privacy: acceptsAll ? String(localized: "Continuer") : String(localized: "Tout accepter et continuer")
         case .firstWeek:

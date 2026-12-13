@@ -24,7 +24,7 @@ struct OnboardingIdentityStep: View {
 
             VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
                 SharpitFieldLabel(String(localized: "Sexe"))
-                SharpitSegmentedChoice(options: AthleteSex.allCases, label: \.label, selection: $draft.sex, hasGlassThumb: true)
+                SharpitSegmentedChoice(options: AthleteSex.allCases, label: \.label, selection: $draft.sex)
             }
 
             SharpitDateField(
@@ -41,16 +41,37 @@ struct OnboardingIdentityStep: View {
     }
 }
 
-/// The height alone, on the tape measure, or typed by a tap on the figure. No weight: the
-/// server has no route that takes a typed one (only a scale's, through Apple Santé or Withings).
+/// The height on its tape measure, the weight on its wheel, either typed where it is read (a
+/// tap on the figure). The height is owed; the weight may be left for a scale to give.
 struct OnboardingMeasuresStep: View {
     @Binding var draft: OnboardingIdentityDraft
 
     private static let heights = 120...220
+    private static let weights = 35...200
 
     var body: some View {
-        SharpitRulerPicker(value: $draft.heightCm, range: Self.heights, unit: "cm", resting: 170)
-            .padding(.top, SharpitSpacing.lg)
+        VStack(alignment: .leading, spacing: SharpitSpacing.xl) {
+            measure(String(localized: "Taille")) {
+                SharpitRulerPicker(value: $draft.heightCm, range: Self.heights, unit: "cm", resting: 170)
+            }
+            measure(String(localized: "Poids")) {
+                SharpitWheelPicker(value: $draft.weightKg, range: Self.weights, unit: "kg", resting: 70)
+            }
+        }
+        .padding(.top, SharpitSpacing.sm)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .contentShape(.rect)
+        // A tap beside the rulers puts the number pad away: it has no return key.
+        .onTapGesture {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+    }
+
+    private func measure(_ title: String, @ViewBuilder ruler: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
+            SharpitFieldLabel(title)
+            ruler()
+        }
     }
 }
 
@@ -158,6 +179,7 @@ struct MotivationRow: View {
                     Text(title)
                         .font(SharpitTypography.cardTitle)
                         .foregroundStyle(SharpitColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(detail)
                         .font(SharpitTypography.meta)
                         .foregroundStyle(SharpitColor.slate)
@@ -223,14 +245,20 @@ struct OnboardingWeekStep: View {
     private var picked: [Int] { store.availability.availableWeekdays }
     private var sessions: Int { max(store.sessionsPerWeek, 1) }
 
+    @State private var isShown = false
+    @State private var rowWidth: CGFloat = 0
+    /// While a finger runs along the days: what it paints (on or off) and the last day it crossed.
+    @State private var paint: (isOn: Bool, last: Int)?
+
     var body: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
+        VStack(alignment: .leading, spacing: SharpitSpacing.xl) {
             VStack(spacing: SharpitSpacing.xs) {
                 HStack(alignment: .center) {
                     SharpitStepButton(symbol: "minus", label: String(localized: "Une séance de moins")) {
                         store.setSessionsPerWeek(sessions - 1)
                     }
                     .disabled(sessions <= 1)
+                    .opacity(sessions <= 1 ? 0.35 : 1)
                     Spacer(minLength: 0)
                     OnboardingWeekFlame(sessions: sessions)
                     Spacer(minLength: 0)
@@ -238,6 +266,7 @@ struct OnboardingWeekStep: View {
                         store.setSessionsPerWeek(sessions + 1)
                     }
                     .disabled(sessions >= 7)
+                    .opacity(sessions >= 7 ? 0.35 : 1)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
                     Text("\(sessions)")
@@ -249,75 +278,108 @@ struct OnboardingWeekStep: View {
                         .font(SharpitTypography.bodyEmphasis)
                         .foregroundStyle(SharpitColor.slate)
                 }
+                .staged(isShown, index: 1)
                 Text(OnboardingWeekLevel.label(sessions: sessions))
                     .font(SharpitTypography.meta.weight(.semibold))
                     .foregroundStyle(SharpitColor.foreground)
+                    .contentTransition(.interpolate)
                     .padding(.horizontal, SharpitSpacing.sm)
                     .frame(minHeight: 28)
                     .background(OnboardingWeekFlame.hue(sessions: sessions).opacity(0.2), in: Capsule())
+                    .staged(isShown, index: 2)
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .contain)
 
             VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-                SharpitFieldLabel(String(localized: "Tes jours préférés"))
-                HStack(spacing: 0) {
-                    ForEach(days, id: \.self) { day in
-                        dayKey(day)
-                    }
+                HStack(alignment: .firstTextBaseline) {
+                    SharpitFieldLabel(String(localized: "Tes jours préférés"))
+                    Spacer(minLength: SharpitSpacing.xs)
+                    Text("\(picked.count) / 7")
+                        .font(SharpitTypography.meta.monospacedDigit())
+                        .foregroundStyle(SharpitColor.slate)
+                        .contentTransition(.numericText(value: Double(picked.count)))
                 }
+                dayRow
             }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(dayLine)
-                    .font(SharpitTypography.bodyEmphasis)
-                    .foregroundStyle(SharpitColor.foreground)
-                Text(OnboardingWeekLevel.note(sessions: sessions, days: picked.count))
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(SharpitSpacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .staged(isShown, index: 3)
         }
         .animation(SharpitMotion.selection, value: store.availability)
-        .onAppear { store.proposeWeekIfNeeded() }
-    }
-
-    private var dayLine: String {
-        guard !picked.isEmpty else { return String(localized: "Choisis au moins un jour.") }
-        let names = days.filter(picked.contains).map { OnboardingWeekday.shortLabels[$0] }.joined(separator: ", ")
-        let count = picked.count == 1 ? String(localized: "1 jour préféré") : String(localized: "\(picked.count) jours préférés")
-        return "\(count) · \(names)"
-    }
-
-    /// A day as a round key with its three letters: lime under an ink line once preferred.
-    private func dayKey(_ day: Int) -> some View {
-        let isOn = picked.contains(day)
-        return Button {
-            SharpitMotion.run(SharpitMotion.selection) { store.toggleWeekday(day) }
-        } label: {
-            Text(OnboardingWeekday.shortLabels[day])
-                .font(SharpitTypography.meta.weight(isOn ? .semibold : .regular))
-                // Ink on lime in both appearances: the disc does not turn with the theme.
-                .foregroundStyle(isOn ? Color.black : SharpitColor.foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: 44, height: 44)
-                .background(isOn ? SharpitColor.highlight : SharpitColor.card, in: Circle())
-                .overlay(Circle().strokeBorder(isOn ? SharpitColor.foreground : SharpitColor.outline, lineWidth: isOn ? 2 : 1))
-                .frame(maxWidth: .infinity)
-                .contentShape(.rect)
+        .onAppear {
+            store.proposeWeekIfNeeded()
+            isShown = true
         }
-        .buttonStyle(.sharpitPressable)
-        .accessibilityLabel(OnboardingWeekday.label(day))
-        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// The week as one tray of seven keys: a tap turns a day, a finger run along the tray paints
+    /// the days it crosses, a notch under it for each.
+    private var dayRow: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(days.enumerated()), id: \.element) { index, day in
+                dayKey(day, index: index)
+            }
+        }
+        .padding(4)
+        .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+        .contentShape(.rect)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    guard rowWidth > 0 else { return }
+                    let index = min(max(Int(value.location.x / (rowWidth / CGFloat(days.count))), 0), days.count - 1)
+                    guard paint?.last != index else { return }
+                    let day = days[index]
+                    let isOn = paint?.isOn ?? !picked.contains(day)
+                    if paint != nil { SharpitHaptics.play(.notch(major: false)) } else { SharpitHaptics.prepare() }
+                    paint = (isOn, index)
+                    guard picked.contains(day) != isOn else { return }
+                    SharpitMotion.run(SharpitMotion.gated(.spring(response: 0.28, dampingFraction: 0.72))) { store.toggleWeekday(day) }
+                }
+                .onEnded { _ in paint = nil }
+        )
+    }
+
+    /// A day as a key of the tray: lifted on lime once preferred, ink on it in both appearances.
+    private func dayKey(_ day: Int, index: Int) -> some View {
+        let isOn = picked.contains(day)
+        return Text(OnboardingWeekday.shortLabels[day])
+            .font(SharpitTypography.meta.weight(isOn ? .semibold : .regular))
+            .foregroundStyle(isOn ? Color.black : SharpitColor.slate)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background {
+                if isOn {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(SharpitColor.highlight)
+                        .shadow(color: .black.opacity(0.1), radius: 3, y: 1)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                }
+            }
+            .staged(isShown, index: 4 + index, step: 0.03)
+            .accessibilityElement()
+            .accessibilityLabel(OnboardingWeekday.label(day))
+            .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { store.toggleWeekday(day) }
     }
 }
 
-/// The week's effort as a flame: taller, hotter and quicker with each session, two smaller ones
-/// joining from four. It stands still under Reduce Motion and Low Power Mode.
+private extension View {
+    /// A piece of the week page arriving in its turn: it rises a little out of a blur, once.
+    /// Kept to this page, seen once, where the app's plain arrival read flat (the athlete's call,
+    /// 2026-12-13); near-instant under Reduce Motion.
+    func staged(_ isShown: Bool, index: Int, step: Double = 0.07) -> some View {
+        opacity(isShown ? 1 : 0)
+            .offset(y: isShown || SharpitMotion.reduceMotion ? 0 : 12)
+            .blur(radius: isShown || SharpitMotion.reduceMotion ? 0 : 4)
+            .animation(SharpitMotion.gated(.spring(response: 0.5, dampingFraction: 0.86)).delay(Double(index) * step), value: isShown)
+    }
+}
+
+/// The week's effort as one flame: taller and hotter with each session, two smaller ones joining
+/// from four. It catches when the page opens, leaps on a session added and ducks on one taken
+/// away, and sways on its own — still under Reduce Motion and Low Power Mode.
 struct OnboardingWeekFlame: View {
     let sessions: Int
 
@@ -335,59 +397,82 @@ struct OnboardingWeekFlame: View {
     /// 0.585 at one session, 1.095 at seven: the mock-up's own growth.
     static func scale(sessions: Int) -> CGFloat { 0.5 + CGFloat(min(max(sessions, 1), 7)) * 0.085 }
 
-    /// Seconds for one flicker: slow embers at one session, a blaze at seven.
-    static func flicker(sessions: Int) -> Double { [2.2, 1.9, 1.5, 1.2, 0.9, 0.7, 0.5][min(max(sessions, 1), 7) - 1] }
-
-    @State private var leans = false
+    @State private var isLit = false
+    @State private var leap = 0
+    @State private var grew = true
 
     var body: some View {
-        let hue = Self.hue(sessions: sessions)
         let calm = SharpitMotion.isCalm
-        ZStack(alignment: .bottom) {
-            Circle()
-                .fill(RadialGradient(colors: [hue.opacity(0.28), hue.opacity(0)], center: .center, startRadius: 0, endRadius: 80))
-                .frame(width: 160, height: 160)
-                .scaleEffect(0.6 + CGFloat(sessions) * 0.08, anchor: .bottom)
-            if sessions >= 4 {
-                ForEach([-1.0, 1.0], id: \.self) { side in
-                    flame(hue: hue, height: 120)
-                        .scaleEffect(0.2 + CGFloat(sessions - 3) * 0.11, anchor: .bottom)
-                        .rotationEffect(.degrees(side * 12), anchor: .bottom)
-                        .offset(x: side * 34)
-                        .opacity(0.85)
-                        .transition(.scale(scale: 0.1, anchor: .bottom).combined(with: .opacity))
-                }
-            }
-            flame(hue: hue, height: 150)
-                .scaleEffect(Self.scale(sessions: sessions), anchor: .bottom)
-                .scaleEffect(x: leans ? 0.96 : 1.03, y: leans ? 1.06 : 0.97, anchor: .bottom)
-                .rotationEffect(.degrees(leans ? 2 : -1.5), anchor: .bottom)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: calm)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate
+            // Two slow waves of fixed pace: only their reach grows with the count, so a change
+            // of count never jumps the sway.
+            fire(sway: calm ? 0 : sin(time * 3.1) * 0.6 + sin(time * 7.3) * 0.4)
         }
         .frame(width: 170, height: 180, alignment: .bottom)
-        .animation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.6)), value: sessions)
-        .task(id: "\(sessions)-\(calm)") {
-            leans = false
+        .scaleEffect(isLit ? 1 : 0.4, anchor: .bottom)
+        .opacity(isLit ? 1 : 0)
+        .blur(radius: isLit ? 0 : 6)
+        .animation(SharpitMotion.gated(.spring(response: 0.45, dampingFraction: 0.7)), value: sessions)
+        .onAppear {
+            withAnimation(SharpitMotion.gated(.spring(response: 0.55, dampingFraction: 0.68))) { isLit = true }
+        }
+        .onChange(of: sessions) { old, new in
             guard !calm else { return }
-            withAnimation(.easeInOut(duration: Self.flicker(sessions: sessions)).repeatForever(autoreverses: true)) { leans = true }
+            grew = new > old
+            leap += 1
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Intensité : \(OnboardingWeekLevel.label(sessions: sessions))"))
     }
 
-    /// The flame and its lighter heart.
+    private func fire(sway: Double) -> some View {
+        let hue = Self.hue(sessions: sessions)
+        let heat = CGFloat(min(max(sessions, 1), 7)) / 7
+        let reach = CGFloat(sway) * (0.5 + heat)
+        return ZStack(alignment: .bottom) {
+            Circle()
+                .fill(RadialGradient(colors: [hue.opacity(0.28), hue.opacity(0)], center: .center, startRadius: 0, endRadius: 80))
+                .frame(width: 160, height: 160)
+                .scaleEffect(0.6 + CGFloat(sessions) * 0.08 + abs(reach) * 0.03, anchor: .bottom)
+            if sessions >= 4 {
+                ForEach([-1.0, 1.0], id: \.self) { side in
+                    flame(hue: hue, height: 120)
+                        .scaleEffect(0.2 + CGFloat(sessions - 3) * 0.11, anchor: .bottom)
+                        .rotationEffect(.degrees(side * 12 - Double(reach) * 2.5), anchor: .bottom)
+                        .offset(x: side * 44)
+                        .opacity(0.8)
+                        .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
+                }
+            }
+            flame(hue: hue, height: 150)
+                .scaleEffect(x: 1 - reach * 0.03, y: 1 + reach * 0.045, anchor: .bottom)
+                .rotationEffect(.degrees(Double(reach) * 2), anchor: .bottom)
+                .scaleEffect(Self.scale(sessions: sessions), anchor: .bottom)
+                .keyframeAnimator(initialValue: CGFloat(1), trigger: leap) { view, stretch in
+                    view.scaleEffect(x: 2 - stretch, y: stretch, anchor: .bottom)
+                } keyframes: { _ in
+                    SpringKeyframe(grew ? 1.16 : 0.88, duration: 0.14, spring: .snappy)
+                    SpringKeyframe(1, duration: 0.5, spring: .bouncy)
+                }
+        }
+    }
+
+    /// One flame, hot at its foot. SF Symbols' `flame.fill` carries a second flame cut out of
+    /// its heart, which read as a flame in a flame (the athlete's remark, 2026-12-13): the
+    /// cut-out is filled, and the whole takes one gradient.
     private func flame(hue: Color, height: CGFloat) -> some View {
-        Image(systemName: "flame.fill")
-            .resizable()
-            .scaledToFit()
-            .foregroundStyle(hue)
-            .frame(height: height)
-            .overlay(alignment: .bottom) {
-                Image(systemName: "flame.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.6).opacity(0.9))
-                    .frame(height: height * 0.48)
-                    .padding(.bottom, height * 0.06)
+        LinearGradient(colors: [hue, hue, Color(red: 1, green: 0.86, blue: 0.36)], startPoint: .top, endPoint: .bottom)
+            .frame(width: height * 0.82, height: height)
+            .mask {
+                ZStack(alignment: .bottom) {
+                    Image(systemName: "flame.fill")
+                        .resizable()
+                        .scaledToFit()
+                    Ellipse()
+                        .frame(width: height * 0.38, height: height * 0.5)
+                        .padding(.bottom, height * 0.05)
+                }
             }
     }
 }
@@ -706,60 +791,56 @@ struct OnboardingInjuriesStep: View {
         .animation(SharpitMotion.selection, value: store.injuries)
     }
 
-    /// One row per ground: its stage once declared, a chevron to open its question.
+    /// One chip per ground, its glyph on a tile in its own hue: declared, the tile fills and the
+    /// stage is read beside the name. A tap opens its question.
     private var groundsBlock: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
             SharpitFieldLabel(String(localized: "Un terrain à ménager ?"))
-            VStack(spacing: 0) {
-                let entries = HealthGroundCatalog.entries(for: store.identity.sex)
-                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                    groundRow(entry)
-                    if index < entries.count - 1 {
-                        Rectangle().fill(SharpitColor.divider).frame(height: 1).padding(.leading, 56)
-                    }
+            SharpitFlowLayout(spacing: SharpitSpacing.xs) {
+                ForEach(HealthGroundCatalog.entries(for: store.identity.sex)) { entry in
+                    groundChip(entry)
                 }
             }
-            .padding(.vertical, SharpitSpacing.xs)
-            .padding(.horizontal, SharpitSpacing.sm)
-            .sharpitSurface(.panel)
+            .animation(SharpitMotion.selection, value: store.healthGrounds)
         }
     }
 
-    private func groundRow(_ entry: HealthGroundCatalog.Entry) -> some View {
+    private func groundChip(_ entry: HealthGroundCatalog.Entry) -> some View {
         let declared = store.healthGrounds.first { $0.key == entry.key }
+        let stage = declared.flatMap { $0.details ?? entry.stage($0.stage)?.label }
+        let hue = entry.hue
         return Button {
             editingGround = entry
         } label: {
-            HStack(spacing: SharpitSpacing.sm) {
-                SharpitIconTile(symbol: entry.symbolName, size: 36)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.label)
-                        .font(SharpitTypography.bodyEmphasis)
-                        .foregroundStyle(SharpitColor.foreground)
-                    if let declared {
-                        Text(declared.details ?? entry.stage(declared.stage)?.label ?? "")
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: SharpitSpacing.xs)
-                if declared != nil {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(SharpitColor.primaryForeground, SharpitColor.primary)
-                        .accessibilityHidden(true)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SharpitColor.slate.opacity(0.6))
+            HStack(spacing: SharpitSpacing.xs) {
+                Image(systemName: entry.symbolName)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(declared == nil ? hue : SharpitColor.card)
+                    .frame(width: 28, height: 28)
+                    .background(declared == nil ? SharpitColor.tile : hue, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     .accessibilityHidden(true)
+                Text(entry.label)
+                    .font(SharpitTypography.meta.weight(declared == nil ? .medium : .semibold))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .lineLimit(1)
+                if let stage {
+                    Text(stage)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                        .lineLimit(1)
+                        .frame(maxWidth: 140)
+                        .fixedSize()
+                }
             }
-            .padding(.vertical, SharpitSpacing.sm)
-            .contentShape(.rect)
+            .padding(.leading, SharpitSpacing.xs)
+            .padding(.trailing, SharpitSpacing.sm + 2)
+            .frame(minHeight: SharpitSpacing.minimumTouchTarget)
+            .background(declared == nil ? SharpitColor.card : hue.opacity(0.08), in: Capsule())
+            .overlay(Capsule().strokeBorder(declared == nil ? SharpitColor.outline : SharpitColor.foreground, lineWidth: declared == nil ? 1 : 2))
+            .contentShape(Capsule())
         }
         .buttonStyle(.sharpitPressable)
-        .accessibilityValue(declared.flatMap { entry.stage($0.stage)?.label } ?? "")
+        .accessibilityValue(stage ?? "")
         .accessibilityAddTraits(declared == nil ? .isButton : [.isButton, .isSelected])
     }
 
@@ -772,6 +853,19 @@ struct OnboardingInjuriesStep: View {
     private func open(_ spot: SensitiveZoneBody.Spot) {
         editing = store.injuries.first { $0.bodyPart == spot.part }
             ?? OnboardingInjuryDraft(bodyPart: spot.part, side: OnboardingInjuryDraft.Side(rawValue: spot.side.rawValue))
+    }
+}
+
+private extension HealthGroundCatalog.Entry {
+    /// The hue of the ground's tile: the pillar it touches, so the chips are told apart at a glance.
+    var hue: Color {
+        switch key {
+        case "asthma": SharpitColor.pillarSleep
+        case "diabetes", "osteoarthritis": SharpitColor.pillarNutrition
+        case "menstrual_cycle", "cardiovascular": SharpitColor.pillarCoach
+        case "pregnancy", "postpartum", "osteoporosis": SharpitColor.pillarRecovery
+        default: SharpitColor.slate
+        }
     }
 }
 
@@ -921,32 +1015,6 @@ private struct OnboardingConsentCard: View {
 }
 
 // MARK: - Account
-
-/// Before sign-up: what the athlete has answered so far, which the account is about to keep.
-struct OnboardingAccountStep: View {
-    let lines: [OnboardingRecapLine]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(lines) { line in
-                HStack(spacing: SharpitSpacing.md) {
-                    Image(systemName: line.symbol)
-                        .font(.system(size: 19, weight: .regular))
-                        .foregroundStyle(SharpitColor.slate)
-                        .frame(width: 28)
-                        .accessibilityHidden(true)
-                    Text(line.text)
-                        .font(SharpitTypography.body)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 14)
-                .overlay(alignment: .bottom) { CliniqueDivider() }
-            }
-        }
-    }
-}
 
 // MARK: - First week
 

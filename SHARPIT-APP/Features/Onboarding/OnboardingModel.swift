@@ -52,7 +52,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .sources: String(localized: "Sources")
         case .firstWeek: String(localized: "Première semaine")
         case .goalDetail: String(localized: "Ton objectif en détail")
-        case .measures: String(localized: "Ta taille")
+        case .measures: String(localized: "Tes mesures")
         case .account: String(localized: "Compte")
         }
     }
@@ -70,8 +70,8 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .sources: String(localized: "Tes sources")
         case .firstWeek: String(localized: "Ta première semaine")
         case .goalDetail: String(localized: "Ta course")
-        case .measures: String(localized: "Ta taille")
-        case .account: String(localized: "Garde tes réponses")
+        case .measures: String(localized: "Tes mesures")
+        case .account: String(localized: "Compte")
         }
     }
 
@@ -100,9 +100,9 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .goalDetail:
             String(localized: "L'essentiel suffit : le reste se précise plus tard, dans Plan.")
         case .measures:
-            String(localized: "Elle sert à lire tes charges et ta foulée.")
+            String(localized: "La taille lit tes charges et ta foulée ; le poids, tes dépenses. Le poids peut attendre ta balance.")
         case .account:
-            String(localized: "Un compte les enregistre, branche ta montre et laisse le coach écrire ta première semaine.")
+            ""
         }
     }
 
@@ -116,19 +116,14 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     }
 }
 
-/// One answer, as the account step reads it back.
-nonisolated struct OnboardingRecapLine: Identifiable, Equatable, Sendable {
-    let symbol: String
-    let text: String
-    var id: String { symbol }
-}
-
 /// Who the athlete is, for the identity step: the first name goes to their Clerk account, the
 /// rest to the profile.
 nonisolated struct OnboardingIdentityDraft: Equatable, Codable, Sendable {
     var firstName = ""
     var sex: AthleteSex?
     var heightCm: Int?
+    /// Optional: a scale may give it later. Sent as today's weight once the account exists.
+    var weightKg: Int?
     var birthDate: Date?
 
     var trimmedFirstName: String { firstName.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -150,7 +145,7 @@ nonisolated struct OnboardingIdentityDraft: Equatable, Codable, Sendable {
         return fields
     }
 
-    /// What « Ta taille » still waits for.
+    /// What « Tes mesures » still waits for.
     var missingMeasures: [String] {
         heightCm == nil ? [String(localized: "ta taille")] : []
     }
@@ -547,13 +542,6 @@ nonisolated enum OnboardingWeekLevel {
         }
     }
 
-    /// What the coach does with the days against the count — never a rule the athlete must meet.
-    static func note(sessions: Int, days: Int) -> String {
-        if days == 0 { return String(localized: "Le coach place tes séances sur ces jours.") }
-        if sessions > days { return String(localized: "Plus de séances que de jours : le coach en double certains, par exemple natation le matin et course le soir.") }
-        if sessions < days { return String(localized: "Plus de jours que de séances : le coach choisit les meilleurs selon ta récupération.") }
-        return String(localized: "Une séance par jour préféré, repos entre les deux.")
-    }
 }
 
 /// Weekday labels for the availability step, indexed by `Date#getDay` as the web stores them.

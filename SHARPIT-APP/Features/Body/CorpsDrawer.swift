@@ -252,8 +252,8 @@ private struct CorpsRangePicker: View {
                         .frame(minHeight: 32)
                         .background {
                             if isChosen {
-                                Capsule().fill(SharpitColor.card)
-                                    .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                                Color.clear
+                                    .sharpitGlassControl(in: Capsule(), fallback: SharpitColor.card)
                                     .matchedGeometryEffect(id: "thumb", in: thumb)
                             }
                         }

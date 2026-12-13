@@ -2,9 +2,9 @@ import SwiftUI
 
 // MARK: - Zone sheet
 
-/// One zone, one question at a time: each answer slides the next question in, the answers given
-/// line up as chips at the top (a tap goes back to one), and the last screen reads them back with
-/// « Ajouter ». The side the finger landed on is already answered; a fragile zone skips the pain
+/// One zone, one question at a time: a tap is an answer — it shows, then the next question
+/// slides in — the way done reads as dashes beside the way back, and the last screen reads every
+/// answer back (a tap returns to one) with « Ajouter ». The side the finger landed on is already answered; a fragile zone skips the pain
 /// questions. Nothing is chosen for the athlete.
 struct OnboardingZoneSheet: View {
     @State var draft: OnboardingInjuryDraft
@@ -99,37 +99,54 @@ struct OnboardingZoneSheet: View {
         go(to: ZoneQuestion.firstOpen(in: draft, after: question))
     }
 
-    // MARK: Answers
+    // MARK: Progress
 
-    /// The answers given so far, each a way back to its question.
+    private var asked: [ZoneQuestion] { ZoneQuestion.path(for: draft).filter { $0 != .summary } }
+
+    /// The way back and the way done: one dash per question of this zone, ink up to the one
+    /// on screen. It replaces the row of answer chips, which said the summary twice.
     private var answers: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: SharpitSpacing.xs) {
-                ForEach(ZoneQuestion.path(for: draft).filter { $0 != .summary }, id: \.self) { step in
-                    if let value = step.answer(in: draft) {
-                        Button {
-                            go(to: step)
-                        } label: {
-                            Text(value)
-                                .font(SharpitTypography.meta.weight(.semibold))
-                                .foregroundStyle(step == question ? SharpitColor.primaryForeground : SharpitColor.foreground)
-                                .padding(.horizontal, SharpitSpacing.sm)
-                                .frame(minHeight: 32)
-                                .background(
-                                    Capsule().fill(step == question ? SharpitColor.primary : SharpitColor.tile)
-                                )
-                        }
-                        .buttonStyle(.sharpitPressable)
-                        .accessibilityLabel("\(step.title) : \(value)")
-                        .accessibilityHint(String(localized: "Touchez pour modifier."))
-                        .transition(.scale(scale: 0.85).combined(with: .opacity))
-                    }
+        let index = asked.firstIndex(of: question) ?? asked.count
+        return HStack(spacing: SharpitSpacing.sm) {
+            if index > 0 {
+            Button {
+                go(to: asked[index - 1])
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .frame(width: 36, height: 36)
+                    .background(SharpitColor.tile, in: Circle())
+                    .frame(width: SharpitSpacing.minimumTouchTarget, height: SharpitSpacing.minimumTouchTarget)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.sharpitPressable)
+            .accessibilityLabel(String(localized: "Question précédente"))
+            .transition(.opacity)
+            }
+            HStack(spacing: 4) {
+                ForEach(Array(asked.enumerated()), id: \.element) { position, _ in
+                    Capsule()
+                        .fill(position <= index ? SharpitColor.foreground : SharpitColor.divider)
+                        .frame(height: 3)
                 }
             }
-            .animation(SharpitMotion.selection, value: draft)
+            .animation(SharpitMotion.selection, value: index)
+            .accessibilityElement()
+            .accessibilityLabel(String(localized: "Question \\(min(index + 1, asked.count)) sur \\(asked.count)"))
         }
-        .scrollIndicators(.hidden)
-        .frame(minHeight: 32)
+        .frame(height: SharpitSpacing.minimumTouchTarget)
+        .animation(SharpitMotion.selection, value: index > 0)
+    }
+
+    /// A tap is seen before the page moves: the choice fills, then the next question comes.
+    private func answer(_ change: () -> Void) {
+        SharpitMotion.run(SharpitMotion.selection, change)
+        let asked = question
+        Task {
+            try? await Task.sleep(for: .milliseconds(SharpitMotion.reduceMotion ? 0 : 180))
+            if question == asked { advance() }
+        }
     }
 
     // MARK: Pages
@@ -162,10 +179,10 @@ struct OnboardingZoneSheet: View {
                     symbol: kind.symbolName,
                     title: kind.label,
                     detail: kind.detail,
-                    isSelected: draft.kind == kind
+                    isSelected: draft.kind == kind,
+                    hue: kind.hue
                 ) {
-                    draft.kind = kind
-                    advance()
+                    answer { draft.kind = kind }
                 }
             }
         }
@@ -179,32 +196,49 @@ struct OnboardingZoneSheet: View {
                     title: side.label,
                     isSelected: draft.side == side
                 ) {
-                    draft.side = side
-                    advance()
+                    answer { draft.side = side }
                 }
             }
         }
     }
 
+    /// Three lengths of time, each a row: a tap answers, as on the other pages (a track to drag
+    /// for three stops asked for more care than the question deserves).
     private var onsetPage: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-            NotchTrack(
-                stops: OnboardingInjuryDraft.Onset.allCases.count,
-                value: Binding(
-                    get: { draft.onset.flatMap { OnboardingInjuryDraft.Onset.allCases.firstIndex(of: $0) } },
-                    set: { draft.onset = $0.map { OnboardingInjuryDraft.Onset.allCases[$0] } }
-                ),
-                tint: { _ in SharpitColor.statusGoodMark },
-                stopLabels: OnboardingInjuryDraft.Onset.allCases.map(\.shortLabel),
-                accessibilityLabel: String(localized: "Depuis quand"),
-                valueLabel: { OnboardingInjuryDraft.Onset.allCases[$0].label },
-                onRelease: advance
-            )
-            Text("Fais glisser ou touche une durée.")
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
+        VStack(spacing: SharpitSpacing.xs) {
+            ForEach(OnboardingInjuryDraft.Onset.allCases) { onset in
+                let isSelected = draft.onset == onset
+                Button {
+                    answer { draft.onset = onset }
+                } label: {
+                    HStack(spacing: SharpitSpacing.sm) {
+                        Image(systemName: onset.symbolName)
+                            .font(.system(size: 18, weight: .regular))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .frame(width: 40, height: 40)
+                            .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .accessibilityHidden(true)
+                        Text(onset.label)
+                            .font(SharpitTypography.bodyEmphasis)
+                            .foregroundStyle(SharpitColor.foreground)
+                        Spacer(minLength: SharpitSpacing.xs)
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(isSelected ? SharpitColor.primary : SharpitColor.slate.opacity(0.45))
+                            .accessibilityHidden(true)
+                    }
+                    .padding(SharpitSpacing.sm)
+                    .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous)
+                            .strokeBorder(SharpitColor.primary, lineWidth: isSelected ? 2 : 0)
+                    )
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.sharpitPressable)
+                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            }
         }
-        .padding(.top, SharpitSpacing.sm)
     }
 
     private var painPage: some View {
@@ -266,8 +300,7 @@ struct OnboardingZoneSheet: View {
                     impact: impact,
                     isSelected: draft.impact == impact.value
                 ) {
-                    draft.impact = impact.value
-                    advance()
+                    answer { draft.impact = impact.value }
                 }
             }
         }
@@ -774,12 +807,22 @@ private extension OnboardingInjuryDraft.Side {
 }
 
 private extension OnboardingInjuryDraft.Onset {
-    /// Under the track's stops.
-    var shortLabel: String {
+    var symbolName: String {
         switch self {
-        case .recent: String(localized: "< 2 sem.")
-        case .weeks: String(localized: "2 sem. – 3 mois")
-        case .persistent: String(localized: "> 3 mois")
+        case .recent: "clock"
+        case .weeks: "calendar"
+        case .persistent: "hourglass"
+        }
+    }
+}
+
+private extension OnboardingInjuryDraft.Kind {
+    /// The hue of its row: a pain warns, an injury in progress stops, a healed one is watched.
+    var hue: Color {
+        switch self {
+        case .pain: SharpitColor.signalCaution
+        case .injury: SharpitColor.signalRisk
+        case .fragile: SharpitColor.pillarSleep
         }
     }
 }

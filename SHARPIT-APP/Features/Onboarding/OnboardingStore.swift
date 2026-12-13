@@ -83,7 +83,9 @@ final class OnboardingStore {
         OnboardingStep.order.filter { step in
             switch step {
             case .privacy: consentsOwed
-            case .account: !hasAccount
+            // No page asks for the account any more: the sign-up drawer opens from the last
+            // page before it (the athlete's call, 2026-12-13). The case stays for stored raw values.
+            case .account: false
             case .goalDetail: intention.kind != .habit
             default: true
             }
@@ -99,6 +101,8 @@ final class OnboardingStore {
     private var sentIntention: OnboardingIntentionDraft?
     /// The zones the server already holds: leaving the step again, or a retry, sends only new ones.
     private var writtenInjuries: [OnboardingInjuryDraft] = []
+    /// Not kept across a quit: the route replaces the day's weight, so sending it twice is harmless.
+    private var writtenWeightKg: Int?
     /// Set once the week is in the plan, so a retried finish never adds it twice.
     private var addedFirstWeek = false
     private var hasAIConsent: Bool
@@ -116,6 +120,12 @@ final class OnboardingStore {
     private let draftFile: OnboardingDraftFile?
     /// The account's own copy of the answers and of what was written, until the wizard is done.
     private let accountDraftFile: OnboardingDraftFile?
+
+    /// A draft left on a step the account owes reopens on the last page before the sign-up.
+    private static func lastBeforeAccount(_ kept: OnboardingStep, in path: [OnboardingStep]) -> OnboardingStep {
+        guard accountSteps.contains(kept) || !path.contains(kept) else { return kept }
+        return path.last { !accountSteps.contains($0) } ?? OnboardingStep.order[0]
+    }
     private let onAccountNeeded: (() -> Void)?
     /// Leaves the pre-account wizard for the welcome screen (back on the first step).
     private let onExit: (() -> Void)?
@@ -155,32 +165,9 @@ final class OnboardingStore {
             phase = .steps
             if let draft = draftFile?.load() {
                 adopt(draft)
-                step = Self.accountSteps.contains(draft.step) ? .account : draft.step
+                step = Self.lastBeforeAccount(draft.step, in: path)
             }
         }
-    }
-
-    /// What was answered so far, for the account step: only what the athlete gave.
-    var recap: [OnboardingRecapLine] {
-        var lines: [OnboardingRecapLine] = []
-        let names = PracticedSportCatalog.all.filter { sports.contains($0.id) }.map(\.label)
-        if !names.isEmpty { lines.append(OnboardingRecapLine(symbol: "figure.run", text: names.formatted(.list(type: .and)))) }
-        if answered.contains(.goal), let goal = intention.goalInput {
-            lines.append(OnboardingRecapLine(symbol: "flag.checkered", text: goal.title))
-        }
-        if sessionsPerWeek > 0 {
-            lines.append(OnboardingRecapLine(
-                symbol: "calendar",
-                text: sessionsPerWeek == 1 ? String(localized: "1 séance par semaine") : String(localized: "\(sessionsPerWeek) séances par semaine")
-            ))
-        }
-        if !injuries.isEmpty {
-            lines.append(OnboardingRecapLine(
-                symbol: "bandage",
-                text: injuries.count == 1 ? String(localized: "1 zone à ménager") : String(localized: "\(injuries.count) zones à ménager")
-            ))
-        }
-        return lines
     }
 
     /// The page's title: the goal's detail names what was chosen.
@@ -272,7 +259,7 @@ final class OnboardingStore {
             if hasAccount {
                 replay()
             } else {
-                step = Self.accountSteps.contains(draft.step) ? .account : draft.step
+                step = Self.lastBeforeAccount(draft.step, in: path)
             }
             return
         }
@@ -642,10 +629,11 @@ final class OnboardingStore {
             // step writes them once accepted, before the first week is planned.
             if path.contains(.privacy) {
                 break
-            } else if !declared.isEmpty || !grounds.isEmpty {
+            } else if !declared.isEmpty || !grounds.isEmpty || identity.weightKg != nil {
                 enqueue(failure: String(localized: "Impossible d'enregistrer tes blessures.")) { token in
                     try await self.write(declared, token: token)
                     try await self.write(grounds, token: token)
+                    try await self.writeWeight(token: token)
                 }
             }
         case .privacy:
@@ -659,6 +647,7 @@ final class OnboardingStore {
                 _ = try await self.services.consents.updateConsents(update, token: token)
                 try await self.write(waiting, token: token)
                 try await self.write(waitingGrounds, token: token)
+                try await self.writeWeight(token: token)
             }
             hasAIConsent = consents.ai
         case .goalDetail, .measures, .account, .sources, .firstWeek:
@@ -678,6 +667,37 @@ final class OnboardingStore {
     private func write(_ grounds: [HealthGroundInput], token: String) async throws {
         guard !grounds.isEmpty else { return }
         try await services.healthGrounds.replaceHealthGrounds(grounds, token: token)
+    }
+
+    /// The weight typed on « Tes mesures », as today's: health data, so it follows the consent.
+    private func writeWeight(token: String) async throws {
+        guard let weight = identity.weightKg, weight != writtenWeightKg else { return }
+        try await services.bodyWeight.saveWeight(kilograms: Double(weight), on: .now, token: token)
+        writtenWeightKg = weight
+    }
+
+    /// Shaken during the wizard and confirmed: every answer kept on this iPhone is erased — the
+    /// drafts, the step reached, the week being written — and the wizard opens on its first page.
+    /// What an account already sent stays noted as sent, so answering again creates no second goal.
+    func resetJourney() {
+        generation?.cancel()
+        let accountName = hasAccount ? identity.firstName : ""
+        adopt(OnboardingDraft())
+        identity.firstName = accountName
+        if !hasAccount { consents = OnboardingConsents() }
+        chosenGoal = nil
+        weekIsProposal = false
+        firstWeek = .idle
+        firstWeekDrafts = []
+        firstWeekSetAside = []
+        error = nil
+        replayFloor = nil
+        isMovingForward = false
+        SharpitMotion.run { step = path[0] }
+        stepMemory?.step = nil
+        draftFile?.clear()
+        accountDraftFile?.clear()
+        saveAccountDraft()
     }
 
     /// The consents are recorded like any step — sent at once with an account, kept for the
@@ -985,6 +1005,7 @@ struct OnboardingServices {
     let plan: any CoachPlanServing
     let physicalNotes: any PhysicalNoteCreating
     var healthGrounds: any HealthGroundWriting = HealthGroundClient()
+    var bodyWeight: any BodyWeightWriting = BodyWeightClient()
     /// The first name lives on the Clerk account, not the profile.
     let saveFirstName: @Sendable (String) async throws -> Void
 }

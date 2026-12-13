@@ -129,12 +129,13 @@ private struct GoalFormFields: View {
     var body: some View {
         Form {
             Section {
-                Picker("Type d’objectif", selection: $draft.kind) {
-                    ForEach(GoalKind.allCases) { kind in
-                        Text(kind.label).tag(kind)
-                    }
-                }
-                .pickerStyle(.segmented)
+                SharpitSegmentedControl(
+                    selection: $draft.kind,
+                    options: GoalKind.allCases.map { .init(value: $0, label: $0.label) }
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .accessibilityLabel(String(localized: "Type d’objectif"))
             }
 
             Section(eyebrow: String(localized: "Détails")) {

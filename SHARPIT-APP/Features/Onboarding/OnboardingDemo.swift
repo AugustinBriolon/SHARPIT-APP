@@ -23,6 +23,7 @@ struct OnboardingDemoHost: View {
             plan: DemoPlanClient(),
             physicalNotes: DemoPhysicalNoteClient(),
             healthGrounds: DemoHealthGroundClient(),
+            bodyWeight: DemoBodyWeightClient(),
             saveFirstName: { _ in await demoLatency() }
         ),
         consentsOwed: true,
@@ -63,6 +64,12 @@ private func demoLatency() async {
 
 private struct DemoHealthGroundClient: HealthGroundWriting {
     func replaceHealthGrounds(_ grounds: [HealthGroundInput], token: String) async throws {
+        await demoLatency()
+    }
+}
+
+private struct DemoBodyWeightClient: BodyWeightWriting {
+    func saveWeight(kilograms: Double, on day: Date, token: String) async throws {
         await demoLatency()
     }
 }

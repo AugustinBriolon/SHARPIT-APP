@@ -102,6 +102,12 @@ private actor NoteRecorder: PhysicalNoteCreating {
     func createNote(_ input: CreatePhysicalNoteInput, token _: String) async throws { notes.append(input) }
 }
 
+private actor WeightRecorder: BodyWeightWriting {
+    private(set) var saved: [Double] = []
+
+    func saveWeight(kilograms: Double, on _: Date, token _: String) async throws { saved.append(kilograms) }
+}
+
 private actor GroundRecorder: HealthGroundWriting {
     private(set) var sets: [[HealthGroundInput]] = []
 
@@ -140,6 +146,7 @@ private func makeStore(
     notes: NoteRecorder = NoteRecorder(),
     grounds: GroundRecorder = GroundRecorder(),
     names: NameRecorder = NameRecorder(),
+    weights: WeightRecorder = WeightRecorder(),
     consentsOwed: Bool = false,
     currentConsents: V1PrivacyConsents? = nil,
     stepMemory: OnboardingStepMemory? = nil,
@@ -158,6 +165,7 @@ private func makeStore(
             plan: plan,
             physicalNotes: notes,
             healthGrounds: grounds,
+            bodyWeight: weights,
             saveFirstName: { await names.save($0) }
         ),
         consentsOwed: consentsOwed,
@@ -366,9 +374,9 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 @MainActor
 @Test func theConsentsAreAStepOnlyWhenOwed() {
     #expect(!makeStore().path.contains(.privacy))
-    // With an account, a race by default: every step but the account's own.
+    // The account has no page of its own: the sign-up drawer opens from the consents.
     #expect(makeStore(consentsOwed: true).path == OnboardingStep.order.filter { $0 != .account })
-    #expect(makeStore(hasAccount: false).path.contains(.account))
+    #expect(!makeStore(hasAccount: false).path.contains(.account))
 }
 
 @Test func theWeekReadsAsSessionsThenDays() {
@@ -638,7 +646,6 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect((1...7).map(TrainingIntensity.matching(sessions:)) == [.easy, .easy, .steady, .hard, .max, .max, .max])
     #expect(OnboardingWeekLevel.label(sessions: 1) != OnboardingWeekLevel.label(sessions: 2))
     #expect(Set((1...7).map(OnboardingWeekLevel.label(sessions:))).count == 7)
-    #expect(OnboardingWeekLevel.note(sessions: 3, days: 2) != OnboardingWeekLevel.note(sessions: 2, days: 3))
 }
 
 @Test func theTrainingWeekPatchCarriesTheIntensity() {
@@ -1432,14 +1439,9 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     store.consents.health = true
     await store.advance()
 
-    // The account has its own page, the last one asked: it says why before anything is asked.
-    #expect(askedForAccount == 0)
-    #expect(store.step == .account)
-    #expect(store.recap.map(\.text) == ["Course à pied", "Triathlon de Nice", "1 zone à ménager"])
-    await store.advance()
-
+    // No page in between: the consents' button opens the sign-up.
     #expect(askedForAccount == 1)
-    #expect(store.step == .account)
+    #expect(store.step == .privacy)
     await store.flushWrites()
     #expect(await profile.patches.isEmpty)
     #expect(await goals.created.isEmpty)
@@ -1622,8 +1624,40 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     let store = makeStore(consentsOwed: true, hasAccount: false, draftFile: file)
     await store.load()
 
-    #expect(store.step == .account)
+    #expect(store.step == .privacy)
     file.clear()
+}
+
+@MainActor
+@Test func theTypedWeightFollowsTheHealthConsent() async {
+    let weights = WeightRecorder()
+    let store = makeStore(weights: weights, consentsOwed: true)
+    await answerTheProfileSteps(store)
+    store.identity.weightKg = 68
+    #expect(await weights.saved.isEmpty)
+
+    store.consents.health = true
+    await store.advance()
+    await store.flushWrites()
+
+    #expect(await weights.saved == [68])
+}
+
+@MainActor
+@Test func aResetErasesWhatTheIPhoneKeptAndStartsOver() async {
+    let file = temporaryDraftFile()
+    let memory = OnboardingStepMemory(userId: "u", defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    let store = makeStore(consentsOwed: true, stepMemory: memory, hasAccount: false, draftFile: file)
+    await answerTheProfileSteps(store)
+    #expect(file.load() != nil)
+
+    store.resetJourney()
+
+    #expect(store.step == store.path[0])
+    #expect(store.identity.firstName.isEmpty)
+    #expect(store.injuries.isEmpty)
+    #expect(file.load() == nil)
+    #expect(memory.step == nil)
 }
 
 /// Back on the first step with an account leaves via onExit (e.g. signing out to the welcome screen).

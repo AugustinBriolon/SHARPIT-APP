@@ -75,14 +75,15 @@ struct SharpitFormField: View {
 ///
 /// `allowsDeselection` lets a second tap on the pick take the answer back to nil, for a
 /// question the athlete may leave unanswered (what they did with a session's warm-up).
+///
+/// The chosen one sits under a glass thumb that follows the finger across the row, as the tab
+/// bar's does (the athlete's call, 2026-12-13, `docs/adr/0060`): the one segmented control of the app.
 struct SharpitSegmentedChoice<Option: Hashable>: View {
     let options: [Option]
     let label: (Option) -> String
+    var symbol: (Option) -> String? = { _ in nil }
     @Binding var selection: Option?
     var allowsDeselection = false
-    /// The chosen one under a glass thumb that follows the finger across the row, as the tab
-    /// bar's does, instead of the ink one (the athlete's call, 2026-12-13).
-    var hasGlassThumb = false
 
     @Namespace private var thumb
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -99,26 +100,28 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
                         selection = allowsDeselection && isSelected ? nil : option
                     }
                 } label: {
-                    Text(label(option))
-                        .font(SharpitTypography.bodyEmphasis)
-                        .foregroundStyle(isSelected && !hasGlassThumb ? SharpitColor.primaryForeground : SharpitColor.foreground)
-                        .opacity(hasGlassThumb && !isSelected ? 0.55 : 1)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, SharpitSpacing.xs)
-                        .frame(maxWidth: .infinity, minHeight: 42)
-                        .background {
-                            if isSelected, hasGlassThumb {
-                                Color.clear
-                                    .sharpitGlassControl(in: Capsule(), fallback: SharpitColor.card)
-                                    .matchedGeometryEffect(id: "thumb", in: thumb)
-                            } else if isSelected {
-                                Capsule()
-                                    .fill(SharpitColor.primary)
-                                    .matchedGeometryEffect(id: "thumb", in: thumb)
-                            }
+                    HStack(spacing: SharpitSpacing.xxs + 2) {
+                        if let symbol = symbol(option) {
+                            Image(systemName: symbol)
+                                .symbolVariant(isSelected ? .fill : .none)
+                                .contentTransition(.symbolEffect(.replace))
                         }
-                        .contentShape(Capsule())
+                        Text(label(option))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .font(SharpitTypography.bodyEmphasis)
+                    .foregroundStyle(isSelected ? SharpitColor.foreground : SharpitColor.slate)
+                    .padding(.horizontal, SharpitSpacing.xs)
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .background {
+                        if isSelected {
+                            Color.clear
+                                .sharpitGlassControl(in: Capsule(), fallback: SharpitColor.card)
+                                .matchedGeometryEffect(id: "thumb", in: thumb)
+                        }
+                    }
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -126,9 +129,10 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .simultaneousGesture(slide, isEnabled: hasGlassThumb && !typeSize.isAccessibilitySize)
+        .simultaneousGesture(slide, isEnabled: !typeSize.isAccessibilitySize)
         .padding(4)
-        .modifier(SegmentedTrack(isFlat: hasGlassThumb, radius: typeSize.isAccessibilitySize ? 25 : 100))
+        // Flat under the thumb: glass cannot sample glass.
+        .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: typeSize.isAccessibilitySize ? 25 : 100, style: .continuous))
     }
 
     /// The finger dragged along the row takes the thumb with it, option by option.
@@ -143,27 +147,11 @@ struct SharpitSegmentedChoice<Option: Hashable>: View {
     }
 }
 
-/// Glass under an ink thumb; flat under a glass one, since glass cannot sample glass.
-private struct SegmentedTrack: ViewModifier {
-    let isFlat: Bool
-    let radius: CGFloat
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if isFlat {
-            content.background(SharpitColor.tile, in: shape)
-        } else {
-            content.sharpitGlassTrack(in: shape)
-        }
-    }
-}
-
 /// A value picked on a ruler: the figure large above, the ruler scrolled under a fixed needle,
 /// settling on each unit with a tick of haptic — a tape measure rather than a menu.
 ///
 /// A value left unanswered stays nil: the ruler starts at `resting` but records nothing until
-/// the athlete touches it — a drag, or a tap on the figure, which keeps the resting value (an
-/// athlete of exactly `resting` once had to move away and back).
+/// the athlete touches it — a drag, or a tap on the figure, which turns it into a number field.
 struct SharpitRulerPicker: View {
     @Binding var value: Int?
     let range: ClosedRange<Int>
@@ -180,14 +168,30 @@ struct SharpitRulerPicker: View {
     @State private var isTouched = false
     @State private var isTyping = false
     @State private var typed = ""
+    @FocusState private var isFocused: Bool
 
     /// Distance between two units on the ruler.
     private let pitch: CGFloat = 10
 
     var body: some View {
         VStack(spacing: SharpitSpacing.sm) {
-            VStack(spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                if isTyping {
+                    // Typed where it is read: the figure itself becomes the field, the old one
+                    // its placeholder (the athlete's call, 2026-12-13 — no window over the page).
+                    TextField(String(value ?? resting), text: $typed)
+                        .sharpitKeyboard(.numberPad)
+                        .focused($isFocused)
+                        .font(SharpitTypography.heroScore)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize()
+                        .onAppear { isFocused = true }
+                        .onChange(of: typed) { _, text in read(text) }
+                        .onChange(of: isFocused) { _, focused in
+                            if !focused { isTyping = false }
+                        }
+                } else {
                     // Unanswered, the resting value shows faded: a figure, not a dash, so the
                     // ruler reads before it is touched.
                     Text(String(value ?? resting))
@@ -196,26 +200,25 @@ struct SharpitRulerPicker: View {
                         .foregroundStyle(value == nil ? SharpitColor.slate.opacity(0.45) : SharpitColor.foreground)
                         .contentTransition(.numericText(value: Double(value ?? resting)))
                         .animation(SharpitMotion.selection, value: value)
-                    Text(unit)
-                        .font(SharpitTypography.bodyEmphasis)
-                        .foregroundStyle(SharpitColor.slate)
                 }
-                Label("Touche le chiffre pour le saisir", systemImage: "keyboard")
-                    .font(SharpitTypography.meta)
+                Text(unit)
+                    .font(SharpitTypography.bodyEmphasis)
                     .foregroundStyle(SharpitColor.slate)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
-            // The figure typed, for whoever knows it: the ruler said « touche le chiffre » and
-            // a tap only kept the resting value (the athlete's remark, 2026-12-13).
             .onTapGesture {
-                typed = value.map(String.init) ?? ""
+                guard !isTyping else { return }
+                typed = ""
                 isTyping = true
             }
-            .alert(String(localized: "Saisir en \(unit)"), isPresented: $isTyping) {
-                TextField(String(resting), text: $typed).sharpitKeyboard(.numberPad)
-                Button("OK") { commitTyped() }
-                Button("Annuler", role: .cancel) {}
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    if isFocused {
+                        Spacer()
+                        Button("OK") { isFocused = false }
+                    }
+                }
             }
 
             GeometryReader { proxy in
@@ -234,6 +237,7 @@ struct SharpitRulerPicker: View {
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting {
                         isTouched = true
+                        isFocused = false
                         SharpitHaptics.prepare()
                     } else if phase == .idle, isTouched, value == nil, let centred {
                         // Touched and let go where it rested: that is an answer too.
@@ -282,13 +286,18 @@ struct SharpitRulerPicker: View {
         }
     }
 
-    /// A typed figure outside the ruler is brought back to its nearest end; anything else is dropped.
-    private func commitTyped() {
-        guard let number = Int(typed.trimmingCharacters(in: .whitespaces)) else { return }
-        let kept = min(max(number, range.lowerBound), range.upperBound)
-        isTouched = true
-        value = kept
-        position = kept
+    /// Each digit typed moves the ruler as soon as the figure is one it holds; the last digit
+    /// the range allows closes the keyboard.
+    private func read(_ text: String) {
+        let digits = String(text.filter(\.isNumber).prefix(String(range.upperBound).count))
+        if digits != text { typed = digits }
+        guard let number = Int(digits) else { return }
+        if range.contains(number) {
+            isTouched = true
+            value = number
+            SharpitMotion.run(SharpitMotion.selection) { position = number }
+        }
+        if digits.count == String(range.upperBound).count { isFocused = false }
     }
 
     private func tick(_ mark: Int) -> some View {
@@ -309,6 +318,164 @@ struct SharpitRulerPicker: View {
                     .fixedSize()
             }
         }
+    }
+}
+
+/// A value picked on a wheel: three rows in a well, the one between the two ink lines large,
+/// its neighbours faded, the unit at the line's end — a scale's dial, where the ruler is a tape
+/// measure (the weight's mock-up, validated 2026-12-13). A notch per unit under the finger, a
+/// firmer one on the tens; a tap on the figure types it in place. Nil until touched.
+struct SharpitWheelPicker: View {
+    @Binding var value: Int?
+    let range: ClosedRange<Int>
+    let unit: String
+    /// Where the wheel rests before anything is picked.
+    let resting: Int
+
+    @State private var position: Int?
+    /// Between the lines, read from the scroll's own geometry (see `SharpitRulerPicker`).
+    @State private var centred: Int?
+    @State private var isTouched = false
+    @State private var isTyping = false
+    @State private var typed = ""
+    @FocusState private var isFocused: Bool
+
+    /// A row's height, and the band's.
+    private let pitch: CGFloat = 56
+
+    private var shown: Int { centred ?? value ?? resting }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
+        ScrollView(.vertical) {
+            VStack(spacing: 0) {
+                ForEach(Array(range), id: \.self) { mark in
+                    row(mark).frame(height: pitch).id(mark)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.vertical, pitch, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $position, anchor: .center)
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting {
+                isTouched = true
+                isFocused = false
+                SharpitHaptics.prepare()
+            } else if phase == .idle, isTouched, value == nil, let centred {
+                value = centred
+            }
+        }
+        .onScrollGeometryChange(for: Int.self) { geometry in
+            let offset = geometry.contentOffset.y + geometry.contentInsets.top
+            let index = Int((offset / pitch).rounded())
+            return min(max(range.lowerBound + index, range.lowerBound), range.upperBound)
+        } action: { _, mark in
+            centred = mark
+        }
+        .frame(height: pitch * 3)
+        .mask(
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.3),
+                        .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+        .overlay { band }
+        .background(SharpitColor.card, in: shape)
+        .overlay(shape.strokeBorder(SharpitColor.outline, lineWidth: 1))
+        .onAppear { position = value ?? resting }
+        .onChange(of: centred) { _, mark in
+            guard isTouched, let mark, mark != value else { return }
+            value = mark
+            SharpitHaptics.play(.notch(major: mark % 10 == 0))
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                if isFocused {
+                    Spacer()
+                    Button("OK") { isFocused = false }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityValue(value.map { "\($0) \(unit)" } ?? String(localized: "Non renseigné"))
+        .accessibilityAdjustableAction { direction in
+            let next = (value ?? resting) + (direction == .increment ? 1 : -1)
+            guard range.contains(next) else { return }
+            value = next
+            position = next
+        }
+    }
+
+    /// The two ink lines, the unit at their end, and the field while a figure is typed.
+    private var band: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                Rectangle().fill(SharpitColor.foreground).frame(height: 1.5)
+                Spacer(minLength: 0)
+                Rectangle().fill(SharpitColor.foreground).frame(height: 1.5)
+            }
+            .allowsHitTesting(false)
+            Text(unit)
+                .font(SharpitTypography.bodyEmphasis)
+                .foregroundStyle(SharpitColor.slate)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .allowsHitTesting(false)
+            if isTyping {
+                TextField(String(shown), text: $typed)
+                    .sharpitKeyboard(.numberPad)
+                    .focused($isFocused)
+                    .font(SharpitTypography.system(size: 40, weight: .semibold, relativeTo: .largeTitle, digits: true))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .multilineTextAlignment(.center)
+                    .onAppear { isFocused = true }
+                    .onChange(of: typed) { _, text in read(text) }
+                    .onChange(of: isFocused) { _, focused in
+                        if !focused { isTyping = false }
+                    }
+            }
+        }
+        .frame(height: pitch)
+        .padding(.horizontal, SharpitSpacing.md)
+    }
+
+    private func row(_ mark: Int) -> some View {
+        let distance = abs(mark - shown)
+        return Text(String(mark))
+            .font(SharpitTypography.system(size: 40, weight: distance == 0 ? .semibold : .regular, relativeTo: .largeTitle, digits: true))
+            .foregroundStyle(distance == 0 && value != nil ? SharpitColor.foreground : SharpitColor.slate)
+            .opacity(distance == 0 ? (isTyping ? 0 : (value == nil ? 0.45 : 1)) : (distance == 1 ? 0.6 : 0.3))
+            .scaleEffect(distance == 0 ? 1 : 0.55)
+            .animation(SharpitMotion.selection, value: distance == 0)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+            .onTapGesture {
+                if distance == 0 {
+                    typed = ""
+                    isTyping = true
+                } else {
+                    isTouched = true
+                    SharpitMotion.run(SharpitMotion.selection) { position = mark }
+                }
+            }
+    }
+
+    /// Each digit typed turns the wheel as soon as the figure is one it holds; the last digit
+    /// the range allows closes the keyboard.
+    private func read(_ text: String) {
+        let digits = String(text.filter(\.isNumber).prefix(String(range.upperBound).count))
+        if digits != text { typed = digits }
+        guard let number = Int(digits) else { return }
+        if range.contains(number) {
+            isTouched = true
+            value = number
+            position = number
+        }
+        if digits.count == String(range.upperBound).count { isFocused = false }
     }
 }
 
