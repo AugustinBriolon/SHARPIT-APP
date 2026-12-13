@@ -222,3 +222,8 @@ neutral tile (`SharpitColor.tile`) — an idea's topic, 🌅 the morning, ☀️
 colour. The coach's hue appears once, on the clock tile of the summary, where the point reads as
 its line will in the memory. Words and the chosen line's border stay ink. « En tes mots » is led
 by the coach's quote tile. Do not add a wash or a tint here again.
+
+**« Consommation » without Pro (the athlete's remark, 2026-12-13).** The coach is Pro-only (SHARPIT
+ADR-097), so a Free account's quota is 0 of 0: `CoachUsageSheet` no longer shows « 0 échange restant »
+there but says the coach answers with SharpIt Pro, what stays without it, and « Passer Pro ».
+`SharpitScreenDemo coach-usage-free` shows it.

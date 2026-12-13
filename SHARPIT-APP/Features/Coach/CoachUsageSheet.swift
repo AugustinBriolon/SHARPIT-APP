@@ -12,7 +12,9 @@ struct CoachUsageSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
             CliniqueSheetTitle(String(localized: "Consommation"))
-            if let quota {
+            if let quota, !quota.isPro {
+                free
+            } else if let quota {
                 usage(quota)
             } else {
                 ProgressView()
@@ -28,6 +30,23 @@ struct CoachUsageSheet: View {
         .presentationDetents([.height(Self.height(for: quota))])
         .presentationDragIndicator(.visible)
         .sharpitSheet()
+    }
+
+    /// Below Pro there is no budget to read (SHARPIT ADR-097): a « 0 échange restant » gauge
+    /// read as a spent allowance that would come back.
+    private var free: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+            Text("Le coach répond avec SharpIt Pro")
+                .font(SharpitTypography.cardTitle)
+                .foregroundStyle(SharpitColor.foreground)
+            Text("Sans Pro, tu gardes ton plan, tes séances et tes données.")
+                .font(SharpitTypography.body)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { onUpgrade() } label: { Text("Passer Pro").frame(maxWidth: .infinity) }
+                .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
+                .padding(.top, SharpitSpacing.md)
+        }
     }
 
     private func usage(_ quota: V1CoachQuota) -> some View {
@@ -58,11 +77,6 @@ struct CoachUsageSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, SharpitSpacing.sm)
             }
-            if !quota.isPro {
-                Button { onUpgrade() } label: { Text("Passer Pro").frame(maxWidth: .infinity) }
-                    .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-                    .padding(.top, SharpitSpacing.lg)
-            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -78,10 +92,8 @@ struct CoachUsageSheet: View {
 
     private static func height(for quota: V1CoachQuota?) -> CGFloat {
         guard let quota else { return 210 }
-        var height: CGFloat = 210
-        if CoachQuotaReadout.note(quota) != nil { height += 44 }
-        if !quota.isPro { height += 76 }
-        return height
+        guard quota.isPro else { return 260 }
+        return CoachQuotaReadout.note(quota) == nil ? 210 : 254
     }
 }
 

@@ -642,6 +642,22 @@ struct ScreenDemoHost: View {
                         ) {}
                     }
                 }
+            case "auth-buttons":
+                // Apple's and Google's buttons side by side: same shape, height and type weight.
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    VStack(spacing: 12) {
+                        SharpitAppleSignInButton {}
+                        SharpitGoogleSignInButton {}
+                    }
+                    .padding(24)
+                    .presentationDetents([.height(220)])
+                }
+            case "coach-usage-free":
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    CoachUsageSheet(
+                        quota: V1CoachQuota(isPro: false, dailyQuestions: 0, remainingQuestions: 0, usedRatio: 1, retryAfterSeconds: nil)
+                    ) {}
+                }
             case "coachcards":
                 ScrollView {
                     VStack(alignment: .leading, spacing: SharpitSpacing.md) {
