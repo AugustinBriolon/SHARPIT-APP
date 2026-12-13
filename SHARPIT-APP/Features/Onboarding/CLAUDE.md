@@ -163,3 +163,12 @@ has a profile), the draft forgets the guest and the answers are replayed onto th
 consent, or when no guest can be opened or written to, the account is asked on Confidentialité as before
 and the signed-in wizard opens on the week. The Pro prompt shows only once signed in.
 `-SharpitOnboardingDemo YES -SharpitOnboardingGuest YES` walks the pre-account pages.
+
+**The week, the weight and a zone, redrawn (`docs/adr/0062`, the athlete's call, 2026-12-13).** This
+replaces what is above where they differ. Ta semaine: one flame, no halo and no side flames, lit from
+its foot, the steppers on each side of the figure; the days are seven discs with an initial, no tray,
+the chosen ones written out beside the label. The weight's wheel has no card: five rows, the middle
+one large, the others shrinking and fading as they turn. A zone is one page (`OnboardingZoneSheet`):
+kind, side, then for a pain or an injury the staircase (`CliniqueScale`, compact), « Depuis quand » and
+« Ce que tu peux encore faire » as chips; « Ajouter » needs the kind and the side only. `ZoneQuestion`
+is gone.
