@@ -334,7 +334,7 @@ A page's floating buttons are glass, never a material (`sharpitGlassControl(in: 
 buttons were `.ultraThinMaterial`, read as a plain veil — 2026-12-05), and the one sport tile that heads a page — an
 activity's, a planned session's — is glass tinted in the sport's hue (`CliniqueSportTile(isGlass: true)`), never a list's
 tiles: glass on every row of a scrolled list costs frames.
-Liquid Glass is chrome and controls (`docs/adr/0046`): the app's own rows of choices and filter chips take a glass track (`sharpitGlassTrack`) under an ink choice, an empty list says so (`SharpitAllClear`); before that it was only the tab and navigation bars, toolbar controls — Plan's
+Liquid Glass is chrome and controls (`docs/adr/0046`): the app's own rows of choices and filter chips take a glass track (`sharpitGlassTrack`) under an ink choice — a segmented choice is one component, `SharpitSegmentedChoice`, a glass thumb on a flat track (`docs/adr/0060`; never a native `.segmented` picker) —, an empty list says so (`SharpitAllClear`); before that it was only the tab and navigation bars, toolbar controls — Plan's
 `SharpitTodayButton` sits there, left of its title; the day screens put « Aujourd'hui » beside
 the date instead (`SharpitTodayChip` in `DayDetailDatePicker`), since in the bar it merged into one
 glass pill with each screen's own actions — and controls floating over scrolled content (the coach's composer, the

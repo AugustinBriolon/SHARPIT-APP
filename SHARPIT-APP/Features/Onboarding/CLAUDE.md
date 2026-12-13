@@ -134,3 +134,18 @@ field carries a calendar, a tap on the ruler's figure opens the number pad, and 
 sit two by two. No weight is asked: the server has no route for a typed one. The demo opens a page past
 the sports as for a runner who rides and lifts; `-SharpitOnboardingGoal metric` opens the detail on the
 figure.
+
+**One segmented control, a typed weight, no account page (`docs/adr/0060`, the athlete's call, 2026-12-13).**
+This replaces what is above where they differ. « Tes mesures » holds the height's ruler and the weight's
+wheel (`SharpitWheelPicker`, optional); a tap on either figure types it in place, no alert, no helper
+line. The weight is health data: `OnboardingStore.writeWeight` sends it to `/api/v1/body-weight`
+(`BodyWeightClient`) after the consents, with the injuries and the grounds. There is no « Garde tes
+réponses » page: `.account` is never in `OnboardingStore.path`, Confidentialité's button opens the
+sign-up drawer, and a draft left on `.account` reopens on the page before. The sex and Face / Dos are
+the same `SharpitSegmentedChoice` (glass thumb, no flag). Ta semaine: one flame (the symbol as a mask,
+its cut-out filled) that leaps on a count change, the page's parts arriving in turn, seven day keys in
+one tray painted by a drag, no explanatory card. Corps: the grounds are chips like the zones; the zone
+sheet shows dashes and a way back, a tap shows its choice before the next question, « Depuis quand ? »
+is three rows. A shake during the wizard, and only there, asks « Réinitialiser le parcours ? »
+(`SharpitShake`, `OnboardingStore.resetJourney()`): both drafts and the step memory are erased and the
+first page opens; what an account already sent stays noted as sent.
