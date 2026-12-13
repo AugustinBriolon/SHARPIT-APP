@@ -670,3 +670,14 @@ on the tile's edge (2 pt out for a 2 pt line), no gap between them.
 rising step by step, lit up to the answer, the figure rolling to it — and every feeling the five tiles
 (`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
 (`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. The guided strength session's ressenti is the five tiles (`SessionFeelingPicker`).
+
+**A session's shape, the reason first (the athlete's call, 2026-12-13, `docs/adr/0064`).** This replaces
+what is above where they differ. `PlannedSessionSummary` puts the coach's reason under the title, before
+the figures — no « Pourquoi cette séance » section at the foot. « Déroulé » opens on the session's shape
+(`SessionShapeBar`, `SessionShapeSegment`): one bar a step, a repeated set unrolled, as wide as the step
+lasts and as tall as it is hard, the work in the sport's hue and the rest paler. It reads the `kind` and
+`seconds` the server now sends with each endurance step, and is left out when a step has neither (an
+older server, a distance step, strength). A step's line leads with its length in ink, and its target sits
+in a tile capsule. A proposal's breakdown used to be one derived block: the server read the coach's
+prescription in the wrong shape (SHARPIT-WEBAPP `0a556d54`). In the onboarding the proposal is a sheet
+with a grabber, no « Fermer » and no bar title (`ProposedSessionPage(showsTitle: false)`).

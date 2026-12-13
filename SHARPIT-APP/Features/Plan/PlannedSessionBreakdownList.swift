@@ -5,6 +5,8 @@ import SwiftUI
 struct PlannedSessionBreakdownList: View {
     let steps: [V1PlannedSessionStep]
     let derived: Bool
+    /// The sport's hue, for the session's shape; none, the shape is ink.
+    var hue: Color = SharpitColor.foreground
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -19,9 +21,40 @@ struct PlannedSessionBreakdownList: View {
                     PlannedStepsEstimatedTag()
                 }
             }
+            if let shape = SessionShapeSegment.segments(from: steps) {
+                SessionShapeBar(segments: shape, hue: hue)
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
+            }
             PlannedStepTable(steps: steps)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The session at a glance: one bar a step, as wide as it lasts, as tall as it is hard — the
+/// work in the sport's hue, the rest of the session paler (`docs/adr/0064`).
+struct SessionShapeBar: View {
+    let segments: [SessionShapeSegment]
+    let hue: Color
+    private let height: CGFloat = 44
+    private let gap: CGFloat = 2
+
+    var body: some View {
+        GeometryReader { proxy in
+            let total = segments.reduce(0) { $0 + $1.seconds }
+            let free = max(0, proxy.size.width - gap * CGFloat(segments.count - 1))
+            HStack(alignment: .bottom, spacing: gap) {
+                ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(hue.opacity(segment.isWork ? 1 : 0.32))
+                        .frame(width: max(2, free * segment.seconds / total), height: max(6, height * segment.level))
+                }
+            }
+            .frame(height: height, alignment: .bottom)
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
     }
 }
 
@@ -129,8 +162,8 @@ private struct PlannedStepLine: View {
         HStack(alignment: .center, spacing: 12) {
             if let detail = step.detail {
                 Text(detail)
-                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout, digits: true))
-                    .foregroundStyle(SharpitColor.slate)
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
+                    .foregroundStyle(SharpitColor.foreground)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                     .multilineTextAlignment(.leading)
@@ -139,7 +172,7 @@ private struct PlannedStepLine: View {
             if hasPictures { picture }
             VStack(alignment: .leading, spacing: 2) {
                 Text(step.label)
-                    .font(SharpitTypography.system(size: 16, weight: step.target == nil ? .regular : .semibold, relativeTo: .callout))
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
                     .foregroundStyle(SharpitColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                 if let notes = step.notes, !notes.isEmpty {
@@ -152,11 +185,14 @@ private struct PlannedStepLine: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if let target = step.target {
                 Text(target)
-                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
+                    .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
                     .foregroundStyle(SharpitColor.foreground)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 150, alignment: .trailing)
                     .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(SharpitColor.tile, in: Capsule())
             }
         }
         .padding(.vertical, 14)

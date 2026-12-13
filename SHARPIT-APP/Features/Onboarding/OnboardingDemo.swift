@@ -150,10 +150,10 @@ private struct DemoPlanClient: CoachPlanServing {
                 description: String(localized: "3 × 8 min au seuil, 2 min de trot entre les blocs."), durationMin: 55, load: 62,
                 rationale: String(localized: "Ta forme le permet : une séance clé cette semaine, sur terrain plat pour ménager le genou."),
                 breakdown: V1PlannedSessionBreakdown(steps: [
-                    V1PlannedSessionStep(key: "0-0", label: String(localized: "Échauffement"), detail: String(localized: "15 min"), target: "5:20–5:50 /km"),
-                    V1PlannedSessionStep(key: "1-0", label: String(localized: "Bloc"), detail: String(localized: "8 min"), target: "4:02–4:10 /km", repeatCount: 3),
-                    V1PlannedSessionStep(key: "1-1", label: String(localized: "Récup"), detail: String(localized: "2 min"), target: nil, repeatCount: 3),
-                    V1PlannedSessionStep(key: "2-0", label: String(localized: "Retour au calme"), detail: String(localized: "10 min"), target: "5:30–6:00 /km"),
+                    V1PlannedSessionStep(key: "0-0", label: String(localized: "Échauffement"), detail: String(localized: "15 min"), target: "5:20–5:50 /km", group: "0", kind: "warmup", seconds: 900),
+                    V1PlannedSessionStep(key: "1-0", label: String(localized: "Bloc"), detail: String(localized: "8 min"), target: "4:02–4:10 /km", group: "1", repeatCount: 3, kind: "interval", seconds: 480),
+                    V1PlannedSessionStep(key: "1-1", label: String(localized: "Récup"), detail: String(localized: "2 min"), target: nil, group: "1", repeatCount: 3, kind: "recovery", seconds: 120),
+                    V1PlannedSessionStep(key: "2-0", label: String(localized: "Retour au calme"), detail: String(localized: "10 min"), target: "5:30–6:00 /km", group: "2", kind: "cooldown", seconds: 600),
                 ]),
                 isKey: true
             ),

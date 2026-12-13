@@ -1065,15 +1065,10 @@ struct OnboardingFirstWeekStep: View {
             }
         }
         .sheet(item: $opened) { session in
-            NavigationStack {
-                ProposedSessionPage(session: session)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Fermer") { opened = nil }
-                        }
-                    }
-            }
-            .sharpitSheet()
+            // A drawer closes by a swipe: a grabber, no « Fermer », no bar title.
+            ProposedSessionPage(session: session, showsTitle: false)
+                .presentationDragIndicator(.visible)
+                .sharpitSheet()
         }
     }
 

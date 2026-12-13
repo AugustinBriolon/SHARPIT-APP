@@ -16,6 +16,13 @@ struct PlannedSessionSummary<Actions: View>: View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
             VStack(alignment: .leading, spacing: 20) {
                 header
+                if let rationale = preview.rationale, !rationale.isEmpty {
+                    // The coach's reason, read before the figures it explains.
+                    Text(rationale)
+                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
+                        .foregroundStyle(SharpitColor.slate)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let change = preview.change {
                     SessionChangeLine(change: change)
                 }
@@ -29,7 +36,7 @@ struct PlannedSessionSummary<Actions: View>: View {
             }
             VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
                 if !steps.isEmpty {
-                    PlannedSessionBreakdownList(steps: steps, derived: stepsAreDerived)
+                    PlannedSessionBreakdownList(steps: steps, derived: stepsAreDerived, hue: SharpitSportTone.hue(for: preview.sportType))
                         .padding(.top, SharpitSpacing.xs)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 } else if isLoadingBreakdown {
@@ -40,9 +47,6 @@ struct PlannedSessionSummary<Actions: View>: View {
                             .foregroundStyle(SharpitColor.slate)
                     }
                 }
-            }
-            if let rationale = preview.rationale, !rationale.isEmpty {
-                words(String(localized: "Pourquoi cette séance"), rationale)
             }
             // No « Consigne »: the déroulé already says what to do, step by step.
         }
@@ -83,21 +87,6 @@ struct PlannedSessionSummary<Actions: View>: View {
         )
     }
 
-    /// The coach's reason: a titled paragraph on the sheet, after the steps.
-    private func words(_ title: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .accessibilityAddTraits(.isHeader)
-            Text(text)
-                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                .foregroundStyle(SharpitColor.slate)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
 }
 
 /// How a planned session words itself.
@@ -120,6 +109,8 @@ extension PlannedSessionSummary where Actions == EmptyView {
 /// time, as the HIG asks.
 struct ProposedSessionPage: View {
     let session: V1GeneratedSession
+    /// Off where the page is a sheet of its own, closed by a swipe: the session's name heads it.
+    var showsTitle = true
     @Environment(\.isExpertReading) private var isExpertReading
 
     var body: some View {
@@ -130,7 +121,7 @@ struct ProposedSessionPage: View {
                 .padding(.vertical, SharpitSpacing.md)
         }
         .cliniqueSheet(washColor: SharpitSportTone.hue(for: session.type).opacity(0.16), height: 240)
-        .navigationTitle("Séance proposée")
+        .navigationTitle(showsTitle ? String(localized: "Séance proposée") : "")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

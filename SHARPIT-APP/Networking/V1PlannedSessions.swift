@@ -258,11 +258,15 @@ nonisolated struct V1PlannedSessionStep: Codable, Sendable, Hashable, Identifiab
     /// Named around Swift's `repeat` keyword; the wire key stays `repeat`.
     let repeatCount: Int
     let notes: String?
+    /// Endurance only, from a server that sends them: what the step is (`warmup`, `interval`,
+    /// `recovery`, `rest`, `cooldown`) and how long it lasts when it is timed.
+    var kind: String?
+    var seconds: Double?
 
     var id: String { key }
 
     enum CodingKeys: String, CodingKey {
-        case key, label, detail, target, group, notes
+        case key, label, detail, target, group, notes, kind, seconds
         case repeatCount = "repeat"
     }
 
@@ -273,8 +277,12 @@ nonisolated struct V1PlannedSessionStep: Codable, Sendable, Hashable, Identifiab
         target: String? = nil,
         group: String? = nil,
         repeatCount: Int = 1,
-        notes: String? = nil
+        notes: String? = nil,
+        kind: String? = nil,
+        seconds: Double? = nil
     ) {
+        self.kind = kind
+        self.seconds = seconds
         self.key = key
         self.label = label
         self.detail = detail
@@ -293,6 +301,42 @@ nonisolated struct V1PlannedSessionStep: Codable, Sendable, Hashable, Identifiab
         group = try container.decodeIfPresent(String.self, forKey: .group)
         repeatCount = try container.decodeIfPresent(Int.self, forKey: .repeatCount) ?? 1
         notes = try container.decodeIfPresent(String.self, forKey: .notes)
+        kind = try? container.decodeIfPresent(String.self, forKey: .kind)
+        seconds = try? container.decodeIfPresent(Double.self, forKey: .seconds)
+    }
+}
+
+/// A session's shape: its steps laid end to end, each as long as it lasts and as tall as it is
+/// hard — a repeated set unrolled. Drawn only when every step is timed.
+nonisolated struct SessionShapeSegment: Hashable, Sendable {
+    let kind: String
+    let seconds: Double
+
+    /// How tall the step stands, 0…1: the work is the top, a rest the floor.
+    var level: Double {
+        switch kind {
+        case "interval": 1
+        case "warmup": 0.5
+        case "cooldown": 0.42
+        case "recovery": 0.3
+        case "rest": 0.18
+        default: 0.6
+        }
+    }
+
+    var isWork: Bool { kind == "interval" }
+
+    static func segments(from steps: [V1PlannedSessionStep]) -> [SessionShapeSegment]? {
+        var segments: [SessionShapeSegment] = []
+        for set in PlannedStepSet.sets(from: steps) {
+            var once: [SessionShapeSegment] = []
+            for step in set.steps {
+                guard let kind = step.kind, let seconds = step.seconds, seconds > 0 else { return nil }
+                once.append(SessionShapeSegment(kind: kind, seconds: seconds))
+            }
+            for _ in 0..<max(1, set.repeatCount) { segments += once }
+        }
+        return segments.count > 1 ? segments : nil
     }
 }
 

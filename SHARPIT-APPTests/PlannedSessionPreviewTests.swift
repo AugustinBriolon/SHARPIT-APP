@@ -405,3 +405,30 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     let day = try #require(ThresholdTestReadout.days().dropFirst(2).first)
     #expect(day.label.dropFirst() == day.label.dropFirst().lowercased())
 }
+
+/// The session's shape unrolls a repeated set and needs every step timed.
+@Test func aSessionsShapeUnrollsItsRepeats() {
+    let steps = [
+        V1PlannedSessionStep(key: "0-0", label: "Échauffement", group: "0", kind: "warmup", seconds: 900),
+        V1PlannedSessionStep(key: "1-0", label: "Bloc", group: "1", repeatCount: 3, kind: "interval", seconds: 480),
+        V1PlannedSessionStep(key: "1-1", label: "Récup", group: "1", repeatCount: 3, kind: "recovery", seconds: 120),
+        V1PlannedSessionStep(key: "2-0", label: "Retour au calme", group: "2", kind: "cooldown", seconds: 600),
+    ]
+
+    let shape = SessionShapeSegment.segments(from: steps)
+
+    #expect(shape?.map(\.kind) == ["warmup", "interval", "recovery", "interval", "recovery", "interval", "recovery", "cooldown"])
+    #expect(shape?.reduce(0) { $0 + $1.seconds } == 3300)
+    // An older server, or a distance step: no shape rather than a wrong one.
+    #expect(SessionShapeSegment.segments(from: [V1PlannedSessionStep(key: "0-0", label: "Bloc"), steps[0]]) == nil)
+    #expect(SessionShapeSegment.segments(from: [steps[0]]) == nil)
+}
+
+@Test func aStepReadsItsKindAndLengthWhenSent() throws {
+    let sent = Data(#"{"key":"0-0","label":"Bloc","detail":"8 min","target":null,"group":"0","repeat":1,"notes":null,"kind":"interval","seconds":480}"#.utf8)
+    let step = try JSONDecoder().decode(V1PlannedSessionStep.self, from: sent)
+    #expect(step.kind == "interval")
+    #expect(step.seconds == 480)
+    let older = try JSONDecoder().decode(V1PlannedSessionStep.self, from: Data(#"{"key":"0-0","label":"Bloc"}"#.utf8))
+    #expect(older.kind == nil)
+}
