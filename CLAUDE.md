@@ -114,7 +114,7 @@ the sheet under the brand's wash, the mark and the name, the landing's headline 
 ton plan se recale. ») and its promise as six lines rising in a loop, built like the paywall
 (`ProPerkConveyor`, `docs/adr/0058`) — a plan built toward the race, a decision each morning, the plan
 repaired after a missed session, reasons shown, a sore zone heeded, the watch read — so the first
-screen after the App Store says what sharpit.app sold, « Commencer » and « J'ai déjà un compte » docked. No dial, glow, particle or
+screen after the App Store says what sharpit.app sold, the lines filling the height down to « Commencer » and « J'ai déjà un compte », docked. No dial, glow, particle or
 floating card. The drawer (`SharpitAuthDrawer`) opens on a title, Apple and Google first, then « ou par
 e-mail », the e-mail in the shared field well and « Recevoir un code » in `CliniqueButtonStyle`; a failure says the
 step's own sentence (the network, or nothing when the athlete closed Apple's sheet), never the SDK's raw text; the e-mailed code (and Clerk's second factor) is typed in six boxes

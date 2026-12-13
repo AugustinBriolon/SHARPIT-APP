@@ -109,3 +109,28 @@ throughout: an OAuth source's switch opens its sign-in, and unlinks when turned 
 button reads « Garder cette semaine », and a free athlete's way out « Continuer gratuitement ». The
 welcome shows what SharpIt does as the paywall's rising loop (`ProPerkConveyor`).
 
+**The account last, a tap as an answer (`docs/adr/0059`, the athlete's call, 2026-12-13).** This
+replaces what is above where they differ. The path ends … Corps → Confidentialité → Compte → Sources →
+Première semaine: the consents are chosen before sign-up and kept in the draft
+(`OnboardingDraft.consents`), the account's first writes are the consents then the health data they
+allow, and the replay opens on Sources with the week already being written
+(`OnboardingStore.accountSteps == [.sources, .firstWeek]`); a draft left before the consents opens the
+signed-in wizard on Confidentialité. Objectif (« Ce que tu vises ») has no button and nothing chosen:
+a tap shows the choice, then moves on (`OnboardingStep.advancesOnChoice`, `OnboardingStore.chosenGoal`,
+cleared when the page is come back to). Its detail types nothing: a race is a discipline, a distance
+and a day (chips, `OnboardingPickChip`, and the date field); a figure is one of
+`OnboardingMetricPreset`'s seven, read from the sports practiced, and its value on the ruler — a name,
+a place, an aim are set later in Objectifs. Ta semaine is a count (1…7) nudged around a flame
+(`OnboardingWeekFlame`, still under Reduce Motion and Low Power Mode) and the days preferred, each a
+lime key; the two are independent, the intensity stored follows the count
+(`TrainingIntensity.matching(sessions:)`), the page proposes three sessions spread for recovery and a
+skip drops an untouched proposal. Rows on Objectif, « Ce que tu suis aussi » and Confidentialité carry
+their glyph on a tile in their pillar's hue, filled once chosen (`MotivationRow(hue:)`,
+`OnboardingConsentCard`); Confidentialité's button is « Tout accepter et continuer », with « Continuer
+sans le coach IA » under it once health is on. Corps shows the silhouette first, the declared zones as
+chips under it (a tap reopens the zone's sheet, which removes it), then the health grounds. The sex is
+chosen under a glass thumb that follows the finger (`SharpitSegmentedChoice(hasGlassThumb:)`), a date
+field carries a calendar, a tap on the ruler's figure opens the number pad, and endurance's four sports
+sit two by two. No weight is asked: the server has no route for a typed one. The demo opens a page past
+the sports as for a runner who rides and lifts; `-SharpitOnboardingGoal metric` opens the detail on the
+figure.
