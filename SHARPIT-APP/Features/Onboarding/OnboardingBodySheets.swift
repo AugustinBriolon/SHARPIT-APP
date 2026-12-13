@@ -2,10 +2,10 @@ import SwiftUI
 
 // MARK: - Zone sheet
 
-/// One zone on one page (`docs/adr/0062`): what it is, then — for a pain or an injury in
-/// progress — how much it hurts on the staircase, since when and what it still allows, each
-/// arriving under the choice that calls for it. « Ajouter » stays docked: the kind is enough,
-/// the rest sharpens what the coach reads. The side the finger landed on is already answered.
+/// A zone in one tap, sharpened later (`docs/adr/0064`). First time: the place, its side —
+/// already answered by the finger — and three tiles; a tile adds the zone and closes. Opened
+/// again from its chip: the same tiles, then for a pain or an injury in progress how much it
+/// hurts, since when and what it still allows, with « Retirer ».
 struct OnboardingZoneSheet: View {
     @State var draft: OnboardingInjuryDraft
     let isDeclared: Bool
@@ -22,17 +22,15 @@ struct OnboardingZoneSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
                 header
-                kindRows
                 if draft.asksForSide {
-                    section(String(localized: "Côté")) {
-                        SharpitSegmentedChoice(
-                            options: OnboardingInjuryDraft.Side.allCases,
-                            label: \.label,
-                            selection: $draft.side
-                        )
-                    }
+                    SharpitSegmentedChoice(
+                        options: OnboardingInjuryDraft.Side.allCases,
+                        label: \.label,
+                        selection: $draft.side
+                    )
                 }
-                if draft.asksForState {
+                kindTiles
+                if isDeclared, draft.asksForState {
                     state.transition(.opacity.combined(with: .offset(y: SharpitMotion.reduceMotion ? 0 : 8)))
                 }
             }
@@ -42,9 +40,24 @@ struct OnboardingZoneSheet: View {
             .sharpitSheetPart()
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom, spacing: 0) { saveBar.sharpitSheetPart() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isDeclared { saveBar.sharpitSheetPart() }
+        }
+        .onChange(of: draft.side) { addIfNew() }
         .sharpitFittedDetents()
         .presentationDragIndicator(.visible)
+    }
+
+    /// A new zone needs nothing more than its kind (and a paired part's side): it is added on
+    /// the tap, once the tile has shown the choice.
+    private func addIfNew() {
+        guard !isDeclared, draft.isComplete else { return }
+        let added = draft
+        Task {
+            try? await Task.sleep(for: .milliseconds(180))
+            onSave(added)
+            dismiss()
+        }
     }
 
     private var header: some View {
@@ -66,17 +79,12 @@ struct OnboardingZoneSheet: View {
         }
     }
 
-    private var kindRows: some View {
-        VStack(spacing: SharpitSpacing.xs) {
+    private var kindTiles: some View {
+        HStack(spacing: SharpitSpacing.xs) {
             ForEach(OnboardingInjuryDraft.Kind.allCases) { kind in
-                MotivationRow(
-                    symbol: kind.symbolName,
-                    title: kind.label,
-                    detail: kind.detail,
-                    isSelected: draft.kind == kind,
-                    hue: kind.hue
-                ) {
+                ZoneChoiceTile(symbol: kind.symbolName, title: kind.shortLabel, isSelected: draft.kind == kind, isCompact: true) {
                     SharpitMotion.run(SharpitMotion.reveal) { draft.kind = kind }
+                    addIfNew()
                 }
             }
         }
@@ -138,7 +146,7 @@ struct OnboardingZoneSheet: View {
             onSave(draft)
             dismiss()
         } label: {
-            Text(isDeclared ? String(localized: "Enregistrer") : String(localized: "Ajouter"))
+            Text(String(localized: "Enregistrer"))
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(SharpitColor.primaryForeground)
                 .frame(maxWidth: .infinity)
@@ -174,6 +182,8 @@ struct ZoneChoiceTile: View {
     let symbol: String
     let title: String
     let isSelected: Bool
+    /// Three across with two-word titles: smaller type, two lines.
+    var isCompact = false
     let onSelect: () -> Void
 
     var body: some View {
@@ -182,9 +192,12 @@ struct ZoneChoiceTile: View {
                 Image(systemName: symbol)
                     .font(.system(size: 26, weight: .semibold))
                 Text(title)
-                    .font(SharpitTypography.bodyEmphasis)
+                    .font(isCompact ? SharpitTypography.meta.weight(.semibold) : SharpitTypography.bodyEmphasis)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(isCompact ? 2 : 1)
             }
             .foregroundStyle(isSelected ? SharpitColor.primaryForeground : SharpitColor.foreground)
+            .padding(.horizontal, isCompact ? SharpitSpacing.xs : 0)
             .frame(maxWidth: .infinity, minHeight: 112)
             .background(
                 RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous)
@@ -425,7 +438,7 @@ struct HealthGroundSheet: View {
                     if let draft { onSave(draft) }
                     dismiss()
                 } label: {
-                    Text(isDeclared ? String(localized: "Enregistrer") : String(localized: "Ajouter"))
+                    Text(String(localized: "Enregistrer"))
                         .font(SharpitTypography.bodyEmphasis)
                         .foregroundStyle(SharpitColor.primaryForeground)
                         .frame(maxWidth: .infinity)

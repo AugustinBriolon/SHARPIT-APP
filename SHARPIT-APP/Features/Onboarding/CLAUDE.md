@@ -188,3 +188,10 @@ from `OnboardingStore.firstWeekStartedAt`, so the page left and come back to res
 stands. The week opens on the coach's sentence, two lines at most — no flag line; « Séance clé » is
 `SharpitInlineTag`. The button reads « Garder ma semaine », the way out « Plus tard » in every state.
 `-SharpitOnboardingStep 9` now asks the demo's coach for the week.
+
+**A zone in one tap (`docs/adr/0064`, the athlete's call, 2026-12-13).** This replaces what is above
+where they differ. A tap on the silhouette opens a short sheet: the place, its side (answered by the
+finger) and three tiles — Douleur, Blessure en cours, Ancienne blessure (`ZoneChoiceTile(isCompact:)`,
+`Kind.shortLabel`). A tile adds the zone and closes the sheet; no « Ajouter ». The zone's chip opens the
+same sheet with the staircase, « Depuis quand », « Ce que tu peux encore faire », « Enregistrer » and
+« Retirer ». A zone left at one tap is written with the pain threshold as its severity.

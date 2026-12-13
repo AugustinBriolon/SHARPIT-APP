@@ -184,6 +184,15 @@ nonisolated struct OnboardingInjuryDraft: Identifiable, Equatable, Codable, Send
             }
         }
 
+        /// The tile's words.
+        var shortLabel: String {
+            switch self {
+            case .pain: String(localized: "Douleur")
+            case .injury: String(localized: "Blessure en cours")
+            case .fragile: String(localized: "Ancienne blessure")
+            }
+        }
+
         var detail: String {
             switch self {
             case .pain: String(localized: "Ça fait mal, sans blessure identifiée.")
