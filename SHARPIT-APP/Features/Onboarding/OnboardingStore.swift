@@ -366,8 +366,8 @@ final class OnboardingStore {
     /// What the guest athlete left for the account that took its profile: what is on the server
     /// already, and the week the athlete chose to keep.
     private func adoptGuestWork(from draft: OnboardingDraft) {
-        guard draft.guestClaimed == true else { return }
-        adoptSent(from: draft)
+        // Only a claimed guest left anything on the server; the week and its choice hold either way.
+        if draft.guestClaimed == true { adoptSent(from: draft) }
         weekDecided = draft.weekDecided ?? false
         adoptKeptWeek(draft.keptWeek)
     }

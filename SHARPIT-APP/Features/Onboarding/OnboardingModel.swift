@@ -291,6 +291,12 @@ nonisolated struct OnboardingInjuryDraft: Identifiable, Equatable, Codable, Send
 
     var asksForSide: Bool { SensitiveZoneBody.isPaired(bodyPart) }
 
+    /// The side of a declared zone touched again: its other side makes it both.
+    static func sideAfterTouch(declared: Side?, touched: Side?) -> Side? {
+        guard let declared, let touched, declared != touched, declared != .both else { return declared ?? touched }
+        return .both
+    }
+
     /// A fragile zone does not hurt now: no onset, pain or impact to ask.
     var asksForState: Bool { kind == .pain || kind == .injury }
 

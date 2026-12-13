@@ -40,13 +40,11 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     var weekDecided: Bool? = nil
 
     /// The account could not take the guest: nothing noted as sent is on this account, so the
-    /// answers are replayed whole and the week is written again.
+    /// answers are replayed whole. The week stays — it was written from these same answers, and
+    /// the athlete has seen it — with what was decided about it.
     mutating func forgetGuest() {
         guestToken = nil
         guestClaimed = nil
-        keptWeek = nil
-        generatedWeek = nil
-        weekDecided = nil
         createdGoalId = nil
         sentIntention = nil
         writtenInjuries = nil

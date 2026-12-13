@@ -840,10 +840,16 @@ struct OnboardingInjuriesStep: View {
         return SensitiveZoneBody.isSelected(spot, part: injury.bodyPart, side: injury.side?.rawValue ?? "NA")
     }
 
-    /// A declared zone opens as declared; a new one starts on the side touched.
+    /// A new zone starts on the side touched; a declared one touched on its other side opens as
+    /// both — the sheet never asks the side.
     private func open(_ spot: SensitiveZoneBody.Spot) {
-        editing = store.injuries.first { $0.bodyPart == spot.part }
-            ?? OnboardingInjuryDraft(bodyPart: spot.part, side: OnboardingInjuryDraft.Side(rawValue: spot.side.rawValue))
+        let touched = OnboardingInjuryDraft.Side(rawValue: spot.side.rawValue)
+        guard var declared = store.injuries.first(where: { $0.bodyPart == spot.part }) else {
+            editing = OnboardingInjuryDraft(bodyPart: spot.part, side: touched)
+            return
+        }
+        declared.side = OnboardingInjuryDraft.sideAfterTouch(declared: declared.side, touched: touched)
+        editing = declared
     }
 }
 

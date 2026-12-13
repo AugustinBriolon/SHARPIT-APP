@@ -1797,7 +1797,8 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(kept?.guestToken == nil)
     #expect(kept?.guestClaimed == nil)
     #expect(kept?.createdGoalId == nil)
-    #expect(kept?.weekDecided == nil)
+    // The week and what was decided about it stay: the athlete has seen it.
+    #expect(kept?.weekDecided == true)
     #expect(kept?.answered == [.identity])
     file.clear()
 }
@@ -2014,4 +2015,27 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 
     #expect(store.step == .firstWeek)
     #expect(plan.requestedGoalIds.count == 1)
+}
+
+/// The sheet never asks the side: the finger gave it, and the other side touched makes it both.
+@Test func aZoneTouchedOnItsOtherSideBecomesBoth() {
+    typealias Draft = OnboardingInjuryDraft
+    #expect(Draft.sideAfterTouch(declared: .left, touched: .right) == .both)
+    #expect(Draft.sideAfterTouch(declared: .left, touched: .left) == .left)
+    #expect(Draft.sideAfterTouch(declared: .both, touched: .left) == .both)
+    #expect(Draft.sideAfterTouch(declared: nil, touched: nil) == nil)
+}
+
+/// A guest the account could not take: the answers are replayed, the week already seen stays.
+@Test func aRefusedGuestKeepsTheWeekAlreadyWritten() {
+    var draft = OnboardingDraft()
+    draft.guestToken = "guest"
+    draft.createdGoalId = "goal"
+    draft.weekDecided = true
+    draft.generatedWeek = OnboardingKeptWeek(summary: "Semaine", sessions: [])
+    draft.forgetGuest()
+    #expect(draft.guestToken == nil)
+    #expect(draft.createdGoalId == nil)
+    #expect(draft.weekDecided == true)
+    #expect(draft.generatedWeek?.summary == "Semaine")
 }

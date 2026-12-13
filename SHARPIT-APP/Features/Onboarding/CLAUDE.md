@@ -195,3 +195,12 @@ finger) and three tiles — Douleur, Blessure en cours, Ancienne blessure (`Zone
 `Kind.shortLabel`). A tile adds the zone and closes the sheet; no « Ajouter ». The zone's chip opens the
 same sheet with the staircase, « Depuis quand », « Ce que tu peux encore faire », « Enregistrer » and
 « Retirer ». A zone left at one tap is written with the pain threshold as its severity.
+
+**A zone confirmed, a refused claim keeps its week (`docs/adr/0065`, the athlete's call, 2026-12-13).**
+This replaces what is above where they differ. The zone sheet has no side selector: the side is the one
+touched, and a declared zone touched on its other side opens as « both »
+(`OnboardingInjuryDraft.sideAfterTouch`). It holds the three tiles, then for a pain or an injury the
+staircase and « Depuis quand », and a docked « Ajouter » (« Enregistrer » once declared); a tile no longer
+adds and closes, and « Ce que tu peux encore faire » is gone. A refused claim forgets the guest and what
+was sent to it (`OnboardingDraft.forgetGuest`) but keeps `keptWeek`, `generatedWeek` and `weekDecided`:
+the account gets the week the athlete saw, never a second one.
