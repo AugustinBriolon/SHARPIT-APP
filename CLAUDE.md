@@ -111,8 +111,9 @@ same shape and height.
 
 Signed out, the welcome (`SignInWelcome` in `AuthGate`) is Clinique like the rest (`docs/adr/0035`):
 the sheet under the brand's wash, the mark and the name, the landing's headline (« Tu rates une séance,
-ton plan se recale. ») and its promise as four lines with a pillar's ring each — a plan built toward the
-race, a decision each morning, the plan repaired after a missed session, reasons shown — so the first
+ton plan se recale. ») and its promise as six lines rising in a loop, built like the paywall
+(`ProPerkConveyor`, `docs/adr/0058`) — a plan built toward the race, a decision each morning, the plan
+repaired after a missed session, reasons shown, a sore zone heeded, the watch read — so the first
 screen after the App Store says what sharpit.app sold, « Commencer » and « J'ai déjà un compte » docked. No dial, glow, particle or
 floating card. The drawer (`SharpitAuthDrawer`) opens on a title, Apple and Google first, then « ou par
 e-mail », the e-mail in the shared field well and « Recevoir un code » in `CliniqueButtonStyle`; a failure says the
@@ -122,7 +123,7 @@ a refused code shakes and clears); Apple's and Google's buttons take the same ca
 keep their brands' own colours. Neither has a mock-up: they follow the system's rules.
 The welcome is the one screen that spends on delight, being seen once: on the hand-over from the
 launch splash the splash's mark flies to the welcome's own place (`LaunchMarkFlight`) over a bare
-page, then the name and each line arrive in turn (`.revealed`), each ring drawn as its line lands, then the mark turns slowly
+page, then the name and the lines arrive (`.revealed`), then the mark turns slowly
 (one turn in 40 s) and the wash drifts (8 s) — both off under Reduce Motion. The drawer's
 steps slide in from the side and its error line drops in, instead of swapping in place.
 

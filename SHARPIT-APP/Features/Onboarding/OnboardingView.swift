@@ -100,7 +100,10 @@ struct OnboardingView: View {
         case .sports: OnboardingSportsStep(store: store)
         case .equipment: OnboardingEquipmentStep(store: store)
         case .week: OnboardingWeekStep(store: store)
-        case .goal: OnboardingGoalStep(draft: $store.intention, sports: Set(store.sports), isStrengthOnly: store.isStrengthOnly)
+        case .goal: OnboardingGoalStep(draft: $store.intention, isStrengthOnly: store.isStrengthOnly)
+        case .goalDetail: OnboardingGoalDetailStep(draft: $store.intention, sports: Set(store.sports), isStrengthOnly: store.isStrengthOnly)
+        case .measures: OnboardingMeasuresStep(draft: $store.identity)
+        case .account: OnboardingAccountStep(lines: store.recap)
         case .injuries: OnboardingInjuriesStep(store: store)
         case .privacy: OnboardingPrivacyStep(consents: $store.consents)
         case .sources:
@@ -330,23 +333,24 @@ private struct OnboardingActionBar: View {
 
     private var finishWithoutLabel: String {
         if store.step == .firstWeek, pro?.isPro != true {
-            return String(localized: "Rester sur le plan gratuit")
+            return String(localized: "Continuer gratuitement")
         }
         return String(localized: "Terminer sans ces séances")
     }
 
     private var hint: String? {
         switch store.step {
-        case .identity where !store.identity.isValid:
-            String(localized: "Il manque \(store.identity.missing.formatted(.list(type: .and))).")
-        case .goal where !store.intention.isValid: store.intention.missingHint
+        case .identity where !store.identity.missingWho.isEmpty:
+            String(localized: "Il manque \(store.identity.missingWho.formatted(.list(type: .and))).")
+        case .measures where !store.identity.missingMeasures.isEmpty: String(localized: "Fais glisser la règle jusqu'à ta taille.")
+        case .goalDetail where !store.intention.isValid: store.intention.missingHint
         case .sports where !store.canContinueFromSports: String(localized: "Choisis un sport d'endurance, ou la musculation.")
         case .week where store.availability.intensity == nil: String(localized: "Choisis d'abord une intensité.")
         case .week where !store.canContinueFromWeek:
             store.sessionsPerWeek - store.availability.availableWeekdays.count == 1
                 ? String(localized: "Choisis encore 1 jour.")
                 : String(localized: "Choisis encore \(store.sessionsPerWeek - store.availability.availableWeekdays.count) jours.")
-        case .privacy where !store.consents.requiredAccepted: String(localized: "Les deux documents et les données de santé sont nécessaires.")
+        case .privacy where !store.consents.health: String(localized: "Les données de santé sont nécessaires.")
         default: nil
         }
     }
@@ -361,15 +365,14 @@ private struct OnboardingActionBar: View {
 
     private var primaryLabel: String {
         switch store.step {
-        case .injuries where !store.hasAccount:
-            store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Continuer et créer mon compte")
+        case .account: String(localized: "Créer mon compte")
         case .injuries where store.injuries.isEmpty: String(localized: "Rien à signaler")
         case .privacy: String(localized: "Accepter et continuer")
         case .firstWeek:
             switch store.firstWeek {
             case .generating: String(localized: "Le coach prépare ta semaine…")
             case .ready:
-                store.isBusy ? String(localized: "Application du plan…") : String(localized: "Appliquer le plan")
+                store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Garder cette semaine")
             default: String(localized: "Terminer")
             }
         default: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Continuer")

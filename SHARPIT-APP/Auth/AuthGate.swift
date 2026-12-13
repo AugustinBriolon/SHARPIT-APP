@@ -140,36 +140,25 @@ private struct SessionExpiredSignIn: View {
 
 // MARK: – Welcome
 
-/// The signed-out welcome, in Clinique: one white sheet under the brand's wash, the mark and the
-/// name, what SharpIt reads as four lines — a pillar's ring each — and the two ways in docked at
-/// the foot. No gauge, no glow: the screen says what the app does, then gets out of the way.
+/// The signed-out welcome, in Clinique and built like the paywall: one white sheet under the
+/// brand's wash, the mark and the name, the landing's headline, what SharpIt does rising in a loop
+/// (`ProPerkConveyor`), and the two ways in docked at the foot.
 private struct SignInWelcome: View {
     var onStart: () -> Void
     var onSignIn: () -> Void
 
-    private struct Promise: Identifiable {
-        let pillar: CliniquePillar
-        let symbol: String
-        let title: String
-        let detail: String
-        var id: String { title }
-    }
-
-    /// The landing's promise, said again on the first screen the App Store opens on.
+    /// The landing's promise first, then what the wizard is about to ask for.
     private let promises = [
-        Promise(pillar: .coach, symbol: "flag.checkered", title: String(localized: "Un plan construit vers ta course"),
-                detail: String(localized: "Deux ou trois séances clés par semaine. Rate le reste, le plan tient.")),
-        Promise(pillar: .sleep, symbol: "sunrise", title: String(localized: "Une décision chaque matin"),
-                detail: String(localized: "Ta nuit et ta charge lues : la séance tient ou s'allège.")),
-        Promise(pillar: .recovery, symbol: "arrow.triangle.2.circlepath", title: String(localized: "Une séance ratée, le plan se recale"),
-                detail: String(localized: "SharpIt replace la fin de ta semaine. Tu valides ou tu refuses.")),
-        Promise(pillar: .coach, symbol: "checkmark.shield", title: String(localized: "Des raisons, pas des ordres"),
-                detail: String(localized: "Chaque conseil montre ses raisons, et dit quand il ne sait pas.")),
+        ProPerkLine(id: "plan", symbol: "flag.checkered", pillar: .coach, sentence: String(localized: "Un plan construit vers ta course")),
+        ProPerkLine(id: "morning", symbol: "sunrise", pillar: .sleep, sentence: String(localized: "Une décision chaque matin : la séance tient ou s'allège")),
+        ProPerkLine(id: "repair", symbol: "arrow.triangle.2.circlepath", pillar: .recovery, sentence: String(localized: "Une séance ratée, le plan se recale")),
+        ProPerkLine(id: "reasons", symbol: "checkmark.shield", pillar: .coach, sentence: String(localized: "Des raisons, pas des ordres")),
+        ProPerkLine(id: "body", symbol: "figure.stand", pillar: .nutrition, sentence: String(localized: "Une douleur ou une zone fragile : le plan en tient compte")),
+        ProPerkLine(id: "sources", symbol: "applewatch", pillar: .sleep, sentence: String(localized: "Ta montre et Apple Santé, lues pour toi")),
     ]
 
-    /// The page composes itself once: the mark, the name, then each line, its ring drawn in turn.
+    /// The page composes itself once: the mark, the name, then the lines.
     @State private var hasAppeared = false
-    @State private var ringsDrawn = 0
     /// The wash breathes while the page waits; still under Reduce Motion.
     @State private var washIsFull = true
     /// The mark is the splash's on a cold launch: this one shows as that one lands on it.
@@ -203,29 +192,8 @@ private struct SignInWelcome: View {
                     }
                     .revealed(hasAppeared, index: 1)
                 }
-                VStack(spacing: 0) {
-                    ForEach(Array(promises.enumerated()), id: \.element.id) { index, promise in
-                        HStack(spacing: SharpitSpacing.md) {
-                            CliniqueRing(pillar: promise.pillar, fraction: ringsDrawn > index ? 1 : 0, symbol: promise.symbol, size: 44)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(promise.title)
-                                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
-                                    .foregroundStyle(SharpitColor.foreground)
-                                Text(promise.detail)
-                                    .font(SharpitTypography.meta)
-                                    .foregroundStyle(SharpitColor.slate)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.vertical, 14)
-                        .accessibilityElement(children: .combine)
-                        .revealed(hasAppeared, index: index + 2)
-                        if index < promises.count - 1 {
-                            CliniqueDivider().opacity(hasAppeared ? 1 : 0)
-                        }
-                    }
-                }
+                ProPerkConveyor(perks: promises)
+                    .revealed(hasAppeared, index: 2)
             }
             .padding(.horizontal, 24)
             .padding(.top, 48)
@@ -264,11 +232,6 @@ private struct SignInWelcome: View {
                 withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { washIsFull = false }
                 // One turn in 40 s: slow enough to be noticed only by someone looking at it.
                 withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { markTurns = true }
-            }
-            // Each ring starts as its line lands, a beat after the one above it.
-            for drawn in 1...promises.count {
-                try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 180))
-                ringsDrawn = drawn
             }
         }
     }

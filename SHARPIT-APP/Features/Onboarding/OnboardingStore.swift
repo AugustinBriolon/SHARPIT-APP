@@ -74,8 +74,20 @@ final class OnboardingStore {
     /// Health grounds (SHARPIT ADR-124): conditions with no zone, each with its stage.
     private(set) var healthGrounds: [HealthGroundInput] = []
 
-    /// The steps this athlete walks: the privacy one only when the consents are owed.
-    let path: [OnboardingStep]
+    /// The steps this athlete walks: the privacy one only when the consents are owed, the
+    /// account one only before sign-up, the goal's detail only when the goal has one.
+    var path: [OnboardingStep] {
+        OnboardingStep.order.filter { step in
+            switch step {
+            case .privacy: consentsOwed
+            case .account: !hasAccount
+            case .goalDetail: intention.kind != .habit
+            default: true
+            }
+        }
+    }
+
+    private let consentsOwed: Bool
 
     /// Equipment is written only when the athlete touched it — the web's `flush` does the same.
     private var equipmentIsDirty = false
@@ -130,7 +142,7 @@ final class OnboardingStore {
         self.accountDraftFile = accountDraftFile
         self.onAccountNeeded = onAccountNeeded
         self.onExit = onExit
-        path = OnboardingStep.order.filter { $0 != .privacy || consentsOwed }
+        self.consentsOwed = consentsOwed
         hasAIConsent = currentConsents?.hasAIConsent ?? false
         consents.ai = currentConsents?.hasAIConsent ?? false
         identity.firstName = firstName ?? ""
@@ -139,9 +151,32 @@ final class OnboardingStore {
             phase = .steps
             if let draft = draftFile?.load() {
                 adopt(draft)
-                step = Self.accountSteps.contains(draft.step) ? .injuries : draft.step
+                step = Self.accountSteps.contains(draft.step) ? .account : draft.step
             }
         }
+    }
+
+    /// What was answered so far, for the account step: only what the athlete gave.
+    var recap: [OnboardingRecapLine] {
+        var lines: [OnboardingRecapLine] = []
+        let names = PracticedSportCatalog.all.filter { sports.contains($0.id) }.map(\.label)
+        if !names.isEmpty { lines.append(OnboardingRecapLine(symbol: "figure.run", text: names.formatted(.list(type: .and)))) }
+        if answered.contains(.goal), let goal = intention.goalInput {
+            lines.append(OnboardingRecapLine(symbol: "flag.checkered", text: goal.title))
+        }
+        if sessionsPerWeek > 0 {
+            lines.append(OnboardingRecapLine(
+                symbol: "calendar",
+                text: sessionsPerWeek == 1 ? String(localized: "1 séance par semaine") : String(localized: "\(sessionsPerWeek) séances par semaine")
+            ))
+        }
+        if !injuries.isEmpty {
+            lines.append(OnboardingRecapLine(
+                symbol: "bandage",
+                text: injuries.count == 1 ? String(localized: "1 zone à ménager") : String(localized: "\(injuries.count) zones à ménager")
+            ))
+        }
+        return lines
     }
 
     var canContinueFromSports: Bool { PracticedSportCatalog.isPlannable(sports) }
@@ -175,11 +210,12 @@ final class OnboardingStore {
     /// Whether the step's primary action can run now.
     var canAdvance: Bool {
         switch step {
-        case .identity: identity.isValid
-        case .motivation: true
+        case .identity: identity.missingWho.isEmpty
+        case .measures: identity.missingMeasures.isEmpty
+        case .motivation, .goal, .account: true
         case .sports: canContinueFromSports
-        case .goal: intention.isValid
-        case .privacy: consents.requiredAccepted
+        case .goalDetail: intention.isValid
+        case .privacy: consents.health
         case .firstWeek: firstWeek != .generating
         case .week: canContinueFromWeek
         case .equipment, .injuries, .sources: true
@@ -216,7 +252,7 @@ final class OnboardingStore {
             if hasAccount {
                 replay()
             } else {
-                step = Self.accountSteps.contains(draft.step) ? .injuries : draft.step
+                step = Self.accountSteps.contains(draft.step) ? .account : draft.step
             }
             return
         }
@@ -414,12 +450,16 @@ final class OnboardingStore {
     func advance(from origin: OnboardingStep? = nil) async {
         guard !isBusy, canAdvance, origin == nil || origin == step else { return }
         switch step {
-        case .identity: leaveIdentity()
+        // Written once, with the height, from the page after.
+        case .identity: moveNext()
         case .motivation: leaveMotivation()
         case .sports: leaveSports()
         case .equipment: leaveEquipment()
         case .week: leaveWeek()
-        case .goal: submitGoal()
+        case .goal: leaveGoal()
+        case .goalDetail: submitGoal()
+        case .measures: leaveIdentity()
+        case .account: moveNext()
         case .injuries: leaveInjuries()
         case .privacy: leavePrivacy()
         case .sources: leaveSources()
@@ -434,9 +474,12 @@ final class OnboardingStore {
         switch step {
         case .equipment: leaveEquipment()
         case .week: leaveWeek()
-        case .goal:
+        case .goal, .goalDetail:
+            // Passer on either page leaves both: no goal is sent.
             answered.remove(.goal)
-            moveNext()
+            if let after = path.drop(while: { $0 != step }).dropFirst().first(where: { $0 != .goalDetail }) {
+                move(to: after)
+            }
         case .injuries:
             injuries = []
             healthGrounds = []
@@ -502,6 +545,12 @@ final class OnboardingStore {
 
     private func leaveWeek() {
         record(.week)
+        moveNext()
+    }
+
+    /// « Garder la forme » has nothing more to ask: the goal goes from here.
+    private func leaveGoal() {
+        if intention.kind == .habit { record(.goal) }
         moveNext()
     }
 
@@ -576,7 +625,7 @@ final class OnboardingStore {
                     try await self.write(grounds, token: token)
                 }
             }
-        case .privacy, .sources, .firstWeek:
+        case .goalDetail, .measures, .account, .privacy, .sources, .firstWeek:
             break
         }
     }
@@ -598,6 +647,9 @@ final class OnboardingStore {
     /// The consents go first in the queue, then the injuries they allow; the first week is
     /// generated once both are in (`startFirstWeek` waits for the queue).
     private func leavePrivacy() {
+        // The button says it accepts the two documents (`OnboardingPrivacyStep`).
+        consents.terms = true
+        consents.privacy = true
         let waiting = injuries
         let waitingGrounds = healthGrounds
         let update = PrivacyConsentUpdate.wall(ai: consents.ai)

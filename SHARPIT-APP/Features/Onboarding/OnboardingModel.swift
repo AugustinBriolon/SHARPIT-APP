@@ -17,14 +17,20 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     case privacy
     case sources
     case firstWeek
+    /// What the chosen goal needs: the race's sport, distance and date, or the figure.
+    case goalDetail
+    case measures
+    /// Before sign-up only: why the account is asked for now.
+    case account
 
     var id: Int { rawValue }
 
-    /// The order the athlete meets them: the race first — what brought them from the landing —
-    /// then who they are, the week, and what stays optional. Raw values keep the declaration
-    /// order, since step memories and drafts on the iPhone store them.
+    /// The order the athlete meets them, one question a screen (`docs/adr/0058`): the race first —
+    /// what brought them from the landing — then who they are, the week, and what stays optional.
+    /// Raw values keep the declaration order, since step memories and drafts on the iPhone store them.
     static let order: [OnboardingStep] = [
-        .sports, .goal, .identity, .week, .motivation, .equipment, .injuries, .privacy, .sources, .firstWeek,
+        .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
+        .account, .privacy, .sources, .firstWeek,
     ]
 
     /// Bare names — the header owns the counting.
@@ -40,12 +46,15 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .privacy: String(localized: "Confidentialité")
         case .sources: String(localized: "Sources")
         case .firstWeek: String(localized: "Première semaine")
+        case .goalDetail: String(localized: "Ton objectif en détail")
+        case .measures: String(localized: "Ta taille")
+        case .account: String(localized: "Compte")
         }
     }
 
     var title: String {
         switch self {
-        case .identity: String(localized: "Construisons ton coach")
+        case .identity: String(localized: "Parle-nous de toi")
         case .motivation: String(localized: "Ce que tu viens chercher")
         case .sports: String(localized: "Tes sports")
         case .equipment: String(localized: "En plus, si tu as")
@@ -55,13 +64,16 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .privacy: String(localized: "Tes données, tes règles")
         case .sources: String(localized: "Tes sources")
         case .firstWeek: String(localized: "Ta première semaine")
+        case .goalDetail: String(localized: "Dis-nous en plus")
+        case .measures: String(localized: "Ta taille")
+        case .account: String(localized: "Garde tes réponses")
         }
     }
 
     var intro: String {
         switch self {
         case .identity:
-            String(localized: "Quelques repères sur toi : le coach règle charges, allures et récupération à partir d'eux.")
+            String(localized: "Le coach règle allures et récupération sur ton âge et ton sexe.")
         case .motivation:
             String(localized: "Ajoute ce que tu veux suivre en plus : le reste disparaît, et revient quand tu veux dans Paramètres.")
         case .sports:
@@ -71,7 +83,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .week:
             String(localized: "Choisis l'intensité que tu veux donner à tes semaines, puis les jours qui vont avec.")
         case .goal:
-            String(localized: "Une course, un chiffre ou juste la régularité : ton plan se construit autour.")
+            String(localized: "Ton plan se construit autour.")
         case .injuries:
             String(localized: "Douleur, blessure en cours ou ancienne, ou un terrain à ménager : le coach en tient compte.")
         case .privacy:
@@ -80,6 +92,12 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
             String(localized: "Branche ta montre maintenant : le coach lit ta première nuit dès demain matin. Sans montre, Apple Santé compte déjà tes pas.")
         case .firstWeek:
             String(localized: "Le coach place tes premières séances, à partir de tes réponses.")
+        case .goalDetail:
+            String(localized: "Le plan compte les semaines qu'il te reste et les remplit.")
+        case .measures:
+            String(localized: "Elle sert à lire tes charges et ta foulée.")
+        case .account:
+            String(localized: "Un compte les enregistre, branche ta montre et laisse le coach écrire ta première semaine.")
         }
     }
 
@@ -87,10 +105,17 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     /// may have nothing to declare.
     var allowsSkip: Bool {
         switch self {
-        case .equipment, .week, .goal, .injuries: true
-        case .identity, .motivation, .sports, .privacy, .sources, .firstWeek: false
+        case .equipment, .week, .goal, .goalDetail, .injuries: true
+        case .identity, .measures, .motivation, .sports, .account, .privacy, .sources, .firstWeek: false
         }
     }
+}
+
+/// One answer, as the account step reads it back.
+nonisolated struct OnboardingRecapLine: Identifiable, Equatable, Sendable {
+    let symbol: String
+    let text: String
+    var id: String { symbol }
 }
 
 /// Who the athlete is, for the identity step: the first name goes to their Clerk account, the
@@ -108,14 +133,21 @@ nonisolated struct OnboardingIdentityDraft: Equatable, Codable, Sendable {
         missing.isEmpty
     }
 
-    /// The fields still empty, in the page's order, as the hint names them.
-    var missing: [String] {
+    /// The fields still empty, in the pages' order, as the hint names them.
+    var missing: [String] { missingWho + missingMeasures }
+
+    /// What « Toi » still waits for.
+    var missingWho: [String] {
         var fields: [String] = []
         if trimmedFirstName.isEmpty { fields.append(String(localized: "ton prénom")) }
         if sex == nil { fields.append(String(localized: "ton sexe")) }
-        if heightCm == nil { fields.append(String(localized: "ta taille")) }
         if birthDate == nil { fields.append(String(localized: "ta date de naissance")) }
         return fields
+    }
+
+    /// What « Ta taille » still waits for.
+    var missingMeasures: [String] {
+        heightCm == nil ? [String(localized: "ta taille")] : []
     }
 
     /// The profile fields this step holds — only those answered, so nothing saved is cleared.

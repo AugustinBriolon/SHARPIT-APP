@@ -5,12 +5,11 @@ import UIKit
 
 // MARK: - Identity
 
-/// Who the athlete is: the first name the app greets them by, then the body the coach sizes
-/// loads against. All four are required (`OnboardingIdentityDraft.isValid`).
+/// Who the athlete is: the first name the app greets them by, the sex and the age the coach sets
+/// paces and recovery from. All three are required (`OnboardingIdentityDraft.missingWho`).
 struct OnboardingIdentityStep: View {
     @Binding var draft: OnboardingIdentityDraft
 
-    private static let heights = 120...220
     private static let birthDates: ClosedRange<Date> = {
         let calendar = Calendar.current
         let earliest = calendar.date(byAdding: .year, value: -100, to: .now) ?? .distantPast
@@ -28,11 +27,6 @@ struct OnboardingIdentityStep: View {
                 SharpitSegmentedChoice(options: AthleteSex.allCases, label: \.label, selection: $draft.sex)
             }
 
-            VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-                SharpitFieldLabel(String(localized: "Taille"))
-                SharpitRulerPicker(value: $draft.heightCm, range: Self.heights, unit: "cm", resting: 170)
-            }
-
             SharpitDateField(
                 title: String(localized: "Date de naissance"),
                 date: $draft.birthDate,
@@ -44,6 +38,19 @@ struct OnboardingIdentityStep: View {
                 }
             )
         }
+    }
+}
+
+/// The height alone, on the tape measure. No weight: the profile holds none to write to, and a
+/// scale's reading comes through Apple Santé or Withings on the sources step.
+struct OnboardingMeasuresStep: View {
+    @Binding var draft: OnboardingIdentityDraft
+
+    private static let heights = 120...220
+
+    var body: some View {
+        SharpitRulerPicker(value: $draft.heightCm, range: Self.heights, unit: "cm", resting: 170)
+            .padding(.top, SharpitSpacing.lg)
     }
 }
 
@@ -171,7 +178,7 @@ struct OnboardingSportsStep: View {
     let store: OnboardingStore
 
     var body: some View {
-        SportChoiceGroups(selected: Set(store.sports)) { store.toggleSport($0) }
+        SportChoiceGroups(selected: Set(store.sports), isCompact: true) { store.toggleSport($0) }
     }
 }
 
@@ -343,13 +350,39 @@ struct OnboardingWeekStep: View {
 
 // MARK: - Goal
 
-/// A race with its date, a figure to reach, or simply keeping fit. The time left is read live, so the athlete sees
-/// what the plan has to work with. Race formats come from the ADR-082 catalog.
+/// What the athlete trains for: a race, a figure to reach, or simply keeping fit. One tap, and
+/// the next page asks what that choice needs.
 struct OnboardingGoalStep: View {
+    @Binding var draft: OnboardingIntentionDraft
+    /// Strength alone has no race: a palier or keeping fit.
+    var isStrengthOnly = false
+
+    var body: some View {
+        VStack(spacing: SharpitSpacing.sm) {
+            ForEach(offeredKinds) { kind in
+                MotivationRow(
+                    symbol: kind.symbolName,
+                    title: kind.label,
+                    detail: kind.detail,
+                    isSelected: draft.kind == kind
+                ) {
+                    SharpitMotion.run(SharpitMotion.selection) { draft.kind = kind }
+                }
+            }
+        }
+    }
+
+    private var offeredKinds: [OnboardingIntentionKind] {
+        isStrengthOnly ? [.metric, .habit] : OnboardingIntentionKind.allCases
+    }
+}
+
+/// The race with its date, or the figure to reach. The time left is read live, so the athlete
+/// sees what the plan has to work with. Race formats come from the ADR-082 catalog.
+struct OnboardingGoalDetailStep: View {
     @Binding var draft: OnboardingIntentionDraft
     /// Practiced sports — filters which race disciplines are offered.
     var sports: Set<String> = []
-    /// Strength alone has no race: a palier or keeping fit.
     var isStrengthOnly = false
 
     private var disciplines: [RaceDiscipline] { RaceDiscipline.offered(for: sports) }
@@ -365,19 +398,6 @@ struct OnboardingGoalStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            VStack(spacing: SharpitSpacing.sm) {
-                ForEach(offeredKinds) { kind in
-                    MotivationRow(
-                        symbol: kind.symbolName,
-                        title: kind.label,
-                        detail: kind.detail,
-                        isSelected: draft.kind == kind
-                    ) {
-                        SharpitMotion.run(SharpitMotion.selection) { draft.kind = kind }
-                    }
-                }
-            }
-
             switch draft.kind {
             case .race:
                 if disciplines.count > 1 {
@@ -444,14 +464,8 @@ struct OnboardingGoalStep: View {
                 EmptyView()
             }
         }
-        .animation(SharpitMotion.selection, value: draft.kind)
         .animation(SharpitMotion.selection, value: draft.discipline)
         .onAppear(perform: seedDisciplineIfNeeded)
-    }
-
-    /// Strength alone has no race to run.
-    private var offeredKinds: [OnboardingIntentionKind] {
-        isStrengthOnly ? [.metric, .habit] : OnboardingIntentionKind.allCases
     }
 
     private var disciplineSelection: Binding<RaceDiscipline?> {
@@ -832,69 +846,100 @@ struct OnboardingPrivacyStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            if !consents.requiredAccepted {
-                Button {
-                    SharpitMotion.run(SharpitMotion.selection) { consents.acceptAll() }
-                } label: {
-                    Text("Tout accepter")
-                }
-                .buttonStyle(CliniqueButtonStyle(kind: .outline))
-                .fixedSize()
-                .transition(.opacity)
-            }
-
-            VStack(alignment: .leading, spacing: 0) {
-                ConsentCheckRow(isOn: $consents.terms, document: .terms, onRead: { openDocument = .terms }) {
-                    Text("J'accepte les Conditions d'utilisation.")
-                }
+            VStack(spacing: 0) {
+                OnboardingConsentSwitch(
+                    isOn: $consents.health,
+                    title: String(localized: "Mes données de santé"),
+                    detail: String(localized: "Récupération, fatigue, forme du jour : nécessaire pour que SharpIt les lise.")
+                )
                 CliniqueDivider()
-                ConsentCheckRow(isOn: $consents.privacy, document: .privacy, onRead: { openDocument = .privacy }) {
-                    Text("J'accepte la Politique de confidentialité.")
-                }
-                CliniqueDivider()
-                ConsentCheckRow(isOn: $consents.health) {
-                    Text("J'autorise le traitement de mes données de santé et physiologiques (récupération, fatigue, forme du jour).")
-                }
-            }
-
-            SharpitFieldLabel(String(localized: "Optionnel"))
-            VStack(alignment: .leading, spacing: 0) {
-                ConsentCheckRow(isOn: $consents.ai) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("J'autorise le traitement par IA.")
-                        Text("Le coach, les bilans rédigés et ta première semaine en dépendent : sans lui, pas de semaine générée.")
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                }
+                OnboardingConsentSwitch(
+                    isOn: $consents.ai,
+                    title: String(localized: "Le traitement par IA"),
+                    detail: String(localized: "Optionnel. Le coach, les bilans et ta première semaine en dépendent.")
+                )
                 if consents.onDeviceSuggestions != nil {
                     CliniqueDivider()
-                    ConsentCheckRow(isOn: Binding(
-                        get: { consents.onDeviceSuggestions ?? false },
-                        set: { consents.onDeviceSuggestions = $0 }
-                    )) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(OnDeviceSuggestionsCopy.title)
-                            Text(OnDeviceSuggestionsCopy.detail)
-                                .font(SharpitTypography.meta)
-                                .foregroundStyle(SharpitColor.slate)
-                        }
-                    }
+                    OnboardingConsentSwitch(
+                        isOn: Binding(get: { consents.onDeviceSuggestions ?? false }, set: { consents.onDeviceSuggestions = $0 }),
+                        title: OnDeviceSuggestionsCopy.title,
+                        detail: OnDeviceSuggestionsCopy.detail
+                    )
                 }
             }
+
+            // The two documents are accepted by the page's button, which says so.
+            VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
+                Text("En continuant, tu acceptes :")
+                ForEach(LegalDocument.allCases) { document in
+                    Button { openDocument = document } label: { Text(document.title).underline() }
+                        .frame(minHeight: SharpitSpacing.minimumTouchTarget)
+                }
+            }
+            .font(SharpitTypography.body)
+            .foregroundStyle(SharpitColor.foreground)
 
             Text(PrivacyCopy.healthDisclaimer)
                 .font(SharpitTypography.meta)
                 .foregroundStyle(SharpitColor.slate)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .animation(SharpitMotion.selection, value: consents.requiredAccepted)
         // Offered only where the model runs: elsewhere the line would promise nothing.
         .onAppear {
             if consents.onDeviceSuggestions == nil, suggester.isAvailable { consents.onDeviceSuggestions = false }
         }
         .sheet(item: $openDocument) { document in
             LegalDocumentSheet(document: document)
+        }
+    }
+}
+
+/// One consent as a line with the system's switch.
+private struct OnboardingConsentSwitch: View {
+    @Binding var isOn: Bool
+    let title: String
+    let detail: String
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                    .foregroundStyle(SharpitColor.foreground)
+                Text(detail)
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 14)
+    }
+}
+
+// MARK: - Account
+
+/// Before sign-up: what the athlete has answered so far, which the account is about to keep.
+struct OnboardingAccountStep: View {
+    let lines: [OnboardingRecapLine]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(lines) { line in
+                HStack(spacing: SharpitSpacing.md) {
+                    Image(systemName: line.symbol)
+                        .font(.system(size: 19, weight: .regular))
+                        .foregroundStyle(SharpitColor.slate)
+                        .frame(width: 28)
+                        .accessibilityHidden(true)
+                    Text(line.text)
+                        .font(SharpitTypography.body)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 14)
+                .overlay(alignment: .bottom) { CliniqueDivider() }
+            }
         }
     }
 }
@@ -1002,6 +1047,7 @@ struct OnboardingSourcesStep: View {
     var oauthHandoffClient: any ProviderOAuthHandoffServing = SharpitClient()
     var syncClient: any SyncServing = SharpitClient()
     var sourcePrefsClient: any SourcePrefsServing = SharpitClient()
+    var disconnectClient: any SourceDisconnecting = SourceDisconnectClient()
 
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var status: V1SyncStatus?
@@ -1086,26 +1132,37 @@ struct OnboardingSourcesStep: View {
         status?.providers.contains(where: { $0.key == source.statusKey }) ?? false
     }
 
+    /// Linked by its switch like Apple's two: on opens the provider's sign-in, off unlinks.
     @ViewBuilder
     private func oauthControl(for source: DisconnectableSource) -> some View {
         if connectingOAuth == source {
             ProgressView()
-                .frame(width: 44, height: 28)
-        } else if isOAuthConnected(source) {
-            CliniqueStatusPill(String(localized: "Connecté"), status: .good)
+                .frame(width: 51, height: 31)
         } else {
-            Button {
-                if !hasAccount {
-                    onAccountNeeded?()
-                } else {
-                    Task { await connectOAuth(source) }
+            Toggle(source.name, isOn: Binding(
+                get: { isOAuthConnected(source) },
+                set: { on in
+                    if !hasAccount {
+                        onAccountNeeded?()
+                    } else {
+                        Task { on ? await connectOAuth(source) : await disconnectOAuth(source) }
+                    }
                 }
-            } label: {
-                Text("Connecter")
-            }
-            .buttonStyle(CliniqueButtonStyle(kind: .outline))
-            .fixedSize()
-            .accessibilityLabel("Connecter \(source.name)")
+            ))
+            .labelsHidden()
+        }
+    }
+
+    private func disconnectOAuth(_ source: DisconnectableSource) async {
+        guard connectingOAuth == nil else { return }
+        connectingOAuth = source
+        errorMessage = nil
+        defer { connectingOAuth = nil }
+        do {
+            try await disconnectClient.disconnect(source, token: try await tokenProvider())
+            await loadStatus()
+        } catch {
+            errorMessage = SharpitErrorGuidance.message(for: error, subject: source.name)
         }
     }
 

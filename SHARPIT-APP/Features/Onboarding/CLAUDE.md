@@ -89,3 +89,23 @@ and Sources are lines split by hairlines, as the consent wall and Connexions dra
 accepter » and « Connecter » are outline capsules, a linked source a status pill. Every step is
 checked on screen: `-SharpitOnboardingDemo YES -SharpitOnboardingStep 4` opens the demo on a step
 (`OnboardingStore.showForDemo`, Debug only).
+
+**One question a screen (`docs/adr/0058`, the athlete's call, 2026-12-13).** This replaces the order and
+the pages described above where they differ. The path is Sports → Objectif → its detail → Toi → Ta taille
+→ Ta semaine → Ce que tu viens chercher → Matériel → Corps → Compte (before sign-up only) →
+Confidentialité (only when owed) → Sources → Première semaine (`OnboardingStep.order`; the three new
+cases — `goalDetail`, `measures`, `account` — are declared last, so stored raw values stay valid), and
+`OnboardingStore.path` is computed: « Garder la forme » has no detail page and sends its goal from the
+choice. Sports shows every sport at once, three across, a glyph and a name (`SportChoiceGroups(isCompact:)`).
+Objectif is the three choices alone; the race's sport, distance and date, or the figure, are the next
+page, and « Passer » on either leaves both. Toi asks the first name, the sex and the birth date; the
+height has its own page on the ruler, and the identity is written once, as that page is left. No weight
+is asked: the profile holds none to write, and a scale's reading comes through Apple Santé or Withings.
+Compte reads the answers back (`OnboardingStore.recap`) under « Garde tes réponses », and its button
+opens the sign-up drawer — the account is asked on a page that says why, never by a drawer rising over
+Corps. Confidentialité is switches: health (required), AI, Apple Intelligence where offered; the two
+documents are accepted by « Accepter et continuer », named and readable above it. Sources is switches
+throughout: an OAuth source's switch opens its sign-in, and unlinks when turned off. The first week's
+button reads « Garder cette semaine », and a free athlete's way out « Continuer gratuitement ». The
+welcome shows what SharpIt does as the paywall's rising loop (`ProPerkConveyor`).
+

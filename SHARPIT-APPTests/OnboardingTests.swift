@@ -197,13 +197,15 @@ private func storeOnWeek(_ store: OnboardingStore, race: Bool = false) async {
     store.toggleSport("run")
     await store.advance()
     if race {
+        await store.advance() // Objectif: a race, then its detail
         setRace(store)
         await store.advance()
     } else {
         await store.skip()
     }
     fillIdentity(store)
-    await store.advance()
+    await store.advance() // Toi
+    await store.advance() // Ta taille
 }
 
 /// Walks on to the equipment: the week skipped (declared empty), the coaching alone.
@@ -339,7 +341,8 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     // The race first, as the landing sells it; raw values stay in declaration order for the
     // step memories already on iPhones.
     #expect(OnboardingStep.order == [
-        .sports, .goal, .identity, .week, .motivation, .equipment, .injuries, .privacy, .sources, .firstWeek,
+        .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
+        .account, .privacy, .sources, .firstWeek,
     ])
     #expect(Set(OnboardingStep.order) == Set(OnboardingStep.allCases))
     #expect(OnboardingStep.identity.rawValue == 0 && OnboardingStep.firstWeek.rawValue == 9)
@@ -354,13 +357,15 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 }
 
 @Test func onlyTheKitTheWeekAndTheGoalCanBeSkipped() {
-    #expect(OnboardingStep.allCases.filter(\.allowsSkip) == [.equipment, .week, .goal, .injuries])
+    #expect(OnboardingStep.allCases.filter(\.allowsSkip) == [.equipment, .week, .goal, .injuries, .goalDetail])
 }
 
 @MainActor
 @Test func theConsentsAreAStepOnlyWhenOwed() {
     #expect(!makeStore().path.contains(.privacy))
-    #expect(makeStore(consentsOwed: true).path == OnboardingStep.order)
+    // With an account, a race by default: every step but the account's own.
+    #expect(makeStore(consentsOwed: true).path == OnboardingStep.order.filter { $0 != .account })
+    #expect(makeStore(hasAccount: false).path.contains(.account))
 }
 
 @Test func theWeekReadsAsSessionsThenDays() {
@@ -475,6 +480,25 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 
     #expect(store.step == .goal)
     #expect(store.intention.kind == .metric)
+}
+
+/// « Garder la forme » asks nothing more: no detail page, and the goal goes from the choice.
+@MainActor
+@Test func keepingFitHasNoDetailPage() async {
+    let goals = RecordingGoalClient()
+    let store = makeStore(goals: goals)
+    await store.load()
+    store.toggleSport("run")
+    await store.advance()
+    #expect(store.path.contains(.goalDetail))
+
+    store.intention.kind = .habit
+    #expect(!store.path.contains(.goalDetail))
+    await store.advance()
+
+    #expect(store.step == .identity)
+    await store.flushWrites()
+    #expect(await goals.created.map(\.title) == ["Garder la forme"])
 }
 
 @MainActor
@@ -825,11 +849,15 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(!store.canAdvance)
     store.identity.sex = .female
     #expect(!store.canAdvance)
-    store.identity.heightCm = 168
-    #expect(!store.canAdvance)
     let birth = Calendar.current.date(byAdding: .year, value: -30, to: .now)!
     store.identity.birthDate = birth
     #expect(store.canAdvance)
+    await store.advance()
+
+    // The height has its own page, and holds it until the ruler is moved.
+    #expect(store.step == .measures)
+    #expect(!store.canAdvance)
+    store.identity.heightCm = 168
     await store.advance()
 
     #expect(store.step == .week)
@@ -897,14 +925,16 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await store.load()
     store.toggleSport("run")
     await store.advance()
+    await store.advance()
     setRace(store)
     await store.advance()
     #expect(store.step == .identity)
     store.goBack()
-    #expect(store.step == .goal)
+    #expect(store.step == .goalDetail)
     await store.advance()
     #expect(store.step == .identity)
     fillIdentity(store)
+    await store.advance()
     await store.advance()
     await store.skip()
     await store.advance()
@@ -1392,8 +1422,14 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 
     await answerTheProfileSteps(store)
 
+    // The account has its own page: it says why before anything is asked.
+    #expect(askedForAccount == 0)
+    #expect(store.step == .account)
+    #expect(store.recap.map(\.text) == ["Course à pied", "Triathlon de Nice", "1 zone à ménager"])
+    await store.advance()
+
     #expect(askedForAccount == 1)
-    #expect(store.step == .injuries)
+    #expect(store.step == .account)
     await store.flushWrites()
     #expect(await profile.patches.isEmpty)
     #expect(await goals.created.isEmpty)
@@ -1503,7 +1539,7 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     let store = makeStore(consentsOwed: true, hasAccount: false, draftFile: file)
     await store.load()
 
-    #expect(store.step == .injuries)
+    #expect(store.step == .account)
     file.clear()
 }
 

@@ -67,6 +67,8 @@ enum PracticedSportCatalog {
 /// onboarding and Paramètres › Matériel so both read and answer the same.
 struct SportChoiceGroups: View {
     let selected: Set<String>
+    /// Three across, a glyph and a name: every sport on one screen (the onboarding).
+    var isCompact = false
     let onToggle: (String) -> Void
 
     var body: some View {
@@ -82,11 +84,11 @@ struct SportChoiceGroups: View {
                 .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
                 .foregroundStyle(SharpitColor.slate)
             LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: SharpitSpacing.sm), GridItem(.flexible(), spacing: SharpitSpacing.sm)],
+                columns: Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.sm), count: isCompact ? 3 : 2),
                 spacing: SharpitSpacing.sm
             ) {
                 ForEach(items) { item in
-                    SportChoiceTile(item: item, isSelected: selected.contains(item.id)) { onToggle(item.id) }
+                    SportChoiceTile(item: item, isSelected: selected.contains(item.id), isCompact: isCompact) { onToggle(item.id) }
                 }
             }
         }
@@ -97,6 +99,7 @@ struct SportChoiceGroups: View {
 struct SportChoiceTile: View {
     let item: PracticedSportItem
     let isSelected: Bool
+    var isCompact = false
     let onToggle: () -> Void
 
     /// A sport's glyph takes a data hue, so the grid reads at a glance; the choice is the ink
@@ -129,18 +132,21 @@ struct SportChoiceTile: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.label)
-                        .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
+                        .font(SharpitTypography.system(size: isCompact ? 15 : 17, weight: .semibold, relativeTo: .body))
                         .foregroundStyle(SharpitColor.foreground)
-                        .lineLimit(1)
+                        .lineLimit(isCompact ? 2 : 1, reservesSpace: isCompact)
                         .minimumScaleFactor(0.8)
-                    Text(item.subtitle)
-                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
-                        .foregroundStyle(SharpitColor.slate)
-                        .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
+                    if !isCompact {
+                        Text(item.subtitle)
+                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
+                            .foregroundStyle(SharpitColor.slate)
+                            .lineLimit(2, reservesSpace: true)
+                            .multilineTextAlignment(.leading)
+                    }
                 }
             }
-            .padding(16)
+            .padding(isCompact ? 12 : 16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(SharpitColor.card, in: shape)
             .overlay(shape.strokeBorder(isSelected ? SharpitColor.foreground : SharpitColor.divider, lineWidth: isSelected ? 2 : 1))
