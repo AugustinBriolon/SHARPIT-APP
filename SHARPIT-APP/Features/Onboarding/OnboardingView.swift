@@ -325,7 +325,8 @@ private struct OnboardingActionBar: View {
                 }
             } label: {
                 Group {
-                    if store.isBusy || store.firstWeek == .generating && store.step == .firstWeek {
+                    // The week being written says so on the page: the held button only names it.
+                    if store.isBusy {
                         HStack(spacing: 8) {
                             ProgressView().tint(SharpitColor.primaryForeground)
                             Text(primaryLabel)
@@ -361,7 +362,7 @@ private struct OnboardingActionBar: View {
     private var acceptsAll: Bool { store.consents.health && store.consents.ai }
 
     private var finishWithoutLabel: String {
-        if store.step == .firstWeek, store.hasAccount, pro?.isPro != true {
+        if store.step == .firstWeek, pro?.isPro != true, case .ready = store.firstWeek {
             return String(localized: "Continuer gratuitement")
         }
         return String(localized: "Continuer sans ces séances")
@@ -379,8 +380,6 @@ private struct OnboardingActionBar: View {
             store.injuries.count == 1
                 ? String(localized: "Le coach adapte les séances qui sollicitent cette zone.")
                 : String(localized: "Le coach adapte les séances qui sollicitent ces zones.")
-        case .firstWeek where !store.hasAccount && store.firstWeek != .generating:
-            String(localized: "Ensuite, ton compte : Apple, Google ou e-mail.")
         default: nil
         }
     }

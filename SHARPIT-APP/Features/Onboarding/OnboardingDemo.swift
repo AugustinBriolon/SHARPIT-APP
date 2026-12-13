@@ -154,7 +154,8 @@ private struct DemoPlanClient: CoachPlanServing {
                     V1PlannedSessionStep(key: "1-0", label: String(localized: "Bloc"), detail: String(localized: "8 min"), target: "4:02–4:10 /km", repeatCount: 3),
                     V1PlannedSessionStep(key: "1-1", label: String(localized: "Récup"), detail: String(localized: "2 min"), target: nil, repeatCount: 3),
                     V1PlannedSessionStep(key: "2-0", label: String(localized: "Retour au calme"), detail: String(localized: "10 min"), target: "5:30–6:00 /km"),
-                ])
+                ]),
+                isKey: true
             ),
             V1GeneratedSession(date: day(4), type: .strength, intensity: "MODERATE", title: String(localized: "Renforcement tronc et hanches"), description: "", durationMin: 30, load: 20),
             V1GeneratedSession(date: day(6), type: .run, intensity: "ENDURANCE", title: String(localized: "Sortie longue"), description: "", durationMin: 80, load: 70),

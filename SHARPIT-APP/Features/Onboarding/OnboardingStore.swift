@@ -353,6 +353,7 @@ final class OnboardingStore {
         healthGrounds = draft.healthGrounds ?? []
         if let kept = draft.consents { consents = kept }
         answered = draft.answered
+        if let week = draft.generatedWeek { show(week) }
     }
 
     /// What the guest athlete left for the account that took its profile: what is on the server
@@ -368,9 +369,23 @@ final class OnboardingStore {
     private func adoptKeptWeek(_ week: OnboardingKeptWeek?) {
         guard let week else { return }
         keptWeek = week
+        show(week)
+    }
+
+    private func show(_ week: OnboardingKeptWeek) {
         hasAIConsent = true
         firstWeek = .ready(summary: week.summary, sessions: week.sessions)
+        firstWeekSetAside = (week.setAside ?? []).map { ($0.session, $0.reason) }
         plannedFor = planInputs
+    }
+
+    /// The week on screen, while it still answers what is answered now.
+    private var generatedWeek: OnboardingKeptWeek? {
+        guard case .ready(let summary, let sessions) = firstWeek, plannedFor == planInputs else { return nil }
+        return OnboardingKeptWeek(
+            summary: summary, sessions: sessions,
+            setAside: firstWeekSetAside.map { OnboardingSetAsideSession(session: $0.session, reason: $0.reason) }
+        )
     }
 
     /// The account's first open after a draft: every answered step is written, in the path's
@@ -402,7 +417,7 @@ final class OnboardingStore {
             // A goal still on its way is not noted as sent: reopened, the step sends it again.
             createdGoalId: createdGoalId, sentIntention: createdGoalId == nil ? nil : sentIntention,
             writtenInjuries: writtenInjuries,
-            guestToken: guestToken, keptWeek: keptWeek, weekDecided: weekDecided ? true : nil
+            guestToken: guestToken, keptWeek: keptWeek, generatedWeek: generatedWeek, weekDecided: weekDecided ? true : nil
         )
     }
 
@@ -989,6 +1004,9 @@ final class OnboardingStore {
                 self.firstWeek = kept.isEmpty
                     ? .failed(String(localized: "Le coach n'a proposé aucune séance que tu puisses faire en sécurité. Tu pourras lui demander ta semaine depuis le Plan."))
                     : .ready(summary: plan.summary, sessions: kept.map { plan.sessions[$0] })
+                // Written down at once: the app may be quit before the page is left.
+                if !self.hasAccount { self.draftFile?.save(self.currentDraft) }
+                self.saveAccountDraft()
             } catch is CancellationError {
             } catch {
                 // A generation dropped for changed answers must not overwrite the one that replaced it.

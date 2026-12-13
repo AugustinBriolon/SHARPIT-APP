@@ -53,6 +53,10 @@ struct AuthGate<SignedIn: View>: View {
         .task {
             // Signed out: the welcome screen is drawn at once, and plays its own entrance.
             if clerk.user == nil { launchCurtain?.markReady() }
+            // A week already written and not yet kept: straight back to it, not to the welcome.
+            if clerk.user == nil, preAccountWizard == nil, OnboardingDraftFile.shared.load()?.generatedWeek != nil {
+                startWizard()
+            }
             AuthSession.shared.bind(context: modelContext)
             if let userId = clerk.user?.id {
                 AuthSession.shared.clearExpiredNotice()

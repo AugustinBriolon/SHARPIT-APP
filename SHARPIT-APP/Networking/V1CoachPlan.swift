@@ -80,6 +80,26 @@ nonisolated struct V1GeneratedSession: Identifiable, Codable, Sendable, Hashable
         raw = nil
     }
 
+    /// A session kept on disk keeps what the app does not model: the server's own object is
+    /// written back, so decoding it again restores `raw` whole.
+    func encode(to encoder: Encoder) throws {
+        if let raw { return try raw.encode(to: encoder) }
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(dayOffset, forKey: .dayOffset)
+        try container.encode(date, forKey: .date)
+        try container.encodeIfPresent(startTime, forKey: .startTime)
+        try container.encode(type.rawValue, forKey: .type)
+        try container.encode(intensity, forKey: .intensity)
+        try container.encode(title, forKey: .title)
+        try container.encode(description, forKey: .description)
+        try container.encode(durationMin, forKey: .durationMin)
+        try container.encode(load, forKey: .load)
+        try container.encodeIfPresent(rationale, forKey: .rationale)
+        try container.encodeIfPresent(decisionId, forKey: .decisionId)
+        try container.encodeIfPresent(breakdown, forKey: .breakdown)
+        try container.encode(isKey, forKey: .isKey)
+    }
+
     /// Whether a session streamed mid-generation is far enough along to show: its day and its
     /// title are written.
     var isDrafted: Bool { !date.isEmpty && !title.isEmpty && title != String(localized: "Séance") }

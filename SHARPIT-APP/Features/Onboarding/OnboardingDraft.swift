@@ -33,6 +33,9 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     /// The week the coach wrote for the guest and the athlete chose to keep: added to the plan
     /// once the account exists.
     var keptWeek: OnboardingKeptWeek? = nil
+    /// The week the coach wrote for these answers, not yet left: a relaunch shows it again
+    /// instead of asking the coach a second time.
+    var generatedWeek: OnboardingKeptWeek? = nil
     /// True once the week's page was left before sign-up, kept or not: it is not asked twice.
     var weekDecided: Bool? = nil
 
@@ -42,6 +45,7 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
         guestToken = nil
         guestClaimed = nil
         keptWeek = nil
+        generatedWeek = nil
         weekDecided = nil
         createdGoalId = nil
         sentIntention = nil
@@ -52,6 +56,13 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
 nonisolated struct OnboardingKeptWeek: Codable, Equatable, Sendable {
     var summary: String
     var sessions: [V1GeneratedSession]
+    /// What the safety check rejected, said again with the week. Absent from older drafts.
+    var setAside: [OnboardingSetAsideSession]? = nil
+}
+
+nonisolated struct OnboardingSetAsideSession: Codable, Equatable, Sendable {
+    var session: V1GeneratedSession
+    var reason: String?
 }
 
 /// The draft on disk: Application Support, protected until first unlock and out of device

@@ -1954,3 +1954,34 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     OnboardingDraftFile.eraseAccountDrafts()
     #expect(mine.load() == nil)
 }
+
+/// Quit on the week's page and reopened: the week written is shown, the coach is not asked again.
+@MainActor
+@Test func aWrittenWeekSurvivesARelaunch() async {
+    let file = temporaryDraftFile()
+    let before = makeStore(guest: StubGuest(token: "sg_guest"), consentsOwed: true, hasAccount: false, draftFile: file)
+    await answerTheProfileSteps(before)
+    before.consents.acceptAll()
+    await before.advance()
+    _ = await settledFirstWeek(before)
+    #expect(file.load()?.generatedWeek?.sessions.count == 2)
+
+    let plan = RecordingPlanClient()
+    let reopened = makeStore(plan: plan, consentsOwed: true, hasAccount: false, draftFile: file)
+
+    #expect(reopened.step == .firstWeek)
+    #expect(reopened.firstWeekSessions?.count == 2)
+    #expect(plan.requestedGoalIds.isEmpty)
+    file.clear()
+}
+
+/// What the app does not model (the coach's prescriptions) stays with a session kept on disk.
+@Test func aKeptSessionKeepsWhatTheServerSent() throws {
+    let sent = Data(#"{"date":"2026-12-15","type":"RUN","title":"Seuil","key":true,"prescription":{"blocks":3}}"#.utf8)
+    let session = try JSONDecoder().decode(V1GeneratedSession.self, from: sent)
+    let read = try JSONDecoder().decode(V1GeneratedSession.self, from: JSONEncoder().encode(session))
+
+    #expect(read == session)
+    #expect(read.insertBody == session.insertBody)
+    #expect(read.isKey)
+}

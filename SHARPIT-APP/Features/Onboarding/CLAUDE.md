@@ -172,3 +172,11 @@ one large, the others shrinking and fading as they turn. A zone is one page (`On
 kind, side, then for a pain or an injury the staircase (`CliniqueScale`, compact), « Depuis quand » and
 « Ce que tu peux encore faire » as chips; « Ajouter » needs the kind and the side only. `ZoneQuestion`
 is gone.
+
+**The first week, as the canvas draws it (`docs/adr/0063`, the athlete's call, 2026-12-13).** This
+replaces what is above where they differ. The wait is four lines ticked in turn
+(`OnboardingWeekReading`), the button held beneath; a session is its sport's tile, its name, the day
+and the length, « Séance clé » for the key one (`OnboardingWeekRow`); no account hint, and a free
+athlete's way out reads « Continuer gratuitement ». The written week is saved in the draft
+(`generatedWeek`) as it arrives: a relaunch shows it without asking the coach again, and signed out it
+opens the wizard on it rather than the welcome.

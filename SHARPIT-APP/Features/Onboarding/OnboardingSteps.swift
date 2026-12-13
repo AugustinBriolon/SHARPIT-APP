@@ -1013,7 +1013,7 @@ private struct OnboardingConsentCard: View {
 /// For free athletes, details are locked and a subscription screen is proposed.
 struct OnboardingFirstWeekStep: View {
     let store: OnboardingStore
-    @Environment(ProStore.self) private var pro: ProStore?
+    @State private var opened: V1GeneratedSession?
 
     var body: some View {
         switch store.firstWeek {
@@ -1037,41 +1037,51 @@ struct OnboardingFirstWeekStep: View {
     }
 
     private var generating: some View {
-        GeneratingWeekView(drafts: store.firstWeekDrafts, readsAnswersOnly: true)
+        OnboardingWeekReading()
     }
 
+    /// The canvas's week: a flag line, the coach's sentence, one line a session under its
+    /// sport's tile, the key one named (`docs/adr/0063`).
     private func ready(summary: String, sessions: [V1GeneratedSession]) -> some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            if pro?.isPro == true {
-                HStack(spacing: SharpitSpacing.xs) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundStyle(SharpitColor.primary)
-                    Text(String(localized: "Ta semaine complète avec SharpIt Pro"))
-                        .font(SharpitTypography.meta.weight(.semibold))
-                        .foregroundStyle(SharpitColor.primary)
-                }
-            } else {
-                HStack(spacing: SharpitSpacing.xs) {
-                    Image(systemName: "flag.checkered")
-                        .foregroundStyle(SharpitColor.primary)
-                    Text(String(localized: "Écrite pour ton objectif, tes jours dispo et ta forme"))
-                        .font(SharpitTypography.meta.weight(.semibold))
-                        .foregroundStyle(SharpitColor.primary)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: SharpitSpacing.xs) {
+                Image(systemName: "flag")
+                Text("Écrite pour ton objectif, tes jours dispo et ta forme")
             }
+            .font(SharpitTypography.meta.weight(.semibold))
+            .foregroundStyle(SharpitColor.foreground)
 
             if !summary.isEmpty {
                 Text(summary)
                     .font(SharpitTypography.body)
                     .foregroundStyle(SharpitColor.foreground)
                     .lineLimit(4)
+                    .padding(.top, SharpitSpacing.xs)
+                    .padding(.bottom, SharpitSpacing.sm)
             }
 
-            GeneratedWeekView(sessions: sessions)
+            ForEach(Array(sessions.enumerated()), id: \.offset) { _, session in
+                CliniqueDivider()
+                Button { opened = session } label: { OnboardingWeekRow(session: session) }
+                    .buttonStyle(.sharpitPressable)
+                    .accessibilityHint("Ouvre le détail de la séance")
+            }
 
             ForEach(Array(store.firstWeekSetAside.enumerated()), id: \.offset) { _, entry in
+                CliniqueDivider()
                 GeneratedSessionRow(session: entry.session, rejection: entry.reason ?? String(localized: "Écartée par le contrôle de sécurité."))
             }
+        }
+        .sheet(item: $opened) { session in
+            NavigationStack {
+                ProposedSessionPage(session: session)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Fermer") { opened = nil }
+                        }
+                    }
+            }
+            .sharpitSheet()
         }
     }
 
@@ -1094,6 +1104,104 @@ struct OnboardingFirstWeekStep: View {
         .padding(SharpitSpacing.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .sharpitSurface(.panel)
+    }
+}
+
+/// The wait for the first week: what the coach reads, ticked one after the other, the writing
+/// still turning until the week is there (`docs/adr/0063`).
+private struct OnboardingWeekReading: View {
+    static let steps = [
+        String(localized: "Ton objectif"),
+        String(localized: "Ta semaine type"),
+        String(localized: "Ton corps"),
+        String(localized: "Séances écrites et vérifiées"),
+    ]
+
+    /// The line being read; the last one holds until the week replaces this view.
+    @State private var current = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
+            ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
+                line(step, isDone: index < current, isNow: index == current)
+            }
+        }
+        .animation(SharpitMotion.fade, value: current)
+        .task {
+            while current < Self.steps.count - 1 {
+                try? await Task.sleep(for: .milliseconds(620))
+                guard !Task.isCancelled else { return }
+                current += 1
+            }
+        }
+    }
+
+    private func line(_ title: String, isDone: Bool, isNow: Bool) -> some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            ZStack {
+                if isDone {
+                    Circle().fill(SharpitColor.foreground)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(SharpitColor.highlight)
+                } else {
+                    Circle().strokeBorder(isNow ? SharpitColor.foreground : SharpitColor.outline, lineWidth: 2)
+                }
+            }
+            .frame(width: 26, height: 26)
+            Text(title)
+                .font(isDone ? SharpitTypography.bodyEmphasis : SharpitTypography.body)
+                .foregroundStyle(isDone ? SharpitColor.foreground : SharpitColor.slate)
+        }
+        .frame(minHeight: SharpitSpacing.minimumTouchTarget)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isDone ? Text("Fait") : isNow ? Text("En cours") : Text("À venir"))
+    }
+}
+
+/// One session of the first week: its sport's tile, its name, « Mardi · 40 min ».
+private struct OnboardingWeekRow: View {
+    let session: V1GeneratedSession
+
+    private var detail: String {
+        let day = TrainingDayId.date(session.date)?.sharpitFormatted(.dateTime.weekday(.wide)).capitalizedFirst ?? session.date
+        return session.durationMin > 0 ? "\(day) · \(GeneratedWeekReadout.duration(session.durationMin))" : day
+    }
+
+    var body: some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            CliniqueSportTile(symbol: session.type.symbolName, size: 44, sport: session.type)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: SharpitSpacing.xs) {
+                    Text(session.title)
+                        .font(SharpitTypography.bodyEmphasis)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    if session.isKey {
+                        Text("Séance clé")
+                            .font(SharpitTypography.meta.weight(.semibold))
+                            .foregroundStyle(SharpitColor.highlight)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, SharpitSpacing.xs)
+                            .padding(.vertical, 2)
+                            .background(Color.black, in: Capsule())
+                    }
+                }
+                Text(detail)
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(SharpitColor.slate)
+        }
+        .frame(minHeight: 68)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(session.type.label), \(session.title), \(detail)")
     }
 }
 
