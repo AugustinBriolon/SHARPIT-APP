@@ -2,177 +2,71 @@ import SwiftUI
 
 // MARK: - Zone sheet
 
-/// One zone, one question at a time: a tap is an answer — it shows, then the next question
-/// slides in — the way done reads as dashes beside the way back, and the last screen reads every
-/// answer back (a tap returns to one) with « Ajouter ». The side the finger landed on is already answered; a fragile zone skips the pain
-/// questions. Nothing is chosen for the athlete.
+/// One zone on one page (`docs/adr/0062`): what it is, then — for a pain or an injury in
+/// progress — how much it hurts on the staircase, since when and what it still allows, each
+/// arriving under the choice that calls for it. « Ajouter » stays docked: the kind is enough,
+/// the rest sharpens what the coach reads. The side the finger landed on is already answered.
 struct OnboardingZoneSheet: View {
     @State var draft: OnboardingInjuryDraft
     let isDeclared: Bool
     let onSave: (OnboardingInjuryDraft) -> Void
     let onRemove: () -> Void
 
-    @State private var question: ZoneQuestion = .kind
-    @State private var isForward = true
-    /// The page's own height: the sheet fits each question instead of leaving half a screen empty.
-    @State private var contentHeight: CGFloat = 420
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(
-        draft: OnboardingInjuryDraft,
-        isDeclared: Bool,
-        onSave: @escaping (OnboardingInjuryDraft) -> Void,
-        onRemove: @escaping () -> Void
-    ) {
-        _draft = State(initialValue: draft)
-        self.isDeclared = isDeclared
-        self.onSave = onSave
-        self.onRemove = onRemove
-        // A declared zone opens on its summary; a new one on its first open question.
-        _question = State(initialValue: ZoneQuestion.firstOpen(in: draft))
-    }
 
     private var place: String {
         SensitiveZoneBody.caption(part: draft.bodyPart, side: draft.side?.rawValue ?? "NA") ?? draft.bodyPart
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                answers
-                ZStack(alignment: .top) {
-                    page(question)
-                        .id(question)
-                        .transition(pageTransition)
-                }
-                .frame(maxWidth: .infinity, alignment: .top)
-                .clipped()
-            }
-            .padding(.horizontal, SharpitSpacing.pageInset)
-            .padding(.top, SharpitSpacing.sm)
-            .padding(.bottom, SharpitSpacing.md)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                SharpitMotion.run(SharpitMotion.reveal) { contentHeight = height + 64 }
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .navigationTitle(place)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
-                }
-                if isDeclared {
-                    ToolbarItem(placement: .destructiveAction) {
-                        Button("Retirer", role: .destructive) {
-                            onRemove()
-                            dismiss()
-                        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
+                header
+                kindRows
+                if draft.asksForSide {
+                    section(String(localized: "Côté")) {
+                        SharpitSegmentedChoice(
+                            options: OnboardingInjuryDraft.Side.allCases,
+                            label: \.label,
+                            selection: $draft.side
+                        )
                     }
                 }
-            }
-        }
-        .presentationDetents([.height(contentHeight)])
-    }
-
-    // MARK: Flow
-
-    /// Forward slides in from the trailing edge, back from the leading one; Reduce Motion fades.
-    private var pageTransition: AnyTransition {
-        if reduceMotion { return .opacity }
-        let insertion: Edge = isForward ? .trailing : .leading
-        let removal: Edge = isForward ? .leading : .trailing
-        return .asymmetric(
-            insertion: .move(edge: insertion).combined(with: .opacity),
-            removal: .move(edge: removal).combined(with: .opacity)
-        )
-    }
-
-    private func go(to next: ZoneQuestion) {
-        let path = ZoneQuestion.path(for: draft)
-        isForward = (path.firstIndex(of: next) ?? 0) >= (path.firstIndex(of: question) ?? 0)
-        SharpitMotion.run(SharpitMotion.reveal) { question = next }
-    }
-
-    /// After an answer: the next question still open, or the summary.
-    private func advance() {
-        go(to: ZoneQuestion.firstOpen(in: draft, after: question))
-    }
-
-    // MARK: Progress
-
-    private var asked: [ZoneQuestion] { ZoneQuestion.path(for: draft).filter { $0 != .summary } }
-
-    /// The way back and the way done: one dash per question of this zone, ink up to the one
-    /// on screen. It replaces the row of answer chips, which said the summary twice.
-    private var answers: some View {
-        let index = asked.firstIndex(of: question) ?? asked.count
-        return HStack(spacing: SharpitSpacing.sm) {
-            if index > 0 {
-            Button {
-                go(to: asked[index - 1])
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(SharpitColor.foreground)
-                    .frame(width: 36, height: 36)
-                    .background(SharpitColor.tile, in: Circle())
-                    .frame(width: SharpitSpacing.minimumTouchTarget, height: SharpitSpacing.minimumTouchTarget)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.sharpitPressable)
-            .accessibilityLabel(String(localized: "Question précédente"))
-            .transition(.opacity)
-            }
-            HStack(spacing: 4) {
-                ForEach(Array(asked.enumerated()), id: \.element) { position, _ in
-                    Capsule()
-                        .fill(position <= index ? SharpitColor.foreground : SharpitColor.divider)
-                        .frame(height: 3)
+                if draft.asksForState {
+                    state.transition(.opacity.combined(with: .offset(y: SharpitMotion.reduceMotion ? 0 : 8)))
                 }
             }
-            .animation(SharpitMotion.selection, value: index)
-            .accessibilityElement()
-            .accessibilityLabel(String(localized: "Question \\(min(index + 1, asked.count)) sur \\(asked.count)"))
+            .padding(.horizontal, SharpitSpacing.pageInset)
+            .padding(.top, SharpitSpacing.lg)
+            .padding(.bottom, SharpitSpacing.md)
+            .sharpitSheetPart()
         }
-        .frame(height: SharpitSpacing.minimumTouchTarget)
-        .animation(SharpitMotion.selection, value: index > 0)
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) { saveBar.sharpitSheetPart() }
+        .sharpitFittedDetents()
+        .presentationDragIndicator(.visible)
     }
 
-    /// A tap is seen before the page moves: the choice fills, then the next question comes.
-    private func answer(_ change: () -> Void) {
-        SharpitMotion.run(SharpitMotion.selection, change)
-        let asked = question
-        Task {
-            try? await Task.sleep(for: .milliseconds(SharpitMotion.reduceMotion ? 0 : 180))
-            if question == asked { advance() }
-        }
-    }
-
-    // MARK: Pages
-
-    @ViewBuilder
-    private func page(_ step: ZoneQuestion) -> some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            Text(step.title)
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(place)
                 .font(SharpitTypography.sectionTitle)
                 .tracking(SharpitTypography.sectionTitleTracking)
                 .foregroundStyle(SharpitColor.foreground)
-                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            switch step {
-            case .kind: kindPage
-            case .side: sidePage
-            case .onset: onsetPage
-            case .pain: painPage
-            case .impact: impactPage
-            case .summary: summaryPage
+            Spacer(minLength: SharpitSpacing.sm)
+            if isDeclared {
+                Button(String(localized: "Retirer"), role: .destructive) {
+                    onRemove()
+                    dismiss()
+                }
+                .font(SharpitTypography.bodyEmphasis)
+                .frame(minHeight: SharpitSpacing.minimumTouchTarget)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    private var kindPage: some View {
+    private var kindRows: some View {
         VStack(spacing: SharpitSpacing.xs) {
             ForEach(OnboardingInjuryDraft.Kind.allCases) { kind in
                 MotivationRow(
@@ -182,164 +76,42 @@ struct OnboardingZoneSheet: View {
                     isSelected: draft.kind == kind,
                     hue: kind.hue
                 ) {
-                    answer { draft.kind = kind }
+                    SharpitMotion.run(SharpitMotion.reveal) { draft.kind = kind }
                 }
             }
         }
     }
 
-    private var sidePage: some View {
-        HStack(spacing: SharpitSpacing.xs) {
-            ForEach(OnboardingInjuryDraft.Side.allCases) { side in
-                ZoneChoiceTile(
-                    symbol: side.symbolName,
-                    title: side.label,
-                    isSelected: draft.side == side
-                ) {
-                    answer { draft.side = side }
-                }
-            }
-        }
-    }
-
-    /// Three lengths of time, each a row: a tap answers, as on the other pages (a track to drag
-    /// for three stops asked for more care than the question deserves).
-    private var onsetPage: some View {
-        VStack(spacing: SharpitSpacing.xs) {
-            ForEach(OnboardingInjuryDraft.Onset.allCases) { onset in
-                let isSelected = draft.onset == onset
-                Button {
-                    answer { draft.onset = onset }
-                } label: {
-                    HStack(spacing: SharpitSpacing.sm) {
-                        Image(systemName: onset.symbolName)
-                            .font(.system(size: 18, weight: .regular))
-                            .foregroundStyle(SharpitColor.foreground)
-                            .frame(width: 40, height: 40)
-                            .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .accessibilityHidden(true)
-                        Text(onset.label)
-                            .font(SharpitTypography.bodyEmphasis)
-                            .foregroundStyle(SharpitColor.foreground)
-                        Spacer(minLength: SharpitSpacing.xs)
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundStyle(isSelected ? SharpitColor.primary : SharpitColor.slate.opacity(0.45))
-                            .accessibilityHidden(true)
-                    }
-                    .padding(SharpitSpacing.sm)
-                    .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous)
-                            .strokeBorder(SharpitColor.primary, lineWidth: isSelected ? 2 : 0)
-                    )
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.sharpitPressable)
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-            }
-        }
-    }
-
-    private var painPage: some View {
+    /// What a pain or an injury in progress adds: none of it holds « Ajouter ».
+    private var state: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(draft.pain.map(String.init) ?? "—")
-                    .font(SharpitTypography.heroScore)
-                    .tracking(SharpitTypography.heroScoreTracking)
-                    .foregroundStyle(ZoneSeverityTint.color(draft.pain))
-                    .contentTransition(.numericText(value: Double(draft.pain ?? 0)))
-                Text("/10")
-                    .font(SharpitTypography.bodyEmphasis)
-                    .foregroundStyle(SharpitColor.slate)
-                Spacer()
-                Text(draft.pain.map(ZoneSeverityTint.caption) ?? "")
-                    .font(SharpitTypography.bodyEmphasis)
-                    .foregroundStyle(SharpitColor.slate)
-                    .contentTransition(.opacity)
-            }
-            .animation(SharpitMotion.selection, value: draft.pain)
-
-            NotchTrack(
-                stops: 11,
-                value: $draft.pain,
-                marker: OnboardingInjuryDraft.painThreshold,
-                tint: { ZoneSeverityTint.color($0) },
-                stopLabels: Self.painStopLabels,
-                accessibilityLabel: String(localized: "Douleur sur 10"),
-                valueLabel: { String(localized: "\($0) sur 10") }
-            )
-
-            Text(painCaption)
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
-
-            nextButton(String(localized: "Suivant"), isEnabled: draft.pain != nil, action: advance)
-        }
-        .padding(.top, SharpitSpacing.sm)
-    }
-
-    /// Only the ends and the threshold are written under the pain track.
-    private static let painStopLabels: [String] = (0...10).map { (stop: Int) -> String in
-        [0, 5, 10].contains(stop) ? String(stop) : ""
-    }
-
-    private var painCaption: String {
-        guard let pain = draft.pain else { return String(localized: "Fais glisser jusqu'à ton niveau de douleur.") }
-        return pain <= OnboardingInjuryDraft.painThreshold
-            ? String(localized: "Jusqu'à 5, le coach peut garder de la charge en surveillant.")
-            : String(localized: "Au-delà de 5, le coach allège les séances qui sollicitent la zone.")
-    }
-
-    private var impactPage: some View {
-        VStack(spacing: SharpitSpacing.xs) {
-            ForEach(ZoneImpact.all) { impact in
-                ZoneLadderRow(
-                    impact: impact,
-                    isSelected: draft.impact == impact.value
-                ) {
-                    answer { draft.impact = impact.value }
-                }
-            }
-        }
-    }
-
-    private var summaryPage: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(ZoneQuestion.path(for: draft).filter { $0 != .summary }.enumerated()), id: \.element) { index, step in
-                    if index > 0 {
-                        Rectangle().fill(SharpitColor.divider).frame(height: 1)
-                    }
-                    Button {
-                        go(to: step)
-                    } label: {
-                        HStack {
-                            Text(step.shortTitle)
-                                .font(SharpitTypography.meta)
-                                .foregroundStyle(SharpitColor.slate)
-                            Spacer(minLength: SharpitSpacing.sm)
-                            Text(step.answer(in: draft) ?? "—")
-                                .font(SharpitTypography.bodyEmphasis)
-                                .foregroundStyle(SharpitColor.foreground)
-                                .multilineTextAlignment(.trailing)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(SharpitColor.slate.opacity(0.6))
-                                .accessibilityHidden(true)
+            CliniqueScale(
+                title: String(localized: "Douleur"),
+                values: Array(0...10),
+                selection: draft.pain,
+                word: ZoneSeverityTint.caption,
+                ends: (String(localized: "Aucune"), String(localized: "Insupportable")),
+                hue: CliniqueScaleHue.pain,
+                style: .compact
+            ) { draft.pain = $0 }
+            section(String(localized: "Depuis quand")) {
+                SharpitFlowLayout(spacing: SharpitSpacing.xs) {
+                    ForEach(OnboardingInjuryDraft.Onset.allCases) { onset in
+                        OnboardingPickChip(title: onset.label, isSelected: draft.onset == onset) {
+                            draft.onset = draft.onset == onset ? nil : onset
                         }
-                        .padding(.vertical, SharpitSpacing.sm)
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.sharpitPressable)
                 }
             }
-            .padding(.horizontal, SharpitSpacing.cardPadding)
-            .padding(.vertical, SharpitSpacing.xs)
-            .sharpitSurface(.panel)
-
+            section(String(localized: "Ce que tu peux encore faire")) {
+                SharpitFlowLayout(spacing: SharpitSpacing.xs) {
+                    ForEach(ZoneImpact.all) { impact in
+                        OnboardingPickChip(title: impact.label, isSelected: draft.impact == impact.value) {
+                            draft.impact = draft.impact == impact.value ? nil : impact.value
+                        }
+                    }
+                }
+            }
             if draft.warrantsCare {
                 Label(
                     String(localized: "Si ça ne s'améliore pas en quelques jours, consulte un professionnel de santé."),
@@ -348,85 +120,34 @@ struct OnboardingZoneSheet: View {
                 .font(SharpitTypography.meta)
                 .foregroundStyle(SharpitColor.signalCaution)
                 .fixedSize(horizontal: false, vertical: true)
+                .transition(.opacity)
             }
+        }
+        .animation(SharpitMotion.selection, value: draft)
+    }
 
-            nextButton(
-                isDeclared ? String(localized: "Enregistrer") : String(localized: "Ajouter"),
-                isEnabled: draft.isComplete
-            ) {
-                onSave(draft)
-                dismiss()
-            }
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+            SharpitFieldLabel(title)
+            content()
         }
     }
 
-    private func nextButton(_ title: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
+    private var saveBar: some View {
+        Button {
+            onSave(draft)
+            dismiss()
+        } label: {
+            Text(isDeclared ? String(localized: "Enregistrer") : String(localized: "Ajouter"))
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(SharpitColor.primaryForeground)
                 .frame(maxWidth: .infinity)
         }
         .sharpitGlassButton(prominent: true)
         .tint(SharpitColor.primary)
-        .disabled(!isEnabled)
-        .padding(.bottom, SharpitSpacing.sm)
-    }
-}
-
-/// The zone sheet's questions, in the order they are asked.
-enum ZoneQuestion: Hashable, CaseIterable {
-    case kind, side, onset, pain, impact, summary
-
-    /// The questions this zone asks: the side only for a paired part, the pain questions only
-    /// for a pain or an injury in progress.
-    static func path(for draft: OnboardingInjuryDraft) -> [ZoneQuestion] {
-        var path: [ZoneQuestion] = [.kind]
-        if draft.asksForSide { path.append(.side) }
-        if draft.kind == nil || draft.asksForState { path += [.onset, .pain, .impact] }
-        path.append(.summary)
-        return path
-    }
-
-    /// The first question of the path left unanswered after `current`, else the summary.
-    static func firstOpen(in draft: OnboardingInjuryDraft, after current: ZoneQuestion? = nil) -> ZoneQuestion {
-        let path = path(for: draft)
-        let start = current.flatMap { path.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
-        return path[start...].first { $0 != .summary && $0.answer(in: draft) == nil } ?? .summary
-    }
-
-    var title: String {
-        switch self {
-        case .kind: String(localized: "Qu'est-ce que c'est ?")
-        case .side: String(localized: "Quel côté ?")
-        case .onset: String(localized: "Depuis quand ?")
-        case .pain: String(localized: "Combien ça fait mal ?")
-        case .impact: String(localized: "Ce que tu peux encore faire")
-        case .summary: String(localized: "On récapitule")
-        }
-    }
-
-    /// The summary's row label.
-    var shortTitle: String {
-        switch self {
-        case .kind: String(localized: "Type")
-        case .side: String(localized: "Côté")
-        case .onset: String(localized: "Depuis")
-        case .pain: String(localized: "Douleur")
-        case .impact: String(localized: "Au quotidien")
-        case .summary: ""
-        }
-    }
-
-    func answer(in draft: OnboardingInjuryDraft) -> String? {
-        switch self {
-        case .kind: draft.kind?.label
-        case .side: draft.side?.label
-        case .onset: draft.onset?.label
-        case .pain: draft.pain.map { String(localized: "\($0)/10") }
-        case .impact: draft.impact.flatMap { value in ZoneImpact.all.first { $0.value == value }?.label }
-        case .summary: nil
-        }
+        .disabled(!draft.isComplete)
+        .padding(.horizontal, SharpitSpacing.pageInset)
+        .padding(.vertical, SharpitSpacing.sm)
     }
 }
 

@@ -321,8 +321,8 @@ struct SharpitRulerPicker: View {
     }
 }
 
-/// A value picked on a wheel: three rows in a well, the one between the two ink lines large,
-/// its neighbours faded, the unit at the line's end — a scale's dial, where the ruler is a tape
+/// A value picked on a wheel: five rows on the sheet, the middle one large, the others shrinking
+/// and fading as they turn away, the unit beside it — a scale's drum, where the ruler is a tape
 /// measure (the weight's mock-up, validated 2026-12-13). A notch per unit under the finger, a
 /// firmer one on the tens; a tap on the figure types it in place. Nil until touched.
 struct SharpitWheelPicker: View {
@@ -341,12 +341,13 @@ struct SharpitWheelPicker: View {
     @FocusState private var isFocused: Bool
 
     /// A row's height, and the band's.
-    private let pitch: CGFloat = 56
+    private let pitch: CGFloat = 48
+    /// Rows shown: the value, and two fading away on each side.
+    private let rows: CGFloat = 5
 
     private var shown: Int { centred ?? value ?? resting }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
         ScrollView(.vertical) {
             VStack(spacing: 0) {
                 ForEach(Array(range), id: \.self) { mark in
@@ -356,7 +357,7 @@ struct SharpitWheelPicker: View {
             .scrollTargetLayout()
         }
         .scrollIndicators(.hidden)
-        .contentMargins(.vertical, pitch, for: .scrollContent)
+        .contentMargins(.vertical, pitch * (rows - 1) / 2, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $position, anchor: .center)
         .onScrollPhaseChange { _, phase in
@@ -375,18 +376,8 @@ struct SharpitWheelPicker: View {
         } action: { _, mark in
             centred = mark
         }
-        .frame(height: pitch * 3)
-        .mask(
-            LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.3),
-                        .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .frame(height: pitch * rows)
         .overlay { band }
-        .background(SharpitColor.card, in: shape)
-        .overlay(shape.strokeBorder(SharpitColor.outline, lineWidth: 1))
         .onAppear { position = value ?? resting }
         .onChange(of: centred) { _, mark in
             guard isTouched, let mark, mark != value else { return }
@@ -411,19 +402,13 @@ struct SharpitWheelPicker: View {
         }
     }
 
-    /// The two ink lines, the unit at their end, and the field while a figure is typed.
+    /// The unit beside the value, and the field while a figure is typed.
     private var band: some View {
         ZStack {
-            VStack(spacing: 0) {
-                Rectangle().fill(SharpitColor.foreground).frame(height: 1.5)
-                Spacer(minLength: 0)
-                Rectangle().fill(SharpitColor.foreground).frame(height: 1.5)
-            }
-            .allowsHitTesting(false)
             Text(unit)
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(SharpitColor.slate)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .offset(x: 54, y: 7)
                 .allowsHitTesting(false)
             if isTyping {
                 TextField(String(shown), text: $typed)
@@ -445,12 +430,20 @@ struct SharpitWheelPicker: View {
 
     private func row(_ mark: Int) -> some View {
         let distance = abs(mark - shown)
+        let pitch = pitch
         return Text(String(mark))
-            .font(SharpitTypography.system(size: 40, weight: distance == 0 ? .semibold : .regular, relativeTo: .largeTitle, digits: true))
+            .font(SharpitTypography.system(size: 40, weight: .semibold, relativeTo: .largeTitle, digits: true))
             .foregroundStyle(distance == 0 && value != nil ? SharpitColor.foreground : SharpitColor.slate)
-            .opacity(distance == 0 ? (isTyping ? 0 : (value == nil ? 0.45 : 1)) : (distance == 1 ? 0.6 : 0.3))
-            .scaleEffect(distance == 0 ? 1 : 0.55)
-            .animation(SharpitMotion.selection, value: distance == 0)
+            .opacity(distance == 0 ? (isTyping ? 0 : (value == nil ? 0.45 : 1)) : 1)
+            // A drum: a row shrinks and fades with its distance from the middle, as it scrolls.
+            .visualEffect { content, proxy in
+                // The wheel's visible middle, read in the row's own space.
+                let middle = proxy.bounds(of: .scrollView(axis: .vertical))?.midY ?? proxy.size.height / 2
+                let away = abs(middle - proxy.size.height / 2) / pitch
+                return content
+                    .scaleEffect(max(1 - away * 0.3, 0.3))
+                    .opacity(max(1 - away * 0.42, 0))
+            }
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
             .onTapGesture {

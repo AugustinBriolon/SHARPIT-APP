@@ -285,10 +285,9 @@ nonisolated struct OnboardingInjuryDraft: Identifiable, Equatable, Codable, Send
     /// A fragile zone does not hurt now: no onset, pain or impact to ask.
     var asksForState: Bool { kind == .pain || kind == .injury }
 
-    var isComplete: Bool {
-        guard kind != nil, !asksForSide || side != nil else { return false }
-        return !asksForState || (onset != nil && pain != nil && impact != nil)
-    }
+    /// The kind, and the side of a paired part: since when, how much and what it allows sharpen
+    /// the note without holding it (`docs/adr/0062`).
+    var isComplete: Bool { kind != nil && (!asksForSide || side != nil) }
 
     /// Stopped, or hurting beyond 7: say to see a professional.
     var warrantsCare: Bool { impact == "STOPPED" || (pain ?? 0) > 7 }

@@ -253,32 +253,31 @@ struct OnboardingWeekStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.xl) {
             VStack(spacing: SharpitSpacing.xs) {
-                HStack(alignment: .center) {
+                OnboardingWeekFlame(sessions: sessions)
+                // The steppers flank the figure they change.
+                HStack(alignment: .center, spacing: SharpitSpacing.lg) {
                     SharpitStepButton(symbol: "minus", label: String(localized: "Une séance de moins")) {
                         store.setSessionsPerWeek(sessions - 1)
                     }
                     .disabled(sessions <= 1)
                     .opacity(sessions <= 1 ? 0.35 : 1)
-                    Spacer(minLength: 0)
-                    OnboardingWeekFlame(sessions: sessions)
-                    Spacer(minLength: 0)
+                    Text("\(sessions)")
+                        .font(SharpitTypography.heroScore)
+                        .tracking(SharpitTypography.heroScoreTracking)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .contentTransition(.numericText(value: Double(sessions)))
+                        .frame(minWidth: 64)
                     SharpitStepButton(symbol: "plus", label: String(localized: "Une séance de plus")) {
                         store.setSessionsPerWeek(sessions + 1)
                     }
                     .disabled(sessions >= 7)
                     .opacity(sessions >= 7 ? 0.35 : 1)
                 }
-                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xs) {
-                    Text("\(sessions)")
-                        .font(SharpitTypography.heroScore)
-                        .tracking(SharpitTypography.heroScoreTracking)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .contentTransition(.numericText(value: Double(sessions)))
-                    Text(sessions == 1 ? String(localized: "séance par semaine") : String(localized: "séances par semaine"))
-                        .font(SharpitTypography.bodyEmphasis)
-                        .foregroundStyle(SharpitColor.slate)
-                }
                 .staged(isShown, index: 1)
+                Text(sessions == 1 ? String(localized: "séance par semaine") : String(localized: "séances par semaine"))
+                    .font(SharpitTypography.bodyEmphasis)
+                    .foregroundStyle(SharpitColor.slate)
+                    .staged(isShown, index: 1)
                 Text(OnboardingWeekLevel.label(sessions: sessions))
                     .font(SharpitTypography.meta.weight(.semibold))
                     .foregroundStyle(SharpitColor.foreground)
@@ -295,10 +294,12 @@ struct OnboardingWeekStep: View {
                 HStack(alignment: .firstTextBaseline) {
                     SharpitFieldLabel(String(localized: "Tes jours préférés"))
                     Spacer(minLength: SharpitSpacing.xs)
-                    Text("\(picked.count) / 7")
-                        .font(SharpitTypography.meta.monospacedDigit())
+                    Text(days.filter(picked.contains).map { OnboardingWeekday.shortLabels[$0] }.joined(separator: " · "))
+                        .font(SharpitTypography.meta)
                         .foregroundStyle(SharpitColor.slate)
-                        .contentTransition(.numericText(value: Double(picked.count)))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .contentTransition(.interpolate)
                 }
                 dayRow
             }
@@ -311,16 +312,14 @@ struct OnboardingWeekStep: View {
         }
     }
 
-    /// The week as one tray of seven keys: a tap turns a day, a finger run along the tray paints
-    /// the days it crosses, a notch under it for each.
+    /// The week as seven discs: a tap turns a day, a finger run along the row paints the days it
+    /// crosses, a notch under it for each.
     private var dayRow: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             ForEach(Array(days.enumerated()), id: \.element) { index, day in
                 dayKey(day, index: index)
             }
         }
-        .padding(4)
-        .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
         .contentShape(.rect)
         .gesture(
@@ -340,23 +339,16 @@ struct OnboardingWeekStep: View {
         )
     }
 
-    /// A day as a key of the tray: lifted on lime once preferred, ink on it in both appearances.
+    /// A day as a disc with its initial: lime once preferred, ink on it in both appearances.
     private func dayKey(_ day: Int, index: Int) -> some View {
         let isOn = picked.contains(day)
-        return Text(OnboardingWeekday.shortLabels[day])
-            .font(SharpitTypography.meta.weight(isOn ? .semibold : .regular))
+        return Text(OnboardingWeekday.shortLabels[day].prefix(1))
+            .font(SharpitTypography.bodyEmphasis)
             .foregroundStyle(isOn ? Color.black : SharpitColor.slate)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background {
-                if isOn {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(SharpitColor.highlight)
-                        .shadow(color: .black.opacity(0.1), radius: 3, y: 1)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
-                }
-            }
+            .frame(width: 40, height: 40)
+            .background(isOn ? SharpitColor.highlight : SharpitColor.tile, in: Circle())
+            .scaleEffect(isOn ? 1 : 0.92)
+            .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget)
             .staged(isShown, index: 4 + index, step: 0.03)
             .accessibilityElement()
             .accessibilityLabel(OnboardingWeekday.label(day))
@@ -377,8 +369,7 @@ private extension View {
     }
 }
 
-/// The week's effort as one flame: taller and hotter with each session, two smaller ones joining
-/// from four. It catches when the page opens, leaps on a session added and ducks on one taken
+/// The week's effort as one flame lit from its foot, no halo: taller and hotter with each session. It catches when the page opens, leaps on a session added and ducks on one taken
 /// away, and sways on its own — still under Reduce Motion and Low Power Mode.
 struct OnboardingWeekFlame: View {
     let sessions: Int
@@ -431,21 +422,7 @@ struct OnboardingWeekFlame: View {
         let heat = CGFloat(min(max(sessions, 1), 7)) / 7
         let reach = CGFloat(sway) * (0.5 + heat)
         return ZStack(alignment: .bottom) {
-            Circle()
-                .fill(RadialGradient(colors: [hue.opacity(0.28), hue.opacity(0)], center: .center, startRadius: 0, endRadius: 80))
-                .frame(width: 160, height: 160)
-                .scaleEffect(0.6 + CGFloat(sessions) * 0.08 + abs(reach) * 0.03, anchor: .bottom)
-            if sessions >= 4 {
-                ForEach([-1.0, 1.0], id: \.self) { side in
-                    flame(hue: hue, height: 120)
-                        .scaleEffect(0.2 + CGFloat(sessions - 3) * 0.11, anchor: .bottom)
-                        .rotationEffect(.degrees(side * 12 - Double(reach) * 2.5), anchor: .bottom)
-                        .offset(x: side * 44)
-                        .opacity(0.8)
-                        .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
-                }
-            }
-            flame(hue: hue, height: 150)
+            flame(hue: hue, height: 150, heat: heat)
                 .scaleEffect(x: 1 - reach * 0.03, y: 1 + reach * 0.045, anchor: .bottom)
                 .rotationEffect(.degrees(Double(reach) * 2), anchor: .bottom)
                 .scaleEffect(Self.scale(sessions: sessions), anchor: .bottom)
@@ -461,9 +438,23 @@ struct OnboardingWeekFlame: View {
     /// One flame, hot at its foot. SF Symbols' `flame.fill` carries a second flame cut out of
     /// its heart, which read as a flame in a flame (the athlete's remark, 2026-12-13): the
     /// cut-out is filled, and the whole takes one gradient.
-    private func flame(hue: Color, height: CGFloat) -> some View {
-        LinearGradient(colors: [hue, hue, Color(red: 1, green: 0.86, blue: 0.36)], startPoint: .top, endPoint: .bottom)
+    /// The heat is a soft light at its foot, taller with the week — never a second shape.
+    private func flame(hue: Color, height: CGFloat, heat: CGFloat = 0) -> some View {
+        let pale = Color(red: 1, green: 0.9, blue: 0.5)
+        return LinearGradient(
+            stops: [.init(color: hue, location: 0), .init(color: hue, location: 0.5 - heat * 0.2), .init(color: pale, location: 1)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
             .frame(width: height * 0.82, height: height)
+            .overlay(alignment: .bottom) {
+                Ellipse()
+                    .fill(Color(red: 1, green: 0.97, blue: 0.78))
+                    .frame(width: height * 0.46, height: height * (0.3 + heat * 0.3))
+                    .blur(radius: height * 0.11)
+                    .offset(y: height * 0.06)
+                    .opacity(heat == 0 ? 0 : 0.9)
+            }
             .mask {
                 ZStack(alignment: .bottom) {
                     Image(systemName: "flame.fill")

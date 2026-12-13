@@ -909,16 +909,16 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 }
 
 /// Consents already given: the injuries are written as the step is left.
-@Test func anInjuryIsCompleteOnlyOnceEachQuestionIsAnswered() {
+@Test func anInjuryNeedsItsKindAndItsSideOnly() {
     var knee = OnboardingInjuryDraft(bodyPart: "Genou")
     #expect(!knee.isComplete)
     knee.kind = .pain
-    knee.side = .both
-    knee.onset = .recent
-    knee.pain = 3
     #expect(!knee.isComplete)
-    knee.impact = "MILD"
+    knee.side = .both
     #expect(knee.isComplete)
+    // Unrated, the pain is noted at the threshold and its start left open.
+    #expect(knee.note().severity == OnboardingInjuryDraft.painThreshold)
+    #expect(knee.note().startDate == nil)
     #expect(knee.title == "Douleur genou des deux côtés")
 
     var back = OnboardingInjuryDraft(bodyPart: "Dos")
@@ -1889,29 +1889,6 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(V1TrainingAvailability.spread(3) == [2, 4, 6])
     #expect(V1TrainingAvailability.spread(4) == [1, 3, 5, 0])
     #expect((0...8).allSatisfy { V1TrainingAvailability.spread($0).count == min(max($0, 0), 7) })
-}
-
-@Test func theZoneSheetAsksOnlyWhatIsStillOpenAndSkipsTheSideTheFingerGave() {
-    var knee = OnboardingInjuryDraft(bodyPart: "Genou", side: .right)
-    #expect(ZoneQuestion.path(for: knee) == [.kind, .side, .onset, .pain, .impact, .summary])
-    #expect(ZoneQuestion.firstOpen(in: knee) == .kind)
-
-    knee.kind = .pain
-    // The side came from the tap: the next question is since when.
-    #expect(ZoneQuestion.firstOpen(in: knee, after: .kind) == .onset)
-    knee.onset = .recent
-    knee.pain = 4
-    #expect(ZoneQuestion.firstOpen(in: knee, after: .pain) == .impact)
-    knee.impact = "MILD"
-    #expect(ZoneQuestion.firstOpen(in: knee, after: .impact) == .summary)
-    // Reopened, a complete zone lands on its summary.
-    #expect(ZoneQuestion.firstOpen(in: knee) == .summary)
-
-    var back = OnboardingInjuryDraft(bodyPart: "Lombaires")
-    back.kind = .fragile
-    #expect(ZoneQuestion.path(for: back) == [.kind, .summary])
-    #expect(ZoneQuestion.firstOpen(in: back, after: .kind) == .summary)
-    #expect(ZoneQuestion.pain.answer(in: knee) == "4/10")
 }
 
 /// SHARPIT ADR-152: the onboarding asks intensity and days; the structured week the profile holds
