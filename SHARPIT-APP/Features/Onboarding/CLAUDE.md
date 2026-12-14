@@ -238,3 +238,9 @@ a write the guest refuses shows the error line and keeps the page; the button tr
 would be refused the same write. A trail or a ride is sent as a named race (title, format's name, day):
 the server takes them as structured races only with their climb (SHARPIT-WEBAPP ADR-082), which the
 wizard does not ask; distance and climb are set in Objectifs.
+
+**A source already linked elsewhere (the athlete's remark, 2026-12-14).** One Strava or Garmin account
+feeds one athlete. Linked by an unclaimed guest (an earlier first run on any iPhone), it moves to the
+profile linking it now; linked by a real account it stays there, and the toast says « Strava est déjà
+relié à un autre compte SharpIt » (`ProviderOAuthConnectOutcome.linkedElsewhere`, the server's
+`linked_elsewhere`) instead of « Connexion impossible ».

@@ -76,6 +76,8 @@ private func connectOAuth(
 
 @Test func oauthOutcomesReadTheWebsStatusesAndSayThemInFrench() {
     #expect(ProviderOAuthConnectOutcome(status: "already_connected") == .alreadyConnected)
+    #expect(ProviderOAuthConnectOutcome(status: "linked_elsewhere") == .linkedElsewhere)
+    #expect(!ProviderOAuthConnectOutcome.linkedElsewhere.isLinked)
     #expect(ProviderOAuthConnectOutcome(status: "unknown") == .failed)
     #expect(ProviderOAuthConnect.callbackPath(for: .withings) == "/connect/withings/callback")
     #expect(ProviderOAuthConnect.callbackPath(for: .garmin) == "/connect/garmin/callback")

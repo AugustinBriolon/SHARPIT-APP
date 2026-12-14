@@ -11,6 +11,8 @@ enum ProviderOAuthConnectOutcome: Equatable {
     case consentRequired
     case invalidState
     case denied
+    /// The provider account already feeds another SharpIt account, which keeps it.
+    case linkedElsewhere
     case failed
 
     init(status: String?) {
@@ -21,6 +23,7 @@ enum ProviderOAuthConnectOutcome: Equatable {
         case "consent_required": self = .consentRequired
         case "invalid_state": self = .invalidState
         case "denied": self = .denied
+        case "linked_elsewhere": self = .linkedElsewhere
         default: self = .failed
         }
     }
@@ -37,6 +40,7 @@ enum ProviderOAuthConnectOutcome: Equatable {
         case .consentRequired: String(localized: "Autorisation requise pour \(source.name)")
         case .invalidState: String(localized: "Session \(source.name) expirée")
         case .denied: String(localized: "Connexion \(source.name) refusée")
+        case .linkedElsewhere: String(localized: "\(source.name) est déjà relié à un autre compte SharpIt")
         case .failed: String(localized: "Connexion \(source.name) impossible")
         }
     }
