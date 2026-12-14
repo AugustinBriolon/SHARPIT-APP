@@ -233,5 +233,8 @@ de ta course »), and VoiceOver reads the same words as the button's hint.
 
 **A guest that cannot be reached is said, not turned into a sign-up (the athlete's remark, 2026-12-14).**
 On leaving Confidentialité, only the server's refusal of a guest (429, its limit per address — thirty a
-day since SHARPIT-WEBAPP ADR-190's amendment) or a guest that cannot be written to asks for the account.
-A dropped request or a server error shows the error line and keeps the page; the button tries again.
+day since SHARPIT-WEBAPP ADR-190's amendment) asks for the account. A dropped request, a server error or
+a write the guest refuses shows the error line and keeps the page; the button tries again — the account
+would be refused the same write. A trail or a ride is sent as a named race (title, format's name, day):
+the server takes them as structured races only with their climb (SHARPIT-WEBAPP ADR-082), which the
+wizard does not ask; distance and climb are set in Objectifs.

@@ -32,10 +32,14 @@ private actor RecordingProfileClient: AthleteProfileServing {
 
 private actor RecordingGoalClient: GoalServing {
     private(set) var created: [CreateGoalInput] = []
+    private let refuses: Bool
+
+    init(refuses: Bool = false) { self.refuses = refuses }
 
     func goals(token _: String) async throws -> [V1Goal] { [] }
 
     func createGoal(_ input: CreateGoalInput, token _: String) async throws -> V1Goal {
+        if refuses { throw SharpitAPIError.badRequest }
         created.append(input)
         return V1Goal(title: input.title, kind: input.kind)
     }
@@ -454,6 +458,24 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(input?.raceFormat == "Marathon")
     #expect(input?.runM == 42_195)
     #expect(input?.targetPerformance == nil)
+}
+
+/// The server takes a trail or a ride as a structured race only with its climb, which the first
+/// run does not ask: both go as a named race, or the goal is refused whole (422).
+@Test func aTrailOrARideGoesAsANamedRaceWithoutAStructure() {
+    for (discipline, key, label) in [(RaceDiscipline.trail, "TRAIL_CUSTOM", "Trail"), (.bike, "BIKE_CUSTOM", "Cyclosportive")] {
+        var draft = OnboardingIntentionDraft()
+        draft.discipline = discipline
+        draft.formatKey = key
+
+        let input = draft.goalInput
+        #expect(input?.title == label)
+        #expect(input?.raceFormat == label)
+        #expect(input?.discipline == nil)
+        #expect(input?.formatKey == nil)
+        #expect(input?.runM == nil)
+        #expect(input?.bikeM == nil)
+    }
 }
 
 /// ADR-082 format key drives distances; a custom title stays optional.
@@ -1753,6 +1775,26 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(store.step == .privacy)
     #expect(store.error != nil)
     #expect(!store.hasGuest)
+}
+
+/// A write the guest refuses would be refused to the account as well: the page says it and keeps
+/// the guest, and no sign-up rises over the error.
+@MainActor
+@Test func aWriteTheGuestRefusesIsSaidAndNeverAsksForTheAccount() async {
+    var askedForAccount = 0
+    let store = makeStore(
+        goals: RecordingGoalClient(refuses: true), guest: StubGuest(token: "sg_guest"), consentsOwed: true,
+        hasAccount: false, draftFile: temporaryDraftFile(), onAccountNeeded: { askedForAccount += 1 }
+    )
+    await answerTheProfileSteps(store)
+
+    store.consents.acceptAll()
+    await store.advance()
+
+    #expect(askedForAccount == 0)
+    #expect(store.step == .privacy)
+    #expect(store.error != nil)
+    #expect(store.hasGuest)
 }
 
 @MainActor

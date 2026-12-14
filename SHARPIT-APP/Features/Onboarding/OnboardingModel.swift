@@ -430,6 +430,12 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
         case .race:
             let format = selectedFormat
             let title = raceTitle.trimmed.isEmpty ? (format?.label ?? formatKey) : raceTitle.trimmed
+            // A trail or a ride is a structured race only with its climb (SHARPIT-WEBAPP ADR-082),
+            // which this page does not ask: the server refused the goal (422) and the first run
+            // fell to the sign-up. Sent as a named race; its distance and climb are set in Objectifs.
+            guard discipline != .trail, discipline != .bike else {
+                return CreateGoalInput(title: title, kind: .race, priority: .a, targetDate: raceDate, raceFormat: format?.label)
+            }
             let distances = format?.distances
             return CreateGoalInput(
                 title: title,

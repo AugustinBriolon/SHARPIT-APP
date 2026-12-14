@@ -852,8 +852,7 @@ final class OnboardingStore {
     /// Before sign-up: a guest athlete is opened, every answer is written to it — the consents
     /// first, on record before anything reads them — and the sources' page opens. Without the AI
     /// consent the guest still holds the sources; the week's page then says no week is written.
-    /// The account is asked first only when the server refuses a guest (its limit) or the guest
-    /// cannot be written to. A guest that could not be reached — no network, a server error — is
+    /// The account is asked first only when the server refuses a guest (its limit). A guest that could not be reached — no network, a server error — is
     /// said and the page stays: the athlete was sent to sign-up for a dropped request, which read
     /// as the journey being broken (the athlete's remark, 2026-12-14).
     private func openGuestWeek() async {
@@ -861,6 +860,8 @@ final class OnboardingStore {
         error = nil
         defer { isBusy = false }
         if guestToken == nil {
+            // A new guest holds nothing: what an earlier one was sent is not noted as sent.
+            forgetGuest()
             do {
                 guestToken = try await services.guest.openGuest()
             } catch SharpitAPIError.rateLimited {
@@ -874,11 +875,9 @@ final class OnboardingStore {
         for answeredStep in path where answered.contains(answeredStep) {
             write(answeredStep)
         }
-        guard await flushWrites() else {
-            forgetGuest()
-            requestAccount()
-            return
-        }
+        // A write the guest refused would be refused to the account too: it is said on the page,
+        // and the button sends it again.
+        guard await flushWrites() else { return }
         move(to: .sources)
     }
 
