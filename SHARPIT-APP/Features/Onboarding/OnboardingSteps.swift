@@ -1226,13 +1226,15 @@ struct OnboardingSourcesStep: View {
     @State private var status: V1SyncStatus?
     @State private var connectingOAuth: DisconnectableSource?
     @State private var errorMessage: String?
+    @Environment(SharpitToastCenter.self) private var toasts: SharpitToastCenter?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             OnboardingSourceCard(
                 provider: .appleHealth,
                 title: String(localized: "Apple Santé"),
-                detail: appleHealthDetail
+                detail: appleHealthDetail,
+                isOn: appleHealth.isAvailable ? appleHealthBinding : nil
             ) {
                 Toggle("Apple Santé", isOn: appleHealthBinding)
                     .labelsHidden()
@@ -1242,7 +1244,8 @@ struct OnboardingSourcesStep: View {
             OnboardingSourceCard(
                 provider: .strava,
                 title: String(localized: "Strava"),
-                detail: String(localized: "Toutes tes sorties GPS, même sans montre.")
+                detail: String(localized: "Toutes tes sorties GPS, même sans montre."),
+                isOn: oauthRowBinding(for: .strava)
             ) {
                 oauthControl(for: .strava)
             }
@@ -1250,7 +1253,8 @@ struct OnboardingSourcesStep: View {
             OnboardingSourceCard(
                 provider: .garmin,
                 title: String(localized: "Garmin"),
-                detail: String(localized: "Séances, sommeil et VFC de ta montre, et tes séances prévues envoyées dessus.")
+                detail: String(localized: "Séances, sommeil et VFC de ta montre, et tes séances prévues envoyées dessus."),
+                isOn: oauthRowBinding(for: .garmin)
             ) {
                 oauthControl(for: .garmin)
             }
@@ -1258,7 +1262,8 @@ struct OnboardingSourcesStep: View {
             OnboardingSourceCard(
                 provider: .withings,
                 title: String(localized: "Withings"),
-                detail: String(localized: "Poids et composition corporelle de ta balance.")
+                detail: String(localized: "Poids et composition corporelle de ta balance."),
+                isOn: oauthRowBinding(for: .withings)
             ) {
                 oauthControl(for: .withings)
             }
@@ -1266,7 +1271,8 @@ struct OnboardingSourcesStep: View {
             OnboardingSourceCard(
                 provider: .google,
                 title: String(localized: "Google Agenda"),
-                detail: String(localized: "Créneaux libres et occupés pour tes séances.")
+                detail: String(localized: "Créneaux libres et occupés pour tes séances."),
+                isOn: oauthRowBinding(for: .google)
             ) {
                 oauthControl(for: .google)
             }
@@ -1274,22 +1280,11 @@ struct OnboardingSourcesStep: View {
             OnboardingSourceCard(
                 provider: .appleCalendar,
                 title: String(localized: "Calendrier Apple"),
-                detail: String(localized: "Séances dans ton agenda et créneaux occupés.")
+                detail: String(localized: "Séances dans ton agenda et créneaux occupés."),
+                isOn: appleCalendarBinding
             ) {
                 Toggle("Calendrier Apple", isOn: appleCalendarBinding)
                     .labelsHidden()
-            }
-
-            if let errorMessage = errorMessage ?? calendarFailure {
-                HStack(spacing: SharpitSpacing.xs) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(SharpitColor.signalRisk)
-                    Text(errorMessage)
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.signalRisk)
-                }
-                .padding(.horizontal, SharpitSpacing.xxs)
-                .transition(.opacity)
             }
 
             Text(hasAccount
@@ -1301,6 +1296,11 @@ struct OnboardingSourcesStep: View {
                 .padding(.top, SharpitSpacing.xxs)
         }
         .task { if hasAccount || hasGuest { await loadStatus() } }
+        // A failure is a toast, never a line added to the page (the athlete's call, 2026-12-14).
+        .onChange(of: errorMessage ?? calendarFailure) { _, message in
+            guard let message else { return }
+            toasts?.show(message, symbol: "exclamationmark.triangle", tone: .error, autoDismissAfter: 4)
+        }
     }
 
     private func isOAuthConnected(_ source: DisconnectableSource) -> Bool {
@@ -1314,18 +1314,27 @@ struct OnboardingSourcesStep: View {
             ProgressView()
                 .frame(width: 51, height: 31)
         } else {
-            Toggle(source.name, isOn: Binding(
-                get: { isOAuthConnected(source) },
-                set: { on in
-                    if !hasAccount, !hasGuest {
-                        onAccountNeeded?()
-                    } else {
-                        Task { on ? await connectOAuth(source) : await disconnectOAuth(source) }
-                    }
-                }
-            ))
-            .labelsHidden()
+            Toggle(source.name, isOn: oauthBinding(for: source))
+                .labelsHidden()
         }
+    }
+
+    private func oauthBinding(for source: DisconnectableSource) -> Binding<Bool> {
+        Binding(
+            get: { isOAuthConnected(source) },
+            set: { on in
+                if !hasAccount, !hasGuest {
+                    onAccountNeeded?()
+                } else {
+                    Task { on ? await connectOAuth(source) : await disconnectOAuth(source) }
+                }
+            }
+        )
+    }
+
+    /// The line's tap, held while its sign-in is open.
+    private func oauthRowBinding(for source: DisconnectableSource) -> Binding<Bool>? {
+        connectingOAuth == source ? nil : oauthBinding(for: source)
     }
 
     private func disconnectOAuth(_ source: DisconnectableSource) async {
@@ -1423,21 +1432,26 @@ private struct OnboardingSourceCard<Control: View>: View {
     let provider: ProviderLogo.Provider
     let title: String
     let detail: String
+    /// The line's switch, when it has one to turn by a tap anywhere on the line.
+    var isOn: Binding<Bool>? = nil
     @ViewBuilder let control: Control
 
     var body: some View {
         HStack(spacing: SharpitSpacing.sm) {
-            ProviderLogo(provider: provider)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
-                    .foregroundStyle(SharpitColor.foreground)
-                Text(detail)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: SharpitSpacing.sm) {
+                ProviderLogo(provider: provider)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                        .foregroundStyle(SharpitColor.foreground)
+                    Text(detail)
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: SharpitSpacing.xs)
             }
-            Spacer(minLength: SharpitSpacing.xs)
+            .sharpitSwitchLabel(isOn)
             control
         }
         // A line of the sheet, as Connexions draws its sources: no card, a hairline under it.

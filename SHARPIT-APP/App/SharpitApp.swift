@@ -58,6 +58,7 @@ struct SharpitApp: App {
                 }
             }
             .fontDesign(.rounded)
+            .toggleStyle(.sharpitSwitch) // at the root: the wizard before the account draws switches too
             .background(SharpitCanvasBackground())
             .environment(Clerk.shared)
             .environment(\.clerkTheme, .sharpit)
@@ -79,7 +80,6 @@ struct SharpitApp: App {
         } else if let screen = ScreenDemo.requested {
             ScreenDemoHost(screen: screen)
                 .sharpitAppearance()
-                .toggleStyle(.sharpitSwitch)
         } else if CliniqueGalleryDemo.isRequested {
             CliniqueGalleryHost()
                 .sharpitAppearance()

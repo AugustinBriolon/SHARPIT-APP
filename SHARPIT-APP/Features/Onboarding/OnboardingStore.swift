@@ -811,7 +811,7 @@ final class OnboardingStore {
     }
 
     /// Shaken during the wizard and confirmed: every answer kept on this iPhone is erased — the
-    /// drafts, the step reached, the week being written — and the wizard opens on its first page.
+    /// drafts, the step reached, the week being written — and the wizard is left for the welcome.
     /// What an account already sent stays noted as sent, so answering again creates no second goal.
     func resetJourney() {
         generation?.cancel()
@@ -837,6 +837,9 @@ final class OnboardingStore {
         draftFile?.clear()
         accountDraftFile?.clear()
         saveAccountDraft()
+        // Out of the wizard, back to the welcome (the athlete's call, 2026-12-14): with an
+        // account that is a sign-out, as Back on the first page is.
+        onExit?()
     }
 
     /// The consents are recorded like any step. With an account the week's page follows and the

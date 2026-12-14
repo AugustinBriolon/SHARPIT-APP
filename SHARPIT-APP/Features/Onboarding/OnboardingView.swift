@@ -57,6 +57,13 @@ struct OnboardingView: View {
         }
         .cliniqueSheet(wash: .good, height: 220)
         .overlay(alignment: .top) { SharpitToastHost(center: toasts) }
+        // The steps say their own failures there too (`OnboardingSourcesStep`).
+        .environment(toasts)
+        // A failure is the wizard's toast, never a line added above the button.
+        .onChange(of: store.error) { _, error in
+            guard let error else { return }
+            toasts.show(error, symbol: "exclamationmark.triangle", tone: .error, autoDismissAfter: 4)
+        }
         .animation(SharpitMotion.reveal, value: store.phase)
         .task { await store.load() }
         // Shaken, on any page of the wizard and nowhere else: start over, after a yes.
@@ -67,7 +74,7 @@ struct OnboardingView: View {
             Button(String(localized: "Réinitialiser"), role: .destructive) { store.resetJourney() }
             Button(String(localized: "Annuler"), role: .cancel) {}
         } message: {
-            Text("Toutes tes réponses gardées sur cet iPhone sont effacées et tu reprends au début.")
+            Text("Toutes tes réponses gardées sur cet iPhone sont effacées et tu reviens à l'accueil.")
         }
         .sheet(isPresented: $isShowingProPaywall) {
             if let pro {
@@ -310,17 +317,6 @@ private struct OnboardingActionBar: View {
     var body: some View {
         // The generator's dock and button: a fade to the bottom edge, a button a touch taller.
         SharpitBareActions {
-            if let error = store.error {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.signalRisk)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, SharpitSpacing.sm)
-                    .padding(.vertical, SharpitSpacing.xxs + 2)
-                    .sharpitGlassCapsule()
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-
             Button { [step = store.step] in
                 if step == .firstWeek, store.hasAccount, case .ready = store.firstWeek, pro?.isPro != true {
                     onOpenProModal?()
@@ -372,7 +368,6 @@ private struct OnboardingActionBar: View {
                     .disabled(store.isBusy)
             }
         }
-        .animation(SharpitMotion.fade, value: store.error)
         .animation(SharpitMotion.selection, value: store.step)
     }
 

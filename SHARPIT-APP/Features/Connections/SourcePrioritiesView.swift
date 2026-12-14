@@ -77,33 +77,30 @@ struct SourcePrioritiesView: View {
         return base
     }
 
-    /// A source: its switch says whether it feeds the class — nothing else to tap on the line.
+    /// A source: its switch says whether it feeds the class, and the whole line turns it.
     private func row(_ provider: V1SourceClass.Provider, in sourceClass: V1SourceClass) -> some View {
         let isEnabled = store.isEnabled(provider.id, in: sourceClass.id)
         let isPrimary = store.canChoosePrimary(in: sourceClass.id) && isEnabled && store.isPrimary(provider.id, in: sourceClass.id)
+        let isOn = Binding(
+            get: { isEnabled },
+            set: { on in Task { await setProviderEnabled(on, provider: provider, in: sourceClass.id) } }
+        )
         return HStack(spacing: SharpitSpacing.sm) {
-            if let logo = ProviderLogo.Provider(integrationId: provider.id) {
-                ProviderLogo(provider: logo)
+            HStack(spacing: SharpitSpacing.sm) {
+                if let logo = ProviderLogo.Provider(integrationId: provider.id) {
+                    ProviderLogo(provider: logo)
+                }
+                Text(provider.name)
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                    .foregroundStyle(SharpitColor.foreground)
+                if isPrimary {
+                    CliniqueStatusPill(String(localized: "Principale"), status: .good)
+                }
+                Spacer(minLength: SharpitSpacing.xs)
             }
-            Text(provider.name)
-                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
-                .foregroundStyle(SharpitColor.foreground)
-            if isPrimary {
-                CliniqueStatusPill(String(localized: "Principale"), status: .good)
-            }
-            Spacer(minLength: SharpitSpacing.xs)
-            Toggle(
-                String(localized: "Utiliser \(provider.name)"),
-                isOn: Binding(
-                    get: { isEnabled },
-                    set: { on in
-                        Task {
-                            await setProviderEnabled(on, provider: provider, in: sourceClass.id)
-                        }
-                    }
-                )
-            )
-            .labelsHidden()
+            .sharpitSwitchLabel(isOn)
+            Toggle(String(localized: "Utiliser \(provider.name)"), isOn: isOn)
+                .labelsHidden()
         }
         .padding(.vertical, SharpitSpacing.xxs)
         .accessibilityElement(children: .combine)

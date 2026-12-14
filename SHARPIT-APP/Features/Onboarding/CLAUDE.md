@@ -244,3 +244,10 @@ feeds one athlete. Linked by an unclaimed guest (an earlier first run on any iPh
 profile linking it now; linked by a real account it stays there, and the toast says « Strava est déjà
 relié à un autre compte SharpIt » (`ProviderOAuthConnectOutcome.linkedElsewhere`, the server's
 `linked_elsewhere`) instead of « Connexion impossible ».
+
+**Failures are toasts, a reset leaves the wizard (the athlete's call, 2026-12-14).** This replaces what
+is above where they differ. No error line is drawn in a page: a failed write, a guest that cannot be
+reached, a source that will not link or a calendar refused is said in the wizard's toast, in the error
+tone, and the page keeps its layout. « Réinitialiser le parcours ? » erases the drafts and the step
+memory, then leaves the wizard (`OnboardingStore.onExit`): the welcome before the account, a sign-out
+with one. A source's whole line turns its switch, as every switch line in the app does.

@@ -345,6 +345,10 @@ a session ahead, muted for one missed or a day read empty.
 
 Switches are lime on every page (`SharpitSwitchStyle`, set at the app's root), the one control that
 keeps a hue: the app tint is `primary`, near-white in dark mode, which left a white knob on a white track.
+A line that carries a switch answers anywhere on it (the athlete's call, 2026-12-14): the style makes a
+`Toggle`'s label turn it, and a row that lays its switch beside its own text (`labelsHidden`) puts
+`sharpitSwitchLabel(_:)` on that text. The style sits on `SharpitApp`'s root, so the wizard before the
+account has it too.
 
 Elevation: a card is a hairline on the sheet, never a shadow (`sharpitSurface(.panel)`); only a
 raised control keeps one (`sharpitShadow(.control)`). Inside a card, rows read straight on it, split

@@ -1973,15 +1973,17 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 }
 
 @MainActor
-@Test func aResetErasesWhatTheIPhoneKeptAndStartsOver() async {
+@Test func aResetErasesWhatTheIPhoneKeptAndLeavesTheWizard() async {
     let file = temporaryDraftFile()
     let memory = OnboardingStepMemory(userId: "u", defaults: UserDefaults(suiteName: UUID().uuidString)!)
-    let store = makeStore(consentsOwed: true, stepMemory: memory, hasAccount: false, draftFile: file)
+    var left = 0
+    let store = makeStore(consentsOwed: true, stepMemory: memory, hasAccount: false, draftFile: file, onExit: { left += 1 })
     await answerTheProfileSteps(store)
     #expect(file.load() != nil)
 
     store.resetJourney()
 
+    #expect(left == 1)
     #expect(store.step == store.path[0])
     #expect(store.identity.firstName.isEmpty)
     #expect(store.injuries.isEmpty)
