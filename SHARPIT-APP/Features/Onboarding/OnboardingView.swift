@@ -76,6 +76,9 @@ struct OnboardingView: View {
         } message: {
             Text("Toutes tes réponses gardées sur cet iPhone sont effacées et tu reviens à l'accueil.")
         }
+        .onChange(of: store.firstWeekNeedsPro) { _, needsPro in
+            if needsPro { isShowingProPaywall = true }
+        }
         .sheet(isPresented: $isShowingProPaywall) {
             if let pro {
                 SharpitProPaywallSheet(
@@ -318,7 +321,9 @@ private struct OnboardingActionBar: View {
         // The generator's dock and button: a fade to the bottom edge, a button a touch taller.
         SharpitBareActions {
             Button { [step = store.step] in
-                if step == .firstWeek, store.hasAccount, case .ready = store.firstWeek, pro?.isPro != true {
+                // The server decides: a Free athlete keeps one week a month (SHARPIT-WEBAPP ADR-193),
+                // so the offer shows only once it refused this one.
+                if step == .firstWeek, store.firstWeekNeedsPro, pro?.isPro != true {
                     onOpenProModal?()
                 } else if step == .privacy, !acceptsAll {
                     // « Tout accepter et continuer »: the switches turn on, then the page is left.

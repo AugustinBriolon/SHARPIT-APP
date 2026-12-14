@@ -28,3 +28,20 @@ private let renews = Date(timeIntervalSince1970: 1_798_000_000)
     #expect(SharpitProProduct.Plan(productID: "app.sharpit.pro.yearly") == .yearly)
     #expect(SharpitProProduct.Plan(productID: "other") == nil)
 }
+
+@Test func theProPayloadSaysWhenTheFreeWeekOpensAgain() throws {
+    let spent = try JSONDecoder().decode(V1Pro.self, from: Data(#"{"tier":"FREE","perks":[],"subscription":null,"freeWeek":{"nextAt":"2027-01-13T10:00:00.000Z"}}"#.utf8))
+    #expect(spent.freeWeekNextAt == APIDate.instant("2027-01-13T10:00:00.000Z"))
+    let open = try JSONDecoder().decode(V1Pro.self, from: Data(#"{"tier":"FREE","perks":[],"freeWeek":{"nextAt":null}}"#.utf8))
+    #expect(open.freeWeekNextAt == nil)
+    // A server older than the free week says nothing.
+    #expect(try JSONDecoder().decode(V1Pro.self, from: Data(#"{"tier":"FREE","perks":[]}"#.utf8)).freeWeekNextAt == nil)
+}
+
+@Test func aSpentFreeWeekNamesTheDayTheNextOpens() throws {
+    let next = try #require(APIDate.instant("2027-01-13T10:00:00.000Z"))
+    let message = PlanGeneratorSheet.proMessage(freeWeekNextAt: next, locale: Locale(identifier: "fr_FR"))
+    #expect(message.contains("la prochaine s'ouvre le 13 janvier"))
+    #expect(!PlanGeneratorSheet.proMessage(freeWeekNextAt: nil).contains("offerte"))
+}
+

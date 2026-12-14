@@ -6,17 +6,25 @@ nonisolated struct V1Pro: Decodable, Sendable, Equatable {
     let tier: String
     let perks: [V1ProPerk]
     let subscription: V1ProSubscription?
+    /// When a Free athlete's next week from the coach opens (SHARPIT-WEBAPP ADR-193); nil while
+    /// one is open, and for a server that does not say.
+    let freeWeekNextAt: Date?
 
     var isPro: Bool { tier == "PRO" }
 
-    init(tier: String, perks: [V1ProPerk] = [], subscription: V1ProSubscription? = nil) {
+    init(tier: String, perks: [V1ProPerk] = [], subscription: V1ProSubscription? = nil, freeWeekNextAt: Date? = nil) {
         self.tier = tier
         self.perks = perks
         self.subscription = subscription
+        self.freeWeekNextAt = freeWeekNextAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case tier, perks, subscription
+        case tier, perks, subscription, freeWeek
+    }
+
+    private struct FreeWeek: Decodable {
+        let nextAt: String?
     }
 
     init(from decoder: Decoder) throws {
@@ -25,6 +33,7 @@ nonisolated struct V1Pro: Decodable, Sendable, Equatable {
         // A perk status this build does not know is skipped rather than failing the page.
         perks = (try? container.decode([Lossy<V1ProPerk>].self, forKey: .perks))?.compactMap(\.value) ?? []
         subscription = try? container.decodeIfPresent(V1ProSubscription.self, forKey: .subscription)
+        freeWeekNextAt = (try? container.decodeIfPresent(FreeWeek.self, forKey: .freeWeek))?.nextAt.flatMap(APIDate.instant)
     }
 }
 

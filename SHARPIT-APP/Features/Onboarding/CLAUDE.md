@@ -251,3 +251,8 @@ reached, a source that will not link or a calendar refused is said in the wizard
 tone, and the page keeps its layout. « Réinitialiser le parcours ? » erases the drafts and the step
 memory, then leaves the wizard (`OnboardingStore.onExit`): the welcome before the account, a sign-out
 with one. A source's whole line turns its switch, as every switch line in the app does.
+
+**A Free athlete keeps the first week (SHARPIT-WEBAPP ADR-193, the athlete's call, 2026-12-14).** This
+replaces what is above where they differ. « Garder ma semaine » adds the week for every athlete; the
+Pro offer opens only when the server refuses it (`OnboardingStore.firstWeekNeedsPro`: the free week of
+the month already spent), never before the tap.

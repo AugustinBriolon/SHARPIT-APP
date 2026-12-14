@@ -6,6 +6,7 @@ import SwiftUI
 struct PlanGeneratorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(SharpitToastCenter.self) private var toastCenter: SharpitToastCenter?
+    @Environment(ProStore.self) private var pro: ProStore?
     @Bindable var store: PlanGenerationStore
     var onPlanChanged: () -> Void = {}
     /// The request fits half the screen; the week being written and the proposal take all of it.
@@ -75,8 +76,10 @@ struct PlanGeneratorSheet: View {
         if store.needsPro {
             SharpitProTeaser(
                 title: String(localized: "Plan qui s’adapte"),
-                message: String(localized: "Le coach écrit ta semaine et la réajuste quand ta forme change. Tes séances déjà au plan restent à toi.")
+                message: PlanGeneratorSheet.proMessage(freeWeekNextAt: pro?.pro?.freeWeekNextAt)
             )
+            // The refusal came from a spent free week: read when the next one opens.
+            .task { await pro?.load() }
         } else {
             phaseContent
         }
@@ -220,6 +223,15 @@ struct PlanGeneratorSheet: View {
                 .padding(.bottom, 4)
             }
         }
+    }
+
+    /// What the teaser says: a spent free week names the day the next one opens.
+    static func proMessage(freeWeekNextAt: Date?, locale: Locale = AppLanguage.locale) -> String {
+        guard let freeWeekNextAt else {
+            return String(localized: "Le coach écrit ta semaine et la réajuste quand ta forme change. Tes séances déjà au plan restent à toi.")
+        }
+        let day = freeWeekNextAt.formatted(.dateTime.day().month(.wide).locale(locale))
+        return String(localized: "Ta semaine offerte du mois est utilisée, la prochaine s'ouvre le \(day). Avec Pro, le coach écrit chaque semaine et la réajuste quand ta forme change.")
     }
 
     private func insert() async {

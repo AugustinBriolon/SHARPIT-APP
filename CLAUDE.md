@@ -187,7 +187,10 @@ Calendar is free (`docs/adr/0016`, superseding 0011's calendar part): once Apple
 `AppleCalendarSync` makes the chosen calendar equal to the next 21 days of the plan — on link and on
 the reminders' beats (launch, foreground, `calendarRevision`), events keyed by
 `sharpit://plan/session/<id>`, the « SharpIt » calendar removed on unlink. `SharpitProTeaser` stands where such a feature would sit below Pro
-and opens `ProView`; the server decides, the app only reflects `pro_required`.
+and opens `ProView`; the server decides, the app only reflects `pro_required`. One week from the coach is
+free every thirty days, the onboarding's included (SHARPIT-WEBAPP ADR-193, the athlete's call, 2026-12-14):
+the generator and « Garder ma semaine » are open to a Free athlete until the server refuses, and the
+teaser then names the day the next one opens (`V1Pro.freeWeekNextAt`).
 
 **Native never calls `/api/presentation/*`** — see SHARPIT ADR-040. The web presentation
 layer is web-only; the app maps domain payloads itself.
