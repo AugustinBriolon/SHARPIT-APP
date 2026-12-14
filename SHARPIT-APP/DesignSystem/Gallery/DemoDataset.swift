@@ -24,11 +24,11 @@ nonisolated enum DemoDataset {
   } },
   "connected": ["garmin", "apple-health"],
   "classes": [
-    { "id": "activities", "label": "Activités", "description": "Séances.", "providers": [
+    { "id": "activities", "label": "Séances", "description": "Séances réalisées — course, vélo, natation, force…", "providers": [
       { "id": "garmin", "name": "Garmin" }, { "id": "strava", "name": "Strava" }, { "id": "apple-health", "name": "Apple Santé" } ] },
-    { "id": "wearable_health", "label": "Santé wearable", "description": "Sommeil.", "providers": [
+    { "id": "wearable_health", "label": "Sommeil et récupération", "description": "Sommeil, VFC, FC au repos, stress, état de forme", "providers": [
       { "id": "garmin", "name": "Garmin" }, { "id": "apple-health", "name": "Apple Santé" } ] },
-    { "id": "body", "label": "Corps", "description": "Poids.", "providers": [
+    { "id": "body", "label": "Poids", "description": "Poids et composition corporelle", "providers": [
       { "id": "withings", "name": "Withings" }, { "id": "apple-health", "name": "Apple Santé" } ] },
     { "id": "nutrition", "label": "Nutrition", "description": "Calories.", "providers": [
       { "id": "sharpit", "name": "Journal SharpIt" } ] }
@@ -185,13 +185,33 @@ struct DemoJournalAnalyses: JournalAnalysesServing {
     }
 }
 
-struct DemoSourcePrefs: SourcePrefsServing {
+/// Keeps the choices made for the page's life, as the web would, so a role changed stays changed.
+actor DemoSourcePrefs: SourcePrefsServing {
+    private var prefs: V1SourcePrefs?
+
     func sourcePrefs(token: String) async throws -> V1SourcePrefsResponse {
-        try JSONDecoder().decode(V1SourcePrefsResponse.self, from: Data(DemoDataset.sourcePrefs.utf8))
+        let answer = try JSONDecoder().decode(V1SourcePrefsResponse.self, from: Data(DemoDataset.sourcePrefs.utf8))
+        guard let prefs else { return answer }
+        return V1SourcePrefsResponse(prefs: prefs, connected: answer.connected, classes: answer.classes)
     }
 
     func updateSourcePrefs(_ action: SourcePrefsAction, dataClass: String, provider: String, token: String) async throws -> V1SourcePrefs {
-        try await sourcePrefs(token: token).prefs
+        var current = try await sourcePrefs(token: token).prefs
+        var slot = current.sources(for: dataClass)
+        switch action {
+        case .enable:
+            if !slot.enabled.contains(provider) { slot.enabled.append(provider) }
+            if slot.primary == nil { slot.primary = provider }
+        case .disable:
+            slot.enabled.removeAll { $0 == provider }
+            if slot.primary == provider { slot.primary = slot.enabled.first }
+        case .setPrimary:
+            if !slot.enabled.contains(provider) { slot.enabled.append(provider) }
+            slot.primary = provider
+        }
+        current.classes[dataClass] = slot
+        prefs = current
+        return current
     }
 }
 

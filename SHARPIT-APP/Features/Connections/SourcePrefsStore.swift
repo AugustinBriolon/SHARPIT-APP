@@ -76,14 +76,36 @@ final class SourcePrefsStore {
         classes.first(where: { $0.id == classId })?.providers.filter { connected.contains($0.id) }.count ?? 0
     }
 
-    /// Whether choosing a primary means anything: two **enabled** sources feed the class.
-    func offersPrimary(in classId: String) -> Bool {
-        prefs.sources(for: classId).enabled.count > 1
+    /// What a source does for a class: one word the athlete chooses, in place of a switch, a pill
+    /// and a menu that each said part of it.
+    enum Role: Equatable, CaseIterable {
+        /// Fait foi: its figures win (ADR-054's primary). A class fed by one source has it there.
+        case primary
+        /// Fed in, behind the primary: it fills what the primary lacks.
+        case backup
+        /// Not read for this class.
+        case ignored
     }
 
-    /// Alias kept for call sites that mean “primary UI is available”.
-    func canChoosePrimary(in classId: String) -> Bool {
-        offersPrimary(in: classId)
+    func role(of provider: String, in classId: String) -> Role {
+        let slot = prefs.sources(for: classId)
+        guard slot.enabled.contains(provider) else { return .ignored }
+        return slot.primary == provider || slot.enabled.count == 1 ? .primary : .backup
+    }
+
+    /// « En renfort » needs another source to lead, already on or able to be.
+    func roles(for provider: String, in classId: String) -> [Role] {
+        connectedCount(in: classId) > 1 ? Role.allCases : [.primary, .ignored]
+    }
+
+    /// The source handed the lead when the primary steps back: another one already on, else the
+    /// first other connected one.
+    func successor(of provider: String, in classId: String) -> String? {
+        let enabled = prefs.sources(for: classId).enabled.filter { $0 != provider }
+        if let next = enabled.first { return next }
+        return classes.first { $0.id == classId }?.providers
+            .map(\.id)
+            .first { $0 != provider && connected.contains($0) }
     }
 
     func setEnabled(_ provider: String, in classId: String, _ on: Bool) async {

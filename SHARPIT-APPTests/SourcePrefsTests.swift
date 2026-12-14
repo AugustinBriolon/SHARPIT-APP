@@ -50,8 +50,8 @@ private actor StubSourcePrefs: SourcePrefsServing {
     await store.load()
 
     #expect(store.classes.map(\.id) == ["activities", "wearable_health", "body"])
-    #expect(store.offersPrimary(in: "wearable_health"))
-    #expect(!store.offersPrimary(in: "body"))
+    #expect(store.roles(for: "apple-health", in: "wearable_health") == [.primary, .backup, .ignored])
+    #expect(store.roles(for: "apple-health", in: "body") == [.primary, .ignored])
     #expect(store.isPrimary("garmin", in: "activities"))
 }
 
@@ -102,4 +102,32 @@ private actor StubSourcePrefs: SourcePrefsServing {
     #expect(ProviderLogo.Provider(integrationId: "withings") == .withings)
     #expect(ProviderLogo.Provider(integrationId: "sharpit") == .sharpit)
     #expect(ProviderLogo.Provider(integrationId: "polar") == nil)
+}
+
+@MainActor
+@Test func eachSourceReadsAsOneRole() async {
+    let store = SourcePrefsStore(client: StubSourcePrefs(), tokenProvider: { "t" })
+    await store.load()
+
+    #expect(store.role(of: "garmin", in: "activities") == .primary)
+    #expect(store.role(of: "apple-health", in: "activities") == .backup)
+    #expect(store.role(of: "apple-health", in: "body") == .primary)
+    #expect(store.role(of: "garmin", in: "nutrition") == .ignored)
+}
+
+@MainActor
+@Test func aPrimaryStepsBackForAnotherSourceOn() async {
+    let store = SourcePrefsStore(client: StubSourcePrefs(), tokenProvider: { "t" })
+    await store.load()
+
+    #expect(store.successor(of: "garmin", in: "activities") == "apple-health")
+    #expect(store.successor(of: "apple-health", in: "body") == nil)
+}
+
+@MainActor
+@Test func aRoleIsSaidAsWhatItDoes() {
+    #expect(SourcePrioritiesView.effect(of: .primary, in: "activities") == "Fait foi")
+    #expect(SourcePrioritiesView.effect(of: .backup, in: "wearable_health") == "Comble les trous")
+    #expect(SourcePrioritiesView.effect(of: .primary, in: "calendar") == "Reçoit tes séances")
+    #expect(SourcePrioritiesView.name(of: .ignored) == "Ignorée")
 }

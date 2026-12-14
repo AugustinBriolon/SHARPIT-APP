@@ -63,6 +63,16 @@ glass capsule on iOS 26). Priorités gives each source one control, its switch; 
 its own line (« Source principale », a menu) shown once two are on, the leading source tagged
 « Principale ».
 
+**Tes sources (the athlete's call, 2026-12-14).** This replaces what the second pass says of
+Priorités. The page is « Tes sources », opened from Connexions' « Quelle source pour quelle donnée »
+(a chevron, as every line that opens a page). Each connected source is one line whose whole width
+opens one menu, its role: « Principale » (fait foi), « En renfort » (comble les trous) or « Ignorée »
+(non lue) — said under the name in words, an agenda's primary « Reçoit tes séances »
+(`SourcePrefsStore.Role`, `SourcePrioritiesView.effect`). No switch, no « Principale » pill, no
+« Source principale » line, and the footer is the class's description alone. « En renfort » on the
+primary hands the lead to the next source on (`SourcePrefsStore.successor`); a class one source feeds
+offers « Principale » and « Ignorée ». `SharpitScreenDemo priorities` shows it.
+
 **Utilisation du coach.** Under « Mémoire du coach », as the mock-up: the share of the budget spent
 over a thin bar in the coach's hue, opening `CoachUsageSheet`. It reads « 38 % sur 24 h », not the
 mock-up's « ce mois »: the budget is a rolling day (SHARPIT ADR-077). Hidden until the quota is read.

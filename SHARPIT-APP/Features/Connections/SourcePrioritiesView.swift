@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Paramètres › Sources de données › Priorités: per data class, which connected sources feed it
-/// and which one is the primary (SHARPIT ADR-054). The primary is the source of truth; the others
-/// fill what it lacks. A class only one source can feed shows it, with nothing to choose.
+/// Paramètres › Connexions › Tes sources: per data class, what each connected source does for
+/// it — « Principale » (fait foi), « En renfort » (comble les trous) or « Ignorée » (SHARPIT
+/// ADR-054). One menu per source, the whole line its target: the switch, the « Principale » pill
+/// and the « Source principale » menu each said part of it (the athlete's call, 2026-12-14).
 struct SourcePrioritiesView: View {
     @State private var store: SourcePrefsStore
     private let googleClient: any GoogleCalendarsServing
@@ -33,7 +34,7 @@ struct SourcePrioritiesView: View {
                 list
             }
         }
-        .navigationTitle("Priorités")
+        .navigationTitle("Tes sources")
         .navigationBarTitleDisplayMode(.large)
         .task {
             await store.load()
@@ -47,16 +48,14 @@ struct SourcePrioritiesView: View {
         List {
             ForEach(store.classes) { sourceClass in
                 Section {
-                    let connected = sourceClass.providers.filter { store.isConnected($0.id) }
-                    ForEach(connected) { provider in
+                    ForEach(sourceClass.providers.filter { store.isConnected($0.id) }) { provider in
                         row(provider, in: sourceClass)
                         writeCalendarRow(provider, in: sourceClass)
                     }
-                    primaryRow(among: connected, in: sourceClass)
                 } header: {
                     SharpitEyebrow(sourceClass.label).unredacted()
                 } footer: {
-                    SharpitListFooter(footer(for: sourceClass)).unredacted()
+                    SharpitListFooter(sourceClass.description).unredacted()
                 }
                 .sharpitListRows()
             }
@@ -66,74 +65,88 @@ struct SourcePrioritiesView: View {
         .animation(SharpitMotion.selection, value: store.prefs)
     }
 
-    private func footer(for sourceClass: V1SourceClass) -> String {
-        let base = sourceClass.description
-        if store.canChoosePrimary(in: sourceClass.id) {
-            return String(localized: "\(base) La source principale fait foi ; les autres complètent ce qui lui manque.")
-        }
-        if store.connectedCount(in: sourceClass.id) > 1 {
-            return String(localized: "\(base) Active au moins deux sources pour en choisir une principale.")
-        }
-        return base
-    }
-
-    /// A source: its switch says whether it feeds the class, and the whole line turns it.
+    /// A source: its name, what it does in words, and its role as the menu's label. The whole line
+    /// opens the menu.
     private func row(_ provider: V1SourceClass.Provider, in sourceClass: V1SourceClass) -> some View {
-        let isEnabled = store.isEnabled(provider.id, in: sourceClass.id)
-        let isPrimary = store.canChoosePrimary(in: sourceClass.id) && isEnabled && store.isPrimary(provider.id, in: sourceClass.id)
-        let isOn = Binding(
-            get: { isEnabled },
-            set: { on in Task { await setProviderEnabled(on, provider: provider, in: sourceClass.id) } }
+        let role = store.role(of: provider.id, in: sourceClass.id)
+        let selection = Binding(
+            get: { role },
+            set: { chosen in Task { await choose(chosen, for: provider, in: sourceClass) } }
         )
-        return HStack(spacing: SharpitSpacing.sm) {
+        return Menu {
+            Picker(String(localized: "Rôle de \(provider.name)"), selection: selection) {
+                ForEach(store.roles(for: provider.id, in: sourceClass.id), id: \.self) { option in
+                    Text(Self.name(of: option)).tag(option)
+                }
+            }
+        } label: {
             HStack(spacing: SharpitSpacing.sm) {
                 if let logo = ProviderLogo.Provider(integrationId: provider.id) {
                     ProviderLogo(provider: logo)
                 }
-                Text(provider.name)
-                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
-                    .foregroundStyle(SharpitColor.foreground)
-                if isPrimary {
-                    CliniqueStatusPill(String(localized: "Principale"), status: .good)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(provider.name)
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
+                        .foregroundStyle(SharpitColor.foreground)
+                    Text(Self.effect(of: role, in: sourceClass.id))
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
                 }
                 Spacer(minLength: SharpitSpacing.xs)
+                HStack(spacing: 4) {
+                    Text(Self.name(of: role))
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(SharpitTypography.system(size: 15, weight: role == .primary ? .semibold : .regular, relativeTo: .callout))
+                .foregroundStyle(role == .primary ? SharpitColor.foreground : SharpitColor.slate)
             }
-            .sharpitSwitchLabel(isOn)
-            Toggle(String(localized: "Utiliser \(provider.name)"), isOn: isOn)
-                .labelsHidden()
+            .padding(.vertical, SharpitSpacing.xxs)
+            .contentShape(.rect)
         }
-        .padding(.vertical, SharpitSpacing.xxs)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(provider.name), \(Self.name(of: role))")
+        .accessibilityValue(Self.effect(of: role, in: sourceClass.id))
     }
 
-    /// Which of the sources switched on leads: one line, one menu — only when two or more are on.
-    @ViewBuilder
-    private func primaryRow(among providers: [V1SourceClass.Provider], in sourceClass: V1SourceClass) -> some View {
-        let enabled = providers.filter { store.isEnabled($0.id, in: sourceClass.id) }
-        if store.canChoosePrimary(in: sourceClass.id), enabled.count > 1 {
-            let current = enabled.first { store.isPrimary($0.id, in: sourceClass.id) }
-            HStack(spacing: SharpitSpacing.sm) {
-                Text("Source principale")
-                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                    .foregroundStyle(SharpitColor.foreground)
-                Spacer(minLength: SharpitSpacing.xs)
-                Menu {
-                    Picker("Source principale", selection: Binding(
-                        get: { current?.id ?? "" },
-                        set: { id in Task { await store.setPrimary(id, in: sourceClass.id) } }
-                    )) {
-                        ForEach(enabled) { provider in Text(provider.name).tag(provider.id) }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(current?.name ?? String(localized: "Choisir"))
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
-                    .foregroundStyle(SharpitColor.slate)
-                }
-            }
+    static func name(of role: SourcePrefsStore.Role) -> String {
+        switch role {
+        case .primary: String(localized: "Principale")
+        case .backup: String(localized: "En renfort")
+        case .ignored: String(localized: "Ignorée")
+        }
+    }
+
+    /// The role said as what it does; an agenda's primary receives the sessions instead.
+    static func effect(of role: SourcePrefsStore.Role, in classId: String) -> String {
+        let isCalendar = classId == "calendar"
+        switch role {
+        case .primary: return isCalendar ? String(localized: "Reçoit tes séances") : String(localized: "Fait foi")
+        case .backup: return isCalendar ? String(localized: "Créneaux lus") : String(localized: "Comble les trous")
+        case .ignored: return String(localized: "Non lue")
+        }
+    }
+
+    /// A role chosen: switched on or off through the same path as before (the iPhone's calendar
+    /// asks its own access), then the lead moved where the role says.
+    private func choose(_ role: SourcePrefsStore.Role, for provider: V1SourceClass.Provider, in sourceClass: V1SourceClass) async {
+        let classId = sourceClass.id
+        let current = store.role(of: provider.id, in: classId)
+        guard role != current else { return }
+        switch role {
+        case .ignored:
+            await setProviderEnabled(false, provider: provider, in: classId)
+        case .primary:
+            if current == .ignored { await setProviderEnabled(true, provider: provider, in: classId) }
+            await store.setPrimary(provider.id, in: classId)
+        case .backup:
+            if current == .ignored { await setProviderEnabled(true, provider: provider, in: classId) }
+            guard store.role(of: provider.id, in: classId) == .primary,
+                  let nextId = store.successor(of: provider.id, in: classId),
+                  let next = sourceClass.providers.first(where: { $0.id == nextId }) else { return }
+            if !store.isEnabled(nextId, in: classId) { await setProviderEnabled(true, provider: next, in: classId) }
+            await store.setPrimary(nextId, in: classId)
         }
     }
 

@@ -98,9 +98,9 @@ struct ConnectionsView: View {
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer(minLength: 0)
-                            Image(systemName: "arrow.right")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(SharpitColor.slate)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(SharpitColor.slate.opacity(0.5))
                                 .accessibilityHidden(true)
                         }
                         .contentShape(.rect)
