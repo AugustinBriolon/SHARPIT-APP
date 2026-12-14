@@ -248,11 +248,7 @@ final class OnboardingStore {
         step == .goalDetail && intention.kind == .metric ? String(localized: "Ton chiffre") : step.title
     }
 
-    var intro: String {
-        step == .goalDetail && intention.kind == .metric
-            ? String(localized: "Choisis-en un, règle sa valeur. Les autres s'ajoutent plus tard, dans Objectifs.")
-            : step.intro
-    }
+    var intro: String { step.intro }
 
     var canContinueFromSports: Bool { PracticedSportCatalog.isPlannable(sports) }
 

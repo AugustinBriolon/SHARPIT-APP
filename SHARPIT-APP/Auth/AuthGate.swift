@@ -193,7 +193,7 @@ private struct SignInWelcome: View {
                     .tracking(-0.7)
                     .foregroundStyle(SharpitColor.foreground)
                     .accessibilityAddTraits(.isHeader)
-                Text("Tu rates une séance, ton plan se recale.")
+                Text("Ton plan adaptatif. Un empêchement, il se recale.")
                     .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
                     .foregroundStyle(SharpitColor.slate)
             }

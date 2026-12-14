@@ -75,34 +75,14 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         }
     }
 
+    /// Under the title, only what the page cannot show by itself: the consents can be changed,
+    /// and the coach reads the sources before writing. Every other page is its title and its
+    /// answers (the athlete's call, 2026-12-14).
     var intro: String {
         switch self {
-        case .identity:
-            String(localized: "Le coach règle allures et récupération sur ton âge et ton sexe.")
-        case .motivation:
-            String(localized: "Le coaching est toujours là. Ajoute ce qui t'intéresse autour : le reste revient quand tu veux dans Paramètres.")
-        case .sports:
-            String(localized: "Touche tes disciplines. Un sport d'endurance, ou la musculation seule.")
-        case .equipment:
-            String(localized: "Optionnel : ce qui ouvre d'autres séances. Sans rien coché, le coach prévoit des séances dehors, sans matériel.")
-        case .week:
-            String(localized: "Combien de séances, et quels jours tu préfères.")
-        case .goal:
-            String(localized: "Un seul choix. Tu pourras ajouter d'autres objectifs ensuite.")
-        case .injuries:
-            String(localized: "Touche une zone à ménager, ou signale un terrain particulier. Sinon, continue.")
-        case .privacy:
-            String(localized: "Deux accords, pas un de plus. Tu les changes quand tu veux.")
-        case .sources:
-            String(localized: "Le coach lit tes six dernières semaines avant d'écrire la tienne. Sans source, il part de tes réponses.")
-        case .firstWeek:
-            String(localized: "Écrite à partir de tes réponses.")
-        case .goalDetail:
-            String(localized: "L'essentiel suffit : le reste se précise plus tard, dans Plan.")
-        case .measures:
-            String(localized: "La taille lit tes charges et ta foulée ; le poids, tes dépenses. Le poids peut attendre ta balance.")
-        case .account:
-            ""
+        case .privacy: String(localized: "Tu les changes quand tu veux, dans Paramètres.")
+        case .sources: String(localized: "Le coach lit tes six dernières semaines avant d'écrire la tienne.")
+        default: ""
         }
     }
 
@@ -418,14 +398,14 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
     var missingHint: String? {
         switch kind {
         case .race:
-            if discipline == nil { return String(localized: "Choisis le sport de ta course.") }
+            if discipline == nil { return String(localized: "Choisis le sport de ta course") }
             if formatKey.trimmed.isEmpty || RaceFormatCatalog.entry(key: formatKey) == nil {
-                return String(localized: "Choisis la distance de ta course.")
+                return String(localized: "Choisis la distance de ta course")
             }
             return nil
         case .metric:
-            if metricTitle.trimmed.isEmpty { return String(localized: "Choisis le chiffre que tu vises.") }
-            return isValid ? nil : String(localized: "Règle la valeur visée.")
+            if metricTitle.trimmed.isEmpty { return String(localized: "Choisis le chiffre que tu vises") }
+            return isValid ? nil : String(localized: "Règle la valeur visée")
         case .habit:
             return nil
         }

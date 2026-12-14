@@ -9,6 +9,8 @@ struct OnboardingView: View {
     @State private var scrollProxy: ScrollViewProxy?
     @State private var isShowingProPaywall = false
     @State private var isAskingReset = false
+    /// Its own toast: signed out, the wizard stands under no root that has one.
+    @State private var toasts = SharpitToastCenter()
     @Environment(ProStore.self) private var pro: ProStore?
     let appleHealth: AppleHealthSource
     let appleCalendar: AppleCalendarSource
@@ -54,6 +56,7 @@ struct OnboardingView: View {
             .animation(SharpitMotion.reveal, value: isShowingProPaywall)
         }
         .cliniqueSheet(wash: .good, height: 220)
+        .overlay(alignment: .top) { SharpitToastHost(center: toasts) }
         .animation(SharpitMotion.reveal, value: store.phase)
         .task { await store.load() }
         // Shaken, on any page of the wizard and nowhere else: start over, after a yes.
@@ -100,7 +103,10 @@ struct OnboardingView: View {
             if !store.step.advancesOnChoice {
                 OnboardingActionBar(
                     store: store,
-                    onOpenProModal: { isShowingProPaywall = true }
+                    onOpenProModal: { isShowingProPaywall = true },
+                    onHeldTap: { missing in
+                        toasts.show(missing, symbol: "exclamationmark.circle", tone: .info, autoDismissAfter: 2)
+                    }
                 )
             }
         }
@@ -184,10 +190,12 @@ private struct OnboardingTitle: View {
                 .foregroundStyle(SharpitColor.foreground)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text(intro)
-                .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
-                .foregroundStyle(SharpitColor.slate)
-                .fixedSize(horizontal: false, vertical: true)
+            if !intro.isEmpty {
+                Text(intro)
+                    .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
+                    .foregroundStyle(SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)
@@ -295,6 +303,8 @@ private struct OnboardingHeader: View {
 private struct OnboardingActionBar: View {
     let store: OnboardingStore
     var onOpenProModal: (() -> Void)? = nil
+    /// The held button touched anyway: what is missing, said once in a toast.
+    var onHeldTap: ((String) -> Void)? = nil
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
@@ -309,14 +319,6 @@ private struct OnboardingActionBar: View {
                     .padding(.vertical, SharpitSpacing.xxs + 2)
                     .sharpitGlassCapsule()
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
-            } else if let hint {
-                Text(hint)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .padding(.horizontal, SharpitSpacing.sm)
-                    .padding(.vertical, SharpitSpacing.xxs + 2)
-                    .sharpitGlassCapsule()
-                    .transition(.opacity)
             }
 
             Button { [step = store.step] in
@@ -344,7 +346,17 @@ private struct OnboardingActionBar: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(CliniqueButtonStyle(kind: .primary, isLarge: true))
-            .disabled(!(store.canAdvance || store.step == .privacy) || store.isBusy)
+            .disabled(isHeld || store.isBusy)
+            .accessibilityHint(isHeld ? (missingField ?? "") : "")
+            // A disabled button hears no tap: this layer, outside it, does.
+            .overlay {
+                if isHeld, !store.isBusy, let missingField {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { onHeldTap?(missingField) }
+                        .accessibilityHidden(true)
+                }
+            }
 
             if store.step == .privacy, store.consents.health, !store.consents.ai {
                 Button("Continuer sans le coach IA") { Task { await store.advance(from: .privacy) } }
@@ -369,18 +381,17 @@ private struct OnboardingActionBar: View {
 
     private var finishWithoutLabel: String { String(localized: "Plus tard") }
 
-    private var hint: String? {
+    private var isHeld: Bool { !(store.canAdvance || store.step == .privacy) }
+
+    /// What holds the button, in a few words: said only when the held button is touched.
+    private var missingField: String? {
         switch store.step {
         case .identity where !store.identity.missingWho.isEmpty:
-            String(localized: "Il manque \(store.identity.missingWho.formatted(.list(type: .and))).")
-        case .measures where !store.identity.missingMeasures.isEmpty: String(localized: "Il manque ta taille.")
+            String(localized: "Il manque \(store.identity.missingWho.formatted(.list(type: .and)))")
+        case .measures where !store.identity.missingMeasures.isEmpty: String(localized: "Il manque ta taille")
         case .goalDetail where !store.intention.isValid: store.intention.missingHint
-        case .sports where !store.canContinueFromSports: String(localized: "Choisis un sport d'endurance, ou la musculation.")
-        case .week where !store.canContinueFromWeek: String(localized: "Choisis au moins un jour.")
-        case .injuries where !store.injuries.isEmpty:
-            store.injuries.count == 1
-                ? String(localized: "Le coach adapte les séances qui sollicitent cette zone.")
-                : String(localized: "Le coach adapte les séances qui sollicitent ces zones.")
+        case .sports where !store.canContinueFromSports: String(localized: "Ajoute un sport d'endurance ou la musculation")
+        case .week where !store.canContinueFromWeek: String(localized: "Choisis au moins un jour")
         default: nil
         }
     }

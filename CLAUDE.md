@@ -110,8 +110,8 @@ both appearances (Google's light theme) with the official « G » (`SharpitGoogl
 same shape and height.
 
 Signed out, the welcome (`SignInWelcome` in `AuthGate`) is Clinique like the rest (`docs/adr/0035`):
-the sheet under the brand's wash, the mark and the name, the landing's headline (« Tu rates une séance,
-ton plan se recale. ») and its promise as six lines rising in a loop, built like the paywall
+the sheet under the brand's wash, the mark and the name, the promise (« Ton plan adaptatif. Un empêchement,
+il se recale. ») and its promise as six lines rising in a loop, built like the paywall
 (`ProPerkConveyor`, `docs/adr/0058`) — a plan built toward the race, a decision each morning, the plan
 repaired after a missed session, reasons shown, a sore zone heeded, the watch read — so the first
 screen after the App Store says what sharpit.app sold, the lines filling the height down to « Commencer » and « J'ai déjà un compte », docked. No dial, glow, particle or

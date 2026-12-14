@@ -223,3 +223,10 @@ the provider's sign-in for the guest, as Apple Santé's sends its history; only 
 for the account. A source linked is pulled at once (`OnboardingStore.pullLinkedSources`,
 `OnboardingServices.sync`) and « Écrire ma semaine » waits for that pull, 45 s at most
 (`waitForSourcePull`). The links follow the profile to the account.
+
+**Titles alone, a held button says why on touch (`docs/adr/0068`, the athlete's call, 2026-12-14).**
+This replaces what is above where they differ. A page is its title and its answers: `OnboardingStep.intro`
+is empty but for Confidentialité (« Tu les changes quand tu veux, dans Paramètres. ») and Sources (the
+coach reads six weeks). No line above the button: a held « Continuer » touched anyway shows the
+wizard's own toast, a few words without a full stop (« Il manque ta taille », « Choisis la distance
+de ta course »), and VoiceOver reads the same words as the button's hint.
