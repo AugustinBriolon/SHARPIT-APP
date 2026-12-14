@@ -230,3 +230,8 @@ is empty but for Confidentialité (« Tu les changes quand tu veux, dans Paramè
 coach reads six weeks). No line above the button: a held « Continuer » touched anyway shows the
 wizard's own toast, a few words without a full stop (« Il manque ta taille », « Choisis la distance
 de ta course »), and VoiceOver reads the same words as the button's hint.
+
+**A guest that cannot be reached is said, not turned into a sign-up (the athlete's remark, 2026-12-14).**
+On leaving Confidentialité, only the server's refusal of a guest (429, its limit per address — thirty a
+day since SHARPIT-WEBAPP ADR-190's amendment) or a guest that cannot be written to asks for the account.
+A dropped request or a server error shows the error line and keeps the page; the button tries again.

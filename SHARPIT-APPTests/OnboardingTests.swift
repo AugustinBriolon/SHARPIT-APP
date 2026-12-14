@@ -115,14 +115,17 @@ private actor StubGuest: OnboardingGuestServing {
     private(set) var claimed: [String] = []
     private let claim: GuestClaim
 
-    init(token: String? = nil, claim: GuestClaim = .claimed) {
+    private let refusal: SharpitAPIError
+
+    init(token: String? = nil, claim: GuestClaim = .claimed, refusal: SharpitAPIError = .rateLimited) {
         self.token = token
         self.claim = claim
+        self.refusal = refusal
     }
 
     func openGuest() async throws -> String {
         opened += 1
-        guard let token else { throw SharpitAPIError.rateLimited }
+        guard let token else { throw refusal }
         return token
     }
 
@@ -1732,6 +1735,26 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 
 /// Before sign-up, once AI is allowed: a guest is opened, the answers are written to it — the
 /// consents first — and the coach writes the week. The account is asked on that week.
+/// A guest the server could not open — a dropped request, a 5xx — is no reason to ask for the
+/// account: the page says so and the same button tries again.
+@MainActor
+@Test func aGuestThatCannotBeReachedIsSaidAndNeverAsksForTheAccount() async {
+    var askedForAccount = 0
+    let store = makeStore(
+        guest: StubGuest(refusal: .server), consentsOwed: true,
+        hasAccount: false, draftFile: temporaryDraftFile(), onAccountNeeded: { askedForAccount += 1 }
+    )
+    await answerTheProfileSteps(store)
+
+    store.consents.acceptAll()
+    await store.advance()
+
+    #expect(askedForAccount == 0)
+    #expect(store.step == .privacy)
+    #expect(store.error != nil)
+    #expect(!store.hasGuest)
+}
+
 @MainActor
 @Test func theWeekIsWrittenForAGuestBeforeTheAccountIsAsked() async {
     let goals = RecordingGoalClient()
