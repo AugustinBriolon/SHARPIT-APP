@@ -432,3 +432,19 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     let older = try JSONDecoder().decode(V1PlannedSessionStep.self, from: Data(#"{"key":"0-0","label":"Bloc"}"#.utf8))
     #expect(older.kind == nil)
 }
+
+@Test func anEasyStepCarriesItsGuideAndAnOlderPayloadStillDecodes() throws {
+    // Server ADR-191: a warm-up has no target, but a ceiling and a feel.
+    let guided = try JSONDecoder().decode(V1PlannedSessionStep.self, from: Data("""
+    {"key":"0-0","label":"Échauffement","detail":"15 min","target":null,"repeat":1,"notes":null,
+     "kind":"warmup","seconds":900,"guideCeiling":"max 5:38/km","guideFeel":"RPE 2–4 · monte progressivement"}
+    """.utf8))
+    #expect(guided.guideCeiling == "max 5:38/km")
+    #expect(guided.guideFeel == "RPE 2–4 · monte progressivement")
+
+    let older = try JSONDecoder().decode(V1PlannedSessionStep.self, from: Data("""
+    {"key":"0-0","label":"Échauffement","detail":"15 min","target":null,"repeat":1,"notes":null}
+    """.utf8))
+    #expect(older.guideCeiling == nil)
+    #expect(older.guideFeel == nil)
+}

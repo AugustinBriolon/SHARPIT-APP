@@ -51308,6 +51308,38 @@
         }
       }
     },
+    "Repère" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guide"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repère"
+          }
+        }
+      }
+    },
+    "repère %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "guide %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "repère %@"
+          }
+        }
+      }
+    },
     "Retour au calme" : {
       "localizations" : {
         "en" : {

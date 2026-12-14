@@ -181,8 +181,17 @@ private struct PlannedStepLine: View {
                         .foregroundStyle(SharpitColor.slate)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if step.target == nil, let feel = step.guideFeel {
+                    Text(feel)
+                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote, digits: true))
+                        .foregroundStyle(SharpitColor.slate)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if step.target == nil, let ceiling = step.guideCeiling {
+                guideCapsule(ceiling)
+            }
             if let target = step.target {
                 Text(target)
                     .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
@@ -198,6 +207,23 @@ private struct PlannedStepLine: View {
         .padding(.vertical, 14)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(step.spokenLabel)
+    }
+
+    /// A guide reads quieter than a target: outlined, not filled, and named as a guide, so the
+    /// athlete knows the number is a ceiling to respect, not a band to hold.
+    private func guideCapsule(_ ceiling: String) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(String(localized: "Repère"))
+                .font(SharpitTypography.system(size: 11, weight: .regular, relativeTo: .caption2))
+                .foregroundStyle(SharpitColor.slate)
+            Text(ceiling)
+                .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote, digits: true))
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .overlay(Capsule().strokeBorder(SharpitColor.slate.opacity(0.35), lineWidth: 1))
+        }
     }
 
     /// The exercise's picture, or the same slot with a quiet glyph.
@@ -231,14 +257,19 @@ extension EnvironmentValues {
 
 private extension V1PlannedSessionStep {
     var spokenLabel: String {
-        [label, detail, target, notes].compactMap { $0 }.joined(separator: ", ")
+        let guide = target == nil ? guideCeiling.map { String(localized: "repère \($0)") } : nil
+        let feel = target == nil ? guideFeel : nil
+        return [label, detail, target, guide, feel, notes].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
 #Preview("Endurance") {
     PlannedSessionBreakdownList(
         steps: [
-            V1PlannedSessionStep(key: "0-0", label: String(localized: "Échauffement"), detail: String(localized: "15 min"), group: "0"),
+            V1PlannedSessionStep(
+                key: "0-0", label: String(localized: "Échauffement"), detail: String(localized: "15 min"), group: "0",
+                guideCeiling: "max 5:38/km", guideFeel: "RPE 2–4 · monte progressivement"
+            ),
             V1PlannedSessionStep(
                 key: "1-0",
                 label: String(localized: "Bloc"),
@@ -247,8 +278,14 @@ private extension V1PlannedSessionStep {
                 group: "1",
                 repeatCount: 5
             ),
-            V1PlannedSessionStep(key: "1-1", label: String(localized: "Récup"), detail: "90 s", group: "1", repeatCount: 5),
-            V1PlannedSessionStep(key: "2-0", label: String(localized: "Retour au calme"), detail: String(localized: "10 min"), group: "2"),
+            V1PlannedSessionStep(
+                key: "1-1", label: String(localized: "Récup"), detail: "90 s", group: "1", repeatCount: 5,
+                guideCeiling: "max 6:32/km", guideFeel: "RPE 1–2 · garde le mouvement"
+            ),
+            V1PlannedSessionStep(
+                key: "2-0", label: String(localized: "Retour au calme"), detail: String(localized: "10 min"), group: "2",
+                guideCeiling: "max 6:32/km", guideFeel: "RPE 1–2 · laisse redescendre le cardio"
+            ),
         ],
         derived: false
     )

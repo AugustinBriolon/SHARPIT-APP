@@ -262,11 +262,16 @@ nonisolated struct V1PlannedSessionStep: Codable, Sendable, Hashable, Identifiab
     /// `recovery`, `rest`, `cooldown`) and how long it lasts when it is timed.
     var kind: String?
     var seconds: Double?
+    /// Endurance only, on an easy step with no target (server ADR-191): the one bound worth
+    /// respecting (« max 5:38/km ») and the effort to feel (« RPE 2–4 · monte progressivement »).
+    /// A guide, never a target: shown quieter than one, and never alerted on by the watch.
+    var guideCeiling: String?
+    var guideFeel: String?
 
     var id: String { key }
 
     enum CodingKeys: String, CodingKey {
-        case key, label, detail, target, group, notes, kind, seconds
+        case key, label, detail, target, group, notes, kind, seconds, guideCeiling, guideFeel
         case repeatCount = "repeat"
     }
 
@@ -279,10 +284,14 @@ nonisolated struct V1PlannedSessionStep: Codable, Sendable, Hashable, Identifiab
         repeatCount: Int = 1,
         notes: String? = nil,
         kind: String? = nil,
-        seconds: Double? = nil
+        seconds: Double? = nil,
+        guideCeiling: String? = nil,
+        guideFeel: String? = nil
     ) {
         self.kind = kind
         self.seconds = seconds
+        self.guideCeiling = guideCeiling
+        self.guideFeel = guideFeel
         self.key = key
         self.label = label
         self.detail = detail
@@ -303,6 +312,8 @@ nonisolated struct V1PlannedSessionStep: Codable, Sendable, Hashable, Identifiab
         notes = try container.decodeIfPresent(String.self, forKey: .notes)
         kind = try? container.decodeIfPresent(String.self, forKey: .kind)
         seconds = try? container.decodeIfPresent(Double.self, forKey: .seconds)
+        guideCeiling = try? container.decodeIfPresent(String.self, forKey: .guideCeiling)
+        guideFeel = try? container.decodeIfPresent(String.self, forKey: .guideFeel)
     }
 }
 
