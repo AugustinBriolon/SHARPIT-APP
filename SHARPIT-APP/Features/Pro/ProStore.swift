@@ -90,10 +90,6 @@ final class ProStore {
 
     var isPro: Bool { pro?.isPro ?? false }
 
-    var proPerks: [V1ProPerk] { pro?.perks.filter { $0.status == .pro } ?? [] }
-    var includedPerks: [V1ProPerk] { pro?.perks.filter { $0.status == .included } ?? [] }
-    var plannedPerks: [V1ProPerk] { pro?.perks.filter { $0.status == .planned } ?? [] }
-
     /// Whether the subscription is managed through the App Store (and so from this iPhone).
     var isAppleSubscription: Bool { pro?.subscription?.source == "apple" }
 

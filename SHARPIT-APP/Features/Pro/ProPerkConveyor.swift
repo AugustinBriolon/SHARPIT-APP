@@ -15,7 +15,7 @@ nonisolated struct ProPerkLine: Identifiable, Equatable, Sendable {
         ProPerkLine(id: "adaptive-plan", symbol: "calendar", pillar: .recovery, sentence: String(localized: "Séance ratée ou nuit courte : ton plan se réécrit en un geste")),
         ProPerkLine(id: "weekly-review", symbol: "chart.bar", pillar: .sleep, sentence: String(localized: "Le bilan de ta semaine, et la suivante déjà prête")),
         ProPerkLine(id: "session-analysis", symbol: "figure.run", pillar: .recovery, sentence: String(localized: "Chaque séance lue : ce qui a marché, ce qui a coûté")),
-        ProPerkLine(id: "journal-coach-read", symbol: "checklist", pillar: .coach, sentence: String(localized: "Le coach repère tes habitudes qui paient et t'en propose une ou deux à tester")),
+        ProPerkLine(id: "journal-coach-read", symbol: "checklist", pillar: .coach, sentence: String(localized: "Le coach repère tes habitudes qui paient")),
         ProPerkLine(id: "nutrition-reading", symbol: "flame", pillar: .nutrition, sentence: String(localized: "Le coach compare ton assiette à ta charge, chaque jour")),
         ProPerkLine(id: "biological-age", symbol: "heart", pillar: .sleep, sentence: String(localized: "Ton âge forme, estimé depuis ta VO₂max")),
         ProPerkLine(id: "watch-push", symbol: "applewatch", pillar: .recovery, sentence: String(localized: "Tes séances course, vélo et natation, envoyées sur ta Garmin")),

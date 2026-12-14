@@ -37,7 +37,16 @@ the four lines and the sub-paragraph described above. Under the title the paywal
 perks (`ProPerkLine.all`, the server's ids, a glyph in a pillar's hue and one sentence each) as a
 column rising without end in a window of four and a half lines (`ProPerkConveyor`); a finger laid on
 it holds it and moves it either way, and two seconds after it leaves the rise eases back in. Plain list under Reduce Motion, at the accessibility sizes and for
-VoiceOver. No haptic. The paywall does not use `ProPerkGroup`: Réglages › Pro does.
+VoiceOver. No haptic.
+
+**One page for Pro (`docs/adr/0068`, the athlete's call, 2026-12-14).** This replaces what is above
+where they differ. The paywall carries no « SharpIt Pro » pill and a short title (« Un plan qui suit
+ta forme », « Ta semaine est prête » over the onboarding's week). Réglages › Pro is drawn the same way:
+the coach's wash, the standing as the title (« Tu es Pro » or the paywall's title) over
+`ProReadout.status`, the ten perks rising to the dock (`ProPerkConveyor(fillsHeight:)`), then one
+action — « Gérer mon abonnement », or « Débloquer le coaching » that opens the paywall — and the
+renewal terms with Restaurer / Conditions / Confidentialité. `ProPerkGroup` and the server's three
+perk lists are no longer drawn. `SharpitScreenDemo pro-page` shows it.
 
 **Subscription detail and refund (2026-11-25).** For an App Store subscription, `ProStore.loadAppleDetail`
 reads this iPhone's current entitlement (verified only): the plan, a grace period's end and the

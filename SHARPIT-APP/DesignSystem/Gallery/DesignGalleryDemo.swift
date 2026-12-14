@@ -478,9 +478,11 @@ struct ScreenDemoHost: View {
                 }
             case "pro":
                 // Offers need the App Store: the simulator shows the page down to its plans' place.
-                Color.clear.sheet(isPresented: .constant(true)) {
-                    SharpitProPaywallSheet(store: ProStore(tokenProvider: { "demo" }))
-                }
+                // Drawn in place: a sheet set to show before the window exists never opened.
+                SharpitProPaywallSheet(store: ProStore(tokenProvider: { "demo" }))
+            case "pro-page":
+                // Réglages › Pro without a server: the free state, on the paywall's layout.
+                NavigationStack { ProView(store: ProStore(tokenProvider: { "demo" })) }
             case "loading":
                 SharpitLoadingInstrument()
             case "teaser":

@@ -32,15 +32,13 @@ struct SharpitProPaywallSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                CliniqueStatusPill("SharpIt Pro", status: .pro)
-                    .revealed(hasAppeared, index: 0)
-                Text(sessions == nil ? String(localized: "Ta prépa de course, réajustée chaque matin à ta forme") : String(localized: "Ta semaine est prête. Pro la tient à jour."))
+                Text(sessions == nil ? String(localized: "Un plan qui suit ta forme") : String(localized: "Ta semaine est prête"))
                     .font(SharpitTypography.system(size: 30, weight: .semibold, relativeTo: .largeTitle))
                     .tracking(-0.6)
                     .foregroundStyle(SharpitColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 12)
-                    .revealed(hasAppeared, index: 1)
+                    .accessibilityAddTraits(.isHeader)
+                    .revealed(hasAppeared, index: 0)
                 // The onboarding's own week, when there is one to show.
                 if sessions != nil {
                     ProWeekHero(sessions: sessions)
