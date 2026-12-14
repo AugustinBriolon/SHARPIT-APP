@@ -19,7 +19,16 @@ struct WeeklyReviewDemoHost: View {
 }
 
 private struct DemoReviewClient: WeeklyReviewServing {
+    /// `-SharpitWeeklyReviewFree`: the figures a Free athlete reads, no text (SHARPIT-WEBAPP ADR-196).
+    private var isFree: Bool { ProcessInfo.processInfo.arguments.contains("-SharpitWeeklyReviewFree") }
+
     func latestReview(token: String) async throws -> V1WeeklyReview? {
+        let review = written
+        guard isFree else { return review }
+        return V1WeeklyReview(id: "computed", weekStart: review.weekStart, content: "", stats: review.stats, computedReason: .pro)
+    }
+
+    private var written: V1WeeklyReview {
         V1WeeklyReview(
             id: "demo",
             weekStart: "2026-09-21",

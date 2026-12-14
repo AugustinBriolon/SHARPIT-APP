@@ -92,7 +92,7 @@ struct WeeklyReviewView: View {
         .toolbar {
             // The page names itself: « Bilan du … ».
             ToolbarItem(placement: .principal) { Text("") }
-            if case .loaded = store.phase {
+            if case .loaded(let review) = store.phase, review.computedReason == nil {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button {
@@ -185,7 +185,7 @@ private struct WeeklyReviewContent: View {
                     .foregroundStyle(SharpitColor.foreground)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                Text("Relue par le coach")
+                Text(review.computedReason == nil ? "Relue par le coach" : "Tes chiffres, sans lecture du coach")
                     .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
                     .foregroundStyle(SharpitColor.slate)
             }
@@ -235,6 +235,13 @@ private struct WeeklyReviewContent: View {
 
             if !sections.nextWeek.isEmpty || !sections.actions.isEmpty {
                 ReviewNextWeek(focus: sections.nextWeek, actions: sections.actions)
+            }
+
+            if review.computedReason == .pro {
+                SharpitProTeaser(
+                    title: String(localized: "Bilan du coach"),
+                    message: String(localized: "Le coach lit ces chiffres, dit ce qui a marché et prépare ta semaine suivante.")
+                )
             }
 
             if !sections.narrative.isEmpty {

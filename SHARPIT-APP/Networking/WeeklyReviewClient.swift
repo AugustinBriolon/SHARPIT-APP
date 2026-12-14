@@ -35,24 +35,35 @@ nonisolated struct V1WeeklyStats: Codable, Equatable, Sendable {
     var recovery: Recovery?
 }
 
-/// The coach's review of one week: markdown written by the coach, and the figures it read.
+/// Why the week came as figures with no text (SHARPIT-WEBAPP ADR-196).
+nonisolated enum V1ComputedReviewReason: String, Codable, Sendable {
+    /// The written review is SharpIt Pro.
+    case pro
+    /// The athlete has not agreed to the AI processing.
+    case consent
+}
+
+/// The coach's review of one week: markdown written by the coach, and the figures it read — or,
+/// when no model may write it, the figures alone (`computedReason`, `content` empty).
 nonisolated struct V1WeeklyReview: Codable, Equatable, Sendable, Identifiable {
     let id: String
     let weekStart: String
     let content: String
     var stats: V1WeeklyStats?
     let generatedAt: Date?
+    var computedReason: V1ComputedReviewReason?
 
     enum CodingKeys: String, CodingKey {
-        case id, weekStart, content, stats, generatedAt
+        case id, weekStart, content, stats, generatedAt, computedReason
     }
 
-    init(id: String, weekStart: String, content: String, stats: V1WeeklyStats? = nil, generatedAt: Date? = nil) {
+    init(id: String, weekStart: String, content: String, stats: V1WeeklyStats? = nil, generatedAt: Date? = nil, computedReason: V1ComputedReviewReason? = nil) {
         self.id = id
         self.weekStart = weekStart
         self.content = content
         self.stats = stats
         self.generatedAt = generatedAt
+        self.computedReason = computedReason
     }
 
     init(from decoder: Decoder) throws {
@@ -63,6 +74,7 @@ nonisolated struct V1WeeklyReview: Codable, Equatable, Sendable, Identifiable {
         stats = try? container.decodeIfPresent(V1WeeklyStats.self, forKey: .stats)
         generatedAt = (try? container.decodeIfPresent(String.self, forKey: .generatedAt))
             .flatMap { try? Date($0, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
+        computedReason = try? container.decodeIfPresent(V1ComputedReviewReason.self, forKey: .computedReason)
     }
 }
 

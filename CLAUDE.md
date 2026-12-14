@@ -177,8 +177,9 @@ optionals cannot express. The web's validator records why: a PATCH that material
 fields it had not been given once wiped an athlete's thresholds on a one-field save.
 
 **Pro gating.** Pro gates what SHARPIT adds — since SHARPIT ADR-097 the whole coach (chat, the
-week generator and « Ajouter », the coach's re-plan, every analysis), plus computed metrics and
-pushes to the watch — never the athlete's own data. A refused route answers `pro_required`
+week generator and « Ajouter », the coach's re-plan, every analysis the coach writes), plus computed metrics and
+pushes to the watch — never the athlete's own data. A session's compliance and the week's figures are
+computed for everyone when no model may run (SHARPIT-WEBAPP ADR-196): Pro adds the coach's sentences. A refused route answers `pro_required`
 (`SharpitAPIError.proRequired`; the session analysis' `402 locked` reads the same), and the screen
 shows `SharpitProTeaser`, never an error. One exception the athlete chose (`docs/adr/0011`): the extra
 widgets (Sommeil, Poids, Volume, Régularité, Prochain objectif) are Pro — `ProStore` writes the tier

@@ -113,6 +113,22 @@
         }
       }
     },
+    "Bilan du coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach's review"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilan du coach"
+          }
+        }
+      }
+    },
     "Bonnes" : {
       "localizations" : {
         "en" : {
@@ -333,6 +349,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hier soir : %lld"
+          }
+        }
+      }
+    },
+    "Le coach lit ces chiffres, dit ce qui a marché et prépare ta semaine suivante." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach reads these figures, says what worked and prepares your next week."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coach lit ces chiffres, dit ce qui a marché et prépare ta semaine suivante."
+          }
+        }
+      }
+    },
+    "Tes chiffres, sans lecture du coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your figures, not read by the coach"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes chiffres, sans lecture du coach"
           }
         }
       }

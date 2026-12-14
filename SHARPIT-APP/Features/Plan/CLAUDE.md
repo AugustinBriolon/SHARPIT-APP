@@ -44,9 +44,12 @@ on the proposal in `GeneratedWeekView` and stored on « Ajouter »): « Clé » 
 shared with « Brick ») in Plan, Résumé, the proposal, and the session drawer's header — the coach
 marks it, and the athlete may set it on the session's edit page (`docs/adr/0051`). The rest is optional: « Dommage pour hier » speaks
 of a missed key session only, and a week with none marked counts every session as key.
-« Bilan de la semaine » (Plan's « … ») is SharpIt Pro: `WeeklyReviewView` reads the latest review
-from `/api/v1/coach/weekly-review`, writes the current week's on demand, and shows a
-`SharpitProTeaser` on the server's 403. It is laid out like Health's summary: « Faits marquants »
+« Bilan de la semaine » (Plan's « … »): `WeeklyReviewView` reads the latest review
+from `/api/v1/coach/weekly-review` and, for a Pro athlete, writes the current week's on demand. The
+coach's text is SharpIt Pro; a Free athlete (or one without the AI consent and no review) gets the
+week's figures with no text (`V1WeeklyReview.computedReason`, SHARPIT-WEBAPP ADR-196): « Tes chiffres,
+sans lecture du coach », no « … », and for Free a `SharpitProTeaser` under the figures. A 403 from an
+older server still shows the teaser alone. `-SharpitWeeklyReviewDemo -SharpitWeeklyReviewFree` shows it. It is laid out like Health's summary: « Faits marquants »
 (what went well, what to watch — split from the markdown's fixed headings by
 `WeeklyReviewSections`), the week's figures as metric cards with quiet day bars and the average
 dashed, next week, and the full text on its own page. `-SharpitWeeklyReviewDemo` shows it on a

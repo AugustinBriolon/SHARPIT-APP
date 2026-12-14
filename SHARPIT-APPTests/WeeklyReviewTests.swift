@@ -42,6 +42,26 @@ private actor StubReviewClient: WeeklyReviewServing {
     #expect(review.stats?.sessionsDone == 4)
     #expect(review.stats?.sleep?.avgDurationMin == 431)
     #expect(review.generatedAt != nil)
+    #expect(review.computedReason == nil)
+}
+
+@Test func aFreeWeekDecodesAsFiguresWithoutText() throws {
+    let json = Data(#"""
+    { "review": {
+        "id": "computed-2026-12-14", "weekStart": "2026-12-14", "content": "", "generatedAt": null,
+        "computedReason": "pro",
+        "stats": { "sessionsDone": 2, "sessionsPlanned": 3, "sessionsCompleted": 2, "totalLoad": 140,
+                   "totalDurationMin": 95, "byType": [] }
+    } }
+    """#.utf8)
+
+    struct Envelope: Decodable { let review: V1WeeklyReview? }
+    let review = try #require(try JSONDecoder().decode(Envelope.self, from: json).review)
+
+    #expect(review.computedReason == .pro)
+    #expect(review.content.isEmpty)
+    #expect(review.generatedAt == nil)
+    #expect(review.stats?.sessionsCompleted == 2)
 }
 
 @MainActor
