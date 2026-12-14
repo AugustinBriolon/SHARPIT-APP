@@ -1783,9 +1783,10 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(file.load() == nil)
 }
 
-/// No AI consent, no guest: the account is asked first and the week's page says why it is empty.
+/// No AI consent: the guest still holds the sources, the week's page says no week is written,
+/// and only then is the account asked.
 @MainActor
-@Test func withoutTheAIConsentNoGuestIsOpened() async {
+@Test func withoutTheAIConsentTheSourcesStillComeBeforeTheAccount() async {
     let guest = StubGuest(token: "sg_guest")
     var askedForAccount = 0
     let store = makeStore(
@@ -1797,9 +1798,15 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     store.consents.health = true
     await store.advance()
 
-    #expect(await guest.opened == 0)
+    #expect(await guest.opened == 1)
+    #expect(askedForAccount == 0)
+    #expect(store.step == .sources)
+
+    await store.advance()
+    #expect(store.step == .firstWeek)
+    #expect(store.firstWeek == .unavailable)
+    await store.advance()
     #expect(askedForAccount == 1)
-    #expect(store.step == .privacy)
 }
 
 @MainActor

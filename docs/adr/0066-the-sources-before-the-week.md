@@ -33,6 +33,9 @@ coach is asked only once that send is over or 30 s have passed (`OnboardingStore
 `AppleHealthSource.waitForSend`). The account that claims the guest keeps the switch on and is
 owed the year (`handGuestSwitch`); a refused claim forgets it.
 
+The guest is opened without the AI consent too: the sources follow Confidentialité either way, and
+the week's page then says no week is written before the account is asked.
+
 A provider that needs an account says so on the page and its switch opens the sign-up; the account
 then comes back to Sources with the week still to write. With an account, « Garder ma semaine » or
 « Plus tard » ends the wizard: no page follows the week.

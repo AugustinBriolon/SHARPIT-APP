@@ -822,15 +822,11 @@ final class OnboardingStore {
         if hasAccount { moveNext() } else { await openGuestWeek() }
     }
 
-    /// Before sign-up, once the consents allow AI: a guest athlete is opened, every answer is
-    /// written to it — the consents first, on record before the coach reads anything — and the
-    /// week's page opens. Without the AI consent, or when no guest can be opened or written to,
-    /// the account is asked first, as before: nothing is lost, the week is written after sign-up.
+    /// Before sign-up: a guest athlete is opened, every answer is written to it — the consents
+    /// first, on record before anything reads them — and the sources' page opens. Without the AI
+    /// consent the guest still holds the sources; the week's page then says no week is written.
+    /// When no guest can be opened or written to, the account is asked first: nothing is lost.
     private func openGuestWeek() async {
-        guard consents.ai else {
-            requestAccount()
-            return
-        }
         isBusy = true
         defer { isBusy = false }
         if guestToken == nil {

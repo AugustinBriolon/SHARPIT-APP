@@ -214,3 +214,5 @@ sources' switches open the sign-up, and the account comes back to Sources. « É
 coach once the send is over, 30 s at most (`settleSources`). A claimed guest hands its switch to the account,
 which sends the year (`handGuestSwitch`). With an account, « Garder ma semaine » and « Plus tard » end the
 wizard. `-SharpitOnboardingDemo YES -SharpitOnboardingGuest YES -SharpitOnboardingStep 8` shows the page.
+Without the AI consent (« Continuer sans le coach IA ») the guest is opened all the same: Sources follows,
+then the week's page saying no week is written, and the account is asked there (the athlete's remark, 2026-12-14).
