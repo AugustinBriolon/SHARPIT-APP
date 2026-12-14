@@ -1212,6 +1212,8 @@ struct OnboardingSourcesStep: View {
     var appleCalendar: AppleCalendarSource = AppleCalendarSource(client: SharpitClient())
     let tokenProvider: () async throws -> String
     var hasAccount: Bool = true
+    /// Before sign-up, with a guest athlete to send to: Apple Santé alone can be switched on.
+    var hasGuest: Bool = false
     var onAccountNeeded: (() -> Void)? = nil
     var oauthHandoffClient: any ProviderOAuthHandoffServing = SharpitClient()
     var syncClient: any SyncServing = SharpitClient()
@@ -1288,13 +1290,15 @@ struct OnboardingSourcesStep: View {
                 .transition(.opacity)
             }
 
-            Text("Tout est optionnel et se règle plus tard dans Paramètres › Sources.")
+            Text(hasAccount
+                ? String(localized: "Tout est optionnel et se règle plus tard dans Paramètres › Sources.")
+                : String(localized: "Strava, Garmin, Withings et les agendas demandent un compte."))
                 .font(SharpitTypography.meta)
                 .foregroundStyle(SharpitColor.slate)
                 .padding(.horizontal, SharpitSpacing.xxs)
                 .padding(.top, SharpitSpacing.xxs)
         }
-        .task { await loadStatus() }
+        .task { if hasAccount { await loadStatus() } }
     }
 
     private func isOAuthConnected(_ source: DisconnectableSource) -> Bool {
@@ -1370,12 +1374,14 @@ struct OnboardingSourcesStep: View {
         Binding(
             get: { appleHealth.isEnabled },
             set: { on in
-                if !hasAccount {
+                if !hasAccount, !hasGuest {
                     onAccountNeeded?()
                     return
                 }
                 if on {
-                    Task { await appleHealth.enable(token: tokenProvider) }
+                    // A guest sends six weeks, enough for the week; the account sends the year.
+                    let days = hasAccount ? AppleHealthSource.historyDays : AppleHealthSource.firstRunHistoryDays
+                    Task { await appleHealth.enable(token: tokenProvider, historyDays: days) }
                 } else {
                     Task { await appleHealth.disable(token: tokenProvider) }
                 }

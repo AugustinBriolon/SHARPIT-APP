@@ -124,10 +124,15 @@ struct OnboardingView: View {
             OnboardingSourcesStep(
                 appleHealth: appleHealth,
                 appleCalendar: appleCalendar,
-                tokenProvider: tokenProvider,
+                tokenProvider: store.hasAccount ? tokenProvider : { try await store.token() },
                 hasAccount: store.hasAccount,
+                hasGuest: store.hasGuest,
                 onAccountNeeded: store.requestAccount
             )
+            .task {
+                // The coach waits for the history Apple Santé is still sending.
+                store.settleSources = { [appleHealth] in await appleHealth.waitForSend() }
+            }
         case .firstWeek: OnboardingFirstWeekStep(store: store)
         }
     }
@@ -398,7 +403,7 @@ private struct OnboardingActionBar: View {
                 store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Garder ma semaine")
             default: String(localized: "Continuer")
             }
-        case .sources: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Terminer")
+        case .sources: String(localized: "Écrire ma semaine")
         default: store.isBusy ? String(localized: "Enregistrement…") : String(localized: "Continuer")
         }
     }

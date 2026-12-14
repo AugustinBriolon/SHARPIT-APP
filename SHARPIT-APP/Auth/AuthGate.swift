@@ -18,7 +18,7 @@ struct AuthGate<SignedIn: View>: View {
     @State private var preAccountWizard: OnboardingStore?
     /// True when the welcome → wizard push is forward; false when the back chevron pops it.
     @State private var wizardEntryForward = true
-    /// The wizard never reaches Sources without an account; OnboardingView still takes one.
+    /// Before sign-up the switch is the guest athlete's (`AppleHealthSource.guestUserId`).
     @State private var appleHealth = AppleHealthSource(reader: HealthKitReader(), client: SharpitClient())
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
     var signedIn: () -> SignedIn
@@ -87,6 +87,9 @@ struct AuthGate<SignedIn: View>: View {
     /// « Commencer »: the profile steps first, the account once they are answered — reopened
     /// where it was when a draft is on the phone.
     private func startWizard() {
+        // The switch belongs to the guest the draft holds: a new run starts with it off.
+        if OnboardingDraftFile.shared.load()?.guestToken == nil { AppleHealthSource.forgetGuestSwitch() }
+        appleHealth.bind(userId: AppleHealthSource.guestUserId)
         let store = OnboardingStore(
             services: AccountGate<EmptyView>.liveOnboardingServices,
             consentsOwed: true,

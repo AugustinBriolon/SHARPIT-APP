@@ -120,7 +120,10 @@ final class AccountGateModel {
         if claim == .claimed {
             draft.guestToken = nil
             draft.guestClaimed = true
+            // Apple Santé switched on before sign-up stays on for the account that took the guest.
+            if let userId { AppleHealthSource.handGuestSwitch(to: userId) }
         } else {
+            AppleHealthSource.forgetGuestSwitch()
             // shortcut: a claim that landed but whose answer was lost replays a second goal;
             // upgrade by making the claim answer « already yours » for the same identity.
             draft.forgetGuest()
@@ -270,6 +273,8 @@ struct AccountGate<Content: View>: View {
             appleHealth.bind(userId: clerk.user?.id)
             appleCalendar.bind(userId: clerk.user?.id)
             await model.resolve(userId: clerk.user?.id, tokenProvider: liveToken)
+            // A claimed guest may have handed its Apple Santé switch over during the resolve.
+            appleHealth.bind(userId: clerk.user?.id)
         }
         .task(id: clerk.user?.id) {
             await pro.load()

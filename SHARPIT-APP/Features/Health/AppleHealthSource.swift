@@ -23,6 +23,11 @@ final class AppleHealthSource {
     static let lookbackDays = 7
     /// What switching the source on sends: a year, the history an athlete without Garmin has.
     static let historyDays = 365
+    /// What the first run sends before sign-up: six weeks, the span the coach's fitness reads,
+    /// so the week is not kept waiting for a year of sessions (`docs/adr/0066`).
+    static let firstRunHistoryDays = 42
+    /// The guest athlete's switch and markers, before an account exists.
+    static let guestUserId = "guest"
     /// The server's limits per call: 31 days, 10 workouts — 5 keeps a call with long streams
     /// well under the request size the host accepts.
     static let dayBatch = 31
@@ -31,6 +36,8 @@ final class AppleHealthSource {
 
     private(set) var isEnabled: Bool
     private(set) var state: State = .idle
+    /// True from the switch's tap until its first send is over.
+    private(set) var isStarting = false
     private(set) var lastSentAt: Date?
     /// The send a refusal for this window put off: a first import stopped by the server's limit
     /// used to wait for the next Health sample or the next visit to Résumé, sometimes for days.
@@ -83,7 +90,9 @@ final class AppleHealthSource {
 
     /// Asks for Health access, then sends the last year — the history an athlete without Garmin
     /// has nowhere else — and from then on what is new.
-    func enable(token: @escaping () async throws -> String) async {
+    func enable(token: @escaping () async throws -> String, historyDays: Int = AppleHealthSource.historyDays) async {
+        isStarting = true
+        defer { isStarting = false }
         guard reader.isAvailable else {
             state = .failed(String(localized: "Apple Santé n'est pas disponible sur cet appareil."))
             return
@@ -98,8 +107,9 @@ final class AppleHealthSource {
         // Switched back on, the source may meet a server that dropped what it had: send it all.
         setSentDays([:])
         await link(true, token: token)
-        if marker(.days) == nil { setMarker(.days, historyStart) }
-        if marker(.workouts) == nil { setMarker(.workouts, historyStart) }
+        let start = historyStart(days: historyDays)
+        if marker(.days) == nil { setMarker(.days, start) }
+        if marker(.workouts) == nil { setMarker(.workouts, start) }
         _ = await send(token: token)
     }
 
@@ -261,8 +271,36 @@ final class AppleHealthSource {
         "appleHealthSentThrough.\(kind.rawValue).\(userId)"
     }
 
-    private var historyStart: Date {
-        calendar.date(byAdding: .day, value: -Self.historyDays, to: now()) ?? now()
+    private func historyStart(days: Int) -> Date {
+        calendar.date(byAdding: .day, value: -days, to: now()) ?? now()
+    }
+
+    /// Waits for a send under way — the first run holds the coach until the history is in — but
+    /// never longer than `limit`: the week is written from what arrived.
+    func waitForSend(upTo limit: Duration = .seconds(30)) async {
+        let deadline = ContinuousClock.now + limit
+        while isStarting || state == .sending, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+    }
+
+    /// The guest is gone without an account taking its place: its switch goes with it.
+    static func forgetGuestSwitch(defaults: UserDefaults = .standard) {
+        let guest = guestUserId
+        for key in [enabledKey(userId: guest), sentDaysKey(userId: guest), markerKey(.days, userId: guest), markerKey(.workouts, userId: guest)] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// The account takes the switch its guest turned on. It is owed the year, not the guest's six
+    /// weeks: the markers go back to the start, and the server skips what it already holds.
+    static func handGuestSwitch(to userId: String, defaults: UserDefaults = .standard, now: Date = .now) {
+        defer { forgetGuestSwitch(defaults: defaults) }
+        guard defaults.bool(forKey: enabledKey(userId: guestUserId)), defaults.object(forKey: enabledKey(userId: userId)) == nil else { return }
+        defaults.set(true, forKey: enabledKey(userId: userId))
+        let start = Calendar.current.date(byAdding: .day, value: -historyDays, to: now) ?? now
+        defaults.set(start, forKey: markerKey(.days, userId: userId))
+        defaults.set(start, forKey: markerKey(.workouts, userId: userId))
     }
 
     private func marker(_ kind: Kind) -> Date? {

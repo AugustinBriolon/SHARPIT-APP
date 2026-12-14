@@ -204,3 +204,13 @@ staircase and « Depuis quand », and a docked « Ajouter » (« Enregistrer » 
 adds and closes, and « Ce que tu peux encore faire » is gone. A refused claim forgets the guest and what
 was sent to it (`OnboardingDraft.forgetGuest`) but keeps `keptWeek`, `generatedWeek` and `weekDecided`:
 the account gets the week the athlete saw, never a second one.
+
+**The sources before the week (`docs/adr/0066`, the athlete's call, 2026-12-13).** This replaces what is
+above where they differ. The path ends … Corps → Confidentialité → Sources → Première semaine, the account
+asked on the week (`OnboardingStore.guestSteps == [.sources, .firstWeek]`). The guest athlete is opened on
+leaving Confidentialité and the wizard moves to Sources. There, before sign-up, Apple Santé's switch sends
+six weeks to the guest (`AppleHealthSource.firstRunHistoryDays`, bound to `guestUserId`); the other
+sources' switches open the sign-up, and the account comes back to Sources. « Écrire ma semaine » asks the
+coach once the send is over, 30 s at most (`settleSources`). A claimed guest hands its switch to the account,
+which sends the year (`handGuestSwitch`). With an account, « Garder ma semaine » and « Plus tard » end the
+wizard. `-SharpitOnboardingDemo YES -SharpitOnboardingGuest YES -SharpitOnboardingStep 8` shows the page.

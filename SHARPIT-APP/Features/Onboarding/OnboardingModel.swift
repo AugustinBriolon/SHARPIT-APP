@@ -32,7 +32,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     /// Raw values keep the declaration order, since step memories and drafts on the iPhone store them.
     static let order: [OnboardingStep] = [
         .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
-        .privacy, .firstWeek, .account, .sources,
+        .privacy, .sources, .firstWeek, .account,
     ]
 
     /// A page whose answer is one tap: it has no button, the tap moves on.
@@ -94,7 +94,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .privacy:
             String(localized: "Deux accords, pas un de plus. Tu les changes quand tu veux.")
         case .sources:
-            String(localized: "Branche ta montre maintenant : le coach lit ta première nuit dès demain matin. Sans montre, Apple Santé compte déjà tes pas.")
+            String(localized: "Le coach lit tes six dernières semaines avant d'écrire la tienne. Sans source, il part de tes réponses.")
         case .firstWeek:
             String(localized: "Écrite à partir de tes réponses.")
         case .goalDetail:

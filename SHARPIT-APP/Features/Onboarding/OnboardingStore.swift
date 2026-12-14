@@ -115,9 +115,13 @@ final class OnboardingStore {
 
     /// False for the wizard before sign-up: nothing goes to the server, the draft holds it all.
     let hasAccount: Bool
-    /// The steps that need an account: the wizard before sign-up stops in front of them. The
-    /// consents are not one of them: chosen before sign-up, they are sent once the account exists.
-    static let accountSteps: Set<OnboardingStep> = [.sources]
+    /// The steps a guest athlete holds before sign-up (`docs/adr/0066`): the sources, so the coach
+    /// reads a history, then the week. Without a guest they wait for the account.
+    static let guestSteps: Set<OnboardingStep> = [.sources, .firstWeek]
+    /// True once a guest athlete holds the answers: Apple Santé can be sent to it.
+    var hasGuest: Bool { guestToken != nil }
+    /// Awaited before the coach is asked: the history a source is still sending.
+    var settleSources: (() async -> Void)?
     /// The guest athlete's token, before sign-up: the steps are written to it, the week for it.
     private var guestToken: String?
     /// Left before sign-up: the week to add once the account exists, and whether its page is done.
@@ -133,8 +137,8 @@ final class OnboardingStore {
 
     /// A draft left on a step the account owes reopens on the last page before the sign-up.
     private static func lastBeforeAccount(_ kept: OnboardingStep, in path: [OnboardingStep]) -> OnboardingStep {
-        guard accountSteps.contains(kept) || !path.contains(kept) else { return kept }
-        return path.last { !accountSteps.contains($0) && $0 != .firstWeek } ?? OnboardingStep.order[0]
+        guard guestSteps.contains(kept) || !path.contains(kept) else { return kept }
+        return path.last { !guestSteps.contains($0) } ?? OnboardingStep.order[0]
     }
     private let onAccountNeeded: (() -> Void)?
     /// Leaves the pre-account wizard for the welcome screen (back on the first step).
@@ -180,18 +184,17 @@ final class OnboardingStore {
         }
     }
 
-    /// A draft reopened before sign-up: on its week when a guest holds the answers (the coach
-    /// writes it again), otherwise on the last page before the account.
+    /// A draft reopened before sign-up: on its sources or its week when a guest holds the
+    /// answers (a week not kept is written again), otherwise on the last page before the account.
     private func reopenBeforeAccount(on draft: OnboardingDraft) {
-        if let token = draft.guestToken, draft.step == .firstWeek {
+        if let token = draft.guestToken, Self.guestSteps.contains(draft.step) {
             guestToken = token
             adoptSent(from: draft)
             hasAIConsent = consents.ai
-            step = .firstWeek
-            startFirstWeek()
+            step = draft.step
+            if step == .firstWeek { startFirstWeek() }
         } else {
-            let kept = draft.step == .firstWeek ? OnboardingStep.sources : draft.step
-            step = Self.lastBeforeAccount(kept, in: path)
+            step = Self.lastBeforeAccount(draft.step, in: path)
         }
     }
 
@@ -203,7 +206,7 @@ final class OnboardingStore {
     }
 
     /// The account's token, or the guest's before sign-up.
-    private func token() async throws -> String {
+    func token() async throws -> String {
         if hasAccount { return try await tokenProvider() }
         guard let guestToken else { throw SharpitAPIError.unauthorized }
         return guestToken
@@ -404,12 +407,18 @@ final class OnboardingStore {
             write(answeredStep)
         }
         let consentsAnswered = answered.contains(.privacy) || !path.contains(.privacy)
-        let first: OnboardingStep = !consentsAnswered ? .privacy : (weekDecided && keptWeek == nil ? .sources : .firstWeek)
+        // Sign-up asked from the sources (a provider needs the account): back on them, the week
+        // still to write. Otherwise the week's page, which was seen before the account.
+        let weekSeen = weekDecided || firstWeek != .idle
+        let first: OnboardingStep = !consentsAnswered ? .privacy : (weekSeen ? .firstWeek : .sources)
         replayFloor = first
         move(to: first)
         if keptWeek != nil {
             // « Garder ma semaine » was tapped before sign-up: it goes in without a second tap.
             Task { await self.addFirstWeekThenMoveOn() }
+        } else if weekDecided {
+            // « Plus tard » was tapped before sign-up: nothing is left to ask.
+            Task { await self.finish() }
         } else {
             Task { await flushWrites() }
         }
@@ -546,7 +555,7 @@ final class OnboardingStore {
         case .account: moveNext()
         case .injuries: leaveInjuries()
         case .privacy: await leavePrivacy()
-        case .sources: await finish()
+        case .sources: moveNext()
         case .firstWeek:
             if hasAccount { await addFirstWeekThenMoveOn() } else { leaveGuestWeek(keeping: true) }
         }
@@ -589,7 +598,7 @@ final class OnboardingStore {
         if hasAccount {
             keptWeek = nil
             weekDecided = true
-            moveNext()
+            await finish()
         } else {
             leaveGuestWeek(keeping: false)
         }
@@ -608,10 +617,6 @@ final class OnboardingStore {
 
     private func moveNext() {
         guard let next else { return }
-        if !hasAccount, Self.accountSteps.contains(next) {
-            requestAccount()
-            return
-        }
         move(to: next)
     }
 
@@ -843,7 +848,7 @@ final class OnboardingStore {
             requestAccount()
             return
         }
-        move(to: .firstWeek)
+        move(to: .sources)
     }
 
     /// The guest could not be written to: what was noted as sent is not kept, the account's
@@ -987,6 +992,9 @@ final class OnboardingStore {
         firstWeekDrafts = []
         generation = Task { [weak self] in
             guard let self else { return }
+            // Apple Santé switched on a page ago is still sending: the coach reads it once in.
+            await self.settleSources?()
+            guard !Task.isCancelled else { return }
             // The consents, the goal and the injuries must be in before the coach reads them.
             guard await self.flushWrites() else {
                 self.firstWeek = .failed(self.error ?? String(localized: "Tes réponses ne sont pas encore enregistrées. Réessaie."))
@@ -1039,7 +1047,7 @@ final class OnboardingStore {
     /// and asks for SharpIt Pro (SHARPIT ADR-097); the athlete can still leave without the week.
     private func addFirstWeekThenMoveOn() async {
         guard case .ready(_, let sessions) = firstWeek, !addedFirstWeek else {
-            moveNext()
+            await finish()
             return
         }
         isBusy = true
@@ -1054,7 +1062,8 @@ final class OnboardingStore {
             firstWeekNeedsPro = false
             keptWeek = nil
             weekDecided = true
-            moveNext()
+            isBusy = false
+            await finish()
         } catch SharpitAPIError.proRequired {
             firstWeekNeedsPro = true
         } catch {
@@ -1102,7 +1111,7 @@ final class OnboardingStore {
     // MARK: - Writes
 
     private func move(to target: OnboardingStep) {
-        guard hasAccount || !Self.accountSteps.contains(target) else {
+        guard hasAccount || guestToken != nil || !Self.guestSteps.contains(target) else {
             draftFile?.save(currentDraft)
             onAccountNeeded?()
             return
