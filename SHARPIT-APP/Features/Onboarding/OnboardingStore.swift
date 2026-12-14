@@ -122,6 +122,9 @@ final class OnboardingStore {
     var hasGuest: Bool { guestToken != nil }
     /// Awaited before the coach is asked: the history a source is still sending.
     var settleSources: (() async -> Void)?
+    /// A source linked on the Sources page is being pulled; the coach waits for it.
+    private(set) var isPullingSources = false
+    private var pullsSourcesAgain = false
     /// The guest athlete's token, before sign-up: the steps are written to it, the week for it.
     private var guestToken: String?
     /// Left before sign-up: the week to add once the account exists, and whether its page is done.
@@ -203,6 +206,34 @@ final class OnboardingStore {
         createdGoalId = draft.createdGoalId
         sentIntention = draft.sentIntention
         writtenInjuries = draft.writtenInjuries ?? []
+    }
+
+    /// A source was just linked: its history is pulled now, so the week is written from it. A
+    /// second source linked meanwhile gets a pull of its own once the first is back.
+    func pullLinkedSources() {
+        guard !isPullingSources else {
+            pullsSourcesAgain = true
+            return
+        }
+        isPullingSources = true
+        Task { [weak self] in
+            repeat {
+                guard let self else { return }
+                self.pullsSourcesAgain = false
+                if let token = try? await self.token() {
+                    _ = try? await self.services.sync.sync(token: token)
+                }
+            } while self?.pullsSourcesAgain == true
+            self?.isPullingSources = false
+        }
+    }
+
+    /// The coach reads what the pull brings, but never waits on a slow provider for long.
+    func waitForSourcePull(upTo limit: Duration = .seconds(45)) async {
+        let deadline = ContinuousClock.now + limit
+        while isPullingSources, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
     }
 
     /// The account's token, or the guest's before sign-up.
@@ -990,6 +1021,7 @@ final class OnboardingStore {
             guard let self else { return }
             // Apple Santé switched on a page ago is still sending: the coach reads it once in.
             await self.settleSources?()
+            await self.waitForSourcePull()
             guard !Task.isCancelled else { return }
             // The consents, the goal and the injuries must be in before the coach reads them.
             guard await self.flushWrites() else {
@@ -1165,6 +1197,7 @@ struct OnboardingServices {
     var healthGrounds: any HealthGroundWriting = HealthGroundClient()
     var bodyWeight: any BodyWeightWriting = BodyWeightClient()
     var guest: any OnboardingGuestServing = OnboardingGuestClient()
+    var sync: any SyncServing = SharpitClient()
     /// The first name lives on the Clerk account, not the profile.
     let saveFirstName: @Sendable (String) async throws -> Void
 }

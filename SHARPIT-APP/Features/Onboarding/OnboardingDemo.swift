@@ -25,6 +25,7 @@ struct OnboardingDemoHost: View {
             healthGrounds: DemoHealthGroundClient(),
             bodyWeight: DemoBodyWeightClient(),
             guest: DemoGuestClient(),
+            sync: DemoSyncClient(),
             saveFirstName: { _ in await demoLatency() }
         ),
         consentsOwed: true,
@@ -178,3 +179,9 @@ private struct DemoPhysicalNoteClient: PhysicalNoteCreating {
     func createNote(_ input: CreatePhysicalNoteInput, token: String) async throws {}
 }
 #endif
+
+/// The demo links no source: a pull brings nothing back.
+private struct DemoSyncClient: SyncServing {
+    func syncStatus(token: String) async throws -> V1SyncStatus { V1SyncStatus(lastSyncAt: nil, providers: []) }
+    func sync(token: String) async throws -> V1SyncStatus { V1SyncStatus(lastSyncAt: nil, providers: []) }
+}

@@ -160,6 +160,20 @@ private actor FlakyOnboardingClient: OnboardingServing {
     }
 }
 
+/// The server's pull of the linked sources: who asked, and how many times.
+private actor PullRecorder: SyncServing {
+    private(set) var tokens: [String] = []
+
+    func syncStatus(token: String) async throws -> V1SyncStatus {
+        V1SyncStatus(lastSyncAt: nil, providers: [])
+    }
+
+    func sync(token: String) async throws -> V1SyncStatus {
+        tokens.append(token)
+        return V1SyncStatus(lastSyncAt: nil, providers: [])
+    }
+}
+
 @MainActor
 private func makeStore(
     profile: RecordingProfileClient = RecordingProfileClient(),
@@ -172,6 +186,7 @@ private func makeStore(
     names: NameRecorder = NameRecorder(),
     weights: WeightRecorder = WeightRecorder(),
     guest: StubGuest = StubGuest(),
+    sync: PullRecorder = PullRecorder(),
     consentsOwed: Bool = false,
     currentConsents: V1PrivacyConsents? = nil,
     stepMemory: OnboardingStepMemory? = nil,
@@ -192,6 +207,7 @@ private func makeStore(
             healthGrounds: grounds,
             bodyWeight: weights,
             guest: guest,
+            sync: sync,
             saveFirstName: { await names.save($0) }
         ),
         consentsOwed: consentsOwed,
@@ -1676,6 +1692,24 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 
     #expect(store.step == .sources)
     #expect(store.hasGuest)
+    file.clear()
+}
+
+/// Strava linked before sign-up: its history is pulled for the guest, and the coach waits for it.
+@MainActor
+@Test func aSourceLinkedByAGuestIsPulledBeforeTheWeek() async {
+    let file = temporaryDraftFile()
+    file.save(OnboardingDraft(step: .sources, answered: [.identity, .privacy], guestToken: "sg_guest"))
+    let sync = PullRecorder()
+    let store = makeStore(sync: sync, consentsOwed: true, hasAccount: false, draftFile: file)
+    await store.load()
+
+    store.pullLinkedSources()
+    #expect(store.isPullingSources)
+    await store.waitForSourcePull()
+
+    #expect(!store.isPullingSources)
+    #expect(await sync.tokens == ["sg_guest"])
     file.clear()
 }
 

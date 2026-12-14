@@ -127,7 +127,8 @@ struct OnboardingView: View {
                 tokenProvider: store.hasAccount ? tokenProvider : { try await store.token() },
                 hasAccount: store.hasAccount,
                 hasGuest: store.hasGuest,
-                onAccountNeeded: store.requestAccount
+                onAccountNeeded: store.requestAccount,
+                onLinked: store.pullLinkedSources
             )
             .task {
                 // The coach waits for the history Apple Santé is still sending.

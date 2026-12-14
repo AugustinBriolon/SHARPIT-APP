@@ -1212,9 +1212,11 @@ struct OnboardingSourcesStep: View {
     var appleCalendar: AppleCalendarSource = AppleCalendarSource(client: SharpitClient())
     let tokenProvider: () async throws -> String
     var hasAccount: Bool = true
-    /// Before sign-up, with a guest athlete to send to: Apple Santé alone can be switched on.
+    /// Before sign-up, with a guest athlete to link to: every source but the Apple calendar.
     var hasGuest: Bool = false
     var onAccountNeeded: (() -> Void)? = nil
+    /// A source was linked: the wizard pulls its history before the week is written.
+    var onLinked: (() -> Void)? = nil
     var oauthHandoffClient: any ProviderOAuthHandoffServing = SharpitClient()
     var syncClient: any SyncServing = SharpitClient()
     var sourcePrefsClient: any SourcePrefsServing = SharpitClient()
@@ -1292,13 +1294,13 @@ struct OnboardingSourcesStep: View {
 
             Text(hasAccount
                 ? String(localized: "Tout est optionnel et se règle plus tard dans Paramètres › Sources.")
-                : String(localized: "Strava, Garmin, Withings et les agendas demandent un compte."))
+                : String(localized: "Tout est optionnel. Le Calendrier Apple demande un compte."))
                 .font(SharpitTypography.meta)
                 .foregroundStyle(SharpitColor.slate)
                 .padding(.horizontal, SharpitSpacing.xxs)
                 .padding(.top, SharpitSpacing.xxs)
         }
-        .task { if hasAccount { await loadStatus() } }
+        .task { if hasAccount || hasGuest { await loadStatus() } }
     }
 
     private func isOAuthConnected(_ source: DisconnectableSource) -> Bool {
@@ -1315,7 +1317,7 @@ struct OnboardingSourcesStep: View {
             Toggle(source.name, isOn: Binding(
                 get: { isOAuthConnected(source) },
                 set: { on in
-                    if !hasAccount {
+                    if !hasAccount, !hasGuest {
                         onAccountNeeded?()
                     } else {
                         Task { on ? await connectOAuth(source) : await disconnectOAuth(source) }
@@ -1351,6 +1353,7 @@ struct OnboardingSourcesStep: View {
             authenticate: webAuthenticationSession.providerOAuthConnect
         )
         if outcome.isLinked {
+            onLinked?()
             await loadStatus()
         } else if outcome != .cancelled {
             errorMessage = outcome.message(for: source)
@@ -1360,7 +1363,8 @@ struct OnboardingSourcesStep: View {
     private func loadStatus() async {
         guard let token = try? await tokenProvider() else { return }
         status = try? await syncClient.syncStatus(token: token)
-        if let prefs = try? await sourcePrefsClient.sourcePrefs(token: token) {
+        // A guest has no preferences to read, and no Apple calendar to link yet.
+        if hasAccount, let prefs = try? await sourcePrefsClient.sourcePrefs(token: token) {
             appleCalendar.syncLinkedFromServer(prefs.connected.contains(AppleCalendarSync.providerId))
         }
     }

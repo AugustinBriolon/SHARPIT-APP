@@ -216,3 +216,10 @@ which sends the year (`handGuestSwitch`). With an account, « Garder ma semaine 
 wizard. `-SharpitOnboardingDemo YES -SharpitOnboardingGuest YES -SharpitOnboardingStep 8` shows the page.
 Without the AI consent (« Continuer sans le coach IA ») the guest is opened all the same: Sources follows,
 then the week's page saying no week is written, and the account is asked there (the athlete's remark, 2026-12-14).
+
+**A guest links its sources (`docs/adr/0067`, the athlete's call, 2026-12-14).** This replaces what is
+above where they differ. Before sign-up, the switches of Strava, Garmin, Withings and Google Agenda open
+the provider's sign-in for the guest, as Apple Santé's sends its history; only the Apple calendar asks
+for the account. A source linked is pulled at once (`OnboardingStore.pullLinkedSources`,
+`OnboardingServices.sync`) and « Écrire ma semaine » waits for that pull, 45 s at most
+(`waitForSourcePull`). The links follow the profile to the account.
