@@ -42,6 +42,12 @@ the athlete's own.
 - Private Cloud Compute answered `available` on this Mac (`probe.swift`); it is a larger Apple model
   and the only other candidate for these outputs. Testing it means sending this same prod health data
   to Apple's servers, so it waits for the athlete's go.
+- PCC run attempted 2026-12-15 with the athlete's go: the first call stops with « Missing
+  entitlement: com.apple.developer.private-cloud-compute ». `availability` says `available` without
+  it; a request does not go out. PCC is a managed entitlement Apple grants on request
+  (developer.apple.com/contact/request/private-cloud-compute), and a `swift` script cannot carry
+  it: the run needs a signed app with the entitlement. Nothing was sent; the PCC tier waits on
+  Apple's answer.
 
 ## Not checked
 
