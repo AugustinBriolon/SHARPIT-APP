@@ -23,11 +23,25 @@ nonisolated enum OnDeviceSuggestionsPreference: String, Sendable {
 /// Reads a note typed as « une info pour le coach » and tells whether it is in fact an injury, a
 /// trip or a constraint — the kinds whose own form carries dates and an effect on the plan.
 protocol NoteKindSuggesting: Sendable {
-    /// The model is on this iPhone and ready: Apple Intelligence on, an eligible device.
-    var isAvailable: Bool { get }
+    /// Where Apple's model stands on this iPhone.
+    var modelState: OnDeviceModelState { get }
     /// Loads the model before the first reading, so the athlete does not wait for it.
     func prewarm()
     func suggestKind(for text: String) async -> CoachMemoryType?
+}
+
+/// Apple's on-device model on this iPhone, as Apple tells it: ready, eligible but switched off,
+/// switched on and still downloading, or not on this iPhone (an iPhone 14, a 15 non-Pro).
+nonisolated enum OnDeviceModelState: Sendable, Equatable {
+    case ready
+    case notEnabled
+    case downloading
+    case unsupported
+}
+
+extension NoteKindSuggesting {
+    /// The model is on this iPhone and ready: Apple Intelligence on, an eligible device.
+    var isAvailable: Bool { modelState == .ready }
 }
 
 /// When a note is read and which answers are worth saying.
@@ -95,14 +109,20 @@ nonisolated enum NoteKindSuggestionPolicy {
 /// `docs/audits/apple-intelligence-evals/tag.swift` (one line per kind beats the tagging use case);
 /// the schema and sampling are the fastest of `speed.swift` at that accuracy.
 nonisolated struct OnDeviceNoteKindSuggester: NoteKindSuggesting {
-    var isAvailable: Bool {
+    var modelState: OnDeviceModelState {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             let model = SystemLanguageModel.default
-            return model.isAvailable && model.supportsLocale(Locale(identifier: "fr_FR"))
+            guard model.supportsLocale(Locale(identifier: "fr_FR")) else { return .unsupported }
+            switch model.availability {
+            case .available: return .ready
+            case .unavailable(.appleIntelligenceNotEnabled): return .notEnabled
+            case .unavailable(.modelNotReady): return .downloading
+            case .unavailable: return .unsupported
+            }
         }
         #endif
-        return false
+        return .unsupported
     }
 
     func prewarm() {

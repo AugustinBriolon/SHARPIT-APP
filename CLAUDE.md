@@ -253,7 +253,9 @@ on screen (`sharpitOnscreenEntity`).
 **Apple Intelligence** (`docs/adr/0054`, audit `docs/audits/2026-12-08-apple-intelligence.md`). On-device
 only, off until the athlete says yes (`OnDeviceSuggestionsPreference`, asked once in the note form,
 changed in Confidentialité, wiped with the account): a free coach note that reads as an injury, a trip or
-a constraint offers a move to that kind's form, never moving it alone. Unavailable is silent. The note is read
+a constraint offers a move to that kind's form, never moving it alone. An iPhone that cannot run it (an iPhone 14, a 15 non-Pro)
+is told nothing; an eligible one with Apple Intelligence off, or still downloading it, is told so in
+Confidentialité and the onboarding's consent step (`OnDeviceModelState`, `OnDeviceSuggestionsCopy.pending`). The note is read
 while it is typed — from ten characters, ahead every couple of words, one reading at a time, the
 latest words winning (`NoteKindReader`) — so the answer is there when the athlete stops; the glowing
 edge stays on between readings and rests 0.7 s after the last, never blinking per word. The

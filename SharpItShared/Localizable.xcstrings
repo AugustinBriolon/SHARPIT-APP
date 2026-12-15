@@ -10009,6 +10009,22 @@
         }
       }
     },
+    "Active Apple Intelligence dans Réglages › Apple Intelligence et Siri : SharpIt repérera une blessure, un déplacement ou une contrainte dans tes notes, sans rien envoyer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Apple Intelligence in Settings › Apple Intelligence & Siri: SharpIt will spot an injury, a trip or a constraint in your notes, without sending anything."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active Apple Intelligence dans Réglages › Apple Intelligence et Siri : SharpIt repérera une blessure, un déplacement ou une contrainte dans tes notes, sans rien envoyer."
+          }
+        }
+      }
+    },
     "Active Apple Santé dans Paramètres → Sources de données : ton bilan se construira ici." : {
       "localizations" : {
         "en" : {
@@ -12711,6 +12727,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apparence"
+          }
+        }
+      }
+    },
+    "Apple Intelligence se télécharge sur ton iPhone. Les suggestions arrivent dès qu'il est prêt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence is downloading on your iPhone. Suggestions arrive as soon as it is ready."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence se télécharge sur ton iPhone. Les suggestions arrivent dès qu'il est prêt."
           }
         }
       }

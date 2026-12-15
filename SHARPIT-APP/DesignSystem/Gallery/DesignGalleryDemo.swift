@@ -606,6 +606,13 @@ struct ScreenDemoHost: View {
                 NavigationStack { PlanTripsView(client: DemoCoachMemory(), tokenProvider: { "demo" }) }
             case "privacy":
                 NavigationStack { PrivacySettingsView(client: DemoPrivacyConsents(), tokenProvider: { "demo" }) }
+                    .environment(\.noteKindSuggester, DemoNoteKindSuggester())
+            case "privacy-ai-off", "privacy-ai-loading":
+                // Apple Intelligence switched off, then still downloading: the line says what to do.
+                NavigationStack { PrivacySettingsView(client: DemoPrivacyConsents(), tokenProvider: { "demo" }) }
+                    .environment(\.noteKindSuggester, DemoNoteKindSuggester(
+                        modelState: screen == "privacy-ai-off" ? .notEnabled : .downloading
+                    ))
             case "features":
                 NavigationStack { FeaturesView(store: FeatureStore(client: DemoEquipment()), tokenProvider: { "demo" }) }
             case "savedmeals":
@@ -2073,7 +2080,7 @@ private struct DemoBrickEvaluation: BrickEvaluationServing {
 #if DEBUG
 /// The demo's stand-in for Apple's model: reads every note as an injury.
 struct DemoNoteKindSuggester: NoteKindSuggesting {
-    var isAvailable: Bool { true }
+    var modelState: OnDeviceModelState = .ready
     func prewarm() {}
     func suggestKind(for text: String) async -> CoachMemoryType? {
         // Long enough to see the reading's edge on a screenshot.

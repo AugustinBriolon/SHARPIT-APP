@@ -928,6 +928,11 @@ struct OnboardingPrivacyStep: View {
                     detail: OnDeviceSuggestionsCopy.detail,
                     tag: String(localized: "Optionnel")
                 )
+            } else if let pending = OnDeviceSuggestionsCopy.pending(suggester.modelState) {
+                Label(pending, systemImage: "apple.intelligence")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             (Text("Jamais vendues, jamais de pub. ").foregroundStyle(SharpitColor.foreground).fontWeight(.semibold)

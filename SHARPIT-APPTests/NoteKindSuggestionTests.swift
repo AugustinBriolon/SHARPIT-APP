@@ -22,6 +22,15 @@ private let note = "Gêne au tendon d'Achille gauche depuis dimanche"
     #expect(!NoteKindSuggestionPolicy.shouldAsk(text: note, type: .note, isNew: true, preference: .on, isAvailable: true))
 }
 
+/// An eligible iPhone with Apple Intelligence off is told how to turn it on; an iPhone without it is
+/// promised nothing; a ready model shows the switch instead of a sentence.
+@Test func appleIntelligenceOffIsOfferedOnlyWhereTheIPhoneCanRunIt() {
+    #expect(OnDeviceSuggestionsCopy.pending(.notEnabled)?.contains("Réglages") == true)
+    #expect(OnDeviceSuggestionsCopy.pending(.downloading) != nil)
+    #expect(OnDeviceSuggestionsCopy.pending(.unsupported) == nil)
+    #expect(OnDeviceSuggestionsCopy.pending(.ready) == nil)
+}
+
 @Test func onlyAKindWithItsOwnFormIsSuggested() {
     #expect(NoteKindSuggestionPolicy.accepted(.injury, from: .note) == .injury)
     #expect(NoteKindSuggestionPolicy.accepted(.travel, from: .preference) == .travel)
@@ -55,7 +64,7 @@ private actor CountingSuggester {
 
 private struct SlowSuggester: NoteKindSuggesting {
     let counter = CountingSuggester()
-    var isAvailable: Bool { true }
+    var modelState: OnDeviceModelState { .ready }
     func prewarm() {}
     func suggestKind(for text: String) async -> CoachMemoryType? {
         try? await Task.sleep(for: .milliseconds(30))

@@ -357,6 +357,8 @@ struct PrivacySettingsView: View {
                     )) {
                         consentLabel(OnDeviceSuggestionsCopy.title, detail: OnDeviceSuggestionsCopy.detail)
                     }
+                } else if let pending = OnDeviceSuggestionsCopy.pending(noteKindSuggester.modelState) {
+                    consentLabel(OnDeviceSuggestionsCopy.title, detail: pending)
                 }
             }
             .sharpitListRows()
