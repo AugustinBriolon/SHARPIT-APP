@@ -12,13 +12,16 @@ writes the next week itself, Résumé shows « Ta semaine est prête » (`PlanHo
 `/api/v1/today`'s `planHorizon`) and the generator picks it up as the latest job; untouched, the
 server adds it the day before it starts. The weekly review ends with « Préparer ma semaine », which
 closes the review and then opens the generator (one sheet at a time). The store is owned by `PlanView`. The
-sessions appear one by one (`GeneratedWeekView`, shared with the onboarding's first week, which
-still streams `/api/v1/coach/plan`). The server's Gate takes out what it rejects before the week
+sessions appear one by one on their day (the onboarding's first week has its own view and still
+streams `/api/v1/coach/plan`). The server's Gate takes out what it rejects before the week
 is shown, so « Ajouter » (`/api/v1/coach/plan/insert`) is never refused for safety.
-While the coach writes, `GeneratingWeekView` names what it reads, one line after another
-(`readingSteps`), then the sessions so far, with redacted rows still to come. A proposed session
+The generator is one view on Plan's rail (`docs/adr/0071`): `GeneratedWeekTimeline` draws every day
+asked for, and the sessions land on theirs. While the coach writes, `GeneratingWeekView` shows the
+server's own `stage` and the `facts` it read (SHARPIT ADR-198), never a timed script; done,
+`ProposedWeekView` opens on the week's shape and the figures of the sessions kept.
+A proposed session
 opens on `ProposedSessionPage`, pushed inside the generator's sheet (HIG: one sheet at a time) and
-a sheet only in the onboarding — the system's own transitions: a zoom from the row, tried, read as
+the system's own transitions: a zoom from the row, tried, read as
 the sheet vanishing. It shares `PlannedSessionSummary` with `PlannedSessionDrawer`, fed by
 `PlannedSessionPreview(generated:)`: the steps (`breakdown`, resolved server-side like a planned
 session's) and the coach's one-line rationale — no prose instruction, the coach writes none.
@@ -40,7 +43,7 @@ semaine » under its card in Plan (`PlanCatchUp`, read by the rows through the `
 environment action): it opens the adapter with the miss already said and starts it — one tap to
 the coach's proposal for the rest of the week. Two or three sessions a week are key (SHARPIT
 F2, `isKey`: a race, the hard sessions, the long outing, a brick — chosen by the web's rule, marked
-on the proposal in `GeneratedWeekView` and stored on « Ajouter »): « Clé » (`SharpitInlineTag`,
+on the proposal in `ProposedWeekView` and stored on « Ajouter »): « Clé » (`SharpitInlineTag`,
 shared with « Brick ») in Plan, Résumé, the proposal, and the session drawer's header — the coach
 marks it, and the athlete may set it on the session's edit page (`docs/adr/0051`). The rest is optional: « Dommage pour hier » speaks
 of a missed key session only, and a week with none marked counts every session as key.
@@ -80,7 +83,8 @@ a session's drawer carries « … » (`SessionActionsMenu`: Envoyer sur ma montr
 réalisée, then Modifier, Déplacer to one of the next seven days, Supprimer after a confirmation —
 each group only where the screen offers it, and no « … » when none is). « Modifier » is pushed inside the drawer, one sheet at a
 time. `PlanEditor`, owned by `PlanView`, writes them: an edit, a move and a deletion show on the tap
-(`PlanStore.show` / `showRemoved`) and go out behind through `SharpitRetry`; a creation waits for
+(`PlanStore.show` / `showRemoved`) and go out behind through `SharpitRetry`, kept in
+`SharpitOutbox` when the network stops them (`docs/adr/0070`); a creation waits for
 the server's id. Every write bumps `calendarRevision`, and that reload is what puts a refused change
 back. `PlannedSessionDraft` sends only what changed (`PlannedSessionFields`: an absent key leaves a
 field, `null` clears it); the day goes as its local noon, as the web's form sends it. The server

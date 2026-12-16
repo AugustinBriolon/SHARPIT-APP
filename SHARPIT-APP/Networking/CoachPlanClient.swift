@@ -36,30 +36,99 @@ protocol PlanAdjustmentServing: Sendable {
     func applyAdjustments(_ changes: [V1AdaptChange], token: String) async throws
 }
 
+/// Where a generation really is, as the server says it (SHARPIT ADR-198).
+nonisolated enum V1PlanStage: Int, CaseIterable, Sendable {
+    case reading, thinking, writing, checking
+
+    init?(code: String?) {
+        switch code {
+        case "reading": self = .reading
+        case "thinking": self = .thinking
+        case "writing": self = .writing
+        case "checking": self = .checking
+        default: return nil
+        }
+    }
+}
+
+/// One thing the coach read before writing: a code and its value, worded here.
+nonisolated struct V1PlanFact: Decodable, Sendable, Hashable {
+    enum Kind: String, Decodable, Sendable {
+        case load
+        case recovery
+        case busyDays = "busy_days"
+        case zone
+        case travel
+        case goal
+        case targetLoad = "target_load"
+    }
+
+    let kind: Kind
+    var value: Double?
+    var label: String?
+
+    var symbol: String {
+        switch kind {
+        case .load: "chart.bar"
+        case .recovery: "heart"
+        case .busyDays: "calendar"
+        case .zone: "bandage"
+        case .travel: "airplane"
+        case .goal: "flag.checkered"
+        case .targetLoad: "scope"
+        }
+    }
+}
+
 /// A week generated on the server in the background (`/api/v1/coach/plan/jobs`): the drafts
 /// while the coach writes, then the week — or why it failed.
 nonisolated struct V1PlanJob: Decodable, Sendable {
     let id: String
     /// `running`, `ready` or `failed`.
     let status: String
+    var stage: V1PlanStage?
+    var facts: [V1PlanFact] = []
+    /// The days asked for, known once the athlete has been read.
+    var startDate: String?
+    var days: Int?
+    var updatedAt: Date?
     var drafts: [V1GeneratedSession] = []
     var plan: V1GeneratedPlan?
     var error: String?
 
-    enum CodingKeys: String, CodingKey { case id, status, drafts, plan, error }
+    enum CodingKeys: String, CodingKey { case id, status, stage, facts, startDate, days, updatedAt, drafts, plan, error }
 
-    init(id: String, status: String, drafts: [V1GeneratedSession] = [], plan: V1GeneratedPlan? = nil, error: String? = nil) {
+    init(
+        id: String, status: String, stage: V1PlanStage? = nil, facts: [V1PlanFact] = [], updatedAt: Date? = nil,
+        drafts: [V1GeneratedSession] = [], plan: V1GeneratedPlan? = nil, error: String? = nil
+    ) {
         self.id = id
         self.status = status
+        self.stage = stage
+        self.facts = facts
+        self.updatedAt = updatedAt
         self.drafts = drafts
         self.plan = plan
         self.error = error
+    }
+
+    /// A fact of a kind this build does not know is left out, never the others with it.
+    private struct Lenient: Decodable {
+        let fact: V1PlanFact?
+        init(from decoder: Decoder) { fact = try? V1PlanFact(from: decoder) }
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         status = try container.decode(String.self, forKey: .status)
+        stage = V1PlanStage(code: try? container.decodeIfPresent(String.self, forKey: .stage))
+        facts = ((try? container.decodeIfPresent([Lenient].self, forKey: .facts)) ?? []).compactMap(\.fact)
+        startDate = try? container.decodeIfPresent(String.self, forKey: .startDate)
+        days = try? container.decodeIfPresent(Int.self, forKey: .days)
+        updatedAt = (try? container.decodeIfPresent(String.self, forKey: .updatedAt)).flatMap {
+            try? Date($0, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+        }
         drafts = ((try? container.decode([V1GeneratedSession].self, forKey: .drafts)) ?? []).filter(\.isDrafted)
         plan = try? container.decodeIfPresent(V1GeneratedPlan.self, forKey: .plan)
         error = try? container.decodeIfPresent(String.self, forKey: .error)
@@ -150,7 +219,7 @@ actor CoachPlanClient: CoachPlanServing, PlanJobServing, PlanAdjustmentServing {
     private func sendJob(_ request: URLRequest) async throws -> V1PlanJob? {
         let data: Data
         let response: URLResponse
-        (data, response) = try await session.sharpitData(for: request)
+        (data, response) = try await session.sharpitData(for: request, isFresh: true)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         switch status {
         case 200..<300: return try JSONDecoder().decode(JobEnvelope.self, from: data).job

@@ -1072,7 +1072,13 @@ struct OnboardingFirstWeekStep: View {
 
             ForEach(Array(store.firstWeekSetAside.enumerated()), id: \.offset) { _, entry in
                 CliniqueDivider()
-                GeneratedSessionRow(session: entry.session, rejection: entry.reason ?? String(localized: "Écartée par le contrôle de sécurité."))
+                GeneratedSessionRow(
+                    session: entry.session,
+                    day: GeneratedWeekReadout.overline(entry.session, rank: 0),
+                    isKept: false,
+                    note: entry.reason ?? String(localized: "Écartée par le contrôle de sécurité."),
+                    canToggle: false
+                )
             }
         }
         .sheet(item: $opened) { session in

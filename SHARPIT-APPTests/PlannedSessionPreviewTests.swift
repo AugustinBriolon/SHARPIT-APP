@@ -374,7 +374,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
         V1GeneratedSession(date: "2026-11-19", type: .strength, intensity: "ENDURANCE", title: "Gainage", description: "", durationMin: 35, load: 0),
         V1GeneratedSession(date: "2026-11-20", type: .bike, intensity: "THRESHOLD", title: "Seuil", description: "", durationMin: 120, load: 85),
     ]
-    #expect(GeneratedWeekReadout.total(week) == "3 séances · 3 h 30 · charge 153")
     #expect(GeneratedWeekReadout.detail(week[0]) == "55 min · charge 68")
     #expect(GeneratedWeekReadout.detail(week[1]) == "35 min")
     #expect(GeneratedWeekReadout.duration(120) == "2 h")

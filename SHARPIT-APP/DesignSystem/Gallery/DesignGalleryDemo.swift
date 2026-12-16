@@ -495,18 +495,11 @@ struct ScreenDemoHost: View {
                 }
                 .cliniqueSheet(wash: .coach, height: 200)
             case "generator":
-                // The proposal's lines on a fixed week: the sheet itself needs a finished job.
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        CliniqueStatusPill(String(localized: "Ta semaine est prête"), status: .good)
-                        Text(GeneratedWeekReadout.title(Self.week) ?? "")
-                            .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title, digits: true))
-                        Text(GeneratedWeekReadout.total(Self.week)).foregroundStyle(SharpitColor.slate)
-                        GeneratedWeekView(sessions: Self.week, selection: [0, 1, 2, 3], onToggle: { _ in })
-                    }
-                    .padding(24)
+                GeneratorDemo(week: Self.week)
+            case "generator-request":
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    PlanGeneratorSheet(store: PlanGenerationStore(goalClient: DemoGoals(), tokenProvider: { "demo" }))
                 }
-                .cliniqueSheet(wash: .good, height: 200)
             case "goals":
                 NavigationStack {
                     GoalsView(store: GoalStore(client: DemoGoals(), plannedSessionClient: nil, profileClient: nil, activityClient: nil, tokenProvider: { "demo" }))
@@ -2089,3 +2082,51 @@ struct DemoNoteKindSuggester: NoteKindSuggesting {
     }
 }
 #endif
+
+/// « Remplir ma semaine » on a fixed week, the wait then the proposal, paced as the server paces it.
+private struct GeneratorDemo: View {
+    let week: [V1GeneratedSession]
+    @State private var written = 0
+    @State private var stage: V1PlanStage = .reading
+    @State private var isDone = ProcessInfo.processInfo.arguments.contains("-SharpitGeneratorReady")
+    @State private var selected: Set<Int> = [0, 1, 2, 3, 4]
+    private static let days = (16...22).map { "2026-11-\($0)" }
+    private static let facts: [V1PlanFact] = [
+        V1PlanFact(kind: .load, value: 412), V1PlanFact(kind: .recovery, value: 71),
+        V1PlanFact(kind: .busyDays, value: 2), V1PlanFact(kind: .zone, label: "Genou gauche"),
+        V1PlanFact(kind: .goal, value: 76, label: "Semi de Paris"),
+    ]
+
+    var body: some View {
+        ScrollView {
+            Group {
+                if isDone {
+                    ProposedWeekView(
+                        days: Self.days,
+                        plan: V1GeneratedPlan(summary: "Une semaine de base : deux séances dures, le reste en endurance.", sessions: week),
+                        selected: selected, targetLoad: 310,
+                        onToggle: { selected.formSymmetricDifference([$0]) }
+                    )
+                } else {
+                    GeneratingWeekView(days: Self.days, drafts: Array(week.prefix(written)), stage: stage, facts: stage == .reading ? [] : Self.facts)
+                }
+            }
+            .padding(24)
+        }
+        .cliniqueSheet(wash: isDone ? .good : .neutral, height: 200)
+        .task {
+            guard !isDone, !ProcessInfo.processInfo.arguments.contains("-SharpitGeneratorHold") else { written = 2; stage = .writing; return }
+            try? await Task.sleep(for: .seconds(2))
+            stage = .thinking
+            try? await Task.sleep(for: .seconds(3))
+            stage = .writing
+            for count in 1...week.count {
+                written = count
+                try? await Task.sleep(for: .seconds(1.2))
+            }
+            stage = .checking
+            try? await Task.sleep(for: .seconds(1.5))
+            isDone = true
+        }
+    }
+}

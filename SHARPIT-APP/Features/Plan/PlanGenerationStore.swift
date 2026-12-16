@@ -19,6 +19,14 @@ final class PlanGenerationStore {
     }
 
     private(set) var phase: Phase = .idle
+    /// Where the server is, and what it read of the athlete (SHARPIT ADR-198).
+    private(set) var stage: V1PlanStage = .reading
+    private(set) var facts: [V1PlanFact] = []
+    /// The days the week covers, as asked; the server's own once it has said them.
+    private(set) var weekStart: Date = .now
+    private(set) var weekDays = 7
+    /// The server cannot be reached for now; the week goes on being written there.
+    private(set) var isCutOff = false
     /// Why the last « Ajouter » failed; the week stays on screen to try again.
     private(set) var insertError: String?
     /// The coach writes the week with SharpIt Pro (SHARPIT ADR-097): set by the server's refusal,
@@ -41,12 +49,14 @@ final class PlanGenerationStore {
 
     /// The last generation added or dismissed, so a relaunch does not offer it again.
     static let handledJobKey = "sharpit.planGeneration.handledJob"
+    /// A job silent this long has died with the server's function: waiting on would never end.
+    static let silenceLimit: TimeInterval = 180
 
     init(
         plan: any CoachPlanServing & PlanJobServing = CoachPlanClient(),
         goalClient: any GoalServing = GoalClient(),
         defaults: UserDefaults = .standard,
-        pollInterval: Duration = .milliseconds(1500),
+        pollInterval: Duration = .milliseconds(800),
         tokenProvider: @escaping () async throws -> String
     ) {
         self.plan = plan
@@ -78,6 +88,11 @@ final class PlanGenerationStore {
     func start() {
         polling?.cancel()
         phase = .generating(drafts: [])
+        stage = .reading
+        facts = []
+        weekStart = .now
+        weekDays = days
+        isCutOff = false
         insertError = nil
         let request = (days: days, goalId: goalId, focus: focus)
         polling = Task { [weak self] in
@@ -126,16 +141,27 @@ final class PlanGenerationStore {
     private func follow(_ id: String) async {
         defer { polling = nil }
         while !Task.isCancelled {
-            guard let token = try? await tokenProvider() else { return }
+            // No token without a network, after a minute: waited out, not given up on.
+            guard let token = try? await tokenProvider() else {
+                isCutOff = true
+                try? await Task.sleep(for: pollInterval)
+                continue
+            }
             if let job = try? await jobs.planJob(id: id, token: token) {
+                isCutOff = false
                 apply(job)
-                if job.status != "running" { return }
+                guard isGenerating else { return }
+            } else {
+                isCutOff = true
             }
             try? await Task.sleep(for: pollInterval)
         }
     }
 
-    private func apply(_ job: V1PlanJob) {
+    private func apply(_ job: V1PlanJob, now: Date = .now) {
+        if !job.facts.isEmpty { facts = job.facts }
+        if let start = job.startDate.flatMap({ TrainingDayId.date($0) }) { weekStart = start }
+        if let days = job.days { weekDays = days }
         switch job.status {
         case "ready":
             guard let week = job.plan, !week.sessions.isEmpty else {
@@ -147,9 +173,23 @@ final class PlanGenerationStore {
         case "failed":
             phase = .failed(job.error ?? String(localized: "La génération a échoué. Réessaie dans un instant."))
         default:
+            if let updatedAt = job.updatedAt, now.timeIntervalSince(updatedAt) > Self.silenceLimit {
+                phase = .failed(String(localized: "La génération s'est arrêtée en route. Relance-la."))
+                return
+            }
+            // An older server says no stage: the drafts tell the one that shows.
+            stage = job.stage ?? (job.drafts.isEmpty ? .thinking : .writing)
             phase = .generating(drafts: job.drafts)
         }
     }
+
+    /// The days the sheet draws, the free ones included.
+    func dayIds(_ sessions: [V1GeneratedSession]) -> [String] {
+        GeneratedWeekReadout.days(from: weekStart, count: weekDays, sessions: sessions)
+    }
+
+    /// The load the plan asked of the week, when the coach was given one.
+    var targetLoad: Double? { facts.first { $0.kind == .targetLoad }?.value }
 
     func toggle(_ index: Int) {
         guard case .ready(let plan, var selected) = phase, plan.insertableIndices.contains(index) else { return }

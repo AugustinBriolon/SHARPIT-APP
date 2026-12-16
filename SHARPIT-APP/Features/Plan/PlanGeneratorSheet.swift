@@ -94,29 +94,20 @@ struct PlanGeneratorSheet: View {
             request(error: message)
         case .generating(let drafts):
             GeneratingWeekView(
+                days: store.dayIds(drafts),
                 drafts: drafts,
-                note: String(localized: "Environ une minute. Tu peux fermer : une notification te dira quand c'est prêt.")
+                stage: store.stage,
+                facts: store.facts,
+                isCutOff: store.isCutOff
             )
         case .ready(let plan, let selected), .inserting(let plan, let selected):
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    CliniqueStatusPill(String(localized: "Ta semaine est prête"), status: .good)
-                    heading(GeneratedWeekReadout.title(plan.sessions) ?? String(localized: "Ta semaine"), GeneratedWeekReadout.total(plan.sessions))
-                }
-                if !plan.summary.isEmpty {
-                    Text(plan.summary)
-                        .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
-                        .foregroundStyle(SharpitColor.slate)
-                        .lineLimit(3)
-                }
-                GeneratedWeekView(
-                    sessions: plan.sessions,
-                    selection: selected,
-                    verdicts: Dictionary(uniqueKeysWithValues: plan.sessions.indices.compactMap { index in
-                        plan.verdict(at: index).map { (index, $0) }
-                    }),
-                    onToggle: { store.toggle($0) },
-                    opening: .push
+                ProposedWeekView(
+                    days: store.dayIds(plan.sessions),
+                    plan: plan,
+                    selected: selected,
+                    targetLoad: store.targetLoad,
+                    onToggle: { store.toggle($0) }
                 )
                 if let insertError = store.insertError {
                     Label(insertError, systemImage: "exclamationmark.triangle")
@@ -172,6 +163,26 @@ struct PlanGeneratorSheet: View {
             }
 
             SharpitFormField(String(localized: "Une demande (optionnel)"), placeholder: String(localized: "Deux sorties vélo, repos vendredi…"), text: $store.focus)
+            // The asks heard most, a tap each: the sheet's one slow step was typing them.
+            ScrollView(.horizontal) {
+                HStack(spacing: SharpitSpacing.xs) {
+                    ForEach(PlanGeneratorReadout.asks, id: \.self) { ask in
+                        let isOn = PlanGeneratorReadout.holds(ask, in: store.focus)
+                        Button { store.focus = PlanGeneratorReadout.toggling(ask, in: store.focus) } label: {
+                            Text(ask)
+                                .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
+                                .foregroundStyle(isOn ? SharpitColor.primaryForeground : SharpitColor.foreground)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .background(isOn ? SharpitColor.primary : SharpitColor.tile, in: Capsule())
+                        }
+                        .buttonStyle(.sharpitPressable)
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
 
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle")
@@ -250,6 +261,29 @@ struct PlanGeneratorSheet: View {
 }
 
 enum PlanGeneratorReadout {
+    static var asks: [String] {
+        [
+            String(localized: "Plus léger"),
+            String(localized: "Séances courtes"),
+            String(localized: "Week-end libre"),
+            String(localized: "Sans course à pied"),
+        ]
+    }
+
+    private static func parts(_ focus: String) -> [String] {
+        focus.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    static func holds(_ ask: String, in focus: String) -> Bool {
+        parts(focus).contains { $0.localizedCaseInsensitiveCompare(ask) == .orderedSame }
+    }
+
+    /// Adds the ask to what is typed, or takes it back out; the athlete's own words stay.
+    static func toggling(_ ask: String, in focus: String) -> String {
+        guard holds(ask, in: focus) else { return (parts(focus) + [ask]).joined(separator: ", ") }
+        return parts(focus).filter { $0.localizedCaseInsensitiveCompare(ask) != .orderedSame }.joined(separator: ", ")
+    }
+
     /// How far ahead the coach writes, as the choice reads.
     static func span(_ days: Int) -> String {
         switch days {

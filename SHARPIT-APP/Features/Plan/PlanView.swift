@@ -1114,7 +1114,7 @@ enum PlanRail {
     case trip
 }
 
-private struct PlanRailMark: View {
+struct PlanRailMark: View {
     enum Mark {
         /// A rest day: a small hollow dot.
         case day(PlanTimelineReadout.Mark)
@@ -1133,6 +1133,11 @@ private struct PlanRailMark: View {
 
     static let width: CGFloat = 36
 
+    /// The middle of the line's text: a rest day has one line of it, anything else two or more.
+    private var centre: CGFloat {
+        if case .day = mark { 23 } else { 32 }
+    }
+
     private var size: CGFloat {
         switch mark {
         case .session: isFollowUp ? 28 : 36
@@ -1143,8 +1148,7 @@ private struct PlanRailMark: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Centred on the line's text: a 36 pt tile from 14 pt down, a small mark at its middle.
-            segment(above).frame(height: 32 - size / 2)
+            segment(above).frame(height: centre - size / 2)
             node.frame(width: size, height: size)
             segment(below).frame(maxHeight: .infinity)
         }

@@ -224,12 +224,63 @@ private func settled(_ store: PlanGenerationStore) async {
     #expect(PlannedSessionPreview(generated: session).steps.isEmpty)
 }
 
-/// The wait names what the coach reads, one line after another, before any session is written.
-@Test func theWaitNamesWhatTheCoachReads() {
-    #expect(GeneratingWeekView.readingSteps.first == "Analyse de ton profil")
-    #expect(GeneratingWeekView.readingSteps.count >= 3)
-    // One line on the narrowest iPhone, so the page never jumps when the line changes.
-    #expect(GeneratingWeekView.readingSteps.allSatisfy { $0.count <= 30 })
+/// The wait shows where the server is and what it read, never a script on a timer.
+@Test func aRunningJobSaysItsStageAndWhatWasRead() throws {
+    let json = Data(#"""
+    { "id": "j", "status": "running", "stage": "writing", "startDate": "2026-12-21", "days": 7,
+      "updatedAt": "2026-12-16T16:00:00.000Z",
+      "facts": [ { "kind": "recovery", "value": 71 }, { "kind": "from_the_future", "value": 1 }, { "kind": "zone", "label": "Genou gauche" } ],
+      "drafts": [ { "dayOffset": 1, "date": "2026-12-22", "type": "RUN", "title": "Seuil 3 × 8 min" }, { "dayOffset": 3, "date": "2026-12-24", "type": "BIKE" } ] }
+    """#.utf8)
+    let job = try JSONDecoder().decode(V1PlanJob.self, from: json)
+
+    #expect(job.stage == .writing)
+    #expect(job.facts.map(GeneratedWeekReadout.fact) == ["Récupération du jour : 71", "À ménager : Genou gauche"])
+    // The session still being written has no title yet: it waits for it.
+    #expect(job.drafts.map(\.title) == ["Seuil 3 × 8 min"])
+    #expect(job.updatedAt != nil)
+}
+
+@Test func theWeekFillsDayByDay() {
+    let days = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]
+    let run = V1GeneratedSession(date: "2026-12-22", type: .run, intensity: "TEMPO", title: "Tempo", description: "", durationMin: 45, load: 50)
+
+    let writing = GeneratedWeekReadout.rows(days: days, sessions: [run], isWriting: true)
+    // Monday is free, Tuesday written, Wednesday the one under way, Thursday still to come.
+    #expect(writing.map(\.sessionIndex) == [nil, 0, nil, nil])
+    #expect(writing.map(\.isAwaited) == [false, false, true, true])
+    #expect(writing.map(\.isNext) == [false, false, true, false])
+
+    let done = GeneratedWeekReadout.rows(days: days, sessions: [run], isWriting: false)
+    #expect(done.allSatisfy { !$0.isAwaited && !$0.isNext })
+}
+
+@Test func twoSessionsOnADayShareIt() {
+    let session = { (title: String) in
+        V1GeneratedSession(date: "2026-12-21", type: .swim, intensity: "ENDURANCE", title: title, description: "", durationMin: 30, load: 20)
+    }
+    let rows = GeneratedWeekReadout.rows(days: ["2026-12-21"], sessions: [session("A"), session("B")], isWriting: false)
+    #expect(rows.map(\.rank) == [0, 1])
+}
+
+/// The server's function died: the app says so instead of waiting for ever.
+@MainActor
+@Test func aJobGoneSilentIsAFailureNotAnEndlessWait() async {
+    let client = StreamingPlanClient()
+    client.latest = V1PlanJob(id: "dead", status: "running", updatedAt: .now.addingTimeInterval(-600))
+    let store = PlanGenerationStore(plan: client, goalClient: NoGoals(), defaults: freshDefaults(), pollInterval: .milliseconds(1), tokenProvider: { "t" })
+    await store.resume()
+    guard case .failed = store.phase else {
+        Issue.record("A silent job should read as failed")
+        return
+    }
+}
+
+@Test func anAskIsAddedToTheAthletesWordsAndTakenBack() {
+    let added = PlanGeneratorReadout.toggling("Plus léger", in: "Deux sorties vélo")
+    #expect(added == "Deux sorties vélo, Plus léger")
+    #expect(PlanGeneratorReadout.holds("plus léger", in: added))
+    #expect(PlanGeneratorReadout.toggling("Plus léger", in: added) == "Deux sorties vélo")
 }
 
 @MainActor
