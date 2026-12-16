@@ -2081,7 +2081,6 @@ struct DemoNoteKindSuggester: NoteKindSuggesting {
         return .injury
     }
 }
-#endif
 
 /// « Remplir ma semaine » on a fixed week, the wait then the proposal, paced as the server paces it.
 private struct GeneratorDemo: View {
@@ -2130,3 +2129,4 @@ private struct GeneratorDemo: View {
         }
     }
 }
+#endif
