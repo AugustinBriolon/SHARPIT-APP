@@ -85,7 +85,11 @@ actor FoodLogClient: FoodLogServing {
     /// The batch's body: its entries, and the meal's name when they are logged as one.
     static func batchPayload(_ drafts: [FoodLogDraft], groupLabel: String?) -> [String: Any] {
         var body: [String: Any] = ["entries": drafts.map(payload(for:))]
-        if let groupLabel { body["group"] = ["label": groupLabel] }
+        if let groupLabel {
+            var group = ["label": groupLabel]
+            if let id = drafts.first?.groupId { group["id"] = id }
+            body["group"] = group
+        }
         return body
     }
 
@@ -236,6 +240,7 @@ actor FoodLogClient: FoodLogServing {
             "meal": draft.meal.rawValue,
             "grams": draft.grams,
         ]
+        if let id = draft.id { payload["id"] = id }
         if let minute = draft.eatenMinute { payload["eatenMinute"] = minute }
         switch draft.source {
         case .product(let product):

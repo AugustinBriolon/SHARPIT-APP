@@ -24,12 +24,17 @@ nonisolated extension URLSession {
     /// Reads go through `reads`, which joins and briefly remembers them; anything else empties it
     /// first, so the reads that follow a write see it. Without `reads`, only the app's own session
     /// shares: a session made for a test answers what that test set up, every time.
+    ///
+    /// `isFresh` for a read that asks whether something moved, again and again: answered from
+    /// memory, a week being written stood still for fifteen seconds at a time.
     func sharpitData(
         for request: URLRequest,
         reads: SharpitReadShare? = nil,
+        isFresh: Bool = false,
         sleep: @escaping @Sendable (Duration) async throws -> Void = SharpitRetry.defaultSleep
     ) async throws -> (Data, URLResponse) {
         let isRead = (request.httpMethod ?? "GET").uppercased() == "GET"
+        if isRead, self === URLSession.shared { await SharpitOutbox.shared.flushBeforeRead() }
         guard let reads = reads ?? (self === URLSession.shared ? SharpitReadShare.shared : nil) else {
             return try await send(request, isRead: isRead, sleep: sleep)
         }
@@ -37,7 +42,7 @@ nonisolated extension URLSession {
             await reads.forget()
             return try await send(request, isRead: isRead, sleep: sleep)
         }
-        let result = try await reads.read(key: key) { [self] in
+        let result = try await reads.read(key: key, isFresh: isFresh) { [self] in
             try await send(request, isRead: true, sleep: sleep)
         }
         // The shared read outlives a screen that left; that screen still hears it left.
@@ -50,6 +55,9 @@ nonisolated extension URLSession {
         isRead: Bool,
         sleep: (Duration) async throws -> Void
     ) async throws -> (Data, URLResponse) {
+        if !isRead, let capture = SharpitOutboxCapture.current, !capture.note(request) {
+            throw SharpitAPIError.transport
+        }
         var retry = 0
         while true {
             do {

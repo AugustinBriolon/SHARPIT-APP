@@ -521,7 +521,7 @@ final class JournalStore {
         let sentRevision = localRevision
         let sent = fixed ?? entry
         do {
-            let saved = try await SharpitRetry.run {
+            let saved = try await SharpitRetry.run(keptAs: .whole("journal:\(sent.trainingDayId)")) {
                 try await client.saveDayJournal(sent, token: try await tokenProvider())
             }
             // A tap made during the request is newer than the server's echo: adopting the
@@ -543,6 +543,17 @@ final class JournalStore {
             }
             // What the day now holds is not asked for again today.
             DayCheckInReminderScheduler.shared.cancelLogged(in: saved)
+        } catch is SharpitOutbox.Kept {
+            // Safe on the iPhone: the day stands as tapped, and opens so after a relaunch too.
+            saveFailure = nil
+            if sent.trainingDayId == entry.trainingDayId {
+                persistCache()
+            } else {
+                var left = dayReads[sent.trainingDayId] ?? JournalDayRead(entry: sent)
+                left.entry = sent
+                keep(left)
+            }
+            DayCheckInReminderScheduler.shared.cancelLogged(in: sent)
         } catch is CancellationError {
         } catch {
             saveFailure = Self.message(for: error, fallback: String(localized: "Journal non enregistré. Réessaie."))

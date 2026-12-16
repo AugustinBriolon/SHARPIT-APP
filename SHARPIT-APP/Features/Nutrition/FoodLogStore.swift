@@ -146,11 +146,14 @@ final class FoodLogStore {
     /// Shows the entry at once with its nutrients worked out here, then swaps it for the
     /// server's once it is stored.
     func add(_ draft: FoodLogDraft) async {
+        var draft = draft
+        let id = UUID().uuidString.lowercased()
+        draft.id = id
         let pending = Self.pendingEntry(for: draft)
         entries.append(pending)
         Task { await CopyMealTip.foodLogged.donate() }
         do {
-            let stored = try await SharpitRetry.run {
+            let stored = try await SharpitRetry.run(keptAs: .change("food:\(id)")) { [draft] in
                 try await client.add(draft, token: try await tokenProvider())
             }
             replace(pending.id, with: Self.keepingHealth(of: pending, in: stored))
@@ -158,6 +161,9 @@ final class FoodLogStore {
             await onChange()
             await refreshHealth()
             await mirrorNutritionToAppleHealth()
+        } catch is SharpitOutbox.Kept {
+            replace(pending.id, with: Self.entry(pending, storedAs: id))
+            await settleKept()
         } catch {
             entries.removeAll { $0.id == pending.id }
             reportFailure(Self.failureMessage(error, action: String(localized: "Aliment non ajouté")))
@@ -173,7 +179,14 @@ final class FoodLogStore {
             if let draft = drafts.first { await add(draft) }
             return
         }
-        let pendingGroup = groupLabel.map { _ in "pending-\(UUID().uuidString)" }
+        let groupId = groupLabel.map { _ in UUID().uuidString.lowercased() }
+        let pendingGroup = groupId.map { "pending-\($0)" }
+        let drafts = drafts.map { draft in
+            var draft = draft
+            draft.id = UUID().uuidString.lowercased()
+            draft.groupId = groupId
+            return draft
+        }
         let pending = drafts.map { draft in
             var entry = Self.pendingEntry(for: draft)
             entry.groupId = pendingGroup
@@ -183,7 +196,7 @@ final class FoodLogStore {
         entries.append(contentsOf: pending)
         let pendingIds = Set(pending.map(\.id))
         do {
-            let stored = try await SharpitRetry.run {
+            let stored = try await SharpitRetry.run(keptAs: .change("food-batch")) {
                 try await client.add(drafts, groupLabel: groupLabel, token: try await tokenProvider())
             }
             // Same rows, new ids: swapped without the list animating them out and in again.
@@ -199,6 +212,12 @@ final class FoodLogStore {
             await onChange()
             await refreshHealth()
             await mirrorNutritionToAppleHealth()
+        } catch is SharpitOutbox.Kept {
+            for (draft, shown) in zip(drafts, pending) {
+                guard let id = draft.id else { continue }
+                replace(shown.id, with: Self.entry(shown, storedAs: id, groupId: groupId))
+            }
+            await settleKept()
         } catch {
             entries.removeAll { pendingIds.contains($0.id) }
             reportFailure(Self.failureMessage(error, action: String(localized: "Aliments non ajoutés")))
@@ -210,13 +229,15 @@ final class FoodLogStore {
         let original = entries[index]
         entries[index] = Self.applying(change, to: original)
         do {
-            let stored = try await SharpitRetry.run {
+            let stored = try await SharpitRetry.run(keptAs: .change("food:\(entry.id)")) {
                 try await client.update(entryId: entry.id, change, token: try await tokenProvider())
             }
             replace(entry.id, with: Self.keepingHealth(of: original, in: stored))
             await onChange()
             await refreshHealth()
             await mirrorNutritionToAppleHealth()
+        } catch is SharpitOutbox.Kept {
+            await settleKept()
         } catch {
             replace(entry.id, with: original)
             reportFailure(Self.failureMessage(error, action: String(localized: "Modification non enregistrée")))
@@ -227,7 +248,7 @@ final class FoodLogStore {
         guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
         entries.remove(at: index)
         do {
-            try await SharpitRetry.run {
+            try await SharpitRetry.run(keptAs: .change("food:\(entry.id)")) {
                 try await client.delete(entryId: entry.id, token: try await tokenProvider())
             }
             await onChange()
@@ -238,6 +259,8 @@ final class FoodLogStore {
             await onChange()
             await refreshHealth()
             await mirrorNutritionToAppleHealth()
+        } catch is SharpitOutbox.Kept {
+            await settleKept()
         } catch {
             entries.insert(entry, at: min(index, entries.count))
             reportFailure(Self.failureMessage(error, action: String(localized: "Aliment non supprimé")))
@@ -250,11 +273,14 @@ final class FoodLogStore {
         entries.removeAll { $0.groupId == groupId }
         guard entries.count != previous.count else { return }
         do {
-            try await SharpitRetry.run {
+            try await SharpitRetry.run(keptAs: .change("food-group:\(groupId)")) {
                 try await client.deleteGroup(id: groupId, token: try await tokenProvider())
             }
         } catch FoodLogError.notFound {
             // Already gone on the server: what the athlete asked for is true.
+        } catch is SharpitOutbox.Kept {
+            await settleKept()
+            return
         } catch {
             entries = previous
             reportFailure(Self.failureMessage(error, action: String(localized: "Repas non supprimé")))
@@ -272,13 +298,15 @@ final class FoodLogStore {
         if skipped { skippedMeals.insert(meal) } else { skippedMeals.remove(meal) }
         let dayId = trainingDayId
         do {
-            let stored = try await SharpitRetry.run {
+            let stored = try await SharpitRetry.run(keptAs: .whole("skipped:\(dayId):\(meal.rawValue)")) {
                 try await client.setSkipped(meal, skipped: skipped, trainingDayId: dayId, token: try await tokenProvider())
             }
             guard dayId == trainingDayId else { return }
             skippedMeals = Set(stored)
             keep()
             await onChange()
+        } catch is SharpitOutbox.Kept {
+            keep()
         } catch {
             skippedMeals = previous
             reportFailure(Self.failureMessage(error, action: String(localized: "Repas non mis à jour")))
@@ -474,6 +502,24 @@ final class FoodLogStore {
 
     nonisolated static func basis(of entries: [V1FoodLogEntry], meal: FoodLogMeal) -> [String] {
         entries.filter { $0.meal == meal }.map { "\($0.id):\($0.grams)" }.sorted()
+    }
+
+    /// The network stopped a write that is safe on the iPhone: the day is kept as shown, so it
+    /// opens so after a relaunch, and Apple Santé has it. The server's scores wait for the sending.
+    private func settleKept() async {
+        keep()
+        await mirrorNutritionToAppleHealth()
+    }
+
+    /// The row under the id the server will store it as: no longer on its way, so it can be edited
+    /// or deleted before it was even sent.
+    nonisolated static func entry(_ shown: V1FoodLogEntry, storedAs id: String, groupId: String? = nil) -> V1FoodLogEntry {
+        V1FoodLogEntry(
+            id: id, meal: shown.meal, productId: shown.productId, name: shown.name, brand: shown.brand,
+            grams: shown.grams, kcal: shown.kcal, protein: shown.protein, carbs: shown.carbs, fat: shown.fat,
+            fiber: shown.fiber, sugar: shown.sugar, createdAt: shown.createdAt, health: shown.health,
+            groupId: groupId, groupLabel: shown.groupLabel, eatenMinute: shown.eatenMinute
+        )
     }
 
     private func replace(_ id: String, with entry: V1FoodLogEntry) {

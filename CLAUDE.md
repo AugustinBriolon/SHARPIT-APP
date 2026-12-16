@@ -156,6 +156,8 @@ used to open a screen on « Pas de connexion » with the network up (the athlete
 (`SharpitStateMessage.failed`). On `URLSession.shared`, identical GETs in flight are sent once and a
 2xx is reused for 15 s (`SharpitReadShare`, `docs/adr/0048`); any write empties it, and a client
 that writes outside `sharpitData` (the coach's streams) calls `SharpitReadShare.shared.forget()`.
+A read that polls (a week being written, a coach answer being recovered) passes `isFresh: true`: from
+memory it would stand still for 15 s.
 
 **Writes.** A write never makes the athlete wait: the change shows on the tap and goes out behind.
 Every write goes through `SharpitRetry`: a dropped connection, a timeout, a 429 or a 5xx is tried again
@@ -170,6 +172,11 @@ the queue. The morning check-in closes on the tap the same way. A creation that 
 Clients map a 5xx to `SharpitAPIError.server` so it can be told from a refusal. The journal says
 what the server refused (400/422 carry its message, 429 is `rateLimited`) and sends its saves one
 at a time (`JournalStore.saveChain`), so a save retried in the background never races the next.
+A write that can be sent twice without harm is run with `SharpitRetry.run(keptAs:)`
+(`docs/adr/0070`): what the network stops is kept in `SharpitOutbox`, sent in order later and before
+the next read, and `SharpitOutbox.Kept` tells the store to keep what it shows. A plain creation is
+never kept unless the server stores it once under an id the app chose. Tokens come from
+`AuthSession.liveToken()`, which says a token Clerk cannot renew offline as the network's failure.
 
 `AthleteProfilePatch` carries only the fields the athlete changed — an absent key means
 "leave it" and an explicit `null` means "clear it", a distinction a `Codable` struct of

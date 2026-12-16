@@ -38,6 +38,22 @@ final class AuthSession {
         self.disk = disk
     }
 
+    /// The athlete's token for a request. Without a network Clerk cannot renew it, every minute:
+    /// said as the network's failure, not the server's, and a write being kept (`SharpitOutbox`)
+    /// goes on far enough to be written down.
+    static func liveToken() async throws -> String {
+        do {
+            guard let token = try await Clerk.shared.auth.getToken() else { throw SharpitAPIError.unauthorized }
+            return token
+        } catch let error as SharpitAPIError {
+            throw error
+        } catch {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+            if SharpitOutboxCapture.current != nil { return SharpitOutboxCapture.offlineToken }
+            throw SharpitAPIError.transport
+        }
+    }
+
     /// Soft recovery: ask Clerk for a fresh JWT. Does not purge.
     func refreshTokenOnce() async -> String? {
         guard let token = try? await refreshToken(), !token.isEmpty else { return nil }

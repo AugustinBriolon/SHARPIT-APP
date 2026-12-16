@@ -784,6 +784,7 @@ struct ActivityDetailView: View {
             for _ in 0..<4 {
                 try? await Task.sleep(for: .seconds(8))
                 await client.forgetActivity(id: activity)
+                await SharpitReadShare.shared.forget()
                 await load()
                 if case .loaded(let detail) = phase, detail.plannedSession?.analysis != previous { return }
             }
@@ -797,6 +798,8 @@ struct ActivityDetailView: View {
             guard case .loaded(let detail) = phase, detail.plannedSession?.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) == true else { return }
             try? await Task.sleep(for: .seconds(10))
             if Task.isCancelled { return }
+            // Asked the same question a moment ago: without this, memory answers it.
+            await SharpitReadShare.shared.forget()
             await load()
         }
     }

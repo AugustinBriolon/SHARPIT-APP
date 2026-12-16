@@ -591,6 +591,10 @@ nonisolated enum FoodLogEntrySource: Sendable, Equatable, Hashable {
 
 /// A new entry, before the server has given it an id.
 nonisolated struct FoodLogDraft: Sendable, Equatable {
+    /// The entry's id, chosen here: sent twice, it is stored once (SHARPIT ADR-198).
+    var id: String? = nil
+    /// The named meal it is part of, shared by the batch's drafts.
+    var groupId: String? = nil
     var trainingDayId: String
     var meal: FoodLogMeal
     var grams: Double

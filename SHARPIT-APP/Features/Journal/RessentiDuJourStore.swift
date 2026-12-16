@@ -134,7 +134,7 @@ final class RessentiDuJourStore {
 
         write = Task { [weak self] in
             do {
-                let response = try await SharpitRetry.run {
+                let response = try await SharpitRetry.run(keptAs: .whole("wellness:\(trainingDayId)")) {
                     try await client.submitWellnessCheckin(
                         entry,
                         trainingDayId: trainingDayId,
@@ -147,6 +147,12 @@ final class RessentiDuJourStore {
                     self?.phase = .idle
                 }
                 await onConfirmed(response.verdict)
+            } catch is SharpitOutbox.Kept {
+                // Safe on the iPhone: answered, as far as the athlete is concerned.
+                local.clearDraft(athleteId: athleteId)
+                local.dismiss(athleteId: athleteId, localDate: trainingDayId)
+                await MainActor.run { self?.phase = .idle }
+                await onConfirmed(nil)
             } catch is CancellationError {
             } catch {
                 // Draft stays on disk — the host reopens the sheet with it.

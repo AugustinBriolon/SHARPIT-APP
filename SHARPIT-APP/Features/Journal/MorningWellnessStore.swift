@@ -124,7 +124,7 @@ final class MorningWellnessStore {
         // the time a write fails for good, so that is said in the app's toast.
         write = Task { [client, tokenProvider, trainingDayId, onSaved] in
             do {
-                _ = try await SharpitRetry.run {
+                _ = try await SharpitRetry.run(keptAs: .whole("wellness:\(trainingDayId)")) {
                     try await client.submitWellnessCheckin(
                         entry,
                         trainingDayId: trainingDayId,
@@ -132,6 +132,7 @@ final class MorningWellnessStore {
                     )
                 }
                 onSaved()
+            } catch is SharpitOutbox.Kept {
             } catch {
                 SharpitWriteFailures.shared.report(
                     Self.message(for: error, fallback: String(localized: "Ton ressenti n'a pas pu être enregistré."))

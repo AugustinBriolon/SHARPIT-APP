@@ -48,7 +48,7 @@ final class PlanEditor {
         guard !fields.isEmpty else { return session }
         let edited = session.applying(draft)
         plan.show(edited)
-        write(failure: Self.saveFailure) { mutator, token in
+        write(of: session.id, failure: Self.saveFailure) { mutator, token in
             _ = try await mutator.updateSession(id: session.id, fields: fields, token: token)
         }
         return edited
@@ -70,29 +70,33 @@ final class PlanEditor {
         var patch = PlannedSessionFields()
         patch.setRoutineStatus(status, for: part)
         let fields = patch
-        write(failure: Self.saveFailure) { mutator, token in
+        write(of: session.id, failure: Self.saveFailure) { mutator, token in
             _ = try await mutator.updateSession(id: session.id, fields: fields, token: token)
         }
     }
 
     func delete(_ session: V1PlannedSessionItem) {
         plan.showRemoved(sessionId: session.id)
-        write(failure: Self.deleteFailure) { mutator, token in
+        write(of: session.id, failure: Self.deleteFailure) { mutator, token in
             try await mutator.deleteSession(id: session.id, token: token)
         }
     }
 
     /// Sends a write behind the screen: retried while the network is the problem, said in
     /// the toast if it fails for good. Either way the plan is read again.
+    /// What the network stops is kept in order, and the plan stays as shown until it is sent.
     private func write(
+        of sessionId: String,
         failure: String,
         _ operation: @escaping @Sendable (any PlannedSessionMutating, String) async throws -> Void
     ) {
         Task {
             do {
-                try await SharpitRetry.run {
+                try await SharpitRetry.run(keptAs: .change("session:\(sessionId)")) {
                     try await operation(mutator, try await tokenProvider())
                 }
+            } catch is SharpitOutbox.Kept {
+                return
             } catch let SharpitAPIError.message(reason) {
                 SharpitWriteFailures.shared.report(reason)
             } catch {

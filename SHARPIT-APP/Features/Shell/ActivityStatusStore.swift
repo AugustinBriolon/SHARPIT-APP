@@ -105,12 +105,15 @@ final class ActivityStatusStore {
         writeGeneration += 1
         let generation = writeGeneration
         do {
-            let answer = try await SharpitRetry.run {
+            let answer = try await SharpitRetry.run(keptAs: .whole("status")) {
                 try await client.setActivityStatus(write, token: try await tokenProvider())
             }
             confirmed = answer
             guard generation == writeGeneration else { return }
             store = answer
+            phase = .ready
+        } catch is SharpitOutbox.Kept {
+            confirmed = store
             phase = .ready
         } catch {
             guard generation == writeGeneration else { return }
@@ -141,11 +144,13 @@ final class ActivityStatusStore {
         writeGeneration += 1
         let generation = writeGeneration
         do {
-            let answer = try await SharpitRetry.run {
+            let answer = try await SharpitRetry.run(keptAs: .whole("status:\(day)")) {
                 try await client.setActivityStatus(status, on: day, token: try await tokenProvider())
             }
             guard generation == writeGeneration else { return }
             pastDays[answer.day] = answer.status
+            phase = .ready
+        } catch is SharpitOutbox.Kept {
             phase = .ready
         } catch {
             guard generation == writeGeneration else { return }

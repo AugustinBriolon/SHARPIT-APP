@@ -34,11 +34,13 @@ actor SharpitReadShare {
     }
 
     /// The answer for `key`: remembered, joined, or fetched by `fetch`.
+    /// `isFresh` is never answered from memory, but still joins a read on its way.
     func read(
         key: String,
+        isFresh: Bool = false,
         fetch: @escaping @Sendable () async throws -> (Data, URLResponse)
     ) async throws -> (Data, URLResponse) {
-        if let answer = answers[key], now().timeIntervalSince(answer.at) < Self.reuseFor {
+        if !isFresh, let answer = answers[key], now().timeIntervalSince(answer.at) < Self.reuseFor {
             return (answer.data, answer.response)
         }
         if let task = inFlight[key] {

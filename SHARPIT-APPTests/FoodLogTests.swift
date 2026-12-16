@@ -822,7 +822,7 @@ private func makeStore(
 }
 
 @MainActor
-@Test func anAddShowsAtOnceThenTakesTheServersEntry() async {
+@Test func anAddShowsAtOnceThenTakesTheServersEntry() async throws {
     let client = StubFoodLog()
     let recorder = Recorder()
     let store = makeStore(client, recorder: recorder)
@@ -838,7 +838,11 @@ private func makeStore(
     #expect(store.recent.first?.product.id == "p1")
     #expect(recorder.reloads == 1)
     #expect(recorder.failures.isEmpty)
-    #expect(await client.added == [draft])
+    var sent = try #require(await client.added.first)
+    // Chosen on the iPhone: sent twice, the server stores it once.
+    #expect(sent.id.flatMap(UUID.init(uuidString:)) != nil)
+    sent.id = nil
+    #expect(sent == draft)
 }
 
 @MainActor
@@ -897,7 +901,7 @@ private let describedDrafts = [
 ]
 
 @MainActor
-@Test func aDescribedMealShowsWholeOnTheTapAndGoesOutInOneRequest() async {
+@Test func aDescribedMealShowsWholeOnTheTapAndGoesOutInOneRequest() async throws {
     let client = StubFoodLog()
     let recorder = Recorder()
     let store = makeStore(client, recorder: recorder)
@@ -916,7 +920,9 @@ private let describedDrafts = [
     #expect(seen.lunchKcal == 1140)
     #expect(seen.allPending)
     #expect(store.entries.map(\.id) == ["batch-0", "batch-1", "batch-2"])
-    #expect(await client.batches == [describedDrafts])
+    let sent = try #require(await client.batches.first)
+    #expect(Set(sent.compactMap(\.id)).count == describedDrafts.count)
+    #expect(sent.map(\.source) == describedDrafts.map(\.source))
     #expect(await client.added.isEmpty)
     #expect(recorder.reloads == 1)
     #expect(recorder.failures.isEmpty)
@@ -1463,4 +1469,24 @@ private nonisolated let skyrItem = V1SavedMealItem(
     #expect(named?.hasSuffix(country) == true)
     #expect(caption(rice) != nil)
     #expect(caption(rice) != named)
+}
+
+/// The row of a food kept offline takes the id the server will store it under: it can be edited or
+/// deleted before it was even sent, and it stays when the day is kept on the iPhone.
+@Test func aFoodKeptOfflineIsARowLikeAnyOther() {
+    let pending = FoodLogStore.pendingEntry(for: FoodLogDraft(
+        id: "6f1d7a52-0c1e-4a7e-9a52-2f6a1a1f0a11", trainingDayId: "2026-10-01", meal: .lunch, grams: 155, source: .product(rice)
+    ))
+    let kept = FoodLogStore.entry(pending, storedAs: "6f1d7a52-0c1e-4a7e-9a52-2f6a1a1f0a11")
+    #expect(pending.isPending)
+    #expect(!kept.isPending)
+    #expect(kept.kcal == pending.kcal)
+    #expect(kept.meal == .lunch)
+}
+
+@Test func aNamedMealSendsItsOwnId() {
+    let draft = FoodLogDraft(id: "a", groupId: "g", trainingDayId: "2026-10-01", meal: .lunch, grams: 100, source: .product(rice))
+    let group = FoodLogClient.batchPayload([draft], groupLabel: "Kebab")["group"] as? [String: String]
+    #expect(group == ["label": "Kebab", "id": "g"])
+    #expect(FoodLogClient.payload(for: draft)["id"] as? String == "a")
 }

@@ -53,6 +53,7 @@ enum LocalAccountData {
     ) {
         disk.removeAll()
         dayReads.clear()
+        SharpitOutbox.shared.erase()
         WellnessCheckInLocalStore.shared.erase()
         ActivityDraftLocalStore.shared.erase()
         OnboardingDraftFile.eraseAccountDrafts()

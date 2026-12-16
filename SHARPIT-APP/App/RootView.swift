@@ -1,4 +1,5 @@
 import ClerkKit
+import Network
 import SwiftData
 import SwiftUI
 
@@ -152,6 +153,13 @@ struct RootView: View {
             guard let failure else { return }
             toastCenter.show(failure.message, symbol: "exclamationmark.triangle.fill", tone: .error, autoDismissAfter: 4)
         }
+        .onChange(of: SharpitWriteFailures.shared.kept) { _, _ in
+            toastCenter.show(
+                String(localized: "Hors ligne : c'est gardé, l'envoi se fera tout seul."),
+                symbol: "iphone.and.arrow.forward", tone: .info, autoDismissAfter: 3
+            )
+        }
+        .task { await sendKeptWrites() }
         .tint(SharpitColor.primary)
         .environment(router)
         .environment(toastCenter)
@@ -205,6 +213,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             ReviewPrompt.noteUse()
+            Task { await SharpitOutbox.shared.flush() }
             Task(priority: .utility) { await ProductEventClient.send(.appOpened, tokenProvider: liveToken) }
             pushManager.clearIconBadge()
             Task { await PlanDayLiveActivityTokens.endStartedSessions() }
@@ -287,10 +296,43 @@ struct RootView: View {
 
     @MainActor
     private func liveToken() async throws -> String {
-        guard let token = try await clerk.auth.getToken() else {
-            throw SharpitAPIError.unauthorized
+        try await AuthSession.liveToken()
+    }
+
+    /// What was changed without a network goes out when it comes back; the screens then read again
+    /// what the server made of it.
+    private func sendKeptWrites() async {
+        let toast = toastCenter
+        let router = router
+        SharpitOutbox.shared.connect(
+            token: { try await AuthSession.liveToken() },
+            onKept: {
+                Task { @MainActor in
+                    SharpitWriteFailures.shared.reportKept()
+                }
+            },
+            onOutcome: { outcome in
+                Task { @MainActor in
+                    router.noteActivitiesChanged()
+                    toast.show(
+                        Self.outboxMessage(outcome),
+                        symbol: outcome.refused > 0 ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
+                        tone: outcome.refused > 0 ? .error : .success,
+                        autoDismissAfter: 3
+                    )
+                }
+            }
+        )
+        for await path in NWPathMonitor() where path.status == .satisfied {
+            await SharpitOutbox.shared.flush()
         }
-        return token
+    }
+
+    nonisolated static func outboxMessage(_ outcome: SharpitOutbox.Outcome) -> String {
+        if outcome.refused > 0 { return String(localized: "Un changement fait hors ligne n'a pas pu être gardé.") }
+        return outcome.sent == 1
+            ? String(localized: "Ton changement fait hors ligne est envoyé.")
+            : String(localized: "Tes \(outcome.sent) changements faits hors ligne sont envoyés.")
     }
 
     /// Session reminders are local: rescheduled from the plan on launch, on each return and

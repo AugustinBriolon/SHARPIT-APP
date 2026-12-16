@@ -111,11 +111,14 @@ final class ActivitySubjectiveStore: Identifiable {
         let sentFeeling = storedFeeling
         status = .saving
         do {
-            try await SharpitRetry.run {
+            try await SharpitRetry.run(keptAs: .whole("subjective:\(activityId)")) {
                 try await client.updateSubjective(
                     id: activityId, rpe: sentRPE, feeling: sentFeeling, token: try await tokenProvider()
                 )
             }
+            status = .saved
+            onSaved(sentRPE, sentFeeling)
+        } catch is SharpitOutbox.Kept {
             status = .saved
             onSaved(sentRPE, sentFeeling)
         } catch is CancellationError {

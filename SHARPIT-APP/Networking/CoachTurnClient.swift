@@ -30,7 +30,7 @@ actor CoachTurnClient: CoachTurnServing {
 
     func isRunning(conversationId: String, token: String) async throws -> Bool {
         struct Status: Decodable { let running: Bool }
-        let (data, response) = try await session.sharpitData(for: request(conversationId, method: "GET", token: token))
+        let (data, response) = try await session.sharpitData(for: request(conversationId, method: "GET", token: token), isFresh: true)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 { throw SharpitAPIError.unauthorized }
         guard (200...299).contains(status) else { throw SharpitAPIError.server }

@@ -143,6 +143,16 @@ struct SharpitReadShareTests {
         #expect(CountingURLProtocol.hits == 1)
     }
 
+    /// A week being written is asked about every second: memory froze it fifteen seconds at a time.
+    @Test func aFreshReadIsNeverAnsweredFromMemory() async throws {
+        let session = session()
+        let reads = SharpitReadShare()
+        _ = try await session.sharpitData(for: request("GET"), reads: reads, sleep: { _ in })
+        let (data, _) = try await session.sharpitData(for: request("GET"), reads: reads, isFresh: true, sleep: { _ in })
+        #expect(data == Data("2".utf8))
+        #expect(CountingURLProtocol.hits == 2)
+    }
+
     @Test func aReadAnsweredAMomentAgoIsAnsweredFromMemory() async throws {
         let session = session()
         let clock = Clock()
