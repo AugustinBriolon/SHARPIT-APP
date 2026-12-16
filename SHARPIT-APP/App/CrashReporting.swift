@@ -1,10 +1,9 @@
 import Foundation
 import SentrySwift
 
-/// Crash reports, structured logs, and masked error-only session replays to Sentry (EU).
+/// Crash reports and structured logs to Sentry (EU).
 ///
-/// No performance tracing, no crash screenshots, no view hierarchy, no default PII.
-/// Replay stays masked and only uploads the ~30s buffer when an error/crash happens.
+/// No performance tracing, no session replay, no crash screenshots, no view hierarchy, no default PII.
 /// A report must never carry what the athlete measured or wrote. Breadcrumbs keep network
 /// URLs only by path, and every event is stripped of request bodies before it leaves.
 ///
@@ -50,11 +49,10 @@ nonisolated enum CrashReporting {
         // Jetsam / force-quit after memory pressure — reported on the next cold start.
         options.enableWatchdogTerminationTracking = true
 
-        // Replay: buffer only; upload the last ~30s when an error or crash is sampled.
-        // Never film every session (memory). Text and images stay masked.
-        options.sessionReplay.maskAllText = true
-        options.sessionReplay.maskAllImages = true
-        options.sessionReplay.onErrorSampleRate = 1
+        // No session replay, on errors either: to have the last 30 s at hand it draws the whole screen
+        // every second on the main thread, 65 ms each time on an iPhone 16 Pro (2026-12-16), eight
+        // frames lost a second under the athlete's finger. Breadcrumbs and logs tell the story instead.
+        options.sessionReplay.onErrorSampleRate = 0
         options.sessionReplay.sessionSampleRate = 0
 
         options.enableAutoBreadcrumbTracking = true

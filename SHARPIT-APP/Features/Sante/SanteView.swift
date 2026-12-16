@@ -1,6 +1,39 @@
 import SwiftData
 import SwiftUI
 
+/// Santé's stores, each made the first time the page asks for it. Their `init` decodes what was last
+/// read, and SwiftUI calls a view's `init` again on every pass of its parent: made there, they cost
+/// 220 ms of the launch with the tab closed, then 115 ms each time the tabs were drawn again
+/// (measured on an iPhone 16 Pro, 2026-12-16).
+@MainActor
+private final class SanteStores {
+    private let profileClient: any AthleteProfileServing & BodyCompositionServing
+    private let recoveryClient: any RecoveryServing
+    private let tokenProvider: () async throws -> String
+    private let modelContext: ModelContext?
+
+    lazy var overview = SanteStore(tokenProvider: tokenProvider, modelContext: modelContext)
+    lazy var zones = SensitiveZonesStore(tokenProvider: tokenProvider, modelContext: modelContext)
+    lazy var blood = BloodTestsStore(tokenProvider: tokenProvider, modelContext: modelContext)
+    lazy var muscles = MuscleFreshnessStore(tokenProvider: tokenProvider, modelContext: modelContext)
+    lazy var history = CorpsStore(
+        profileClient: profileClient, bodyClient: profileClient,
+        recoveryClient: recoveryClient, tokenProvider: tokenProvider
+    )
+
+    init(
+        profileClient: any AthleteProfileServing & BodyCompositionServing,
+        recoveryClient: any RecoveryServing,
+        tokenProvider: @escaping () async throws -> String,
+        modelContext: ModelContext?
+    ) {
+        self.profileClient = profileClient
+        self.recoveryClient = recoveryClient
+        self.tokenProvider = tokenProvider
+        self.modelContext = modelContext
+    }
+}
+
 /// The Santé tab: the athlete's health as a check-up (SHARPIT ADR-053).
 ///
 /// Ranked by what matters most: the month's synthesis, what deserves attention now, the four
@@ -10,15 +43,16 @@ import SwiftUI
 /// they live in Paramètres › Seuils d'entraînement.
 struct SanteView: View {
     @Environment(ProStore.self) private var pro: ProStore?
-    @State private var store: SanteStore
+    @State private var stores: SanteStores
+    private var store: SanteStore { stores.overview }
     /// The Corps reads: the longer histories behind a marker's sheet, and the Poids widget.
-    @State private var history: CorpsStore
+    private var history: CorpsStore { stores.history }
     /// The declared zones, followed on their own page (SHARPIT ADR-068).
-    @State private var zones: SensitiveZonesStore
+    private var zones: SensitiveZonesStore { stores.zones }
     /// The latest blood test heads the tables as « N biomarqueurs ».
-    @State private var blood: BloodTestsStore
+    private var blood: BloodTestsStore { stores.blood }
     /// How recovered each muscle is (SHARPIT ADR-151), its card under « À surveiller ».
-    @State private var muscles: MuscleFreshnessStore
+    private var muscles: MuscleFreshnessStore { stores.muscles }
     @State private var isShowingBloodTests = false
     private let profileClient: any AthleteProfileServing
     private let tokenProvider: () async throws -> String
@@ -39,15 +73,9 @@ struct SanteView: View {
         self.profileClient = profileClient
         self.tokenProvider = tokenProvider
         self.modelContext = modelContext
-        _store = State(initialValue: SanteStore(tokenProvider: tokenProvider, modelContext: modelContext))
-        _zones = State(initialValue: SensitiveZonesStore(tokenProvider: tokenProvider, modelContext: modelContext))
-        _blood = State(initialValue: BloodTestsStore(tokenProvider: tokenProvider, modelContext: modelContext))
-        _muscles = State(initialValue: MuscleFreshnessStore(tokenProvider: tokenProvider, modelContext: modelContext))
-        _history = State(initialValue: CorpsStore(
-            profileClient: profileClient,
-            bodyClient: profileClient,
-            recoveryClient: recoveryClient,
-            tokenProvider: tokenProvider
+        _stores = State(initialValue: SanteStores(
+            profileClient: profileClient, recoveryClient: recoveryClient,
+            tokenProvider: tokenProvider, modelContext: modelContext
         ))
     }
 

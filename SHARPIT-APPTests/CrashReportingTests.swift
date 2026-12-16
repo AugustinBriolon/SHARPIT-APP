@@ -4,7 +4,7 @@ import Testing
 @testable import Sharpit
 
 /// A crash report must never carry what the athlete measured or wrote.
-/// Replay buffers only on error; text, images, and request bodies stay masked.
+/// Nor may it slow the app: a replay, even on errors only, draws the screen every second.
 @Test func crashReportsCarryNoPersonalDataOrTracing() {
     let options = Options()
     CrashReporting.configure(options, environment: "test")
@@ -19,10 +19,7 @@ import Testing
     #expect(options.enableMetricKit)
     #expect(options.swiftAsyncStacktraces)
     #expect(options.enableWatchdogTerminationTracking)
-    #expect(options.sessionReplay.maskAllText)
-    #expect(options.sessionReplay.maskAllImages)
-    #expect(options.sessionReplay.networkDetailAllowUrls.isEmpty)
-    #expect(options.sessionReplay.onErrorSampleRate == 1)
+    #expect(options.sessionReplay.onErrorSampleRate == 0)
     #expect(options.sessionReplay.sessionSampleRate == 0)
     #if DEBUG
     #expect(options.enableAppHangTracking == false)
