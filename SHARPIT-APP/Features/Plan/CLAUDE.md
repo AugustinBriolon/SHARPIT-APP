@@ -496,9 +496,11 @@ bundled index is `exercises-index.json`, without the dataset's media ids (`docs/
 **A changed session says so, and the forecast gives its figures (the athlete's remarks, 2026-11-29).**
 A session rewritten by an accepted morning recalibration (endurance → tempo) carries the server's
 `change` (SHARPIT `session-change.ts`: the before and after the proposal froze, its summary and why):
-under the title a bordered line « Modifiée ce matin · Endurance 45 min → Seuil 50 min » opens
-`SessionChangeSheet` — « Allégée » / « Renforcée », the figures before (struck) and after, « Pourquoi »,
-the earlier déroulé. « Météo prévue » opens on the window's figures (`environmentContext.weather`,
+under the title a card (`SessionChangeCard`) draws the new session over the old one
+(`SessionCompareChart`, width time, height cost, area load) and opens `SessionChangeSheet` — the figures
+that move, the body's measures over the athlete's range, the earlier déroulé (`docs/adr/0074`). The
+morning's proposal opens the same sheet with its two answers. Demos: `morning-detail`,
+`morning-detail-low`, `morning-easing`. « Météo prévue » opens on the window's figures (`environmentContext.weather`,
 `SessionWeatherReadout`: « 4–5 °C », « 70 % · 1,4 mm », the wind) above its advice, and shows even when
 the forecast asks nothing. Rain was never said: the server's `RAIN_RISK` needed 1.5 mm in one hour;
 it now also fires on 2 mm over the window or a 60 % chance (`isRainExpected`), the chance read from

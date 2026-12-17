@@ -1,6 +1,262 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Voir tes mesures et le détail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See your measures and the details"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir tes mesures et le détail"
+          }
+        }
+      }
+    },
+    "Après, soutenu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After, hard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après, soutenu"
+          }
+        }
+      }
+    },
+    "Après, facile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After, easy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après, facile"
+          }
+        }
+      }
+    },
+    "Avant : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant : %@"
+          }
+        }
+      }
+    },
+    "Ce que dit ton corps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What your body says"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que dit ton corps"
+          }
+        }
+      }
+    },
+    "Déroulé proposé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested steps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déroulé proposé"
+          }
+        }
+      }
+    },
+    "Déroulé prévu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned steps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déroulé prévu"
+          }
+        }
+      }
+    },
+    "Largeur : durée. Hauteur : effort. Surface : charge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Width: time. Height: effort. Area: load."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Largeur : durée. Hauteur : effort. Surface : charge."
+          }
+        }
+      }
+    },
+    "Montre les quatre dernières semaines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the last four weeks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montre les quatre dernières semaines"
+          }
+        }
+      }
+    },
+    "La bande est ton repère" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The band is your range"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bande est ton repère"
+          }
+        }
+      }
+    },
+    "Tout est dans tes repères." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is in your range."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout est dans tes repères."
+          }
+        }
+      }
+    },
+    "%lld sur %lld hors de tes repères." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld out of your range."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sur %lld hors de tes repères."
+          }
+        }
+      }
+    },
+    "trop bas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "too low"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trop bas"
+          }
+        }
+      }
+    },
+    "trop haut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "too high"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trop haut"
+          }
+        }
+      }
+    },
+    "Ouvre les mesures de ton corps et les deux déroulés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens your body’s measures and both versions’ steps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre les mesures de ton corps et les deux déroulés"
+          }
+        }
+      }
+    },
+    "Avant : %@, dont %@ d’effort soutenu. Après : %@, dont %@ d’effort soutenu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before: %1$@, with %2$@ of hard work. After: %3$@, with %4$@ of hard work."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant : %@, dont %@ d’effort soutenu. Après : %@, dont %@ d’effort soutenu."
+          }
+        }
+      }
+    },
     "Repère : %@" : {
       "localizations" : {
         "en" : {
@@ -12036,22 +12292,6 @@
         }
       }
     },
-    "Allégée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lightened"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allégée"
-          }
-        }
-      }
-    },
     "Allégée après une nuit courte, tenue quand tu es prêt." : {
       "localizations" : {
         "en" : {
@@ -17189,22 +17429,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qui a bougé ce mois-ci"
-          }
-        }
-      }
-    },
-    "Ce qui a changé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What changed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce qui a changé"
           }
         }
       }
@@ -38627,22 +38851,6 @@
         }
       }
     },
-    "Masquer le détail" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide details"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masquer le détail"
-          }
-        }
-      }
-    },
     "Masquer le mot de passe" : {
       "localizations" : {
         "en" : {
@@ -46397,22 +46605,6 @@
         }
       }
     },
-    "Pourquoi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Why"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pourquoi"
-          }
-        }
-      }
-    },
     "Pourquoi cette séance" : {
       "localizations" : {
         "en" : {
@@ -49639,22 +49831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renfo gainage"
-          }
-        }
-      }
-    },
-    "Renforcée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strengthened"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renforcée"
           }
         }
       }

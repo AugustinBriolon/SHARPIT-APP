@@ -24,7 +24,7 @@ struct PlannedSessionSummary<Actions: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let change = preview.change {
-                    SessionChangeLine(change: change)
+                    SessionChangeCard(change: change, hue: hue)
                 }
                 if !preview.metrics.isEmpty {
                     figures
@@ -36,7 +36,7 @@ struct PlannedSessionSummary<Actions: View>: View {
             }
             VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
                 if !steps.isEmpty {
-                    PlannedSessionBreakdownList(steps: steps, derived: stepsAreDerived, hue: SharpitSportTone.hue(for: preview.sportType))
+                    PlannedSessionBreakdownList(steps: steps, derived: stepsAreDerived, hue: hue, showsShape: !isDrawnByChange)
                         .padding(.top, SharpitSpacing.xs)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 } else if isLoadingBreakdown {
@@ -83,8 +83,16 @@ struct PlannedSessionSummary<Actions: View>: View {
     private var figures: some View {
         ActivityHeroCard(
             metrics: preview.metrics.map { ActivityHeroMetricData(label: $0.label, value: $0.value, unit: nil, symbol: $0.symbol) },
-            hue: SharpitSportTone.hue(for: preview.sportType)
+            hue: hue
         )
+    }
+
+    private var hue: Color { SharpitSportTone.hue(for: preview.sportType) }
+
+    /// The change's card already draws this session, unless it was edited since.
+    private var isDrawnByChange: Bool {
+        guard let drawn = preview.change?.shapes?.to, let shape = SessionShapeSegment.segments(from: steps) else { return false }
+        return abs(drawn.reduce(0) { $0 + $1.seconds } - shape.reduce(0) { $0 + $1.seconds }) < 60
     }
 
 }

@@ -25,12 +25,15 @@ nonisolated struct V1PlannedSessionChange: Decodable, Sendable, Hashable {
     let changes: [V1SessionChangeRow]
     /// What the body said that morning.
     let evidence: [V1BodySignal]
+    /// Both versions as they are drawn; nil for strength and on an older change.
+    let shapes: V1SessionShapes?
 
-    private enum CodingKeys: String, CodingKey { case at, direction, summary, why, from, to, changes, evidence }
+    private enum CodingKeys: String, CodingKey { case at, direction, summary, why, from, to, changes, evidence, shapes }
 
     init(
         at: Date, direction: Direction, summary: String, why: String, from: Side, to: Side,
-        changes: [V1SessionChangeRow] = [], evidence: [V1BodySignal] = []
+        changes: [V1SessionChangeRow] = [], evidence: [V1BodySignal] = [],
+        shapes: V1SessionShapes? = nil
     ) {
         self.at = at
         self.direction = direction
@@ -40,6 +43,7 @@ nonisolated struct V1PlannedSessionChange: Decodable, Sendable, Hashable {
         self.to = to
         self.changes = changes
         self.evidence = evidence
+        self.shapes = shapes
     }
 
     init(from decoder: Decoder) throws {
@@ -56,6 +60,7 @@ nonisolated struct V1PlannedSessionChange: Decodable, Sendable, Hashable {
         to = (try? container.decode(Side.self, forKey: .to)) ?? Side()
         changes = (try? container.decode([V1SessionChangeRow].self, forKey: .changes)) ?? []
         evidence = (try? container.decode([V1BodySignal].self, forKey: .evidence)) ?? []
+        shapes = try? container.decodeIfPresent(V1SessionShapes.self, forKey: .shapes)
     }
 
     private static func isoDate(_ text: String) -> Date? {

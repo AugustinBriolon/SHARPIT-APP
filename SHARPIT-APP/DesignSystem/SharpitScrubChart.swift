@@ -53,7 +53,8 @@ struct SharpitScrubChart: View {
             ForEach(points) { point in
                 switch kind {
                 case .line:
-                    if let hue {
+                    // Over a band, the wash would read as a second one.
+                    if let hue, band == nil {
                         AreaMark(x: .value(String(localized: "Jour"), point.date), y: .value(axisName, point.value))
                             .interpolationMethod(.monotone)
                             .foregroundStyle(hue.opacity(0.08))
@@ -82,6 +83,7 @@ struct SharpitScrubChart: View {
                 Rectangle().frame(width: geo.size.width * drawProgress)
             }
         }
+        .chartXScale(range: .plotDimension(padding: hue != nil && kind == .line ? 5 : 0))
         .modifier(ScrubYScale(kind: kind, values: domainValues))
         .chartYAxis(hue == nil ? .automatic : .hidden)
         .chartXAxis(hue == nil ? .automatic : .hidden)
@@ -121,7 +123,7 @@ struct SharpitScrubChart: View {
                 yStart: .value(String(localized: "Bas"), band.lowerBound),
                 yEnd: .value(String(localized: "Haut"), band.upperBound)
             )
-            .foregroundStyle(SharpitColor.signalRecovery.opacity(0.12))
+            .foregroundStyle(hue == nil ? SharpitColor.signalRecovery.opacity(0.12) : SharpitColor.slate.opacity(0.2))
         }
     }
 

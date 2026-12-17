@@ -141,6 +141,8 @@ nonisolated struct V1TodayMorningProposal: Codable, Sendable, Equatable {
     var checkInDone: Bool? = nil
     var decisionId: String
     var sessionId: String
+    /// « RIDE », for the sport's hue.
+    var sessionType: String? = nil
     var direction: Direction
     var changeSummary: String
     var why: String
@@ -150,6 +152,8 @@ nonisolated struct V1TodayMorningProposal: Codable, Sendable, Equatable {
     var changes: [V1SessionChangeRow]? = nil
     /// What the body says, each figure against the athlete's range.
     var evidence: [V1BodySignal]? = nil
+    /// Both versions as they are drawn; nil for strength.
+    var shapes: V1SessionShapes? = nil
 }
 
 /// Regularity, computed server-side from the athlete's recent activities.

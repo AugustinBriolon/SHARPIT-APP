@@ -792,18 +792,53 @@ struct ScreenDemoHost: View {
                         ActivityView(client: DemoActivities(), tokenProvider: { "demo" })
                     }
                 }
+            case "morning-easing":
+                ScrollView {
+                    MorningProposalCard(
+                        proposal: V1TodayMorningProposal(
+                            checkInDone: true,
+                            decisionId: "d", sessionId: "s", sessionType: "RUN", direction: .down,
+                            changeSummary: "Seuil → Endurance · 60 → 45 min · charge 71 → 39",
+                            why: "Ton corps n’a pas récupéré. Le travail dur sort de la séance, la sortie reste, facile et plus courte.",
+                            from: .init(intensityLabel: "Seuil", durationMin: 60, description: "15 min échauffement · 4× (8 min seuil + 1 min 30 récup) · 7 min retour au calme"),
+                            to: .init(intensityLabel: "Endurance", durationMin: 45, description: "10 min échauffement · 28 min endurance · 7 min retour au calme"),
+                            changes: DemoBody.easing, evidence: DemoBody.lowEvidence, shapes: DemoBody.easedShapes
+                        ),
+                        onAnswer: { _ in }
+                    )
+                    .padding(SharpitSpacing.md)
+                }
+            case "session-change", "morning-detail", "morning-detail-low":
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    SessionChangeSheet(
+                        detail: SessionChangeDetail(V1PlannedSessionChange(
+                            at: .now, direction: screen == "morning-detail-low" ? .down : .up,
+                            summary: screen == "morning-detail-low" ? "Seuil → Endurance · 60 → 45 min · charge 71 → 39" : "3 × 8 min tempo · charge 45 → 53",
+                            why: screen == "morning-detail-low"
+                                ? "Ton corps n’a pas récupéré. Le travail dur sort de la séance, la sortie reste, facile et plus courte."
+                                : "Tous tes signaux sont dans ta plage. Des blocs au tempo entrent dans ta sortie, sans l’allonger.",
+                            from: .init(description: screen == "morning-detail-low"
+                                ? "15 min échauffement · 4× (8 min seuil + 1 min 30 récup) · 7 min retour au calme"
+                                : "15 min échauffement · 50 min endurance · 10 min retour au calme"), to: .init(),
+                            changes: screen == "morning-detail-low" ? DemoBody.easing : DemoBody.changes,
+                            evidence: screen == "morning-detail-low" ? DemoBody.lowEvidence : DemoBody.evidence,
+                            shapes: screen == "morning-detail-low" ? DemoBody.easedShapes : DemoBody.shapes
+                        )),
+                        hue: SharpitSportTone.hue(for: screen == "morning-detail-low" ? .run : .bike)
+                    )
+                }
             case "today-extras":
                 ScrollView {
                     VStack(spacing: SharpitSpacing.md) {
                         MorningProposalCard(
                             proposal: V1TodayMorningProposal(
                                 checkInDone: false,
-                                decisionId: "d", sessionId: "s", direction: .up,
+                                decisionId: "d", sessionId: "s", sessionType: "BIKE", direction: .up,
                                 changeSummary: "3 × 8 min tempo · charge 45 → 53",
                                 why: "Tous tes signaux sont dans ta plage. Des blocs au tempo entrent dans ta sortie, sans l’allonger.",
                                 from: .init(intensityLabel: "Endurance", durationMin: 75, description: "15 min échauffement · 50 min endurance · 10 min retour au calme"),
                                 to: .init(intensityLabel: "Tempo", durationMin: 75, description: "15 min échauffement · 17 min endurance · 3× (8 min tempo + 3 min récup) · 10 min retour au calme"),
-                                changes: DemoBody.changes, evidence: DemoBody.evidence
+                                changes: DemoBody.changes, evidence: DemoBody.evidence, shapes: DemoBody.shapes
                             ),
                             onCheckIn: {},
                             onAnswer: { _ in }
@@ -1669,11 +1704,17 @@ extension PlannedSessionPreview {
             change: V1PlannedSessionChange(
                 at: Calendar.current.date(bySettingHour: 7, minute: 40, second: 0, of: .now) ?? .now,
                 direction: .up,
-                summary: String(localized: "Endurance 45 min → Seuil 50 min"),
+                summary: "5 × 3 min seuil · 45 → 50 min · charge 41 → 62",
                 why: String(localized: "Ta VFC est revenue dans ta moyenne et ta nuit a été longue : tu as la marge pour un peu d'intensité."),
                 from: .init(intensity: "ENDURANCE", durationMin: 45, load: 41, description: String(localized: "45 min en aisance respiratoire, terrain plat.")),
                 to: .init(intensity: "THRESHOLD", durationMin: 50, load: 62),
-                changes: DemoBody.changes, evidence: DemoBody.evidence
+                changes: [
+                    .init(label: "Blocs", from: "Aucun", to: "5 × 3 min seuil"),
+                    .init(label: "Cible", from: "5:45–6:20 /km", to: "4:05–4:20 /km"),
+                    .init(label: "Durée", from: "45 min", to: "50 min", delta: "+11 %"),
+                    .init(label: "Charge", from: "41", to: "62", delta: "+51 %"),
+                ],
+                evidence: DemoBody.evidence, shapes: DemoBody.thresholdShapes
             )
         )
     }
@@ -2139,14 +2180,55 @@ enum DemoBody {
     static let changes: [V1SessionChangeRow] = [
         .init(label: "Blocs", from: "Aucun", to: "3 × 8 min tempo"),
         .init(label: "Cible", from: "98–123 W", to: "137–145 W"),
-        .init(label: "Charge", from: "45", to: "53"),
+        .init(label: "Charge", from: "45", to: "53", delta: "+18 %"),
     ]
     static let evidence: [V1BodySignal] = [
-        .init(label: "VFC sur 7 jours", value: "70 ms", reference: "67 à 73 ms", status: .good),
-        .init(label: "VFC cette nuit", value: "79 ms", reference: "64 ms au moins", status: .good),
-        .init(label: "FC au repos", value: "45 bpm", reference: "49 bpm au plus", status: .good),
-        .init(label: "Sommeil", value: "7 h 32", reference: "6 h au moins", status: .good),
-        .init(label: "Séances dures, 7 jours", value: "1, il y a 5 j", reference: "1 au plus, 2 j avant", status: .good),
+        .init(label: "VFC sur 7 jours", value: "70 ms", reference: "67 à 73 ms", status: .good, key: "HRV_TREND", days: nights(around: 69, by: 3, last: 70), low: 67, high: 73),
+        .init(label: "VFC cette nuit", value: "79 ms", reference: "64 ms au moins", status: .good, key: "HRV_NIGHT", days: nights(around: 70, by: 11, last: 79), low: 64),
+        .init(label: "FC au repos", value: "45 bpm", reference: "49 bpm au plus", status: .good, key: "RESTING_HR", days: nights(around: 47, by: 3, last: 45), high: 49),
+        .init(label: "Sommeil", value: "7 h 32", reference: "6 h au moins", status: .good, key: "SLEEP", days: nights(around: 430, by: 60, last: 452), low: 360),
+        .init(label: "Fatigue d’entraînement", value: "Basse", reference: "Basse au plus", status: .good, key: "FATIGUE"),
+        .init(label: "Séances dures, 7 jours", value: "1, il y a 5 j", reference: "1 au plus, il y a 2 j", status: .good, key: "HARD_WORK", days: (0..<7).map { .init(day: day(6 - $0), value: $0 == 1 ? 1 : 0) }),
     ]
+    /// A bad week: the trend and last night under the range, for an easing (`morning-easing`).
+    static let lowEvidence: [V1BodySignal] = [
+        .init(label: "VFC sur 7 jours", value: "58 ms", reference: "67 à 73 ms", status: .low, key: "HRV_TREND", days: nights(around: 66, by: 4, last: 58), low: 67, high: 73),
+        .init(label: "VFC cette nuit", value: "52 ms", reference: "64 ms au moins", status: .low, key: "HRV_NIGHT", days: nights(around: 64, by: 11, last: 52), low: 64),
+    ] + evidence.dropFirst(2)
+    static let easing: [V1SessionChangeRow] = [
+        .init(label: "Blocs", from: "4 × 8 min seuil", to: "Aucun"),
+        .init(label: "Cible", from: "5:00–5:15 /km", to: "5:45–6:20 /km"),
+        .init(label: "Durée", from: "60 min", to: "45 min", delta: "−25 %"),
+        .init(label: "Charge", from: "71", to: "39", delta: "−45 %"),
+    ]
+    static let shapes = V1SessionShapes(
+        from: [step(15, 0.3), step(50, 0.42), step(10, 0.25)],
+        to: [step(15, 0.3), step(17, 0.42)] + (0..<3).flatMap { _ in [step(8, 0.69, true), step(3, 0.25)] } + [step(10, 0.25)]
+    )
+    static let easedShapes = V1SessionShapes(
+        from: [step(15, 0.5)] + (0..<4).flatMap { _ in [step(8, 0.96, true), step(1.5, 0.4)] } + [step(7, 0.45)],
+        to: [step(10, 0.5), step(28, 0.6), step(7, 0.45)]
+    )
+
+    static let thresholdShapes = V1SessionShapes(
+        from: [step(10, 0.5), step(28, 0.6), step(7, 0.45)],
+        to: [step(15, 0.5)] + (0..<5).flatMap { _ in [step(3, 1, true), step(1.5, 0.4)] } + [step(10, 0.45)]
+    )
+
+    private static func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> V1SessionShapes.Step {
+        .init(seconds: minutes * 60, cost: cost, isWork: isWork)
+    }
+
+    private static func day(_ ago: Int) -> String {
+        TrainingDayId.today(now: Calendar.current.date(byAdding: .day, value: -ago, to: .now) ?? .now)
+    }
+
+    /// Four weeks that wander `by` either side of a level and end on `last`.
+    private static func nights(around level: Double, by spread: Double, last: Double) -> [V1BodySignal.Day] {
+        (0..<28).map { n in
+            let wander = (sin(Double(n) * 1.7) + sin(Double(n) * 0.6)) / 2
+            return .init(day: day(27 - n), value: n == 27 ? last : (level + spread * wander).rounded())
+        }
+    }
 }
 #endif

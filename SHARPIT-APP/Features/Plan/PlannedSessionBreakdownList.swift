@@ -7,6 +7,8 @@ struct PlannedSessionBreakdownList: View {
     let derived: Bool
     /// The sport's hue, for the session's shape; none, the shape is ink.
     var hue: Color = SharpitColor.foreground
+    /// Off where the page already draws the session above.
+    var showsShape = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -21,7 +23,7 @@ struct PlannedSessionBreakdownList: View {
                     PlannedStepsEstimatedTag()
                 }
             }
-            if let shape = SessionShapeSegment.segments(from: steps) {
+            if showsShape, let shape = SessionShapeSegment.segments(from: steps) {
                 SessionShapeBar(segments: shape, hue: hue)
                     .padding(.top, 6)
                     .padding(.bottom, 2)
