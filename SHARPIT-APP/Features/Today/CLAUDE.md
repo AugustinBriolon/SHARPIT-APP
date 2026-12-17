@@ -89,8 +89,9 @@ rising step by step, lit up to the answer, the figure rolling to it — and ever
 (`BrickTransitionRating.label`), the five tiles, the note.
 
 **Ce soir, bilan, semaine prête (the athlete's call, 2026-12-17, `docs/adr/0076`).** Today's page carries, under
-the cards that ask for an answer, « Ce soir » (`TonightSection`: « Au lit à 22:30 » big, the screens and the need
-on one line, the 7-night debt in the watch ink from 30 min; a tap opens Sommeil), read with the night
+the cards that ask for an answer, « Ce soir » (`TonightSection`, the night dial picked from three mock-ups: a 24-hour dial with the night
+from bedtime to wake in the sleep hue and its hours in the centre, « Coucher » and « Réveil » big beside it,
+the screens off and the 7-night debt from 30 min on one line under it; a tap opens Sommeil), read with the night
 `TodayView` already fetches, shown once the server has a bedtime. Last week's review sits at the top of those
 cards for three days after it is written (`WeekReviewHomeCard`, `WeekReviewHomeReadout.isFresh`), and
 « Ta semaine est prête » is a card with « Voir ma semaine ». `SharpitScreenDemo home-cards` shows the three.

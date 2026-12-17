@@ -1,156 +1,165 @@
 import SwiftUI
 
-/// « Ce soir » on Résumé (the athlete's call, 2026-12-17; the first big « Au lit à 22:30 » was turned
-/// down): the evening as a short line of time — screens off, in bed, awake — the night itself in the
-/// sleep hue, each moment's hour under it. The 7-night debt, when it is worth naming, closes it. A tap
-/// opens Sommeil.
+/// « Ce soir » on Résumé, the night dial the athlete picked (2026-12-17, proposal A of three): a
+/// 24-hour dial, midnight at the top, the night to come drawn in the sleep hue from bedtime to wake,
+/// the hours of sleep it holds in its centre; bedtime and wake read big beside it; the screens off and
+/// the 7-night debt on one line under it. A tap opens Sommeil.
 struct TonightSection: View {
     let sleep: V1SleepResponse
     let onOpen: () -> Void
 
     var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Ce soir")
-                        .font(SharpitTypography.sectionTitle)
-                        .tracking(SharpitTypography.sectionTitleTracking)
-                        .foregroundStyle(SharpitColor.foreground)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: SharpitSpacing.xs)
-                    if let need = TonightReadout.need(sleep) {
-                        Text(need)
-                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
+        if let night = TonightReadout.night(sleep) {
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Ce soir")
+                            .font(SharpitTypography.sectionTitle)
+                            .tracking(SharpitTypography.sectionTitleTracking)
+                            .foregroundStyle(SharpitColor.foreground)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(SharpitColor.slate)
+                            .accessibilityHidden(true)
                     }
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(SharpitColor.slate)
-                        .accessibilityHidden(true)
+                    HStack(spacing: SharpitSpacing.lg) {
+                        TonightDial(night: night)
+                            .frame(width: 132, height: 132)
+                        VStack(alignment: .leading, spacing: 14) {
+                            figure(String(localized: "Coucher"), night.bedtime)
+                            figure(String(localized: "Réveil"), night.wake)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    if night.windDown != nil || night.debt != nil {
+                        VStack(spacing: 0) {
+                            CliniqueDivider()
+                            HStack {
+                                if let windDown = night.windDown {
+                                    Text("Écrans coupés à \(windDown)")
+                                        .foregroundStyle(SharpitColor.slate)
+                                }
+                                Spacer(minLength: SharpitSpacing.xs)
+                                if let debt = night.debt {
+                                    Text("Dette \(debt)")
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(CliniqueStatus.watch.foreground)
+                                }
+                            }
+                            .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .subheadline, digits: true))
+                            .padding(.vertical, 12)
+                            CliniqueDivider()
+                        }
+                    }
                 }
-                TonightTrack(moments: TonightReadout.moments(sleep))
-                if let debt = TonightReadout.debtLine(sleep) {
-                    Label(debt, systemImage: "exclamationmark.circle")
-                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote, digits: true))
-                        .foregroundStyle(CliniqueStatus.watch.foreground)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
+            .buttonStyle(.sharpitPressable)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(TonightReadout.spoken(night))
+            .accessibilityHint(Text("Ouvre Sommeil"))
         }
-        .buttonStyle(.sharpitPressable)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(TonightReadout.spoken(sleep))
-        .accessibilityHint(Text("Ouvre Sommeil"))
+    }
+
+    private func figure(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+            Text(value)
+                .font(SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title2, digits: true))
+                .foregroundStyle(SharpitColor.foreground)
+        }
     }
 }
 
-/// The moments on one line: a dotted lead-in to bed, the night as a bar in the sleep hue, each
-/// moment's hour and name under its dot.
-private struct TonightTrack: View {
-    let moments: [TonightReadout.Moment]
+/// The 24-hour dial: a quiet ring, the night as an arc in the sleep hue, the quarters dotted inside.
+private struct TonightDial: View {
+    let night: TonightReadout.Night
+    private let line: CGFloat = 14
 
     var body: some View {
-        VStack(spacing: 8) {
-            GeometryReader { geo in
-                let width = geo.size.width
-                ZStack(alignment: .leading) {
-                    ForEach(Array(zip(moments, moments.dropFirst())), id: \.0.id) { from, to in
-                        let x0 = width * from.at, x1 = width * to.at
-                        if to.isNight {
-                            Capsule()
-                                .fill(SharpitColor.pillarSleep.opacity(0.85))
-                                .frame(width: max(x1 - x0, 6), height: 8)
-                                .offset(x: x0)
-                        } else {
-                            Path { path in
-                                path.move(to: CGPoint(x: x0, y: 4))
-                                path.addLine(to: CGPoint(x: x1, y: 4))
-                            }
-                            .stroke(SharpitColor.slate.opacity(0.5), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 5]))
-                        }
-                    }
-                    ForEach(moments) { moment in
-                        Circle()
-                            .fill(SharpitColor.card)
-                            .overlay(Circle().strokeBorder(moment.isNight || moment.id == "bed" ? SharpitColor.pillarSleep : SharpitColor.slate, lineWidth: 2))
-                            .frame(width: 12, height: 12)
-                            .offset(x: width * moment.at - 6, y: -2)
-                    }
-                }
+        ZStack {
+            Circle()
+                .stroke(SharpitColor.tile, lineWidth: line)
+            Circle()
+                .trim(from: 0, to: night.length)
+                .stroke(SharpitColor.pillarSleep, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90 + night.start * 360))
+            VStack(spacing: 0) {
+                Text(night.need)
+                    .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title3, digits: true))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                Text("de sommeil")
+                    .font(SharpitTypography.meta)
+                    .foregroundStyle(SharpitColor.slate)
             }
-            .frame(height: 8)
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(Array(moments.enumerated()), id: \.element.id) { index, moment in
-                    VStack(alignment: alignment(index), spacing: 2) {
-                        Text(moment.clock)
-                            .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
-                            .foregroundStyle(SharpitColor.foreground)
-                        Text(moment.label)
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                    .frame(maxWidth: .infinity, alignment: frameAlignment(index))
+            .padding(.horizontal, line + 6)
+            // Midnight, 6 h, noon and 18 h as dots just inside the ring.
+            GeometryReader { geo in
+                let radius = geo.size.width / 2 - line - 5
+                ForEach(0..<4, id: \.self) { quarter in
+                    let angle = Double(quarter) * .pi / 2
+                    Circle()
+                        .fill(SharpitColor.slate.opacity(quarter == 0 ? 0.9 : 0.45))
+                        .frame(width: 3, height: 3)
+                        .position(
+                            x: geo.size.width / 2 + radius * sin(angle),
+                            y: geo.size.height / 2 - radius * cos(angle)
+                        )
                 }
             }
         }
-        .padding(.horizontal, 6)
-    }
-
-    private func alignment(_ index: Int) -> HorizontalAlignment {
-        index == 0 ? .leading : (index == moments.count - 1 ? .trailing : .center)
-    }
-
-    private func frameAlignment(_ index: Int) -> Alignment {
-        index == 0 ? .leading : (index == moments.count - 1 ? .trailing : .center)
+        .padding(line / 2)
+        .accessibilityHidden(true)
     }
 }
 
 enum TonightReadout {
-    struct Moment: Identifiable, Equatable {
-        let id: String
-        let label: String
-        let clock: String
-        /// Its place along the evening, 0 to 1.
-        let at: Double
-        /// True for the end of the night: the bar before it is sleep.
-        var isNight = false
+    struct Night: Equatable {
+        let bedtime: String
+        let wake: String
+        let need: String
+        /// Where bedtime and the night's length sit on the dial, 0 to 1 from midnight.
+        let start: Double
+        let length: Double
+        let windDown: String?
+        let debt: String?
     }
 
-    /// Shown once the server has a bedtime for tonight.
-    static func isWorthShowing(_ sleep: V1SleepResponse) -> Bool {
-        sleep.recommendedBedtimeMin != nil
-    }
-
-    /// Screens off (when known), in bed, awake after the night's need — placed by their hours.
-    static func moments(_ sleep: V1SleepResponse) -> [Moment] {
-        guard let bed = sleep.recommendedBedtimeMin else { return [] }
+    /// Nil until the server has a bedtime for tonight.
+    static func night(_ sleep: V1SleepResponse) -> Night? {
+        guard let bed = sleep.recommendedBedtimeMin else { return nil }
         let need = sleep.sleepNeededMin ?? sleep.recommendedDurationMin ?? sleep.targetMin
-        let start = sleep.windDownStartMin.map { $0 > bed ? $0 - 1_440 : $0 } ?? bed
-        let wake = bed + need
-        let span = max(wake - start, 1)
-        var moments: [Moment] = []
-        if let windDown = sleep.windDownStartMin, start < bed {
-            moments.append(Moment(id: "screens", label: String(localized: "Écrans coupés"), clock: SleepReadout.clock(windDown), at: 0))
-        }
-        moments.append(Moment(id: "bed", label: String(localized: "Au lit"), clock: SleepReadout.clock(bed), at: (bed - start) / span))
-        moments.append(Moment(id: "wake", label: String(localized: "Réveil"), clock: SleepReadout.clock(wake.truncatingRemainder(dividingBy: 1_440)), at: 1, isNight: true))
-        return moments
+        let day = 1_440.0
+        let bedOnClock = (bed.truncatingRemainder(dividingBy: day) + day).truncatingRemainder(dividingBy: day)
+        let wake = (bedOnClock + need).truncatingRemainder(dividingBy: day)
+        return Night(
+            bedtime: SleepReadout.clock(bedOnClock),
+            wake: SleepReadout.clock(wake),
+            need: SleepReadout.duration(need),
+            start: bedOnClock / day,
+            length: min(max(need / day, 0), 1),
+            windDown: sleep.windDownStartMin.map { SleepReadout.clock($0) },
+            debt: sleep.debt7Min.flatMap { $0 >= 30 ? SleepReadout.duration($0) : nil }
+        )
     }
 
-    /// « Besoin 8 h 15 ».
-    static func need(_ sleep: V1SleepResponse) -> String? {
-        (sleep.sleepNeededMin ?? sleep.recommendedDurationMin).map { String(localized: "Besoin \(SleepReadout.duration($0))") }
-    }
+    static func isWorthShowing(_ sleep: V1SleepResponse) -> Bool { night(sleep) != nil }
 
-    /// « 1 h 36 de dette sur 7 nuits », from half an hour owed; nil otherwise.
-    static func debtLine(_ sleep: V1SleepResponse) -> String? {
-        guard let debt = sleep.debt7Min, debt >= 30 else { return nil }
-        return String(localized: "\(SleepReadout.duration(debt)) de dette sur 7 nuits")
-    }
-
-    static func spoken(_ sleep: V1SleepResponse) -> String {
-        let moments = moments(sleep).map { "\($0.label) \($0.clock)" }
-        return ([String(localized: "Ce soir")] + moments + [need(sleep), debtLine(sleep)].compactMap { $0 }).joined(separator: ", ")
+    static func spoken(_ night: Night) -> String {
+        [
+            String(localized: "Ce soir"),
+            String(localized: "coucher \(night.bedtime)"),
+            String(localized: "réveil \(night.wake)"),
+            String(localized: "\(night.need) de sommeil"),
+            night.windDown.map { String(localized: "écrans coupés à \($0)") },
+            night.debt.map { String(localized: "dette \($0)") },
+        ].compactMap { $0 }.joined(separator: ", ")
     }
 }
