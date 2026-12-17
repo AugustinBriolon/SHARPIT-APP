@@ -54,23 +54,28 @@ struct WeekReviewHomeCard: View {
     }
 }
 
-/// Seven bars, Monday to Sunday, the week's load; a day without data is a dot.
+/// Seven bars, Monday to Sunday, the week's load, each day's initial under it; a day without
+/// data is a short grey stub.
 private struct WeekLoadBars: View {
     let load: [Double?]
+    private static let days = ["L", "M", "M", "J", "V", "S", "D"]
 
     var body: some View {
         let peak = max(load.compactMap { $0 }.max() ?? 1, 1)
-        HStack(alignment: .bottom, spacing: 6) {
-            ForEach(Array(load.prefix(7).enumerated()), id: \.offset) { _, value in
+        HStack(alignment: .bottom, spacing: 0) {
+            ForEach(Array(load.prefix(7).enumerated()), id: \.offset) { index, value in
                 VStack(spacing: 4) {
-                    Capsule()
-                        .fill(value.map { $0 > 0 } == true ? SharpitColor.foreground : SharpitColor.divider)
-                        .frame(height: max(4, 36 * CGFloat((value ?? 0) / peak)))
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill((value ?? 0) > 0 ? SharpitColor.foreground : SharpitColor.divider)
+                        .frame(width: 14, height: max(4, 40 * CGFloat((value ?? 0) / peak)))
+                        .frame(height: 40, alignment: .bottom)
+                    Text(Self.days[index])
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
                 }
-                .frame(maxWidth: .infinity, maxHeight: 36, alignment: .bottom)
+                .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 36)
         .accessibilityHidden(true)
     }
 }

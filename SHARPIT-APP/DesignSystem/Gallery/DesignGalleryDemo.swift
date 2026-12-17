@@ -802,6 +802,36 @@ struct ScreenDemoHost: View {
                 Color.clear.sheet(isPresented: .constant(true)) {
                     SessionChangeSheet(proposal: proposal, hue: SharpitSportTone.hue(for: screen == "morning-detail" ? .bike : .run)) { EmptyView() }
                 }
+            case "coach-actions":
+                // The coach's ways in, as an empty thread shows them over the box.
+                VStack {
+                    Spacer()
+                    CoachQuickActionList(actions: CoachQuickAction.offered(), showsDividers: false, onPick: { _ in }, inset: SharpitSpacing.xs)
+                        .padding(.horizontal, SharpitSpacing.pageInset)
+                        .padding(.bottom, 120)
+                }
+            case "home-cards":
+                // Résumé's two cards a demo day lacks: the week written ahead and last week's review.
+                ScrollView {
+                    VStack(spacing: SharpitSpacing.md) {
+                        WeekReviewHomeCard(review: V1WeeklyReview(
+                            id: "demo", weekStart: "2026-12-07", content: "",
+                            stats: {
+                                var stats = V1WeeklyStats()
+                                stats.dailyLoad = [62, nil, 85, 40, nil, 120, 70]
+                                stats.sessionsCompleted = 4
+                                stats.sessionsPlanned = 5
+                                stats.totalDurationMin = 312
+                                stats.totalLoad = 377
+                                stats.prevTotalLoad = 342
+                                return stats
+                            }(),
+                            generatedAt: .now
+                        )) {}
+                        PlanHorizonCard(horizon: V1TodayPlanHorizon(startDate: "2026-12-21", sessionCount: 5)) {}
+                    }
+                    .padding(SharpitSpacing.lg)
+                }
             case "today-extras":
                 ScrollView {
                     VStack(spacing: SharpitSpacing.md) {
