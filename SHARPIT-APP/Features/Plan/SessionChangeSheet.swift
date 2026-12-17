@@ -1,133 +1,52 @@
 import SwiftUI
 
-/// « Modifiée ce matin »: the card under a session's title when an accepted proposal rewrote it.
-/// It shows the change itself, the old session under the new one, and a tap opens the rest: the
-/// session is overwritten in place, so without it the athlete sees a tempo where they planned an
-/// endurance run and no reason why.
-struct SessionChangeCard: View {
-    let change: V1PlannedSessionChange
+/// The morning's proposal in full, before the answer: the planned session under the proposed one,
+/// the figures that move, then the body's own measures behind it.
+struct SessionChangeSheet<Actions: View>: View {
+    let proposal: V1TodayMorningProposal
     let hue: Color
-    @State private var isShowingDetail = false
+    /// The answer it waits for.
+    @ViewBuilder var actions: Actions
+    @Environment(\.dismiss) private var dismiss
 
-    var body: some View {
-        Button {
-            isShowingDetail = true
-        } label: {
-            VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-                HStack(alignment: .center, spacing: SharpitSpacing.sm) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(SessionChangeReadout.when(change.at))
-                            .font(SharpitTypography.meta)
-                            .foregroundStyle(SharpitColor.slate)
-                        Text(change.shapes == nil ? change.summary : SessionChangeReadout.heart(change.summary))
-                            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
-                            .foregroundStyle(SharpitColor.foreground)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                        .accessibilityHidden(true)
-                }
-                if let shapes = change.shapes {
-                    SessionCompareChart(shapes: shapes, hue: hue)
-                }
-            }
-            .multilineTextAlignment(.leading)
-            .cliniqueCard()
-        }
-        .buttonStyle(.sharpitPressable)
-        .accessibilityHint(String(localized: "Montre ce qui a changé et pourquoi"))
-        .sheet(isPresented: $isShowingDetail) {
-            SessionChangeSheet(detail: SessionChangeDetail(change), hue: hue)
-        }
-    }
-}
-
-/// A change to read in full, waiting for an answer or already taken: one page for both.
-nonisolated struct SessionChangeDetail {
-    let eyebrow: String
-    let summary: String
-    let why: String
-    let rows: [V1SessionChangeRow]
-    let shapes: V1SessionShapes?
-    let signalsTitle: String
-    let signals: [V1BodySignal]
     /// The steps of each version, in words.
-    let steps: [(title: String, text: String)]
-
-    /// The change itself: « 3 × 8 min tempo ».
-    var title: String { rows.isEmpty ? summary : SessionChangeReadout.heart(summary) }
-
-    init(_ change: V1PlannedSessionChange) {
-        eyebrow = SessionChangeReadout.when(change.at)
-        summary = change.summary
-        why = change.why
-        rows = SessionChangeReadout.rows(change)
-        shapes = change.shapes
-        signalsTitle = String(localized: "Ce que disait ton corps")
-        signals = change.evidence
-        // The page under the sheet lists the new steps.
-        let before = change.from.description.flatMap { $0 == change.to.description ? nil : $0 }
-        steps = before.map { [(String(localized: "Déroulé prévu avant"), $0)] } ?? []
-    }
-
-    init(_ proposal: V1TodayMorningProposal) {
-        eyebrow = MorningProposalReadout.eyebrow(proposal.direction)
-        summary = proposal.changeSummary
-        why = proposal.why
-        rows = proposal.changes ?? []
-        shapes = proposal.shapes
-        signalsTitle = String(localized: "Ce que dit ton corps")
-        signals = proposal.evidence ?? []
-        steps = [
+    private var steps: [(title: String, text: String)] {
+        [
             (String(localized: "Déroulé proposé"), proposal.to.description),
             (String(localized: "Déroulé prévu"), proposal.from.description),
         ].compactMap { title, text in text.flatMap { $0.isEmpty ? nil : (title, $0) } }
     }
-}
-
-/// What a recalibration does to a session: the old one under the new, the figures that move, then
-/// the body's own measures behind it.
-struct SessionChangeSheet<Actions: View>: View {
-    let detail: SessionChangeDetail
-    let hue: Color
-    /// The answer, when the change still waits for one.
-    @ViewBuilder var actions: Actions
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let title = MorningProposalReadout.title(proposal)
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-                    Text(detail.title)
+                    Text(title)
                         .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title, digits: true))
                         .tracking(-0.5)
                         .foregroundStyle(SharpitColor.foreground)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    if !detail.why.isEmpty {
-                        prose(detail.why)
-                    }
+                    prose(proposal.why)
                 }
                 VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                    if let shapes = detail.shapes {
+                    if let shapes = proposal.shapes {
                         SessionCompareChart(shapes: shapes, hue: hue, height: 112, rises: true)
                         Text("Largeur : durée. Hauteur : effort. Surface : charge.")
                             .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
                             .foregroundStyle(SharpitColor.slate)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    SessionChangeFigures(rows: SessionChangeReadout.beyond(detail.title, detail.rows))
+                    SessionChangeFigures(rows: SessionChangeReadout.beyond(title, proposal.changes ?? []))
                 }
-                if !detail.signals.isEmpty {
+                if let signals = proposal.evidence, !signals.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        sectionTitle(detail.signalsTitle)
-                        BodySignalList(signals: detail.signals)
+                        sectionTitle(String(localized: "Ce que dit ton corps"))
+                        BodySignalList(signals: signals)
                     }
                 }
-                ForEach(detail.steps, id: \.title) { step in
+                ForEach(steps, id: \.title) { step in
                     VStack(alignment: .leading, spacing: 6) {
                         sectionTitle(step.title)
                         prose(step.text.replacingOccurrences(of: " · ", with: "\n"))
@@ -147,9 +66,9 @@ struct SessionChangeSheet<Actions: View>: View {
         .sharpitSheet()
     }
 
-    /// When it happened, on a strip of its own: the figures scroll under it, not under the cross.
+    /// What the night says, on a strip of its own: the figures scroll under it, not under the cross.
     private var heading: some View {
-        Text(detail.eyebrow)
+        Text(MorningProposalReadout.eyebrow(proposal.direction))
             .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
             .foregroundStyle(SharpitColor.slate)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -175,12 +94,6 @@ struct SessionChangeSheet<Actions: View>: View {
             .lineSpacing(3)
             .foregroundStyle(SharpitColor.slate)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-extension SessionChangeSheet where Actions == EmptyView {
-    init(detail: SessionChangeDetail, hue: Color) {
-        self.init(detail: detail, hue: hue) { EmptyView() }
     }
 }
 
@@ -213,24 +126,5 @@ nonisolated enum SessionChangeReadout {
     static func spoken(_ row: V1SessionChangeRow) -> String {
         [String(localized: "\(row.label) : avant \(row.from), après \(row.to)"), row.delta]
             .compactMap { $0 }.joined(separator: ", ")
-    }
-
-    /// The server's own rows; on an older change, the figures either side knows, « — » where one
-    /// side does not.
-    static func rows(_ change: V1PlannedSessionChange) -> [V1SessionChangeRow] {
-        if !change.changes.isEmpty { return change.changes }
-        let intensity = { (value: String?) in value.map { CoachProposal.intensityLabels[$0] ?? $0.capitalized } }
-        let duration = { (value: Double?) in value.map { SharpitFigureFormat.duration(minutes: $0) } }
-        let load = { (value: Double?) in value.map { "\(Int($0.rounded()))" } }
-        return [
-            row(String(localized: "Intensité"), intensity(change.from.intensity), intensity(change.to.intensity)),
-            row(String(localized: "Durée"), duration(change.from.durationMin), duration(change.to.durationMin)),
-            row(String(localized: "Charge"), load(change.from.load), load(change.to.load)),
-        ].compactMap { $0 }
-    }
-
-    private static func row(_ label: String, _ before: String?, _ after: String?) -> V1SessionChangeRow? {
-        guard before != nil || after != nil else { return nil }
-        return V1SessionChangeRow(label: label, from: before ?? "—", to: after ?? "—")
     }
 }

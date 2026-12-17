@@ -23,9 +23,6 @@ struct PlannedSessionSummary<Actions: View>: View {
                         .foregroundStyle(SharpitColor.slate)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let change = preview.change {
-                    SessionChangeCard(change: change, hue: hue)
-                }
                 if !preview.metrics.isEmpty {
                     figures
                 }
@@ -36,7 +33,7 @@ struct PlannedSessionSummary<Actions: View>: View {
             }
             VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
                 if !steps.isEmpty {
-                    PlannedSessionBreakdownList(steps: steps, derived: stepsAreDerived, hue: hue, showsShape: !isDrawnByChange)
+                    PlannedSessionBreakdownList(steps: steps, derived: stepsAreDerived, hue: hue)
                         .padding(.top, SharpitSpacing.xs)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 } else if isLoadingBreakdown {
@@ -72,6 +69,11 @@ struct PlannedSessionSummary<Actions: View>: View {
                             .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
                             .foregroundStyle(SharpitColor.slate)
                     }
+                    if let change = preview.change {
+                        Text(SessionChangeReadout.when(change.at))
+                            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                            .foregroundStyle(SharpitColor.slate)
+                    }
                 }
             }
         }
@@ -88,12 +90,6 @@ struct PlannedSessionSummary<Actions: View>: View {
     }
 
     private var hue: Color { SharpitSportTone.hue(for: preview.sportType) }
-
-    /// The change's card already draws this session, unless it was edited since.
-    private var isDrawnByChange: Bool {
-        guard let drawn = preview.change?.shapes?.to, let shape = SessionShapeSegment.segments(from: steps) else { return false }
-        return abs(drawn.reduce(0) { $0 + $1.seconds } - shape.reduce(0) { $0 + $1.seconds }) < 60
-    }
 
 }
 

@@ -57,7 +57,7 @@ struct MorningProposalCard: View {
         }
         .cliniqueCard()
         .sheet(isPresented: $isShowingDetail) {
-            SessionChangeSheet(detail: SessionChangeDetail(proposal), hue: hue) {
+            SessionChangeSheet(proposal: proposal, hue: hue) {
                 answers { accept in
                     isShowingDetail = false
                     onAnswer(accept)

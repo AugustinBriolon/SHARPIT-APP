@@ -273,22 +273,6 @@
         }
       }
     },
-    "Ce que disait ton corps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What your body said"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que disait ton corps"
-          }
-        }
-      }
-    },
     "dans ton repère" : {
       "localizations" : {
         "en" : {
@@ -24184,22 +24168,6 @@
         }
       }
     },
-    "Déroulé prévu avant" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan before"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déroulé prévu avant"
-          }
-        }
-      }
-    },
     "des deux côtés" : {
       "localizations" : {
         "en" : {
@@ -40493,22 +40461,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Montée"
-          }
-        }
-      }
-    },
-    "Montre ce qui a changé et pourquoi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows what changed and why"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Montre ce qui a changé et pourquoi"
           }
         }
       }

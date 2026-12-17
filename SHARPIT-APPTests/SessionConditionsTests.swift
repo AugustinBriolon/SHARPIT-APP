@@ -80,7 +80,7 @@ private let hotWetContext = #"""
     #expect(older.conditions?.weather == nil)
 }
 
-@Test func aRecalibratedSessionSaysWhatChangedAndWhen() throws {
+@Test func aRecalibratedSessionKeepsWhenItChanged() throws {
     let item = try session(#"""
     {"id":"s1","date":"2026-11-27T00:00:00.000Z","change":{"kind":"MORNING_RECALIBRATION",
      "at":"2026-11-27T07:40:00.000Z","direction":"UP","summary":"Endurance 45 min → Tempo 40 min","why":"VFC haute",
@@ -88,11 +88,7 @@ private let hotWetContext = #"""
      "to":{"intensity":"TEMPO","durationMin":40,"load":null,"description":null}}}
     """#)
     let change = try #require(item.change)
-    #expect(change.direction == .up)
-    let rows = SessionChangeReadout.rows(change)
-    #expect(rows.map(\.label) == ["Intensité", "Durée", "Charge"])
-    #expect(rows[0].from == "Endurance" && rows[0].to == "Tempo")
-    #expect(rows[2].to == "—")
+    #expect(change.at == Date(timeIntervalSince1970: 1_795_765_200))
     #expect(PlannedSessionPreview(session: item).change == change)
     // An unreadable change never costs the session.
     #expect(try session(#"{"id":"s1","date":"2026-11-27T00:00:00.000Z","change":{"at":"nope"}}"#).change == nil)

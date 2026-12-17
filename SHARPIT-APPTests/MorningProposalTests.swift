@@ -142,18 +142,6 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     #expect(MorningProposalReadout.title(proposal) == "Seuil 40 min → Endurance 35 min")
 }
 
-@Test func anAcceptedChangeReadsTheServersRowsElseItsOwnFigures() throws {
-    let side = #"{ "intensity": "ENDURANCE", "durationMin": 75, "load": 45, "description": null }"#
-    let base = #""at": "2026-12-14T07:40:00.000Z", "direction": "UP", "summary": "s", "why": "w", "from": \#(side), "to": \#(side)"#
-    let old = try JSONDecoder().decode(V1PlannedSessionChange.self, from: Data("{ \(base) }".utf8))
-    let new = try JSONDecoder().decode(
-        V1PlannedSessionChange.self,
-        from: Data("{ \(base), \"changes\": [{ \"label\": \"Blocs\", \"from\": \"Aucun\", \"to\": \"3 × 8 min\" }] }".utf8)
-    )
-    #expect(SessionChangeReadout.rows(old).count == 3)
-    #expect(SessionChangeReadout.rows(new) == [V1SessionChangeRow(label: "Blocs", from: "Aucun", to: "3 × 8 min")])
-}
-
 private func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> V1SessionShapes.Step {
     .init(seconds: minutes * 60, cost: cost, isWork: isWork)
 }
@@ -203,17 +191,16 @@ private func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> 
     #expect(BodySignalReadout.points(sleep)?.count == 2)
 }
 
-@Test func aProposalAndAnAcceptedChangeCarryTheirDrawing() throws {
-    let shapes = #""shapes": { "from": [{ "seconds": 4500, "cost": 0.42, "isWork": false }], "to": [{ "seconds": 480, "cost": 0.69, "isWork": true }] }"#
-    let change = try JSONDecoder().decode(V1PlannedSessionChange.self, from: Data("""
-    { "at": "2026-12-14T07:40:00.000Z", "direction": "UP", "summary": "3 × 8 min tempo · charge 45 → 53", "why": "w", \(shapes) }
+@Test func aProposalCarriesItsDrawingAndItsNights() throws {
+    let decoded = try JSONDecoder().decode(V1TodayMorningProposal.self, from: Data("""
+    { "decisionId": "d1", "sessionId": "s1", "sessionType": "BIKE", "direction": "UP",
+      "changeSummary": "3 × 8 min tempo · charge 45 → 53", "why": "w", "from": {}, "to": {},
+      "shapes": { "from": [{ "seconds": 4500, "cost": 0.42, "isWork": false }],
+                  "to": [{ "seconds": 480, "cost": 0.69, "isWork": true }] },
+      "evidence": [{ "key": "SLEEP", "label": "Sommeil", "value": "7 h 00", "reference": "6 h au moins",
+                     "status": "GOOD", "days": [{ "day": "2026-12-17", "value": 420 }], "low": 360 }] }
     """.utf8))
-    #expect(change.shapes?.to.first?.isWork == true)
-    #expect(SessionChangeDetail(change).shapes == change.shapes)
-    let signal = try JSONDecoder().decode(V1BodySignal.self, from: Data("""
-    { "key": "SLEEP", "label": "Sommeil", "value": "7 h 00", "reference": "6 h au moins", "status": "GOOD",
-      "days": [{ "day": "2026-12-17", "value": 420 }], "low": 360 }
-    """.utf8))
-    #expect(signal.days?.first?.value == 420)
-    #expect(signal.high == nil)
+    #expect(decoded.shapes?.to.first?.isWork == true)
+    #expect(decoded.evidence?.first?.days?.first?.value == 420)
+    #expect(decoded.evidence?.first?.high == nil)
 }
