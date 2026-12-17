@@ -165,22 +165,32 @@ private struct SleepHero: View {
                 (String(localized: "Levé"), SleepReadout.clock(sleep.wakeMin)),
                 (String(localized: "Au lit"), SleepReadout.duration(SleepReadout.timeInBed(bedtime: sleep.bedtimeMin, wake: sleep.wakeMin))),
             ])
-            if !segments.isEmpty {
-                SleepTimeline(segments: segments)
-            } else if isReadingCourse {
-                // The course's own height, held while Apple Health answers: the chart arriving later
-                // no longer pushes the stages down (the athlete's remark, 2026-12-17).
-                SleepTimeline.placeholder
-            } else if let estimate = SleepCourseEstimate.segments(sleep) {
-                SleepTimeline(segments: estimate, isEstimate: true)
-                Label {
-                    Text("Déroulé estimé à partir de tes phases. Pour le déroulé réel, ouvre Garmin Connect : ta montre l'envoie à Apple Santé.")
-                } icon: {
-                    Image(systemName: "info.circle")
+            // One slot of one height whatever the course's state — recorded, being read, estimated or
+            // none — so a day turned or a read answered never moves the page (the athlete's remark,
+            // 2026-12-17). Its caption says which it is, on one line.
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack(alignment: .top) {
+                    if !segments.isEmpty {
+                        SleepTimeline(segments: segments)
+                            .transition(.opacity)
+                    } else if let estimate = SleepCourseEstimate.segments(sleep) {
+                        SleepTimeline(segments: estimate, isEstimate: true)
+                            .transition(.opacity)
+                    } else {
+                        SleepTimeline.placeholder
+                    }
                 }
-                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                .frame(height: SleepTimeline.height, alignment: .top)
+                .animation(SharpitMotion.fade, value: segments.isEmpty)
+                Label {
+                    Text(SleepSheetReadout.courseCaption(segments: segments, isReading: isReadingCourse, canEstimate: SleepCourseEstimate.segments(sleep) != nil))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                } icon: {
+                    Image(systemName: segments.isEmpty ? "info.circle" : "applewatch")
+                }
+                .font(SharpitTypography.system(size: 12, weight: .regular, relativeTo: .caption))
                 .foregroundStyle(SharpitColor.slate)
-                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -393,6 +403,17 @@ enum SleepSheetReadout {
         if let windDown = sleep.windDownStartMin { parts.append(String(localized: "Écrans coupés à \(SleepReadout.clock(windDown))")) }
         if let need = sleep.sleepNeededMin ?? sleep.recommendedDurationMin { parts.append(String(localized: "besoin \(SleepReadout.duration(need))")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// What the course under it is, in one line: recorded and by what, read, estimated, or missing.
+    static func courseCaption(segments: [HealthSleepSample], isReading: Bool, canEstimate: Bool) -> String {
+        if let source = segments.first?.source, !source.isEmpty {
+            return String(localized: "Enregistré par \(source)")
+        }
+        if !segments.isEmpty { return String(localized: "Enregistré dans Apple Santé") }
+        if isReading { return String(localized: "Lecture d'Apple Santé…") }
+        if canEstimate { return String(localized: "Estimé · ouvre Garmin Connect pour le déroulé réel") }
+        return String(localized: "Pas de déroulé pour cette nuit")
     }
 
     /// « 7 h 08 », the mean of the nights read; nil without one.
@@ -638,7 +659,10 @@ private struct SleepTimeline: View {
     /// Drawn from the night's totals, not recorded: lighter, with a dashed edge.
     var isEstimate = false
 
-    /// The chart's frame (clocks 16 + gap 8 + lanes 96), quiet lanes in it.
+    /// The chart's frame: clocks 16 + gap 8 + lanes 96.
+    static let height: CGFloat = 120
+
+    /// The chart's frame with quiet lanes in it.
     static var placeholder: some View {
         VStack(spacing: 8) {
             Color.clear.frame(height: 16)

@@ -81,3 +81,5 @@ said as an estimate, with Garmin Connect named for the real one; while Apple Hea
 height is held (`SleepTimeline.placeholder`). « Ce soir » opens on « Au lit à 22:30 » big with the screens and
 the need on one line; its reasons wait behind « Pourquoi ». The bank leads with the 7-night balance.
 `SharpitScreenDemo sleep-estimate` shows a night without a course.
+The course's slot keeps one height in every state (recorded, being read, estimated, none) with a one-line
+caption saying which; the estimate is seeded by the night, so each night draws its own and the same night the same.

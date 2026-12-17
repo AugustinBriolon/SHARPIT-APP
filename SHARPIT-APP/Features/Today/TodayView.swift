@@ -983,16 +983,16 @@ private struct TodayFoldView: View {
                     TravelConflictCard(conflict: conflict) { router.openTravelConflict(conflict) }
                 }
 
-                if let tonight {
+                if features.isOn(.nutrition), let nutrition {
                     CliniqueDivider().padding(.horizontal, -SharpitSpacing.lg)
-                    TonightSection(sleep: tonight) { openedSignal = .sleep }
+                    ResumeNutritionSection(phase: nutrition.phase) { openNutrition(nutrition.phase) }
                         .padding(.top, SharpitSpacing.xxs)
                         .arrived(phase.showsGauges)
                 }
 
-                if features.isOn(.nutrition), let nutrition {
+                if let tonight {
                     CliniqueDivider().padding(.horizontal, -SharpitSpacing.lg)
-                    ResumeNutritionSection(phase: nutrition.phase) { openNutrition(nutrition.phase) }
+                    TonightSection(sleep: tonight) { openedSignal = .sleep }
                         .padding(.top, SharpitSpacing.xxs)
                         .arrived(phase.showsGauges)
                 }

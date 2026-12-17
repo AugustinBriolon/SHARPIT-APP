@@ -262,7 +262,7 @@ private actor InFlightGauge {
 
 // MARK: - Ce soir (Résumé)
 
-@Test @MainActor func tonightsDialRunsFromBedtimeForTheNightsNeed() throws {
+@Test @MainActor func tonightRunsFromBedtimeForTheNightsNeed() throws {
     let night = try #require(TonightReadout.night(try decodedSleep()))
     #expect(night.bedtime == "22:30")
     // 22:30 + 8 h 15 (the recommended duration) = 06:45.
@@ -299,6 +299,17 @@ private actor InFlightGauge {
         return parts.reduce(0) { $0 + $1.start.timeIntervalSince(first.start) * $1.minutes } / parts.reduce(0) { $0 + $1.minutes }
     }
     #expect(centre(.deep) < centre(.rem))
+}
+
+@Test func eachNightDrawsItsOwnCourseAndTheSameNightTheSameOne() throws {
+    let stages = V1SleepStages(deepMin: 90, remMin: 110, lightMin: 220, awakeMin: 20)
+    let day = Date(timeIntervalSince1970: 1_797_000_000)
+    let one = try #require(SleepCourseEstimate.segments(bedtimeMin: 1_390, wakeMin: 390, stages: stages, nightEndingOn: day, seed: 1))
+    let again = try #require(SleepCourseEstimate.segments(bedtimeMin: 1_390, wakeMin: 390, stages: stages, nightEndingOn: day, seed: 1))
+    let other = try #require(SleepCourseEstimate.segments(bedtimeMin: 1_390, wakeMin: 390, stages: stages, nightEndingOn: day, seed: 2))
+    #expect(one == again)
+    #expect(one != other)
+    #expect(abs(other.filter { $0.stage == .deep }.reduce(0) { $0 + $1.minutes } - 90) < 0.01)
 }
 
 @Test func aNightWithoutTotalsIsNotEstimated() throws {
