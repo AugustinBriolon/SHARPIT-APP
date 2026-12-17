@@ -483,7 +483,6 @@ private struct ActivityRow: View {
     @Environment(\.isExpertReading) private var isExpertReading
 
     var body: some View {
-        let standing = ActivityRowReadout.standing(activity)
         HStack(spacing: 12) {
             CliniqueSportTile(symbol: activity.type.symbolName, size: 44, sport: activity.type)
             VStack(alignment: .leading, spacing: 3) {
@@ -499,7 +498,7 @@ private struct ActivityRow: View {
                     .multilineTextAlignment(.leading)
             }
             Spacer(minLength: SharpitSpacing.xs)
-            CliniqueStatusPill(standing.word, status: standing.status)
+            ActivityRowMark(activity: activity)
         }
         .padding(.vertical, 12)
         .contentShape(.rect)
@@ -520,6 +519,12 @@ enum ActivityRowReadout {
         ].compactMap { $0 }.joinedAsFacts()
     }
 
+    /// The plan's score, 0–100, when the server read the session against it.
+    static func score(_ activity: V1ActivityListItem) -> Int? {
+        guard let value = activity.plannedSession?.analysis?.complianceScore, value.isFinite else { return nil }
+        return Int(exactly: value.rounded())
+    }
+
     /// Against the plan: the server's verdict, « Faite » without one, « Libre » off plan. Activité
     /// and Plan both read it, so a session never carries two words.
     static func standing(_ activity: V1ActivityListItem) -> (word: String, status: CliniqueStatus) {
@@ -528,6 +533,33 @@ enum ActivityRowReadout {
             return (String(localized: "Faite"), .good)
         }
         return (verdict.label, ActivitySheetReadout.status(verdict))
+    }
+}
+
+/// A session's mark at the end of its row, without a pill (the athlete's call, 2026-12-17: pills on
+/// every row lost their meaning): the plan's score as a figure when the server gave one, a check for a
+/// planned session done without it, nothing for a free one.
+struct ActivityRowMark: View {
+    let activity: V1ActivityListItem
+
+    var body: some View {
+        if let score = ActivityRowReadout.score(activity) {
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text("\(score)")
+                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                    .foregroundStyle(SharpitColor.foreground)
+                Text("/100")
+                    .font(SharpitTypography.system(size: 11, weight: .regular, relativeTo: .caption2, digits: true))
+                    .foregroundStyle(SharpitColor.slate)
+            }
+            .fixedSize()
+            .accessibilityLabel(Text("Note \(score) sur 100"))
+        } else if activity.plannedSession != nil {
+            Image(systemName: "checkmark")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(SharpitColor.slate)
+                .accessibilityLabel(Text("Faite"))
+        }
     }
 }
 

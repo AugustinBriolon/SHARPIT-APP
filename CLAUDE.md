@@ -316,7 +316,7 @@ softened in dark mode. The rules:
 - **A hue names a pillar** — sleep blue, recovery lime-green, nutrition orange, coach purple — on a
   ring, a glyph or a chart mark only, never as text.
 - **A status is a pill with a word** (`CliniqueStatusPill`: good, watch, alert, unknown, protect, pro).
-- **One wash per screen**, at the top of the sheet (`cliniqueSheet(wash:)`); everything below is white.
+- **Flat sheets** (`docs/adr/0076`, the athlete's call, 2026-12-17): `cliniqueSheet(wash:)` draws the card colour; only Résumé's verdict keeps a wash. No pill on a list row: a session ends on its score as a figure (`ActivityRowMark`).
 - **A sport has its own hue** (`docs/adr/0043`): its glyph, tile, route and wash take it; its text stays ink.
 - **An Apple emoji names a thing** (`docs/adr/0044`, `SharpitEmoji`): food, weather, the body, a habit,
   a feeling — the journal, the forecast, the meals, the check-in scales. Controls keep SF Symbols, and so
@@ -484,7 +484,7 @@ card's corner and read as a circle beside its neighbours. The token radius
 is the minimum; before iOS 26 it is the corner. Strokes keep a fixed shape (ConcentricRectangle is
 not insettable).
 
-**Wide screens (the iPhone Duo open, an iPad).** Every tab, the welcome and every sheet sit in one
+**Wide screens (the iPhone Duo open, an iPad).** The app runs on iPad since `docs/adr/0076` (every orientation there, portrait on iPhone). Every tab, the welcome and every sheet sit in one
 centred column of 680 pt (`sharpitRegularColumn()`, capped by width, not size class: the Duo's open
 screen is wide yet compact). A horizontal pager ignores the horizontal safe area
 (`PlanWeekPager`): the Duo's side rail otherwise made each page narrower than the pager, and the next
@@ -522,7 +522,7 @@ Notifications speak as a coach who knows the athlete: « tu », warm and plain (
 remark at most, every figure true — never hype, praise for its own sake or guilt. A title states a
 fact or an action, never a question the lock screen cannot answer; one emoji at most opens it as the
 topic's icon (💧 ☕ 🙂 🌙 ✅ 🎯 📊 📅 💬; a session reminder takes its sport's, `V1ActivityType.emoji`: 🏃 🚴 🏊 🏋️ 🥾 🏅, 📅 when the sport is unknown), none on the verdict, a missed session, pain or a failure
-(SHARPIT-WEBAPP ADR-170). Each notification opens the page it speaks of (`PushNotificationManager.destination`).
+(SHARPIT-WEBAPP ADR-170). Each notification opens the page it speaks of (`PushNotificationManager.destination`). With the app open, a notification is a toast with its title, never a banner (`ForegroundNotice`).
 The server writes the pushes (`session-alerts.ts`, `athlete-notifications.ts`); the app its local reminders.
 
 Forbidden, on both platforms: radial gauges dominating a hero, sparkle / chatbot chrome, colored

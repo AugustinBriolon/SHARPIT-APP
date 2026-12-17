@@ -65,6 +65,8 @@ final class OnboardingStore {
     var identity = OnboardingIdentityDraft()
     /// What the athlete comes for besides the coaching; nothing ticked to start with.
     private(set) var motivations: Set<SharpitFeature> = []
+    /// How figures read (`docs/adr/0006`), asked with the motivations (the athlete's call, 2026-12-17).
+    var expertReading = false
     /// Catalog order, as the web stores it.
     var sports: [String] = []
     var ownedEquipment: Set<String> = []
@@ -381,6 +383,7 @@ final class OnboardingStore {
         identity = draft.identity
         if identity.trimmedFirstName.isEmpty { identity.firstName = accountName }
         motivations = draft.motivations
+        expertReading = draft.expertReading ?? false
         sports = draft.sports
         ownedEquipment = draft.ownedEquipment
         strengthVenue = draft.strengthVenue
@@ -452,7 +455,7 @@ final class OnboardingStore {
     }
 
     private var currentDraft: OnboardingDraft {
-        OnboardingDraft(
+        var draft = OnboardingDraft(
             step: step, answered: answered, identity: identity, motivations: motivations,
             sports: sports, ownedEquipment: ownedEquipment, strengthVenue: strengthVenue,
             availability: availability, intention: intention, injuries: injuries,
@@ -462,6 +465,8 @@ final class OnboardingStore {
             writtenInjuries: writtenInjuries,
             guestToken: guestToken, keptWeek: keptWeek, generatedWeek: generatedWeek, weekDecided: weekDecided ? true : nil
         )
+        draft.expertReading = expertReading
+        return draft
     }
 
     // MARK: - Editing
@@ -725,6 +730,7 @@ final class OnboardingStore {
             // Every feature written, ticked or not: an unticked one leaves the app at once.
             var patch = AthleteProfilePatch()
             patch.setFeatures(Dictionary(uniqueKeysWithValues: SharpitFeature.allCases.map { ($0, motivations.contains($0)) }))
+            patch.set(.displayMode, string: expertReading ? AthleteProfileField.expertDisplayMode : AthleteProfileField.essentialDisplayMode)
             enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer tes envies."))
         case .sports:
             var patch = AthleteProfilePatch()

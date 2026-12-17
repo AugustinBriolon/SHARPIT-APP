@@ -486,11 +486,6 @@ private struct PlanAroundSection: View {
             )
             CliniqueDivider()
             line(String(localized: "Bilan de la semaine"), symbol: "doc.text.magnifyingglass", detail: nil, action: chrome.onOpenWeeklyReview)
-            CoachStarterList(
-                questions: CoachStarters.plan(hasRace: PlanPhaseReadout.countdown(chrome.plan) != nil),
-                context: CoachDiscuss.describe(.planning(horizonDays: 7))
-            )
-            .padding(.top, SharpitSpacing.section)
         }
     }
 
@@ -911,7 +906,7 @@ private struct PlanWeekContent: View {
     private var weekHeading: some View {
         Button(action: chrome.onOpenCalendar) {
             HStack(spacing: SharpitSpacing.xxs) {
-                Text("Semaine du \(store.weekStart(forOffset: offset).sharpitFormatted(.dateTime.day().month(.wide)))")
+                Text(PlanWeekRange.label(start: store.weekStart(forOffset: offset)))
                     .font(SharpitTypography.sectionTitle)
                     .tracking(SharpitTypography.sectionTitleTracking)
                     .foregroundStyle(SharpitColor.foreground)
@@ -1198,20 +1193,33 @@ private struct PlanSportNode: View {
                     Circle().strokeBorder(SharpitColor.foreground, lineWidth: 2).padding(-2)
                 }
             }
+            // Done reads as the tile ahead does, tinted, with a check on its edge (the athlete's
+            // call, 2026-12-17: the solid hue under a white glyph broke the row's light look).
+            .overlay(alignment: .bottomTrailing) {
+                if state == .done {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: size * 0.2, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: size * 0.38, height: size * 0.38)
+                        .background(hue, in: Circle())
+                        .overlay(Circle().strokeBorder(SharpitColor.card, lineWidth: 1.5))
+                        .offset(x: 2, y: 2)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 
     private var glyph: Color {
         switch state {
-        case .done: .white
         case .missed, .rest: SharpitColor.slate
-        case .today, .ahead: hue
+        case .done, .today, .ahead: hue
         }
     }
 
     private var fill: Color {
         switch state {
-        case .done: hue
         case .missed, .rest: SharpitColor.tile
+        case .done: hue.opacity(0.22)
         case .today, .ahead: hue.opacity(0.14)
         }
     }
@@ -1338,7 +1346,7 @@ private struct PlanTimelineLine: View {
     /// The trailing figure or status, read out after the line.
     private var trailingWords: String? {
         switch entry {
-        case .executed(let executed): ActivityRowReadout.standing(executed.activity).word
+        case .executed(let executed): ActivityRowReadout.score(executed.activity).map { String(localized: "Note \($0) sur 100") } ?? ActivityRowReadout.standing(executed.activity).word
         case .doneBrick: String(localized: "Fait")
         case .missed: String(localized: "Non réalisée")
         case .brick(let brick) where brick.isMissed: String(localized: "Non réalisé")
@@ -1351,20 +1359,28 @@ private struct PlanTimelineLine: View {
     private var trailing: some View {
         switch entry {
         case .executed(let executed):
-            // Activité's own word for the session; its score is on its page.
-            let standing = ActivityRowReadout.standing(executed.activity)
-            CliniqueStatusPill(standing.word, status: standing.status)
+            // Activité's own mark: the score as a figure, no pill.
+            ActivityRowMark(activity: executed.activity)
         case .doneBrick:
-            CliniqueStatusPill(String(localized: "Fait"), status: .good)
+            Image(systemName: "checkmark")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(SharpitColor.slate)
         case .missed:
-            CliniqueStatusPill(String(localized: "Non réalisée"), status: .watch)
+            missedWord(String(localized: "Non réalisée"))
         case .brick(let brick) where brick.isMissed:
-            CliniqueStatusPill(String(localized: "Non réalisé"), status: .watch)
+            missedWord(String(localized: "Non réalisé"))
         case .planned(let session):
             ahead(minutes: session.durationMin)
         case .brick(let brick):
             ahead(minutes: brick.totalDurationMin)
         }
+    }
+
+    /// A miss said in the watch ink, as words: the grey tile already marks it.
+    private func missedWord(_ word: String) -> some View {
+        Text(word)
+            .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .caption))
+            .foregroundStyle(CliniqueStatus.watch.foreground)
     }
 
     private func ahead(minutes: Int?) -> some View {
@@ -1404,5 +1420,18 @@ private struct PlanLoadingView: View {
         .modifier(ScrollUnderGlass())
         .cliniqueSheet(wash: .neutral, height: 220)
         .accessibilityLabel("Chargement du plan")
+    }
+}
+
+/// « 14–20 décembre », « 29 déc. – 4 janv. »: the week's seven days (the athlete's call, 2026-12-17).
+enum PlanWeekRange {
+    static func label(start: Date, calendar: Calendar = .current, locale: Locale = SharpitLocale.current) -> String {
+        guard let end = calendar.date(byAdding: .day, value: 6, to: start) else { return "" }
+        let from = calendar.component(.day, from: start), to = calendar.component(.day, from: end)
+        if calendar.isDate(start, equalTo: end, toGranularity: .month) {
+            return "\(from)–\(to) \(end.formatted(.dateTime.month(.wide).locale(locale)))"
+        }
+        let month = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(locale)
+        return "\(start.formatted(month)) – \(end.formatted(month))"
     }
 }

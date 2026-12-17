@@ -15,6 +15,13 @@ final class PushNotificationManager {
 
     /// Where the last tapped notification leads, until the shell opens it.
     var pendingDestination: NotificationDestination?
+    /// The title of a notification that arrived while the app was open, for the toast (`ForegroundNotice`).
+    private(set) var foregroundNotice: ForegroundNotice?
+
+    func reportForeground(_ line: String?) {
+        guard let line else { return }
+        foregroundNotice = ForegroundNotice(line: line)
+    }
 
     /// Bumped on every tap so RootView's `onChange` fires even when the destination equals the
     /// previous one (e.g. two `/plan` reminders in a row).
@@ -235,5 +242,22 @@ final class PushNotificationManager {
               url.host == IncomingLink.trustedHost
         else { return nil }
         return url.path.isEmpty ? "/" : url.path
+    }
+}
+
+/// A notification received with the app open: no banner over the screen, one line in the toast.
+nonisolated struct ForegroundNotice: Equatable {
+    let id = UUID()
+    let line: String
+
+    /// Kept in Notification Centre, never drawn over the app nor heard.
+    static let options: UNNotificationPresentationOptions = [.list]
+
+    /// The title, else the body's first sentence; nil for a silent one.
+    static func line(title: String, body: String) -> String? {
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty { return text }
+        let rest = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        return rest.isEmpty ? nil : rest
     }
 }

@@ -517,6 +517,8 @@ private struct TodayFoldView: View {
     @State private var sleepOverrideCaption: String? = nil
     /// The scroll view's height: the sheet is at least that tall.
     @State private var viewportHeight: CGFloat = 0
+    /// Last week's review, on today's page for three days after it is written.
+    @State private var freshReview: V1WeeklyReview?
     /// The week's sessions, done over planned, for Régularité's ring.
     @State private var weekTotals: PlanWeekTotals?
 
@@ -574,7 +576,13 @@ private struct TodayFoldView: View {
                         // A pull carries this row down with the sheet, past the page's fixed
                         // backdrop band: its own backdrop reaches up from it, so the date never
                         // lands on the card's white.
-                        .background(alignment: .bottom) { CliniqueBackdrop().frame(height: Self.pullReach) }
+                        // It reaches under the sheet's rounded corners too: past the page's band a pull
+                        // showed the card's white in them (the athlete's remark, 2026-12-17).
+                        .background(alignment: .bottom) {
+                            CliniqueBackdrop()
+                                .frame(height: Self.pullReach + SharpitTokens.sheetShapeRadius)
+                                .padding(.bottom, -SharpitTokens.sheetShapeRadius)
+                        }
                         // Held in place while the page scrolls, so the sheet rises over it and
                         // hides it; a pull down still carries it with the page.
                         .visualEffect { content, proxy in
@@ -602,6 +610,12 @@ private struct TodayFoldView: View {
         }
         .task(id: fold.trainingDayId) {
             await nutrition?.loadIfNeeded(trainingDayId: fold.trainingDayId)
+        }
+        .task(id: fold.trainingDayId) {
+            guard fold.trainingDayId == TrainingDayId.today(), let tokenProvider,
+                  let review = try? await WeeklyReviewClient().latestReview(token: tokenProvider()),
+                  WeekReviewHomeReadout.isFresh(review) else { freshReview = nil; return }
+            freshReview = review
         }
         // Meals are logged on the Nutrition page: the card (and the widget) read the day again
         // when the athlete comes back from it.
@@ -947,6 +961,11 @@ private struct TodayFoldView: View {
             VStack(alignment: .leading, spacing: SharpitSpacing.md) {
                 evidenceSection
                     .arrived(phase.showsSession)
+
+                if let freshReview {
+                    WeekReviewHomeCard(review: freshReview) { router.open(.weeklyReview) }
+                        .arrived(phase.showsSession)
+                }
 
                 if let proposal = fold.morningProposal {
                     MorningProposalCard(proposal: proposal, onCheckIn: onCheckIn, onAnswer: onAnswerProposal)

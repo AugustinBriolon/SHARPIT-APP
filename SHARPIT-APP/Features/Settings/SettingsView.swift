@@ -141,7 +141,7 @@ struct SettingsView: View {
                     .pickerStyle(.menu)
                     .tint(SharpitColor.slate)
                     NavigationLink(value: SettingsRoute.density) {
-                        SharpitSettingsLabel(title: String(localized: "Densité de lecture"), detail: displayMode.isExpert ? String(localized: "Expert") : String(localized: "Essentiel"), symbol: "text.alignleft")
+                        SharpitSettingsLabel(title: String(localized: "Tes chiffres"), detail: displayMode.isExpert ? String(localized: "Avec les sigles") : String(localized: "En mots"), symbol: "text.alignleft")
                     }
                     NavigationLink(value: SettingsRoute.language) {
                         SharpitSettingsLabel(title: String(localized: "Langue"), detail: AppLanguage.chosen.displayName, symbol: "globe")

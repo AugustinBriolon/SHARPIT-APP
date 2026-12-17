@@ -458,8 +458,9 @@ struct CoachView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if showsSuggestions {
-                // An empty thread stays bare: three ways in, low, where the thumb is. No rules, no card.
-                CoachQuickActionList(actions: CoachQuickAction.suggested, showsDividers: false, onPick: start, inset: SharpitSpacing.xs)
+                // An empty thread's ways in, low, where the thumb is: the whole list, so the « + »
+                // stays away until a conversation runs.
+                CoachQuickActionList(actions: panelActions, showsDividers: false, onPick: start, inset: SharpitSpacing.xs)
                     .transition(.opacity)
                     // Under the open card they cannot be seen: VoiceOver must not find them there.
                     .accessibilityHidden(showsQuickActions)
@@ -537,7 +538,7 @@ struct CoachView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottomLeading) {
-            if dictation.isListening { listeningMark } else { quickActionsButton }
+            if dictation.isListening { listeningMark } else if !showsSuggestions { quickActionsButton }
         }
         .overlay(alignment: .bottomTrailing) { composerButton }
         .padding(6)
@@ -616,12 +617,8 @@ struct CoachView: View {
         ))
     }
 
-    /// On an empty thread the three suggestions stay above the box: the « + » adds the others only.
     private var panelActions: [CoachQuickAction] {
-        CoachQuickAction.panel(
-            showingSuggestions: store.isEmpty && store.draft.isEmpty && store.pendingContext == nil,
-            nutritionIsOn: features?.isOn(.nutrition) ?? true
-        )
+        CoachQuickAction.offered(nutritionIsOn: features?.isOn(.nutrition) ?? true)
     }
 
     private func start(_ action: CoachQuickAction) {
@@ -1092,13 +1089,14 @@ struct CoachQuickActionList: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(actions.enumerated()), id: \.element) { index, action in
-                if showsDividers, index > 0 { CliniqueDivider().padding(.leading, inset + 34) }
+                if showsDividers, index > 0 { CliniqueDivider().padding(.leading, inset + 44) }
                 Button { onPick(action) } label: {
                     HStack(spacing: SharpitSpacing.sm) {
                         Image(systemName: action.symbol)
-                            .font(.system(size: 16, weight: .regular))
-                            .foregroundStyle(SharpitColor.slate)
-                            .frame(width: 22)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .frame(width: 32, height: 32)
+                            .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             .accessibilityHidden(true)
                         Text(action.label)
                             .font(SharpitTypography.body)

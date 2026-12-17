@@ -63,8 +63,9 @@ struct RecoverySections: View {
                     RecoveryAlerts(alerts: recovery.alerts)
                 }
                 RecoveryMorningSection(recovery: recovery)
-                if recovery.history.contains(where: { $0.hrv != nil }) {
-                    RecoveryHistorySection(history: recovery.history, today: recovery.today)
+                let trends = RecoveryTrend.all(recovery)
+                if !trends.isEmpty {
+                    RecoveryTrendsSection(trends: trends)
                 }
                 if !recovery.keyEvidence.isEmpty {
                     RecoveryEvidenceSection(evidence: recovery.keyEvidence)
@@ -310,36 +311,182 @@ private struct RecoveryMorningSection: View {
     }
 }
 
-private struct RecoveryHistorySection: View {
-    let history: [V1RecoveryDay]
-    let today: V1RecoveryToday
+/// « Tendances » (the athlete's call, 2026-12-17, after Bevel's list): each measure on its line —
+/// its name, today's figure, where it stands against the athlete's own range as a word, the last
+/// weeks as a curve over that range — and a tap opens the curve to read day by day.
+private struct RecoveryTrendsSection: View {
+    let trends: [RecoveryTrend]
+    @State private var open: String?
 
-    /// Plotted on a time axis: a categorical axis orders its values by first appearance,
-    /// and the baseline band's two ends would jump ahead of the days between them.
-    private var points: [(date: Date, hrv: Double)] {
-        history.compactMap { day in
-            guard let hrv = day.hrv, let date = TrainingDayId.date(day.date) else { return nil }
-            return (date, hrv)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            RecoverySectionTitle(String(localized: "Tendances"))
+                .padding(.bottom, SharpitSpacing.xs)
+            ForEach(trends) { trend in
+                CliniqueDivider()
+                RecoveryTrendRow(trend: trend, isOpen: open == trend.id) {
+                    SharpitMotion.run(SharpitMotion.reveal) { open = open == trend.id ? nil : trend.id }
+                }
+            }
+            CliniqueDivider()
         }
     }
+}
 
-    private var baseline: ClosedRange<Double>? {
-        guard let low = today.hrvBaselineLow, let high = today.hrvBaselineHigh, low <= high else { return nil }
-        return low...high
-    }
+private struct RecoveryTrendRow: View {
+    let trend: RecoveryTrend
+    let isOpen: Bool
+    let onToggle: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            RecoverySectionTitle(String(localized: "VFC · \(history.count) derniers jours"))
-            SharpitScrubChart(
-                points: points.map { SharpitScrubPoint(date: $0.date, value: $0.hrv) },
-                band: baseline,
-                axisName: "VFC",
-                height: 150,
-                axisLabel: { String(Int($0.rounded())) },
-                readout: { "\(Int($0.rounded())) ms" }
+            Button(action: onToggle) {
+                HStack(alignment: .center, spacing: SharpitSpacing.md) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(trend.name, systemImage: trend.symbol)
+                            .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .subheadline))
+                            .foregroundStyle(SharpitColor.slate)
+                        (Text(trend.value).foregroundStyle(SharpitColor.foreground)
+                            + Text(" \(trend.unit)").foregroundStyle(SharpitColor.slate).font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .body)))
+                            .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title, digits: true))
+                        if let place = trend.place {
+                            Label(place.label, systemImage: place.symbol)
+                                .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .footnote))
+                                .foregroundStyle(place.status.foreground)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    RecoveryTrendSpark(trend: trend)
+                        .frame(width: 128, height: 52)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(SharpitColor.slate)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.sharpitPressable)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(trend.spoken)
+            .accessibilityValue(isOpen ? Text("Ouvert") : Text("Fermé"))
+            if isOpen {
+                SharpitScrubChart(
+                    points: trend.points.map { SharpitScrubPoint(date: $0.date, value: $0.value) },
+                    band: trend.band,
+                    axisName: trend.name,
+                    height: 150,
+                    axisLabel: { String(Int($0.rounded())) },
+                    readout: { "\(Int($0.rounded())) \(trend.unit)" }
+                )
+                .transition(.opacity)
+            }
+        }
+        .padding(.vertical, 14)
+    }
+}
+
+/// The weeks as a line over the range, today a dot in its place's ink.
+private struct RecoveryTrendSpark: View {
+    let trend: RecoveryTrend
+
+    var body: some View {
+        Canvas { context, size in
+            let values = trend.points.map(\.value)
+            guard values.count > 1 else { return }
+            let bounds = values + [trend.band?.lowerBound, trend.band?.upperBound].compactMap { $0 }
+            guard let low = bounds.min(), let high = bounds.max() else { return }
+            let inset: CGFloat = 5
+            let y = { (v: Double) in size.height - inset - (size.height - 2 * inset) * CGFloat((v - low) / max(high - low, 1)) }
+            let x = { (i: Int) in inset + (size.width - 2 * inset) * CGFloat(i) / CGFloat(values.count - 1) }
+            if let band = trend.band {
+                let top = y(band.upperBound), bottom = y(band.lowerBound)
+                context.fill(
+                    Path(roundedRect: CGRect(x: 0, y: top, width: size.width, height: max(bottom - top, 2)), cornerRadius: 4),
+                    with: .color(SharpitColor.pillarRecovery.opacity(0.16))
+                )
+            }
+            var curve = Path()
+            curve.addLines(values.enumerated().map { CGPoint(x: x($0.offset), y: y($0.element)) })
+            context.stroke(curve, with: .color(SharpitColor.pillarRecovery), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            let last = CGPoint(x: x(values.count - 1), y: y(values[values.count - 1]))
+            context.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)), with: .color(SharpitColor.card))
+            context.stroke(
+                Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)),
+                with: .color(trend.place?.status.mark ?? SharpitColor.foreground), lineWidth: 2
             )
         }
+        .accessibilityHidden(true)
+    }
+}
+
+/// One measure of the recovery read over the weeks the server sent.
+struct RecoveryTrend: Identifiable, Equatable {
+    struct Place: Equatable {
+        let label: String
+        let symbol: String
+        let status: CliniqueStatus
+    }
+
+    let id: String
+    let name: String
+    let symbol: String
+    let unit: String
+    let points: [(date: Date, value: Double)]
+    let band: ClosedRange<Double>?
+
+    static func == (a: RecoveryTrend, b: RecoveryTrend) -> Bool {
+        a.id == b.id && a.points.map(\.value) == b.points.map(\.value) && a.band == b.band
+    }
+
+    var latest: Double? { points.last?.value }
+    var value: String { latest.map { String(format: unit == "ms" ? "%.0f" : "%.0f", $0) } ?? "—" }
+
+    /// Where today's figure stands against the range; nil without either.
+    var place: Place? {
+        guard let latest, let band else { return nil }
+        if latest < band.lowerBound {
+            return Place(label: String(localized: "En dessous de la normale"), symbol: "arrow.down.circle.fill", status: .watch)
+        }
+        if latest > band.upperBound {
+            return Place(label: String(localized: "Au-dessus de la normale"), symbol: "arrow.up.circle.fill", status: .watch)
+        }
+        return Place(label: String(localized: "Plage normale"), symbol: "checkmark.circle.fill", status: .good)
+    }
+
+    var spoken: String { [name, "\(value) \(unit)", place?.label].compactMap { $0 }.joined(separator: ", ") }
+
+    /// The heart-rate variability against the server's baseline, and the resting heart rate
+    /// against the athlete's own spread (mean ± one deviation of the days sent).
+    static func all(_ recovery: V1RecoveryResponse) -> [RecoveryTrend] {
+        func series(_ value: (V1RecoveryDay) -> Double?) -> [(date: Date, value: Double)] {
+            recovery.history.compactMap { day in
+                guard let v = value(day), let date = TrainingDayId.date(day.date) else { return nil }
+                return (date, v)
+            }
+        }
+        var trends: [RecoveryTrend] = []
+        let hrv = series(\.hrv)
+        if hrv.count > 1 {
+            let band: ClosedRange<Double>? = {
+                guard let low = recovery.today.hrvBaselineLow, let high = recovery.today.hrvBaselineHigh, low <= high else { return spread(hrv.map(\.value)) }
+                return low...high
+            }()
+            trends.append(RecoveryTrend(id: "hrv", name: String(localized: "VFC au repos"), symbol: "waveform.path.ecg", unit: "ms", points: hrv, band: band))
+        }
+        let rhr = series(\.restingHr)
+        if rhr.count > 1 {
+            trends.append(RecoveryTrend(id: "rhr", name: String(localized: "FC au repos"), symbol: "heart", unit: "bpm", points: rhr, band: spread(rhr.map(\.value))))
+        }
+        return trends
+    }
+
+    /// Mean ± one standard deviation; nil under five days, too few to call a range.
+    static func spread(_ values: [Double]) -> ClosedRange<Double>? {
+        guard values.count >= 5 else { return nil }
+        let mean = values.reduce(0, +) / Double(values.count)
+        let deviation = (values.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(values.count)).squareRoot()
+        return (mean - deviation)...(mean + deviation)
     }
 }
 

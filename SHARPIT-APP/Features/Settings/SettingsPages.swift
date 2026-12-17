@@ -544,37 +544,27 @@ struct NotificationPrefsView: View {
         .transition(.opacity)
     }
 
-    /// The half hours offered for the verdict, plus one set elsewhere.
-    private var morningTimes: [String] {
-        let slots = stride(from: 5 * 60 + 30, through: 9 * 60, by: 30).map {
-            String(format: "%02d:%02d", $0 / 60, $0 % 60)
-        }
-        guard let chosen = prefs.morningTime, !slots.contains(chosen) else { return slots }
-        return (slots + [chosen]).sorted()
-    }
-
-    /// The verdict waits for this time on the athlete's clock; « Dès que ta nuit est lue » is none.
+    /// The verdict waits for this time on the athlete's clock: one line, Apple's own time control
+    /// (the athlete's call, 2026-12-17). No time set reads as the earliest, when the night is read.
     private var morningTimePicker: some View {
-        Picker(selection: Binding(
-            get: { prefs.morningTime ?? "" },
-            set: { time in
-                var patch = AthleteProfilePatch()
-                patch.setNotificationPrefs(["morningTime": time.isEmpty ? .null : .string(time)])
-                store.save(patch)
-            }
-        )) {
-            Text("Dès que ta nuit est lue").tag("")
-            ForEach(morningTimes, id: \.self) { Text($0).tag($0) }
-        } label: {
-            SharpitSettingsRowLabel(
-                title: String(localized: "Heure du verdict"),
-                detail: String(localized: "Jamais avant cette heure."),
-                symbol: "clock",
-                tone: .alerts
+        HStack(spacing: SharpitSpacing.sm) {
+            SharpitSettingsRowLabel(title: String(localized: "Heure du verdict"), symbol: "clock", tone: .alerts)
+            Spacer(minLength: 0)
+            DatePicker(
+                String(localized: "Heure du verdict"),
+                selection: Binding(
+                    get: { MorningTime.date(prefs.morningTime) },
+                    set: { date in
+                        var patch = AthleteProfilePatch()
+                        patch.setNotificationPrefs(["morningTime": .string(MorningTime.string(date))])
+                        store.save(patch)
+                    }
+                ),
+                displayedComponents: .hourAndMinute
             )
+            .labelsHidden()
+            .datePickerStyle(.compact)
         }
-        .pickerStyle(.menu)
-        .tint(SharpitColor.slate)
     }
 
     private func toggle(_ title: String, detail: String, icon: String, key: String, value: Bool) -> some View {
@@ -599,5 +589,21 @@ struct NotificationPrefsView: View {
             SharpitSettingsRowLabel(title: title, detail: detail, symbol: icon, tone: .alerts)
         }
         .tint(SharpitColor.primary)
+    }
+}
+
+/// « 07:30 » on the wire, a `Date` today in the picker.
+nonisolated enum MorningTime {
+    static let earliest = "05:30"
+
+    static func date(_ value: String?, calendar: Calendar = .current, now: Date = .now) -> Date {
+        let parts = (value ?? earliest).split(separator: ":").compactMap { Int($0) }
+        let hour = parts.first ?? 5, minute = parts.count > 1 ? parts[1] : 30
+        return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
+    }
+
+    static func string(_ date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 5, parts.minute ?? 30)
     }
 }

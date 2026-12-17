@@ -8,15 +8,12 @@ enum CoachQuickAction: CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// The three offered above the box of an empty thread.
-    static let suggested: [CoachQuickAction] = [.adjustWeek, .adjustSession, .tiredOrHurt]
-
-    /// What the « + » lists: never a line already on screen above the box, nor nutrition while the
-    /// athlete hid it (Pages et widgets).
-    static func panel(showingSuggestions: Bool, nutritionIsOn: Bool = true) -> [CoachQuickAction] {
-        allCases.filter { action in
-            !(showingSuggestions && suggested.contains(action)) && (nutritionIsOn || action != .nutrition)
-        }
+    /// One list, the same everywhere (the athlete's call, 2026-12-17: three lines above the box and
+    /// the two others behind the « + » read as half a menu): an empty thread shows it whole above the
+    /// box, and the « + » shows it whole once a conversation runs. Nutrition leaves it while the
+    /// athlete hides that page (Pages et widgets).
+    static func offered(nutritionIsOn: Bool = true) -> [CoachQuickAction] {
+        allCases.filter { nutritionIsOn || $0 != .nutrition }
     }
 
     var label: String {

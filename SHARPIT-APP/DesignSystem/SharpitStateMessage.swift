@@ -85,12 +85,7 @@ struct SharpitStateMessage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(alignment: .top) {
             if showsBackground {
-                ZStack(alignment: .top) {
-                    SharpitColor.card
-                    LinearGradient(colors: [kind.wash.color, SharpitColor.card], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 300)
-                }
-                .ignoresSafeArea()
+                SharpitColor.card.ignoresSafeArea()
             }
         }
         .onAppear {

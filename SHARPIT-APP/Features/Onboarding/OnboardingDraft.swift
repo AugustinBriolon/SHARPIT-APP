@@ -10,6 +10,8 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     var answered: Set<OnboardingStep> = []
     var identity = OnboardingIdentityDraft()
     var motivations: Set<SharpitFeature> = []
+    /// The reading density chosen with the motivations; optional so older drafts decode.
+    var expertReading: Bool? = nil
     var sports: [String] = []
     var ownedEquipment: Set<String> = []
     var strengthVenue: V1AthleteEquipment.StrengthVenue = .bodyweight

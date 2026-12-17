@@ -153,6 +153,10 @@ struct RootView: View {
             guard let failure else { return }
             toastCenter.show(failure.message, symbol: "exclamationmark.triangle.fill", tone: .error, autoDismissAfter: 4)
         }
+        .onChange(of: PushNotificationManager.shared.foregroundNotice) { _, notice in
+            guard let notice else { return }
+            toastCenter.show(notice.line, symbol: "bell", tone: .info, autoDismissAfter: 4)
+        }
         .onChange(of: SharpitWriteFailures.shared.kept) { _, _ in
             toastCenter.show(
                 String(localized: "Hors ligne : c'est gardé, l'envoi se fera tout seul."),

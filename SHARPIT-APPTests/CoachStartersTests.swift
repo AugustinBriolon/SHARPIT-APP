@@ -32,15 +32,6 @@ import Testing
     #expect(steady[1] == "Que dit ma forme du jour ?")
 }
 
-@Test func planStartersNameTheRaceWhenOneIsSet() {
-    #expect(CoachStarters.plan(hasRace: true)[2] == "Suis-je sur la bonne trajectoire pour ma course ?")
-    #expect(CoachStarters.plan(hasRace: false) == [
-        "Pourquoi ma semaine est construite comme ça ?",
-        "Si je rate une séance, que faut-il déplacer ?",
-        "Où en suis-je par rapport à mon objectif ?",
-    ])
-}
-
 @Test func santeStartersFollowTheBiologicalAgeAndTheBloodTests() {
     let older = CoachStarters.sante(biologicalAgeYears: 42, chronologicalYears: 38, hasBloodTest: true)
     #expect(older == [

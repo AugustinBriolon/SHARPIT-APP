@@ -481,16 +481,11 @@ extension View {
         cliniqueSheet(washColor: wash.color, height: height)
     }
 
-    /// The same sheet under any hue's wash — a sport's, on an activity (`docs/adr/0043`).
+    /// The sheet surface. Flat since `docs/adr/0076`: the fading washes read as decoration across
+    /// every page (the athlete's call, 2026-12-17); only Résumé's verdict keeps one. The wash
+    /// arguments stay so a page still says what it is about.
     func cliniqueSheet(washColor: Color, height: CGFloat = 150) -> some View {
-        background(alignment: .top) {
-            ZStack(alignment: .top) {
-                SharpitColor.card
-                LinearGradient(colors: [washColor, SharpitColor.card], startPoint: .top, endPoint: .bottom)
-                    .frame(height: height)
-            }
-            .ignoresSafeArea()
-        }
+        background { SharpitColor.card.ignoresSafeArea() }
     }
 }
 

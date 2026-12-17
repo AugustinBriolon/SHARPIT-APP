@@ -36,7 +36,9 @@ struct DisplayModeView: View {
                 list
             }
         }
-        .navigationTitle("Densité de lecture")
+        // Named by what it changes, as the onboarding asks it (the athlete's call, 2026-12-17:
+        // « densité de lecture » said nothing).
+        .navigationTitle("Tes chiffres")
         .navigationBarTitleDisplayMode(.large)
         .task { if store.phase != .loaded { await store.load() } }
         // Every surface reading the density follows the profile — the tap at once, and a write
@@ -52,14 +54,14 @@ struct DisplayModeView: View {
                 Section {
                     DisplayModePicker(isExpert: store.isExpertReading, onSelect: select)
                 } footer: {
-                    SharpitListFooter(String(localized: "Ce que SharpIt affiche, pas ce qu'il mesure : les deux lectures partent des mêmes calculs. Tu peux changer quand tu veux."))
+                    SharpitListFooter(String(localized: "Les mêmes calculs, écrits autrement. Tu peux changer quand tu veux."))
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
 
                 // Said exactly, screen by screen: a preference that promises more than it changes
                 // is worse than none.
-                Section(eyebrow: String(localized: "Ce qu'Expert ajoute")) {
+                Section(eyebrow: String(localized: "Ce que les sigles ajoutent")) {
                     change(
                         symbol: "waveform.path.ecg",
                         title: String(localized: "Analyse technique dans Activité"),
@@ -130,13 +132,13 @@ private struct DisplayModePicker: View {
         layout {
             option(
                 expert: false,
-                title: String(localized: "Essentiel"),
-                audience: String(localized: "En mots plutôt qu'en sigles. Le bon choix pour commencer.")
+                title: String(localized: "En mots"),
+                audience: String(localized: "Le bon choix pour commencer.")
             )
             option(
                 expert: true,
-                title: String(localized: "Expert"),
-                audience: String(localized: "Zones, charge et seuils, avec les chiffres qui les fondent.")
+                title: String(localized: "Avec les sigles"),
+                audience: String(localized: "TSS, CTL, NP : pour qui les connaît.")
             )
         }
         .padding(.vertical, SharpitSpacing.sm)

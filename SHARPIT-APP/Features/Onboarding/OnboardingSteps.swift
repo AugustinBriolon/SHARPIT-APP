@@ -149,6 +149,30 @@ struct OnboardingMotivationStep: View {
                     SharpitMotion.run(SharpitMotion.selection) { store.toggleMotivation(feature) }
                 }
             }
+            // The reading density, asked here once rather than found later in Paramètres.
+            Text("Tes chiffres")
+                .font(SharpitTypography.sectionTitle)
+                .tracking(SharpitTypography.sectionTitleTracking)
+                .foregroundStyle(SharpitColor.foreground)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, SharpitSpacing.md)
+                .accessibilityAddTraits(.isHeader)
+            MotivationRow(
+                symbol: "text.bubble",
+                title: String(localized: "En mots"),
+                detail: String(localized: "« Charge 78 », « Bonne forme ». Le bon choix pour commencer."),
+                isSelected: !store.expertReading
+            ) {
+                SharpitMotion.run(SharpitMotion.selection) { store.expertReading = false }
+            }
+            MotivationRow(
+                symbol: "function",
+                title: String(localized: "Avec les sigles"),
+                detail: String(localized: "« 78 TSS », CTL, ATL, NP, temps par zone."),
+                isSelected: store.expertReading
+            ) {
+                SharpitMotion.run(SharpitMotion.selection) { store.expertReading = true }
+            }
         }
     }
 }

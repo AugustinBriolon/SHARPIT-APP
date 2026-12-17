@@ -24,13 +24,10 @@ struct CoachQuickActionTests {
         }
     }
 
-    @Test func theLinesAboveTheBoxAreNeverRepeatedInThePlus() {
-        let panel = CoachQuickAction.panel(showingSuggestions: true)
-        #expect(panel == [.timeOff, .nutrition])
-        #expect(Set(panel).isDisjoint(with: CoachQuickAction.suggested))
-        #expect(CoachQuickAction.panel(showingSuggestions: false) == CoachQuickAction.allCases)
-        // Nutrition hidden in Pages et widgets: the « + » does not offer it.
-        #expect(!CoachQuickAction.panel(showingSuggestions: false, nutritionIsOn: false).contains(.nutrition))
+    @Test func theEmptyThreadAndThePlusOfferTheSameWholeList() {
+        #expect(CoachQuickAction.offered() == CoachQuickAction.allCases)
+        // Nutrition hidden in Pages et widgets: neither offers it.
+        #expect(CoachQuickAction.offered(nutritionIsOn: false) == [.adjustWeek, .adjustSession, .tiredOrHurt, .timeOff])
     }
 
     @Test func everyActionHasItsOwnGlyph() {

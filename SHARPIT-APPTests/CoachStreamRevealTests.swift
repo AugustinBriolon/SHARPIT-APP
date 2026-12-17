@@ -12,7 +12,6 @@ import Testing
     #expect(SharpitFadeFrontRenderer.opacity(front: 400, lineStart: 40) == 1)
 }
 
-@Test func anEmptyThreadOffersThreeStartingPointsAndThePlusKeepsThemAll() {
-    #expect(CoachQuickAction.suggested == [.adjustWeek, .adjustSession, .tiredOrHurt])
+@Test func theCoachOffersFiveStartingPoints() {
     #expect(CoachQuickAction.allCases.count == 5)
 }

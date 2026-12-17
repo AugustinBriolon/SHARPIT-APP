@@ -184,6 +184,15 @@ struct SanteView: View {
                                 rows: overview.allMarkers.map(SanteTable.Row.init)
                             ) { row in opened = overview.allMarkers.first { $0.key.rawValue == row.id } }
                         }
+                        // Under the markers (the athlete's call, 2026-12-17): what is followed on its own page, as lines of one table.
+                        VStack(alignment: .leading, spacing: 0) {
+                            SanteSectionTitle(String(localized: "Suivi"))
+                            CliniqueDivider()
+                            SensitiveZonesCard(store: zones)
+                            CliniqueDivider()
+                            BloodTestsCard(tokenProvider: tokenProvider, count: blood.tests.count, store: blood)
+                            biologicalAgeAccess(overview.synthesis)
+                        }
                         if let latest = blood.tests.first, !latest.results.isEmpty {
                             // The five that matter first — out of the lab's range before the rest;
                             // the whole analysis sits on its own page.
@@ -204,15 +213,6 @@ struct SanteView: View {
                             ),
                             context: CoachDiscuss.describe(.today)
                         )
-                        // What is followed on its own page, as lines of one table.
-                        VStack(alignment: .leading, spacing: 0) {
-                            SanteSectionTitle(String(localized: "Suivi"))
-                            CliniqueDivider()
-                            SensitiveZonesCard(store: zones)
-                            CliniqueDivider()
-                            BloodTestsCard(tokenProvider: tokenProvider, count: blood.tests.count, store: blood)
-                            biologicalAgeAccess(overview.synthesis)
-                        }
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 20)

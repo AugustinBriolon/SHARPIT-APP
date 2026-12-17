@@ -10,6 +10,8 @@ struct SleepView: View {
     /// The night's course from Apple Health, with the day it belongs to: a night is never
     /// drawn with another one's course.
     @State private var course: (dayId: String, segments: [HealthSleepSample]) = ("", [])
+    /// The day whose course is being read from Apple Health: its place is held meanwhile.
+    @State private var readingCourseFor: String?
     private let day: Date
     private let tokenProvider: () async throws -> String
     private let profileClient: any AthleteProfileServing
@@ -50,7 +52,13 @@ struct SleepView: View {
             emptySymbol: "moon.zzz",
             unavailableTitle: String(localized: "Sommeil indisponible"),
             store: store,
-            content: { sleep in SleepSections(sleep: sleep, segments: sleep.trainingDayId == course.dayId ? course.segments : []) },
+            content: { sleep in
+                SleepSections(
+                    sleep: sleep,
+                    segments: sleep.trainingDayId == course.dayId ? course.segments : [],
+                    isReadingCourse: readingCourseFor == sleep.trainingDayId
+                )
+            },
             emptyAction: (title: String(localized: "Synchroniser maintenant"), run: syncAndReload),
             wash: .sleep,
             dayLabel: SleepSheetReadout.nightLabel
@@ -69,8 +77,11 @@ struct SleepView: View {
             let selected = store.selectedDay
             let reader = HealthKitReader()
             guard reader.isAvailable else { return }
+            let dayId = TrainingDayId.today(now: selected)
+            readingCourseFor = dayId
             let segments = await reader.sleepSegments(nightEndingOn: selected)
-            course = (TrainingDayId.today(now: selected), segments)
+            course = (dayId, segments)
+            if readingCourseFor == dayId { readingCourseFor = nil }
         }
         .sheet(isPresented: $showsTargets, onDismiss: { Task { await store.load() } }) {
             SleepTargetsSheet(profileClient: profileClient, tokenProvider: tokenProvider)
@@ -82,10 +93,11 @@ struct SleepView: View {
 struct SleepSections: View {
     let sleep: V1SleepResponse
     var segments: [HealthSleepSample] = []
+    var isReadingCourse = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SleepHero(sleep: sleep, segments: segments)
+            SleepHero(sleep: sleep, segments: segments, isReadingCourse: isReadingCourse)
             if sleep.history.contains(where: { $0.minutes != nil }) {
                 SleepHistorySection(history: sleep.history, targetMin: sleep.targetMin, selected: sleep.trainingDayId)
                     .padding(.top, 18)
@@ -109,6 +121,7 @@ struct SleepSections: View {
 private struct SleepHero: View {
     let sleep: V1SleepResponse
     var segments: [HealthSleepSample] = []
+    var isReadingCourse = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -146,7 +159,11 @@ private struct SleepHero: View {
     /// figures, and the stages below carry the rest — never a chart made up from totals.
     @ViewBuilder
     private var night: some View {
-        if segments.isEmpty {
+        if segments.isEmpty, isReadingCourse {
+            // The course's own height, held while Apple Health answers: the chart arriving later
+            // no longer pushes the stages down (the athlete's remark, 2026-12-17).
+            SleepTimeline.placeholder
+        } else if segments.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 SleepFigures(figures: [
                     (String(localized: "Couché"), SleepReadout.clock(sleep.bedtimeMin)),
@@ -365,6 +382,14 @@ enum SleepSheetReadout {
         return String(localized: "Nuit du \(evening.sharpitFormatted(.dateTime.day().month(.abbreviated)))")
     }
 
+    /// « Écrans coupés à 21 h 40 · besoin 8 h 10 »; nil when neither is known.
+    static func tonightLine(_ sleep: V1SleepResponse) -> String? {
+        var parts: [String] = []
+        if let windDown = sleep.windDownStartMin { parts.append(String(localized: "Écrans coupés à \(SleepReadout.clock(windDown))")) }
+        if let need = sleep.sleepNeededMin ?? sleep.recommendedDurationMin { parts.append(String(localized: "besoin \(SleepReadout.duration(need))")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     /// « 7 h 08 », the mean of the nights read; nil without one.
     static func average(_ minutes: [Double]) -> String? {
         minutes.isEmpty ? nil : SleepReadout.duration(minutes.reduce(0, +) / Double(minutes.count))
@@ -400,22 +425,30 @@ enum SleepSheetReadout {
     }
 }
 
-/// Tonight: when to put the screens down, when to go to bed and what the night owes as three
-/// figures, the need drawn by what makes it up — then what the coach reads in the recent nights.
+/// Tonight, read at a glance (the athlete's call, 2026-12-17: the section had grown sub-sections):
+/// the bedtime big, the screens and the need on one line under it, the need drawn by what makes it
+/// up; the coach's reading of the recent nights waits behind « Pourquoi ».
 private struct SleepCoachCard: View {
     let sleep: V1SleepResponse
+    @State private var showsWhy = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SleepSectionTitle(String(localized: "Ce soir"))
                 .padding(.bottom, 12)
             if let bedtime = sleep.recommendedBedtimeMin {
-                SleepFigures(figures: [
-                    sleep.windDownStartMin.map { (String(localized: "Écrans coupés"), SleepReadout.clock($0)) },
-                    (String(localized: "Au lit"), SleepReadout.clock(bedtime)),
-                    // ADR-079: the need grows with the debt, the day's effort and a poor efficiency.
-                    (sleep.sleepNeededMin ?? sleep.recommendedDurationMin).map { (String(localized: "Besoin"), SleepReadout.duration($0)) },
-                ].compactMap { $0 })
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Au lit à \(SleepReadout.clock(bedtime))")
+                        .font(SharpitTypography.system(size: 34, weight: .semibold, relativeTo: .largeTitle, digits: true))
+                        .tracking(-1)
+                        .foregroundStyle(SharpitColor.foreground)
+                    if let line = SleepSheetReadout.tonightLine(sleep) {
+                        Text(line)
+                            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
+                            .foregroundStyle(SharpitColor.slate)
+                    }
+                }
+                .accessibilityElement(children: .combine)
                 // Drawn only when something adds to the usual need: one full bar says nothing.
                 if let need = sleep.sleepNeededMin ?? sleep.recommendedDurationMin,
                    case let parts = SleepSheetReadout.needParts(need: need, contributors: sleep.sleepNeededContributors), parts.count > 1 {
@@ -423,7 +456,44 @@ private struct SleepCoachCard: View {
                         .padding(.top, 14)
                 }
             }
+            if !sleep.insights.isEmpty || sleep.recoveryNote != nil {
+                Button {
+                    SharpitMotion.run(SharpitMotion.reveal) { showsWhy.toggle() }
+                } label: {
+                    HStack {
+                        Text("Pourquoi")
+                            .font(SharpitTypography.bodyEmphasis)
+                            .foregroundStyle(SharpitColor.foreground)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(SharpitColor.slate)
+                            .rotationEffect(.degrees(showsWhy ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: SharpitSpacing.minimumTouchTarget)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.sharpitPressable)
+                .padding(.top, SharpitSpacing.sm)
+                .accessibilityValue(showsWhy ? Text("Ouvert") : Text("Fermé"))
+                if showsWhy { why.transition(.opacity) }
+            }
+            CoachStarterList(
+                questions: CoachStarters.sleep(
+                    debt7Min: sleep.debt7Min, targetDeltaMin: sleep.targetDeltaMin, regularityMin: sleep.regularityMin
+                ),
+                context: CoachDiscuss.describe(.today)
+            )
+            .padding(.top, SharpitSpacing.section)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var why: some View {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(sleep.insights, id: \.self) { insight in
+                CliniqueDivider()
                 VStack(alignment: .leading, spacing: 3) {
                     Text(insight.title)
                         .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body))
@@ -436,26 +506,18 @@ private struct SleepCoachCard: View {
                 }
                 .padding(.vertical, 14)
                 .accessibilityElement(children: .combine)
-                CliniqueDivider()
             }
             if let note = sleep.recoveryNote {
+                CliniqueDivider()
                 Text(note)
                     .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote))
                     .lineSpacing(2)
                     .foregroundStyle(SharpitColor.slate)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
+                    .padding(.vertical, 14)
             }
-            CoachStarterList(
-                questions: CoachStarters.sleep(
-                    debt7Min: sleep.debt7Min, targetDeltaMin: sleep.targetDeltaMin, regularityMin: sleep.regularityMin
-                ),
-                context: CoachDiscuss.describe(.today)
-            )
-            .padding(.top, SharpitSpacing.section)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -569,6 +631,20 @@ private struct SleepLine: View {
 private struct SleepTimeline: View {
     let segments: [HealthSleepSample]
 
+    /// The chart's frame (clocks 16 + gap 8 + lanes 96), quiet lanes in it.
+    static var placeholder: some View {
+        VStack(spacing: 8) {
+            Color.clear.frame(height: 16)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<4, id: \.self) { _ in
+                    Capsule().fill(SharpitColor.tile).frame(height: 20).padding(.vertical, 2.5)
+                }
+            }
+            .frame(height: 96, alignment: .top)
+        }
+        .accessibilityHidden(true)
+    }
+
 
     var body: some View {
         let blocks = segments.compactMap { segment in
@@ -622,15 +698,28 @@ private struct SleepBankSection: View {
                     : (String(localized: "En dette"), CliniqueStatus.watch) }
             )
             .padding(.bottom, 14)
+            // The week's balance read first and big, then the rest as lines (the athlete's call,
+            // 2026-12-17: three cramped columns read as a table to decode).
+            VStack(alignment: .leading, spacing: 2) {
+                Text(SleepReadout.bankBalance(debtMin: sleep.debt7Min))
+                    .font(SharpitTypography.system(size: 34, weight: .semibold, relativeTo: .largeTitle, digits: true))
+                    .tracking(-1)
+                    .foregroundStyle(SharpitColor.foreground)
+                Text("Solde des 7 dernières nuits")
+                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                    .foregroundStyle(SharpitColor.slate)
+            }
+            .accessibilityElement(children: .combine)
+            .padding(.bottom, 14)
             if !gaps.isEmpty {
                 SleepGapChart(gaps: gaps)
                     .padding(.bottom, 14)
             }
-            SleepFigures(figures: [
-                (String(localized: "Solde 7 j"), SleepReadout.bankBalance(debtMin: sleep.debt7Min)),
-                (String(localized: "Solde 14 j"), SleepReadout.bankBalance(debtMin: sleep.debt14Min)),
-                (String(localized: "Régularité"), sleep.regularityMin.map { String(localized: "± \(Int($0.rounded())) min") } ?? "—"),
-            ])
+            CliniqueDivider()
+            SleepLine(String(localized: "Solde 14 jours"), value: SleepReadout.bankBalance(debtMin: sleep.debt14Min))
+            CliniqueDivider()
+            SleepLine(String(localized: "Régularité du coucher"), value: sleep.regularityMin.map { String(localized: "± \(Int($0.rounded())) min") } ?? "—")
+            CliniqueDivider()
             SleepLine(String(localized: "Moyenne 7 jours"), value: SleepReadout.duration(sleep.averages.durationMin))
             CliniqueDivider()
             SleepLine(String(localized: "Score moyen"), value: sleep.averages.score.map { "\(Int($0.rounded()))" } ?? "—")

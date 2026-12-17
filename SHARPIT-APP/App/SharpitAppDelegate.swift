@@ -86,12 +86,15 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
     // UserNotifications calls these on its own queue, not main: a main-actor delegate method
     // traps there (`_dispatch_assert_queue_fail`), as a local reminder firing at launch did.
 
-    // Foreground: banner + sound. No badge — the athlete is already in the app.
+    // Foreground: no system banner over the app (the athlete's call, 2026-12-17) — its title is
+    // said in the app's own toast instead, quietly, and the notification stays in the centre.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+        let title = ForegroundNotice.line(title: notification.request.content.title, body: notification.request.content.body)
+        await MainActor.run { PushNotificationManager.shared.reportForeground(title) }
+        return ForegroundNotice.options
     }
 
     // Action when user taps on the push notification banner. The destination is stored before

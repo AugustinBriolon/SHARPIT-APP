@@ -37,16 +37,6 @@ nonisolated enum CoachStarters {
         return [load, form, String(localized: "Quel type d'effort me manque le plus ?")]
     }
 
-    static func plan(hasRace: Bool) -> [String] {
-        [
-            String(localized: "Pourquoi ma semaine est construite comme ça ?"),
-            String(localized: "Si je rate une séance, que faut-il déplacer ?"),
-            hasRace
-                ? String(localized: "Suis-je sur la bonne trajectoire pour ma course ?")
-                : String(localized: "Où en suis-je par rapport à mon objectif ?"),
-        ]
-    }
-
     static func sante(biologicalAgeYears: Double?, chronologicalYears: Double?, hasBloodTest: Bool) -> [String] {
         let age: String
         if let biologicalAgeYears, let chronologicalYears {
@@ -63,45 +53,36 @@ nonisolated enum CoachStarters {
     }
 }
 
-/// « Demander au coach »: a card in the coach's violet — its wash, its glyph — whose lines read
-/// as the follow-ups under an answer do (same arrow, same voice), so the athlete recognises the
-/// coach before reading. Each line opens Coach on the screen's subject and sends the question.
+/// « Demander au coach »: a section of the sheet, not a card — its title, then the questions as
+/// lines split by hairlines, the coach's purple only on each line's arrow (`docs/adr/0076`: the
+/// violet card with its wash read as decoration). Each line opens Coach and sends the question.
 struct CoachStarterList: View {
     @Environment(ShellRouter.self) private var router: ShellRouter?
     let questions: [String]
     let context: CoachDiscussContext
 
-    private static let shape = RoundedRectangle(cornerRadius: SharpitTokens.cardShapeRadius, style: .continuous)
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(SharpitColor.pillarCoach)
-                    .frame(width: 32, height: 32)
-                    .background(SharpitColor.pillarCoach.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
-                Text("Demander au coach")
-                    .font(SharpitTypography.cardTitle)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .padding(.bottom, SharpitSpacing.xs)
+            Text("Demander au coach")
+                .font(SharpitTypography.sectionTitle)
+                .tracking(SharpitTypography.sectionTitleTracking)
+                .foregroundStyle(SharpitColor.foreground)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, SharpitSpacing.xs)
             ForEach(questions, id: \.self) { question in
                 CliniqueDivider()
                 Button { router?.discussWithCoach(about: context, asking: question) } label: {
                     HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
-                        Image(systemName: "arrow.turn.down.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(SharpitColor.pillarCoach)
-                            .accessibilityHidden(true)
                         Text(question)
                             .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
                             .foregroundStyle(SharpitColor.foreground)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(SharpitColor.pillarCoach)
+                            .accessibilityHidden(true)
                     }
                     .padding(.vertical, 12)
                     .frame(minHeight: SharpitSpacing.minimumTouchTarget)
@@ -111,14 +92,6 @@ struct CoachStarterList: View {
                 .accessibilityHint(Text("Pose cette question au coach"))
             }
         }
-        .padding(.horizontal, SharpitSpacing.md)
-        .padding(.top, SharpitSpacing.md)
-        .padding(.bottom, SharpitSpacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [SharpitColor.washCoach, SharpitColor.card], startPoint: .top, endPoint: .bottom),
-            in: Self.shape
-        )
-        .overlay(Self.shape.strokeBorder(SharpitColor.divider, lineWidth: 1))
     }
 }
