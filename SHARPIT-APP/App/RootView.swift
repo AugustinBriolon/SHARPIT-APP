@@ -61,6 +61,7 @@ struct RootView: View {
                     appleHealth: appleHealth
                 )
                 .sharpitRegularColumn()
+                .sharpitWideBackdrop()
             } label: {
                 SharpitTabLabel(String(localized: "Résumé"), systemImage: "house")
             }

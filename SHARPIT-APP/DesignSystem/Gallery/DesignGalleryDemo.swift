@@ -340,6 +340,8 @@ struct ScreenDemoHost: View {
     ]
 
     let screen: String
+    /// Every screen the switch names; any other falls to the Résumé shell.
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -1065,6 +1067,8 @@ struct ScreenDemoHost: View {
         }
         // As `RootView` lays out its tabs, so a wide screen shows what the app shows.
         .sharpitRegularColumn()
+        // The default shell is Résumé's: its wide margins as RootView draws them.
+        .background { if !Self.namedScreens.contains(screen) { CliniqueBackdrop().ignoresSafeArea() } }
         .environment(router)
         .environment(toastCenter)
         .environment(Clerk.shared)

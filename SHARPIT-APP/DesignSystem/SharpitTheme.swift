@@ -77,6 +77,12 @@ extension View {
     func sharpitRegularColumn() -> some View {
         modifier(SharpitRegularColumn())
     }
+
+    /// Résumé's margins on a wide screen (an iPad, the Duo open): the backdrop's ink down both sides,
+    /// so the column reads as a page laid on it — the top band alone left white beside it.
+    func sharpitWideBackdrop() -> some View {
+        background { CliniqueBackdrop().ignoresSafeArea() }
+    }
 }
 
 private struct SharpitRegularColumn: ViewModifier {
