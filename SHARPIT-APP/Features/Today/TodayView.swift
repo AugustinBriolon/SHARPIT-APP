@@ -810,7 +810,7 @@ private struct TodayFoldView: View {
         return {
             guard let token = try? await tokenProvider(),
                   let sessions = await PlannedDayRead.shared.sessions(on: day, token: token)
-            else { return nil }
+            else { return PlannedSessionClient().storedPlannedSession(id: sessionId)?.breakdown }
             let breakdown = PlannedSessionPreview.breakdown(of: sessionId, in: sessions)
             if let breakdown, let data = try? JSONEncoder().encode(breakdown) {
                 ActivityDiskCache.shared.write(data, .plannedBreakdown, id: sessionId)
@@ -828,7 +828,7 @@ private struct TodayFoldView: View {
         return {
             guard let token = try? await tokenProvider(),
                   let sessions = await PlannedDayRead.shared.sessions(on: day, token: token)
-            else { return nil }
+            else { return PlannedSessionClient().storedPlannedSession(id: sessionId)?.strengthPrescription }
             return sessions.first(where: { $0.id == sessionId })?.strengthPrescription
         }
     }
@@ -860,9 +860,13 @@ private struct TodayFoldView: View {
         guard let tokenProvider else { return nil }
         let day = TrainingDayId.date(fold.trainingDayId) ?? .now
         return {
+            let kept = { () -> PlannedBrickPreview? in
+                let stored = PlannedSessionClient()
+                return brick.refreshed(from: brick.legs.compactMap { $0.sessionId.flatMap(stored.storedPlannedSession(id:)) })
+            }
             guard let token = try? await tokenProvider(),
                   let sessions = await PlannedDayRead.shared.sessions(on: day, token: token)
-            else { return nil }
+            else { return kept() }
             return brick.refreshed(from: sessions)
         }
     }
@@ -870,9 +874,8 @@ private struct TodayFoldView: View {
     /// Today's line holds the session's display only; the plan as last kept holds all of it —
     /// steps, weather, prescription — so the drawer opens whole (the athlete's remark, 2026-11-29).
     private func wholePreview(_ preview: PlannedSessionPreview) -> PlannedSessionPreview {
-        guard let sessionId = preview.sessionId else { return preview }
-        let day = TrainingDayId.date(fold.trainingDayId) ?? .now
-        guard let stored = PlannedSessionClient().storedPlannedSessions(from: day, to: day)?.first(where: { $0.id == sessionId })
+        guard let sessionId = preview.sessionId,
+              let stored = PlannedSessionClient().storedPlannedSession(id: sessionId)
         else { return preview }
         return PlannedSessionPreview(session: stored, isExpertReading: isExpertReading)
     }
@@ -1236,7 +1239,8 @@ private struct TodayEmptyView: View {
     private func loadNextSession() async {
         guard let tokenProvider, let token = try? await tokenProvider() else { return }
         let today = Calendar.current.startOfDay(for: .now)
-        guard let end = Calendar.current.date(byAdding: .day, value: 7, to: today),
+        // Two weeks: every session read is kept whole on the iPhone, so the next ones open offline.
+        guard let end = Calendar.current.date(byAdding: .day, value: 14, to: today),
               let sessions = try? await PlannedSessionClient().plannedSessions(from: today, to: end, token: token)
         else { return }
         let next = sessions.filter { $0.completed != true }.min { $0.date < $1.date }

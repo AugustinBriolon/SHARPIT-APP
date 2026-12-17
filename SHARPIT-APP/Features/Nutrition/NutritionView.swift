@@ -49,7 +49,8 @@ struct NutritionView: View {
             tokenProvider: tokenProvider,
             onChange: { [weak dayStore] in await dayStore?.load() },
             healthWriter: HealthKitWriter(),
-            modelContext: modelContext
+            modelContext: modelContext,
+            shelf: .shared
         ))
     }
 

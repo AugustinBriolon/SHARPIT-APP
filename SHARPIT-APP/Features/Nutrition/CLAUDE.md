@@ -215,3 +215,7 @@ search offers « Décrire ce repas » when its labels name food (`MealPhotoValue
 `MealPhotoLabels`); the result opens `/nutrition/describe?text=…`, which Résumé turns into Nutrition
 with the add sheet on « Décrire un repas » and the words typed (`FoodAddStart.describe`,
 `NutritionView(opensAdd:)`). The estimate is unchanged (server, Pro). Not runnable in the simulator.
+
+**Offline (`docs/adr/0075`).** `FoodShelf` keeps the recent foods of every day read, the own foods and the saved
+meals. A search that cannot reach the server looks through them and says so (`FoodSearchStore.isOffline`); a
+saved meal or the day before is logged food by food, which the outbox keeps (`FoodLogStore.drafts(of:)`).

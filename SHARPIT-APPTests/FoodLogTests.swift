@@ -646,7 +646,8 @@ private actor StubFoodLog: FoodLogServing {
     }
 
     func search(_ query: String, token: String) async throws -> V1FoodSearchResults {
-        V1FoodSearchResults(own: [], products: [], offUnavailable: false)
+        if let dayFailure { throw dayFailure }
+        return V1FoodSearchResults(own: [], products: [], offUnavailable: false)
     }
 
     func product(barcode: String, token: String) async throws -> V1FoodProduct? {
@@ -1489,4 +1490,82 @@ private nonisolated let skyrItem = V1SavedMealItem(
     let group = FoodLogClient.batchPayload([draft], groupLabel: "Kebab")["group"] as? [String: String]
     #expect(group == ["label": "Kebab", "id": "g"])
     #expect(FoodLogClient.payload(for: draft)["id"] as? String == "a")
+}
+
+// MARK: - Offline (docs/adr/0075)
+
+private func temporaryShelf() -> FoodShelf {
+    FoodShelf(disk: ActivityDiskCache(directory: FileManager.default.temporaryDirectory.appending(path: "shelf-\(UUID().uuidString)")))
+}
+
+private func recentFood(_ id: String, _ name: String, grams: Double = 100) -> V1FoodLogRecentFood {
+    V1FoodLogRecentFood(product: ownFood(id, name), lastGrams: grams)
+}
+
+@MainActor
+@Test func offlineASearchLooksThroughTheFoodsKeptOnTheIPhone() async {
+    let shelf = temporaryShelf()
+    shelf.remember([recentFood("r1", "Riz basmati"), recentFood("r2", "Pâtes complètes")])
+    shelf.write([ownFood("o1", "Porridge maison")], .ownFoods)
+    shelf.write([V1SavedMeal(
+        id: "m1", name: "Bol", items: [V1SavedMealItem(productId: "p9", name: "Crème de riz", brand: nil, grams: 50,
+                                                      kcal: 190, protein: 4, carbs: 40, fat: 1)],
+        kcal: 190, protein: 4, carbs: 40, fat: 1
+    )], .savedMeals)
+    let search = FoodSearchStore(client: StubFoodLog(dayFailure: SharpitAPIError.transport), tokenProvider: { "t" }, debounce: .zero, shelf: shelf)
+
+    search.setQuery("RIZ")
+    await search.settle()
+
+    #expect(search.isOffline)
+    #expect(search.failure == nil)
+    #expect(search.results?.eaten.map(\.product.id) == ["r1", "p9"])
+    // A food rebuilt from its portion keeps its figures per 100 g.
+    #expect(search.results?.eaten.last?.product.kcalPer100g == 380)
+    search.setQuery("porridge")
+    await search.settle()
+    #expect(search.results?.own.map(\.id) == ["o1"])
+    search.setQuery("pates complete")
+    await search.settle()
+    #expect(search.results?.eaten.map(\.product.id) == ["r2"])
+}
+
+@MainActor
+@Test func aSearchThatFailsForAnotherReasonSaysSo() async {
+    let search = FoodSearchStore(client: StubFoodLog(dayFailure: SharpitAPIError.server), tokenProvider: { "t" }, debounce: .zero, shelf: temporaryShelf())
+    search.setQuery("riz")
+    await search.settle()
+    #expect(!search.isOffline)
+    #expect(search.failure != nil)
+}
+
+@Test func theKeptRecentFoodsPutTheNewestFirstEachOnce() {
+    let merged = FoodShelf.merged([recentFood("b", "B"), recentFood("a", "A", grams: 30)], over: [recentFood("a", "A"), recentFood("c", "C")])
+    #expect(merged.map(\.product.id) == ["b", "a", "c"])
+    #expect(merged[1].lastGrams == 30)
+    let many = (0..<200).map { recentFood("\($0)", "F") }
+    #expect(FoodShelf.merged(many, over: []).count == FoodShelf.recentLimit)
+}
+
+@MainActor
+@Test func aDayNeverReadStillOffersTheRecentFoodsKept() {
+    let shelf = temporaryShelf()
+    shelf.remember([recentFood("r1", "Riz")])
+    let store = FoodLogStore(trainingDayId: "2026-12-17", client: StubFoodLog(), tokenProvider: { "t" }, shelf: shelf)
+    #expect(store.recent.map(\.product.id) == ["r1"])
+}
+
+@Test func aSavedMealBecomesDraftsTheOutboxCanKeep() {
+    let items = [
+        V1SavedMealItem(productId: "p1", name: "Riz", brand: nil, grams: 80, kcal: 280, protein: 6, carbs: 62, fat: 1),
+        V1SavedMealItem(productId: nil, name: "Sauce", brand: nil, grams: 30, kcal: 60, protein: 1, carbs: 3, fat: 5),
+    ]
+    let drafts = FoodLogStore.drafts(of: items, day: "2026-12-17", meal: .lunch)
+    #expect(drafts.count == 2)
+    #expect(drafts.allSatisfy { $0.meal == .lunch && $0.trainingDayId == "2026-12-17" })
+    // The server needs only the product's id and the grams.
+    #expect(FoodLogClient.payload(for: drafts[0])["productId"] as? String == "p1")
+    #expect(drafts[0].grams == 80)
+    guard case .quick(let quick) = drafts[1].source else { Issue.record("expected a quick food"); return }
+    #expect(quick.kcal == 60 && quick.name == "Sauce")
 }

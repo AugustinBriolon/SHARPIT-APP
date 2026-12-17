@@ -37,7 +37,10 @@ final class FoodLogStore {
     private(set) var trainingDayId: String
     private(set) var entries: [V1FoodLogEntry] = []
     private(set) var targets: V1NutritionTargets = .none
-    private(set) var recent: [V1FoodLogRecentFood] = []
+    /// Kept on the iPhone as they change (`FoodShelf`), so a day never read still offers them.
+    private(set) var recent: [V1FoodLogRecentFood] = [] {
+        didSet { shelf?.remember(recent) }
+    }
     /// Meals the athlete chose not to eat (SHARPIT ADR-113). Food logged in one clears it on the
     /// server, so `isSkipped` only trusts it while the meal is empty.
     private(set) var skippedMeals: Set<FoodLogMeal> = []
@@ -58,6 +61,7 @@ final class FoodLogStore {
     private let loadGate = LoadGate()
     /// Where the day's last answer is kept, so a visit paints it before the server replies.
     private let modelContext: ModelContext?
+    private let shelf: FoodShelf?
 
     init(
         trainingDayId: String = TrainingDayId.today(now: .now),
@@ -66,9 +70,11 @@ final class FoodLogStore {
         onChange: @escaping @MainActor () async -> Void = {},
         reportFailure: @escaping @MainActor (String) -> Void = { SharpitWriteFailures.shared.report($0) },
         healthWriter: (any HealthWriting)? = nil,
-        modelContext: ModelContext? = nil
+        modelContext: ModelContext? = nil,
+        shelf: FoodShelf? = nil
     ) {
         self.modelContext = modelContext
+        self.shelf = shelf
         self.trainingDayId = trainingDayId
         self.client = client
         self.tokenProvider = tokenProvider
@@ -76,6 +82,7 @@ final class FoodLogStore {
         self.reportFailure = reportFailure
         self.healthWriter = healthWriter
         paintKeptDay()
+        if recent.isEmpty { recent = shelf?.recent ?? [] }
     }
 
     /// The four meals, always in the order a day is read, empty ones included.
@@ -340,6 +347,7 @@ final class FoodLogStore {
     /// An own food deleted: it can no longer be picked. Entries logged with it stay.
     func productDeleted(_ product: V1FoodProduct) {
         recent.removeAll { $0.product.id == product.id }
+        shelf?.write(shelf?.recent.filter { $0.product.id != product.id } ?? [], .recent)
     }
 
     // MARK: Copy and saved meals (SHARPIT ADR-071)
@@ -351,8 +359,27 @@ final class FoodLogStore {
         guard let from = TrainingDayId.previous(trainingDayId) else { return }
         let dayId = trainingDayId
         do {
-            let copied = try await SharpitRetry.run {
-                try await client.copy(from: from, meal: meal, to: dayId, token: try await tokenProvider())
+            let copied: [V1FoodLogEntry]
+            do {
+                copied = try await SharpitRetry.run {
+                    try await client.copy(from: from, meal: meal, to: dayId, token: try await tokenProvider())
+                }
+            } catch where Self.isOffline(error) {
+                // Offline, the day before as last kept on the iPhone, food by food.
+                guard let kept = ResponseCache.read(V1FoodLogDay.self, key: ResponseCacheKey.foodLogDay(from), context: modelContext)
+                else { throw error }
+                let source = kept.entries.filter { meal == nil || $0.meal == meal }
+                guard !source.isEmpty else { throw error }
+                let items = source.map {
+                    V1SavedMealItem(productId: $0.productId, name: $0.name, brand: $0.brand, grams: $0.grams, kcal: $0.kcal,
+                                    protein: $0.protein, carbs: $0.carbs, fat: $0.fat, fiber: $0.fiber, sugar: $0.sugar)
+                }
+                let drafts = zip(items, source).map { item, entry in
+                    Self.drafts(of: [item], day: dayId, meal: entry.meal).first
+                }.compactMap { $0 }
+                guard drafts.count == source.count else { throw error }
+                await add(drafts)
+                return
             }
             guard dayId == trainingDayId else { return }
             guard !copied.isEmpty else {
@@ -375,8 +402,18 @@ final class FoodLogStore {
         let pendingIds = Set(pending.map(\.id))
         let dayId = trainingDayId
         do {
-            let stored = try await SharpitRetry.run {
-                try await client.logSavedMeal(id: saved.id, trainingDayId: dayId, meal: meal, token: try await tokenProvider())
+            let stored: [V1FoodLogEntry]
+            do {
+                stored = try await SharpitRetry.run {
+                    try await client.logSavedMeal(id: saved.id, trainingDayId: dayId, meal: meal, token: try await tokenProvider())
+                }
+            } catch where Self.isOffline(error) {
+                // Offline the meal is logged food by food, which the outbox keeps and sends later.
+                let drafts = Self.drafts(of: saved.items, day: dayId, meal: meal)
+                guard drafts.count == saved.items.count else { throw error }
+                entries.removeAll { pendingIds.contains($0.id) }
+                await add(drafts, groupLabel: saved.name)
+                return
             }
             entries.removeAll { pendingIds.contains($0.id) }
             guard dayId == trainingDayId else { return }
@@ -417,6 +454,23 @@ final class FoodLogStore {
 
     // MARK: Helpers
 
+    nonisolated static func isOffline(_ error: Error) -> Bool {
+        (error as? SharpitAPIError) == .transport || error is URLError
+    }
+
+    /// A kept meal's foods as drafts: a catalog food by its id, one without as its own figures.
+    nonisolated static func drafts(of items: [V1SavedMealItem], day: String, meal: FoodLogMeal) -> [FoodLogDraft] {
+        items.compactMap { item in
+            if let product = V1FoodProduct(savedItem: item) {
+                return FoodLogDraft(trainingDayId: day, meal: meal, grams: item.grams, source: .product(product))
+            }
+            guard item.grams > 0 else { return nil }
+            let quick = FoodQuickAdd(name: item.name, kcal: item.kcal, protein: item.protein, carbs: item.carbs, fat: item.fat)
+            return FoodLogDraft(trainingDayId: day, meal: meal, grams: item.grams, source: .quick(quick))
+        }
+    }
+
+
     /// Mirrors the day's totals into Apple Santé when write access was granted. Failures stay quiet.
     /// Serialized so two quick edits never interleave delete/save on the same day.
     private func mirrorNutritionToAppleHealth() async {
@@ -449,7 +503,8 @@ final class FoodLogStore {
     private func adopt(_ day: V1FoodLogDay) {
         entries = day.entries
         targets = day.targets
-        recent = day.recent
+        // A day with no recent foods of its own still offers the ones kept on the iPhone.
+        recent = day.recent.isEmpty ? shelf?.recent ?? [] : day.recent
         skippedMeals = Set(day.skippedMeals)
         adoptHealth(day)
         phase = .ready

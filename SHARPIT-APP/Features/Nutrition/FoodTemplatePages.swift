@@ -169,7 +169,7 @@ struct FoodRecipePage: View {
         self.onSave = onSave
         self.onSaved = onSaved
         _builder = State(initialValue: FoodRecipeBuilder(recipe: recipe))
-        _search = State(initialValue: FoodSearchStore(client: client, tokenProvider: tokenProvider))
+        _search = State(initialValue: FoodSearchStore(client: client, tokenProvider: tokenProvider, shelf: .shared))
     }
 
     var body: some View {

@@ -22,6 +22,11 @@ nonisolated struct ActivityDiskCache: Sendable {
         /// A list as last answered — a week of the plan, the newest page of the history — painted
         /// on a relaunch while the server is asked again.
         case listRead
+        /// One planned session as the plan last answered it, steps and forecast included: opened
+        /// from anywhere, offline too, whatever window it was read in.
+        case plannedSession
+        /// The foods the athlete already uses (`FoodShelf`), to log a meal offline.
+        case foodShelf
     }
 
     let directory: URL
@@ -84,6 +89,8 @@ nonisolated enum ActivityCachePolicy {
         case .dayRead: false
         // Painted, then always asked again.
         case .listRead: false
+        // The server's copy wins as soon as it answers.
+        case .plannedSession, .foodShelf: false
         }
     }
 

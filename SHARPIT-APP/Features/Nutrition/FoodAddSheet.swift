@@ -50,9 +50,9 @@ struct FoodAddSheet: View {
         self.store = store
         self.request = request
         _meal = State(initialValue: request.meal)
-        _search = State(initialValue: FoodSearchStore(client: store.client, tokenProvider: store.tokenProvider))
-        _ownFoods = State(initialValue: OwnFoodsStore(client: store.client, tokenProvider: store.tokenProvider))
-        _savedMeals = State(initialValue: SavedMealsStore(client: store.client, tokenProvider: store.tokenProvider))
+        _search = State(initialValue: FoodSearchStore(client: store.client, tokenProvider: store.tokenProvider, shelf: .shared))
+        _ownFoods = State(initialValue: OwnFoodsStore(client: store.client, tokenProvider: store.tokenProvider, shelf: .shared))
+        _savedMeals = State(initialValue: SavedMealsStore(client: store.client, tokenProvider: store.tokenProvider, shelf: .shared))
         _path = State(initialValue: request.start.path)
     }
 
@@ -384,6 +384,16 @@ private struct FoodSearchPage: View {
                 .foregroundStyle(SharpitColor.signalCaution)
                 .padding(.vertical, 14)
         } else if let results = search.results {
+            if search.isOffline {
+                Label(
+                    String(localized: "Hors ligne : seuls les aliments déjà sur ton iPhone sont cherchés. Ils partiront à la reconnexion."),
+                    systemImage: "wifi.slash"
+                )
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 12)
+            }
             if !results.eaten.isEmpty {
                 group(String(localized: "Déjà mangés"), attribution: results.eaten.map(\.product)) {
                     ForEach(results.eaten, id: \.product.id) { eaten in

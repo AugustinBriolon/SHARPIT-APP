@@ -20,19 +20,24 @@ final class FoodSearchStore {
     private(set) var results: V1FoodSearchResults?
     private(set) var isSearching = false
     private(set) var failure: String?
+    /// The results come from the foods kept on the iPhone: the server could not be reached.
+    private(set) var isOffline = false
 
     private let client: any FoodLogServing
     private let tokenProvider: () async throws -> String
     private let debounce: Duration
+    private let shelf: FoodShelf?
     private var pendingSearch: Task<Void, Never>?
     private var currentQuery = ""
 
     init(
         client: any FoodLogServing,
         tokenProvider: @escaping () async throws -> String,
-        debounce: Duration = .milliseconds(350)
+        debounce: Duration = .milliseconds(350),
+        shelf: FoodShelf? = nil
     ) {
         self.client = client
+        self.shelf = shelf
         self.tokenProvider = tokenProvider
         self.debounce = debounce
     }
@@ -94,11 +99,18 @@ final class FoodSearchStore {
             guard query == currentQuery, !Task.isCancelled else { return }
             results = found
             failure = nil
+            isOffline = false
         } catch is CancellationError {
             return
         } catch {
             guard query == currentQuery else { return }
-            failure = Self.message(for: error)
+            if FoodLogStore.isOffline(error), let shelf {
+                results = shelf.search(query)
+                failure = nil
+                isOffline = true
+            } else {
+                failure = Self.message(for: error)
+            }
         }
         isSearching = false
     }

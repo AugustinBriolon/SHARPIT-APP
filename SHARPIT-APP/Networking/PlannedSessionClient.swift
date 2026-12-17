@@ -62,6 +62,23 @@ actor PlannedSessionClient: PlannedSessionServing, PlannedSessionLinking, Planne
         return try? JSONDecoder().decode([V1PlannedSessionItem].self, from: stored.data)
     }
 
+    /// A session as the plan last answered it, in any window: what a drawer opens on offline.
+    nonisolated func storedPlannedSession(id: String) -> V1PlannedSessionItem? {
+        guard let stored = disk?.read(.plannedSession, id: id) else { return nil }
+        return try? JSONDecoder().decode(V1PlannedSessionItem.self, from: stored.data)
+    }
+
+    /// Each session of a list answered, under its own id. The server's bytes, not a re-encoding:
+    /// the wire type is decode-only (`docs/adr/0075`).
+    nonisolated static func keepEach(_ data: Data, in disk: ActivityDiskCache?) {
+        guard let disk, let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
+        for item in items {
+            guard let id = item["id"] as? String,
+                  let one = try? JSONSerialization.data(withJSONObject: item) else { continue }
+            disk.write(one, .plannedSession, id: id)
+        }
+    }
+
     func plannedSessions(from: Date, to: Date, token: String) async throws -> [V1PlannedSessionItem] {
         guard var components = URLComponents(
             url: baseURL.appending(path: "/api/v1/planned-sessions"),
@@ -93,6 +110,7 @@ actor PlannedSessionClient: PlannedSessionServing, PlannedSessionLinking, Planne
         do {
             let sessions = try JSONDecoder().decode([V1PlannedSessionItem].self, from: data)
             disk?.write(data, .listRead, id: Self.storedKey(from: from, to: to))
+            Self.keepEach(data, in: disk)
             return sessions
         } catch {
             throw PlannedSessionClientError.decoding(String(describing: error))

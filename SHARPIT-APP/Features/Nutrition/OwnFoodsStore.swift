@@ -13,7 +13,9 @@ final class OwnFoodsStore {
     }
 
     private(set) var phase: Phase = .loading
-    private(set) var foods: [V1FoodProduct] = []
+    private(set) var foods: [V1FoodProduct] = [] {
+        didSet { if phase == .ready { shelf?.write(foods, .ownFoods) } }
+    }
     /// A delete or an edit that failed for good, said on the list the athlete is back on.
     private(set) var failure: String?
     /// One edit at a time, in order, so an older answer never lands over a newer edit.
@@ -22,16 +24,24 @@ final class OwnFoodsStore {
     private let client: any FoodLogServing
     private let tokenProvider: () async throws -> String
 
-    init(client: any FoodLogServing, tokenProvider: @escaping () async throws -> String) {
+    private let shelf: FoodShelf?
+
+    init(client: any FoodLogServing, tokenProvider: @escaping () async throws -> String, shelf: FoodShelf? = nil) {
         self.client = client
         self.tokenProvider = tokenProvider
+        self.shelf = shelf
     }
 
+    /// The foods as last kept on the iPhone first, then the server's.
     func load() async {
+        if phase == .loading, let kept = shelf?.read([V1FoodProduct].self, .ownFoods) {
+            foods = kept
+            phase = .ready
+        }
         do {
             let loaded = try await client.ownFoods(token: try await tokenProvider())
-            foods = Self.sorted(loaded)
             phase = .ready
+            foods = Self.sorted(loaded)
         } catch is CancellationError {
         } catch {
             guard phase != .ready else { return }

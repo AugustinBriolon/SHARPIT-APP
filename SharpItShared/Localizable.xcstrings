@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Hors ligne : seuls les aliments déjà sur ton iPhone sont cherchés. Ils partiront à la reconnexion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline: only the foods already on your iPhone are searched. They will be sent once you are back online."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors ligne : seuls les aliments déjà sur ton iPhone sont cherchés. Ils partiront à la reconnexion."
+          }
+        }
+      }
+    },
     "Voir tes mesures et le détail" : {
       "localizations" : {
         "en" : {

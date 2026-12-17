@@ -312,7 +312,7 @@ struct OwnFoodsSettingsView: View {
     init(client: any FoodLogServing = FoodLogClient(), tokenProvider: @escaping () async throws -> String) {
         self.client = client
         self.tokenProvider = tokenProvider
-        _store = State(initialValue: OwnFoodsStore(client: client, tokenProvider: tokenProvider))
+        _store = State(initialValue: OwnFoodsStore(client: client, tokenProvider: tokenProvider, shelf: .shared))
     }
 
     var body: some View {

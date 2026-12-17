@@ -13,22 +13,33 @@ final class SavedMealsStore {
     }
 
     private(set) var phase: Phase = .loading
-    private(set) var meals: [V1SavedMeal] = []
+    private(set) var meals: [V1SavedMeal] = [] {
+        didSet { if phase == .ready { shelf?.write(meals, .savedMeals) } }
+    }
     /// A delete that failed, said on the page the athlete is still on.
     private(set) var failure: String?
 
     private let client: any FoodLogServing
     private let tokenProvider: () async throws -> String
 
-    init(client: any FoodLogServing, tokenProvider: @escaping () async throws -> String) {
+    private let shelf: FoodShelf?
+
+    init(client: any FoodLogServing, tokenProvider: @escaping () async throws -> String, shelf: FoodShelf? = nil) {
         self.client = client
         self.tokenProvider = tokenProvider
+        self.shelf = shelf
     }
 
+    /// The meals as last kept on the iPhone first, then the server's.
     func load() async {
-        do {
-            meals = try await client.savedMeals(token: try await tokenProvider())
+        if phase == .loading, let kept = shelf?.read([V1SavedMeal].self, .savedMeals) {
+            meals = kept
             phase = .ready
+        }
+        do {
+            let loaded = try await client.savedMeals(token: try await tokenProvider())
+            phase = .ready
+            meals = loaded
         } catch is CancellationError {
         } catch {
             guard phase != .ready else { return }

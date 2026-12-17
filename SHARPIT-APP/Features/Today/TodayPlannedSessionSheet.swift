@@ -95,10 +95,14 @@ struct TodayPlannedSessionSheet: View {
         await loadGarminLink()
     }
 
+    /// The plan's answer, or offline the session as last kept: its steps show, and an edit
+    /// waits in the outbox.
     private func reloadSession() async {
-        guard let tokenProvider, let id = preview.sessionId,
-              let token = try? await tokenProvider(),
-              let sessions = try? await PlannedSessionClient().plannedSessions(from: day, to: day, token: token),
+        guard let tokenProvider, let id = preview.sessionId else { return }
+        let planned = PlannedSessionClient()
+        if session == nil { session = planned.storedPlannedSession(id: id) }
+        guard let token = try? await tokenProvider(),
+              let sessions = try? await planned.plannedSessions(from: day, to: day, token: token),
               let fresh = sessions.first(where: { $0.id == id }) else { return }
         session = fresh
     }
