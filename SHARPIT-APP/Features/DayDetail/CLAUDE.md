@@ -73,3 +73,11 @@ shows Couché / Levé / Au lit as figures and a line saying so — never a chart
 (the lanes are gone). « Ce soir » is a row of figures (`SleepFigures`) and the need cut by what adds
 to it (`SleepNeedBar`, drawn only when something does); « Banque de sommeil » draws the last seven
 nights against the need (`SleepGapChart`) over the balances.
+
+**Sommeil, 2026-12-17 (`docs/adr/0076`; replaces what « Sommeil, course and widgets » says of the course and
+« Ce soir »).** Couché / Levé / Au lit always head the night, course or not. Without Apple Health's stage
+samples the course is estimated from the totals (`SleepCourseEstimate`), drawn lighter with dashed edges and
+said as an estimate, with Garmin Connect named for the real one; while Apple Health is read, the course's
+height is held (`SleepTimeline.placeholder`). « Ce soir » opens on « Au lit à 22:30 » big with the screens and
+the need on one line; its reasons wait behind « Pourquoi ». The bank leads with the 7-night balance.
+`SharpitScreenDemo sleep-estimate` shows a night without a course.
