@@ -798,11 +798,12 @@ struct ScreenDemoHost: View {
                         MorningProposalCard(
                             proposal: V1TodayMorningProposal(
                                 checkInDone: false,
-                                decisionId: "d", sessionId: "s", direction: .down,
-                                changeSummary: String(localized: "Seuil raccourci à 30 min"),
-                                why: String(localized: "Ta VFC est sous ta moyenne et la nuit a été courte."),
-                                from: .init(intensityLabel: String(localized: "Seuil"), durationMin: 40, description: nil),
-                                to: .init(intensityLabel: String(localized: "Endurance"), durationMin: 30, description: nil)
+                                decisionId: "d", sessionId: "s", direction: .up,
+                                changeSummary: "3 × 8 min tempo · charge 45 → 53",
+                                why: "Tous tes signaux sont dans ta plage. Des blocs au tempo entrent dans ta sortie, sans l’allonger.",
+                                from: .init(intensityLabel: "Endurance", durationMin: 75, description: "15 min échauffement · 50 min endurance · 10 min retour au calme"),
+                                to: .init(intensityLabel: "Tempo", durationMin: 75, description: "15 min échauffement · 17 min endurance · 3× (8 min tempo + 3 min récup) · 10 min retour au calme"),
+                                changes: DemoBody.changes, evidence: DemoBody.evidence
                             ),
                             onCheckIn: {},
                             onAnswer: { _ in }
@@ -1671,7 +1672,8 @@ extension PlannedSessionPreview {
                 summary: String(localized: "Endurance 45 min → Seuil 50 min"),
                 why: String(localized: "Ta VFC est revenue dans ta moyenne et ta nuit a été longue : tu as la marge pour un peu d'intensité."),
                 from: .init(intensity: "ENDURANCE", durationMin: 45, load: 41, description: String(localized: "45 min en aisance respiratoire, terrain plat.")),
-                to: .init(intensity: "THRESHOLD", durationMin: 50, load: 62)
+                to: .init(intensity: "THRESHOLD", durationMin: 50, load: 62),
+                changes: DemoBody.changes, evidence: DemoBody.evidence
             )
         )
     }
@@ -2128,5 +2130,23 @@ private struct GeneratorDemo: View {
             isDone = true
         }
     }
+}
+#endif
+
+#if DEBUG
+/// A morning change as the server words it, for the proposal card and « Ce qui a changé ».
+enum DemoBody {
+    static let changes: [V1SessionChangeRow] = [
+        .init(label: "Blocs", from: "Aucun", to: "3 × 8 min tempo"),
+        .init(label: "Cible", from: "98–123 W", to: "137–145 W"),
+        .init(label: "Charge", from: "45", to: "53"),
+    ]
+    static let evidence: [V1BodySignal] = [
+        .init(label: "VFC sur 7 jours", value: "70 ms", reference: "67 à 73 ms", status: .good),
+        .init(label: "VFC cette nuit", value: "79 ms", reference: "64 ms au moins", status: .good),
+        .init(label: "FC au repos", value: "45 bpm", reference: "49 bpm au plus", status: .good),
+        .init(label: "Sommeil", value: "7 h 32", reference: "6 h au moins", status: .good),
+        .init(label: "Séances dures, 7 jours", value: "1, il y a 5 j", reference: "1 au plus, 2 j avant", status: .good),
+    ]
 }
 #endif

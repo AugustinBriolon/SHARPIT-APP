@@ -146,6 +146,10 @@ nonisolated struct V1TodayMorningProposal: Codable, Sendable, Equatable {
     var why: String
     var from: Side
     var to: Side
+    /// What moves, figure by figure. Nil from a server older than SHARPIT ADR-200.
+    var changes: [V1SessionChangeRow]? = nil
+    /// What the body says, each figure against the athlete's range.
+    var evidence: [V1BodySignal]? = nil
 }
 
 /// Regularity, computed server-side from the athlete's recent activities.

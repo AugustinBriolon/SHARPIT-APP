@@ -21,16 +21,25 @@ nonisolated struct V1PlannedSessionChange: Decodable, Sendable, Hashable {
     let why: String
     let from: Side
     let to: Side
+    /// What moved, figure by figure; empty on a change accepted before the server sent them.
+    let changes: [V1SessionChangeRow]
+    /// What the body said that morning.
+    let evidence: [V1BodySignal]
 
-    private enum CodingKeys: String, CodingKey { case at, direction, summary, why, from, to }
+    private enum CodingKeys: String, CodingKey { case at, direction, summary, why, from, to, changes, evidence }
 
-    init(at: Date, direction: Direction, summary: String, why: String, from: Side, to: Side) {
+    init(
+        at: Date, direction: Direction, summary: String, why: String, from: Side, to: Side,
+        changes: [V1SessionChangeRow] = [], evidence: [V1BodySignal] = []
+    ) {
         self.at = at
         self.direction = direction
         self.summary = summary
         self.why = why
         self.from = from
         self.to = to
+        self.changes = changes
+        self.evidence = evidence
     }
 
     init(from decoder: Decoder) throws {
@@ -45,6 +54,8 @@ nonisolated struct V1PlannedSessionChange: Decodable, Sendable, Hashable {
         why = (try? container.decodeIfPresent(String.self, forKey: .why)) ?? ""
         from = (try? container.decode(Side.self, forKey: .from)) ?? Side()
         to = (try? container.decode(Side.self, forKey: .to)) ?? Side()
+        changes = (try? container.decode([V1SessionChangeRow].self, forKey: .changes)) ?? []
+        evidence = (try? container.decode([V1BodySignal].self, forKey: .evidence)) ?? []
     }
 
     private static func isoDate(_ text: String) -> Date? {

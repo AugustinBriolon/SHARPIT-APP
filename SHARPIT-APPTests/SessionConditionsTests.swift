@@ -91,8 +91,8 @@ private let hotWetContext = #"""
     #expect(change.direction == .up)
     let rows = SessionChangeReadout.rows(change)
     #expect(rows.map(\.label) == ["Intensité", "Durée", "Charge"])
-    #expect(rows[0].before == "Endurance" && rows[0].after == "Tempo")
-    #expect(rows[2].after == "—")
+    #expect(rows[0].from == "Endurance" && rows[0].to == "Tempo")
+    #expect(rows[2].to == "—")
     #expect(PlannedSessionPreview(session: item).change == change)
     // An unreadable change never costs the session.
     #expect(try session(#"{"id":"s1","date":"2026-11-27T00:00:00.000Z","change":{"at":"nope"}}"#).change == nil)

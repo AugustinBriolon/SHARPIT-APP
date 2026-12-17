@@ -130,3 +130,31 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     #expect(PlanHorizonReadout.subtitle(V1TodayPlanHorizon(startDate: "bad", sessionCount: 1)) == "1 séance. Garde celles qui te vont")
 }
 
+
+@Test func theProposalNamesTheBlocksAndCarriesItsProof() throws {
+    let json = """
+    { "decisionId": "d1", "sessionId": "s1", "direction": "UP",
+      "changeSummary": "3 × 8 min tempo · charge 45 → 53", "why": "Dans ta plage",
+      "from": { "intensityLabel": "Endurance", "durationMin": 75, "description": null },
+      "to": { "intensityLabel": "Tempo", "durationMin": 75, "description": null },
+      "changes": [{ "label": "Blocs", "from": "Aucun", "to": "3 × 8 min tempo" }],
+      "evidence": [{ "key": "HRV_TREND", "label": "VFC sur 7 jours", "value": "70 ms",
+                     "reference": "67 à 73 ms", "status": "GOOD" }] }
+    """
+    let decoded = try JSONDecoder().decode(V1TodayMorningProposal.self, from: Data(json.utf8))
+    #expect(MorningProposalReadout.title(decoded) == "3 × 8 min tempo")
+    #expect(decoded.evidence?.first?.status == .good)
+    #expect(MorningProposalReadout.title(proposal) == "Seuil 40 min → Endurance 35 min")
+}
+
+@Test func anAcceptedChangeReadsTheServersRowsElseItsOwnFigures() throws {
+    let side = #"{ "intensity": "ENDURANCE", "durationMin": 75, "load": 45, "description": null }"#
+    let base = #""at": "2026-12-14T07:40:00.000Z", "direction": "UP", "summary": "s", "why": "w", "from": \#(side), "to": \#(side)"#
+    let old = try JSONDecoder().decode(V1PlannedSessionChange.self, from: Data("{ \(base) }".utf8))
+    let new = try JSONDecoder().decode(
+        V1PlannedSessionChange.self,
+        from: Data("{ \(base), \"changes\": [{ \"label\": \"Blocs\", \"from\": \"Aucun\", \"to\": \"3 × 8 min\" }] }".utf8)
+    )
+    #expect(SessionChangeReadout.rows(old).count == 3)
+    #expect(SessionChangeReadout.rows(new) == [V1SessionChangeRow(label: "Blocs", from: "Aucun", to: "3 × 8 min")])
+}

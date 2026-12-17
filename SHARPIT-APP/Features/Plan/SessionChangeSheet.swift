@@ -59,10 +59,16 @@ struct SessionChangeSheet: View {
                 }
                 let rows = SessionChangeReadout.rows(change)
                 if !rows.isEmpty {
-                    table(rows)
+                    SessionChangeTable(rows: rows)
                 }
                 if !change.why.isEmpty {
                     words(String(localized: "Pourquoi"), change.why)
+                }
+                if !change.evidence.isEmpty {
+                    VStack(alignment: .leading, spacing: 14) {
+                        sectionTitle(String(localized: "Ce que disait ton corps"))
+                        BodySignalList(signals: change.evidence)
+                    }
                 }
                 if let before = change.from.description, before != change.to.description {
                     words(String(localized: "Déroulé prévu avant"), before)
@@ -79,44 +85,17 @@ struct SessionChangeSheet: View {
         .sharpitSheet()
     }
 
-    /// Three columns — what, before, after — the after in ink, the before slate.
-    private func table(_ rows: [SessionChangeReadout.Row]) -> some View {
-        VStack(spacing: 0) {
-            line(String(), String(localized: "Avant"), String(localized: "Après"), isHeader: true)
-            ForEach(rows, id: \.label) { row in
-                CliniqueDivider()
-                line(row.label, row.before, row.after, isHeader: false)
-            }
-        }
-    }
-
-    private func line(_ label: String, _ before: String, _ after: String, isHeader: Bool) -> some View {
-        HStack(spacing: SharpitSpacing.sm) {
-            Text(label)
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(before)
-                .font(isHeader ? SharpitTypography.meta : SharpitTypography.body)
-                .foregroundStyle(SharpitColor.slate)
-                .strikethrough(!isHeader && before != after, color: SharpitColor.slate)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(after)
-                .font(isHeader ? SharpitTypography.meta : SharpitTypography.bodyEmphasis)
-                .foregroundStyle(isHeader ? SharpitColor.slate : SharpitColor.foreground)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(SharpitTypography.sectionTitle)
+            .tracking(SharpitTypography.sectionTitleTracking)
+            .foregroundStyle(SharpitColor.foreground)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func words(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .accessibilityAddTraits(.isHeader)
+            sectionTitle(title)
             Text(text)
                 .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
                 .foregroundStyle(SharpitColor.slate)
@@ -127,12 +106,6 @@ struct SessionChangeSheet: View {
 }
 
 nonisolated enum SessionChangeReadout {
-    struct Row: Hashable {
-        let label: String
-        let before: String
-        let after: String
-    }
-
     /// « Modifiée ce matin », « Modifiée hier », « Modifiée le 26 nov. ».
     static func when(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         if calendar.isDate(date, inSameDayAs: now) {
@@ -154,8 +127,10 @@ nonisolated enum SessionChangeReadout {
         }
     }
 
-    /// The figures either side knows, « — » where one side does not.
-    static func rows(_ change: V1PlannedSessionChange) -> [Row] {
+    /// The server's own rows; on an older change, the figures either side knows, « — » where one
+    /// side does not.
+    static func rows(_ change: V1PlannedSessionChange) -> [V1SessionChangeRow] {
+        if !change.changes.isEmpty { return change.changes }
         let intensity = { (value: String?) in value.map { CoachProposal.intensityLabels[$0] ?? $0.capitalized } }
         let duration = { (value: Double?) in value.map { SharpitFigureFormat.duration(minutes: $0) } }
         let load = { (value: Double?) in value.map { "\(Int($0.rounded()))" } }
@@ -166,8 +141,8 @@ nonisolated enum SessionChangeReadout {
         ].compactMap { $0 }
     }
 
-    private static func row(_ label: String, _ before: String?, _ after: String?) -> Row? {
+    private static func row(_ label: String, _ before: String?, _ after: String?) -> V1SessionChangeRow? {
         guard before != nil || after != nil else { return nil }
-        return Row(label: label, before: before ?? "—", after: after ?? "—")
+        return V1SessionChangeRow(label: label, from: before ?? "—", to: after ?? "—")
     }
 }

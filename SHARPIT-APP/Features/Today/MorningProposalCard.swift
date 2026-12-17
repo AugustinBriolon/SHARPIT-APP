@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The night's proposal for today's session, under the verdict: what changes in one line, why in
-/// one sentence, one tap to take it or keep the plan. The plan and the proposal side by side wait
-/// under « Voir le détail ». Drawn as a Clinique card (`docs/adr/0035`). It shows only while the server waits for an answer, after the night.
+/// one sentence, then what moves figure by figure, one tap to take it or keep the plan. What the
+/// body said and both versions' steps wait under « Voir le détail ». Drawn as a Clinique card (`docs/adr/0035`). It shows only while the server waits for an answer, after the night.
 struct MorningProposalCard: View {
     let proposal: V1TodayMorningProposal
     /// Opens the morning check-in, which refines the proposal; nil where it cannot be opened.
@@ -21,7 +21,7 @@ struct MorningProposalCard: View {
                 Text(isEasing ? String(localized: "Ta nuit propose d'alléger") : String(localized: "Ta nuit permet d'en faire plus"))
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
-                Text(MorningProposalReadout.change(from: proposal.from, to: proposal.to))
+                Text(MorningProposalReadout.title(proposal))
                     .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
                     .foregroundStyle(SharpitColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
@@ -31,8 +31,16 @@ struct MorningProposalCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if let changes = proposal.changes, !changes.isEmpty {
+                SessionChangeTable(rows: changes)
+            }
+
             if showsDetail {
                 VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+                    if let evidence = proposal.evidence, !evidence.isEmpty {
+                        BodySignalList(signals: evidence)
+                            .padding(.bottom, SharpitSpacing.xs)
+                    }
                     side(String(localized: "Prévu"), proposal.from, emphasized: false)
                     side(String(localized: "Proposé"), proposal.to, emphasized: true)
                 }
@@ -104,6 +112,15 @@ struct MorningProposalCard: View {
 }
 
 enum MorningProposalReadout {
+    /// The heart of the change: « 3 × 8 min tempo » from the server's summary, whose figures the
+    /// table under it repeats; the two headlines from a server that sends no table.
+    static func title(_ proposal: V1TodayMorningProposal) -> String {
+        guard let changes = proposal.changes, !changes.isEmpty,
+              let heart = proposal.changeSummary.components(separatedBy: " · ").first, !heart.isEmpty
+        else { return change(from: proposal.from, to: proposal.to) }
+        return heart
+    }
+
     /// « Endurance · 35 min », either half alone, or « Séance » when the server sent neither.
     static func headline(_ side: V1TodayMorningProposal.Side) -> String {
         headlineParts(side).joined(separator: " · ")
