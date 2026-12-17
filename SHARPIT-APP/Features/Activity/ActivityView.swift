@@ -498,7 +498,7 @@ private struct ActivityRow: View {
                     .multilineTextAlignment(.leading)
             }
             Spacer(minLength: SharpitSpacing.xs)
-            ActivityRowMark(activity: activity)
+            // No mark at the row's end: the score is on the session's page (the athlete's call, 2026-12-17).
         }
         .padding(.vertical, 12)
         .contentShape(.rect)

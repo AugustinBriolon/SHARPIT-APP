@@ -346,6 +346,12 @@ struct ScreenDemoHost: View {
     var body: some View {
         Group {
             switch screen {
+            case "sleep-estimate":
+                // A night Apple Health holds no course for: drawn from the totals, said as an estimate.
+                if let sleep = Self.sleep {
+                    ScrollView { SleepSections(sleep: sleep).padding(.top, SharpitSpacing.md) }
+                        .cliniqueSheet(wash: .sleep)
+                }
             case "sleep":
                 if let sleep = Self.sleep {
                     NavigationStack {

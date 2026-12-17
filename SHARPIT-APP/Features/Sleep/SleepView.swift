@@ -142,7 +142,7 @@ private struct SleepHero: View {
 
             if sleep.nightStatus == .present {
                 night
-                stages.padding(.top, segments.isEmpty ? 4 : 14)
+                stages.padding(.top, 14)
             } else {
                 Text(sleep.nightStatus == .pending
                      ? String(localized: "La nuit n'est pas encore synchronisée.")
@@ -154,29 +154,34 @@ private struct SleepHero: View {
         }
     }
 
-    /// The night's course by stage when Apple Health holds it. A source that kept only the
-    /// totals has no course to draw: the night's two ends and the time in bed are said as
-    /// figures, and the stages below carry the rest — never a chart made up from totals.
+    /// The night's two ends and the time in bed, always (the athlete's call, 2026-12-17: they went
+    /// missing once the course was drawn), then its course: Apple Health's when it holds it, else one
+    /// estimated from the night's totals, said as such, with where the real one comes from.
     @ViewBuilder
     private var night: some View {
-        if segments.isEmpty, isReadingCourse {
-            // The course's own height, held while Apple Health answers: the chart arriving later
-            // no longer pushes the stages down (the athlete's remark, 2026-12-17).
-            SleepTimeline.placeholder
-        } else if segments.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                SleepFigures(figures: [
-                    (String(localized: "Couché"), SleepReadout.clock(sleep.bedtimeMin)),
-                    (String(localized: "Levé"), SleepReadout.clock(sleep.wakeMin)),
-                    (String(localized: "Au lit"), SleepReadout.duration(SleepReadout.timeInBed(bedtime: sleep.bedtimeMin, wake: sleep.wakeMin))),
-                ])
-                Text("Le déroulé phase par phase n'a pas été transmis pour cette nuit.")
-                    .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
-                    .foregroundStyle(SharpitColor.slate)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 14) {
+            SleepFigures(figures: [
+                (String(localized: "Couché"), SleepReadout.clock(sleep.bedtimeMin)),
+                (String(localized: "Levé"), SleepReadout.clock(sleep.wakeMin)),
+                (String(localized: "Au lit"), SleepReadout.duration(SleepReadout.timeInBed(bedtime: sleep.bedtimeMin, wake: sleep.wakeMin))),
+            ])
+            if !segments.isEmpty {
+                SleepTimeline(segments: segments)
+            } else if isReadingCourse {
+                // The course's own height, held while Apple Health answers: the chart arriving later
+                // no longer pushes the stages down (the athlete's remark, 2026-12-17).
+                SleepTimeline.placeholder
+            } else if let estimate = SleepCourseEstimate.segments(sleep) {
+                SleepTimeline(segments: estimate, isEstimate: true)
+                Label {
+                    Text("Déroulé estimé à partir de tes phases. Pour le déroulé réel, ouvre Garmin Connect : ta montre l'envoie à Apple Santé.")
+                } icon: {
+                    Image(systemName: "info.circle")
+                }
+                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                .foregroundStyle(SharpitColor.slate)
+                .fixedSize(horizontal: false, vertical: true)
             }
-        } else {
-            SleepTimeline(segments: segments)
         }
     }
 
@@ -630,6 +635,8 @@ private struct SleepLine: View {
 /// the foot, under the clocks of the night.
 private struct SleepTimeline: View {
     let segments: [HealthSleepSample]
+    /// Drawn from the night's totals, not recorded: lighter, with a dashed edge.
+    var isEstimate = false
 
     /// The chart's frame (clocks 16 + gap 8 + lanes 96), quiet lanes in it.
     static var placeholder: some View {
@@ -668,7 +675,13 @@ private struct SleepTimeline: View {
                 GeometryReader { geo in
                     ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                         RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(block.level.tone)
+                            .fill(block.level.tone.opacity(isEstimate ? 0.45 : 1))
+                            .overlay {
+                                if isEstimate {
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .strokeBorder(block.level.tone, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                                }
+                            }
                             .frame(width: max(geo.size.width * block.end.timeIntervalSince(block.start) / span, 4), height: 20)
                             .offset(x: geo.size.width * block.start.timeIntervalSince(start) / span, y: SleepSheetReadout.laneOffset(block.level))
                     }
@@ -676,7 +689,7 @@ private struct SleepTimeline: View {
                 .frame(height: 96)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Déroulé de la nuit par phase")
+            .accessibilityLabel(isEstimate ? Text("Déroulé de la nuit, estimé") : Text("Déroulé de la nuit par phase"))
         }
     }
 }

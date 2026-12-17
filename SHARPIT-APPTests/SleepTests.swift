@@ -272,3 +272,33 @@ private actor InFlightGauge {
     let noBedtime = try decodedSleep(sleepJSON.replacingOccurrences(of: "\"recommendedBedtimeMin\": 1350", with: "\"recommendedBedtimeMin\": null"))
     #expect(!TonightReadout.isWorthShowing(noBedtime))
 }
+
+// MARK: - Estimated course
+
+@Test func anEstimatedNightKeepsEveryTotalAndRunsFromBedToWake() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+    let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 17, hour: 12)))
+    let stages = V1SleepStages(deepMin: 90, remMin: 110, lightMin: 220, awakeMin: 20)
+    // 23:10 → 06:30: 440 min, the totals' sum.
+    let course = try #require(SleepCourseEstimate.segments(bedtimeMin: 1_390, wakeMin: 390, stages: stages, nightEndingOn: day, calendar: calendar))
+    let first = try #require(course.first), last = try #require(course.last)
+    #expect(calendar.component(.hour, from: first.start) == 23)
+    #expect(abs(last.end.timeIntervalSince(first.start) / 60 - 440) < 0.01)
+    for (a, b) in zip(course, course.dropFirst()) { #expect(a.end == b.start) }
+    func total(_ stage: HealthSleepSample.Stage) -> Double { course.filter { $0.stage == stage }.reduce(0) { $0 + $1.minutes } }
+    #expect(abs(total(.deep) - 90) < 0.01)
+    #expect(abs(total(.rem) - 110) < 0.01)
+    #expect(abs(total(.core) - 220) < 0.01)
+    // Deep sleep comes early in the night, REM late.
+    func centre(_ stage: HealthSleepSample.Stage) -> Double {
+        let parts = course.filter { $0.stage == stage }
+        return parts.reduce(0) { $0 + $1.start.timeIntervalSince(first.start) * $1.minutes } / parts.reduce(0) { $0 + $1.minutes }
+    }
+    #expect(centre(.deep) < centre(.rem))
+}
+
+@Test func aNightWithoutTotalsIsNotEstimated() throws {
+    let empty = V1SleepStages(deepMin: nil, remMin: nil, lightMin: nil, awakeMin: nil)
+    #expect(SleepCourseEstimate.segments(bedtimeMin: 1_390, wakeMin: 390, stages: empty, nightEndingOn: .now) == nil)
+}

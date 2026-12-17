@@ -39,3 +39,13 @@ hour on two lines, a sleep section of sub-sections, and pages that jump when App
 - The App Store needs iPad screenshots before the next submission.
 - Recovery's « Tendances » shows the two measures the server sends by day (VFC, FC au repos); respiratory rate,
   SpO₂ and wrist temperature need a server series first.
+
+## Amendment (2026-12-17, later)
+
+- Activité's rows carry no score at all; Plan keeps it.
+- « Ce soir » on Résumé is a line of the evening — screens off, in bed, awake — not a big title.
+- Sommeil always shows « Couché », « Levé » and « Au lit », over the course. A night Apple Health holds no
+  course for is drawn from its stage totals (`SleepCourseEstimate`: ~90 min cycles, deep sleep early, REM
+  late, each total kept), lighter and dashed, said as an estimate, with Garmin Connect named as where the
+  real course comes from. This reverses the earlier rule « never a chart made up from totals », at the
+  athlete's request, because the chart is labelled as an estimate.
