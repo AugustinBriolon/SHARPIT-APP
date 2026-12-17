@@ -76,7 +76,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ : %2$@, %3$@, %4$@"
+            "value" : "%@ : %@, %@, %@"
           }
         }
       }
@@ -92,7 +92,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ : avant %2$@, après %3$@"
+            "value" : "%@ : avant %@, après %@"
           }
         }
       }
