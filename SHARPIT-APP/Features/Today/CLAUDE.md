@@ -87,3 +87,10 @@ rising step by step, lit up to the answer, the figure rolling to it — and ever
 (`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
 (`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. The brick's sheet is the session's: effort staircase, transitions as a compact row
 (`BrickTransitionRating.label`), the five tiles, the note.
+
+**Ce soir, bilan, semaine prête (the athlete's call, 2026-12-17, `docs/adr/0076`).** Today's page carries, under
+the cards that ask for an answer, « Ce soir » (`TonightSection`: « Au lit à 22:30 » big, the screens and the need
+on one line, the 7-night debt in the watch ink from 30 min; a tap opens Sommeil), read with the night
+`TodayView` already fetches, shown once the server has a bedtime. Last week's review sits at the top of those
+cards for three days after it is written (`WeekReviewHomeCard`, `WeekReviewHomeReadout.isFresh`), and
+« Ta semaine est prête » is a card with « Voir ma semaine ». `SharpitScreenDemo home-cards` shows the three.

@@ -259,3 +259,16 @@ private actor InFlightGauge {
     #expect(SleepReadout.TimelineLevel(.core) == .light)
     #expect(SleepReadout.TimelineLevel(.inBed) == nil)
 }
+
+// MARK: - Ce soir (Résumé)
+
+@Test @MainActor func tonightOnResumeSaysTheBedtimeAndADebtWorthNaming() throws {
+    let sleep = try decodedSleep()
+    #expect(TonightReadout.isWorthShowing(sleep))
+    #expect(SleepReadout.clock(sleep.recommendedBedtimeMin) == "22:30")
+    #expect(TonightReadout.debtLine(sleep) == "1 h 36 de dette sur 7 nuits")
+    let rested = try decodedSleep(sleepJSON.replacingOccurrences(of: "\"debt7Min\": 96", with: "\"debt7Min\": 10"))
+    #expect(TonightReadout.debtLine(rested) == nil)
+    let noBedtime = try decodedSleep(sleepJSON.replacingOccurrences(of: "\"recommendedBedtimeMin\": 1350", with: "\"recommendedBedtimeMin\": null"))
+    #expect(!TonightReadout.isWorthShowing(noBedtime))
+}

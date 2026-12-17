@@ -829,6 +829,7 @@ struct ScreenDemoHost: View {
                             generatedAt: .now
                         )) {}
                         PlanHorizonCard(horizon: V1TodayPlanHorizon(startDate: "2026-12-21", sessionCount: 5)) {}
+                        if let sleep = Self.sleep { TonightSection(sleep: sleep) {} }
                     }
                     .padding(SharpitSpacing.lg)
                 }

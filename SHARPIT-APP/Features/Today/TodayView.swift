@@ -519,6 +519,8 @@ private struct TodayFoldView: View {
     @State private var viewportHeight: CGFloat = 0
     /// Last week's review, on today's page for three days after it is written.
     @State private var freshReview: V1WeeklyReview?
+    /// Tonight's bedtime and need, read with the night for « Ce soir »: today's page only.
+    @State private var tonight: V1SleepResponse?
     /// The week's sessions, done over planned, for Régularité's ring.
     @State private var weekTotals: PlanWeekTotals?
 
@@ -695,6 +697,7 @@ private struct TodayFoldView: View {
         // The night against its target, said with the sleep ring.
         if let signalClient,
            let sleep = try? await signalClient.sleep(trainingDayId: fold.trainingDayId, token: token) {
+            tonight = fold.trainingDayId == TrainingDayId.today() && TonightReadout.isWorthShowing(sleep) ? sleep : nil
             let delta = sleep.targetDeltaMin ?? (sleep.durationMin.map { $0 - sleep.targetMin })
             if let delta {
                 if delta < -0.5 {
@@ -978,6 +981,13 @@ private struct TodayFoldView: View {
 
                 if let conflict = fold.travelConflict {
                     TravelConflictCard(conflict: conflict) { router.openTravelConflict(conflict) }
+                }
+
+                if let tonight {
+                    CliniqueDivider().padding(.horizontal, -SharpitSpacing.lg)
+                    TonightSection(sleep: tonight) { openedSignal = .sleep }
+                        .padding(.top, SharpitSpacing.xxs)
+                        .arrived(phase.showsGauges)
                 }
 
                 if features.isOn(.nutrition), let nutrition {
