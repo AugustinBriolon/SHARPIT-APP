@@ -26,6 +26,8 @@
 	</array>
 	<key>SharpitAPIOrigin</key>
 	<string>$(SHARPIT_API_ORIGIN)</string>
+	<key>SharpitStampedBuild</key>
+	<string>$(SHARPIT_STAMPED_BUILD)</string>
 	<key>SharpitWebOrigin</key>
 	<string>$(SHARPIT_WEB_ORIGIN)</string>
 	<key>UIBackgroundModes</key>

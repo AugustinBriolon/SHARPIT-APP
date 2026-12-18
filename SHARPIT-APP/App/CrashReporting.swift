@@ -19,7 +19,7 @@ nonisolated enum CrashReporting {
         }
     }
 
-    static func configure(_ options: Options, environment: String) {
+    static func configure(_ options: Options, environment: String, tracksWatchdog: Bool = isStampedBuild) {
         options.dsn = dsn
         options.environment = environment
         options.sendDefaultPii = false
@@ -47,7 +47,10 @@ nonisolated enum CrashReporting {
         options.swiftAsyncStacktraces = true
 
         // Jetsam / force-quit after memory pressure — reported on the next cold start.
-        options.enableWatchdogTerminationTracking = true
+        // Sentry tells an update from a kill by the build number. Every local install keeps the
+        // project's 202610231720, so each reinstall read as a watchdog kill (APPLE-IOS-F: 21 events,
+        // all from the founder's phone, 2026-11-28 → 12-16). Only TestFlight's stamped builds track it.
+        options.enableWatchdogTerminationTracking = tracksWatchdog
 
         // No session replay, on errors either: to have the last 30 s at hand it draws the whole screen
         // every second on the main thread, 65 ms each time on an iPhone 16 Pro (2026-12-16), eight
@@ -97,6 +100,11 @@ nonisolated enum CrashReporting {
             user.userId = id
             return user
         })
+    }
+
+    /// The TestFlight workflow archives with `SHARPIT_STAMPED_BUILD=YES` and a fresh build number.
+    static var isStampedBuild: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "SharpitStampedBuild") as? String == "YES"
     }
 
     static var defaultEnvironment: String {

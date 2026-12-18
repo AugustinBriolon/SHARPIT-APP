@@ -7,7 +7,7 @@ import Testing
 /// Nor may it slow the app: a replay, even on errors only, draws the screen every second.
 @Test func crashReportsCarryNoPersonalDataOrTracing() {
     let options = Options()
-    CrashReporting.configure(options, environment: "test")
+    CrashReporting.configure(options, environment: "test", tracksWatchdog: true)
 
     #expect(options.dsn == CrashReporting.dsn)
     #expect(options.sendDefaultPii == false)
@@ -27,6 +27,14 @@ import Testing
     #expect(options.enableAppHangTracking == true)
     #expect(options.appHangTimeoutInterval == 5.0)
     #endif
+}
+
+/// A local install keeps the project's build number, so Sentry would read each reinstall as a kill.
+@Test func onlyStampedBuildsReportWatchdogTerminations() {
+    #expect(CrashReporting.isStampedBuild == false)
+    let options = Options()
+    CrashReporting.configure(options, environment: "test")
+    #expect(options.enableWatchdogTerminationTracking == false)
 }
 
 @Test func crashReportsGoToTheEURegion() throws {
