@@ -73,6 +73,12 @@ enum SharpitMotion {
         return .spring(response: selectionResponse, dampingFraction: selectionDamping)
     }
 
+    /// The system keyboard's own curve (UIKit's keyboard spring), for what rides on it: the
+    /// composer opening and closing as the keyboard comes and goes. Never gated: Reduce Motion
+    /// does not stop the keyboard sliding, and a composer snapping beside it read as the
+    /// keyboard itself closing without animation (the athlete's remark, 2026-12-19).
+    static let keyboard = Animation.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500, initialVelocity: 0)
+
     static func staggerDelay(index: Int) -> TimeInterval {
         reduceMotion ? 0 : Double(min(max(index, 0), maxStaggeredItems)) * staggerStep
     }

@@ -501,6 +501,9 @@ struct CoachView: View {
         .animation(SharpitMotion.reveal, value: composerIsExpanded)
         .animation(SharpitMotion.fade, value: showsSuggestions)
         .animation(SharpitMotion.reveal, value: dictation.isListening)
+        // Innermost, so it wins when the keyboard is what changed: the box opens and closes on
+        // the keyboard's own curve, one body with it, as Messages' field does.
+        .animation(SharpitMotion.keyboard, value: composerIsFocused)
         .transaction { transaction in
             guard !hasOpened else { return }
             transaction.animation = nil
@@ -527,7 +530,9 @@ struct CoachView: View {
             }
 
             TextField(
-                store.hasPendingApproval
+                dictation.isListening
+                    ? String(localized: "Je t'écoute…")
+                    : store.hasPendingApproval
                     ? String(localized: "Réponds à la proposition, ou écris pour l'ignorer")
                     : store.pendingContext?.prompt ?? String(localized: "Écris au coach"),
                 text: $store.draft,
@@ -592,22 +597,15 @@ struct CoachView: View {
         .transition(.opacity)
     }
 
-    /// While the coach listens the « + » gives its corner to the wave; the words land in the field.
+    /// While the coach listens the « + » gives its corner to the microphone's level, a dot a
+    /// moment, and the words land in the field as they are heard.
     private var listeningMark: some View {
-        HStack(spacing: SharpitSpacing.xs) {
-            Image(systemName: "waveform")
-                .font(SharpitTypography.bodyEmphasis)
-                .foregroundStyle(SharpitColor.foreground)
-                .symbolEffect(.variableColor.iterative, isActive: !SharpitMotion.isCalm)
-            Text("Écoute…")
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-        }
-        .padding(.leading, SharpitSpacing.sm)
-        .frame(height: Self.controlHeight)
-        .transition(.opacity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Dictée en cours")
+        DictationLevelDots(levels: dictation.levels)
+            .padding(.leading, SharpitSpacing.sm)
+            .frame(height: Self.controlHeight)
+            .transition(.opacity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Dictée en cours")
     }
 
     /// The starting points as one card over the box, growing from the « + »; a pick closes it.
@@ -669,6 +667,11 @@ struct CoachView: View {
 
     #if DEBUG
     private func askDemoQuestions() async {
+        if ProcessInfo.processInfo.arguments.contains("-SharpitCoachListening") {
+            try? await Task.sleep(for: .seconds(1))
+            dictation.startDemo { store.draft = $0 }
+            return
+        }
         if demoOpensQuickActions {
             try? await Task.sleep(for: .seconds(1))
             SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = true }

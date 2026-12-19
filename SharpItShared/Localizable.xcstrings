@@ -26501,7 +26501,7 @@
         }
       }
     },
-    "Écoute…" : {
+    "Je t'écoute…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -26512,7 +26512,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Écoute…"
+            "value" : "Je t'écoute…"
           }
         }
       }

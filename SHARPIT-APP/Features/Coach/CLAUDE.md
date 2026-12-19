@@ -233,3 +233,12 @@ are as wide as their words (`CoachQuickActionList(hugsContent:)`), laid from the
 them stays the thread's, where a touch puts the keyboard away. At rest the field keeps the « + » corner only
 when the « + » is there (`hasLeadingControl`): on an empty thread « Écris au coach » starts at the box's edge.
 `-SharpitCoachDemo -SharpitCoachEmpty` shows it.
+
+**Keyboard and dictation, Messages and ChatGPT (the athlete's remark, 2026-12-19).** The composer opens and closes on
+the keyboard's own spring (`SharpitMotion.keyboard`, UIKit's mass 3 / stiffness 1000 / damping 500), innermost so it
+wins when focus changed, and never gated: Reduce Motion does not stop the keyboard sliding, and the box snapping at
+0.01 s beside it read as the keyboard closing without animation. Dictation writes the words into the field as they are
+heard (« Je t'écoute… » as the placeholder until then) and draws the microphone's level as a row of dots
+(`DictationLevelMeter`, `DictationLevelDots`): measured over the room's floor — which falls at once and climbs
+2.4 dB/s — so a steady noise stays dots and only a voice raises them; a dot rises at once and falls softly.
+`-SharpitCoachDemo -SharpitCoachEmpty -SharpitCoachListening` plays a sentence over a -50 dB room.

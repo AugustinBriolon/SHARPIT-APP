@@ -1,3 +1,4 @@
+import Accelerate
 import AVFoundation
 import Observation
 import Speech
@@ -66,6 +67,10 @@ final class CoachDictation {
     private(set) var isListening = false
     /// Why dictation cannot start, in words the athlete can act on.
     private(set) var failure: String?
+    /// The microphone's level as the composer's dots read it, oldest first (0 = a dot).
+    private(set) var levels: [Double] = DictationLevelMeter().bars
+    @ObservationIgnored private var meter = DictationLevelMeter()
+    @ObservationIgnored private var levelTask: Task<Void, Never>?
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "fr-FR"))
     private let audioEngine = AVAudioEngine()
@@ -108,9 +113,36 @@ final class CoachDictation {
         }
     }
 
+    #if DEBUG
+    /// The screen demo's dictation: a room at -50 dB, a sentence spoken over it word by word,
+    /// fed through the same meter and transcript as the microphone's.
+    func startDemo(onText: @escaping @MainActor (String) -> Void) {
+        isListening = true
+        let words = "Je suis un peu fatigué aujourd'hui, tu peux alléger ma séance de ce soir ?".split(separator: " ")
+        levelTask = Task { [weak self] in
+            var said = 0
+            for buffer in 0..<1_400 {
+                try? await Task.sleep(for: .milliseconds(21))
+                guard let self, !Task.isCancelled else { return }
+                let speaking = (buffer / 40) % 3 != 2 && buffer > 60
+                let decibels = speaking ? -24 + 8 * sin(Double(buffer) / 3) : -50 + Double.random(in: -2...2)
+                if self.meter.hear(decibels: decibels) { self.levels = self.meter.bars }
+                if speaking, buffer % 14 == 0, said < words.count {
+                    said += 1
+                    onText(words.prefix(said).joined(separator: " "))
+                }
+            }
+        }
+    }
+    #endif
+
     func stop() {
         listeningTask?.cancel()
         listeningTask = nil
+        levelTask?.cancel()
+        levelTask = nil
+        meter = DictationLevelMeter()
+        levels = meter.bars
         resetEngine()
         isListening = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -151,8 +183,16 @@ final class CoachDictation {
         // while the node is 48 kHz, and installTap then raises (APPLE-IOS-3).
         let format = input.inputFormat(forBus: 0)
         guard Self.canTap(format) else { throw DictationUnavailable() }
-        Self.installAudioTap(on: input, feeding: request)
+        let (loudness, loudnessFeed) = AsyncStream.makeStream(of: Double.self, bufferingPolicy: .bufferingNewest(8))
+        Self.installAudioTap(on: input, feeding: request, loudness: loudnessFeed)
         hasTap = true
+        levelTask = Task { [weak self] in
+            for await decibels in loudness {
+                guard let self else { break }
+                // Only a new dot is published: the view redraws at ~23 Hz, not at each buffer.
+                if self.meter.hear(decibels: decibels) { self.levels = self.meter.bars }
+            }
+        }
         audioEngine.prepare()
         try audioEngine.start()
 
@@ -185,12 +225,22 @@ final class CoachDictation {
 
     nonisolated private static func installAudioTap(
         on input: AVAudioInputNode,
-        feeding request: SFSpeechAudioBufferRecognitionRequest
+        feeding request: SFSpeechAudioBufferRecognitionRequest,
+        loudness: AsyncStream<Double>.Continuation
     ) {
         // nil → node's bus format; never pass a guessed AVAudioFormat across a session change.
         input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
             request.append(buffer)
+            loudness.yield(decibels(of: buffer))
         }
+    }
+
+    /// A buffer's loudness in dBFS: the RMS of its first channel; -160 for silence or no data.
+    nonisolated static func decibels(of buffer: AVAudioPCMBuffer) -> Double {
+        guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return -160 }
+        var rms: Float = 0
+        vDSP_rmsqv(samples, 1, &rms, vDSP_Length(buffer.frameLength))
+        return rms > 0 ? 20 * log10(Double(rms)) : -160
     }
 
     nonisolated private static func makeSpeechStream(

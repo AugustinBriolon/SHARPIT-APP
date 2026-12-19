@@ -397,3 +397,83 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
     )
     #expect(CoachMessageCopy.plainText(of: message) == "Premier\n\nSecond")
 }
+
+// MARK: - Dictation level meter
+
+@Suite struct DictationLevelMeterTests {
+    private func run(_ meter: inout DictationLevelMeter, _ decibels: Double, times: Int) {
+        for _ in 0..<times { meter.hear(decibels: decibels) }
+    }
+
+    @Test func silenceIsDots() {
+        var meter = DictationLevelMeter()
+        run(&meter, -70, times: 200)
+        #expect(meter.bars.allSatisfy { $0 == 0 })
+    }
+
+    @Test func aSteadyRoomStaysDots() {
+        // A fan at -35 dB: loud in absolute terms, but the room's floor, not a voice.
+        var meter = DictationLevelMeter()
+        run(&meter, -35, times: 200)
+        #expect(meter.bars.allSatisfy { $0 == 0 })
+    }
+
+    @Test func aVoiceOverTheRoomRaisesTheDots() {
+        var meter = DictationLevelMeter()
+        run(&meter, -50, times: 100)
+        run(&meter, -22, times: 20)
+        #expect(meter.bars.last! > 0.8)
+    }
+
+    @Test func aDotRisesAtOnceAndFallsSoftly() {
+        var meter = DictationLevelMeter()
+        run(&meter, -50, times: 100)
+        run(&meter, -22, times: 2)
+        let peak = meter.bars.last!
+        run(&meter, -50, times: 2)
+        let after = meter.bars.last!
+        #expect(peak > 0.8)
+        #expect(after > 0 && after < peak)
+    }
+
+    @Test func aSentenceDoesNotBecomeTheRoom() {
+        // Three seconds of speech (~140 buffers) still reads as speech at its end.
+        var meter = DictationLevelMeter()
+        run(&meter, -50, times: 100)
+        run(&meter, -24, times: 140)
+        #expect(meter.bars.last! > 0.5)
+    }
+
+    @Test func heightsStayInRangeAndGrowWithLoudness() {
+        var generator = SystemRandomNumberGenerator()
+        for _ in 0..<10_000 {
+            var meter = DictationLevelMeter()
+            for _ in 0..<Int.random(in: 1...60, using: &generator) {
+                meter.hear(decibels: Double.random(in: -200...10, using: &generator))
+            }
+            #expect(meter.bars.count == DictationLevelMeter.barCount)
+            #expect(meter.bars.allSatisfy { (0...1).contains($0) })
+            let floor = Double.random(in: -80 ... -20, using: &generator)
+            let quiet = Double.random(in: -90...0, using: &generator)
+            let loud = quiet + Double.random(in: 0...30, using: &generator)
+            #expect(DictationLevelMeter.height(of: quiet, over: floor) <= DictationLevelMeter.height(of: loud, over: floor))
+        }
+    }
+
+    @Test func nonFiniteReadingsAreSilence() {
+        var meter = DictationLevelMeter()
+        run(&meter, .nan, times: 10)
+        run(&meter, -.infinity, times: 10)
+        #expect(meter.bars.allSatisfy { $0 == 0 })
+    }
+}
+
+@Test func aFullScaleSineReadsMinusThreeDecibels() {
+    let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1024)!
+    buffer.frameLength = 1024
+    for index in 0..<1024 { buffer.floatChannelData![0][index] = Float(sin(Double(index) * 2 * .pi / 64)) }
+    #expect(abs(CoachDictation.decibels(of: buffer) - (-3.01)) < 0.05)
+    buffer.frameLength = 0
+    #expect(CoachDictation.decibels(of: buffer) == -160)
+}
