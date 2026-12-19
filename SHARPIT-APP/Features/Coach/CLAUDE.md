@@ -227,3 +227,9 @@ by the coach's quote tile. Do not add a wash or a tint here again.
 ADR-097), so a Free account's quota is 0 of 0: `CoachUsageSheet` no longer shows « 0 échange restant »
 there but says the coach answers with SharpIt Pro, what stays without it, and « Passer Pro ».
 `SharpitScreenDemo coach-usage-free` shows it.
+
+**Empty thread, room to put the keyboard away (the athlete's remark, 2026-12-19).** The ways in over the box
+are as wide as their words (`CoachQuickActionList(hugsContent:)`), laid from the leading edge: the space beside
+them stays the thread's, where a touch puts the keyboard away. At rest the field keeps the « + » corner only
+when the « + » is there (`hasLeadingControl`): on an empty thread « Écris au coach » starts at the box's edge.
+`-SharpitCoachDemo -SharpitCoachEmpty` shows it.

@@ -19,7 +19,9 @@ struct CoachDemoHost: View {
         var view = CoachView(client: DemoCoachClient(), conversations: DemoConversations(), quota: DemoQuota(), tokenProvider: { "demo" })
         let questions = [String(localized: "Comment était ma nuit ?"), String(localized: "Et pour jeudi, je fais quoi ?")]
         // One question leaves the first answer and its cards on screen, for the store captures.
-        view.demoQuestions = ProcessInfo.processInfo.arguments.contains("-SharpitCoachOneQuestion") ? Array(questions.prefix(1)) : questions
+        let arguments = ProcessInfo.processInfo.arguments
+        // `-SharpitCoachEmpty` leaves the thread empty: the ways in over the box, the field at rest.
+        view.demoQuestions = arguments.contains("-SharpitCoachEmpty") ? [] : arguments.contains("-SharpitCoachOneQuestion") ? Array(questions.prefix(1)) : questions
         view.demoOpensQuickActions = ProcessInfo.processInfo.arguments.contains("-SharpitCoachQuickActions")
         return view.environment(router)
     }

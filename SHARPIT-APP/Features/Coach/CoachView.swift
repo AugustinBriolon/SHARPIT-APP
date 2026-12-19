@@ -449,6 +449,9 @@ struct CoachView: View {
             || store.draft.count > 26 || store.draft.contains("\n")
     }
 
+    /// The « + » or the listening wave in the box's leading corner.
+    private var hasLeadingControl: Bool { dictation.isListening || !showsSuggestions }
+
     private var questionComposer: some View {
         VStack(spacing: SharpitSpacing.xs) {
             if let failure = dictation.failure {
@@ -460,7 +463,10 @@ struct CoachView: View {
             if showsSuggestions {
                 // An empty thread's ways in, low, where the thumb is: the whole list, so the « + »
                 // stays away until a conversation runs.
-                CoachQuickActionList(actions: panelActions, showsDividers: false, onPick: start, inset: SharpitSpacing.xs)
+                // Each as wide as its words: the space beside them stays the thread's, where a touch
+                // puts the keyboard away (the athlete's remark, 2026-12-19).
+                CoachQuickActionList(actions: panelActions, showsDividers: false, onPick: start, inset: SharpitSpacing.xs, hugsContent: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.opacity)
                     // Under the open card they cannot be seen: VoiceOver must not find them there.
                     .accessibilityHidden(showsQuickActions)
@@ -531,7 +537,9 @@ struct CoachView: View {
                 }
                 .padding(.vertical, SharpitSpacing.xs + 2)
                 .frame(minHeight: Self.controlHeight)
-                .padding(.horizontal, expanded ? SharpitSpacing.sm : Self.controlHeight)
+                // The « + » corner is kept only when the « + » is there: on an empty thread the words start at the edge.
+                .padding(.leading, expanded || !hasLeadingControl ? SharpitSpacing.sm : Self.controlHeight)
+                .padding(.trailing, expanded ? SharpitSpacing.sm : Self.controlHeight)
                 .padding(.bottom, expanded ? Self.controlHeight : 0)
                 .animation(SharpitMotion.selection, value: store.draft.count / 40)
                 .submitLabel(.send)
@@ -1085,9 +1093,11 @@ struct CoachQuickActionList: View {
     var showsDividers = true
     let onPick: (CoachQuickAction) -> Void
     var inset: CGFloat = SharpitSpacing.md
+    /// Lines only as wide as their words, laid from the leading edge.
+    var hugsContent = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(actions.enumerated()), id: \.element) { index, action in
                 if showsDividers, index > 0 { CliniqueDivider().padding(.leading, inset + 44) }
                 Button { onPick(action) } label: {
@@ -1103,10 +1113,10 @@ struct CoachQuickActionList: View {
                             .foregroundStyle(SharpitColor.foreground)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
+                        if !hugsContent { Spacer(minLength: 0) }
                     }
                     .padding(.horizontal, inset)
-                    .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget + 4, alignment: .leading)
+                    .frame(maxWidth: hugsContent ? nil : .infinity, minHeight: SharpitSpacing.minimumTouchTarget + 4, alignment: .leading)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)
