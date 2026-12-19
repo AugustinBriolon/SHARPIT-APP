@@ -254,3 +254,17 @@ with itself (`.plannedSession`), titled with its day. Each page keeps its side �
 sessions on the right — so going in and coming back retrace one path, clipped by the card whose height follows. From an
 empty thread the card opens straight on that page, and the lines over the box leave while it is open (seen through it,
 the two lists crossed). `-SharpitCoachDemo -SharpitCoachEmpty -SharpitCoachSessions` plays it.
+
+**Pickers, dictation and the held microphone (the athlete's call, 2026-12-19).** « Je suis fatigué ou blessé » asks after
+which session too: the activities of the last seven days, newest first (`CoachActivityChoices`, an `.activity` tag);
+« Ajuster une séance » lists today's sessions first, then « À venir », then « Hier » (`CoachSessionChoices.sections`).
+Both lists come from `CoachSubjectsStore`, read when the tab opens (beside the history) and painted from the iPhone's
+newest activity page before that, so a picker shows its lines on the push's first frame — at 800 ms of network the
+lines used to wait ~830 ms in grey, then jump the card's height. The picker page swipes back as a navigation step:
+1:1 to the right, resisting to the left, back when the page projected from its speed would rest past a third of the
+card (`CoachSwipe`, Apple's 0.998 deceleration); short of it, a critically damped spring takes it home at the finger's
+speed. While dictating, a cross beside the dots drops what was heard and gives back the field as it was
+(`CoachDictation.cancel()`). Held 350 ms, the microphone dictates until let go and sends (a voice memo's gesture): the
+ink grows under the finger, the field says « Relâche pour envoyer, glisse à gauche pour annuler », and slid 72 pt left
+it turns to the risk ink and the lift drops it (`CoachHoldToTalk`); the button's tap that follows a hold is swallowed.
+`-SharpitDemoLatency <ms>` slows the demo plan's read, to time what a screen shows meanwhile.

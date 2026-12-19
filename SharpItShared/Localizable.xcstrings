@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Après quelle séance ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After which session?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après quelle séance ?"
+          }
+        }
+      }
+    },
+    "Ces 7 derniers jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last 7 days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces 7 derniers jours"
+          }
+        }
+      }
+    },
+    "Relâche pour annuler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to cancel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relâche pour annuler"
+          }
+        }
+      }
+    },
+    "Relâche pour envoyer, glisse à gauche pour annuler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to send, slide left to cancel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relâche pour envoyer, glisse à gauche pour annuler"
+          }
+        }
+      }
+    },
+    "Annuler la dictée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel dictation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler la dictée"
+          }
+        }
+      }
+    },
     "Quelle séance ?" : {
       "localizations" : {
         "en" : {
@@ -33,7 +113,7 @@
         }
       }
     },
-    "Aucune séance prévue d'ici une semaine." : {
+    "Aucune séance d'ici une semaine." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -44,7 +124,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune séance prévue d'ici une semaine."
+            "value" : "Aucune séance d'ici une semaine."
           }
         }
       }

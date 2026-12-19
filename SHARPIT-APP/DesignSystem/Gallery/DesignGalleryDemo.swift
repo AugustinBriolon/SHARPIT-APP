@@ -1357,6 +1357,12 @@ private struct DemoNutrition: NutritionServing {
 
 struct DemoPlan: PlannedSessionServing {
     func plannedSessions(from: Date, to: Date, token: String) async throws -> [V1PlannedSessionItem] {
+        // `-SharpitDemoLatency <ms>`: the network's wait, to time what a screen shows meanwhile.
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-SharpitDemoLatency"), index + 1 < arguments.count,
+           let milliseconds = Int(arguments[index + 1]) {
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+        }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today) ?? today }
@@ -1373,7 +1379,7 @@ struct DemoPlan: PlannedSessionServing {
 
 /// Three weeks of done sessions around today, for Activité's list and Plan's done rows. A
 /// session's detail is not served: the list is what the demo is for.
-private struct DemoActivities: ActivityServing {
+struct DemoActivities: ActivityServing {
     func activities(token: String) async throws -> [V1ActivityListItem] {
         let formatter = ISO8601DateFormatter()
         func date(_ daysAgo: Int) -> String {

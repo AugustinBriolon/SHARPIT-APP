@@ -55,4 +55,84 @@ import Testing
         #expect(CoachSessionChoices.detail(of: today, calendar: calendar).components(separatedBy: " · ").count == 3)
         #expect(!CoachSessionChoices.detail(of: bare, calendar: calendar).contains("·"))
     }
+
+    @Test func todaysSessionsComeFirstThenAheadThenYesterday() {
+        let today = calendar.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 12))!
+        let sessions = [
+            V1PlannedSessionItem(id: "yesterday", date: day(-1, from: today)),
+            V1PlannedSessionItem(id: "monday", date: day(2, from: today)),
+            V1PlannedSessionItem(id: "today", date: day(0, from: today), startTime: "18:00"),
+            V1PlannedSessionItem(id: "tomorrow", date: day(1, from: today)),
+        ]
+        let sections = CoachSessionChoices.sections(sessions, today: today, calendar: calendar)
+        #expect(sections.map(\.id) == ["today", "ahead", "yesterday"])
+        #expect(sections.flatMap(\.subjects).map(\.id) == ["today", "tomorrow", "monday", "yesterday"])
+        #expect(CoachSessionChoices.sections([], today: today, calendar: calendar).isEmpty)
+    }
+
+    @Test func tiredOrHurtOffersTheWeeksActivitiesNewestFirst() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 12))!
+        let hour: TimeInterval = 3_600
+        let activities = [
+            V1ActivityListItem(id: "old", date: now.addingTimeInterval(-10 * 24 * hour)),
+            V1ActivityListItem(id: "yesterday", type: .bike, date: now.addingTimeInterval(-24 * hour), duration: 3_600),
+            V1ActivityListItem(id: "this-morning", date: now.addingTimeInterval(-4 * hour)),
+            V1ActivityListItem(id: "future", date: now.addingTimeInterval(hour)),
+        ]
+        let sections = CoachActivityChoices.sections(activities, today: now, calendar: calendar)
+        let subjects = sections.flatMap(\.subjects)
+        #expect(subjects.map(\.id) == ["this-morning", "yesterday"])
+        #expect(subjects.allSatisfy { $0.isDone })
+        #expect(subjects[1].context.target == .activity(activityId: "yesterday"))
+        #expect(subjects[1].context.prompt == CoachQuickAction.tiredOrHurt.prompt)
+        #expect(subjects[1].sport == .bike)
+    }
+
+    @Test func onlyTheSessionStartingPointsAskWhich() {
+        #expect(CoachQuickAction.allCases.filter { $0.picksASession } == [.adjustSession, .tiredOrHurt])
+    }
 }
+
+@Suite struct CoachSwipeTests {
+    @Test func aSlowDragPastAThirdGoesBack() {
+        #expect(CoachSwipe.commits(offset: 130, velocity: 0, width: 340))
+        #expect(!CoachSwipe.commits(offset: 100, velocity: 0, width: 340))
+    }
+
+    @Test func aFlickGoesBackFromAShortDistance() {
+        #expect(CoachSwipe.commits(offset: 20, velocity: 600, width: 340))
+    }
+
+    @Test func aFlickTheOtherWayNeverCommits() {
+        #expect(!CoachSwipe.commits(offset: 200, velocity: -800, width: 340))
+    }
+
+    @Test func dragsRightOneToOneAndResistsLeft() {
+        var generator = SystemRandomNumberGenerator()
+        for _ in 0..<10_000 {
+            let right = Double.random(in: 0...1_000, using: &generator)
+            #expect(CoachSwipe.offset(for: right) == right)
+            let left = -Double.random(in: 0.001...2_000, using: &generator)
+            let moved = CoachSwipe.offset(for: left)
+            // Follows the finger, less than it, and never past the resistance's ceiling.
+            #expect(moved < 0 && moved > left && moved > -300 * 0.55 / 0.55)
+            #expect(CoachSwipe.offset(for: left * 1.5) <= moved)
+        }
+    }
+
+    @Test func theProjectionMatchesApplesDeceleration() {
+        #expect(abs(CoachSwipe.projection(of: 1_000) - 499) < 0.001)
+        #expect(CoachSwipe.relativeVelocity(500, from: 100) == -5)
+        #expect(CoachSwipe.relativeVelocity(500, from: 0) == 0)
+    }
+}
+
+@MainActor
+@Test func cancellingADictationGivesBackWhatWasTyped() {
+    let dictation = CoachDictation()
+    dictation.startDemo(typed: "Ma séance de jeudi") { _ in }
+    #expect(dictation.isListening)
+    #expect(dictation.cancel() == "Ma séance de jeudi")
+    #expect(!dictation.isListening)
+}
+

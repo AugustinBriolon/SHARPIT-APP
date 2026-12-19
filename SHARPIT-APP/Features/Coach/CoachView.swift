@@ -33,10 +33,19 @@ struct CoachView: View {
     @FocusState private var composerIsFocused: Bool
     @State private var showsJumpToLatest = false
     @State private var showsQuickActions = false
-    /// The « + » card's page: the starting points, or the sessions « Ajuster une séance » offers.
+    /// The « + » card's page: the starting points, or the sessions a starting point asks to pick.
     @State private var panelPage = CoachPanelPage.actions
-    /// Nil while the sessions are being read.
-    @State private var sessionChoices: [V1PlannedSessionItem]?
+    /// The sessions the pickers offer, read when the tab opens.
+    @State private var subjects: CoachSubjectsStore
+    /// The picker page followed under the finger while it is swiped back.
+    @State private var backSwipe: CGFloat = 0
+    /// The microphone held down: dictating until it is let go.
+    @State private var isHoldingMic = false
+    /// The held finger slid far enough left to drop what it said.
+    @State private var holdCancels = false
+    @State private var holdStarts: Task<Void, Never>?
+    /// A hold just ended: the button's own tap, which follows on the lift, is not a new one.
+    @State private var holdSwallowsTap = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scrollPosition = ScrollPosition(idType: String.self)
     @State private var dictation = CoachDictation()
@@ -46,8 +55,6 @@ struct CoachView: View {
     @State private var hasOpened = false
 
     private let conversations: any CoachConversationServing
-    /// The plan, read for « Ajuster une séance »'s list of sessions.
-    private let sessions: (any PlannedSessionServing)?
     private let tokenProvider: (() async throws -> String)?
     #if DEBUG
     /// Questions asked by themselves, one after the other — the simulator demo only.
@@ -60,10 +67,11 @@ struct CoachView: View {
         conversations: any CoachConversationServing,
         quota: (any CoachQuotaServing)? = nil,
         sessions: (any PlannedSessionServing)? = nil,
+        activities: (any ActivityServing)? = nil,
         tokenProvider: (() async throws -> String)?
     ) {
         self.conversations = conversations
-        self.sessions = sessions
+        _subjects = State(initialValue: CoachSubjectsStore(sessions: sessions, activities: activities, tokenProvider: tokenProvider))
         self.tokenProvider = tokenProvider
         _store = State(
             initialValue: CoachStore(
@@ -189,8 +197,11 @@ struct CoachView: View {
         .task {
             try? await Task.sleep(for: .milliseconds(600))
             hasOpened = true
-            // Read ahead, behind the thread: the history is there when the button is tapped.
+            // Read ahead, behind the thread: the history and the pickers' sessions are there
+            // when a button is tapped.
+            async let pickers: Void = subjects.refresh()
             await historyStore()?.load()
+            await pickers
         }
         .task(id: router.pendingCoachContext) {
             if let context = router.consumeCoachContext() {
@@ -537,7 +548,9 @@ struct CoachView: View {
             }
 
             TextField(
-                dictation.isListening
+                isHoldingMic
+                    ? (holdCancels ? String(localized: "Relâche pour annuler") : String(localized: "Relâche pour envoyer, glisse à gauche pour annuler"))
+                    : dictation.isListening
                     ? String(localized: "Je t'écoute…")
                     : store.hasPendingApproval
                     ? String(localized: "Réponds à la proposition, ou écris pour l'ignorer")
@@ -609,14 +622,30 @@ struct CoachView: View {
     /// While the coach listens the « + » gives its corner to the microphone's level, a dot a
     /// moment, and the words land in the field as they are heard.
     private var listeningMark: some View {
-        DictationLevelDots(meter: dictation.meter)
-            .padding(.leading, SharpitSpacing.sm)
-            .padding(.trailing, Self.controlHeight + SharpitSpacing.sm)
-            .frame(maxWidth: .infinity)
-            .frame(height: Self.controlHeight)
-            .transition(.opacity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Dictée en cours")
+        HStack(spacing: 0) {
+            // A tap drops what was heard; while the microphone is held its own slide does that.
+            if !isHoldingMic {
+                Button(action: cancelDictation) {
+                    Image(systemName: "xmark")
+                        .font(SharpitTypography.label.weight(.semibold))
+                        .foregroundStyle(SharpitColor.slate)
+                        .frame(width: Self.controlHeight, height: Self.controlHeight)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.sharpitPressable)
+                .accessibilityLabel("Annuler la dictée")
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+            DictationLevelDots(meter: dictation.meter)
+                .padding(.leading, isHoldingMic ? SharpitSpacing.sm : 0)
+                .accessibilityHidden(true)
+        }
+        .padding(.trailing, Self.controlHeight + SharpitSpacing.sm)
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.controlHeight)
+        .transition(.opacity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Dictée en cours")
     }
 
     /// The starting points as one card over the box, growing from the « + »; a pick closes it.
@@ -628,7 +657,7 @@ struct CoachView: View {
             // Each page keeps its side: the starting points on the left, the sessions on the
             // right, so going in and coming back retrace one path.
             case .actions: actionsPage.transition(.move(edge: .leading).combined(with: .opacity))
-            case .sessions: sessionsPage.transition(.move(edge: .trailing).combined(with: .opacity))
+            case .subjects(let action): subjectsPage(for: action).transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .padding(.vertical, SharpitSpacing.xxs)
@@ -659,26 +688,44 @@ struct CoachView: View {
         }
     }
 
-    private var sessionsPage: some View {
-        CoachSessionPicker(
-            sessions: sessionChoices,
-            onBack: { SharpitMotion.run(SharpitMotion.reveal) { panelPage = .actions } },
-            onPick: { session in attach(CoachSessionChoices.context(for: session)) },
-            onNone: { attach(CoachQuickAction.adjustSession.context(trainingDayId: TrainingDayId.today())) }
+    private func subjectsPage(for action: CoachQuickAction) -> some View {
+        CoachSubjectPicker(
+            title: action.pickerTitle,
+            sections: subjects.sections(for: action),
+            onBack: goBack,
+            onPick: { attach($0.context) },
+            onNone: { attach(action.context(trainingDayId: TrainingDayId.today())) }
         )
+        // Swiped back as a navigation step is: the page follows the finger, and a flick past a
+        // third of the card — projected from its speed — goes back; short of it, it settles home.
+        .offset(x: backSwipe)
+        .opacity(1 - min(Double(backSwipe) / 320, 1) * 0.4)
+        .simultaneousGesture(backSwipeGesture)
     }
 
-    /// Reads the sessions the list offers; what is already shown stays while it is read again.
-    private func loadSessionChoices() async {
-        guard let sessions, let tokenProvider else { sessionChoices = []; return }
-        let window = CoachSessionChoices.window(today: .now)
-        do {
-            let token = try await tokenProvider()
-            let read = try await sessions.plannedSessions(from: window.from, to: window.to, token: token)
-            sessionChoices = CoachSessionChoices.ordered(read)
-        } catch is CancellationError {
-        } catch {
-            if sessionChoices == nil { sessionChoices = [] }
+    private var backSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 14)
+            .onChanged { drag in
+                let horizontal = drag.translation.width > 0 && abs(drag.translation.width) > abs(drag.translation.height) * 1.5
+                guard backSwipe != 0 || horizontal else { return }
+                backSwipe = CoachSwipe.offset(for: drag.translation.width)
+            }
+            .onEnded { drag in
+                guard backSwipe != 0 else { return }
+                if CoachSwipe.commits(offset: backSwipe, velocity: drag.velocity.width, width: 340) {
+                    goBack()
+                } else {
+                    withAnimation(SharpitMotion.gated(.interpolatingSpring(
+                        mass: 1, stiffness: 300, damping: 34.6, initialVelocity: CoachSwipe.relativeVelocity(drag.velocity.width, from: backSwipe)
+                    ))) { backSwipe = 0 }
+                }
+            }
+    }
+
+    private func goBack() {
+        SharpitMotion.run(SharpitMotion.reveal) {
+            panelPage = .actions
+            backSwipe = 0
         }
     }
 
@@ -687,16 +734,16 @@ struct CoachView: View {
     }
 
     private func start(_ action: CoachQuickAction) {
-        guard action == .adjustSession else {
+        guard action.picksASession else {
             attach(action.context(trainingDayId: TrainingDayId.today()))
             return
         }
         // Which session first: the card turns to them, opened if it was not (the empty
-        // thread's lines live outside it).
-        Task { await loadSessionChoices() }
+        // thread's lines live outside it). The lines are already read; they refresh behind.
+        Task { await subjects.refresh() }
         SharpitMotion.run(SharpitMotion.reveal) {
             showsQuickActions = true
-            panelPage = .sessions
+            panelPage = .subjects(action)
         }
     }
 
@@ -770,20 +817,22 @@ struct CoachView: View {
         let isInk = action != .dictate
         let waits = action == .send && store.isOutOfQuota
         return Button { perform(action) } label: {
-            Image(systemName: action == .dictate || action == .send ? action.symbol : "stop.fill")
+            Image(systemName: isHoldingMic ? (holdCancels ? "xmark" : "arrow.up") : action == .dictate || action == .send ? action.symbol : "stop.fill")
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(isInk ? SharpitColor.primaryForeground : SharpitColor.slate)
                 .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp.byLayer)))
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
                 .background {
+                    // Held, the ink grows under the finger; slid to cancel, it turns to the risk ink.
                     Circle()
-                        .fill(SharpitColor.primary)
-                        .scaleEffect(isInk ? 1 : 0.6)
+                        .fill(holdCancels ? SharpitColor.signalRisk : SharpitColor.primary)
+                        .scaleEffect(isHoldingMic ? 1.3 : isInk ? 1 : 0.6)
                         .opacity(isInk ? 1 : 0)
                 }
                 .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
+        .simultaneousGesture(holdToTalk)
         // A spent budget: the button waits.
         .disabled(waits)
         .opacity(waits ? 0.35 : 1)
@@ -792,12 +841,13 @@ struct CoachView: View {
     }
 
     private func perform(_ action: CoachComposerAction) {
+        if holdSwallowsTap {
+            holdSwallowsTap = false
+            return
+        }
         switch action {
         case .dictate:
-            let store = store
-            Task {
-                await dictation.start(typed: store.draft) { text in store.draft = text }
-            }
+            startDictation()
         case .stopDictation:
             dictation.stop()
         case .send:
@@ -805,6 +855,55 @@ struct CoachView: View {
         case .waiting:
             store.stopReply()
         }
+    }
+
+    private func startDictation() {
+        let store = store
+        Task {
+            await dictation.start(typed: store.draft) { text in store.draft = text }
+        }
+    }
+
+    /// The cross beside the dots, or a held microphone slid away: nothing said is kept.
+    private func cancelDictation() {
+        let typed = dictation.cancel()
+        SharpitMotion.run(SharpitMotion.selection) { store.draft = typed ?? store.draft }
+    }
+
+    /// Held, the microphone dictates until let go, and sends; slid left past the stop, it drops
+    /// what it heard (a voice memo's gesture). A tap still opens and closes dictation.
+    private var holdToTalk: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { drag in
+                if holdStarts == nil, !isHoldingMic, composerAction == .dictate {
+                    holdStarts = Task {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        guard !Task.isCancelled else { return }
+                        holdSwallowsTap = true
+                        SharpitMotion.run(SharpitMotion.selection) { isHoldingMic = true }
+                        startDictation()
+                    }
+                }
+                guard isHoldingMic else { return }
+                let cancels = drag.translation.width < -CoachHoldToTalk.cancelDistance
+                if cancels != holdCancels { SharpitMotion.run(SharpitMotion.selection) { holdCancels = cancels } }
+            }
+            .onEnded { _ in
+                holdStarts?.cancel()
+                holdStarts = nil
+                guard isHoldingMic else { return }
+                let cancels = holdCancels
+                SharpitMotion.run(SharpitMotion.selection) {
+                    isHoldingMic = false
+                    holdCancels = false
+                }
+                if cancels {
+                    cancelDictation()
+                } else {
+                    dictation.stop()
+                    submit()
+                }
+            }
     }
 
     /// Return and the send button do the same thing: put the keyboard away, and send when

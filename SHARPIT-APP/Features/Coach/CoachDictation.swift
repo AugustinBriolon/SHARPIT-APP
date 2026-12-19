@@ -71,6 +71,8 @@ final class CoachDictation {
     /// The microphone's level as the composer's dots read it.
     private(set) var meter = DictationLevelMeter()
     @ObservationIgnored private var levelTask: Task<Void, Never>?
+    /// What the field held before this dictation: what a cancel gives back.
+    @ObservationIgnored private var typedBefore: String?
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "fr-FR"))
     private let audioEngine = AVAudioEngine()
@@ -95,6 +97,7 @@ final class CoachDictation {
     /// Starts listening; `onText` receives the draft rewritten with what has been heard so far.
     func start(typed: String, onText: @escaping @MainActor (String) -> Void) async {
         guard !isListening else { return }
+        typedBefore = typed
         failure = nil
         guard await Self.authorized() else {
             failure = String(localized: "Autorise le micro et la reconnaissance vocale dans Réglages pour dicter.")
@@ -116,7 +119,8 @@ final class CoachDictation {
     #if DEBUG
     /// The screen demo's dictation: a room at -50 dB, a sentence spoken over it word by word,
     /// handed over in 100 ms packets as the iPhone does, through the same meter as the microphone's.
-    func startDemo(onText: @escaping @MainActor (String) -> Void) {
+    func startDemo(typed: String = "", onText: @escaping @MainActor (String) -> Void) {
+        typedBefore = typed
         isListening = true
         let words = "Je suis un peu fatigué aujourd'hui, tu peux alléger ma séance de ce soir ?".split(separator: " ")
         levelTask = Task { [weak self] in
@@ -143,6 +147,13 @@ final class CoachDictation {
         }
     }
     #endif
+
+    /// Stops and drops what was heard: the field as it was before the microphone opened.
+    func cancel() -> String? {
+        let typed = typedBefore
+        stop()
+        return typed
+    }
 
     func stop() {
         listeningTask?.cancel()
@@ -303,4 +314,10 @@ final class CoachDictation {
         guard speech == .authorized else { return false }
         return await AVAudioApplication.requestRecordPermission()
     }
+}
+
+/// The held microphone's one threshold.
+enum CoachHoldToTalk {
+    /// How far left the held finger slides to drop what it said.
+    static let cancelDistance: CGFloat = 72
 }

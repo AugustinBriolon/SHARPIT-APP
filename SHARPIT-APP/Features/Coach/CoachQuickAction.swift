@@ -116,7 +116,168 @@ enum CoachSessionChoices {
     }
 }
 
-/// The « + » card's two pages.
-enum CoachPanelPage {
-    case actions, sessions
+/// The « + » card's pages: the starting points, or the sessions a starting point asks to pick.
+enum CoachPanelPage: Equatable {
+    case actions
+    case subjects(CoachQuickAction)
+}
+
+/// A line of a picker: a session planned or done, as the athlete reads it, and the tag it puts on
+/// the conversation.
+struct CoachSubject: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let detail: String
+    let sport: V1ActivityType
+    let isDone: Bool
+    let context: CoachDiscussContext
+}
+
+struct CoachSubjectSection: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let subjects: [CoachSubject]
+}
+
+extension CoachQuickAction {
+    /// The starting points that first ask which session.
+    var picksASession: Bool { self == .adjustSession || self == .tiredOrHurt }
+
+    /// The picker's question.
+    var pickerTitle: String {
+        self == .tiredOrHurt ? String(localized: "Après quelle séance ?") : String(localized: "Quelle séance ?")
+    }
+}
+
+extension CoachSessionChoices {
+    static func subject(_ session: V1PlannedSessionItem, calendar: Calendar = .current) -> CoachSubject {
+        CoachSubject(
+            id: session.id,
+            title: title(of: session),
+            detail: detail(of: session, calendar: calendar),
+            sport: sport(of: session),
+            isDone: session.completed == true,
+            context: context(for: session, calendar: calendar)
+        )
+    }
+
+    /// Today's first — what is most often meant — then what comes, then yesterday's.
+    static func sections(_ sessions: [V1PlannedSessionItem], today: Date, calendar: Calendar = .current) -> [CoachSubjectSection] {
+        let start = calendar.startOfDay(for: today)
+        let ordered = ordered(sessions, calendar: calendar)
+        func pick(_ keep: (Date) -> Bool) -> [CoachSubject] {
+            ordered.filter { keep(calendar.startOfDay(for: $0.date)) }.map { subject($0, calendar: calendar) }
+        }
+        return [
+            CoachSubjectSection(id: "today", title: String(localized: "Aujourd'hui"), subjects: pick { $0 == start }),
+            CoachSubjectSection(id: "ahead", title: String(localized: "À venir"), subjects: pick { $0 > start }),
+            CoachSubjectSection(id: "yesterday", title: String(localized: "Hier"), subjects: pick { $0 < start }),
+        ].filter { !$0.subjects.isEmpty }
+    }
+}
+
+/// « Je suis fatigué ou blessé » asks after which session: what was done in the last seven days,
+/// newest first (the athlete's call, 2026-12-19).
+enum CoachActivityChoices {
+    static let daysBack = 7
+
+    static func title(of activity: V1ActivityListItem) -> String {
+        let title = activity.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return title.isEmpty ? activity.type.label : title
+    }
+
+    static func dayLabel(_ date: Date, calendar: Calendar = .current) -> String {
+        calendar.isDateInYesterday(date) ? String(localized: "Hier") : PlanTimelineReadout.dayLabel(date, calendar: calendar)
+    }
+
+    static func context(for activity: V1ActivityListItem, calendar: Calendar = .current) -> CoachDiscussContext {
+        CoachDiscussContext(
+            target: .activity(activityId: activity.id),
+            label: "\(title(of: activity)) · \(dayLabel(activity.date, calendar: calendar))",
+            symbol: activity.type.symbolName,
+            prompt: CoachQuickAction.tiredOrHurt.prompt
+        )
+    }
+
+    static func sections(_ activities: [V1ActivityListItem], today: Date, calendar: Calendar = .current) -> [CoachSubjectSection] {
+        let start = calendar.startOfDay(for: today)
+        let earliest = calendar.date(byAdding: .day, value: -daysBack, to: start) ?? start
+        let recent = activities.filter { $0.date >= earliest && $0.date <= today }.sorted { $0.date > $1.date }
+        let subjects = recent.map { activity in
+            CoachSubject(
+                id: activity.id,
+                title: title(of: activity),
+                detail: [
+                    dayLabel(activity.date, calendar: calendar),
+                    activity.duration.map { SharpitFigureFormat.duration(seconds: $0) },
+                ].compactMap { $0 }.joined(separator: " · "),
+                sport: activity.type,
+                isDone: true,
+                context: context(for: activity, calendar: calendar)
+            )
+        }
+        return subjects.isEmpty ? [] : [CoachSubjectSection(id: "done", title: String(localized: "Ces 7 derniers jours"), subjects: subjects)]
+    }
+}
+
+/// What the pickers read, kept for the tab: read when Coach opens, painted from the iPhone's
+/// copy before that, so a picker shows its lines on its first frame — never a wait on the tap.
+@MainActor
+@Observable
+final class CoachSubjectsStore {
+    private(set) var planned: [V1PlannedSessionItem]?
+    private(set) var activities: [V1ActivityListItem]?
+
+    private let sessions: (any PlannedSessionServing)?
+    private let activityClient: (any ActivityServing)?
+    private let tokenProvider: (() async throws -> String)?
+    private var refreshing: Task<Void, Never>?
+
+    init(
+        sessions: (any PlannedSessionServing)?,
+        activities: (any ActivityServing)?,
+        tokenProvider: (() async throws -> String)?
+    ) {
+        self.sessions = sessions
+        self.activityClient = activities
+        self.tokenProvider = tokenProvider
+        self.activities = activities?.storedActivityPage(limit: 30)
+    }
+
+    func sections(for action: CoachQuickAction, now: Date = .now) -> [CoachSubjectSection]? {
+        switch action {
+        case .tiredOrHurt: activities.map { CoachActivityChoices.sections($0, today: now) }
+        default: planned.map { CoachSessionChoices.sections($0, today: now) }
+        }
+    }
+
+    /// Reads both lists again; what is shown stays until the answer. One read at a time.
+    func refresh() async {
+        if let refreshing { return await refreshing.value }
+        let task = Task { await read() }
+        refreshing = task
+        await task.value
+        refreshing = nil
+    }
+
+    private func read() async {
+        guard let tokenProvider, let token = try? await tokenProvider() else {
+            settleEmpty()
+            return
+        }
+        let window = CoachSessionChoices.window(today: .now)
+        let since = Calendar.current.date(byAdding: .day, value: -CoachActivityChoices.daysBack, to: Calendar.current.startOfDay(for: .now))
+        async let readPlanned = try? sessions?.plannedSessions(from: window.from, to: window.to, token: token)
+        async let readDone = try? activityClient?.activities(from: since, to: nil, token: token)
+        let (planned, done) = await (readPlanned, readDone)
+        if let planned { self.planned = planned }
+        if let done { activities = done }
+        settleEmpty()
+    }
+
+    /// A list never read stays empty rather than waiting forever.
+    private func settleEmpty() {
+        if planned == nil { planned = [] }
+        if activities == nil { activities = [] }
+    }
 }
