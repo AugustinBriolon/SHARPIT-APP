@@ -166,3 +166,10 @@ are optional strings, so an older payload or an unknown key still decodes. The b
 rising step by step, lit up to the answer, the figure rolling to it — and every feeling the five tiles
 (`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
 (`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. `ZoneCheckinSheet`'s pain lights caution from 4, risk from 7.
+
+**Signaler une zone, one page (`docs/adr/0077`, 2026-12-19).** `SensitiveZoneFormSheet` is one page: the body
+fills it, a touch names the place and side, then the questions rise under the smaller figure — what it is
+(`ZoneChipRow` on a glass track, « Douleur » chosen ahead on a new report), the level on `CliniqueScale`, what
+still works, the name / notes / plan switch folded. The glass send button says what it records
+(« Signaler · Genou gauche · 4/10 ») and the first missing answer stands above it (`ZoneReportGap`). The server
+counts the form's level as the zone's latest reading (SHARPIT-WEBAPP ADR-213).

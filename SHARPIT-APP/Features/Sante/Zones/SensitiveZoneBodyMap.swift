@@ -290,6 +290,8 @@ struct SensitiveZoneBodyPicker: View {
     @Binding var side: String
     /// Called on every tap, so the form leaves its own free-text part.
     var onPick: () -> Void = {}
+    /// The figure's height: the whole sheet before a zone is touched, less once its questions rise.
+    var height: CGFloat = 460
 
     @State private var face: SensitiveZoneBody.Face
 
@@ -298,13 +300,15 @@ struct SensitiveZoneBodyPicker: View {
         figure: SensitiveZoneFigure = .male,
         part: Binding<String?>,
         side: Binding<String>,
-        onPick: @escaping () -> Void = {}
+        onPick: @escaping () -> Void = {},
+        height: CGFloat = 460
     ) {
         self.offered = offered
         self.figure = figure
         _part = part
         _side = side
         self.onPick = onPick
+        self.height = height
         _face = State(initialValue: SensitiveZoneBody.face(for: part.wrappedValue))
     }
 
@@ -331,10 +335,11 @@ struct SensitiveZoneBodyPicker: View {
                     }
                     onPick()
                 },
-                height: 460,
+                height: height,
                 figure: figure
             )
             .frame(maxWidth: .infinity)
+            .animation(SharpitMotion.reveal, value: height)
             .padding(.vertical, SharpitSpacing.xs)
 
             Text(SensitiveZoneBody.isOnMap(part)

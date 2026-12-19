@@ -341,7 +341,7 @@ struct ScreenDemoHost: View {
 
     let screen: String
     /// Every screen the switch names; any other falls to the Résumé shell.
-    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zones"]
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-report", "zone-report-filled", "zone-report-bottom", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -769,6 +769,13 @@ struct ScreenDemoHost: View {
                 NavigationStack {
                     CoachCheckInForm(store: CoachCheckInsStore(client: DemoCoachCheckIns(), tokenProvider: { "demo" }))
                 }
+            case "zone-report", "zone-report-filled", "zone-report-bottom":
+                SensitiveZoneFormSheet(
+                    draft: screen == "zone-report" ? SensitiveZoneDraft() : DemoZoneReport.filled,
+                    bodyParts: DemoZoneReport.bodyParts,
+                    isNew: true
+                ) { _ in true }
+                .defaultScrollAnchor(screen.hasSuffix("bottom") ? .bottom : .top)
             case "zones":
                 NavigationStack {
                     SensitiveZonesView(store: SensitiveZonesStore(client: DemoZones(), tokenProvider: { "demo" }))
@@ -1511,6 +1518,23 @@ private struct DemoMuscleFreshness: MuscleFreshnessServing {
         ]
         let rows = muscles.map { #"{"muscle":"\#($0.0)","freshnessPct":\#($0.1),"state":"\#($0.2)","lastLoadedAt":null}"# }
         return Data(#"{"apiVersion":1,"trainingDayId":"\#(trainingDayId)","asOf":"","muscles":[\#(rows.joined(separator: ","))]}"#.utf8)
+    }
+}
+
+/// The zone report on its own (ADR 0077): blank, and a pain on the left knee at 4/10.
+private enum DemoZoneReport {
+    static let bodyParts = [
+        "Pied", "Cheville", "Tendon d'Achille", "Mollet", "Tibia", "Genou", "Quadriceps", "Ischio",
+        "Adducteurs", "Hanche", "Fessier", "Psoas", "Bassin", "Lombaires", "Dos", "Abdominaux",
+        "Pectoraux", "Trapèzes", "Épaule", "Bras", "Coude", "Poignet", "Cou",
+    ]
+
+    static var filled: SensitiveZoneDraft {
+        var draft = SensitiveZoneDraft.newReport()
+        draft.bodyPart = "Genou"
+        draft.side = "LEFT"
+        draft.severity = 4
+        return draft
     }
 }
 

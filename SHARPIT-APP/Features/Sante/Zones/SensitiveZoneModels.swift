@@ -140,7 +140,30 @@ nonisolated struct SensitiveZoneDraft: Equatable, Sendable {
         return [kind, region].compactMap { $0 }.joined(separator: " · ")
     }
 
-    var isComplete: Bool { region != nil && category != nil && severity != nil }
+    /// A new report: most zones are a pain, so it is chosen and one tap changes it.
+    static func newReport() -> SensitiveZoneDraft {
+        var draft = SensitiveZoneDraft()
+        draft.category = "PAIN"
+        return draft
+    }
+
+    /// What still keeps the report from being sent, in the order the sheet asks it.
+    var gaps: [ZoneReportGap] {
+        [
+            region == nil ? .place : nil,
+            category == nil ? .kind : nil,
+            severity == nil ? .level : nil,
+        ].compactMap(\.self)
+    }
+
+    var isComplete: Bool { gaps.isEmpty }
+
+    /// « Genou gauche · 4/10 », what the send button says it will record.
+    var reportLine: String? {
+        guard let place = SensitiveZoneBody.caption(part: region, side: side) ?? region else { return nil }
+        guard let severity else { return place }
+        return "\(place) · \(severity)/10"
+    }
 
     private var trimmedDescription: String? {
         let text = description.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -172,6 +195,19 @@ nonisolated struct SensitiveZoneDraft: Equatable, Sendable {
         if trimmedDescription != zone.description { patch.description = trimmedDescription ?? "" }
         if affectsTraining != zone.affectsTraining { patch.affectsTraining = affectsTraining }
         return patch
+    }
+}
+
+/// One answer a report still lacks.
+nonisolated enum ZoneReportGap: Equatable, Sendable {
+    case place, kind, level
+
+    var prompt: String {
+        switch self {
+        case .place: String(localized: "Touche la zone sur le corps.")
+        case .kind: String(localized: "Dis ce que c'est.")
+        case .level: String(localized: "Note-la de 0 à 10.")
+        }
     }
 }
 

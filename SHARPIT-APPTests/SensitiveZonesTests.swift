@@ -93,20 +93,38 @@ private nonisolated func decodedZones() throws -> V1SensitiveZones {
         #expect(draft.createInput.title == "Tendinite rotulienne")
     }
 
-    @Test func theFormPathSkipsSideWhenTheSilhouetteAlreadyGaveIt() {
+    @Test func theSideIsAskedOnlyOffTheBody() {
         var draft = SensitiveZoneDraft()
         draft.bodyPart = "Genou"
         draft.side = "LEFT"
-        draft.category = "PAIN"
         #expect(!draft.asksForSide)
-        #expect(ZoneFormQuestion.path(for: draft) == [.where, .category, .severity, .impact, .summary])
 
         draft.bodyPart = nil
         draft.customBodyPart = "Plexus"
         draft.side = "NA"
         #expect(draft.asksForSide)
-        #expect(ZoneFormQuestion.path(for: draft).contains(.side))
-        #expect(ZoneFormQuestion.firstOpen(in: draft, after: .category) == .side)
+    }
+
+    /// One page (ADR 0077): a new report has « Douleur » chosen, so a pain on the map is sent
+    /// after a spot and a level — and the sheet says what is still missing, in order.
+    @Test func aNewReportNeedsOnlyThePlaceAndTheLevel() {
+        var draft = SensitiveZoneDraft.newReport()
+        #expect(draft.gaps == [.place, .level])
+        draft.bodyPart = "Genou"
+        draft.side = "LEFT"
+        #expect(draft.gaps == [.level])
+        #expect(draft.reportLine == "Genou gauche")
+        draft.severity = 4
+        #expect(draft.isComplete)
+        #expect(draft.reportLine == "Genou gauche · 4/10")
+        #expect(draft.createInput.category == "PAIN")
+    }
+
+    @Test func aBlankDraftAsksWhatItIsToo() {
+        var draft = SensitiveZoneDraft()
+        draft.bodyPart = "Épaule"
+        draft.severity = 0
+        #expect(draft.gaps == [.kind])
     }
 
     @Test func keepsAFreeTextRegion() {
