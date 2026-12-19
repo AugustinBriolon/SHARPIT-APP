@@ -205,7 +205,7 @@ struct CoachAttachmentList: View {
                             .font(SharpitTypography.body)
                             .foregroundStyle(SharpitColor.foreground)
                         Spacer(minLength: 0)
-                        if attachment.context(trainingDayId: "") == nil {
+                        if attachment.asksWhich {
                             Image(systemName: "chevron.right")
                                 .font(SharpitTypography.meta.weight(.semibold))
                                 .foregroundStyle(SharpitColor.slate)

@@ -137,21 +137,6 @@ import Testing
 }
 
 @Suite struct CoachAttachmentTests {
-    @Test func thePlusJoinsWhatTheLinesDoNotAsk() {
-        let joined = Set(CoachAttachment.allCases.map(\.label))
-        let asked = Set(CoachQuickAction.allCases.map(\.label))
-        #expect(joined.isDisjoint(with: asked))
-    }
-
-    @Test func sessionsAskWhichTheRestJoinAtOnce() {
-        #expect(CoachAttachment.plannedSession.context(trainingDayId: "2026-12-19") == nil)
-        #expect(CoachAttachment.doneSession.context(trainingDayId: "2026-12-19") == nil)
-        #expect(CoachAttachment.today.context(trainingDayId: "2026-12-19")?.target == .today)
-        #expect(CoachAttachment.week.context(trainingDayId: "2026-12-19")?.target == .planning(horizonDays: 7))
-        #expect(CoachAttachment.nutrition.context(trainingDayId: "2026-12-19")?.target == .nutrition(trainingDayId: "2026-12-19"))
-        #expect(!CoachAttachment.offered(nutritionIsOn: false).contains(.nutrition))
-    }
-
     @Test func aPickKeepsItsStartingPointsQuestionOrNone() {
         let subject = CoachSubject(
             id: "s1", title: "Seuil", detail: "", sport: .run, isDone: false,

@@ -20,6 +20,11 @@ nonisolated struct CoachMessage: Identifiable, Sendable, Equatable {
     /// A coach turn's UI-message parts — its text, and the tool calls whose proposals the
     /// athlete approves or refuses (`CoachUIMessageAssembler`). Nil on the athlete's turns.
     var parts: [JSONValue]?
+    /// A photo joined to the question, as JPEG: sent with this turn, shown in its bubble while
+    /// the app runs, never stored — a thread read back keeps `hadPhoto` only.
+    var photo: Data?
+    /// The turn carried a photo (its bytes, or the marker a stored thread keeps in its place).
+    var hadPhoto: Bool
 
     init(
         id: String = UUID().uuidString,
@@ -27,7 +32,9 @@ nonisolated struct CoachMessage: Identifiable, Sendable, Equatable {
         text: String,
         context: CoachDiscussContext? = nil,
         stored: JSONValue? = nil,
-        parts: [JSONValue]? = nil
+        parts: [JSONValue]? = nil,
+        photo: Data? = nil,
+        hadPhoto: Bool = false
     ) {
         self.id = id
         self.role = role
@@ -35,12 +42,14 @@ nonisolated struct CoachMessage: Identifiable, Sendable, Equatable {
         self.context = context
         self.stored = stored
         self.parts = parts
+        self.photo = photo
+        self.hadPhoto = hadPhoto || photo != nil
     }
 
     /// The same turn under the id the server gave it. The server names a coach answer when it
     /// starts streaming, and saves it under that name: a later approval must reach it by it.
     func reidentified(as newId: String) -> CoachMessage {
-        CoachMessage(id: newId, role: role, text: text, context: context, stored: stored, parts: parts)
+        CoachMessage(id: newId, role: role, text: text, context: context, stored: stored, parts: parts, photo: photo, hadPhoto: hadPhoto)
     }
 
     /// Reads a stored UI message. Nil for a turn the app has no place for (a system message,
@@ -58,7 +67,8 @@ nonisolated struct CoachMessage: Identifiable, Sendable, Equatable {
             text: CoachUIParts.text(in: parts),
             context: role == .user ? stored["metadata"].flatMap(CoachDiscussContext.init(storedMetadata:)) : nil,
             stored: stored,
-            parts: role == .assistant ? parts : nil
+            parts: role == .assistant ? parts : nil,
+            hadPhoto: parts.contains { $0["type"]?.string == CoachPhoto.markerType }
         )
     }
 }
@@ -119,7 +129,10 @@ nonisolated enum CoachChatRequest: Sendable, Equatable {
     var body: [String: Any] {
         switch self {
         case .thread(let messages):
-            ["messages": messages.map(CoachChatClient.wireMessage)]
+            // Only the question being answered carries its photo: the server reads no other.
+            ["messages": messages.enumerated().map { index, message in
+                CoachChatClient.wireMessage(message, sendsPhoto: index == messages.count - 1)
+            }]
         case .stored(let conversationId, let message):
             ["conversationId": conversationId, "message": CoachChatClient.wireMessage(message)]
         }
@@ -226,7 +239,7 @@ actor CoachChatClient: CoachChatServing {
     /// metadata rather than as prose injected into the question. A coach turn goes back with
     /// every part it was built from — tool calls, approvals, provider metadata — and a turn
     /// read from history as it was stored, with its parts brought up to date.
-    nonisolated static func wireMessage(_ message: CoachMessage) -> [String: Any] {
+    nonisolated static func wireMessage(_ message: CoachMessage, sendsPhoto: Bool = true) -> [String: Any] {
         if let parts = message.parts {
             var wire: [String: JSONValue]
             if case .object(let stored) = message.stored { wire = stored } else { wire = [:] }
@@ -238,10 +251,16 @@ actor CoachChatClient: CoachChatServing {
         if let stored = message.stored, let wire = stored.foundationObject as? [String: Any] {
             return wire
         }
+        var parts: [[String: Any]] = [["type": "text", "text": message.text]]
+        if let photo = message.photo, sendsPhoto {
+            parts.insert(CoachPhoto.filePart(photo), at: 0)
+        } else if message.hadPhoto {
+            parts.insert(CoachPhoto.markerPart, at: 0)
+        }
         var wire: [String: Any] = [
             "id": message.id,
             "role": message.role.rawValue,
-            "parts": [["type": "text", "text": message.text]],
+            "parts": parts,
         ]
         if let context = message.context {
             wire["metadata"] = context.metadata.mapValues(\.foundationObject)

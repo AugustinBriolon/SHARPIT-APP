@@ -24,6 +24,8 @@ final class CoachStore {
     /// What the next message will carry. Set when the athlete arrives from another screen,
     /// and droppable before sending.
     var pendingContext: CoachDiscussContext?
+    /// A photo joined to the question being written, ready to send (`CoachPhoto.prepared`).
+    var pendingPhoto: Data?
 
     var draft = ""
 
@@ -135,7 +137,8 @@ final class CoachStore {
     }
 
     var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isReplying && !isOutOfQuota && !needsPro
+        let hasWords = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return (hasWords || pendingPhoto != nil) && !isReplying && !isOutOfQuota && !needsPro
     }
 
     var isOutOfQuota: Bool { CoachQuotaReadout.isSpent(quota, readAt: quotaReadAt) }
@@ -156,7 +159,9 @@ final class CoachStore {
     }
 
     func send() async {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A photo sent alone still asks something.
+        let text = words.isEmpty && pendingPhoto != nil ? CoachPhoto.questionWhenAlone : words
         guard !text.isEmpty, !isReplying else { return }
 
         // A proposal left open is refused by the new question, as on the web.
@@ -165,10 +170,11 @@ final class CoachStore {
                 messages[index].parts = CoachUIParts.dismissingUnresolved(parts)
             }
         }
-        let question = CoachMessage(role: .user, text: text, context: pendingContext)
+        let question = CoachMessage(role: .user, text: text, context: pendingContext, photo: pendingPhoto)
         messages.append(question)
         draft = ""
         pendingContext = nil
+        pendingPhoto = nil
         failure = nil
         userStoppedReply = false
 

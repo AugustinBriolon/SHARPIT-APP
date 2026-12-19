@@ -123,48 +123,38 @@ enum CoachPanelPage: Equatable {
 }
 
 /// What the « + » joins to the message, as ChatGPT's « + » joins a file (the athlete's call,
-/// 2026-12-19: the « + » listed the same starting points as the lines over the box). The lines
-/// say what to ask; the « + » says what the coach should read.
+/// 2026-12-19, twice: the « + » repeated the lines over the box). The lines say what to ask;
+/// the « + » brings what words cannot — a photo, or one session picked from the plan or the log.
 enum CoachAttachment: CaseIterable, Identifiable {
-    case plannedSession, doneSession, today, week, nutrition
+    case camera, library, plannedSession, doneSession
 
     var id: Self { self }
 
-    static func offered(nutritionIsOn: Bool = true) -> [CoachAttachment] {
-        allCases.filter { nutritionIsOn || $0 != .nutrition }
+    /// The camera only where there is one (never in the simulator).
+    static func offered(hasCamera: Bool) -> [CoachAttachment] {
+        allCases.filter { hasCamera || $0 != .camera }
     }
 
     var label: String {
         switch self {
+        case .camera: String(localized: "Prendre une photo")
+        case .library: String(localized: "Choisir une photo")
         case .plannedSession: String(localized: "Une séance prévue")
         case .doneSession: String(localized: "Une séance faite")
-        case .today: String(localized: "Ma forme du jour")
-        case .week: String(localized: "Mon plan de la semaine")
-        case .nutrition: String(localized: "Mon alimentation du jour")
         }
     }
 
     var symbol: String {
         switch self {
+        case .camera: "camera"
+        case .library: "photo.on.rectangle"
         case .plannedSession: "calendar.badge.clock"
         case .doneSession: "checkmark.circle"
-        case .today: "heart.text.square"
-        case .week: "calendar"
-        case .nutrition: "fork.knife"
         }
     }
 
-    /// The tag joined at once; nil for the two that first ask which session.
-    func context(trainingDayId: String) -> CoachDiscussContext? {
-        let target: CoachDiscussTarget
-        switch self {
-        case .plannedSession, .doneSession: return nil
-        case .today: target = .today
-        case .week: target = .planning(horizonDays: 7)
-        case .nutrition: target = .nutrition(trainingDayId: trainingDayId)
-        }
-        return CoachDiscussContext(target: target, label: label, symbol: symbol)
-    }
+    /// Opens a second page of the card rather than a system sheet.
+    var asksWhich: Bool { self == .plannedSession || self == .doneSession }
 }
 
 /// Which list a picker shows, and why it was opened: a starting point over the box, or the « + ».

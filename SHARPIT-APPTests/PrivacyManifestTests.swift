@@ -55,6 +55,8 @@ private func requiredReasons(_ plist: [String: Any]) throws -> [String: [String]
         "NSPrivacyCollectedDataTypeCrashData",
         // « App opened » and « paywall viewed » go to /api/v1/product-events (web ADR-186).
         "NSPrivacyCollectedDataTypeProductInteraction",
+        // A photo joined to a coach question goes to /api/coach/chat, read and not stored (web ADR-215).
+        "NSPrivacyCollectedDataTypePhotosorVideos",
     ]))
     #expect(entries.allSatisfy { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == false })
 }

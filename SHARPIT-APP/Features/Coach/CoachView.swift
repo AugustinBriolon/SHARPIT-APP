@@ -1,5 +1,6 @@
 import ClerkKit
 import SwiftData
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -46,6 +47,10 @@ struct CoachView: View {
     @State private var holdStarts: Task<Void, Never>?
     /// A hold just ended: the button's own tap, which follows on the lift, is not a new one.
     @State private var holdSwallowsTap = false
+    @Environment(SharpitToastCenter.self) private var toastCenter: SharpitToastCenter?
+    @State private var showsCamera = false
+    @State private var showsLibrary = false
+    @State private var pickedPhoto: PhotosPickerItem?
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scrollPosition = ScrollPosition(idType: String.self)
     @State private var dictation = CoachDictation()
@@ -104,6 +109,22 @@ struct CoachView: View {
                 #if DEBUG
                 .task { await askDemoQuestions() }
                 #endif
+            .photosPicker(isPresented: $showsLibrary, selection: $pickedPhoto, matching: .images)
+            .onChange(of: pickedPhoto) { _, item in
+                guard let item else { return }
+                pickedPhoto = nil
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    joinPhoto(data.flatMap(UIImage.init(data:)))
+                }
+            }
+            .fullScreenCover(isPresented: $showsCamera) {
+                CoachCamera { image in
+                    showsCamera = false
+                    joinPhoto(image)
+                }
+                .ignoresSafeArea()
+            }
             .navigationTitle("Coach")
             .navigationBarTitleDisplayMode(.inline)
             .modifier(LiquidNavChrome())
@@ -468,7 +489,7 @@ struct CoachView: View {
 
     /// Only while nothing is said or being said: an empty thread, an empty field, nothing joined.
     private var showsSuggestions: Bool {
-        store.isEmpty && store.draft.isEmpty && store.pendingContext == nil && !dictation.isListening
+        store.isEmpty && store.draft.isEmpty && store.pendingContext == nil && store.pendingPhoto == nil && !dictation.isListening
     }
 
     /// The field opens into two floors — the words over the whole width, the controls on a row
@@ -478,7 +499,7 @@ struct CoachView: View {
     /// and the box rides it, the same shape — only words past a line, a subject or dictation
     /// open it.
     private var composerIsExpanded: Bool {
-        dictation.isListening || store.pendingContext != nil
+        dictation.isListening || store.pendingContext != nil || store.pendingPhoto != nil
             || store.draft.count > 22 || store.draft.contains("\n")
     }
 
@@ -545,6 +566,16 @@ struct CoachView: View {
                 .transition(.opacity)
             }
 
+            if let photo = store.pendingPhoto {
+                // Inside the box, over the words: the photo leaves with the question.
+                CoachPhotoThumbnail(jpeg: photo) {
+                    SharpitMotion.run(SharpitMotion.selection) { store.pendingPhoto = nil }
+                }
+                .padding(.leading, SharpitSpacing.xs)
+                .padding(.top, SharpitSpacing.xs)
+                .transition(.scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity))
+            }
+
             TextField(
                 isHoldingMic
                     ? (holdCancels ? String(localized: "Relâche pour annuler") : String(localized: "Relâche pour envoyer, glisse à gauche pour annuler"))
@@ -552,7 +583,8 @@ struct CoachView: View {
                     ? String(localized: "Je t'écoute…")
                     : store.hasPendingApproval
                     ? String(localized: "Réponds à la proposition, ou écris pour l'ignorer")
-                    : store.pendingContext?.prompt ?? String(localized: "Écris au coach"),
+                    : store.pendingContext?.prompt
+                        ?? (store.pendingPhoto != nil ? String(localized: "Ta question sur cette photo") : String(localized: "Écris au coach")),
                 text: $store.draft,
                 axis: .vertical
             )
@@ -692,17 +724,34 @@ struct CoachView: View {
     }
 
     private var panelAttachments: [CoachAttachment] {
-        CoachAttachment.offered(nutritionIsOn: features?.isOn(.nutrition) ?? true)
+        CoachAttachment.offered(hasCamera: CoachCamera.isAvailable)
     }
 
-    /// A pick in the « + »: joined at once, or first which session.
+    /// A pick in the « + »: the camera, the library, or first which session.
     private func join(_ attachment: CoachAttachment) {
-        if let context = attachment.context(trainingDayId: TrainingDayId.today()) {
-            attach(context)
-            return
+        switch attachment {
+        case .camera, .library:
+            composerIsFocused = false
+            SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = false }
+            if attachment == .camera { showsCamera = true } else { showsLibrary = true }
+        case .plannedSession, .doneSession:
+            Task { await subjects.refresh() }
+            SharpitMotion.run(SharpitMotion.reveal) { panelPage = .subjects(.attachment(attachment)) }
         }
-        Task { await subjects.refresh() }
-        SharpitMotion.run(SharpitMotion.reveal) { panelPage = .subjects(.attachment(attachment)) }
+    }
+
+    /// Made small off the main thread, then laid in the box; the field takes the hand.
+    private func joinPhoto(_ image: UIImage?) {
+        guard let image else { return }
+        Task {
+            let jpeg = await Task.detached { CoachPhoto.prepared(image) }.value
+            guard let jpeg else {
+                toastCenter?.show(String(localized: "Cette photo n'a pas pu être jointe."), symbol: "photo", tone: .error)
+                return
+            }
+            SharpitMotion.run(SharpitMotion.reveal) { store.pendingPhoto = jpeg }
+            composerIsFocused = true
+        }
     }
 
     private func subjectsPage(for pick: CoachSubjectPick) -> some View {
@@ -807,6 +856,26 @@ struct CoachView: View {
 
     #if DEBUG
     private func askDemoQuestions() async {
+        if ProcessInfo.processInfo.arguments.contains("-SharpitCoachPhotoPending") {
+            try? await Task.sleep(for: .seconds(1))
+            joinPhoto(UIGraphicsImageRenderer(size: CGSize(width: 800, height: 600)).image { context in
+                UIColor.systemOrange.setFill(); context.fill(CGRect(x: 0, y: 0, width: 800, height: 600))
+            })
+            return
+        }
+        if ProcessInfo.processInfo.arguments.contains("-SharpitCoachPhoto") {
+            try? await Task.sleep(for: .seconds(1))
+            let picture = UIGraphicsImageRenderer(size: CGSize(width: 1_600, height: 1_200)).image { context in
+                UIColor.systemOrange.setFill(); context.fill(CGRect(x: 0, y: 0, width: 1_600, height: 1_200))
+                UIColor.systemGreen.setFill(); context.cgContext.fillEllipse(in: CGRect(x: 300, y: 200, width: 1_000, height: 800))
+            }
+            // Sent through the demo client, so the bubble shows its photo; then one waits in the box.
+            store.pendingPhoto = CoachPhoto.prepared(picture)
+            store.draft = "C'est bon pour ce soir ?"
+            await store.send()
+            joinPhoto(picture)
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("-SharpitCoachSessions") {
             try? await Task.sleep(for: .seconds(1.5))
             SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = true }
@@ -1003,6 +1072,11 @@ private struct CoachMessageRow: View {
             VStack(alignment: .trailing, spacing: SharpitSpacing.xxs) {
                 if let context = message.context {
                     CoachContextTag(context: context)
+                }
+                if let photo = message.photo {
+                    CoachPhotoThumbnail(jpeg: photo, side: 148)
+                } else if message.hadPhoto {
+                    CoachPhotoMark()
                 }
                 // A question is copied whole, on a long press: no selection handles on one's own words.
                 // The mock-up's bubble: ink, its corner toward the speaker tightened.

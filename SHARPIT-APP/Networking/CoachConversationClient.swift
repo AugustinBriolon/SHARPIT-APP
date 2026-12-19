@@ -90,7 +90,8 @@ actor CoachConversationClient: CoachConversationServing {
     /// A turn read from history goes back as it came, its parts brought up to date; one
     /// written here goes as the chat route reads it.
     nonisolated static func body(for messages: [CoachMessage]) throws -> Data {
-        let wire: [Any] = messages.map { CoachChatClient.wireMessage($0) }
+        // A saved thread never carries a photo's bytes: the server would drop them anyway.
+        let wire: [Any] = messages.map { CoachChatClient.wireMessage($0, sendsPhoto: false) }
         return try JSONSerialization.data(withJSONObject: ["messages": wire])
     }
 

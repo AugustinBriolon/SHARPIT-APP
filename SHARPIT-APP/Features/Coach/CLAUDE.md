@@ -282,3 +282,13 @@ the box).** As ChatGPT's « + » joins a file, ours joins what the coach should 
 session or a session done — each first asks which, without « Sans séance précise » — the day's form, the week's plan,
 the day's food. Back from those pickers returns to the « + »; a starting point's picker, opened from a line over the
 box, simply closes. The round button fills the box's height (44 pt), ChatGPT's size.
+
+**The « + » joins what words cannot (the athlete's call, 2026-12-19, after two lists that repeated the lines over the
+box).** This replaces the paragraph above on what the « + » lists: « Prendre une photo », « Choisir une photo », « Une
+séance prévue », « Une séance faite » (`CoachAttachment`) — a photo, or one session picked. A photo (`CoachPhoto`) is
+redrawn at 1 024 pt on its long edge (its place and device metadata gone with the redraw), JPEG under 420 KB, laid in
+the box over the words with its cross, sent as an AI SDK file part with its question — « Que vois-tu sur cette
+photo ? » when sent alone — and shown in the bubble while the app runs. It is never stored (SHARPIT-WEBAPP ADR-215):
+the saved thread keeps a `data-photo` marker, read back as « Photo » (`hadPhoto`); only the question being answered
+carries bytes. The camera's purpose string says so, and the privacy manifest declares photos.
+`-SharpitCoachPhoto` and `-SharpitCoachPhotoPending` show the bubble and the box.
