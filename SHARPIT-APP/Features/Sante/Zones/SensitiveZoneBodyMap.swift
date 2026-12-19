@@ -217,6 +217,8 @@ struct SensitiveZoneBodyMap: View {
     var onTap: ((SensitiveZoneBody.Spot) -> Void)?
     var height: CGFloat = 400
     var figure: SensitiveZoneFigure = .male
+    /// False fades the empty rings out, keeping every spot in place so a move never redraws them.
+    var showsIdleSpots = true
 
     private var width: CGFloat { height / 2 }
     /// A dot's own target; a tap off every dot still reaches the nearest one.
@@ -273,6 +275,9 @@ struct SensitiveZoneBodyMap: View {
         if let onTap {
             Button { onTap(spot) } label: { mark }
                 .buttonStyle(.plain)
+                .opacity(fill == nil && !showsIdleSpots ? 0 : 1)
+                .allowsHitTesting(fill != nil || showsIdleSpots)
+                .accessibilityHidden(fill == nil && !showsIdleSpots)
                 .accessibilityLabel(SensitiveZoneBody.label(spot))
                 .accessibilityAddTraits(fill == nil ? [] : .isSelected)
         } else {

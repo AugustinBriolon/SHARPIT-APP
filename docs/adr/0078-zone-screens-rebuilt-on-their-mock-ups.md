@@ -41,10 +41,13 @@ Demos: `SharpitScreenDemo zones`, `zone-detail`, `zone-checkin`, `zone-edit`, `z
 
 - « Signaler une zone » is the « + » in the bar, no longer a floating button; the detail's foot is « Faire le point »
   only, « C'est résolu » staying in « … ».
-- Picking a zone, the body moves straight from where it stood to the zone, one camera move (`ZoneBodyFocus`: a
-  single critically damped spring of 0.6 s; at once under Reduce Motion). A first version shrank the whole body
-  into the tile then zoomed: it read as zoom out then in. The tile is white with a hairline: on the grey tile the
-  head, drawn in that grey, vanished.
+- Picking a zone moves one body, never two drawings cross-fading (the athlete, twice: « pas fluide », « zoom puis
+  dézoom »). `ZoneBodyStage` draws the body once at its full height; its stage height, its camera (scale and
+  offset that centre the zone) and its frame (corner radius, hairline) animate on one critically damped spring
+  (`ZoneStageMotion.spring`, 0.55 s), so the move is continuous, interruptible and reversed by the way back. Every
+  spot stays in place on both steps and the idle rings only fade (`showsIdleSpots`): swapping buttons for plain
+  marks recreated them and made the picked one blink. The hairline draws once the tile has nearly closed. The
+  questions rise 0.08 s behind. A white tile: on the grey one the head, drawn in that grey, vanished.
 - « Supprimer » is red in « … » and asks in its own small sheet (`ZoneDeleteConfirmation`: red action, « Garder »,
   and « Marque-la résolue » to keep the history), not a system action sheet.
 

@@ -341,7 +341,7 @@ struct ScreenDemoHost: View {
 
     let screen: String
     /// Every screen the switch names; any other falls to the Résumé shell.
-    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zones"]
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zone-stage", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -780,6 +780,8 @@ struct ScreenDemoHost: View {
                 Color.clear.sheet(isPresented: .constant(true)) {
                     ZoneDeleteConfirmation(title: "Genou gauche", onDelete: {}, onResolve: {})
                 }
+            case "zone-stage":
+                DemoZoneStage()
             case "zone-detail":
                 DemoZoneScreen { store in
                     NavigationStack { SensitiveZoneDetailView(store: store, zoneId: "z1") }
@@ -1544,6 +1546,41 @@ private struct DemoMuscleFreshness: MuscleFreshnessServing {
         ]
         let rows = muscles.map { #"{"muscle":"\#($0.0)","freshnessPct":\#($0.1),"state":"\#($0.2)","lastLoadedAt":null}"# }
         return Data(#"{"apiVersion":1,"trainingDayId":"\#(trainingDayId)","asOf":"","muscles":[\#(rows.joined(separator: ","))]}"#.utf8)
+    }
+}
+
+/// The report's body going from « where » to the zone and back every two seconds, to watch the move.
+private struct DemoZoneStage: View {
+    @State private var focused = false
+
+    var body: some View {
+        VStack(spacing: SharpitSpacing.lg) {
+            ZoneBodyStage(
+                face: .front,
+                offered: DemoZoneReport.bodyParts,
+                part: "Genou",
+                side: "LEFT",
+                isFocused: focused,
+                onPick: { _ in },
+                onReturn: {}
+            )
+            if focused {
+                ZoneKindGrid(selection: .constant("PAIN"))
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .offset(y: 28)).animation(ZoneStageMotion.spring.delay(0.08)),
+                        removal: .opacity.animation(.easeOut(duration: 0.15))
+                    ))
+            }
+            Spacer()
+        }
+        .padding(.horizontal, SharpitSpacing.pageInset)
+        .padding(.top, 60)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                withAnimation(ZoneStageMotion.spring) { focused.toggle() }
+            }
+        }
     }
 }
 

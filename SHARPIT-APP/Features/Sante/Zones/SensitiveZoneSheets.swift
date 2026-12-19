@@ -20,6 +20,7 @@ struct SensitiveZoneFormSheet: View {
     var onDelete: (() async -> Bool)? = nil
 
     @State private var picksPlace: Bool
+    @State private var face: SensitiveZoneBody.Face
     @State private var search = ""
     @State private var isSaving = false
     @State private var failed = false
@@ -42,12 +43,15 @@ struct SensitiveZoneFormSheet: View {
         self.onSave = onSave
         self.onDelete = onDelete
         _picksPlace = State(initialValue: isNew && start.region == nil)
+        _face = State(initialValue: SensitiveZoneBody.face(for: start.bodyPart))
     }
 
     var body: some View {
         NavigationStack {
             Group {
-                if picksPlace {
+                if isNew {
+                    reportFlow
+                } else if picksPlace {
                     ZonePlaceStep(
                         draft: $draft,
                         bodyParts: bodyParts,
@@ -56,8 +60,6 @@ struct SensitiveZoneFormSheet: View {
                         onDone: { SharpitMotion.run(SharpitMotion.reveal) { picksPlace = false } }
                     )
                     .transition(.opacity)
-                } else if isNew {
-                    reportDetails.transition(.opacity)
                 } else {
                     editList.transition(.opacity)
                 }
@@ -77,7 +79,7 @@ struct SensitiveZoneFormSheet: View {
                 Button("Retour") { SharpitMotion.run(SharpitMotion.reveal) { picksPlace = false } }
             } else if !picksPlace && isNew {
                 Button {
-                    SharpitMotion.run(SharpitMotion.reveal) { picksPlace = true }
+                    moveStage(toPlace: true)
                 } label: {
                     Image(systemName: "chevron.left")
                 }
@@ -106,58 +108,121 @@ struct SensitiveZoneFormSheet: View {
 
     // MARK: New zone: what and how much
 
-    private var reportDetails: some View {
-        ScrollView {
+    /// One body for the whole report (the athlete's call, 2026-12-19: no cross-fade between two
+    /// drawings). It stays on screen while it goes from « where » to « what and how much »: its stage
+    /// shrinks, the camera moves onto the zone touched and the tile closes around it — one spring,
+    /// interruptible, reversed by the way back. The questions rise under it.
+    private var reportFlow: some View {
+        let focused = !picksPlace
+        return ScrollView {
             VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
-                Button {
-                    SharpitMotion.run(SharpitMotion.reveal) { picksPlace = true }
-                } label: {
-                    ZoneBodyFocus(part: draft.region, side: draft.side, figure: figure)
+                if !focused {
+                    VStack(spacing: SharpitSpacing.sm) {
+                        Text("Où as-tu mal ?")
+                            .font(SharpitTypography.sectionTitle)
+                            .tracking(SharpitTypography.sectionTitleTracking)
+                            .foregroundStyle(SharpitColor.foreground)
+                            .accessibilityAddTraits(.isHeader)
+                        SharpitSegmentedControl(
+                            selection: $face,
+                            options: [
+                                .init(value: .front, label: String(localized: "Face")),
+                                .init(value: .back, label: String(localized: "Dos")),
+                            ]
+                        )
+                    }
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity.combined(with: .offset(y: -12)))
                 }
-                .buttonStyle(.sharpitPressable)
-                .accessibilityLabel(String(localized: "\(place), touche pour changer"))
 
-                ZoneKindGrid(selection: $draft.category, includesOther: draft.category == "OTHER")
+                ZoneBodyStage(
+                    face: face,
+                    offered: bodyParts,
+                    part: draft.bodyPart,
+                    side: draft.side,
+                    figure: figure,
+                    isFocused: focused,
+                    onPick: pick,
+                    onReturn: { moveStage(toPlace: true) }
+                )
+                .accessibilityLabel(focused ? String(localized: "\(place), touche pour changer") : String(localized: "Silhouette"))
 
-                if draft.asksForSide {
-                    ZoneSideRow(side: $draft.side)
-                }
-
-                CliniqueScale(
-                    title: corrective ? String(localized: "Gêne") : String(localized: "Douleur"),
-                    values: Array(0...10),
-                    selection: draft.severity,
-                    word: ZoneSeverityTint.caption,
-                    ends: (String(localized: "Aucune"), String(localized: "Insupportable")),
-                    hue: CliniqueScaleHue.pain
-                ) { draft.severity = $0 }
-
-                if let severity = draft.severity {
-                    Text(severity <= SensitiveZoneOptions.painThreshold
-                         ? String(localized: "Jusqu'à 5, le coach garde de la charge en surveillant.")
-                         : String(localized: "Au-delà de 5, le coach allège les séances qui la sollicitent."))
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
+                if focused {
+                    VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
+                        ZoneKindGrid(selection: $draft.category, includesOther: draft.category == "OTHER")
+                        if draft.asksForSide {
+                            ZoneSideRow(side: $draft.side)
+                        }
+                        CliniqueScale(
+                            title: corrective ? String(localized: "Gêne") : String(localized: "Douleur"),
+                            values: Array(0...10),
+                            selection: draft.severity,
+                            word: ZoneSeverityTint.caption,
+                            ends: (String(localized: "Aucune"), String(localized: "Insupportable")),
+                            hue: CliniqueScaleHue.pain
+                        ) { draft.severity = $0 }
+                        if let severity = draft.severity {
+                            Text(severity <= SensitiveZoneOptions.painThreshold
+                                 ? String(localized: "Jusqu'à 5, le coach garde de la charge en surveillant.")
+                                 : String(localized: "Au-delà de 5, le coach allège les séances qui la sollicitent."))
+                                .font(SharpitTypography.meta)
+                                .foregroundStyle(SharpitColor.slate)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .contentTransition(.opacity)
+                        }
+                    }
+                    // Rises from under the body as it settles, a beat behind it.
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .offset(y: 28)).animation(ZoneStageMotion.spring.delay(0.08)),
+                        removal: .opacity.animation(.easeOut(duration: 0.15))
+                    ))
                 }
             }
             .padding(.horizontal, SharpitSpacing.pageInset)
             .padding(.top, SharpitSpacing.xs)
             .padding(.bottom, SharpitSpacing.xl)
         }
+        .scrollDisabled(!focused)
         .scrollBounceBehavior(.basedOnSize)
         .background(SharpitColor.card)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ZoneSendBar(
-                title: sendTitle,
-                hint: failed ? String(localized: "L'enregistrement a échoué. Réessaie.") : draft.gaps.first?.prompt,
-                isFailure: failed,
-                isEnabled: draft.isComplete && !isSaving,
-                isSaving: isSaving,
-                action: save
-            )
+            Group {
+                if focused {
+                    ZoneSendBar(
+                        title: sendTitle,
+                        hint: failed ? String(localized: "L'enregistrement a échoué. Réessaie.") : draft.gaps.first?.prompt,
+                        isFailure: failed,
+                        isEnabled: draft.isComplete && !isSaving,
+                        isSaving: isSaving,
+                        action: save
+                    )
+                } else {
+                    ZonePlaceSearchBar(draft: $draft, bodyParts: bodyParts, search: $search) {
+                        moveStage(toPlace: false)
+                    }
+                }
+            }
+            .transition(.opacity)
         }
+    }
+
+    /// A touch on the body: the spot fills under the finger at once, then the stage moves.
+    private func pick(_ spot: SensitiveZoneBody.Spot) {
+        let next = SensitiveZoneBody.select(spot, part: draft.bodyPart, side: draft.side)
+        SharpitMotion.run(SharpitMotion.selection) {
+            draft.bodyPart = next.part
+            draft.side = next.side
+            draft.customBodyPart = ""
+        }
+        guard next.part != nil else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(140))
+            moveStage(toPlace: false)
+        }
+    }
+
+    private func moveStage(toPlace: Bool) {
+        withAnimation(SharpitMotion.gated(ZoneStageMotion.spring)) { picksPlace = toPlace }
     }
 
     private var sendTitle: String {
@@ -452,78 +517,171 @@ struct ZoneBodyThumbnail: View {
     }
 }
 
-/// The body arriving from « Où as-tu mal ? »: one camera move, from where the whole body stood on
-/// the previous step to the zone touched — never out then in (the athlete's remark, 2026-12-19). A
-/// single critically damped spring, so it stays interruptible and lands without a bounce; under
-/// Reduce Motion it is simply there.
-struct ZoneBodyFocus: View {
+/// The report's one spring: critically damped, as Apple moves a view to a new place (WWDC 2018).
+enum ZoneStageMotion {
+    static let spring = Animation.spring(duration: 0.55, bounce: 0)
+}
+
+/// The body of the report, drawn once at its full height and never redrawn between the steps: what
+/// moves is its stage (the height it is given), its camera (a scale and an offset that put the zone
+/// in the middle) and its frame (corners and a hairline that close in) — all animatable, all on the
+/// same spring, so the move is continuous and can be grabbed back at any moment.
+struct ZoneBodyStage: View {
+    let face: SensitiveZoneBody.Face
+    let offered: [String]
     let part: String?
     let side: String
     var figure: SensitiveZoneFigure = .male
-    /// The tile's height; the body is drawn at it, then scaled.
-    var height: CGFloat = 210
-    /// The body's height on the previous step, where the move starts from.
-    var fromHeight: CGFloat = 500
-    var zoom: CGFloat = 2.1
+    let isFocused: Bool
+    let onPick: (SensitiveZoneBody.Spot) -> Void
+    let onReturn: () -> Void
 
-    @State private var isFocused = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The body's height where it is picked; the stage's height once focused; how close it comes.
+    private let bodyHeight: CGFloat = 470
+    private let focusedHeight: CGFloat = 220
+    private let zoom: CGFloat = 2.3
 
-    private var face: SensitiveZoneBody.Face { SensitiveZoneBody.face(for: part) }
-
-    private var spots: [SensitiveZoneBody.Spot] {
+    private var selected: [SensitiveZoneBody.Spot] {
         SensitiveZoneBody.spots(for: figure).filter { $0.face == face && SensitiveZoneBody.isSelected($0, part: part, side: side) }
     }
 
-    /// The zone's place from the body's centre, in points at the tile's height (both sides: their middle).
+    /// Every offered spot, on both steps: the idle ones only fade, so nothing is redrawn mid-move.
+    private var spots: [SensitiveZoneBody.Spot] {
+        SensitiveZoneBody.spots(on: face, offered: offered, figure: figure)
+    }
+
+    /// The zone from the body's centre, at the body's own height (two sides: their middle).
     private var focus: CGSize {
-        guard !spots.isEmpty else { return .zero }
-        let x = spots.map(\.x).reduce(0, +) / Double(spots.count)
-        let y = spots.map(\.y).reduce(0, +) / Double(spots.count)
-        return CGSize(width: height / 2 * (x - 0.5), height: height * (y - 0.5))
+        guard !selected.isEmpty else { return .zero }
+        let x = selected.map(\.x).reduce(0, +) / Double(selected.count)
+        let y = selected.map(\.y).reduce(0, +) / Double(selected.count)
+        return CGSize(width: bodyHeight / 2 * (x - 0.5), height: bodyHeight * (y - 0.5))
     }
 
     private var scale: CGFloat {
-        isFocused ? (spots.isEmpty ? 1 : zoom) : fromHeight / height
+        guard isFocused else { return 1 }
+        let fit = focusedHeight / bodyHeight
+        return selected.isEmpty ? fit : fit * zoom
     }
 
-    /// Focused, the zone sits in the tile's centre; before, the body stands where it stood, lower.
     private var offset: CGSize {
-        isFocused
-            ? CGSize(width: -focus.width * scale, height: -focus.height * scale)
-            : CGSize(width: 0, height: fromHeight / 2 - 30)
+        isFocused ? CGSize(width: -focus.width * scale, height: -focus.height * scale) : .zero
     }
+
+    private var corner: CGFloat { isFocused ? 28 : 0 }
 
     var body: some View {
         SensitiveZoneBodyMap(
             face: face,
             spots: spots,
-            tint: { _ in SharpitColor.signalCaution },
-            height: height,
-            figure: figure
+            tint: { spot in
+                SensitiveZoneBody.isSelected(spot, part: part, side: side) ? SharpitColor.signalCaution : nil
+            },
+            onTap: { spot in if !isFocused { onPick(spot) } },
+            height: bodyHeight,
+            figure: figure,
+            showsIdleSpots: !isFocused
         )
         .scaleEffect(scale)
         .offset(offset)
         .frame(maxWidth: .infinity)
-        .frame(height: height + 24)
-        // White like the sheet the body came from: on the grey tile the head, drawn in that grey, vanished.
-        .background(SharpitColor.card)
+        .frame(height: isFocused ? focusedHeight : bodyHeight)
+        .background(
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .fill(SharpitColor.card)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
                 .strokeBorder(SharpitColor.divider, lineWidth: 1)
                 .opacity(isFocused ? 1 : 0)
+                // The hairline draws once the tile has nearly closed, and goes first on the way back.
+                .animation(isFocused ? .easeOut(duration: 0.25).delay(0.3) : .easeOut(duration: 0.1), value: isFocused)
         )
-        // Nothing is cut while the body travels; the tile closes around it as it lands.
-        .mask(RoundedRectangle(cornerRadius: 24, style: .continuous).padding(isFocused ? 0 : -600))
-        .zIndex(1)
-        .accessibilityHidden(true)
-        .onAppear {
-            if reduceMotion {
-                isFocused = true
-            } else {
-                withAnimation(.spring(duration: 0.6, bounce: 0)) { isFocused = true }
+        .overlay {
+            if isFocused {
+                // The whole tile takes the way back: the body opens again where it was.
+                Button(action: onReturn) { Color.clear.contentShape(.rect) }
+                    .buttonStyle(.plain)
             }
         }
+    }
+}
+
+/// The glass field at the foot of « Où as-tu mal ? »: a part off the body is written here, and the
+/// offered parts are found by name.
+private struct ZonePlaceSearchBar: View {
+    @Binding var draft: SensitiveZoneDraft
+    let bodyParts: [String]
+    @Binding var search: String
+    let onDone: () -> Void
+
+    @FocusState private var isTyping: Bool
+
+    private var matches: [String] {
+        let typed = SensitiveZonePlaceSearch.normalize(search)
+        guard !typed.isEmpty else { return [] }
+        return bodyParts.filter { SensitiveZonePlaceSearch.normalize($0).contains(typed) }.prefix(4).map(\.self)
+    }
+
+    var body: some View {
+        VStack(spacing: SharpitSpacing.xs) {
+            let typed = search.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !matches.isEmpty || !typed.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(matches, id: \.self) { part in
+                        row(part, emphasis: false) {
+                            draft.bodyPart = part
+                            draft.customBodyPart = ""
+                            if !SensitiveZoneBody.isPaired(part) { draft.side = "NA" }
+                        }
+                    }
+                    if !typed.isEmpty, !matches.contains(where: { SensitiveZonePlaceSearch.normalize($0) == SensitiveZonePlaceSearch.normalize(typed) }) {
+                        row(String(localized: "Utiliser « \(typed) »"), emphasis: true) {
+                            draft.bodyPart = nil
+                            draft.customBodyPart = typed
+                            draft.side = "NA"
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+                .sharpitGlassControl(in: RoundedRectangle(cornerRadius: 24, style: .continuous), fallback: SharpitColor.card)
+                .transition(.opacity.combined(with: .offset(y: 8)))
+            }
+            HStack(spacing: SharpitSpacing.xs) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(SharpitColor.slate)
+                    .accessibilityHidden(true)
+                TextField("Pas sur le corps ? Écris-la : plexus, mâchoire…", text: $search)
+                    .font(SharpitTypography.body)
+                    .focused($isTyping)
+                    .submitLabel(.done)
+                    .sharpitKeyboard(.default)
+            }
+            .padding(.horizontal, SharpitSpacing.md)
+            .frame(minHeight: 52)
+            .sharpitGlassControl(in: Capsule(), fallback: SharpitColor.tile)
+        }
+        .padding(.horizontal, SharpitSpacing.md)
+        .padding(.bottom, SharpitSpacing.xs)
+        .animation(SharpitMotion.reveal, value: matches)
+    }
+
+    private func row(_ title: String, emphasis: Bool, _ choose: @escaping () -> Void) -> some View {
+        Button {
+            choose()
+            search = ""
+            isTyping = false
+            onDone()
+        } label: {
+            Text(title)
+                .font(emphasis ? SharpitTypography.bodyEmphasis : SharpitTypography.body)
+                .foregroundStyle(SharpitColor.foreground)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, SharpitSpacing.md)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
     }
 }
 
