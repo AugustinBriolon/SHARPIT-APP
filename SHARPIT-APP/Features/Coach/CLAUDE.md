@@ -268,3 +268,11 @@ speed. While dictating, a cross beside the dots drops what was heard and gives b
 ink grows under the finger, the field says « Relâche pour envoyer, glisse à gauche pour annuler », and slid 72 pt left
 it turns to the risk ink and the lift drops it (`CoachHoldToTalk`); the button's tap that follows a hold is swallowed.
 `-SharpitDemoLatency <ms>` slows the demo plan's read, to time what a screen shows meanwhile.
+
+**ChatGPT's box (the athlete's call, 2026-12-19, from a ChatGPT screenshot).** This replaces the two floors on focus:
+the box is one line — « + », the words, the microphone as a plain glyph, the round button — and focus never changes it:
+the keyboard comes and the box rides it, the same shape, one quiet edge. It opens only for words past a line, a
+subject or dictation. The round button is always there: a quiet disc while there is nothing to send, ink to send, stop
+while the coach answers or listens. The microphone carries the tap and the hold-to-talk. The « + » is always there, an
+empty thread included; its lines over the box are bare glyphs and words at reading size (`CoachQuickActionList(isPlain:)`).
+Checked frame by frame in dark mode: the box keeps its height through the keyboard's rise.

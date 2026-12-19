@@ -473,13 +473,14 @@ struct CoachView: View {
 
     /// The field opens into two floors — the words over the whole width, the controls on a row
     /// under them — as soon as it is written in, carries a subject or listens. At rest it is one line.
+    ///
+    /// Focus never changes it (ChatGPT's box, the athlete's call, 2026-12-19): the keyboard comes
+    /// and the box rides it, the same shape — only words past a line, a subject or dictation
+    /// open it.
     private var composerIsExpanded: Bool {
-        composerIsFocused || dictation.isListening || store.pendingContext != nil
-            || store.draft.count > 26 || store.draft.contains("\n")
+        dictation.isListening || store.pendingContext != nil
+            || store.draft.count > 22 || store.draft.contains("\n")
     }
-
-    /// The « + » or the listening wave in the box's leading corner.
-    private var hasLeadingControl: Bool { dictation.isListening || !showsSuggestions }
 
     private var questionComposer: some View {
         VStack(spacing: SharpitSpacing.xs) {
@@ -495,7 +496,7 @@ struct CoachView: View {
                 // stays away until a conversation runs.
                 // Each as wide as its words: the space beside them stays the thread's, where a touch
                 // puts the keyboard away (the athlete's remark, 2026-12-19).
-                CoachQuickActionList(actions: panelActions, showsDividers: false, onPick: start, inset: SharpitSpacing.xs, hugsContent: true)
+                CoachQuickActionList(actions: panelActions, showsDividers: false, onPick: start, inset: SharpitSpacing.xs, hugsContent: true, isPlain: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.opacity)
             }
@@ -519,9 +520,6 @@ struct CoachView: View {
         .animation(SharpitMotion.reveal, value: composerIsExpanded)
         .animation(SharpitMotion.fade, value: showsSuggestions)
         .animation(SharpitMotion.reveal, value: dictation.isListening)
-        // Innermost, so it wins when the keyboard is what changed: the box opens and closes on
-        // the keyboard's own curve, one body with it, as Messages' field does.
-        .animation(SharpitMotion.keyboard, value: composerIsFocused)
         .transaction { transaction in
             guard !hasOpened else { return }
             transaction.animation = nil
@@ -572,27 +570,32 @@ struct CoachView: View {
                 }
                 .padding(.vertical, SharpitSpacing.xs + 2)
                 .frame(minHeight: Self.controlHeight)
-                // The « + » corner is kept only when the « + » is there: on an empty thread the words start at the edge.
-                .padding(.leading, expanded || !hasLeadingControl ? SharpitSpacing.sm : Self.controlHeight)
-                .padding(.trailing, expanded ? SharpitSpacing.sm : Self.controlHeight)
+                // One line: « + » before the words, the microphone and the round button after them.
+                .padding(.leading, expanded ? SharpitSpacing.sm : Self.controlHeight)
+                .padding(.trailing, expanded ? SharpitSpacing.sm : Self.controlHeight * 2)
                 .padding(.bottom, expanded ? Self.controlHeight : 0)
                 .animation(SharpitMotion.selection, value: store.draft.count / 40)
                 .submitLabel(.send)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottomLeading) {
-            if dictation.isListening { listeningMark } else if !showsSuggestions { quickActionsButton }
+            if dictation.isListening { listeningMark } else { quickActionsButton }
         }
-        .overlay(alignment: .bottomTrailing) { composerButton }
+        .overlay(alignment: .bottomTrailing) {
+            HStack(spacing: 0) {
+                if !dictation.isListening, !store.isReplying { micButton.transition(.opacity) }
+                composerButton
+            }
+        }
         .padding(6)
         .sharpitGlassControl(
             in: RoundedRectangle(cornerRadius: 28, style: .continuous),
             fallback: SharpitColor.tile
         )
-        // The box in hand is told by its edge.
+        // One quiet edge, focused or not: nothing about the box changes as the keyboard comes.
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(SharpitColor.foreground.opacity(composerIsFocused ? 0.22 : 0), lineWidth: 1)
+                .strokeBorder(SharpitColor.outline, lineWidth: 1)
                 .allowsHitTesting(false)
         }
         .accessibilityElement(children: .contain)
@@ -608,7 +611,7 @@ struct CoachView: View {
         } label: {
             Image(systemName: "plus")
                 .font(SharpitTypography.bodyEmphasis)
-                .foregroundStyle(showsQuickActions ? SharpitColor.foreground : SharpitColor.slate)
+                .foregroundStyle(SharpitColor.foreground)
                 .rotationEffect(.degrees(showsQuickActions ? 45 : 0))
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
                 .contentShape(.rect)
@@ -805,46 +808,68 @@ struct CoachView: View {
     }
     #endif
 
-    private var composerAction: CoachComposerAction {
-        CoachComposerAction(isReplying: store.isReplying, isDictating: dictation.isListening, draft: store.draft)
-    }
-
     /// The box's one trailing control: the microphone while the field is empty — a plain glyph —
     /// then the ink button, send once there are words, stop while listening or while the coach
     /// answers. The ink arrives under the glyph; the symbol morphs from one to the other.
+    /// The round button, always there as ChatGPT's: send once there are words (a quiet disc
+    /// before), stop while the coach answers or while it listens.
+    private var roundAction: CoachComposerAction {
+        if store.isReplying { return .waiting }
+        if dictation.isListening { return .stopDictation }
+        return .send
+    }
+
     private var composerButton: some View {
-        let action = composerAction
-        let isInk = action != .dictate
+        let action = roundAction
+        let isInk = action != .send || store.canSend
         let waits = action == .send && store.isOutOfQuota
         return Button { perform(action) } label: {
-            Image(systemName: isHoldingMic ? (holdCancels ? "xmark" : "arrow.up") : action == .dictate || action == .send ? action.symbol : "stop.fill")
+            Image(systemName: action == .send ? action.symbol : "stop.fill")
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(isInk ? SharpitColor.primaryForeground : SharpitColor.slate)
                 .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp.byLayer)))
+                .frame(width: Self.controlHeight - 6, height: Self.controlHeight - 6)
+                .background(isInk ? SharpitColor.primary : SharpitColor.tile, in: Circle())
+                .frame(width: Self.controlHeight, height: Self.controlHeight)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+        // Nothing to send yet, or a spent budget: the button waits.
+        .disabled(waits || (action == .send && !store.canSend))
+        .opacity(waits ? 0.35 : 1)
+        .accessibilityLabel(action.accessibilityLabel)
+        .animation(SharpitMotion.selection, value: isInk)
+        .animation(SharpitMotion.selection, value: action)
+    }
+
+    /// The microphone, a plain glyph beside the round button: a tap dictates, a hold dictates
+    /// until let go and sends — the ink grows under the finger, slid left it turns to the risk
+    /// ink and the lift drops what was said.
+    private var micButton: some View {
+        Button {
+            if holdSwallowsTap { holdSwallowsTap = false; return }
+            startDictation()
+        } label: {
+            Image(systemName: isHoldingMic ? (holdCancels ? "xmark" : "arrow.up") : "mic")
+                .font(SharpitTypography.bodyEmphasis)
+                .foregroundStyle(isHoldingMic ? SharpitColor.primaryForeground : SharpitColor.foreground)
+                .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp.byLayer)))
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
                 .background {
-                    // Held, the ink grows under the finger; slid to cancel, it turns to the risk ink.
                     Circle()
                         .fill(holdCancels ? SharpitColor.signalRisk : SharpitColor.primary)
-                        .scaleEffect(isHoldingMic ? 1.3 : isInk ? 1 : 0.6)
-                        .opacity(isInk ? 1 : 0)
+                        .scaleEffect(isHoldingMic ? 1.25 : 0.5)
+                        .opacity(isHoldingMic ? 1 : 0)
                 }
                 .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
         .simultaneousGesture(holdToTalk)
-        // A spent budget: the button waits.
-        .disabled(waits)
-        .opacity(waits ? 0.35 : 1)
-        .accessibilityLabel(action.accessibilityLabel)
-        .animation(SharpitMotion.selection, value: action)
+        .accessibilityLabel(CoachComposerAction.dictate.accessibilityLabel)
+        .accessibilityHint("Maintiens pour dicter et envoyer en relâchant")
     }
 
     private func perform(_ action: CoachComposerAction) {
-        if holdSwallowsTap {
-            holdSwallowsTap = false
-            return
-        }
         switch action {
         case .dictate:
             startDictation()
@@ -875,7 +900,8 @@ struct CoachView: View {
     private var holdToTalk: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { drag in
-                if holdStarts == nil, !isHoldingMic, composerAction == .dictate {
+                if holdStarts == nil, !isHoldingMic, !dictation.isListening, !store.isReplying {
+                    holdSwallowsTap = false
                     holdStarts = Task {
                         try? await Task.sleep(for: .milliseconds(350))
                         guard !Task.isCancelled else { return }
@@ -1279,6 +1305,8 @@ struct CoachQuickActionList: View {
     var inset: CGFloat = SharpitSpacing.md
     /// Lines only as wide as their words, laid from the leading edge.
     var hugsContent = false
+    /// ChatGPT's empty-thread lines: the glyph bare, the words at reading size, taller rows.
+    var isPlain = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1287,10 +1315,10 @@ struct CoachQuickActionList: View {
                 Button { onPick(action) } label: {
                     HStack(spacing: SharpitSpacing.sm) {
                         Image(systemName: action.symbol)
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(SharpitColor.foreground)
+                            .font(.system(size: isPlain ? 19 : 15, weight: isPlain ? .regular : .medium))
+                            .foregroundStyle(isPlain ? SharpitColor.slate : SharpitColor.foreground)
                             .frame(width: 32, height: 32)
-                            .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .background(isPlain ? Color.clear : SharpitColor.tile, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             .accessibilityHidden(true)
                         Text(action.label)
                             .font(SharpitTypography.body)
@@ -1300,7 +1328,7 @@ struct CoachQuickActionList: View {
                         if !hugsContent { Spacer(minLength: 0) }
                     }
                     .padding(.horizontal, inset)
-                    .frame(maxWidth: hugsContent ? nil : .infinity, minHeight: SharpitSpacing.minimumTouchTarget + 4, alignment: .leading)
+                    .frame(maxWidth: hugsContent ? nil : .infinity, minHeight: SharpitSpacing.minimumTouchTarget + (isPlain ? 10 : 4), alignment: .leading)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)
