@@ -449,6 +449,22 @@
         }
       }
     },
+    "Une sortie longue et facile le week-end" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A long, easy outing at the weekend"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une sortie longue et facile le week-end"
+          }
+        }
+      }
+    },
     "VFC au repos" : {
       "localizations" : {
         "en" : {

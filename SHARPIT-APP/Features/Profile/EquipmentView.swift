@@ -21,7 +21,8 @@ enum PracticedSportCatalog {
     static let complementary: [PracticedSportItem] = [
         PracticedSportItem(id: "strength", label: String(localized: "Musculation"), subtitle: String(localized: "Force, PPG et gainage"), symbolName: "figure.strengthtraining.traditional"),
         PracticedSportItem(id: "mobility", label: String(localized: "Mobilité"), subtitle: String(localized: "Amplitude articulaire"), symbolName: "figure.yoga"),
-        PracticedSportItem(id: "stretching", label: String(localized: "Étirements"), subtitle: String(localized: "Souplesse et récupération"), symbolName: "figure.cooldown")
+        PracticedSportItem(id: "stretching", label: String(localized: "Étirements"), subtitle: String(localized: "Souplesse et récupération"), symbolName: "figure.cooldown"),
+        PracticedSportItem(id: "hike", label: String(localized: "Randonnée"), subtitle: String(localized: "Une sortie longue et facile le week-end"), symbolName: "figure.hiking")
     ]
 
     /// Catalog order — the order the web stores (`uniqueOrdered` in `practiced-sports/catalog.ts`).

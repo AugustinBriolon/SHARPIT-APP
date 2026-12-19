@@ -35,6 +35,6 @@ import Testing
 @Test func thePlusOffersOnlyTheSportsNotYetPracticed() {
     let ids = SportsReadout.addable(to: ["run", "strength"]).map(\.id)
 
-    #expect(ids == ["bike", "swim", "triathlon", "mobility", "stretching"])
+    #expect(ids == ["bike", "swim", "triathlon", "mobility", "stretching", "hike"])
     #expect(SportsReadout.addable(to: Set(PracticedSportCatalog.all.map(\.id))).isEmpty)
 }
