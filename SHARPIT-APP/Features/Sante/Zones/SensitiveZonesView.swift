@@ -93,7 +93,13 @@ struct SensitiveZonesView: View {
         .cliniqueSheet(wash: .neutral, height: 240)
         .navigationTitle("Zones sensibles")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text("") } }
+        .toolbar {
+            ToolbarItem(placement: .principal) { Text("") }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { isDeclaring = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel(String(localized: "Signaler une zone"))
+            }
+        }
         .sheet(isPresented: $isDeclaring) {
             SensitiveZoneFormSheet(
                 draft: SensitiveZoneDraft(),
@@ -150,23 +156,10 @@ struct SensitiveZonesView: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, SharpitSpacing.xs)
-            .padding(.bottom, 120)
+            .padding(.bottom, SharpitSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .refreshable { await store.load() }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button {
-                isDeclaring = true
-            } label: {
-                Label("Signaler une zone", systemImage: "plus")
-                    .font(SharpitTypography.bodyEmphasis)
-                    .padding(.horizontal, SharpitSpacing.sm)
-                    .frame(minHeight: 30)
-            }
-            .sharpitGlassButton(prominent: true)
-            .tint(SharpitColor.foreground)
-            .padding(.bottom, SharpitSpacing.sm)
-        }
     }
 
     /// The one question owed now, answered on the card: a touch on the staircase opens the
@@ -482,18 +475,10 @@ struct SensitiveZoneDetailView: View {
                 checkingIn = ZoneCheckinRequest(zone: zone)
             }
         }
-        .confirmationDialog(
-            String(localized: "Supprimer « \(zone.title) » ?"),
-            isPresented: $confirmsDelete,
-            titleVisibility: .visible
-        ) {
-            Button("Supprimer", role: .destructive) {
-                Task { if await store.delete(zone) { dismiss() } }
-            }
-            Button("C'est résolu") { resolving = zone }
-            Button("Garder", role: .cancel) {}
-        } message: {
-            Text("Ses points partent avec elle et le plan ne la ménage plus. Si elle ne fait plus mal, « C'est résolu » garde l'historique.")
+        .sheet(isPresented: $confirmsDelete) {
+            ZoneDeleteConfirmation(title: zone.title, onDelete: {
+                if await store.delete(zone) { dismiss() }
+            }, onResolve: zone.isResolved ? nil : { resolving = zone })
         }
     }
 
@@ -629,13 +614,11 @@ struct SensitiveZoneDetailView: View {
         Button {
             if zone.isResolved {
                 Task { await store.setStatus(zone, to: "ACTIVE") }
-            } else if zone.resolutionSuggested {
-                resolving = zone
             } else {
                 checkingIn = ZoneCheckinRequest(zone: zone)
             }
         } label: {
-            Text(zone.isResolved ? String(localized: "Ça revient") : zone.resolutionSuggested ? String(localized: "C'est résolu ?") : String(localized: "Faire le point"))
+            Text(zone.isResolved ? String(localized: "Ça revient") : String(localized: "Faire le point"))
                 .font(SharpitTypography.bodyEmphasis)
                 .frame(maxWidth: .infinity, minHeight: 30)
         }
@@ -661,7 +644,11 @@ struct SensitiveZoneDetailView: View {
                 Button { resolving = zone } label: { Label("C'est résolu", systemImage: "checkmark.circle") }
             }
             Divider()
-            Button(role: .destructive) { confirmsDelete = true } label: { Label("Supprimer", systemImage: "trash") }
+            Button(role: .destructive) { confirmsDelete = true } label: {
+                Label("Supprimer", systemImage: "trash")
+                    .foregroundStyle(SharpitColor.signalRisk)
+            }
+            .tint(SharpitColor.signalRisk)
         } label: {
             Image(systemName: "ellipsis")
                 .accessibilityLabel(String(localized: "Actions"))

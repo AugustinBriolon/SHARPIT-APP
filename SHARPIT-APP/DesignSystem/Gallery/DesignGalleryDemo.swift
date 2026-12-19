@@ -341,7 +341,7 @@ struct ScreenDemoHost: View {
 
     let screen: String
     /// Every screen the switch names; any other falls to the Résumé shell.
-    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zones"]
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -776,6 +776,10 @@ struct ScreenDemoHost: View {
                     isNew: true
                 ) { _ in true }
                 .defaultScrollAnchor(screen.hasSuffix("bottom") ? .bottom : .top)
+            case "zone-delete":
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    ZoneDeleteConfirmation(title: "Genou gauche", onDelete: {}, onResolve: {})
+                }
             case "zone-detail":
                 DemoZoneScreen { store in
                     NavigationStack { SensitiveZoneDetailView(store: store, zoneId: "z1") }

@@ -70865,6 +70865,38 @@
           }
         }
       }
+    },
+    "Ses points partent avec elle et le plan ne la ménage plus. Cette action est définitive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its check-ins go with it and the plan stops sparing it. This cannot be undone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses points partent avec elle et le plan ne la ménage plus. Cette action est définitive."
+          }
+        }
+      }
+    },
+    "Elle ne fait plus mal ? Marque-la résolue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer hurts? Mark it resolved"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle ne fait plus mal ? Marque-la résolue"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

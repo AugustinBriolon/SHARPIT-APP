@@ -37,6 +37,15 @@ four tiles, a reading tied to a session, and plain words for what the athlete co
 
 Demos: `SharpitScreenDemo zones`, `zone-detail`, `zone-checkin`, `zone-edit`, `zone-report`, `zone-report-filled`.
 
+## Amendment (same day, the athlete on the phone)
+
+- « Signaler une zone » is the « + » in the bar, no longer a floating button; the detail's foot is « Faire le point »
+  only, « C'est résolu » staying in « … ».
+- Picking a zone, the body travels from the whole sheet into its tile, then zooms on the zone (`ZoneBodyFocus`: two
+  critically damped springs, 0.45 s then 0.5 s, no bounce; at once under Reduce Motion).
+- « Supprimer » is red in « … » and asks in its own small sheet (`ZoneDeleteConfirmation`: red action, « Garder »,
+  and « Marque-la résolue » to keep the history), not a system action sheet.
+
 ## Consequences
 
 - Deleting a zone goes to `DELETE /api/v1/physical-notes/{id}`, which now takes the engine's mirror with it.

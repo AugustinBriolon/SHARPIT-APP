@@ -112,8 +112,7 @@ struct SensitiveZoneFormSheet: View {
                 Button {
                     SharpitMotion.run(SharpitMotion.reveal) { picksPlace = true }
                 } label: {
-                    ZoneBodyThumbnail(part: draft.region, side: draft.side, figure: figure, height: 210)
-                        .frame(maxWidth: .infinity)
+                    ZoneBodyFocus(part: draft.region, side: draft.side, figure: figure)
                 }
                 .buttonStyle(.sharpitPressable)
                 .accessibilityLabel(String(localized: "\(place), touche pour changer"))
@@ -253,19 +252,10 @@ struct SensitiveZoneFormSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(SharpitColor.card)
-        .confirmationDialog(
-            String(localized: "Supprimer « \(draft.resolvedTitle) » ?"),
-            isPresented: $confirmsDelete,
-            titleVisibility: .visible
-        ) {
-            Button("Supprimer", role: .destructive) {
-                Task {
-                    if await onDelete?() == true { dismiss() } else { failed = true }
-                }
-            }
-            Button("Garder", role: .cancel) {}
-        } message: {
-            Text("Ses points partent avec elle et le plan ne la ménage plus. Si elle ne fait plus mal, « C'est résolu » garde l'historique.")
+        .sheet(isPresented: $confirmsDelete) {
+            ZoneDeleteConfirmation(title: draft.resolvedTitle, onDelete: {
+                if await onDelete?() == true { dismiss() } else { failed = true }
+            })
         }
     }
 
@@ -458,6 +448,87 @@ struct ZoneBodyThumbnail: View {
                 .frame(maxWidth: .infinity)
                 .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .accessibilityHidden(true)
+        }
+    }
+}
+
+/// The body arriving from « Où as-tu mal ? »: it shrinks from where it stood into its tile, then
+/// zooms on the zone touched (Apple's critically damped spring, no bounce). Under Reduce Motion it
+/// is simply there, zoomed.
+struct ZoneBodyFocus: View {
+    let part: String?
+    let side: String
+    var figure: SensitiveZoneFigure = .male
+    /// The tile's height; the body is drawn at it, then scaled.
+    var height: CGFloat = 210
+    /// The body's height on the previous step, where the move starts from.
+    var fromHeight: CGFloat = 500
+    var zoom: CGFloat = 2.1
+
+    private enum Phase { case arriving, placed, zoomed }
+    @State private var phase: Phase = .arriving
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var face: SensitiveZoneBody.Face { SensitiveZoneBody.face(for: part) }
+
+    private var spots: [SensitiveZoneBody.Spot] {
+        SensitiveZoneBody.spots(for: figure).filter { $0.face == face && SensitiveZoneBody.isSelected($0, part: part, side: side) }
+    }
+
+    /// The zone's place from the body's centre, in points at the tile's height (both sides: their middle).
+    private var focus: CGSize {
+        guard !spots.isEmpty else { return .zero }
+        let x = spots.map(\.x).reduce(0, +) / Double(spots.count)
+        let y = spots.map(\.y).reduce(0, +) / Double(spots.count)
+        return CGSize(width: height / 2 * (x - 0.5), height: height * (y - 0.5))
+    }
+
+    private var scale: CGFloat {
+        switch phase {
+        case .arriving: fromHeight / height
+        case .placed: 1
+        case .zoomed: spots.isEmpty ? 1 : zoom
+        }
+    }
+
+    private var offset: CGSize {
+        switch phase {
+        // Where the full body stood on the previous step: lower on the sheet.
+        case .arriving: CGSize(width: 0, height: fromHeight / 2 - 30)
+        case .placed: .zero
+        case .zoomed: CGSize(width: -focus.width * scale, height: -focus.height * scale)
+        }
+    }
+
+    var body: some View {
+        SensitiveZoneBodyMap(
+            face: face,
+            spots: spots,
+            tint: { _ in SharpitColor.signalCaution },
+            height: height,
+            figure: figure
+        )
+        .scaleEffect(scale)
+        .offset(offset)
+        .frame(maxWidth: .infinity)
+        .frame(height: height + 24)
+        // The tile draws in as the body arrives, so nothing is cut while it travels.
+        .background(SharpitColor.tile.opacity(phase == .arriving ? 0 : 1))
+        .mask(RoundedRectangle(cornerRadius: 24, style: .continuous).padding(phase == .arriving ? -600 : 0))
+        .zIndex(1)
+        .accessibilityHidden(true)
+        .onAppear(perform: arrive)
+    }
+
+    private func arrive() {
+        guard !reduceMotion else {
+            phase = .zoomed
+            return
+        }
+        withAnimation(.spring(duration: 0.45, bounce: 0)) {
+            phase = .placed
+        } completion: {
+            withAnimation(.spring(duration: 0.5, bounce: 0)) { phase = .zoomed }
         }
     }
 }
@@ -805,6 +876,87 @@ struct ZoneCheckinSheet: View {
             try? await Task.sleep(for: SharpitWinTiming.seal)
             dismiss()
         }
+    }
+}
+
+// MARK: - Delete
+
+/// « Supprimer cette zone ? » as its own small sheet: what goes with it, the red action, and the
+/// gentler way out — keep it, or close it as resolved so its history stays.
+struct ZoneDeleteConfirmation: View {
+    let title: String
+    let onDelete: () async -> Void
+    var onResolve: (() -> Void)? = nil
+
+    @State private var isDeleting = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: SharpitSpacing.md) {
+            Image(systemName: "trash")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(SharpitColor.signalRisk)
+                .frame(width: 60, height: 60)
+                .background(SharpitColor.signalRisk.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
+                .padding(.top, SharpitSpacing.lg)
+            VStack(spacing: SharpitSpacing.xs) {
+                Text("Supprimer « \(title) » ?")
+                    .font(SharpitTypography.system(size: 20, weight: .semibold, relativeTo: .title3))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Ses points partent avec elle et le plan ne la ménage plus. Cette action est définitive.")
+                    .font(SharpitTypography.body)
+                    .foregroundStyle(SharpitColor.slate)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(spacing: SharpitSpacing.xs) {
+                Button {
+                    guard !isDeleting else { return }
+                    isDeleting = true
+                    Task {
+                        await onDelete()
+                        isDeleting = false
+                        dismiss()
+                    }
+                } label: {
+                    HStack(spacing: SharpitSpacing.xs) {
+                        if isDeleting { ProgressView().tint(.white) }
+                        Text("Supprimer")
+                    }
+                    .font(SharpitTypography.bodyEmphasis)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: SharpitTokens.controlHeight)
+                    .background(SharpitColor.signalRisk, in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.sharpitPressable)
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Garder").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(CliniqueButtonStyle(kind: .secondary, isLarge: true))
+                if let onResolve {
+                    Button("Elle ne fait plus mal ? Marque-la résolue") {
+                        dismiss()
+                        onResolve()
+                    }
+                    .font(SharpitTypography.meta.weight(.semibold))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .padding(.top, SharpitSpacing.xxs)
+                }
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, SharpitSpacing.md)
+        .frame(maxWidth: .infinity)
+        .background(SharpitColor.card)
+        .presentationDetents([.height(onResolve == nil ? 340 : 380)])
+        .presentationDragIndicator(.visible)
+        .sharpitSheet()
     }
 }
 
