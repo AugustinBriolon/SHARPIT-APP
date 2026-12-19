@@ -782,10 +782,12 @@ private struct ZoneSendBar: View {
                         .minimumScaleFactor(0.8)
                         .contentTransition(.numericText())
                 }
+                // Ink's inverse on ink, in both appearances: in dark mode ink is near-white.
+                .foregroundStyle(SharpitColor.primaryForeground)
                 .frame(maxWidth: .infinity, minHeight: 30)
             }
             .sharpitGlassButton(prominent: true)
-            .tint(SharpitColor.foreground)
+            .tint(SharpitColor.primary)
             .disabled(!isEnabled)
             .animation(SharpitMotion.selection, value: title)
         }

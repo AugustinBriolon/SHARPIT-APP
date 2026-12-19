@@ -620,10 +620,11 @@ struct SensitiveZoneDetailView: View {
         } label: {
             Text(zone.isResolved ? String(localized: "Ça revient") : String(localized: "Faire le point"))
                 .font(SharpitTypography.bodyEmphasis)
+                .foregroundStyle(SharpitColor.primaryForeground)
                 .frame(maxWidth: .infinity, minHeight: 30)
         }
         .sharpitGlassButton(prominent: true)
-        .tint(SharpitColor.foreground)
+        .tint(SharpitColor.primary)
         .padding(.horizontal, SharpitSpacing.md)
         .padding(.bottom, SharpitSpacing.sm)
     }
