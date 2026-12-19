@@ -211,13 +211,92 @@ nonisolated enum ZoneReportGap: Equatable, Sendable {
     }
 }
 
+/// When a pain was felt (SHARPIT ADR-214): the plan reads a morning after a session, and pain
+/// during a session or at rest, differently from a bare figure.
+nonisolated enum PainMoment: String, CaseIterable, Identifiable, Sendable {
+    case waking = "WAKING"
+    case during = "DURING"
+    case after = "AFTER"
+    case rest = "REST"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .waking: String(localized: "Au réveil")
+        case .during: String(localized: "Pendant l'effort")
+        case .after: String(localized: "Après la séance")
+        case .rest: String(localized: "Au repos")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .waking: "sunrise"
+        case .during: "flame"
+        case .after: "moon"
+        case .rest: "sofa"
+        }
+    }
+
+    /// A pain felt during or after a session is tied to it, unless the athlete says otherwise.
+    var followsASession: Bool { self == .during || self == .after }
+
+    static func from(_ raw: String?) -> PainMoment? { raw.flatMap(PainMoment.init(rawValue:)) }
+}
+
+/// What the athlete could do, as a follow-up asks it: three answers anyone can give at once,
+/// stored in the web's scale.
+nonisolated enum ZoneCheckinImpact: String, CaseIterable, Identifiable, Sendable {
+    case unchanged = "NONE"
+    case adapted = "MODERATE"
+    case stopped = "STOPPED"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .unchanged: String(localized: "Rien changé")
+        case .adapted: String(localized: "Adapté ma séance")
+        case .stopped: String(localized: "Dû arrêter")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .unchanged: "figure.run"
+        case .adapted: "slider.horizontal.3"
+        case .stopped: "hand.raised"
+        }
+    }
+}
+
 /// One follow-up being written.
 nonisolated struct ZoneCheckinDraft: Equatable, Sendable {
     var severity: Int?
     var functionalImpact: String?
     var comment = "" { didSet { comment = PhysicalNoteLimits.clamp(comment, to: PhysicalNoteLimits.comment) } }
+    var moment: PainMoment?
+    var session: V1ZoneSession?
+
+    init(severity: Int? = nil, moment: PainMoment? = nil, session: V1ZoneSession? = nil) {
+        self.severity = severity
+        self.moment = moment
+        self.session = session
+    }
 
     var isComplete: Bool { severity != nil }
+
+    /// Picks a moment; one after a session ties the latest one unless a session is already chosen,
+    /// one that is not lets the tie go.
+    mutating func pick(_ moment: PainMoment?, recent: [V1ZoneSession]) {
+        self.moment = moment
+        if moment?.followsASession == true {
+            if session == nil { session = recent.first }
+        } else {
+            session = nil
+        }
+    }
 
     var input: PhysicalCheckinInput? {
         guard let severity else { return nil }
@@ -225,8 +304,39 @@ nonisolated struct ZoneCheckinDraft: Equatable, Sendable {
         return PhysicalCheckinInput(
             severity: severity,
             functionalImpact: functionalImpact,
-            comment: text.isEmpty ? nil : text
+            comment: text.isEmpty ? nil : text,
+            moment: moment?.rawValue,
+            activityId: session?.kind == .activity ? session?.id : nil,
+            plannedSessionId: session?.kind == .planned ? session?.id : nil
         )
+    }
+}
+
+/// The words of a zone page that a said moment changed (ADR-214).
+nonisolated enum ZoneAlarmReadout {
+    static func sentence(_ alarm: String?) -> String? {
+        switch alarm {
+        case "during-effort": String(localized: "Plus de 5 pendant l'effort : protégée jusqu'au prochain point.")
+        case "at-rest": String(localized: "Elle fait mal au repos : protégée tant que ça dure.")
+        case "overnight-rise": String(localized: "Elle a monté pendant la nuit après la séance : protégée.")
+        default: nil
+        }
+    }
+
+    /// « Mardi · après la séance · Seuil 40 min ».
+    @MainActor static func when(_ entry: V1ZoneTimelineEntry, now: Date = Date(), locale: Locale = SharpitLocale.current) -> String {
+        let day = Calendar.current.isDate(entry.date, inSameDayAs: now)
+            ? String(localized: "Aujourd'hui")
+            : entry.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(locale)).capitalizedFirst
+        let moment = PainMoment.from(entry.moment).map { $0.label.lowercased() }
+        return [day, moment, entry.sessionTitle].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// « dernier point : 3, il y a 2 jours ».
+    @MainActor static func lastPoint(_ zone: V1SensitiveZone, now: Date = Date(), locale: Locale = SharpitLocale.current) -> String? {
+        guard let last = zone.readings.last, let severity = last.severity else { return nil }
+        let ago = last.date.formatted(.relative(presentation: .named).locale(locale))
+        return String(localized: "dernier point : \(severity), \(ago)")
     }
 }
 

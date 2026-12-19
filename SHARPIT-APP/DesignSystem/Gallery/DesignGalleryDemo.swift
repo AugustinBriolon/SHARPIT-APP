@@ -341,7 +341,7 @@ struct ScreenDemoHost: View {
 
     let screen: String
     /// Every screen the switch names; any other falls to the Résumé shell.
-    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-report", "zone-report-filled", "zone-report-bottom", "zones"]
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -776,6 +776,28 @@ struct ScreenDemoHost: View {
                     isNew: true
                 ) { _ in true }
                 .defaultScrollAnchor(screen.hasSuffix("bottom") ? .bottom : .top)
+            case "zone-detail":
+                DemoZoneScreen { store in
+                    NavigationStack { SensitiveZoneDetailView(store: store, zoneId: "z1") }
+                }
+            case "zone-checkin":
+                DemoZoneScreen { store in
+                    if let zone = store.zone("z1") {
+                        ZoneCheckinSheet(zone: zone, sessions: store.recentSessions, start: ZoneCheckinDraft(severity: 2)) { _ in true }
+                    }
+                }
+            case "zone-edit":
+                DemoZoneScreen { store in
+                    if let zone = store.zone("z1") {
+                        SensitiveZoneFormSheet(
+                            draft: SensitiveZoneDraft(zone: zone, offered: store.zones?.bodyParts ?? []),
+                            bodyParts: store.zones?.bodyParts ?? [],
+                            isNew: false,
+                            onSave: { _ in true },
+                            onDelete: { true }
+                        )
+                    }
+                }
             case "zones":
                 NavigationStack {
                     SensitiveZonesView(store: SensitiveZonesStore(client: DemoZones(), tokenProvider: { "demo" }))
@@ -1521,6 +1543,17 @@ private struct DemoMuscleFreshness: MuscleFreshnessServing {
     }
 }
 
+/// A zone screen fed by the demo zones, once they are read.
+private struct DemoZoneScreen<Content: View>: View {
+    @State private var store = SensitiveZonesStore(client: DemoZones(), tokenProvider: { "demo" })
+    @ViewBuilder let content: (SensitiveZonesStore) -> Content
+
+    var body: some View {
+        // A clear ground so the read starts even while the content is still empty.
+        ZStack { Color.clear; content(store) }.task { await store.load() }
+    }
+}
+
 /// The zone report on its own (ADR 0077): blank, and a pain on the left knee at 4/10.
 private enum DemoZoneReport {
     static let bodyParts = [
@@ -1541,7 +1574,11 @@ private enum DemoZoneReport {
 private struct DemoZones: SensitiveZoneServing {
     func sensitiveZonesData(token: String) async throws -> Data {
         Data(#"""
-        { "apiVersion": 1, "bodyParts": ["Tendon d'Achille", "Bas du dos", "Genou"], "zones": [
+        { "apiVersion": 1, "bodyParts": ["Tendon d'Achille", "Bas du dos", "Genou", "Mollet", "Lombaires"],
+          "recentSessions": [
+            { "id": "a1", "kind": "activity", "title": "Seuil 40 min", "type": "RUN", "date": "2026-12-18T17:30:00.000Z" },
+            { "id": "a2", "kind": "activity", "title": "Renfo jambes", "type": "STRENGTH", "date": "2026-12-17T07:00:00.000Z" } ],
+          "zones": [
           { "id": "z1", "title": "Tendon d'Achille gauche", "category": "INJURY", "categoryLabel": "Blessure",
             "bodyPart": "Tendon d'Achille", "side": "LEFT", "sideLabel": "Gauche", "status": "ACTIVE", "statusLabel": "Active",
             "severity": 2, "affectsTraining": true, "startDate": "2026-03-18T00:00:00.000Z",
@@ -1549,18 +1586,20 @@ private struct DemoZones: SensitiveZoneServing {
             "strategyDetail": "Pas de côtes deux jours de suite, course plafonnée à 35 km par semaine.",
             "followUpQuestion": "Ton tendon d'Achille, ce matin ?",
             "timeline": [
-              { "id": "r8", "date": "2026-11-13T00:00:00.000Z", "kind": "reading", "label": "2/10", "severity": 2 },
-              { "id": "r7", "date": "2026-11-06T00:00:00.000Z", "kind": "reading", "label": "3/10", "severity": 3 },
-              { "id": "r6", "date": "2026-10-30T00:00:00.000Z", "kind": "reading", "label": "4/10", "severity": 4 },
-              { "id": "r5", "date": "2026-10-23T00:00:00.000Z", "kind": "reading", "label": "5/10", "severity": 5 },
-              { "id": "r4", "date": "2026-10-16T00:00:00.000Z", "kind": "reading", "label": "6/10", "severity": 6 },
-              { "id": "r3", "date": "2026-10-09T00:00:00.000Z", "kind": "reading", "label": "6/10", "severity": 6 },
-              { "id": "r2", "date": "2026-10-02T00:00:00.000Z", "kind": "reading", "label": "7/10", "severity": 7 },
-              { "id": "r1", "date": "2026-09-25T00:00:00.000Z", "kind": "reading", "label": "8/10", "severity": 8 } ] },
+              { "id": "r8", "date": "2026-12-19T06:40:00.000Z", "kind": "reading", "label": "2/10", "severity": 2, "moment": "WAKING" },
+              { "id": "r7", "date": "2026-12-18T19:10:00.000Z", "kind": "reading", "label": "3/10", "severity": 3, "moment": "AFTER", "sessionTitle": "Seuil 40 min", "comment": "Senti sur la fin, rien en descente." },
+              { "id": "r6", "date": "2026-12-16T07:00:00.000Z", "kind": "reading", "label": "3/10", "severity": 3, "moment": "WAKING" },
+              { "id": "r5", "date": "2026-12-13T07:00:00.000Z", "kind": "reading", "label": "4/10", "severity": 4 },
+              { "id": "r4", "date": "2026-12-09T07:00:00.000Z", "kind": "reading", "label": "5/10", "severity": 5 },
+              { "id": "r3", "date": "2026-12-06T07:00:00.000Z", "kind": "reading", "label": "5/10", "severity": 5 },
+              { "id": "r2", "date": "2026-11-29T00:00:00.000Z", "kind": "reading", "label": "6/10", "severity": 6 },
+              { "id": "r1", "date": "2026-11-22T00:00:00.000Z", "kind": "reading", "label": "7/10", "severity": 7 } ] },
           { "id": "z2", "title": "Bas du dos", "category": "PAIN", "categoryLabel": "Raideur",
             "bodyPart": "Bas du dos", "side": "NA", "status": "ACTIVE", "statusLabel": "Active", "affectsTraining": true,
             "startDate": "2026-10-06T00:00:00.000Z", "strategy": "protect", "strategyLabel": "À protéger",
-            "strategyDetail": "10 min de mobilité du dos après chaque sortie vélo de plus de 2 h.", "timeline": [] },
+            "strategyDetail": "10 min de mobilité du dos après chaque sortie vélo de plus de 2 h.", "severity": 4, "alarm": "at-rest",
+            "timeline": [ { "id": "b1", "date": "2026-12-18T21:00:00.000Z", "kind": "reading", "label": "4/10", "severity": 4, "moment": "REST" },
+                          { "id": "b0", "date": "2026-12-15T21:00:00.000Z", "kind": "reading", "label": "2/10", "severity": 2 } ] },
           { "id": "z3", "title": "Genou droit", "category": "INJURY", "categoryLabel": "Blessure", "bodyPart": "Genou",
             "side": "RIGHT", "sideLabel": "Droit", "status": "RESOLVED", "statusLabel": "Résolue", "affectsTraining": true,
             "startDate": "2026-04-01T00:00:00.000Z", "resolvedAt": "2026-06-12T00:00:00.000Z",
@@ -1571,6 +1610,7 @@ private struct DemoZones: SensitiveZoneServing {
     func updateNote(id: String, patch: PhysicalNotePatch, token: String) async throws {}
     func addCheckin(noteId: String, input: PhysicalCheckinInput, token: String) async throws {}
     func createNote(_ input: CreatePhysicalNoteInput, token: String) async throws {}
+    func deleteNote(id: String, token: String) async throws {}
 }
 
 /// A race five weeks out with its projection, two figures in progress, one goal reached.

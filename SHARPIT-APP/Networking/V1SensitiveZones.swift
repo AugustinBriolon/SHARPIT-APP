@@ -7,6 +7,8 @@ nonisolated struct V1SensitiveZones: Decodable, Equatable, Sendable {
     let zones: [V1SensitiveZone]
     /// The body parts offered when declaring — each one checked against the plan.
     let bodyParts: [String]
+    /// The sessions a new reading may be tied to, newest first (SHARPIT ADR-214).
+    let recentSessions: [V1ZoneSession]
 
     var open: [V1SensitiveZone] { zones.filter { !$0.isResolved } }
     var resolved: [V1SensitiveZone] { zones.filter(\.isResolved) }
@@ -14,18 +16,53 @@ nonisolated struct V1SensitiveZones: Decodable, Equatable, Sendable {
     /// a mobility zone is work to do, not something that hurts.
     var openPains: [V1SensitiveZone] { open.filter { ["PAIN", "INJURY"].contains($0.category) } }
 
-    init(zones: [V1SensitiveZone] = [], bodyParts: [String] = []) {
+    init(zones: [V1SensitiveZone] = [], bodyParts: [String] = [], recentSessions: [V1ZoneSession] = []) {
         self.zones = zones
         self.bodyParts = bodyParts
+        self.recentSessions = recentSessions
     }
 
-    private enum CodingKeys: String, CodingKey { case zones, bodyParts }
+    private enum CodingKeys: String, CodingKey { case zones, bodyParts, recentSessions }
 
     /// A zone the app cannot read is dropped, not the whole page.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         zones = (try? container.decode([TolerantZone].self, forKey: .zones))?.compactMap(\.value) ?? []
         bodyParts = (try? container.decode([String].self, forKey: .bodyParts)) ?? []
+        recentSessions = (try? container.decode([V1ZoneSession].self, forKey: .recentSessions)) ?? []
+    }
+}
+
+/// A session a reading may be tied to: one done in the last three days, or one planned and not done.
+nonisolated struct V1ZoneSession: Decodable, Equatable, Identifiable, Hashable, Sendable {
+    enum Kind: String, Decodable, Sendable {
+        case activity
+        case planned
+    }
+
+    let id: String
+    let kind: Kind
+    let title: String
+    let type: String
+    let date: Date
+
+    init(id: String, kind: Kind, title: String, type: String, date: Date) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.type = type
+        self.date = date
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, kind, title, type, date }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        kind = (try? c.decode(Kind.self, forKey: .kind)) ?? .activity
+        title = try c.decode(String.self, forKey: .title)
+        type = (try? c.decode(String.self, forKey: .type)) ?? "OTHER"
+        date = try V1ZoneDate.decode(c, .date) ?? Date()
     }
 }
 
@@ -74,6 +111,10 @@ nonisolated struct V1SensitiveZone: Decodable, Equatable, Identifiable, Hashable
     let upcomingSessionsLoading: Int
     /// Newest first.
     let timeline: [V1ZoneTimelineEntry]
+    /// What a said moment decided (ADR-214): `during-effort`, `at-rest`, `overnight-rise`, or nil.
+    let alarm: String?
+    /// The last morning against the session before it: `settled`, `rose`, or nil.
+    let overnight: String?
 
     var isResolved: Bool { status == "RESOLVED" }
 
@@ -93,6 +134,7 @@ nonisolated struct V1SensitiveZone: Decodable, Equatable, Identifiable, Hashable
         case status, statusLabel, severity, functionalImpact, functionalImpactLabel, description
         case affectsTraining, startDate, resolvedAt, strategy, strategyLabel, strategyDetail
         case resolutionSuggested, recurrenceCount, followUpQuestion, upcomingSessionsLoading, timeline
+        case alarm, overnight
     }
 
     init(from decoder: Decoder) throws {
@@ -123,6 +165,8 @@ nonisolated struct V1SensitiveZone: Decodable, Equatable, Identifiable, Hashable
         followUpQuestion = try c.decodeIfPresent(String.self, forKey: .followUpQuestion)
         upcomingSessionsLoading = (try? c.decode(Int.self, forKey: .upcomingSessionsLoading)) ?? 0
         timeline = (try? c.decode([V1ZoneTimelineEntry].self, forKey: .timeline)) ?? []
+        alarm = try? c.decodeIfPresent(String.self, forKey: .alarm)
+        overnight = try? c.decodeIfPresent(String.self, forKey: .overnight)
     }
 }
 
@@ -139,9 +183,13 @@ nonisolated struct V1ZoneTimelineEntry: Decodable, Equatable, Identifiable, Hash
     let severity: Int?
     let functionalImpact: String?
     let comment: String?
+    /// WAKING, DURING, AFTER or REST (ADR-214); nil when the athlete did not say.
+    let moment: String?
+    /// The session the reading was tied to, by its title.
+    let sessionTitle: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, date, kind, label, severity, functionalImpact, comment
+        case id, date, kind, label, severity, functionalImpact, comment, moment, sessionTitle
     }
 
     init(from decoder: Decoder) throws {
@@ -153,6 +201,8 @@ nonisolated struct V1ZoneTimelineEntry: Decodable, Equatable, Identifiable, Hash
         severity = try c.decodeIfPresent(Int.self, forKey: .severity)
         functionalImpact = try c.decodeIfPresent(String.self, forKey: .functionalImpact)
         comment = try c.decodeIfPresent(String.self, forKey: .comment)
+        moment = try? c.decodeIfPresent(String.self, forKey: .moment)
+        sessionTitle = try? c.decodeIfPresent(String.self, forKey: .sessionTitle)
     }
 }
 

@@ -219,6 +219,7 @@ private actor ZoneClient: SensitiveZoneServing {
     private(set) var patches: [(String, PhysicalNotePatch)] = []
     private(set) var checkins: [PhysicalCheckinInput] = []
     private(set) var created: [CreatePhysicalNoteInput] = []
+    private(set) var deleted: [String] = []
     private let refusal: SharpitAPIError?
 
     init(refusal: SharpitAPIError? = nil) { self.refusal = refusal }
@@ -239,6 +240,11 @@ private actor ZoneClient: SensitiveZoneServing {
 
     func createNote(_ input: CreatePhysicalNoteInput, token _: String) async throws {
         created.append(input)
+    }
+
+    func deleteNote(id: String, token _: String) async throws {
+        if let refusal { throw refusal }
+        deleted.append(id)
     }
 }
 
@@ -296,5 +302,104 @@ private actor ZoneClient: SensitiveZoneServing {
         let zone = try #require(store.zone("n1"))
         #expect(await store.setStatus(zone, to: "MONITORING") == false)
         #expect(store.phase == .unauthorized)
+    }
+}
+
+/// SHARPIT ADR-214, iOS ADR 0078: when a pain was felt, the session it follows, and the zone pages.
+@Suite struct ZoneMomentTests {
+    private let run = V1ZoneSession(id: "a1", kind: .activity, title: "Seuil 40 min", type: "RUN", date: Date(timeIntervalSince1970: 1_800_000_000))
+    private let planned = V1ZoneSession(id: "p1", kind: .planned, title: "Footing", type: "RUN", date: Date(timeIntervalSince1970: 1_800_090_000))
+
+    @Test func aPainAfterASessionTiesTheLatestOneAndAMorningLetsItGo() {
+        var draft = ZoneCheckinDraft(severity: 3)
+        draft.pick(.after, recent: [run, planned])
+        #expect(draft.session == run)
+        draft.pick(.waking, recent: [run, planned])
+        #expect(draft.session == nil)
+    }
+
+    @Test func aChosenSessionIsKeptWhenTheMomentChangesBetweenDuringAndAfter() {
+        var draft = ZoneCheckinDraft(severity: 3)
+        draft.session = planned
+        draft.pick(.during, recent: [run, planned])
+        #expect(draft.session == planned)
+    }
+
+    @Test func theReadingSaysItsMomentAndItsSessionByKind() throws {
+        var draft = ZoneCheckinDraft(severity: 4, moment: .after, session: run)
+        var input = try #require(draft.input)
+        #expect(input.moment == "AFTER")
+        #expect(input.activityId == "a1")
+        #expect(input.plannedSessionId == nil)
+        draft.session = planned
+        input = try #require(draft.input)
+        #expect(input.activityId == nil)
+        #expect(input.plannedSessionId == "p1")
+    }
+
+    @Test func aReadingWithNoMomentLeavesTheKeysOut() throws {
+        let input = try #require(ZoneCheckinDraft(severity: 2).input)
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        #expect(!json.contains("moment"))
+        #expect(!json.contains("activityId"))
+    }
+
+    @Test func decodesTheMomentsTheAlarmAndTheRecentSessions() throws {
+        let json = """
+        { "zones": [ { "id": "z", "title": "Genou gauche", "category": "PAIN", "categoryLabel": "Douleur",
+            "status": "ACTIVE", "statusLabel": "Active", "strategy": "protect", "strategyLabel": "À protéger",
+            "strategyDetail": "", "alarm": "overnight-rise", "overnight": "rose",
+            "timeline": [ { "id": "r", "date": "2026-12-19T06:40:00.000Z", "kind": "reading", "label": "5/10",
+              "severity": 5, "moment": "WAKING", "sessionTitle": "Seuil 40 min" } ] } ],
+          "bodyParts": [], "recentSessions": [ { "id": "a1", "kind": "activity", "title": "Seuil 40 min",
+            "type": "RUN", "date": "2026-12-18T17:30:00.000Z" } ] }
+        """
+        let zones = try JSONDecoder().decode(V1SensitiveZones.self, from: Data(json.utf8))
+        let zone = try #require(zones.zones.first)
+        #expect(zone.alarm == "overnight-rise")
+        #expect(zone.timeline.first?.moment == "WAKING")
+        #expect(zone.timeline.first?.sessionTitle == "Seuil 40 min")
+        #expect(zones.recentSessions.map(\.id) == ["a1"])
+        #expect(ZoneAlarmReadout.sentence(zone.alarm) != nil)
+    }
+
+    @Test func theTrendReadsTheLastTwoWeeks() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func reading(_ daysAgo: Double, _ severity: Int) throws -> V1ZoneTimelineEntry {
+            let date = ISO8601DateFormatter().string(from: now.addingTimeInterval(-daysAgo * 86_400))
+            let json = #"{"id":"\#(daysAgo)","date":"\#(date)","kind":"reading","label":"","severity":\#(severity)}"#
+            return try JSONDecoder().decode(V1ZoneTimelineEntry.self, from: Data(json.utf8))
+        }
+        let trend = try #require(ZoneTrendReadout.trend([try reading(30, 9), try reading(12, 5), try reading(1, 2)], now: now))
+        #expect(trend.direction == .down)
+        #expect(trend.from == 5)
+        #expect(trend.to == 2)
+        #expect(ZoneTrendReadout.trend([try reading(3, 2)], now: now) == nil)
+    }
+
+    @Test func aPlaceIsFoundWithoutItsAccents() {
+        #expect(SensitiveZonePlaceSearch.normalize(" ÉPAULE ") == "epaule")
+        #expect(SensitiveZonePlaceSearch.normalize("Mâchoire").contains("mach"))
+    }
+}
+
+@MainActor
+@Suite struct SensitiveZoneDeletionTests {
+    @Test func aDeletedZoneLeavesThePageAndTheWebIsTold() async throws {
+        let client = ZoneClient()
+        let store = SensitiveZonesStore(client: client, tokenProvider: { "t" })
+        await store.load()
+        let zone = try #require(store.zone("n1"))
+        #expect(await store.delete(zone))
+        #expect(await client.deleted == ["n1"])
+    }
+
+    @Test func aRefusedDeletionPutsTheZoneBackAndSaysSo() async throws {
+        let store = SensitiveZonesStore(client: ZoneClient(refusal: .badRequest), tokenProvider: { "t" })
+        await store.load()
+        let zone = try #require(store.zone("n1"))
+        #expect(await store.delete(zone) == false)
+        #expect(store.zone("n1") != nil)
+        #expect(store.saveError != nil)
     }
 }

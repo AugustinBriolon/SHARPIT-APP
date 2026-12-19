@@ -40,6 +40,10 @@ nonisolated struct PhysicalCheckinInput: Encodable, Equatable, Sendable {
     let severity: Int
     let functionalImpact: String?
     let comment: String?
+    /// When the pain was felt (SHARPIT ADR-214); left out when the athlete did not say.
+    var moment: String? = nil
+    var activityId: String? = nil
+    var plannedSessionId: String? = nil
 }
 
 nonisolated protocol PhysicalNoteCreating: Sendable {
@@ -52,6 +56,8 @@ nonisolated protocol SensitiveZoneServing: PhysicalNoteCreating {
     func sensitiveZonesData(token: String) async throws -> Data
     func updateNote(id: String, patch: PhysicalNotePatch, token: String) async throws
     func addCheckin(noteId: String, input: PhysicalCheckinInput, token: String) async throws
+    /// Deletes the zone, its readings and what the plan derived from it.
+    func deleteNote(id: String, token: String) async throws
 }
 
 /// `/api/v1/physical-notes` and `/api/v1/sensitive-zones` — the athlete's declared zones, which
@@ -79,6 +85,10 @@ actor PhysicalNoteClient: SensitiveZoneServing {
 
     func addCheckin(noteId: String, input: PhysicalCheckinInput, token: String) async throws {
         _ = try await send("/api/v1/physical-notes/\(noteId)/checkins", method: "POST", body: input, token: token)
+    }
+
+    func deleteNote(id: String, token: String) async throws {
+        _ = try await send("/api/v1/physical-notes/\(id)", method: "DELETE", body: nil as String?, token: token)
     }
 
     private func send<Body: Encodable>(_ path: String, method: String, body: Body?, token: String) async throws -> Data {

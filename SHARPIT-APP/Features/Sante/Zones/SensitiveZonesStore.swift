@@ -127,6 +127,38 @@ final class SensitiveZonesStore {
         }
     }
 
+    /// The sessions a new reading may be tied to, newest first.
+    var recentSessions: [V1ZoneSession] { zones?.recentSessions ?? [] }
+
+    /// Deletes the zone: it leaves the page on the tap, and comes back with an error if the web refuses.
+    @discardableResult
+    func delete(_ zone: V1SensitiveZone) async -> Bool {
+        let before = zones
+        saveError = nil
+        if let current = zones {
+            zones = V1SensitiveZones(
+                zones: current.zones.filter { $0.id != zone.id },
+                bodyParts: current.bodyParts,
+                recentSessions: current.recentSessions
+            )
+        }
+        do {
+            try await SharpitRetry.run { try await client.deleteNote(id: zone.id, token: try await tokenProvider()) }
+        } catch SharpitAPIError.unauthorized {
+            zones = before
+            phase = .unauthorized
+            return false
+        } catch {
+            zones = before
+            let message = String(localized: "La zone n'a pas pu être supprimée.")
+            saveError = message
+            SharpitWriteFailures.shared.report(message)
+            return false
+        }
+        await load()
+        return true
+    }
+
     private func setLocalStatus(_ id: String, _ status: String) {
         guard let current = zones else { return }
         let updated = current.zones.map { zone -> V1SensitiveZone in
@@ -135,7 +167,7 @@ final class SensitiveZonesStore {
             changed.status = status
             return changed
         }
-        zones = V1SensitiveZones(zones: updated, bodyParts: current.bodyParts)
+        zones = V1SensitiveZones(zones: updated, bodyParts: current.bodyParts, recentSessions: current.recentSessions)
     }
 
     private func perform(_ failure: String, _ change: (String) async throws -> Void) async -> Bool {

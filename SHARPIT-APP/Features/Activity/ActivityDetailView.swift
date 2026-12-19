@@ -482,7 +482,13 @@ struct ActivityDetailView: View {
         }
         .sheet(item: $reassessing) { item in
             if let zones {
-                ZoneCheckinSheet(zone: item.zone, prompt: item.question) { draft in
+                ZoneCheckinSheet(
+                    zone: item.zone,
+                    prompt: item.question,
+                    sessions: thisSession.map { [$0] } ?? [],
+                    // A reading from a session's page is felt after it, tied to it (ADR-214).
+                    start: ZoneCheckinDraft(moment: .after, session: thisSession)
+                ) { draft in
                     await checkin(item, draft, in: zones)
                 }
             }
@@ -594,6 +600,12 @@ struct ActivityDetailView: View {
     private func loadSessionFollowUps() async {
         await loadZones()
         await loadPostSessionStatus()
+    }
+
+    /// This session, as a zone reading ties to it.
+    private var thisSession: V1ZoneSession? {
+        guard case .loaded(let detail) = phase else { return nil }
+        return V1ZoneSession(id: detail.id, kind: .activity, title: detail.title ?? detail.type.label, type: detail.type.rawValue, date: detail.date)
     }
 
     /// A zone read from the page; the reading may call for adapting the plan.

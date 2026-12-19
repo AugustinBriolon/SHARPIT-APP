@@ -4,7 +4,7 @@ Date: 2026-12-19
 
 ## Status
 
-Accepted
+Superseded by [ADR 0078](0078-zone-screens-rebuilt-on-their-mock-ups.md)
 
 Supersedes the declare flow of the zones page (six pages, one question each, after the onboarding's ADR-0032).
 Pairs with SHARPIT-WEBAPP ADR-213 (the declaration is the latest reading of a zone).

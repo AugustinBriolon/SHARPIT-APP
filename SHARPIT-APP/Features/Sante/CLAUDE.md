@@ -167,9 +167,10 @@ rising step by step, lit up to the answer, the figure rolling to it — and ever
 (`RessentiStepPicker`, the chosen one ink-bordered). Question sheets open at their content's height
 (`sharpitFittedDetents()`); one that saves on each answer says « Enregistré » in its own toast. `ZoneCheckinSheet`'s pain lights caution from 4, risk from 7.
 
-**Signaler une zone, one page (`docs/adr/0077`, 2026-12-19).** `SensitiveZoneFormSheet` is one page: the body
-fills it, a touch names the place and side, then the questions rise under the smaller figure — what it is
-(`ZoneChipRow` on a glass track, « Douleur » chosen ahead on a new report), the level on `CliniqueScale`, what
-still works, the name / notes / plan switch folded. The glass send button says what it records
-(« Signaler · Genou gauche · 4/10 ») and the first missing answer stands above it (`ZoneReportGap`). The server
-counts the form's level as the zone's latest reading (SHARPIT-WEBAPP ADR-213).
+**Zone screens on their mock-ups (`docs/adr/0078`, 2026-12-19; supersede 0077).** List with the question answered
+on its card and « Signaler une zone » in glass at the foot; report = the body alone (« Où as-tu mal ? », a glass
+search for a part off the body), then the details (`ZoneKindGrid`, staircase, glass send button); check-in with when
+it was felt (`PainMoment`), the session it follows (`V1ZoneSession`, from `recentSessions`) and three plain answers
+(`ZoneCheckinImpact`); detail with the curve against 5/10, the said moment that decided (`ZoneAlarmReadout`), points
+with when and which session, « … » for edit, watch, resolve and delete (`store.delete`). SHARPIT-WEBAPP ADR-214 reads
+the moments.
