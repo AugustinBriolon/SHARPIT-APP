@@ -19,7 +19,7 @@ Résumé reload. The wording follows the web's `coach-tool-approval-helpers.tsx`
 (`CoachThreadLayout` splits the turn under way, which fills at least the screen) and the answer
 unrolls below without moving the view; once it runs past the composer, a small glass arrow takes
 the athlete to its end. Plain glass on that arrow: interactive glass on a floating button kept
-its taps. A thumb on the thread puts the keyboard away, even on an empty conversation. An empty
+its taps. A thumb dragging down the thread takes the keyboard with it (`.interactively`, the composer riding on it — `.immediately` dropped it in one frame, 2026-12-19) and a touch on the thread puts it away, even on an empty conversation. An empty
 field turns the send button into the microphone (`CoachDictation`, French, on-device when
 possible); the frameworks' callbacks are built in nonisolated functions, since main-actor
 closures trap when called on their queues. `-SharpitCoachDemo` scripts two questions on a

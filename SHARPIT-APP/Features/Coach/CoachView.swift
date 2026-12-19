@@ -295,10 +295,14 @@ struct CoachView: View {
             .padding(.vertical, SharpitSpacing.md)
         }
         .scrollPosition($scrollPosition)
-        // A thumb moving on the thread puts the keyboard away at once — even on an empty
-        // conversation, which bounces so the gesture always registers. Before the glass
+        // A thumb dragging down the thread takes the keyboard with it, the composer riding on
+        // it, as in Messages — even on an empty conversation, which bounces so the gesture
+        // always registers. `.immediately` dropped the keyboard outside SwiftUI's transaction:
+        // the composer fell in one frame (the athlete's remark, 2026-12-19). Before the glass
         // modifier, whose size-based bounce would otherwise win.
-        .scrollDismissesKeyboard(.immediately)
+        .scrollDismissesKeyboard(.interactively)
+        // A touch on the thread puts it away too, with the keyboard's own slide.
+        .simultaneousGesture(TapGesture().onEnded { composerIsFocused = false })
         .scrollBounceBehavior(.always, axes: .vertical)
         .modifier(ScrollUnderGlass())
         // Opens at the latest turn, and only then: anchored for size changes too, the view
