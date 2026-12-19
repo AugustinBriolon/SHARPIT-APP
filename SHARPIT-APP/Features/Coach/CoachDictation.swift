@@ -1,6 +1,7 @@
 import Accelerate
 import AVFoundation
 import Observation
+import QuartzCore
 import Speech
 
 /// What the composer's one round button does, from what the athlete has on hand.
@@ -67,9 +68,8 @@ final class CoachDictation {
     private(set) var isListening = false
     /// Why dictation cannot start, in words the athlete can act on.
     private(set) var failure: String?
-    /// The microphone's level as the composer's dots read it, oldest first (0 = a dot).
-    private(set) var levels: [Double] = DictationLevelMeter().bars
-    @ObservationIgnored private var meter = DictationLevelMeter()
+    /// The microphone's level as the composer's dots read it.
+    private(set) var meter = DictationLevelMeter()
     @ObservationIgnored private var levelTask: Task<Void, Never>?
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "fr-FR"))
@@ -115,19 +115,27 @@ final class CoachDictation {
 
     #if DEBUG
     /// The screen demo's dictation: a room at -50 dB, a sentence spoken over it word by word,
-    /// fed through the same meter and transcript as the microphone's.
+    /// handed over in 100 ms packets as the iPhone does, through the same meter as the microphone's.
     func startDemo(onText: @escaping @MainActor (String) -> Void) {
         isListening = true
         let words = "Je suis un peu fatigué aujourd'hui, tu peux alléger ma séance de ce soir ?".split(separator: " ")
         levelTask = Task { [weak self] in
+            var window = 0
             var said = 0
-            for buffer in 0..<1_400 {
-                try? await Task.sleep(for: .milliseconds(21))
-                guard let self, !Task.isCancelled else { return }
-                let speaking = (buffer / 40) % 3 != 2 && buffer > 60
-                let decibels = speaking ? -24 + 8 * sin(Double(buffer) / 3) : -50 + Double.random(in: -2...2)
-                if self.meter.hear(decibels: decibels) { self.levels = self.meter.bars }
-                if speaking, buffer % 14 == 0, said < words.count {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard let self else { return }
+                let now = CACurrentMediaTime()
+                var meter = self.meter
+                for back in (0..<10).reversed() {
+                    window += 1
+                    let speaking = window > 150 && (window / 120) % 3 != 2
+                    let syllable = 0.5 + 0.5 * sin(Double(window) / 4)
+                    let decibels = speaking ? -40 + 22 * syllable : -50 + Double.random(in: -2...2)
+                    meter.hear(decibels: decibels, at: now - Double(back) * 0.01, arrivedAt: now)
+                }
+                self.meter = meter
+                if window > 150, window % 40 == 0, said < words.count {
                     said += 1
                     onText(words.prefix(said).joined(separator: " "))
                 }
@@ -142,7 +150,6 @@ final class CoachDictation {
         levelTask?.cancel()
         levelTask = nil
         meter = DictationLevelMeter()
-        levels = meter.bars
         resetEngine()
         isListening = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -183,14 +190,17 @@ final class CoachDictation {
         // while the node is 48 kHz, and installTap then raises (APPLE-IOS-3).
         let format = input.inputFormat(forBus: 0)
         guard Self.canTap(format) else { throw DictationUnavailable() }
-        let (loudness, loudnessFeed) = AsyncStream.makeStream(of: Double.self, bufferingPolicy: .bufferingNewest(8))
+        let (loudness, loudnessFeed) = AsyncStream.makeStream(of: [Loudness].self, bufferingPolicy: .bufferingNewest(8))
         Self.installAudioTap(on: input, feeding: request, loudness: loudnessFeed)
         hasTap = true
         levelTask = Task { [weak self] in
-            for await decibels in loudness {
+            for await packet in loudness {
                 guard let self else { break }
-                // Only a new dot is published: the view redraws at ~23 Hz, not at each buffer.
-                if self.meter.hear(decibels: decibels) { self.levels = self.meter.bars }
+                let arrival = CACurrentMediaTime()
+                // One change per packet: the dots read it at the screen's rate.
+                var meter = self.meter
+                for window in packet { meter.hear(decibels: window.decibels, at: window.time, arrivedAt: arrival) }
+                self.meter = meter
             }
         }
         audioEngine.prepare()
@@ -226,20 +236,42 @@ final class CoachDictation {
     nonisolated private static func installAudioTap(
         on input: AVAudioInputNode,
         feeding request: SFSpeechAudioBufferRecognitionRequest,
-        loudness: AsyncStream<Double>.Continuation
+        loudness: AsyncStream<[Loudness]>.Continuation
     ) {
         // nil → node's bus format; never pass a guessed AVAudioFormat across a session change.
-        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, when in
             request.append(buffer)
-            loudness.yield(decibels(of: buffer))
+            let start = when.isHostTimeValid
+                ? AVAudioTime.seconds(forHostTime: when.hostTime)
+                : CACurrentMediaTime() - Double(buffer.frameLength) / buffer.format.sampleRate
+            loudness.yield(windows(of: buffer, startingAt: start))
         }
     }
 
-    /// A buffer's loudness in dBFS: the RMS of its first channel; -160 for silence or no data.
-    nonisolated static func decibels(of buffer: AVAudioPCMBuffer) -> Double {
-        guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return -160 }
+    /// One window of the microphone: its loudness in dBFS and when it was heard (host clock).
+    struct Loudness: Sendable, Equatable {
+        let decibels: Double
+        let time: Double
+    }
+
+    /// A buffer cut into 10 ms windows, each timed from the buffer's start: the iPhone delivers
+    /// up to ~100 ms at once, and one reading for all of it flattened a word into a block.
+    nonisolated static func windows(of buffer: AVAudioPCMBuffer, startingAt start: Double) -> [Loudness] {
+        let rate = buffer.format.sampleRate
+        guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0, rate > 0 else { return [] }
+        let length = Int(buffer.frameLength)
+        let step = max(Int(rate * DictationLevelMeter.window), 1)
+        return stride(from: 0, to: length, by: step).map { offset in
+            let count = min(step, length - offset)
+            return Loudness(decibels: decibels(of: samples + offset, count: count), time: start + Double(offset) / rate)
+        }
+    }
+
+    /// The RMS of `count` samples in dBFS; -160 for silence.
+    nonisolated static func decibels(of samples: UnsafePointer<Float>, count: Int) -> Double {
+        guard count > 0 else { return -160 }
         var rms: Float = 0
-        vDSP_rmsqv(samples, 1, &rms, vDSP_Length(buffer.frameLength))
+        vDSP_rmsqv(samples, 1, &rms, vDSP_Length(count))
         return rms > 0 ? 20 * log10(Double(rms)) : -160
     }
 

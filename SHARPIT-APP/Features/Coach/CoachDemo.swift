@@ -16,7 +16,7 @@ struct CoachDemoHost: View {
     @State private var router = ShellRouter()
 
     var body: some View {
-        var view = CoachView(client: DemoCoachClient(), conversations: DemoConversations(), quota: DemoQuota(), tokenProvider: { "demo" })
+        var view = CoachView(client: DemoCoachClient(), conversations: DemoConversations(), quota: DemoQuota(), sessions: DemoPlan(), tokenProvider: { "demo" })
         let questions = [String(localized: "Comment était ma nuit ?"), String(localized: "Et pour jeudi, je fais quoi ?")]
         // One question leaves the first answer and its cards on screen, for the store captures.
         let arguments = ProcessInfo.processInfo.arguments

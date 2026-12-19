@@ -1355,7 +1355,7 @@ private struct DemoNutrition: NutritionServing {
     }
 }
 
-private struct DemoPlan: PlannedSessionServing {
+struct DemoPlan: PlannedSessionServing {
     func plannedSessions(from: Date, to: Date, token: String) async throws -> [V1PlannedSessionItem] {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)

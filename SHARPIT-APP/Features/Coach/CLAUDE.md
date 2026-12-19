@@ -242,3 +242,15 @@ heard (« Je t'écoute… » as the placeholder until then) and draws the microp
 (`DictationLevelMeter`, `DictationLevelDots`): measured over the room's floor — which falls at once and climbs
 2.4 dB/s — so a steady noise stays dots and only a voice raises them; a dot rises at once and falls softly.
 `-SharpitCoachDemo -SharpitCoachEmpty -SharpitCoachListening` plays a sentence over a -50 dB room.
+The row slides at the screen's rate (`DictationLevelLayout`, a `TimelineView` + `Canvas` reading the frame's date): the
+iPhone hands the microphone over in packets of up to ~100 ms, so each 10 ms window is timed by the tap's `AVAudioTime`,
+a dot stands for 45 ms of that time, and the row is drawn just behind the newest sound (the packets' lag + 20 ms,
+60–300 ms). A dot per packet made it crawl and jump (the athlete's remark, 2026-12-19).
+
+**« Ajuster une séance » asks which (the athlete's call, 2026-12-19).** The pick turns the « + » card to its second page
+(`CoachSessionPicker`): the plan's sessions from yesterday to six days ahead (`CoachSessionChoices`), a line each — the
+sport's tile, title, day, hour, length — and « Sans séance précise » last, the old tag. A session tags the conversation
+with itself (`.plannedSession`), titled with its day. Each page keeps its side — the starting points on the left, the
+sessions on the right — so going in and coming back retrace one path, clipped by the card whose height follows. From an
+empty thread the card opens straight on that page, and the lines over the box leave while it is open (seen through it,
+the two lists crossed). `-SharpitCoachDemo -SharpitCoachEmpty -SharpitCoachSessions` plays it.

@@ -80,6 +80,7 @@ struct RootView: View {
                     client: CoachChatClient(),
                     conversations: CoachConversationClient(),
                     quota: CoachQuotaClient(),
+                    sessions: plannedSessionClient,
                     tokenProvider: liveToken
                 )
                 .sharpitRegularColumn()

@@ -58,3 +58,65 @@ enum CoachQuickAction: CaseIterable, Identifiable {
         return CoachDiscussContext(target: target, label: label, symbol: symbol, prompt: prompt)
     }
 }
+
+/// « Ajuster une séance » asks which one first: the sessions from yesterday to six days ahead,
+/// in the order they come, each tagging the conversation with itself — so the coach reads that
+/// session, not the whole day (the athlete's call, 2026-12-19).
+enum CoachSessionChoices {
+    static let daysBack = 1
+    static let daysAhead = 6
+
+    /// The days the list reads, from yesterday to six days ahead.
+    static func window(today: Date, calendar: Calendar = .current) -> (from: Date, to: Date) {
+        let start = calendar.startOfDay(for: today)
+        return (
+            calendar.date(byAdding: .day, value: -daysBack, to: start) ?? start,
+            calendar.date(byAdding: .day, value: daysAhead, to: start) ?? start
+        )
+    }
+
+    /// By day, then by hour (a session without one after those with), then by brick leg.
+    static func ordered(_ sessions: [V1PlannedSessionItem], calendar: Calendar = .current) -> [V1PlannedSessionItem] {
+        sessions.sorted { lhs, rhs in
+            let left = calendar.startOfDay(for: lhs.date), right = calendar.startOfDay(for: rhs.date)
+            if left != right { return left < right }
+            if lhs.startTime != rhs.startTime { return (lhs.startTime ?? "99:99") < (rhs.startTime ?? "99:99") }
+            return (lhs.brickOrder ?? 0) < (rhs.brickOrder ?? 0)
+        }
+    }
+
+    static func sport(of session: V1PlannedSessionItem) -> V1ActivityType {
+        V1ActivityType(rawValue: session.type ?? "") ?? .other
+    }
+
+    static func title(of session: V1PlannedSessionItem) -> String {
+        let title = session.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return title.isEmpty ? sport(of: session).label : title
+    }
+
+    /// « Aujourd'hui · 18:00 · 45 min », the parts it has.
+    static func detail(of session: V1PlannedSessionItem, calendar: Calendar = .current) -> String {
+        [
+            PlanTimelineReadout.dayLabel(session.date, calendar: calendar),
+            session.startTime,
+            session.durationMin.map { SharpitFigureFormat.duration(seconds: Double($0) * 60) }
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
+    }
+
+    /// The tag a picked session puts on the conversation: its title and day, its sport's glyph.
+    static func context(for session: V1PlannedSessionItem, calendar: Calendar = .current) -> CoachDiscussContext {
+        CoachDiscussContext(
+            target: .plannedSession(sessionId: session.id),
+            label: "\(title(of: session)) · \(PlanTimelineReadout.dayLabel(session.date, calendar: calendar))",
+            symbol: sport(of: session).symbolName,
+            prompt: CoachQuickAction.adjustSession.prompt
+        )
+    }
+}
+
+/// The « + » card's two pages.
+enum CoachPanelPage {
+    case actions, sessions
+}

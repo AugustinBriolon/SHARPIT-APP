@@ -401,58 +401,72 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
 // MARK: - Dictation level meter
 
 @Suite struct DictationLevelMeterTests {
-    private func run(_ meter: inout DictationLevelMeter, _ decibels: Double, times: Int) {
-        for _ in 0..<times { meter.hear(decibels: decibels) }
+    /// `seconds` of one loudness, in 10 ms windows handed over in 100 ms packets as the iPhone does.
+    private func run(_ meter: inout DictationLevelMeter, _ decibels: Double, seconds: Double, from clock: inout Double) {
+        let windows = Int((seconds / DictationLevelMeter.window).rounded())
+        for index in 0..<windows {
+            clock += DictationLevelMeter.window
+            let arrival = clock + 0.1 - Double(index % 10) * 0.01
+            meter.hear(decibels: decibels, at: clock, arrivedAt: arrival)
+        }
     }
 
+    private func newest(_ meter: DictationLevelMeter) -> Double { meter.slots.last?.level ?? 0 }
+
     @Test func silenceIsDots() {
-        var meter = DictationLevelMeter()
-        run(&meter, -70, times: 200)
-        #expect(meter.bars.allSatisfy { $0 == 0 })
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, -70, seconds: 2, from: &clock)
+        #expect(meter.slots.allSatisfy { $0.level == 0 })
     }
 
     @Test func aSteadyRoomStaysDots() {
         // A fan at -35 dB: loud in absolute terms, but the room's floor, not a voice.
-        var meter = DictationLevelMeter()
-        run(&meter, -35, times: 200)
-        #expect(meter.bars.allSatisfy { $0 == 0 })
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, -35, seconds: 2, from: &clock)
+        #expect(meter.slots.allSatisfy { $0.level == 0 })
     }
 
     @Test func aVoiceOverTheRoomRaisesTheDots() {
-        var meter = DictationLevelMeter()
-        run(&meter, -50, times: 100)
-        run(&meter, -22, times: 20)
-        #expect(meter.bars.last! > 0.8)
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, -50, seconds: 1, from: &clock)
+        run(&meter, -22, seconds: 0.2, from: &clock)
+        #expect(newest(meter) > 0.8)
     }
 
     @Test func aDotRisesAtOnceAndFallsSoftly() {
-        var meter = DictationLevelMeter()
-        run(&meter, -50, times: 100)
-        run(&meter, -22, times: 2)
-        let peak = meter.bars.last!
-        run(&meter, -50, times: 2)
-        let after = meter.bars.last!
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, -50, seconds: 1, from: &clock)
+        run(&meter, -22, seconds: 0.05, from: &clock)
+        let peak = meter.slots.map(\.level).max()!
+        run(&meter, -50, seconds: 0.09, from: &clock)
         #expect(peak > 0.8)
-        #expect(after > 0 && after < peak)
+        #expect(newest(meter) > 0 && newest(meter) < peak)
     }
 
     @Test func aSentenceDoesNotBecomeTheRoom() {
-        // Three seconds of speech (~140 buffers) still reads as speech at its end.
-        var meter = DictationLevelMeter()
-        run(&meter, -50, times: 100)
-        run(&meter, -24, times: 140)
-        #expect(meter.bars.last! > 0.5)
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, -50, seconds: 1, from: &clock)
+        run(&meter, -24, seconds: 3, from: &clock)
+        #expect(newest(meter) > 0.5)
+    }
+
+    @Test func theLagFollowsThePackets() {
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, -50, seconds: 1, from: &clock)
+        #expect(meter.lag >= 0.09 && meter.lag <= 0.11)
+        #expect(DictationLevelLayout.delay(lag: meter.lag) > meter.lag)
     }
 
     @Test func heightsStayInRangeAndGrowWithLoudness() {
         var generator = SystemRandomNumberGenerator()
         for _ in 0..<10_000 {
-            var meter = DictationLevelMeter()
+            var meter = DictationLevelMeter(); var clock = 100.0
             for _ in 0..<Int.random(in: 1...60, using: &generator) {
-                meter.hear(decibels: Double.random(in: -200...10, using: &generator))
+                run(&meter, Double.random(in: -200...10, using: &generator), seconds: 0.01, from: &clock)
             }
-            #expect(meter.bars.count == DictationLevelMeter.barCount)
-            #expect(meter.bars.allSatisfy { (0...1).contains($0) })
+            #expect(meter.slots.count <= DictationLevelMeter.keptSlots)
+            #expect(meter.slots.allSatisfy { (0...1).contains($0.level) })
+            #expect(zip(meter.slots, meter.slots.dropFirst()).allSatisfy { $0.index < $1.index })
             let floor = Double.random(in: -80 ... -20, using: &generator)
             let quiet = Double.random(in: -90...0, using: &generator)
             let loud = quiet + Double.random(in: 0...30, using: &generator)
@@ -461,19 +475,57 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
     }
 
     @Test func nonFiniteReadingsAreSilence() {
-        var meter = DictationLevelMeter()
-        run(&meter, .nan, times: 10)
-        run(&meter, -.infinity, times: 10)
-        #expect(meter.bars.allSatisfy { $0 == 0 })
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, .nan, seconds: 0.1, from: &clock)
+        run(&meter, -.infinity, seconds: 0.1, from: &clock)
+        #expect(meter.slots.allSatisfy { $0.level == 0 })
+    }
+
+    /// The row slides: between two frames every dot moves left by exactly the time elapsed —
+    /// never a jump when a slot turns over or a packet lands.
+    @Test func theRowSlidesContinuously() {
+        var generator = SystemRandomNumberGenerator()
+        let pitch = 7.0
+        let speed = pitch / DictationLevelMeter.slot
+        for _ in 0..<10_000 {
+            let now = Double.random(in: 1_000...2_000, using: &generator)
+            let frame = Double.random(in: 1.0 / 120 ... 1.0 / 30, using: &generator)
+            let lag = 0.1
+            let before = DictationLevelLayout.bars(slots: [], lag: lag, now: now, count: 30, pitch: pitch)
+            let after = DictationLevelLayout.bars(slots: [], lag: lag, now: now + frame, count: 30, pitch: pitch)
+            #expect(before.count == 30 && after.count == 30)
+            #expect(before.allSatisfy { $0.distance >= 0 })
+            #expect(zip(before, before.dropFirst()).allSatisfy { abs($1.distance - $0.distance - pitch) < 1e-6 })
+            // Same dot one frame later sits `frame × speed` further left, modulo a slot turning over.
+            let moved = (after[0].distance - before[0].distance).truncatingRemainder(dividingBy: pitch)
+            let expected = (frame * speed).truncatingRemainder(dividingBy: pitch)
+            #expect(abs(((moved - expected) + pitch).truncatingRemainder(dividingBy: pitch)) < 1e-6
+                || abs(((moved - expected) + pitch).truncatingRemainder(dividingBy: pitch) - pitch) < 1e-6)
+        }
+    }
+
+    /// What is drawn at the right edge has been heard: the playhead stays behind the newest window.
+    @Test func theRightEdgeHasBeenHeard() {
+        var meter = DictationLevelMeter(); var clock = 100.0
+        run(&meter, -50, seconds: 1, from: &clock)
+        run(&meter, -22, seconds: 1, from: &clock)
+        let arrival = clock + 0.1
+        let playhead = arrival - DictationLevelLayout.delay(lag: meter.lag)
+        #expect(playhead <= clock + DictationLevelMeter.window)
+        let bars = DictationLevelLayout.bars(slots: meter.slots, lag: meter.lag, now: arrival, count: 10, pitch: 7)
+        #expect(bars.allSatisfy { $0.level > 0.5 })
     }
 }
 
 @Test func aFullScaleSineReadsMinusThreeDecibels() {
     let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
-    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1024)!
-    buffer.frameLength = 1024
-    for index in 0..<1024 { buffer.floatChannelData![0][index] = Float(sin(Double(index) * 2 * .pi / 64)) }
-    #expect(abs(CoachDictation.decibels(of: buffer) - (-3.01)) < 0.05)
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_800)!
+    buffer.frameLength = 4_800
+    for index in 0..<4_800 { buffer.floatChannelData![0][index] = Float(sin(Double(index) * 2 * .pi / 48)) }
+    let windows = CoachDictation.windows(of: buffer, startingAt: 10)
+    #expect(windows.count == 10)
+    #expect(windows.allSatisfy { abs($0.decibels - (-3.01)) < 0.05 })
+    #expect(abs(windows[9].time - 10.09) < 1e-9)
     buffer.frameLength = 0
-    #expect(CoachDictation.decibels(of: buffer) == -160)
+    #expect(CoachDictation.windows(of: buffer, startingAt: 10).isEmpty)
 }

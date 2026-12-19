@@ -33,6 +33,10 @@ struct CoachView: View {
     @FocusState private var composerIsFocused: Bool
     @State private var showsJumpToLatest = false
     @State private var showsQuickActions = false
+    /// The « + » card's page: the starting points, or the sessions « Ajuster une séance » offers.
+    @State private var panelPage = CoachPanelPage.actions
+    /// Nil while the sessions are being read.
+    @State private var sessionChoices: [V1PlannedSessionItem]?
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scrollPosition = ScrollPosition(idType: String.self)
     @State private var dictation = CoachDictation()
@@ -42,6 +46,8 @@ struct CoachView: View {
     @State private var hasOpened = false
 
     private let conversations: any CoachConversationServing
+    /// The plan, read for « Ajuster une séance »'s list of sessions.
+    private let sessions: (any PlannedSessionServing)?
     private let tokenProvider: (() async throws -> String)?
     #if DEBUG
     /// Questions asked by themselves, one after the other — the simulator demo only.
@@ -53,9 +59,11 @@ struct CoachView: View {
         client: any CoachChatServing,
         conversations: any CoachConversationServing,
         quota: (any CoachQuotaServing)? = nil,
+        sessions: (any PlannedSessionServing)? = nil,
         tokenProvider: (() async throws -> String)?
     ) {
         self.conversations = conversations
+        self.sessions = sessions
         self.tokenProvider = tokenProvider
         _store = State(
             initialValue: CoachStore(
@@ -470,7 +478,8 @@ struct CoachView: View {
                     .foregroundStyle(SharpitColor.statusWatchForeground)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if showsSuggestions {
+            // Gone under the open card: seen through it as it faded in, the two lists crossed.
+            if showsSuggestions, !showsQuickActions {
                 // An empty thread's ways in, low, where the thumb is: the whole list, so the « + »
                 // stays away until a conversation runs.
                 // Each as wide as its words: the space beside them stays the thread's, where a touch
@@ -478,8 +487,6 @@ struct CoachView: View {
                 CoachQuickActionList(actions: panelActions, showsDividers: false, onPick: start, inset: SharpitSpacing.xs, hugsContent: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.opacity)
-                    // Under the open card they cannot be seen: VoiceOver must not find them there.
-                    .accessibilityHidden(showsQuickActions)
             }
             SharpitGlassGroup { composerBox }
                 // Over the box and whatever stands above it, never between them: the card
@@ -582,6 +589,8 @@ struct CoachView: View {
     /// the question, for the asks the coach answers best (adjusting a session or the week).
     private var quickActionsButton: some View {
         Button {
+            // The card always opens on its starting points.
+            if !showsQuickActions { panelPage = .actions }
             SharpitMotion.run(SharpitMotion.selection) { showsQuickActions.toggle() }
         } label: {
             Image(systemName: "plus")
@@ -600,8 +609,10 @@ struct CoachView: View {
     /// While the coach listens the « + » gives its corner to the microphone's level, a dot a
     /// moment, and the words land in the field as they are heard.
     private var listeningMark: some View {
-        DictationLevelDots(levels: dictation.levels)
+        DictationLevelDots(meter: dictation.meter)
             .padding(.leading, SharpitSpacing.sm)
+            .padding(.trailing, Self.controlHeight + SharpitSpacing.sm)
+            .frame(maxWidth: .infinity)
             .frame(height: Self.controlHeight)
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
@@ -609,19 +620,22 @@ struct CoachView: View {
     }
 
     /// The starting points as one card over the box, growing from the « + »; a pick closes it.
+    /// « Ajuster une séance » turns the card to its sessions, pushed in from the trailing edge
+    /// as a navigation step is, the card's height following; back returns the same way.
     private var quickActionsPanel: some View {
-        // Capped and scrolled: at the largest text the five choices ran past the top of the screen.
-        Group {
-            if typeSize.isAccessibilitySize {
-                ScrollView { CoachQuickActionList(actions: panelActions, onPick: start) }
-                    .frame(height: 320)
-            } else {
-                CoachQuickActionList(actions: panelActions, onPick: start)
+        ZStack(alignment: .top) {
+            switch panelPage {
+            // Each page keeps its side: the starting points on the left, the sessions on the
+            // right, so going in and coming back retrace one path.
+            case .actions: actionsPage.transition(.move(edge: .leading).combined(with: .opacity))
+            case .sessions: sessionsPage.transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .padding(.vertical, SharpitSpacing.xxs)
         // Opaque: glass let the thread's text show through the choices.
         .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        // The page leaving and the one arriving slide inside the card, never past its edge.
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(SharpitColor.outline, lineWidth: 1)
         }
@@ -633,13 +647,62 @@ struct CoachView: View {
         ))
     }
 
+    private var actionsPage: some View {
+        // Capped and scrolled: at the largest text the five choices ran past the top of the screen.
+        Group {
+            if typeSize.isAccessibilitySize {
+                ScrollView { CoachQuickActionList(actions: panelActions, onPick: start) }
+                    .frame(height: 320)
+            } else {
+                CoachQuickActionList(actions: panelActions, onPick: start)
+            }
+        }
+    }
+
+    private var sessionsPage: some View {
+        CoachSessionPicker(
+            sessions: sessionChoices,
+            onBack: { SharpitMotion.run(SharpitMotion.reveal) { panelPage = .actions } },
+            onPick: { session in attach(CoachSessionChoices.context(for: session)) },
+            onNone: { attach(CoachQuickAction.adjustSession.context(trainingDayId: TrainingDayId.today())) }
+        )
+    }
+
+    /// Reads the sessions the list offers; what is already shown stays while it is read again.
+    private func loadSessionChoices() async {
+        guard let sessions, let tokenProvider else { sessionChoices = []; return }
+        let window = CoachSessionChoices.window(today: .now)
+        do {
+            let token = try await tokenProvider()
+            let read = try await sessions.plannedSessions(from: window.from, to: window.to, token: token)
+            sessionChoices = CoachSessionChoices.ordered(read)
+        } catch is CancellationError {
+        } catch {
+            if sessionChoices == nil { sessionChoices = [] }
+        }
+    }
+
     private var panelActions: [CoachQuickAction] {
         CoachQuickAction.offered(nutritionIsOn: features?.isOn(.nutrition) ?? true)
     }
 
     private func start(_ action: CoachQuickAction) {
+        guard action == .adjustSession else {
+            attach(action.context(trainingDayId: TrainingDayId.today()))
+            return
+        }
+        // Which session first: the card turns to them, opened if it was not (the empty
+        // thread's lines live outside it).
+        Task { await loadSessionChoices() }
+        SharpitMotion.run(SharpitMotion.reveal) {
+            showsQuickActions = true
+            panelPage = .sessions
+        }
+    }
+
+    private func attach(_ context: CoachDiscussContext) {
         SharpitMotion.run(SharpitMotion.selection) {
-            store.attach(action.context(trainingDayId: TrainingDayId.today()))
+            store.attach(context)
             showsQuickActions = false
         }
         composerIsFocused = true
@@ -667,6 +730,15 @@ struct CoachView: View {
 
     #if DEBUG
     private func askDemoQuestions() async {
+        if ProcessInfo.processInfo.arguments.contains("-SharpitCoachSessions") {
+            try? await Task.sleep(for: .seconds(1.5))
+            SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = true }
+            try? await Task.sleep(for: .seconds(1.5))
+            start(.adjustSession)
+            try? await Task.sleep(for: .seconds(2))
+            SharpitMotion.run(SharpitMotion.reveal) { panelPage = .actions }
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("-SharpitCoachListening") {
             try? await Task.sleep(for: .seconds(1))
             dictation.startDemo { store.draft = $0 }
