@@ -46,8 +46,9 @@ Demos: `SharpitScreenDemo zones`, `zone-detail`, `zone-checkin`, `zone-edit`, `z
   offset that centre the zone) and its frame (corner radius, hairline) animate on one critically damped spring
   (`ZoneStageMotion.spring`, 0.55 s), so the move is continuous, interruptible and reversed by the way back. Every
   spot stays in place on both steps and the idle rings only fade (`showsIdleSpots`): swapping buttons for plain
-  marks recreated them and made the picked one blink. The hairline draws once the tile has nearly closed. The
-  questions rise 0.08 s behind. A white tile: on the grey one the head, drawn in that grey, vanished.
+  marks recreated them and made the picked one blink. The tile stands where it ends from the first frame (« le cadre
+  arrive de trop bas », the athlete): only its hairline fades in and the camera reframes the body inside it; the body
+  outside the tile is a second copy on the same spring that only fades. The questions rise 0.08 s behind. A white tile: on the grey one the head, drawn in that grey, vanished.
 - « Supprimer » is red in « … » and asks in its own small sheet (`ZoneDeleteConfirmation`: red action, « Garder »,
   and « Marque-la résolue » to keep the history), not a system action sheet.
 

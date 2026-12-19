@@ -564,13 +564,16 @@ struct ZoneBodyStage: View {
         return selected.isEmpty ? fit : fit * zoom
     }
 
+    /// Focused, the zone lands in the middle of the tile, which sits at the top of the stage.
     private var offset: CGSize {
-        isFocused ? CGSize(width: -focus.width * scale, height: -focus.height * scale) : .zero
+        guard isFocused else { return .zero }
+        return CGSize(
+            width: -focus.width * scale,
+            height: focusedHeight / 2 - bodyHeight / 2 - focus.height * scale
+        )
     }
 
-    private var corner: CGFloat { isFocused ? 28 : 0 }
-
-    var body: some View {
+    private func bodyLayer(showsIdle: Bool) -> some View {
         SensitiveZoneBodyMap(
             face: face,
             spots: spots,
@@ -580,31 +583,49 @@ struct ZoneBodyStage: View {
             onTap: { spot in if !isFocused { onPick(spot) } },
             height: bodyHeight,
             figure: figure,
-            showsIdleSpots: !isFocused
+            showsIdleSpots: showsIdle
         )
         .scaleEffect(scale)
         .offset(offset)
         .frame(maxWidth: .infinity)
-        .frame(height: isFocused ? focusedHeight : bodyHeight)
-        .background(
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
+        .frame(height: bodyHeight, alignment: .top)
+    }
+
+    private var tile: RoundedRectangle { RoundedRectangle(cornerRadius: 28, style: .continuous) }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            // The tile is where it ends from the start: only its hairline shows as the body settles.
+            tile
                 .fill(SharpitColor.card)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .frame(height: focusedHeight)
+            // The body inside the tile, cut by it — the camera reframes it there.
+            bodyLayer(showsIdle: !isFocused)
+                .mask(alignment: .top) { tile.frame(height: focusedHeight) }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            // The same body, whole, where it was picked: it fades as the tile takes over, so what
+            // leaves the tile is never cut by a moving edge.
+            bodyLayer(showsIdle: !isFocused)
+                // Only its fade has its own curve: it moves on the spring with the body in the tile.
+                .animation(isFocused ? .easeOut(duration: 0.22) : .easeIn(duration: 0.12)) {
+                    $0.opacity(isFocused ? 0 : 1)
+                }
+                .allowsHitTesting(!isFocused)
+            tile
                 .strokeBorder(SharpitColor.divider, lineWidth: 1)
-                .opacity(isFocused ? 1 : 0)
-                // The hairline draws once the tile has nearly closed, and goes first on the way back.
-                .animation(isFocused ? .easeOut(duration: 0.25).delay(0.3) : .easeOut(duration: 0.1), value: isFocused)
-        )
-        .overlay {
+                .frame(height: focusedHeight)
+                .animation(.easeOut(duration: 0.25)) { $0.opacity(isFocused ? 1 : 0) }
+                .allowsHitTesting(false)
             if isFocused {
                 // The whole tile takes the way back: the body opens again where it was.
                 Button(action: onReturn) { Color.clear.contentShape(.rect) }
                     .buttonStyle(.plain)
+                    .frame(height: focusedHeight)
             }
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: isFocused ? focusedHeight : bodyHeight, alignment: .top)
     }
 }
 
