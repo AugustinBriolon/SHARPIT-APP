@@ -560,6 +560,8 @@ questions and no changes (`V1AdaptPlanResult.questions`): `PlanAdjustmentStore` 
 sheet draws `CoachQuestionsCard` under the coach's summary, and the last answer picked asks the coach
 again with `answers` — it never asks twice. « Passer » sends « Je préfère ne pas répondre » for each.
 « Recommencer » forgets the answers.
+Since SHARPIT-WEBAPP ADR-210 (2026-12-19) the server adjusts by rules — the engine's week minus the plan in
+place, answered in well under a second — and never asks: the `.asking` path stays for an older server.
 
 **L'effort par exercice (SHARPIT ADR-158, 2026-11-30).** The guided session's last page asks, under
 the feeling, how each exercise's last sets were — « Tes exercices », a menu of five words
