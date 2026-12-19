@@ -41,8 +41,10 @@ Demos: `SharpitScreenDemo zones`, `zone-detail`, `zone-checkin`, `zone-edit`, `z
 
 - « Signaler une zone » is the « + » in the bar, no longer a floating button; the detail's foot is « Faire le point »
   only, « C'est résolu » staying in « … ».
-- Picking a zone, the body travels from the whole sheet into its tile, then zooms on the zone (`ZoneBodyFocus`: two
-  critically damped springs, 0.45 s then 0.5 s, no bounce; at once under Reduce Motion).
+- Picking a zone, the body moves straight from where it stood to the zone, one camera move (`ZoneBodyFocus`: a
+  single critically damped spring of 0.6 s; at once under Reduce Motion). A first version shrank the whole body
+  into the tile then zoomed: it read as zoom out then in. The tile is white with a hairline: on the grey tile the
+  head, drawn in that grey, vanished.
 - « Supprimer » is red in « … » and asks in its own small sheet (`ZoneDeleteConfirmation`: red action, « Garder »,
   and « Marque-la résolue » to keep the history), not a system action sheet.
 

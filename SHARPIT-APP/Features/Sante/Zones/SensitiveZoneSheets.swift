@@ -452,9 +452,10 @@ struct ZoneBodyThumbnail: View {
     }
 }
 
-/// The body arriving from « Où as-tu mal ? »: it shrinks from where it stood into its tile, then
-/// zooms on the zone touched (Apple's critically damped spring, no bounce). Under Reduce Motion it
-/// is simply there, zoomed.
+/// The body arriving from « Où as-tu mal ? »: one camera move, from where the whole body stood on
+/// the previous step to the zone touched — never out then in (the athlete's remark, 2026-12-19). A
+/// single critically damped spring, so it stays interruptible and lands without a bounce; under
+/// Reduce Motion it is simply there.
 struct ZoneBodyFocus: View {
     let part: String?
     let side: String
@@ -465,8 +466,7 @@ struct ZoneBodyFocus: View {
     var fromHeight: CGFloat = 500
     var zoom: CGFloat = 2.1
 
-    private enum Phase { case arriving, placed, zoomed }
-    @State private var phase: Phase = .arriving
+    @State private var isFocused = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var face: SensitiveZoneBody.Face { SensitiveZoneBody.face(for: part) }
@@ -484,20 +484,14 @@ struct ZoneBodyFocus: View {
     }
 
     private var scale: CGFloat {
-        switch phase {
-        case .arriving: fromHeight / height
-        case .placed: 1
-        case .zoomed: spots.isEmpty ? 1 : zoom
-        }
+        isFocused ? (spots.isEmpty ? 1 : zoom) : fromHeight / height
     }
 
+    /// Focused, the zone sits in the tile's centre; before, the body stands where it stood, lower.
     private var offset: CGSize {
-        switch phase {
-        // Where the full body stood on the previous step: lower on the sheet.
-        case .arriving: CGSize(width: 0, height: fromHeight / 2 - 30)
-        case .placed: .zero
-        case .zoomed: CGSize(width: -focus.width * scale, height: -focus.height * scale)
-        }
+        isFocused
+            ? CGSize(width: -focus.width * scale, height: -focus.height * scale)
+            : CGSize(width: 0, height: fromHeight / 2 - 30)
     }
 
     var body: some View {
@@ -512,23 +506,23 @@ struct ZoneBodyFocus: View {
         .offset(offset)
         .frame(maxWidth: .infinity)
         .frame(height: height + 24)
-        // The tile draws in as the body arrives, so nothing is cut while it travels.
-        .background(SharpitColor.tile.opacity(phase == .arriving ? 0 : 1))
-        .mask(RoundedRectangle(cornerRadius: 24, style: .continuous).padding(phase == .arriving ? -600 : 0))
+        // White like the sheet the body came from: on the grey tile the head, drawn in that grey, vanished.
+        .background(SharpitColor.card)
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(SharpitColor.divider, lineWidth: 1)
+                .opacity(isFocused ? 1 : 0)
+        )
+        // Nothing is cut while the body travels; the tile closes around it as it lands.
+        .mask(RoundedRectangle(cornerRadius: 24, style: .continuous).padding(isFocused ? 0 : -600))
         .zIndex(1)
         .accessibilityHidden(true)
-        .onAppear(perform: arrive)
-    }
-
-    private func arrive() {
-        guard !reduceMotion else {
-            phase = .zoomed
-            return
-        }
-        withAnimation(.spring(duration: 0.45, bounce: 0)) {
-            phase = .placed
-        } completion: {
-            withAnimation(.spring(duration: 0.5, bounce: 0)) { phase = .zoomed }
+        .onAppear {
+            if reduceMotion {
+                isFocused = true
+            } else {
+                withAnimation(.spring(duration: 0.6, bounce: 0)) { isFocused = true }
+            }
         }
     }
 }
