@@ -7,6 +7,9 @@ Date: 2026-12-08
 Accepted. Lot 2 of the Apple Intelligence audit (`docs/audits/2026-12-08-apple-intelligence.md`),
 after `docs/adr/0054`.
 
+Superseded in part by [ADR 0079](0079-a-meal-photo-is-sent-to-be-read.md): « the image never reaches SharpIt » holds
+for Visual Intelligence only — a meal photographed from the add sheet is sent to be read.
+
 ## Context
 
 Two candidates were left for a real-input evaluation.

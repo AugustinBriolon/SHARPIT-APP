@@ -48,8 +48,16 @@ nonisolated protocol FoodLogServing: Sendable {
     func logSavedMeal(id: String, trainingDayId: String, meal: FoodLogMeal, token: String) async throws -> [V1FoodLogEntry]
     /// Creates a recipe, or replaces one's ingredients when `id` is given; entries keep their values.
     func saveRecipe(id: String?, _ draft: FoodRecipeDraft, token: String) async throws -> V1FoodProduct
-    /// Pro: free-text meal description → estimated foods (name, grams, per-100 g macros).
-    func describeMeal(_ description: String, token: String) async throws -> [V1DescribedDish]
+    /// Pro: a meal told in words, photographed (a JPEG from `CoachPhoto.prepared`), or both →
+    /// estimated foods (name, grams, per-100 g macros). The photo is read and never stored.
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish]
+}
+
+/// A describe refusal that sending the same meal again cannot change: no meal seen on the photo
+/// (422), the day's photo cap reached (429). The page offers words instead of « Réessayer ».
+nonisolated struct FoodDescribeRefusal: LocalizedError, Equatable {
+    let message: String
+    var errorDescription: String? { message }
 }
 
 actor FoodLogClient: FoodLogServing {
@@ -206,17 +214,24 @@ actor FoodLogClient: FoodLogServing {
         return try decode(V1FoodProductEnvelope.self, from: try await send(request, readsRefusal: true)).product
     }
 
-    func describeMeal(_ description: String, token: String) async throws -> [V1DescribedDish] {
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish] {
         var request = try request("\(Self.path)/describe", method: "POST", token: token)
         // The region tells the server which country's menu a chain's food is read on (ADR-179).
-        let country = Locale.current.region?.identifier
-        request.httpBody = try JSONSerialization.data(
-            withJSONObject: ["description": description, "country": country].compactMapValues { $0 }
-        )
+        request.httpBody = try Self.describeBody(description, photo: photo, country: Locale.current.region?.identifier)
         return try decode(V1DescribedFoodList.self, from: try await sendDescribe(request)).asDishes
     }
 
     // MARK: Bodies
+
+    /// Words the server would refuse (under 3 characters) are left out beside a photo, which
+    /// stands on its own; the photo goes as the data URL a coach turn carries.
+    nonisolated static func describeBody(_ description: String, photo: Data?, country: String?) throws -> Data {
+        var payload: [String: Any] = [:]
+        if photo == nil || description.count >= 3 { payload["description"] = description }
+        if let photo { payload["photo"] = CoachPhoto.dataURL(photo) }
+        if let country { payload["country"] = country }
+        return try JSONSerialization.data(withJSONObject: payload)
+    }
 
     /// Nil cooked weight and servings go out as JSON null: the dish weighs its raw ingredients.
     nonisolated static func body(for draft: FoodRecipeDraft) throws -> Data {
@@ -335,17 +350,25 @@ actor FoodLogClient: FoodLogServing {
         return data
     }
 
-    /// Describe surfaces Pro / consent / validation errors as French `{ error }` bodies.
+    /// Describe surfaces Pro / consent / validation / budget / photo-cap errors as French `{ error }` bodies.
     private func sendDescribe(_ request: URLRequest) async throws -> Data {
         let data: Data
         let response: URLResponse
         (data, response) = try await session.sharpitData(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if [400, 403, 422, 503].contains(status), let refusal = Self.refusal(in: data) {
-            throw SharpitAPIError.message(refusal)
-        }
+        if let refusal = Self.describeRefusal(status: status, body: data) { throw refusal }
         try Self.check(status: status)
         return data
+    }
+
+    /// 402 a spent budget, 422 a photo with no meal on it, 429 the day's photo cap.
+    nonisolated static let describeRefusals: Set<Int> = [400, 402, 403, 422, 429, 503]
+
+    /// The server's sentence as the error describe throws: final for 422 and 429, which the same
+    /// meal sent again can only meet again.
+    nonisolated static func describeRefusal(status: Int, body: Data) -> (any Error)? {
+        guard describeRefusals.contains(status), let sentence = refusal(in: body) else { return nil }
+        return [422, 429].contains(status) ? FoodDescribeRefusal(message: sentence) : SharpitAPIError.message(sentence)
     }
 
     nonisolated static func refusal(in data: Data) -> String? {

@@ -292,3 +292,12 @@ photo ? » when sent alone — and shown in the bubble while the app runs. It is
 the saved thread keeps a `data-photo` marker, read back as « Photo » (`hadPhoto`); only the question being answered
 carries bytes. The camera's purpose string says so, and the privacy manifest declares photos.
 `-SharpitCoachPhoto` and `-SharpitCoachPhotoPending` show the bubble and the box.
+
+**A photo asks first, and is not lost (`docs/adr/0079`, 2026-12-19).** The « + »'s camera and library open through
+`photoPicking(_:onImage:)` (`Features/Privacy/PhotoSendingNotice.swift`), shared with the meal photo: before the
+first photo a fitted sheet says it is sent to SharpIt and read by its AI provider, not kept, its location removed,
+and neither opens until « Envoyer mes photos » (`PhotoSendingPreference`, wiped with the account). Never present
+`CoachCamera` or a `photosPicker` directly. `CoachPhoto.prepared` and `sentSize` take the long edge (1 024 here, 768
+for a meal). A question with a photo that is refused (402, 413, 429) or never leaves, before any word of an answer,
+goes back in the composer — photo, words, subject, in one `SharpitMotion.run` (`CoachStore.returnToComposer`); one the coach had started to
+answer stays in the thread. `SharpitScreenDemo photo-notice`.

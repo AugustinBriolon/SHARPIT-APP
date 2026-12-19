@@ -219,3 +219,19 @@ with the add sheet on « Décrire un repas » and the words typed (`FoodAddStart
 **Offline (`docs/adr/0075`).** `FoodShelf` keeps the recent foods of every day read, the own foods and the saved
 meals. A search that cannot reach the server looks through them and says so (`FoodSearchStore.isOffline`); a
 saved meal or the day before is logged food by food, which the outbox keeps (`FoodLogStore.drafts(of:)`).
+
+**A meal photographed is sent to be read (`docs/adr/0079`, 2026-12-19).** This supersedes « the image never reaches
+SharpIt » for the add sheet (Visual Intelligence above still sends words only). A camera circle beside the scanner's
+(« Photographier mon repas », `FoodSearchPage.photographMeal`, its choice a dialog on the button itself) offers the
+camera or the library behind the one-time notice (`photoPicking`, `PhotoSendingPreference`); below Pro it opens the describe teaser and no camera
+(`MealPhotoEntry`). The picture is made small by `CoachPhoto.prepared(_:longEdge: mealLongEdge)` (768 pt) and
+`FoodDescribePage(arrivingPhoto:)` — pushed at the pick, in its redacted wait, before the picture is loaded
+(`MealPhotoArrival`, `photoPicking(onPicked:)`) — sends it at once, **once** — never retried by the app — as `photo` beside the
+optional words (`FoodLogClient.describeBody`); it is held in the page's state only. The wait is the review itself,
+redacted over placeholder dishes with the photo beside the total — never a spinner; a photo result rounds each weight
+to 5 g and reads « ≈ 150 g » until the athlete sets it (`DescribedFoodLine.photoGrams`, `isPhotoEstimate`), under
+« Estimé d'après la photo — corrige les quantités si besoin ». A failure keeps the photo with the server's sentence,
+« Réessayer » and « Décrire en mots »; a refusal the same photo would meet again (422, 429 —
+`FoodDescribeRefusal`) has « Décrire en mots » as its one button, never « Réessayer »; « Ajouter une précision » on the review returns to the words with the photo
+kept. `SharpitScreenDemo describe-photo` / `describe-photo-refused` / `food-add`. Seen on the simulator: the wait,
+the review, the refusal, the entry; the camera, the picker and the « Pro » pill on the entry were not.

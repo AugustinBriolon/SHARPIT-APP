@@ -10,20 +10,25 @@ import UIKit
 nonisolated enum CoachPhoto {
     static let markerType = "data-photo"
     static let longEdge: CGFloat = 1_024
+    /// A meal to estimate is read as well smaller: a lighter upload for the same reading.
+    static let mealLongEdge: CGFloat = 768
     /// The server refuses a data URL past 600 000 characters; base64 writes 4 for 3 bytes.
     static let maximumBytes = 420_000
 
     static var markerPart: [String: Any] { ["type": markerType, "data": [String: Any]()] }
 
     static func filePart(_ jpeg: Data) -> [String: Any] {
-        ["type": "file", "mediaType": "image/jpeg", "url": "data:image/jpeg;base64,\(jpeg.base64EncodedString())"]
+        ["type": "file", "mediaType": "image/jpeg", "url": dataURL(jpeg)]
     }
+
+    /// The JPEG as the servers read it, in a coach turn or a meal to estimate.
+    static func dataURL(_ jpeg: Data) -> String { "data:image/jpeg;base64,\(jpeg.base64EncodedString())" }
 
     /// What a photo sent without a word asks.
     static var questionWhenAlone: String { String(localized: "Que vois-tu sur cette photo ?") }
 
     /// The size a picture of `size` is sent at: its long edge brought down to `longEdge`, never up.
-    static func sentSize(for size: CGSize) -> CGSize {
+    static func sentSize(for size: CGSize, longEdge: CGFloat = longEdge) -> CGSize {
         let long = max(size.width, size.height)
         guard long > longEdge, long > 0 else { return size }
         let scale = longEdge / long
@@ -32,8 +37,8 @@ nonisolated enum CoachPhoto {
 
     /// The picture as it is sent: resized, its metadata (place, device) gone with the redraw,
     /// compressed further until it fits. Nil for a picture that cannot be drawn.
-    static func prepared(_ image: UIImage) -> Data? {
-        let size = sentSize(for: image.size)
+    static func prepared(_ image: UIImage, longEdge: CGFloat = longEdge) -> Data? {
+        let size = sentSize(for: image.size, longEdge: longEdge)
         guard size.width >= 1, size.height >= 1 else { return nil }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

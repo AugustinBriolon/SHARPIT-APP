@@ -44,7 +44,12 @@ struct FoodAddSheet: View {
     @State private var query = ""
     /// The meal the food goes into: the one asked for, changed from the title.
     @State private var meal: FoodLogMeal
+    /// The meal photographed, on its way to « Décrire un repas ». Kept nowhere else.
+    @State private var mealPhoto = MealPhotoArrival.none
+    @State private var photoRequest: PhotoSource?
+    @State private var photoFailed = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(ProStore.self) private var pro: ProStore?
 
     init(store: FoodLogStore, request: FoodAddRequest) {
         self.store = store
@@ -69,7 +74,11 @@ struct FoodAddSheet: View {
                 onPick: { path.append(.portion($0)) },
                 onCreate: { path.append(.custom(name: query)) },
                 onScan: { path.append(.scanner) },
-                onDescribe: { path.append(.describe) },
+                onDescribe: {
+                    mealPhoto = .none
+                    path.append(.describe)
+                },
+                photoRequest: $photoRequest,
                 onLogSavedMeal: { saved in
                     Task { await store.logSavedMeal(saved, into: meal) }
                     dismiss()
@@ -84,8 +93,42 @@ struct FoodAddSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: FoodAddRoute.self, destination: destination)
         }
+        .photoPicking($photoRequest, onPicked: awaitPhoto) { describePhoto($0) }
+        // Left before the photo came: it is no longer waited for, and goes nowhere.
+        .onChange(of: path) { _, path in
+            if !path.contains(.describe) { mealPhoto = .none }
+        }
+        .alert("Cette photo n'a pas pu être jointe.", isPresented: $photoFailed) {
+            Button("OK", role: .cancel) {}
+        }
         .presentationDragIndicator(.visible)
         .sharpitSheet()
+    }
+
+    /// A picture was chosen: the describe page opens at once, in its redacted wait, while the
+    /// picture is loaded and made small.
+    private func awaitPhoto() {
+        mealPhoto = .preparing
+        path.append(.describe)
+    }
+
+    /// Made small off the main thread (768 pt, its place and device gone with the redraw), then
+    /// handed to the describe page already open, which sends it at once. A picture that cannot
+    /// be read closes that page and says so.
+    private func describePhoto(_ image: UIImage?) {
+        guard mealPhoto == .preparing else { return }
+        Task {
+            var jpeg: Data?
+            if let image {
+                jpeg = await Task.detached { CoachPhoto.prepared(image, longEdge: CoachPhoto.mealLongEdge) }.value
+            }
+            guard mealPhoto == .preparing else { return }
+            mealPhoto = mealPhoto.arrived(jpeg)
+            if jpeg == nil {
+                path.removeAll { $0 == .describe }
+                photoFailed = true
+            }
+        }
     }
 
     @ViewBuilder
@@ -144,7 +187,8 @@ struct FoodAddSheet: View {
                 meal: meal,
                 client: store.client,
                 tokenProvider: store.tokenProvider,
-                initialDescription: request.start.describeSeed
+                initialDescription: request.start.describeSeed,
+                arrivingPhoto: $mealPhoto
             ) { dishes in
                 logDishes(dishes)
             }
@@ -162,6 +206,26 @@ struct FoodAddSheet: View {
             for dish in dishes { await store.add(dish.drafts, groupLabel: dish.name) }
         }
         dismiss()
+    }
+}
+
+/// The meal-photo entry is the coach's reading, so SharpIt Pro like « Décrire un repas ».
+nonisolated enum MealPhotoEntry {
+    /// Only an athlete known to be Pro reaches the camera or the library: unknown reads as Free.
+    static func opensCamera(isPro: Bool?) -> Bool { isPro == true }
+}
+
+/// A meal photo between the picker and « Décrire un repas »: the page opens on `preparing`, at
+/// the pick, and sends the picture when it is `ready`.
+nonisolated enum MealPhotoArrival: Equatable {
+    case none
+    case preparing
+    case ready(Data)
+
+    /// What a wait becomes once the picture is made small, or could not be (nil).
+    func arrived(_ jpeg: Data?) -> MealPhotoArrival {
+        guard self == .preparing else { return self }
+        return jpeg.map(MealPhotoArrival.ready) ?? .none
     }
 }
 
@@ -194,6 +258,8 @@ private struct FoodSearchPage: View {
     let onCreate: () -> Void
     let onScan: () -> Void
     let onDescribe: () -> Void
+    /// Where the meal's photo is asked from; the sheet opens it behind the one-time notice.
+    @Binding var photoRequest: PhotoSource?
     let onLogSavedMeal: (V1SavedMeal) -> Void
     let onEditOwnFood: (V1FoodProduct) -> Void
     let onOwnFoodDeleted: (V1FoodProduct) -> Void
@@ -201,6 +267,7 @@ private struct FoodSearchPage: View {
     @State private var shelf = Shelf.recent
     @State private var mealPendingDelete: V1SavedMeal?
     @State private var foodPendingDelete: V1FoodProduct?
+    @State private var showsPhotoSources = false
     @Environment(ProStore.self) private var pro: ProStore?
 
     private var isSearching: Bool { FoodSearchStore.isSearchable(query) }
@@ -311,7 +378,30 @@ private struct FoodSearchPage: View {
             if BarcodeScannerView.isSupported {
                 circleButton("barcode.viewfinder", String(localized: "Scanner un code-barres"), size: 18, action: onScan)
             }
+            circleButton("camera", String(localized: "Photographier mon repas"), size: 18, action: photographMeal)
+                // On the button it opens from: its popover's arrow on iPad, its origin on iPhone.
+                .confirmationDialog("Photographier mon repas", isPresented: $showsPhotoSources) {
+                    Button(CoachAttachment.camera.label) { photoRequest = .camera }
+                    Button(CoachAttachment.library.label) { photoRequest = .library }
+                }
+                // Below Pro it says so before the tap, as « Décrire un repas » does.
+                .overlay(alignment: .top) {
+                    if pro?.pro?.isPro == false {
+                        CliniqueStatusPill("Pro", status: .pro)
+                            .scaleEffect(0.8)
+                            .offset(y: -8)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityValue(pro?.pro?.isPro == false ? "Pro" : "")
         }
+    }
+
+    /// Below Pro the tap opens the teaser, as « Décrire un repas » does, and no camera: a Free
+    /// athlete's photo never leaves the iPhone. The camera is offered only where there is one.
+    private func photographMeal() {
+        guard MealPhotoEntry.opensCamera(isPro: pro?.isPro) else { return onDescribe() }
+        if CoachCamera.isAvailable { showsPhotoSources = true } else { photoRequest = .library }
     }
 
     /// The two ways in that a menu used to hide (« Autre… »): a meal told in words, a food

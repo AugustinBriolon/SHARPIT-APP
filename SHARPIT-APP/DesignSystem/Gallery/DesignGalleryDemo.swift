@@ -341,7 +341,7 @@ struct ScreenDemoHost: View {
 
     let screen: String
     /// Every screen the switch names; any other falls to the Résumé shell.
-    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zone-stage", "zones"]
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "describe-photo", "describe-photo-refused", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "food-add", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "photo-notice", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zone-stage", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -535,6 +535,25 @@ struct ScreenDemoHost: View {
             case "describe":
                 NavigationStack {
                     FoodDescribePage(trainingDayId: TrainingDayId.today(now: .now), meal: .lunch, client: DemoFoodLog(), tokenProvider: { "demo" }, isProOverride: true, initialDescription: "Un œuf mayo en entrée, un kebab frites et une mousse au chocolat") { _ in }
+                }
+            case "describe-photo", "describe-photo-refused":
+                // The wait (8 s in the demo client), then the review — or the server's refusal.
+                NavigationStack {
+                    FoodDescribePage(
+                        trainingDayId: TrainingDayId.today(now: .now), meal: .lunch,
+                        client: DemoFoodLog(refusesPhoto: screen == "describe-photo-refused"),
+                        tokenProvider: { "demo" }, isProOverride: true,
+                        arrivingPhoto: .constant(DemoFoodLog.mealPhoto.map(MealPhotoArrival.ready) ?? .none)
+                    ) { _ in }
+                }
+            case "photo-notice":
+                Color.clear.sheet(isPresented: .constant(true)) { PhotoSendingNoticeSheet() }
+            case "food-add":
+                Color.clear.sheet(isPresented: .constant(true)) {
+                    FoodAddSheet(
+                        store: FoodLogStore(client: DemoFoodLog(), tokenProvider: { "demo" }),
+                        request: FoodAddRequest(meal: .lunch)
+                    )
                 }
             case "portion":
                 NavigationStack {
@@ -1917,6 +1936,25 @@ private struct DemoMealsSection: View {
 
 /// One day's log and nothing else: every write is refused, the demo is for reading the pages.
 private struct DemoFoodLog: FoodLogServing {
+    /// A photo is refused as the server refuses one with no meal on it.
+    var refusesPhoto = false
+
+    /// A drawn plate, made small as a real photo is.
+    static var mealPhoto: Data? {
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 1_600, height: 1_200)).image { context in
+            UIColor(red: 0.36, green: 0.25, blue: 0.18, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1_600, height: 1_200))
+            UIColor(white: 0.96, alpha: 1).setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 300, y: 100, width: 1_000, height: 1_000))
+            UIColor.systemOrange.setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 420, y: 300, width: 420, height: 380))
+            UIColor.systemGreen.setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 760, y: 520, width: 380, height: 340))
+            UIColor.systemYellow.setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 800, y: 240, width: 260, height: 240))
+        }
+        return CoachPhoto.prepared(picture, longEdge: CoachPhoto.mealLongEdge)
+    }
     static let pasta = V1FoodProduct(
         id: "demo-pasta", source: "CIQUAL", name: String(localized: "Pâtes complètes, cuites"),
         kcalPer100g: 124, proteinPer100g: 4.8, carbsPer100g: 25, fatPer100g: 0.9, fiberPer100g: 3.6
@@ -1966,8 +2004,15 @@ private struct DemoFoodLog: FoodLogServing {
     func deleteSavedMeal(id: String, token: String) async throws { throw SharpitAPIError.server }
     func logSavedMeal(id: String, trainingDayId: String, meal: FoodLogMeal, token: String) async throws -> [V1FoodLogEntry] { [] }
     func saveRecipe(id: String?, _ draft: FoodRecipeDraft, token: String) async throws -> V1FoodProduct { throw SharpitAPIError.server }
-    func describeMeal(_ description: String, token: String) async throws -> [V1DescribedDish] {
-        [
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish] {
+        if photo != nil {
+            // Long enough to outlast the launch splash, so the wait can be looked at.
+            try? await Task.sleep(for: .seconds(8))
+            if refusesPhoto {
+                throw FoodDescribeRefusal(message: "Je ne vois pas de repas sur cette photo. Reprends-la de plus près, ou décris ton repas.")
+            }
+        }
+        return [
             V1DescribedDish(name: "Œuf mayonnaise", items: [
                 V1DescribedFood(name: "Œuf dur", grams: 55, kcal: 74, protein: 7, carbs: 0, fat: 5, per100g: .init(kcal: 134, protein: 13.5, carbs: 0.5, fat: 8.6)),
                 V1DescribedFood(name: "Mayonnaise", grams: 30, kcal: 207, protein: 0, carbs: 0, fat: 23, per100g: .init(kcal: 690, protein: 1.3, carbs: 1.5, fat: 76)),
@@ -2273,7 +2318,8 @@ private struct GeneratorDemo: View {
             guard !isDone, !ProcessInfo.processInfo.arguments.contains("-SharpitGeneratorHold") else { written = 2; stage = .writing; return }
             try? await Task.sleep(for: .seconds(2))
             stage = .thinking
-            try? await Task.sleep(for: .seconds(3))
+            // Long enough to outlast the launch splash, so the wait can be looked at.
+            try? await Task.sleep(for: .seconds(8))
             stage = .writing
             for count in 1...week.count {
                 written = count

@@ -1,6 +1,5 @@
 import ClerkKit
 import SwiftData
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -48,9 +47,8 @@ struct CoachView: View {
     /// A hold just ended: the button's own tap, which follows on the lift, is not a new one.
     @State private var holdSwallowsTap = false
     @Environment(SharpitToastCenter.self) private var toastCenter: SharpitToastCenter?
-    @State private var showsCamera = false
-    @State private var showsLibrary = false
-    @State private var pickedPhoto: PhotosPickerItem?
+    /// The camera or the library asked for from the « + »: opened behind the one-time notice.
+    @State private var photoRequest: PhotoSource?
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scrollPosition = ScrollPosition(idType: String.self)
     @State private var dictation = CoachDictation()
@@ -109,22 +107,7 @@ struct CoachView: View {
                 #if DEBUG
                 .task { await askDemoQuestions() }
                 #endif
-            .photosPicker(isPresented: $showsLibrary, selection: $pickedPhoto, matching: .images)
-            .onChange(of: pickedPhoto) { _, item in
-                guard let item else { return }
-                pickedPhoto = nil
-                Task {
-                    let data = try? await item.loadTransferable(type: Data.self)
-                    joinPhoto(data.flatMap(UIImage.init(data:)))
-                }
-            }
-            .fullScreenCover(isPresented: $showsCamera) {
-                CoachCamera { image in
-                    showsCamera = false
-                    joinPhoto(image)
-                }
-                .ignoresSafeArea()
-            }
+            .photoPicking($photoRequest) { joinPhoto($0) }
             .navigationTitle("Coach")
             .navigationBarTitleDisplayMode(.inline)
             .modifier(LiquidNavChrome())
@@ -733,7 +716,7 @@ struct CoachView: View {
         case .camera, .library:
             composerIsFocused = false
             SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = false }
-            if attachment == .camera { showsCamera = true } else { showsLibrary = true }
+            photoRequest = attachment == .camera ? .camera : .library
         case .plannedSession, .doneSession:
             Task { await subjects.refresh() }
             SharpitMotion.run(SharpitMotion.reveal) { panelPage = .subjects(.attachment(attachment)) }

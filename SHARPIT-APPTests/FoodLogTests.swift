@@ -729,7 +729,7 @@ private actor StubFoodLog: FoodLogServing {
 
     var described: [V1DescribedDish] = []
 
-    func describeMeal(_ description: String, token: String) async throws -> [V1DescribedDish] {
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish] {
         if let failure { throw failure }
         return described
     }

@@ -328,6 +328,7 @@ final class CoachStore {
             let message = error.errorDescription ?? String(localized: "La réponse n'a pas abouti. Réessaie.")
             markContinuationFailed(id: id, message: message)
             dropEmptyAnswer()
+            returnToComposer(turn)
             failure = error.errorDescription
             CoachReplyLiveActivityController.shared.markFailed()
         } catch {
@@ -335,8 +336,25 @@ final class CoachStore {
             if await recoverCutAnswer() { return }
             markContinuationFailed(id: id, message: String(localized: "La réponse n'a pas abouti. Réessaie."))
             dropEmptyAnswer()
+            returnToComposer(turn)
             failure = String(localized: "La réponse n'a pas abouti. Réessaie.")
             CoachReplyLiveActivityController.shared.markFailed()
+        }
+    }
+
+    /// A question with a photo, refused or lost before any answer, goes back in the composer:
+    /// the photo is kept nowhere else, and the athlete would have to take it again. Left in the
+    /// thread when the coach had started to answer, or when something new is already being written.
+    private func returnToComposer(_ turn: CoachMessage) {
+        guard turn.role == .user, let photo = turn.photo, messages.last?.id == turn.id,
+              pendingPhoto == nil, draft.isEmpty
+        else { return }
+        // One movement: the bubble leaves as the composer grows (Reduce Motion honoured).
+        SharpitMotion.run(SharpitMotion.reveal) {
+            messages.removeLast()
+            pendingPhoto = photo
+            draft = turn.text == CoachPhoto.questionWhenAlone ? "" : turn.text
+            pendingContext = pendingContext ?? turn.context
         }
     }
 
