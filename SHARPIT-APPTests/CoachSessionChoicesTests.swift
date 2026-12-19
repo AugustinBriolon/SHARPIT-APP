@@ -136,3 +136,32 @@ import Testing
     #expect(!dictation.isListening)
 }
 
+@Suite struct CoachAttachmentTests {
+    @Test func thePlusJoinsWhatTheLinesDoNotAsk() {
+        let joined = Set(CoachAttachment.allCases.map(\.label))
+        let asked = Set(CoachQuickAction.allCases.map(\.label))
+        #expect(joined.isDisjoint(with: asked))
+    }
+
+    @Test func sessionsAskWhichTheRestJoinAtOnce() {
+        #expect(CoachAttachment.plannedSession.context(trainingDayId: "2026-12-19") == nil)
+        #expect(CoachAttachment.doneSession.context(trainingDayId: "2026-12-19") == nil)
+        #expect(CoachAttachment.today.context(trainingDayId: "2026-12-19")?.target == .today)
+        #expect(CoachAttachment.week.context(trainingDayId: "2026-12-19")?.target == .planning(horizonDays: 7))
+        #expect(CoachAttachment.nutrition.context(trainingDayId: "2026-12-19")?.target == .nutrition(trainingDayId: "2026-12-19"))
+        #expect(!CoachAttachment.offered(nutritionIsOn: false).contains(.nutrition))
+    }
+
+    @Test func aPickKeepsItsStartingPointsQuestionOrNone() {
+        let subject = CoachSubject(
+            id: "s1", title: "Seuil", detail: "", sport: .run, isDone: false,
+            context: CoachDiscussContext(target: .plannedSession(sessionId: "s1"), label: "Seuil", prompt: "x")
+        )
+        #expect(CoachSubjectPick.quickAction(.adjustSession).context(for: subject).prompt == CoachQuickAction.adjustSession.prompt)
+        #expect(CoachSubjectPick.attachment(.plannedSession).context(for: subject).prompt == nil)
+        #expect(CoachSubjectPick.attachment(.doneSession).readsDone)
+        #expect(CoachSubjectPick.quickAction(.tiredOrHurt).readsDone)
+        #expect(!CoachSubjectPick.attachment(.plannedSession).readsDone)
+    }
+}
+

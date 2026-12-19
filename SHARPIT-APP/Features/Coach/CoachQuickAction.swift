@@ -116,10 +116,87 @@ enum CoachSessionChoices {
     }
 }
 
-/// The « + » card's pages: the starting points, or the sessions a starting point asks to pick.
+/// The « + » card's pages: what can be joined to the message, or the sessions to pick one from.
 enum CoachPanelPage: Equatable {
     case actions
-    case subjects(CoachQuickAction)
+    case subjects(CoachSubjectPick)
+}
+
+/// What the « + » joins to the message, as ChatGPT's « + » joins a file (the athlete's call,
+/// 2026-12-19: the « + » listed the same starting points as the lines over the box). The lines
+/// say what to ask; the « + » says what the coach should read.
+enum CoachAttachment: CaseIterable, Identifiable {
+    case plannedSession, doneSession, today, week, nutrition
+
+    var id: Self { self }
+
+    static func offered(nutritionIsOn: Bool = true) -> [CoachAttachment] {
+        allCases.filter { nutritionIsOn || $0 != .nutrition }
+    }
+
+    var label: String {
+        switch self {
+        case .plannedSession: String(localized: "Une séance prévue")
+        case .doneSession: String(localized: "Une séance faite")
+        case .today: String(localized: "Ma forme du jour")
+        case .week: String(localized: "Mon plan de la semaine")
+        case .nutrition: String(localized: "Mon alimentation du jour")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .plannedSession: "calendar.badge.clock"
+        case .doneSession: "checkmark.circle"
+        case .today: "heart.text.square"
+        case .week: "calendar"
+        case .nutrition: "fork.knife"
+        }
+    }
+
+    /// The tag joined at once; nil for the two that first ask which session.
+    func context(trainingDayId: String) -> CoachDiscussContext? {
+        let target: CoachDiscussTarget
+        switch self {
+        case .plannedSession, .doneSession: return nil
+        case .today: target = .today
+        case .week: target = .planning(horizonDays: 7)
+        case .nutrition: target = .nutrition(trainingDayId: trainingDayId)
+        }
+        return CoachDiscussContext(target: target, label: label, symbol: symbol)
+    }
+}
+
+/// Which list a picker shows, and why it was opened: a starting point over the box, or the « + ».
+enum CoachSubjectPick: Equatable {
+    case quickAction(CoachQuickAction)
+    case attachment(CoachAttachment)
+
+    /// Sessions done (the week's activities) rather than planned.
+    var readsDone: Bool {
+        self == .quickAction(.tiredOrHurt) || self == .attachment(.doneSession)
+    }
+
+    var title: String {
+        switch self {
+        case .quickAction(let action): action.pickerTitle
+        case .attachment(.doneSession): String(localized: "Quelle séance faite ?")
+        case .attachment: String(localized: "Quelle séance ?")
+        }
+    }
+
+    /// The field's placeholder once picked: the starting point's question, or the composer's own.
+    var prompt: String? {
+        if case .quickAction(let action) = self { return action.prompt }
+        return nil
+    }
+
+    /// The picked session's tag, with this pick's placeholder.
+    func context(for subject: CoachSubject) -> CoachDiscussContext {
+        var context = subject.context
+        context.prompt = prompt
+        return context
+    }
 }
 
 /// A line of a picker: a session planned or done, as the athlete reads it, and the tag it puts on
@@ -244,11 +321,10 @@ final class CoachSubjectsStore {
         self.activities = activities?.storedActivityPage(limit: 30)
     }
 
-    func sections(for action: CoachQuickAction, now: Date = .now) -> [CoachSubjectSection]? {
-        switch action {
-        case .tiredOrHurt: activities.map { CoachActivityChoices.sections($0, today: now) }
-        default: planned.map { CoachSessionChoices.sections($0, today: now) }
-        }
+    func sections(for pick: CoachSubjectPick, now: Date = .now) -> [CoachSubjectSection]? {
+        pick.readsDone
+            ? activities.map { CoachActivityChoices.sections($0, today: now) }
+            : planned.map { CoachSessionChoices.sections($0, today: now) }
     }
 
     /// Reads both lists again; what is shown stays until the answer. One read at a time.

@@ -618,7 +618,7 @@ struct CoachView: View {
         }
         .buttonStyle(.sharpitPressable)
         .disabled(store.isReplying)
-        .accessibilityLabel(showsQuickActions ? "Fermer les demandes" : "Démarrer une demande")
+        .accessibilityLabel(showsQuickActions ? "Fermer" : "Joindre au message")
         .transition(.opacity)
     }
 
@@ -660,7 +660,7 @@ struct CoachView: View {
             // Each page keeps its side: the starting points on the left, the sessions on the
             // right, so going in and coming back retrace one path.
             case .actions: actionsPage.transition(.move(edge: .leading).combined(with: .opacity))
-            case .subjects(let action): subjectsPage(for: action).transition(.move(edge: .trailing).combined(with: .opacity))
+            case .subjects(let pick): subjectsPage(for: pick).transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .padding(.vertical, SharpitSpacing.xxs)
@@ -680,24 +680,42 @@ struct CoachView: View {
     }
 
     private var actionsPage: some View {
-        // Capped and scrolled: at the largest text the five choices ran past the top of the screen.
+        // Capped and scrolled: at the largest text the choices ran past the top of the screen.
         Group {
             if typeSize.isAccessibilitySize {
-                ScrollView { CoachQuickActionList(actions: panelActions, onPick: start) }
+                ScrollView { CoachAttachmentList(attachments: panelAttachments, onPick: join) }
                     .frame(height: 320)
             } else {
-                CoachQuickActionList(actions: panelActions, onPick: start)
+                CoachAttachmentList(attachments: panelAttachments, onPick: join)
             }
         }
     }
 
-    private func subjectsPage(for action: CoachQuickAction) -> some View {
-        CoachSubjectPicker(
-            title: action.pickerTitle,
-            sections: subjects.sections(for: action),
+    private var panelAttachments: [CoachAttachment] {
+        CoachAttachment.offered(nutritionIsOn: features?.isOn(.nutrition) ?? true)
+    }
+
+    /// A pick in the « + »: joined at once, or first which session.
+    private func join(_ attachment: CoachAttachment) {
+        if let context = attachment.context(trainingDayId: TrainingDayId.today()) {
+            attach(context)
+            return
+        }
+        Task { await subjects.refresh() }
+        SharpitMotion.run(SharpitMotion.reveal) { panelPage = .subjects(.attachment(attachment)) }
+    }
+
+    private func subjectsPage(for pick: CoachSubjectPick) -> some View {
+        var none: (() -> Void)?
+        if case .quickAction(let action) = pick {
+            none = { attach(action.context(trainingDayId: TrainingDayId.today())) }
+        }
+        return CoachSubjectPicker(
+            title: pick.title,
+            sections: subjects.sections(for: pick),
             onBack: goBack,
-            onPick: { attach($0.context) },
-            onNone: { attach(action.context(trainingDayId: TrainingDayId.today())) }
+            onPick: { attach(pick.context(for: $0)) },
+            onNone: none
         )
         // Swiped back as a navigation step is: the page follows the finger, and a flick past a
         // third of the card — projected from its speed — goes back; short of it, it settles home.
@@ -725,7 +743,16 @@ struct CoachView: View {
             }
     }
 
+    /// Back to the « + »'s list when the picker came from it; a starting point's picker, opened
+    /// from the lines over the box, simply closes.
     private func goBack() {
+        if case .subjects(.quickAction) = panelPage {
+            SharpitMotion.run(SharpitMotion.selection) {
+                showsQuickActions = false
+                backSwipe = 0
+            }
+            return
+        }
         SharpitMotion.run(SharpitMotion.reveal) {
             panelPage = .actions
             backSwipe = 0
@@ -746,7 +773,7 @@ struct CoachView: View {
         Task { await subjects.refresh() }
         SharpitMotion.run(SharpitMotion.reveal) {
             showsQuickActions = true
-            panelPage = .subjects(action)
+            panelPage = .subjects(.quickAction(action))
         }
     }
 
@@ -828,9 +855,9 @@ struct CoachView: View {
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(isInk ? SharpitColor.primaryForeground : SharpitColor.slate)
                 .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp.byLayer)))
-                .frame(width: Self.controlHeight - 6, height: Self.controlHeight - 6)
-                .background(isInk ? SharpitColor.primary : SharpitColor.tile, in: Circle())
+                // As large as the box allows, ChatGPT's: the one control the thumb aims for.
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
+                .background(isInk ? SharpitColor.primary : SharpitColor.tile, in: Circle())
                 .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)

@@ -276,3 +276,9 @@ subject or dictation. The round button is always there: a quiet disc while there
 while the coach answers or listens. The microphone carries the tap and the hold-to-talk. The « + » is always there, an
 empty thread included; its lines over the box are bare glyphs and words at reading size (`CoachQuickActionList(isPlain:)`).
 Checked frame by frame in dark mode: the box keeps its height through the keyboard's rise.
+
+**The « + » joins, the lines ask (the athlete's remark, 2026-12-19: the « + » listed the starting points already over
+the box).** As ChatGPT's « + » joins a file, ours joins what the coach should read (`CoachAttachment`): a planned
+session or a session done — each first asks which, without « Sans séance précise » — the day's form, the week's plan,
+the day's food. Back from those pickers returns to the « + »; a starting point's picker, opened from a line over the
+box, simply closes. The round button fills the box's height (44 pt), ChatGPT's size.

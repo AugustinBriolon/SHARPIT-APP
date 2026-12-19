@@ -13,7 +13,8 @@ struct CoachSubjectPicker: View {
     let sections: [CoachSubjectSection]?
     let onBack: () -> Void
     let onPick: (CoachSubject) -> Void
-    let onNone: () -> Void
+    /// « Sans séance précise »; nil leaves it out (the « + » joins a session or nothing).
+    let onNone: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -82,7 +83,7 @@ struct CoachSubjectPicker: View {
                     CliniqueDivider().padding(.leading, SharpitSpacing.md + 44)
                 }
             }
-            noneLine
+            if onNone != nil { noneLine }
         }
     }
 
@@ -133,7 +134,7 @@ struct CoachSubjectPicker: View {
     }
 
     private var noneLine: some View {
-        Button(action: onNone) {
+        Button { onNone?() } label: {
             HStack(spacing: SharpitSpacing.sm) {
                 Image(systemName: "text.bubble")
                     .font(.system(size: 15, weight: .medium))
@@ -179,5 +180,44 @@ nonisolated enum CoachSwipe {
     static func relativeVelocity(_ velocity: Double, from offset: Double) -> Double {
         guard abs(offset) > 0.5 else { return 0 }
         return -velocity / offset
+    }
+}
+
+/// The « + »'s first page: what can be joined to the message, a line each, as the starting points
+/// are drawn in the card.
+struct CoachAttachmentList: View {
+    let attachments: [CoachAttachment]
+    let onPick: (CoachAttachment) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(attachments.enumerated()), id: \.element) { index, attachment in
+                if index > 0 { CliniqueDivider().padding(.leading, SharpitSpacing.md + 44) }
+                Button { onPick(attachment) } label: {
+                    HStack(spacing: SharpitSpacing.sm) {
+                        Image(systemName: attachment.symbol)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .frame(width: 32, height: 32)
+                            .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .accessibilityHidden(true)
+                        Text(attachment.label)
+                            .font(SharpitTypography.body)
+                            .foregroundStyle(SharpitColor.foreground)
+                        Spacer(minLength: 0)
+                        if attachment.context(trainingDayId: "") == nil {
+                            Image(systemName: "chevron.right")
+                                .font(SharpitTypography.meta.weight(.semibold))
+                                .foregroundStyle(SharpitColor.slate)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.horizontal, SharpitSpacing.md)
+                    .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget + 4, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.sharpitPressable)
+            }
+        }
     }
 }
