@@ -310,3 +310,12 @@ private func settled(_ store: PlanGenerationStore) async {
     #expect(store.insertError == nil)
     #expect(store.isReady)
 }
+
+@MainActor
+@Test func aWeekBeingWrittenIsReadQuicklyAtFirstThenAtTheUsualPace() {
+    let steady = Duration.milliseconds(800)
+    #expect(PlanGenerationStore.pause(afterRead: 1, steady: steady) == .milliseconds(250))
+    #expect(PlanGenerationStore.pause(afterRead: PlanGenerationStore.quickReads, steady: steady) == .milliseconds(250))
+    #expect(PlanGenerationStore.pause(afterRead: PlanGenerationStore.quickReads + 1, steady: steady) == steady)
+    #expect(PlanGenerationStore.pause(afterRead: 1, steady: .milliseconds(1)) == .milliseconds(1))
+}

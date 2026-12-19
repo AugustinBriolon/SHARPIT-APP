@@ -138,9 +138,20 @@ final class PlanGenerationStore {
     }
 
     /// Reads the job until it is no longer running — while the app is in front.
+    /// The wait before the next read. The server's rules have a week ready in well under a
+    /// second, so the first reads come close together; a job still running after them is a slow
+    /// one, read at the usual pace.
+    static func pause(afterRead read: Int, steady: Duration) -> Duration {
+        read <= quickReads ? min(steady, .milliseconds(250)) : steady
+    }
+
+    static let quickReads = 8
+
     private func follow(_ id: String) async {
         defer { polling = nil }
+        var read = 0
         while !Task.isCancelled {
+            read += 1
             // No token without a network, after a minute: waited out, not given up on.
             guard let token = try? await tokenProvider() else {
                 isCutOff = true
@@ -154,7 +165,7 @@ final class PlanGenerationStore {
             } else {
                 isCutOff = true
             }
-            try? await Task.sleep(for: pollInterval)
+            try? await Task.sleep(for: Self.pause(afterRead: read, steady: pollInterval))
         }
     }
 
