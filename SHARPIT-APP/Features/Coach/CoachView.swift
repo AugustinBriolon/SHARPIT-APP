@@ -296,14 +296,20 @@ struct CoachView: View {
         }
         .scrollPosition($scrollPosition)
         // A thumb dragging down the thread takes the keyboard with it, the composer riding on
-        // it, as in Messages — even on an empty conversation, which bounces so the gesture
-        // always registers. `.immediately` dropped the keyboard outside SwiftUI's transaction:
-        // the composer fell in one frame (the athlete's remark, 2026-12-19). Before the glass
-        // modifier, whose size-based bounce would otherwise win.
+        // it, as in Messages. `.immediately` dropped the keyboard outside SwiftUI's transaction:
+        // the composer fell in one frame (the athlete's remark, 2026-12-19).
         .scrollDismissesKeyboard(.interactively)
-        // A touch on the thread puts it away too, with the keyboard's own slide.
+        // An empty thread does not move: bouncing it to catch the gesture dragged the greeting
+        // with the thumb (the athlete's remark, 2026-12-19). There a touch, or a thumb moving
+        // down, puts the keyboard away with its own slide.
         .simultaneousGesture(TapGesture().onEnded { composerIsFocused = false })
-        .scrollBounceBehavior(.always, axes: .vertical)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 12).onChanged { drag in
+                if store.isEmpty, composerIsFocused, drag.translation.height > 12 { composerIsFocused = false }
+            }
+        )
+        // Before the glass modifier, whose size-based bounce would otherwise win.
+        .scrollBounceBehavior(store.isEmpty ? .basedOnSize : .always, axes: .vertical)
         .modifier(ScrollUnderGlass())
         // Opens at the latest turn, and only then: anchored for size changes too, the view
         // followed every word the coach wrote.
