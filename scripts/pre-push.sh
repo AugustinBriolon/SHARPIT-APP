@@ -21,6 +21,15 @@ else
 fi
 cd "$worktree"
 
+# Xcode never evicts its compilation cache: it grew to 17 GB in four days and filled the disk.
+# Past the cap, drop it; the next build only recompiles what the warm Build products miss.
+cache_limit_kb=$((3 * 1024 * 1024))
+for cache in "$derived/CompilationCache.noindex" "$derived-release/CompilationCache.noindex"; do
+  if [ -d "$cache" ] && [ "$(du -sk "$cache" | cut -f1)" -gt "$cache_limit_kb" ]; then
+    rm -rf "$cache"
+  fi
+done
+
 # PREPUSH_SIMULATOR_UDID pins the device when the last iPhone of the list (a custom one, say) will
 # not boot a test runner.
 udid=${PREPUSH_SIMULATOR_UDID:-$(xcrun simctl list devices available -j \
