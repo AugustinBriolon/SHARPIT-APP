@@ -102,6 +102,11 @@ import UIKit
         // Nine lines mid-conversation still fit under the status bar.
         let tall = CoachAttachLayout.menuFrame(height: CoachAttachLayout.menuHeight(rows: 9, dividers: 1), anchor: resting, screen: screen, topInset: 62)
         #expect(tall.minY >= 62 && tall.maxY <= screen.height - CoachAttachLayout.bottomGap)
+        // A menu taller than the room over a raised « + » keeps its last line on it and is cut
+        // at the top (it scrolls), never pushed down over the keys.
+        let crowded = CoachAttachLayout.menuFrame(height: CoachAttachLayout.menuHeight(rows: 12, dividers: 1), anchor: raised, screen: screen, topInset: 62)
+        #expect(crowded.minY == 70)
+        #expect(crowded.maxY - CoachAttachLayout.menuPadding - CoachAttachLayout.rowHeight / 2 == raised.midY)
     }
 
     @Test func theCameraCardTakesTheKeyboardsPlaceAsChatGPTs() {

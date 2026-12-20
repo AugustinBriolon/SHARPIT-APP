@@ -43,7 +43,8 @@ private struct CoachShutterFlash: View {
 /// grows around the « + », the camera and the photos take the keyboard's place from 128 pt
 /// over the box down to 12 pt off the screen's edge, 11 pt from its sides.
 nonisolated enum CoachAttachLayout {
-    static let rowHeight: CGFloat = 52
+    /// ChatGPT's menu lines: 46 pt keep nine of them over the keys.
+    static let rowHeight: CGFloat = 46
     static let menuWidth: CGFloat = 290
     static let menuPadding: CGFloat = 8
     static let dividerHeight: CGFloat = 9
@@ -61,9 +62,11 @@ nonisolated enum CoachAttachLayout {
     static func menuFrame(height: CGFloat, anchor: CGRect, screen: CGSize, topInset: CGFloat) -> CGRect {
         // The lowest action's line sits on the « + »: the menu grows upward from the finger (the
         // athlete's call, 2026-12-20), as ChatGPT's does.
-        let wanted = anchor.midY + menuPadding + rowHeight / 2 - height
-        let top = max(min(wanted, screen.height - bottomGap - height), topInset + 8)
-        return CGRect(x: 15, y: top, width: min(menuWidth, screen.width - 30), height: min(height, screen.height - bottomGap - top))
+        // Too tall for the room over the « + », it keeps that line and scrolls, rather than being
+        // pushed down over the keys (the athlete's remark, same day: nine lines mid-conversation).
+        let bottom = min(anchor.midY + menuPadding + rowHeight / 2, screen.height - bottomGap)
+        let top = max(bottom - height, topInset + 8)
+        return CGRect(x: 15, y: top, width: min(menuWidth, screen.width - 30), height: bottom - top)
     }
 
     /// The camera's and the photos' card: over the box and the keyboard under it.
@@ -211,6 +214,8 @@ struct CoachAttachCard: View {
             }
             .padding(.vertical, CoachAttachLayout.menuPadding)
         }
+        // A menu cut by the room shows its lowest lines, the ones on the « + ».
+        .defaultScrollAnchor(.bottom)
         .scrollBounceBehavior(.basedOnSize)
     }
 
@@ -317,23 +322,27 @@ struct CoachPhotosPage: View {
         .photosPickerStyle(.inline)
         .photosPickerAccessoryVisibility(.hidden, edges: .all)
         .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
+        // One photo: the tap is the choice, and the picture leaves for the box at once — no
+        // check to tick and confirm, nothing that reads as a multiple selection.
+        .onChange(of: picked) { _, picked in
+            if !picked.isEmpty { add() }
+        }
         .overlay(alignment: .bottom) {
             HStack {
                 CoachCardRoundButton(symbol: "chevron.left", label: String(localized: "Retour"), action: onBack)
                 Spacer(minLength: 0)
-                Button(action: picked.isEmpty ? onAll : add) {
-                    Text(picked.isEmpty ? String(localized: "Toutes les photos") : String(localized: "Ajouter 1 photo"))
+                Button(action: onAll) {
+                    Text("Toutes les photos")
                         .font(SharpitTypography.label.weight(.semibold))
-                        .foregroundStyle(picked.isEmpty ? Color.white : SharpitColor.primaryForeground)
+                        .foregroundStyle(Color.white)
                         .padding(.horizontal, SharpitSpacing.md)
                         .frame(height: 36)
-                        .background(picked.isEmpty ? AnyShapeStyle(.black.opacity(0.55)) : AnyShapeStyle(SharpitColor.primary), in: Capsule())
+                        .background(.black.opacity(0.55), in: Capsule())
                         .frame(minHeight: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)
                 .disabled(isReading)
-                .animation(SharpitMotion.selection, value: picked.isEmpty)
             }
             .padding(.horizontal, SharpitSpacing.xs)
             .padding(.bottom, SharpitSpacing.xs)

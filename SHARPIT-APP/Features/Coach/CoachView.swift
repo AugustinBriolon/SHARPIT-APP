@@ -182,6 +182,9 @@ struct CoachView: View {
                     .sharpitSheet()
                 }
             }
+            .onChange(of: panel.page) { _, page in
+                if panel.isOpen { holdKeysIfTaken(by: page) }
+            }
             .sheet(item: $mealToLog) { item in
                 if let tokenProvider {
                     NavigationStack {
@@ -521,7 +524,8 @@ struct CoachView: View {
     /// and the box rides it, the same shape — only words past a line, a subject or dictation
     /// open it.
     private var composerIsExpanded: Bool {
-        dictation.isListening || store.pendingContext != nil || store.pendingPhoto != nil
+        // A picture on its way already has its room: the box opens while it is still held.
+        dictation.isListening || store.pendingContext != nil || store.pendingPhoto != nil || panel.landing != nil
             || store.draft.count > 22 || store.draft.contains("\n")
     }
 
@@ -597,6 +601,13 @@ struct CoachView: View {
                 // Sent, it leaves at once: its copy is already flying to the bubble.
                 .opacity(flight.isActive ? 0 : 1)
                 .transition(.scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity))
+            } else if panel.landing != nil {
+                // The picture's place, open before it lands: it shrinks into room already made.
+                Color.clear
+                    .frame(width: CoachAttachLayout.landingSide, height: CoachAttachLayout.landingSide)
+                    .padding(.leading, SharpitSpacing.xs)
+                    .padding(.top, SharpitSpacing.xs)
+                    .transition(.identity)
             }
 
             TextField(
@@ -760,8 +771,15 @@ struct CoachView: View {
         panel.landingShrinks = false
         panel.landingFlashes = false
         panel.closesInstantly = false
-        if composerIsFocused { panel.holdsKeyboard = true }
+        holdKeysIfTaken(by: page)
         panel.isOpen = true
+    }
+
+    /// The menu fits over the box and leaves the keys where they are; the camera, the photos and
+    /// the pickers take the keyboard's place, so the keys give way to an empty keyboard of their
+    /// height (the athlete's call, 2026-12-20: the keys vanished for a menu that did not need them).
+    private func holdKeysIfTaken(by page: CoachPanelPage) {
+        if page != .actions, composerIsFocused { panel.holdsKeyboard = true }
     }
 
     /// Closes the card: back to the keys when they were up, or down with the empty keyboard.
@@ -780,7 +798,8 @@ struct CoachView: View {
         // The shot holds at the card's size an instant — the flash says it was taken — then
         // shrinks onto the thumbnail's place.
         panel.landingFlashes = panel.page == .camera
-        panel.landing = image
+        // The box opens for it on the same spring, while the picture is still held.
+        withAnimation(CoachAttachCard.landingSpring) { panel.landing = image }
         Task {
             async let prepared = Task.detached { CoachPhoto.prepared(image) }.value
             try? await Task.sleep(for: .milliseconds(panel.landingFlashes ? 180 : 60))
@@ -788,6 +807,8 @@ struct CoachView: View {
             try? await Task.sleep(for: .milliseconds(380))
             guard let jpeg = await prepared else {
                 closeCard(toKeyboard: true)
+                panel.landing = nil
+                panel.landingShrinks = false
                 toastCenter?.show(String(localized: "Cette photo n'a pas pu être jointe."), symbol: "photo", tone: .error)
                 return
             }
@@ -796,6 +817,11 @@ struct CoachView: View {
             withTransaction(transaction) { store.pendingPhoto = jpeg }
             panel.closesInstantly = true
             closeCard(toKeyboard: true)
+            // Handed over: the box's room is the photo's now, and goes when it is sent.
+            withTransaction(transaction) {
+                panel.landing = nil
+                panel.landingShrinks = false
+            }
         }
     }
 

@@ -337,3 +337,11 @@ it lands. Text alone flies too; a photo sent without words has its question appe
 Motion, and a question that never reaches the thread lets go after 2 s. `-SharpitCoachDemo -SharpitCoachOneQuestion
 -SharpitCoachQuickActions` plays the landing then the flight.
 
+**The menu keeps the keys, a photo is one tap (the athlete's remarks, 2026-12-20).** The « + » menu opens over the box and
+leaves the keyboard up: it needs no more room than the box's height above the keys. Only the camera, the photos and the
+pickers take the keyboard's place, so the keys give way to the empty keyboard when the card turns to them
+(`holdKeysIfTaken(by:)`). A menu taller than the room over the « + » keeps its last line on the « + » and scrolls from
+the bottom (lines of 46 pt). In the photos, a tap is the choice: the picture leaves for the box at once, no check to
+confirm. The box opens for an incoming picture while it is still held (`panel.landing`), on the landing's spring, so the
+picture shrinks into room already made; the room is the photo's once handed over.
+
