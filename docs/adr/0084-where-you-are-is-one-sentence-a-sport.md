@@ -35,5 +35,5 @@ picked A, « une phrase ».
 
 ## Consequences
 
-- Two sports are six words and one control; three sports fit on an iPhone 17 without scrolling.
+- Two sports are six words and one control and fit on an iPhone 17 without scrolling; three scroll a little under the dock.
 - The sport reads « Course », the app's name for it, where the mock-up wrote « Course à pied ».
