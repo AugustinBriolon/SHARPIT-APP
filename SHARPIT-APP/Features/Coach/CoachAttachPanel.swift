@@ -41,7 +41,9 @@ nonisolated enum CoachAttachLayout {
 
     /// Around the « + », a little under its centre, kept on screen.
     static func menuFrame(height: CGFloat, anchor: CGRect, screen: CGSize, topInset: CGFloat) -> CGRect {
-        let wanted = anchor.midY + 26 - height / 2
+        // The lowest action's line sits on the « + »: the menu grows upward from the finger (the
+        // athlete's call, 2026-12-20), as ChatGPT's does.
+        let wanted = anchor.midY + menuPadding + rowHeight / 2 - height
         let top = max(min(wanted, screen.height - bottomGap - height), topInset + 8)
         return CGRect(x: 15, y: top, width: min(menuWidth, screen.width - 30), height: min(height, screen.height - bottomGap - top))
     }

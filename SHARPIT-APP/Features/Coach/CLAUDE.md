@@ -323,3 +323,7 @@ offered only while the composer is empty (`CoachStore.acceptsSuggestion`): a sug
 with its photo. A calendar call that failed before asking (`output-error`, no `approval`) draws no card. The wait before an
 answer to a photo reads « Lecture de ta photo ». `-SharpitCoachDemo -SharpitCoachMeal` plays it.
 
+**The menu's lowest action sits on the « + » (the athlete's call, 2026-12-20).** `CoachAttachLayout.menuFrame` places the
+menu so its last line's centre is the « + »'s, keyboard up or down; the menu grows upward from the finger, clamped under the
+status bar when too tall. Checked on the simulator: « Parler de ma nutrition » on the line of the microphone and the send button.
+

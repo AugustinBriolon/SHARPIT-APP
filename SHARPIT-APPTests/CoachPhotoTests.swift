@@ -91,10 +91,14 @@ import UIKit
         let menu = CoachAttachLayout.menuFrame(height: height, anchor: raised, screen: screen, topInset: 62)
         #expect(menu.contains(CGPoint(x: raised.midX, y: raised.midY)))
         #expect(menu.height == height)
-        // The keyboard down: the « + » is at the foot of the screen, the menu stops 12 pt short of it.
+        // Its lowest action's line is centred on the « + ».
+        let lowestRowMidY = menu.maxY - CoachAttachLayout.menuPadding - CoachAttachLayout.rowHeight / 2
+        #expect(lowestRowMidY == raised.midY)
+        // The keyboard down: the « + » is at the foot of the screen; the lowest line still sits on it.
         let resting = CGRect(x: 22, y: 800, width: 44, height: 44)
         let low = CoachAttachLayout.menuFrame(height: height, anchor: resting, screen: screen, topInset: 62)
-        #expect(low.maxY == screen.height - CoachAttachLayout.bottomGap)
+        #expect(low.maxY - CoachAttachLayout.menuPadding - CoachAttachLayout.rowHeight / 2 == resting.midY)
+        #expect(low.maxY <= screen.height - CoachAttachLayout.bottomGap)
         // Nine lines mid-conversation still fit under the status bar.
         let tall = CoachAttachLayout.menuFrame(height: CoachAttachLayout.menuHeight(rows: 9, dividers: 1), anchor: resting, screen: screen, topInset: 62)
         #expect(tall.minY >= 62 && tall.maxY <= screen.height - CoachAttachLayout.bottomGap)
