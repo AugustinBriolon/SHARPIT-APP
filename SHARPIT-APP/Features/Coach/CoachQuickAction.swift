@@ -119,6 +119,8 @@ enum CoachSessionChoices {
 /// The « + » card's pages: what can be joined to the message, or the sessions to pick one from.
 enum CoachPanelPage: Equatable {
     case actions
+    case camera
+    case photos
     case subjects(CoachSubjectPick)
 }
 
@@ -130,8 +132,10 @@ enum CoachAttachment: CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// The panel's lines under the photo strip, which carries the camera itself.
-    static let panelRows: [CoachAttachment] = [.library, .plannedSession, .doneSession]
+    /// The « + » card's lines; the camera only where there is one.
+    static func menuRows(hasCamera: Bool) -> [CoachAttachment] {
+        allCases.filter { hasCamera || $0 != .camera }
+    }
 
     var label: String {
         switch self {
@@ -142,9 +146,13 @@ enum CoachAttachment: CaseIterable, Identifiable {
         }
     }
 
-    /// Under the strip of the newest photos, the library line opens the rest of them.
-    var panelLabel: String {
-        self == .library ? String(localized: "Toutes les photos") : label
+    /// In the « + » card, as short as ChatGPT's: the card itself becomes the camera or the photos.
+    var menuLabel: String {
+        switch self {
+        case .camera: String(localized: "Appareil photo")
+        case .library: String(localized: "Photos")
+        case .plannedSession, .doneSession: label
+        }
     }
 
     var symbol: String {

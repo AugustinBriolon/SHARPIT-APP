@@ -302,13 +302,13 @@ for a meal). A question with a photo that is refused (402, 413, 429) or never le
 goes back in the composer — photo, words, subject, in one `SharpitMotion.run` (`CoachStore.returnToComposer`); one the coach had started to
 answer stays in the thread. `SharpitScreenDemo photo-notice`.
 
-**The « + » takes the keyboard's place (`docs/adr/0081`, the athlete's call, 2026-12-20, from ChatGPT's).** This
-replaces the « + » card above: the panel is the keyboard itself (`CoachPanelKeyboard`, an unseen field whose
-`inputView` hosts `CoachAttachPanel`), so the system swaps them on its own animation and the box never moves; the
-« + » turns to a cross that gives the keyboard back. It holds the camera and the 24 newest photos in one strip
-(`CoachRecentPhotos`, library access asked from the strip's tile only), « Toutes les photos », the two session
-pickers and, once a conversation runs, « Demander » with the starting points — never shown twice on one screen: on an
-empty thread they stay over the box, which they leave while the panel is up. `-SharpitCoachDemo -SharpitCoachEmpty
--SharpitCoachQuickActions` swaps keyboard and panel twice (`-SharpitCoachOneQuestion` instead of `-SharpitCoachEmpty`
-for a running conversation); `xcrun simctl privacy <udid> grant photos app.sharpit.ios` and `simctl addmedia` fill the strip.
-
+**The « + » card grows over the keyboard (`docs/adr/0081`, the athlete's call, 2026-12-20, from a recording of
+ChatGPT's).** This replaces the « + » card above. The keyboard never moves: « + » grows a glass card out of the button
+over the keys (`CoachAttachCard`, frames in `CoachAttachLayout`, one spring), and « Appareil photo » or « Photos » turn
+that same card into a live camera (`CoachCameraPage`, `CoachLiveCamera`) or Apple's embedded picker
+(`CoachPhotosPage`: no library access asked); a picture taken or chosen closes the card onto its thumbnail in the box
+(`land`). The card is drawn in the system's `UITextEffectsWindow` (`CoachAttachOverlay`), the one layer over the
+keyboard — on an iPhone; the simulator's keyboard covers it, so judge the overlap on a device. Once a conversation
+runs the menu also lists the starting points; on an empty thread they stay over the box. The one-time sending notice
+comes before the camera or the photos (`turn(to:)`). `-SharpitCoachDemo -SharpitCoachEmpty -SharpitCoachQuickActions`
+plays the menu, the photos, back, the camera and a landing (`-SharpitCoachOneQuestion` for a running conversation).

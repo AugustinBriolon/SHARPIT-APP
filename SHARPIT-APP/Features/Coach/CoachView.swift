@@ -32,10 +32,12 @@ struct CoachView: View {
     @State private var showingUsage = false
     @FocusState private var composerIsFocused: Bool
     @State private var showsJumpToLatest = false
-    /// The « + »: a panel in the keyboard's place, on its page.
+    /// The « + »: a card grown out of it over the keyboard, on its page.
     @State private var panel = CoachAttachPanelModel()
-    /// The library's newest pictures, for the panel's strip.
-    @State private var recents = CoachRecentPhotos()
+    /// The one-time notice, asked before the card's camera or photos open.
+    @State private var showsPhotoNotice = false
+    /// The page the notice was asked for: opened once the athlete agreed.
+    @State private var pageAfterNotice: CoachPanelPage?
     /// The sessions the pickers offer, read when the tab opens.
     @State private var subjects: CoachSubjectsStore
     /// The microphone held down: dictating until it is let go.
@@ -92,7 +94,7 @@ struct CoachView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 thread
-                if showsJumpToLatest, !panel.isOpen, !store.isEmpty {
+                if showsJumpToLatest, !store.isEmpty {
                     jumpToLatestButton
                         .padding(.bottom, SharpitSpacing.sm)
                 }
@@ -107,6 +109,16 @@ struct CoachView: View {
                 .task { await askDemoQuestions() }
                 #endif
             .photoPicking($photoRequest) { joinPhoto($0) }
+            // The card comes back on the page asked for once the notice is gone and agreed to.
+            .sheet(isPresented: $showsPhotoNotice, onDismiss: {
+                guard let page = pageAfterNotice, PhotoSendingPreference.isAccepted() else { return }
+                pageAfterNotice = nil
+                panel.page = page
+                panel.landing = nil
+                panel.isOpen = true
+            }) {
+                PhotoSendingNoticeSheet()
+            }
             .navigationTitle("Coach")
             .navigationBarTitleDisplayMode(.inline)
             .modifier(LiquidNavChrome())
@@ -494,7 +506,7 @@ struct CoachView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             // Gone under the open card: seen through it as it faded in, the two lists crossed.
-            if showsSuggestions, !panel.isOpen {
+            if showsSuggestions {
                 // An empty thread's ways in, low, where the thumb is: the whole list, so the « + »
                 // stays away until a conversation runs.
                 // Each as wide as its words: the space beside them stays the thread's, where a touch
@@ -504,11 +516,10 @@ struct CoachView: View {
                     .transition(.opacity)
             }
             SharpitGlassGroup { composerBox }
-                // Unseen: its input view is the « + »'s panel, standing in the keyboard's place.
-                .background(alignment: .bottomLeading) {
-                    CoachPanelKeyboard(isOpen: $panel.isOpen, panel: attachPanel)
+                // Unseen: it owns the window the « + »'s card is drawn in, over the keyboard.
+                .background {
+                    CoachAttachOverlay(isOpen: panel.isOpen, card: attachCard)
                         .frame(width: 1, height: 1)
-                        .opacity(0.01)
                         .accessibilityHidden(true)
                 }
         }
@@ -611,26 +622,22 @@ struct CoachView: View {
     /// the question, for the asks the coach answers best (adjusting a session or the week).
     private var quickActionsButton: some View {
         Button {
-            // Open, the « + » turns to a cross that gives the keyboard back, as ChatGPT's does.
-            if panel.isOpen {
-                composerIsFocused = true
-            } else {
-                panel.page = .actions
-                panel.opensFromLines = false
-                panel.isOpen = true
-            }
+            panel.page = .actions
+            panel.opensFromLines = false
+            panel.landing = nil
+            panel.isOpen = true
         } label: {
             Image(systemName: "plus")
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(SharpitColor.foreground)
-                .rotationEffect(.degrees(panel.isOpen ? 45 : 0))
-                .animation(SharpitMotion.keyboard, value: panel.isOpen)
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
                 .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
         .disabled(store.isReplying)
-        .accessibilityLabel(panel.isOpen ? "Revenir au clavier" : "Joindre au message")
+        .accessibilityLabel("Joindre au message")
+        // Where the card grows from, on screen.
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { panel.anchor = $0 }
         .transition(.opacity)
     }
 
@@ -663,32 +670,57 @@ struct CoachView: View {
         .accessibilityLabel("Dictée en cours")
     }
 
-    /// What stands in the keyboard's place once « + » is touched (`CoachAttachPanel`).
-    private var attachPanel: some View {
-        CoachAttachPanel(
+    /// The card « + » opens, drawn over the keyboard (`CoachAttachCard`).
+    private var attachCard: some View {
+        CoachAttachCard(
             model: panel,
-            recents: recents,
             subjects: subjects,
             // The lines over the box leave once a conversation runs: here they stay reachable.
             asks: store.isEmpty ? [] : panelActions,
             hasCamera: CoachCamera.isAvailable,
-            onCamera: { photoRequest = .camera },
-            onRecent: { photoRequest = .recent($0) },
             onAttachment: join,
             onAsk: start,
             onContext: attach,
-            onBack: goBack
+            onPhoto: land,
+            onAllPhotos: {
+                panel.isOpen = false
+                photoRequest = .library
+            },
+            onBack: goBack,
+            onClose: { panel.isOpen = false }
         )
     }
 
-    /// A line under the strip: every photo, or first which session.
+    /// A line of the card: it turns into the camera or the photos, or asks which session.
     private func join(_ attachment: CoachAttachment) {
         switch attachment {
-        case .camera: photoRequest = .camera
-        case .library: photoRequest = .library
+        case .camera: turn(to: .camera)
+        case .library: turn(to: .photos)
         case .plannedSession, .doneSession:
             Task { await subjects.refresh() }
-            SharpitMotion.run(SharpitMotion.reveal) { panel.page = .subjects(.attachment(attachment)) }
+            panel.page = .subjects(.attachment(attachment))
+        }
+    }
+
+    /// The camera or the photos — after the one-time notice, so neither opens until the
+    /// athlete agreed that a photo leaves the iPhone (`docs/adr/0079`).
+    private func turn(to page: CoachPanelPage) {
+        guard PhotoSendingPreference.isAccepted() else {
+            pageAfterNotice = page
+            panel.isOpen = false
+            showsPhotoNotice = true
+            return
+        }
+        panel.page = page
+    }
+
+    /// A picture taken or chosen: the card closes onto its thumbnail as the box takes it.
+    private func land(_ image: UIImage) {
+        panel.landing = image
+        joinPhoto(image)
+        Task {
+            try? await Task.sleep(for: .milliseconds(340))
+            panel.isOpen = false
         }
     }
 
@@ -706,17 +738,17 @@ struct CoachView: View {
         }
     }
 
-    /// Back to the panel's first page; a starting point's picker, opened from a line over the
-    /// box, gives the keyboard back instead.
+    /// Back to the card's lines; a starting point's picker, opened from a line over the box,
+    /// simply closes.
     private func goBack() {
         if panel.opensFromLines {
-            composerIsFocused = true
+            panel.isOpen = false
             return
         }
-        SharpitMotion.run(SharpitMotion.reveal) { panel.page = .actions }
+        panel.page = .actions
     }
 
-    /// The keyboard or the panel in its place, whichever is up, goes down.
+    /// The keyboard goes down, and the card with it.
     private func putKeyboardAway() {
         composerIsFocused = false
         panel.isOpen = false
@@ -731,21 +763,18 @@ struct CoachView: View {
             attach(action.context(trainingDayId: TrainingDayId.today()))
             return
         }
-        // Which session first: the panel turns to them, raised in the keyboard's place if it
-        // was not (the empty thread's lines live outside it). Read already; refreshed behind.
+        // Which session first: the card turns to them, opened on them if it was not (the
+        // empty thread's lines live outside it). Read already; refreshed behind.
         Task { await subjects.refresh() }
-        if panel.isOpen {
-            SharpitMotion.run(SharpitMotion.reveal) { panel.page = .subjects(.quickAction(action)) }
-        } else {
-            panel.page = .subjects(.quickAction(action))
-            panel.opensFromLines = true
-            panel.isOpen = true
-        }
+        panel.opensFromLines = !panel.isOpen
+        panel.landing = nil
+        panel.page = .subjects(.quickAction(action))
+        panel.isOpen = true
     }
 
     private func attach(_ context: CoachDiscussContext) {
         SharpitMotion.run(SharpitMotion.selection) { store.attach(context) }
-        // The keyboard takes the panel's place: the subject is there, the words follow.
+        panel.isOpen = false
         composerIsFocused = true
     }
 
@@ -802,23 +831,30 @@ struct CoachView: View {
             return
         }
         if demoOpensQuickActions {
-            // The keyboard, then the panel in its place, then back: the swap seen twice. With
-            // `-SharpitCoachOneQuestion` a conversation runs first: the panel then offers « Demander ».
+            // The keyboard, then the card over it: its lines, the photos, back, the camera.
+            // With `-SharpitCoachOneQuestion` a conversation runs first: the card lists « Demander ».
             try? await Task.sleep(for: .seconds(1))
             for question in demoQuestions {
                 store.draft = question
                 await store.send()
             }
             composerIsFocused = true
-            for _ in 0..<2 {
-                try? await Task.sleep(for: .seconds(1.6))
-                panel.page = .actions
-                panel.isOpen = true
-                try? await Task.sleep(for: .seconds(1.8))
-                composerIsFocused = true
-            }
             try? await Task.sleep(for: .seconds(1.6))
+            panel.page = .actions
             panel.isOpen = true
+            try? await Task.sleep(for: .seconds(1.6))
+            PhotoSendingPreference.accept()
+            join(.library)
+            try? await Task.sleep(for: .seconds(2.4))
+            goBack()
+            try? await Task.sleep(for: .seconds(1.4))
+            join(.camera)
+            try? await Task.sleep(for: .seconds(1.6))
+            let picture = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1_200)).image { context in
+                UIColor.systemOrange.setFill(); context.fill(CGRect(x: 0, y: 0, width: 900, height: 1_200))
+                UIColor.systemGreen.setFill(); context.cgContext.fillEllipse(in: CGRect(x: 150, y: 300, width: 600, height: 600))
+            }
+            land(picture)
             return
         }
         for question in demoQuestions {

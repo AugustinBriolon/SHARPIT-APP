@@ -137,23 +137,6 @@
         }
       }
     },
-    "NSPhotoLibraryUsageDescription" : {
-      "comment" : "Privacy - Photo Library Usage Description",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SharpIt uses your photo library to show your latest photos beside the coach: the one you touch is sent to be read and is not kept. The others stay on your device."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SHARPIT utilise ta photothèque pour te montrer tes dernières photos à côté du coach : celle que tu touches est envoyée pour être lue, et n'est pas conservée. Les autres restent sur ton appareil."
-          }
-        }
-      }
-    },
     "NSSpeechRecognitionUsageDescription" : {
       "comment" : "Privacy - Speech Recognition Usage Description",
       "localizations" : {

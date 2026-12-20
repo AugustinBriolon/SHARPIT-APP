@@ -1,5 +1,4 @@
 import Foundation
-import Photos
 import Testing
 import UIKit
 @testable import Sharpit
@@ -78,32 +77,44 @@ import UIKit
         #expect(CoachMessage(role: .user, text: "Sans").hadPhoto == false)
     }
 
-    @Test func thePanelsLinesNeverRepeatTheCameraOfItsStrip() {
-        // The camera leads the photo strip; the lines under it never repeat it.
-        #expect(CoachAttachment.panelRows == [.library, .plannedSession, .doneSession])
-        #expect(CoachAttachment.library.panelLabel == "Toutes les photos")
-        #expect(Set(CoachAttachment.allCases.map(\.label)).isDisjoint(with: Set(CoachQuickAction.allCases.map(\.label))))
+    @Test func theCardListsTheCameraOnlyWhereThereIsOne() {
+        #expect(CoachAttachment.menuRows(hasCamera: false) == [.library, .plannedSession, .doneSession])
+        #expect(CoachAttachment.menuRows(hasCamera: true).first == .camera)
+        #expect(Set(CoachAttachment.allCases.map(\.menuLabel)).isDisjoint(with: Set(CoachQuickAction.allCases.map(\.label))))
     }
 
-    @Test func theStripShowsPhotosOnlyOnceTheLibraryIsOpen() {
-        #expect(CoachRecentPhotos.access(of: .authorized) == .granted)
-        // The pictures the athlete chose are enough for the strip.
-        #expect(CoachRecentPhotos.access(of: .limited) == .granted)
-        #expect(CoachRecentPhotos.access(of: .notDetermined) == .unknown)
-        #expect(CoachRecentPhotos.access(of: .denied) == .refused)
-        #expect(CoachRecentPhotos.access(of: .restricted) == .refused)
+    @Test func theMenuGrowsAroundThePlusAndStaysOnScreen() {
+        let screen = CGSize(width: 402, height: 874)
+        // The keyboard up: the « + » sits mid-screen and the menu stands around it.
+        let raised = CGRect(x: 22, y: 488, width: 44, height: 44)
+        let height = CoachAttachLayout.menuHeight(rows: 4, dividers: 0)
+        let menu = CoachAttachLayout.menuFrame(height: height, anchor: raised, screen: screen, topInset: 62)
+        #expect(menu.contains(CGPoint(x: raised.midX, y: raised.midY)))
+        #expect(menu.height == height)
+        // The keyboard down: the « + » is at the foot of the screen, the menu stops 12 pt short of it.
+        let resting = CGRect(x: 22, y: 800, width: 44, height: 44)
+        let low = CoachAttachLayout.menuFrame(height: height, anchor: resting, screen: screen, topInset: 62)
+        #expect(low.maxY == screen.height - CoachAttachLayout.bottomGap)
+        // Nine lines mid-conversation still fit under the status bar.
+        let tall = CoachAttachLayout.menuFrame(height: CoachAttachLayout.menuHeight(rows: 9, dividers: 1), anchor: resting, screen: screen, topInset: 62)
+        #expect(tall.minY >= 62 && tall.maxY <= screen.height - CoachAttachLayout.bottomGap)
     }
 
-    @MainActor @Test func thePanelTakesTheHeightOfTheLastRealKeyboard() {
-        let kept = CoachKeyboardHeight.last
-        defer { CoachKeyboardHeight.last = kept; CoachKeyboardHeight.panelIsUp = false }
-        CoachKeyboardHeight.record(360)
-        #expect(CoachKeyboardHeight.last == 360)
-        // The panel's own rise, and a keyboard's accessory bar alone, never set it.
-        CoachKeyboardHeight.panelIsUp = true
-        CoachKeyboardHeight.record(300)
-        CoachKeyboardHeight.panelIsUp = false
-        CoachKeyboardHeight.record(44)
-        #expect(CoachKeyboardHeight.last == 360)
+    @Test func theCameraCardTakesTheKeyboardsPlaceAsChatGPTs() {
+        let screen = CGSize(width: 402, height: 874)
+        // Measured on ChatGPT: from 128 pt over the box to 12 pt off the edge, 11 pt from the sides.
+        let card = CoachAttachLayout.cardFrame(anchor: CGRect(x: 22, y: 488, width: 44, height: 44), screen: screen, topInset: 62)
+        #expect(card == CGRect(x: 11, y: 360, width: 380, height: 502))
+        // The keyboard down, it keeps a camera's height rather than hugging the box.
+        let low = CoachAttachLayout.cardFrame(anchor: CGRect(x: 22, y: 800, width: 44, height: 44), screen: screen, topInset: 62)
+        #expect(low.height == CoachAttachLayout.minimumCardHeight)
+        // A picture lands on the thumbnail's place, over the « + ».
+        let landing = CoachAttachLayout.landingFrame(anchor: CGRect(x: 22, y: 488, width: 44, height: 44))
+        #expect(landing.maxY < 488 && landing.width == 64)
+    }
+
+    @Test func theCardIsLaidInTheWindowThatCarriesTheKeyboard() {
+        #expect(CoachAttachOverlayWindow.carriesTheKeyboard("UITextEffectsWindow"))
+        #expect(!CoachAttachOverlayWindow.carriesTheKeyboard("UIWindow"))
     }
 }

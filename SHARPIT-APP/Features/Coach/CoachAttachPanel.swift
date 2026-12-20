@@ -1,169 +1,190 @@
-import Photos
+import AVFoundation
+import PhotosUI
 import SwiftUI
 import UIKit
 
-/// The « + »'s state, shared by the composer and the panel that takes the keyboard's place.
+/// The « + »'s state, shared by the composer and the card that grows out of it.
 @Observable
 final class CoachAttachPanelModel {
-    /// The panel stands where the keyboard is (the athlete's call, 2026-12-20, from ChatGPT's).
     var isOpen = false
     var page = CoachPanelPage.actions
-    /// A starting point's picker opened from a line over the box: back closes the panel.
+    /// A starting point's picker opened from a line over the box: back closes the card.
     var opensFromLines = false
+    /// The « + » on screen, where the card grows from.
+    var anchor = CGRect.zero
+    /// The picture the card closes onto as it lands in the box.
+    var landing: UIImage?
 }
 
-/// The library's newest pictures, for the strip the « + » opens on. Read only once the athlete
-/// let the app see the library (all of it, or the pictures they chose).
-@Observable
-final class CoachRecentPhotos {
-    enum Access { case unknown, granted, refused }
+/// Where the card stands, from ChatGPT's own (measured on a recording, 2026-12-20): the menu
+/// grows around the « + », the camera and the photos take the keyboard's place from 128 pt
+/// over the box down to 12 pt off the screen's edge, 11 pt from its sides.
+nonisolated enum CoachAttachLayout {
+    static let rowHeight: CGFloat = 52
+    static let menuWidth: CGFloat = 290
+    static let menuPadding: CGFloat = 8
+    static let dividerHeight: CGFloat = 9
+    static let sideGap: CGFloat = 11
+    static let bottomGap: CGFloat = 12
+    static let corner: CGFloat = 28
+    static let minimumCardHeight: CGFloat = 440
+    static let landingSide: CGFloat = 64
 
-    static let count = 24
-    private(set) var access: Access = CoachRecentPhotos.access(of: PHPhotoLibrary.authorizationStatus(for: .readWrite))
-    private(set) var assetIds: [String] = []
-
-    nonisolated static func access(of status: PHAuthorizationStatus) -> Access {
-        switch status {
-        case .authorized, .limited: .granted
-        case .notDetermined: .unknown
-        default: .refused
-        }
+    static func menuHeight(rows: Int, dividers: Int) -> CGFloat {
+        CGFloat(rows) * rowHeight + CGFloat(dividers) * dividerHeight + menuPadding * 2
     }
 
-    /// The system's question, asked only from the strip's own tile.
-    func ask() async {
-        _ = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-        refresh()
+    /// Around the « + », a little under its centre, kept on screen.
+    static func menuFrame(height: CGFloat, anchor: CGRect, screen: CGSize, topInset: CGFloat) -> CGRect {
+        let wanted = anchor.midY + 26 - height / 2
+        let top = max(min(wanted, screen.height - bottomGap - height), topInset + 8)
+        return CGRect(x: 15, y: top, width: min(menuWidth, screen.width - 30), height: min(height, screen.height - bottomGap - top))
     }
 
-    func refresh() {
-        access = Self.access(of: PHPhotoLibrary.authorizationStatus(for: .readWrite))
-        assetIds = access == .granted ? Self.newestIds(limit: Self.count) : []
+    /// The camera's and the photos' card: over the box and the keyboard under it.
+    static func cardFrame(anchor: CGRect, screen: CGSize, topInset: CGFloat) -> CGRect {
+        let lowest = screen.height - bottomGap - minimumCardHeight
+        let top = max(min(anchor.minY - 128, lowest), topInset + 8)
+        return CGRect(x: sideGap, y: top, width: screen.width - sideGap * 2, height: screen.height - bottomGap - top)
     }
 
-    nonisolated static func newestIds(limit: Int) -> [String] {
-        let options = PHFetchOptions()
-        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        options.fetchLimit = limit
-        let assets = PHAsset.fetchAssets(with: .image, options: options)
-        return (0..<assets.count).map { assets.object(at: $0).localIdentifier }
-    }
-
-    /// One picture at `side` pixels on its long edge (square-cropped for a tile), from iCloud if
-    /// need be. Built here, nonisolated: PhotoKit calls back on its own queue.
-    nonisolated static func image(_ id: String, side: CGFloat, fills: Bool = false) async -> UIImage? {
-        guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { return nil }
-        let options = PHImageRequestOptions()
-        // One answer only: the opportunistic mode calls twice, and a continuation resumes once.
-        options.deliveryMode = .highQualityFormat
-        options.resizeMode = .fast
-        options.isNetworkAccessAllowed = true
-        return await withCheckedContinuation { continuation in
-            PHImageManager.default().requestImage(
-                for: asset,
-                targetSize: CGSize(width: side, height: side),
-                contentMode: fills ? .aspectFill : .aspectFit,
-                options: options
-            ) { image, _ in
-                continuation.resume(returning: image)
-            }
-        }
+    /// Where a picture lands: the thumbnail's place in the box, over the « + ».
+    static func landingFrame(anchor: CGRect) -> CGRect {
+        CGRect(x: anchor.minX + 8, y: anchor.minY - landingSide - 8, width: landingSide, height: landingSide)
     }
 }
 
-/// What stands in the keyboard's place once « + » is touched: the camera and the newest
-/// photos in one strip, then « Toutes les photos » and the sessions to join; mid-conversation,
-/// the starting points too, since the lines over the box are gone by then. A session to pick
-/// is a second page, pushed from the trailing edge and swiped back.
-struct CoachAttachPanel: View {
+/// The card « + » opens, as ChatGPT's: it grows out of the « + » over the keyboard, which
+/// stays where it is; « Appareil photo » and « Photos » turn the same card into a live camera
+/// or the library's grid, and a picture taken or chosen closes it onto its thumbnail in the box.
+struct CoachAttachCard: View {
     @Bindable var model: CoachAttachPanelModel
-    let recents: CoachRecentPhotos
     let subjects: CoachSubjectsStore
-    /// The starting points, offered here only once a conversation runs.
+    /// The starting points, listed here only once a conversation runs.
     let asks: [CoachQuickAction]
     let hasCamera: Bool
-    let onCamera: () -> Void
-    let onRecent: (String) -> Void
     let onAttachment: (CoachAttachment) -> Void
     let onAsk: (CoachQuickAction) -> Void
     let onContext: (CoachDiscussContext) -> Void
+    let onPhoto: (UIImage) -> Void
+    let onAllPhotos: () -> Void
     let onBack: () -> Void
+    let onClose: () -> Void
 
+    @State private var isShown = false
     @State private var backSwipe: CGFloat = 0
-    private static let tileSide: CGFloat = 84
+
+    /// One spring for the card growing, turning and closing: quick, no bounce.
+    private static var morph: Animation { SharpitMotion.gated(.spring(response: 0.34, dampingFraction: 0.88)) }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            switch model.page {
-            case .actions: actionsPage.transition(.move(edge: .leading).combined(with: .opacity))
-            case .subjects(let pick): subjectsPage(for: pick).transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .clipped()
-        .onAppear { recents.refresh() }
-    }
-
-    private var actionsPage: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if showsStrip { photoStrip.padding(.vertical, SharpitSpacing.sm) }
-                CoachAttachmentList(attachments: CoachAttachment.panelRows, onPick: onAttachment)
-                if !asks.isEmpty {
-                    SharpitEyebrow(String(localized: "Demander"))
-                        .padding(.horizontal, SharpitSpacing.md)
-                        .padding(.top, SharpitSpacing.md)
-                        .padding(.bottom, SharpitSpacing.xxs)
-                    CoachQuickActionList(actions: asks, onPick: onAsk)
+        GeometryReader { proxy in
+            let frame = frame(in: proxy)
+            ZStack(alignment: .topLeading) {
+                // A touch outside closes the card and goes no further, as a menu's does.
+                Color.black.opacity(0.001).onTapGesture(perform: onClose)
+                if isShown {
+                    card
+                        .frame(width: frame.width, height: frame.height)
+                        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                        .sharpitShadow(.control)
+                        .offset(x: frame.minX, y: frame.minY)
+                        .transition(.scale(scale: 0.5, anchor: growAnchor(in: frame)).combined(with: .opacity))
                 }
             }
-            .padding(.bottom, SharpitSpacing.sm)
+            .animation(Self.morph, value: model.page)
+            .animation(Self.morph, value: model.landing != nil)
+        }
+        .ignoresSafeArea()
+        .onChange(of: model.isOpen, initial: true) { _, isOpen in
+            withAnimation(isOpen ? Self.morph : SharpitMotion.gated(.easeOut(duration: 0.16))) { isShown = isOpen }
+        }
+    }
+
+    private var corner: CGFloat {
+        model.landing == nil ? CoachAttachLayout.corner : CoachAttachLayout.landingSide * 0.22
+    }
+
+    private func frame(in proxy: GeometryProxy) -> CGRect {
+        if model.landing != nil { return CoachAttachLayout.landingFrame(anchor: model.anchor) }
+        switch model.page {
+        case .actions:
+            return CoachAttachLayout.menuFrame(
+                height: CoachAttachLayout.menuHeight(rows: attachments.count + asks.count, dividers: asks.isEmpty ? 0 : 1),
+                anchor: model.anchor, screen: proxy.size, topInset: proxy.safeAreaInsets.top
+            )
+        case .camera, .photos, .subjects:
+            return CoachAttachLayout.cardFrame(anchor: model.anchor, screen: proxy.size, topInset: proxy.safeAreaInsets.top)
+        }
+    }
+
+    /// The « + » as a point of the card, so it grows out of the button.
+    private func growAnchor(in frame: CGRect) -> UnitPoint {
+        guard frame.width > 0, frame.height > 0 else { return .bottomLeading }
+        return UnitPoint(
+            x: min(max((model.anchor.midX - frame.minX) / frame.width, 0), 1),
+            y: min(max((model.anchor.midY - frame.minY) / frame.height, 0), 1)
+        )
+    }
+
+    @ViewBuilder
+    private var card: some View {
+        if let landing = model.landing {
+            Image(uiImage: landing).resizable().scaledToFill()
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .clipped()
+        } else {
+            ZStack {
+                switch model.page {
+                case .actions: menu.transition(.blurReplace)
+                case .camera:
+                    CoachCameraPage(onBack: onBack, onShot: onPhoto).transition(.blurReplace)
+                case .photos:
+                    CoachPhotosPage(onBack: onBack, onAll: onAllPhotos, onAdd: onPhoto).transition(.blurReplace)
+                case .subjects(let pick): subjectsPage(for: pick).transition(.blurReplace)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .sharpitGlassControl(in: RoundedRectangle(cornerRadius: CoachAttachLayout.corner, style: .continuous), fallback: SharpitColor.card)
+        }
+    }
+
+    private var attachments: [CoachAttachment] { CoachAttachment.menuRows(hasCamera: hasCamera) }
+
+    private var menu: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(attachments) { attachment in
+                    row(symbol: attachment.symbol, label: attachment.menuLabel) { onAttachment(attachment) }
+                }
+                if !asks.isEmpty {
+                    CliniqueDivider().frame(height: CoachAttachLayout.dividerHeight)
+                    ForEach(asks, id: \.self) { ask in
+                        row(symbol: ask.symbol, label: ask.label) { onAsk(ask) }
+                    }
+                }
+            }
+            .padding(.vertical, CoachAttachLayout.menuPadding)
         }
         .scrollBounceBehavior(.basedOnSize)
     }
 
-    private var showsStrip: Bool { hasCamera || recents.access != .refused }
-
-    private var photoStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: SharpitSpacing.xs) {
-                if hasCamera {
-                    stripButton(symbol: "camera", label: String(localized: "Appareil photo"), action: onCamera)
-                }
-                switch recents.access {
-                case .granted:
-                    ForEach(recents.assetIds, id: \.self) { id in
-                        Button { onRecent(id) } label: { CoachRecentPhotoTile(assetId: id, side: Self.tileSide) }
-                            .buttonStyle(.sharpitPressable)
-                            .accessibilityLabel("Joindre cette photo")
-                    }
-                case .unknown:
-                    stripButton(symbol: "photo.on.rectangle", label: String(localized: "Voir mes photos ici"), wide: true) {
-                        Task { await recents.ask() }
-                    }
-                case .refused:
-                    EmptyView()
-                }
-            }
-            .padding(.horizontal, SharpitSpacing.md)
-        }
-        .frame(height: Self.tileSide)
-    }
-
-    private func stripButton(symbol: String, label: String, wide: Bool = false, action: @escaping () -> Void) -> some View {
+    private func row(symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: SharpitSpacing.xxs) {
-                Image(systemName: symbol).font(.system(size: 20, weight: .regular))
-                if wide { Text(label).font(SharpitTypography.meta).multilineTextAlignment(.center) }
+            HStack(spacing: SharpitSpacing.md) {
+                Image(systemName: symbol)
+                    .font(.system(size: 19, weight: .regular))
+                    .frame(width: 26)
+                    .accessibilityHidden(true)
+                Text(label).font(SharpitTypography.body).lineLimit(1)
+                Spacer(minLength: 0)
             }
             .foregroundStyle(SharpitColor.foreground)
-            .padding(.horizontal, SharpitSpacing.xs)
-            .frame(width: wide ? Self.tileSide * 1.6 : Self.tileSide, height: Self.tileSide)
-            .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.horizontal, 20)
+            .frame(height: CoachAttachLayout.rowHeight)
             .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
-        .accessibilityLabel(label)
     }
 
     private func subjectsPage(for pick: CoachSubjectPick) -> some View {
@@ -179,6 +200,7 @@ struct CoachAttachPanel: View {
             onNone: none,
             fillsHeight: true
         )
+        .padding(.top, SharpitSpacing.xxs)
         // Swiped back as a navigation step is: 1:1 under the finger, a flick projected past a
         // third of the width goes back; short of it, a critically damped spring takes it home.
         .offset(x: backSwipe)
@@ -211,153 +233,334 @@ struct CoachAttachPanel: View {
     }
 }
 
-/// A library picture in the strip, read at the tile's size; a quiet tile until it comes.
-struct CoachRecentPhotoTile: View {
-    let assetId: String
-    let side: CGFloat
-    @State private var image: UIImage?
-    @Environment(\.displayScale) private var displayScale
+/// A round control laid over a picture: the way back, the camera's turn.
+private struct CoachCardRoundButton: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
 
     var body: some View {
-        SharpitColor.tile
-            .overlay {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
-                }
-            }
-            .frame(width: side, height: side)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .task(id: assetId) {
-                let read = await CoachRecentPhotos.image(assetId, side: side * displayScale, fills: true)
-                withAnimation(SharpitMotion.fade) { image = read }
-            }
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(.black.opacity(0.55), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityLabel(label)
     }
 }
 
-/// The panel as the keyboard itself, as Messages and ChatGPT do: an unseen field whose input
-/// view is the panel. Touching « + » hands it the focus, and the system swaps the keyboard for
-/// the panel on its own animation — the box above never moves — and a touch in the box swaps
-/// them back. The thread's drag takes it down as it takes the keyboard.
-struct CoachPanelKeyboard<Panel: View>: UIViewRepresentable {
-    @Binding var isOpen: Bool
-    let panel: Panel
+/// The library's grid in the card — Apple's own picker, embedded: it runs outside the app, so
+/// no access to the library is asked. One picture chosen turns « Toutes les photos » into
+/// « Ajouter 1 photo ».
+struct CoachPhotosPage: View {
+    let onBack: () -> Void
+    let onAll: () -> Void
+    let onAdd: (UIImage) -> Void
+
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var isReading = false
+
+    var body: some View {
+        PhotosPicker(selection: $picked, maxSelectionCount: 1, selectionBehavior: .continuous, matching: .images, preferredItemEncoding: .compatible) {
+            EmptyView()
+        }
+        .photosPickerStyle(.inline)
+        .photosPickerAccessoryVisibility(.hidden, edges: .all)
+        .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
+        .overlay(alignment: .bottom) {
+            HStack {
+                CoachCardRoundButton(symbol: "chevron.left", label: String(localized: "Retour"), action: onBack)
+                Spacer(minLength: 0)
+                Button(action: picked.isEmpty ? onAll : add) {
+                    Text(picked.isEmpty ? String(localized: "Toutes les photos") : String(localized: "Ajouter 1 photo"))
+                        .font(SharpitTypography.label.weight(.semibold))
+                        .foregroundStyle(picked.isEmpty ? Color.white : SharpitColor.primaryForeground)
+                        .padding(.horizontal, SharpitSpacing.md)
+                        .frame(height: 36)
+                        .background(picked.isEmpty ? AnyShapeStyle(.black.opacity(0.55)) : AnyShapeStyle(SharpitColor.primary), in: Capsule())
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.sharpitPressable)
+                .disabled(isReading)
+                .animation(SharpitMotion.selection, value: picked.isEmpty)
+            }
+            .padding(.horizontal, SharpitSpacing.xs)
+            .padding(.bottom, SharpitSpacing.xs)
+        }
+    }
+
+    private func add() {
+        guard let item = picked.first, !isReading else { return }
+        isReading = true
+        Task {
+            let data = try? await item.loadTransferable(type: Data.self)
+            isReading = false
+            if let image = data.flatMap(UIImage.init(data:)) { onAdd(image) } else { picked = [] }
+        }
+    }
+}
+
+/// The camera live in the card: the way back, the shutter, the other lens.
+struct CoachCameraPage: View {
+    let onBack: () -> Void
+    let onShot: (UIImage) -> Void
+
+    @State private var camera = CoachLiveCamera()
+    @State private var start: CoachLiveCamera.Start?
+    @State private var isShooting = false
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if start == .live {
+                CoachCameraPreview(session: camera.session).transition(.opacity)
+            } else if let start {
+                unavailable(start)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            HStack {
+                CoachCardRoundButton(symbol: "chevron.left", label: String(localized: "Retour"), action: onBack)
+                Spacer(minLength: 0)
+                if start == .live {
+                    CoachCardRoundButton(symbol: "arrow.triangle.2.circlepath", label: String(localized: "Changer d'objectif")) { camera.flip() }
+                }
+            }
+            .overlay { if start == .live { shutter } }
+            .padding(.horizontal, SharpitSpacing.xs)
+            .padding(.bottom, SharpitSpacing.sm)
+        }
+        .task {
+            let answer = await camera.start()
+            withAnimation(SharpitMotion.fade) { start = answer }
+        }
+        .onDisappear { camera.stop() }
+    }
+
+    private var shutter: some View {
+        Button {
+            guard !isShooting else { return }
+            isShooting = true
+            Task {
+                let image = await camera.capture()
+                isShooting = false
+                if let image { onShot(image) }
+            }
+        } label: {
+            Circle().fill(.white)
+                .frame(width: 58, height: 58)
+                .overlay { Circle().strokeBorder(.black.opacity(0.15), lineWidth: 1) }
+                .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityLabel("Prendre la photo")
+    }
+
+    private func unavailable(_ start: CoachLiveCamera.Start) -> some View {
+        VStack(spacing: SharpitSpacing.sm) {
+            Image(systemName: "camera").font(.system(size: 26, weight: .regular))
+            Text(start == .refused ? String(localized: "L'appareil photo n'est pas autorisé pour SharpIt.") : String(localized: "Pas d'appareil photo sur cet appareil."))
+                .font(SharpitTypography.body)
+                .multilineTextAlignment(.center)
+            if start == .refused, let settings = URL(string: UIApplication.openSettingsURLString) {
+                Button(String(localized: "Ouvrir Réglages")) { openURL(settings) }
+                    .font(SharpitTypography.bodyEmphasis)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(SharpitSpacing.lg)
+    }
+}
+
+private struct CoachCameraPreview: UIViewRepresentable {
+    let session: AVCaptureSession
+
+    func makeUIView(context _: Context) -> PreviewView {
+        let view = PreviewView()
+        view.previewLayer?.session = session
+        view.previewLayer?.videoGravity = .resizeAspectFill
+        return view
+    }
+
+    func updateUIView(_: PreviewView, context _: Context) {}
+
+    final class PreviewView: UIView {
+        override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+        var previewLayer: AVCaptureVideoPreviewLayer? { layer as? AVCaptureVideoPreviewLayer }
+    }
+}
+
+/// One capture session for the card's camera. Everything runs on its own queue, off the main
+/// actor: AVFoundation calls back there, and starting a session blocks.
+nonisolated final class CoachLiveCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
+    enum Start { case live, refused, missing }
+
+    let session = AVCaptureSession()
+    private let queue = DispatchQueue(label: "app.sharpit.coach.camera")
+    private let output = AVCapturePhotoOutput()
+    private var position = AVCaptureDevice.Position.back
+    private var pending: CheckedContinuation<UIImage?, Never>?
+
+    func start() async -> Start {
+        // No camera (the simulator): nothing to ask for.
+        guard AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) != nil else { return .missing }
+        guard await AVCaptureDevice.requestAccess(for: .video) else { return .refused }
+        return await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: self.configure() ? .live : .missing) }
+        }
+    }
+
+    func stop() {
+        queue.async { if self.session.isRunning { self.session.stopRunning() } }
+    }
+
+    func flip() {
+        queue.async {
+            self.position = self.position == .back ? .front : .back
+            if !self.configure() {
+                self.position = self.position == .back ? .front : .back
+                _ = self.configure()
+            }
+        }
+    }
+
+    func capture() async -> UIImage? {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                guard self.pending == nil, self.session.isRunning else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                self.pending = continuation
+                self.output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+            }
+        }
+    }
+
+    func photoOutput(_: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error _: Error?) {
+        let image = photo.fileDataRepresentation().flatMap(UIImage.init(data:))
+        queue.async {
+            self.pending?.resume(returning: image)
+            self.pending = nil
+        }
+    }
+
+    private func configure() -> Bool {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
+              let input = try? AVCaptureDeviceInput(device: device)
+        else { return false }
+        session.beginConfiguration()
+        session.sessionPreset = .photo
+        session.inputs.forEach(session.removeInput)
+        let fits = session.canAddInput(input)
+        if fits { session.addInput(input) }
+        if !session.outputs.contains(output), session.canAddOutput(output) { session.addOutput(output) }
+        session.commitConfiguration()
+        if fits, !session.isRunning { session.startRunning() }
+        return fits
+    }
+}
+
+/// Where the card is drawn: in the window iOS keeps for the keyboard and its text effects, the
+/// one layer of the app that stands over the keys — so the keyboard stays up under the card, as
+/// under ChatGPT's (checked on an iPhone, 2026-12-20; the simulator draws its keyboard over
+/// everything, and the card is cut by it there). The field keeps the focus: nothing here takes it.
+struct CoachAttachOverlay<Card: View>: UIViewRepresentable {
+    let isOpen: Bool
+    let card: Card
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> UITextField {
-        let field = UITextField(frame: .zero)
-        field.tintColor = .clear
-        field.textColor = .clear
-        field.isAccessibilityElement = false
-        field.inputAssistantItem.leadingBarButtonGroups = []
-        field.inputAssistantItem.trailingBarButtonGroups = []
-        field.delegate = context.coordinator
-        field.inputView = context.coordinator.keyboard
-        return field
+    func makeUIView(context _: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        return view
     }
 
-    func updateUIView(_ field: UITextField, context: Context) {
-        let coordinator = context.coordinator
-        coordinator.onClose = { isOpen = false }
-        coordinator.host.rootView = AnyView(panel)
-        if isOpen, !field.isFirstResponder {
-            coordinator.matchAppearance(of: field)
-            coordinator.keyboard.fitHeight()
-            // After this update: a responder change inside SwiftUI's update is dropped.
-            Task { @MainActor in
-                guard isOpen, !field.isFirstResponder else { return }
-                CoachKeyboardHeight.panelIsUp = true
-                if !field.becomeFirstResponder() { CoachKeyboardHeight.panelIsUp = false }
-            }
-        } else if !isOpen, field.isFirstResponder {
-            field.resignFirstResponder()
-        }
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.update(isOpen: isOpen, card: AnyView(card), from: view)
     }
 
-    final class Coordinator: NSObject, UITextFieldDelegate {
-        let host = UIHostingController(rootView: AnyView(EmptyView()))
-        let keyboard: CoachPanelInputView
-        var onClose: () -> Void = {}
+    static func dismantleUIView(_: UIView, coordinator: Coordinator) { coordinator.tearDown() }
 
-        override init() {
-            keyboard = CoachPanelInputView()
-            super.init()
+    final class Coordinator {
+        private let host = UIHostingController(rootView: AnyView(EmptyView()))
+        /// Only where the system's window is not found: a window of the app's, under the keyboard.
+        private var fallback: UIWindow?
+        private var hiding: Task<Void, Never>?
+
+        init() {
             host.view.backgroundColor = .clear
-            host.sizingOptions = []
-            keyboard.embed(host.view)
-            CoachKeyboardHeight.startObserving()
+            host.view.isHidden = true
         }
 
-        func matchAppearance(of field: UITextField) {
-            keyboard.overrideUserInterfaceStyle = field.window?.overrideUserInterfaceStyle ?? .unspecified
+        func update(isOpen: Bool, card: AnyView, from view: UIView) {
+            host.rootView = card
+            if isOpen {
+                hiding?.cancel()
+                hiding = nil
+                show(from: view)
+            } else if !host.view.isHidden, hiding == nil {
+                // Hidden once the card has faded, so it stops taking the screen's touches.
+                hiding = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(220))
+                    guard !Task.isCancelled else { return }
+                    self.hide()
+                }
+            }
         }
 
-        // The panel leaves when the field lets go: the box took the hand, or a drag took it down.
-        func textFieldDidEndEditing(_: UITextField) {
-            CoachKeyboardHeight.panelIsUp = false
-            onClose()
+        func tearDown() {
+            hiding?.cancel()
+            hide()
+            host.view.removeFromSuperview()
+            fallback = nil
         }
 
-        func textField(_: UITextField, shouldChangeCharactersIn _: NSRange, replacementString _: String) -> Bool { false }
+        private func hide() {
+            host.view.isHidden = true
+            fallback?.isHidden = true
+            hiding = nil
+        }
+
+        private func show(from view: UIView) {
+            guard let appWindow = view.window, let scene = appWindow.windowScene else { return }
+            let container = scene.windows.first { CoachAttachOverlayWindow.carriesTheKeyboard(String(describing: type(of: $0))) }
+                ?? fallbackWindow(in: scene)
+            if host.view.superview !== container {
+                host.view.removeFromSuperview()
+                host.view.frame = container.bounds
+                host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                container.addSubview(host.view)
+            }
+            container.bringSubviewToFront(host.view)
+            // The app's own appearance, which that window does not follow.
+            host.view.overrideUserInterfaceStyle = appWindow.traitCollection.userInterfaceStyle
+            host.view.isHidden = false
+            if container === fallback { container.isHidden = false }
+        }
+
+        private func fallbackWindow(in scene: UIWindowScene) -> UIWindow {
+            if let fallback { return fallback }
+            let window = UIWindow(windowScene: scene)
+            window.windowLevel = .alert
+            window.backgroundColor = .clear
+            fallback = window
+            return window
+        }
     }
 }
 
-/// The keyboard's own backdrop, sized as the keyboard last was.
-final class CoachPanelInputView: UIInputView {
-    private var height: NSLayoutConstraint?
-
-    init() {
-        super.init(frame: CGRect(x: 0, y: 0, width: 390, height: CoachKeyboardHeight.last), inputViewStyle: .keyboard)
-        allowsSelfSizing = true
-        translatesAutoresizingMaskIntoConstraints = false
+nonisolated enum CoachAttachOverlayWindow {
+    /// The system's window for the keyboard and what is drawn with it, told by its class's name.
+    static func carriesTheKeyboard(_ className: String) -> Bool {
+        className == "UITextEffectsWindow"
     }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) { nil }
-
-    func embed(_ content: UIView) {
-        content.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(content)
-        let height = heightAnchor.constraint(equalToConstant: CoachKeyboardHeight.last)
-        height.priority = .defaultHigh
-        NSLayoutConstraint.activate([
-            content.leadingAnchor.constraint(equalTo: leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: trailingAnchor),
-            content.topAnchor.constraint(equalTo: topAnchor),
-            content.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor),
-            height,
-        ])
-        self.height = height
-    }
-
-    /// The keyboard's whole height, the home indicator's strip included: the content stops
-    /// above that strip, as the keys do.
-    func fitHeight() {
-        height?.constant = CoachKeyboardHeight.last
-    }
-}
-
-/// The height the system keyboard last rose to, so the panel takes exactly its place.
-enum CoachKeyboardHeight {
-    /// An iPhone 17's French keyboard with its suggestions, until one is seen.
-    static var last: CGFloat = 336
-    private static var observer: NSObjectProtocol?
-
-    static func startObserving() {
-        guard observer == nil else { return }
-        observer = NotificationCenter.default.addObserver(
-            forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main
-        ) { note in
-            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            MainActor.assumeIsolated { record(frame.height) }
-        }
-    }
-
-    /// Only a real keyboard counts: the panel's own rise must not teach the next one its height.
-    static func record(_ height: CGFloat) {
-        guard height > 200 else { return }
-        if !panelIsUp { last = height }
-    }
-
-    static var panelIsUp = false
 }
