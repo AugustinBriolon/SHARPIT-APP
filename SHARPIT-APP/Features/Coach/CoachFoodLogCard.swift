@@ -99,6 +99,15 @@ nonisolated struct CoachFoodLogProposal: Equatable, Identifiable {
         return .object(next)
     }
 
+    /// The card's energy: each food's whole kcal at the grams shown, so it equals the figures above it.
+    /// A line whose grams do not parse counts at the coach's weight, as its own figure does.
+    static func totalKcal(of lines: [(gramsText: String, source: Item)]) -> Double {
+        lines.reduce(0) { sum, line in
+            let grams = FoodLogForm.grams(line.gramsText) ?? line.source.grams
+            return sum + (line.source.kcalPer100g * grams / 100).rounded()
+        }
+    }
+
     /// Parses edited grams back into proposal items. Nil when any line is empty or out of range.
     static func readyItems(from lines: [(gramsText: String, source: Item)]) -> [Item]? {
         var items: [Item] = []
@@ -288,6 +297,8 @@ struct CoachFoodLogCard: View {
             // Each food pads itself by `md`; trimmed so picker → foods → buttons keep a section gap, not a double one.
             .padding(.vertical, -SharpitSpacing.xs)
 
+            if lines.count > 1 { totalLine }
+
             if let disabledReason {
                 Text(disabledReason)
                     .font(SharpitTypography.meta)
@@ -319,6 +330,36 @@ struct CoachFoodLogCard: View {
                     .font(SharpitTypography.bodyEmphasis)
                     .foregroundStyle(SharpitColor.foreground)
             }
+        }
+    }
+
+    /// The foods' energy together, under a hairline, in the column of each food's kcal.
+    private var totalLine: some View {
+        let kcal = CoachFoodLogProposal.totalKcal(of: lines.map { ($0.gramsText, $0.source) })
+        return VStack(spacing: SharpitSpacing.sm) {
+            Rectangle()
+                .fill(SharpitColor.divider)
+                .frame(height: SharpitStroke.hairline)
+                .accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                Text("Total")
+                    .font(SharpitTypography.body)
+                    .foregroundStyle(SharpitColor.slate)
+                Spacer(minLength: SharpitSpacing.xs)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(NutritionReadout.kcal(kcal))
+                        .font(SharpitTypography.data)
+                        .foregroundStyle(SharpitColor.foreground)
+                        .contentTransition(.numericText(value: kcal))
+                    Text("kcal")
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+                .fixedSize()
+            }
+            .animation(SharpitMotion.selection, value: kcal)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Total, \(NutritionReadout.kcal(kcal)) kilocalories")
         }
     }
 

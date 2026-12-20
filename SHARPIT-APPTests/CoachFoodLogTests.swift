@@ -259,3 +259,12 @@ private let foodLogApplied: [JSONValue] = [
         Issue.record("expected applied after retry, got \(String(describing: afterRetry.status))")
     }
 }
+
+@Test func coachFoodLogTotalSumsTheFiguresShown() {
+    let rice = CoachFoodLogProposal.Item(id: "0", name: "Riz", grams: 180, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3)
+    let chicken = CoachFoodLogProposal.Item(id: "1", name: "Poulet", grams: 150, kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6)
+    // 234 + 248 (247,5 shown whole): the total is the sum of the figures above it.
+    #expect(CoachFoodLogProposal.totalKcal(of: [("180", rice), ("150", chicken)]) == 482)
+    // An edited weight moves it; an unreadable one counts at the coach's weight.
+    #expect(CoachFoodLogProposal.totalKcal(of: [("100", rice), ("", chicken)]) == 378)
+}
