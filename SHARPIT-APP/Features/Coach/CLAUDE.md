@@ -327,3 +327,13 @@ answer to a photo reads « Lecture de ta photo ». `-SharpitCoachDemo -SharpitCo
 menu so its last line's centre is the « + »'s, keyboard up or down; the menu grows upward from the finger, clamped under the
 status bar when too tall. Checked on the simulator: « Parler de ma nutrition » on the line of the microphone and the send button.
 
+**The shot lands, the question flies (the athlete's call, 2026-12-20).** A picture taken holds at the card's size behind a
+white flash (`CoachShutterFlash`, 0.22 s), then shrinks onto the box's thumbnail on a critically damped spring
+(`landingShrinks`); a picture chosen skips the flash. A question sent flies from the box to its bubble
+(`CoachSendFlight`, `CoachSendFlightLayer`, one spring of 0.42 s): the words leave the field and turn into the ink bubble,
+the photo grows from its thumbnail into the bubble's picture, the box's own copies hidden from the tap. The copy tracks the
+bubble's live frame while the thread scrolls the question up, so it lands where the bubble is; the real bubble shows once
+it lands. Text alone flies too; a photo sent without words has its question appear in place. Nothing flies under Reduce
+Motion, and a question that never reaches the thread lets go after 2 s. `-SharpitCoachDemo -SharpitCoachOneQuestion
+-SharpitCoachQuickActions` plays the landing then the flight.
+

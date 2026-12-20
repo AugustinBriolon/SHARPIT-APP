@@ -14,11 +14,29 @@ final class CoachAttachPanelModel {
     var anchor = CGRect.zero
     /// The picture the card closes onto as it lands in the box.
     var landing: UIImage?
+    /// The picture held at the card's size has started to shrink onto the thumbnail.
+    var landingShrinks = false
+    /// The picture came from the shutter: a short flash says it was taken.
+    var landingFlashes = false
     /// The keyboard was up when the card opened: an empty keyboard of its height stands in its
     /// place under the card (`CoachKeyboardHold`), so the box does not move.
     var holdsKeyboard = false
     /// The card hands over to the box's thumbnail: it goes at once, never fading over it.
     var closesInstantly = false
+}
+
+/// The shutter's flash over the picture just taken: white, gone in 0.22 s, once.
+private struct CoachShutterFlash: View {
+    @State private var isLit = true
+
+    var body: some View {
+        Color.white
+            .opacity(isLit ? 0.85 : 0)
+            .allowsHitTesting(false)
+            .onAppear {
+                withAnimation(SharpitMotion.gated(.easeOut(duration: 0.22))) { isLit = false }
+            }
+    }
 }
 
 /// Where the card stands, from ChatGPT's own (measured on a recording, 2026-12-20): the menu
@@ -87,6 +105,8 @@ struct CoachAttachCard: View {
 
     /// One spring for the card growing, turning and closing: quick, no bounce.
     private static var morph: Animation { SharpitMotion.gated(.spring(response: 0.34, dampingFraction: 0.88)) }
+    /// The picture shrinking onto the thumbnail: critically damped, it settles on the spot.
+    static var landingSpring: Animation { SharpitMotion.gated(.spring(response: 0.38, dampingFraction: 1)) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -107,7 +127,7 @@ struct CoachAttachCard: View {
                 }
             }
             .animation(Self.morph, value: model.page)
-            .animation(Self.morph, value: model.landing != nil)
+            .animation(Self.landingSpring, value: model.landingShrinks)
         }
         .ignoresSafeArea()
         .onChange(of: model.isOpen, initial: true) { _, isOpen in
@@ -122,11 +142,11 @@ struct CoachAttachCard: View {
     }
 
     private var corner: CGFloat {
-        model.landing == nil ? CoachAttachLayout.corner : CoachAttachLayout.landingSide * 0.22
+        model.landingShrinks ? CoachAttachLayout.landingSide * 0.22 : CoachAttachLayout.corner
     }
 
     private func frame(in proxy: GeometryProxy) -> CGRect {
-        if model.landing != nil { return CoachAttachLayout.landingFrame(anchor: model.anchor) }
+        if model.landingShrinks { return CoachAttachLayout.landingFrame(anchor: model.anchor) }
         switch model.page {
         case .actions:
             return CoachAttachLayout.menuFrame(
@@ -155,6 +175,7 @@ struct CoachAttachCard: View {
             Image(uiImage: landing).resizable().scaledToFill()
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                 .clipped()
+                .overlay { if model.landingFlashes { CoachShutterFlash() } }
                 .transition(.identity)
         } else {
             ZStack {

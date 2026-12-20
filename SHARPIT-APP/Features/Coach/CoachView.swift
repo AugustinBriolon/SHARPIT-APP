@@ -36,6 +36,11 @@ struct CoachView: View {
     @State private var panel = CoachAttachPanelModel()
     /// A photographed meal's card whose « Ajouter au journal » opened the review (ADR-219).
     @State private var mealToLog: CoachMealToLog?
+    /// A question sent travels from the box to its bubble (`CoachSendFlight`).
+    @State private var flight = CoachSendFlight()
+    /// Where the box's words and photo are, to launch the flight from them.
+    @State private var fieldFrame: CGRect = .zero
+    @State private var thumbnailFrame: CGRect?
     /// The meals logged from this thread's cards, by card id: the card then says where.
     @State private var loggedMeals: [String: FoodLogMeal] = [:]
     /// The one-time notice, asked before the card's camera or photos open.
@@ -106,6 +111,9 @@ struct CoachView: View {
                 // A bar rather than a stacked row: the system then knows the composer is
                 // chrome and keeps the tab bar below it instead of over it.
                 .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+                .overlay { CoachSendFlightLayer(flight: flight) }
+                .coordinateSpace(.named(CoachSendFlightLayer.space))
+                .environment(flight)
                 .onDisappear { dictation.stop() }
                 // The thread reads on one sheet under the coach's wash.
                 .cliniqueSheet(wash: .coach)
@@ -372,6 +380,7 @@ struct CoachView: View {
         }
         // A question just sent rises to the top; an opened conversation stays at its end.
         .onChange(of: store.messages.last(where: { $0.role == .user })?.id) { _, id in
+            if let id { flight.attach(to: id) }
             guard risesOnSend, let id else { return }
             risesOnSend = false
             // Once the new turn is laid out at its full height: scrolled before, the view
@@ -582,8 +591,11 @@ struct CoachView: View {
                 CoachPhotoThumbnail(jpeg: photo) {
                     SharpitMotion.run(SharpitMotion.selection) { store.pendingPhoto = nil }
                 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CoachSendFlightLayer.space)) } action: { thumbnailFrame = $0 }
                 .padding(.leading, SharpitSpacing.xs)
                 .padding(.top, SharpitSpacing.xs)
+                // Sent, it leaves at once: its copy is already flying to the bubble.
+                .opacity(flight.isActive ? 0 : 1)
                 .transition(.scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity))
             }
 
@@ -603,6 +615,9 @@ struct CoachView: View {
                 .foregroundStyle(SharpitColor.foreground)
                 .lineLimit(1...6)
                 .focused($composerIsFocused)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CoachSendFlightLayer.space)) } action: { fieldFrame = $0 }
+                // The words leave with the tap: their copy flies, the field never shows them twice.
+                .opacity(flight.isActive && flight.wordsFly ? 0 : 1)
                 // Return at end of a clean line = send. Paste with newlines stays editable.
                 .onChange(of: store.draft) { old, new in
                     guard new.contains("\n") else { return }
@@ -742,6 +757,8 @@ struct CoachView: View {
         panel.page = page
         panel.opensFromLines = fromLines
         panel.landing = nil
+        panel.landingShrinks = false
+        panel.landingFlashes = false
         panel.closesInstantly = false
         if composerIsFocused { panel.holdsKeyboard = true }
         panel.isOpen = true
@@ -760,10 +777,15 @@ struct CoachView: View {
     /// A picture taken or chosen: the card closes onto the thumbnail's place and hands over to
     /// it — the box shows the photo the moment the card is gone, never both at once.
     private func land(_ image: UIImage) {
+        // The shot holds at the card's size an instant — the flash says it was taken — then
+        // shrinks onto the thumbnail's place.
+        panel.landingFlashes = panel.page == .camera
         panel.landing = image
         Task {
             async let prepared = Task.detached { CoachPhoto.prepared(image) }.value
-            try? await Task.sleep(for: .milliseconds(360))
+            try? await Task.sleep(for: .milliseconds(panel.landingFlashes ? 180 : 60))
+            panel.landingShrinks = true
+            try? await Task.sleep(for: .milliseconds(380))
             guard let jpeg = await prepared else {
                 closeCard(toKeyboard: true)
                 toastCenter?.show(String(localized: "Cette photo n'a pas pu être jointe."), symbol: "photo", tone: .error)
@@ -922,11 +944,18 @@ struct CoachView: View {
                 UIColor.systemGreen.setFill(); context.cgContext.fillEllipse(in: CGRect(x: 150, y: 300, width: 600, height: 600))
             }
             land(picture)
+            // Then the words, and the question flies to the thread with its photo.
+            try? await Task.sleep(for: .seconds(2))
+            store.draft = String(localized: "C'est bon avant ma course de ce soir ?")
+            try? await Task.sleep(for: .seconds(1.2))
+            submit()
             return
         }
         for question in demoQuestions {
             try? await Task.sleep(for: .seconds(1.5))
             store.draft = question
+            try? await Task.sleep(for: .seconds(0.6))
+            launchFlight()
             risesOnSend = true
             await store.send()
         }
@@ -1058,6 +1087,18 @@ struct CoachView: View {
             }
     }
 
+    /// The words and the photo leave the box for their bubble; nothing flies under Reduce Motion.
+    private func launchFlight() {
+        guard !SharpitMotion.reduceMotion else { return }
+        let photo = store.pendingPhoto.flatMap(UIImage.init(data:))
+        flight.launch(
+            text: store.draft.trimmingCharacters(in: .whitespacesAndNewlines),
+            wordsFrom: fieldFrame,
+            photo: photo,
+            photoFrom: photo == nil ? nil : thumbnailFrame
+        )
+    }
+
     /// Return and the send button do the same thing: put the keyboard away, and send when
     /// there is something to send. Lowering it on an empty field is deliberate — the
     /// athlete asked to stop writing, and the thread is what they want to see.
@@ -1065,6 +1106,7 @@ struct CoachView: View {
         dictation.stop()
         putKeyboardAway()
         guard store.canSend else { return }
+        launchFlight()
         risesOnSend = true
         Task { await store.send() }
     }
@@ -1080,6 +1122,9 @@ struct CoachView: View {
 /// Proposal / food cards stay outside the selection path — a menu over them stole field taps.
 private struct CoachMessageRow: View {
     @Environment(ShellRouter.self) private var router: ShellRouter?
+    @Environment(CoachSendFlight.self) private var flight: CoachSendFlight?
+
+    private var isFlying: Bool { flight?.hides(message.id) ?? false }
     let message: CoachMessage
     let isStreaming: Bool
     /// The stream was cut and the answer is being read back once saved (ADR-156).
@@ -1111,6 +1156,10 @@ private struct CoachMessageRow: View {
                 }
                 if let photo = message.photo {
                     CoachPhotoThumbnail(jpeg: photo, side: 148)
+                        .opacity(isFlying ? 0 : 1)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CoachSendFlightLayer.space)) } action: { frame in
+                            flight?.photoLaidOut(frame, for: message.id)
+                        }
                 } else if message.hadPhoto {
                     CoachPhotoMark()
                 }
@@ -1130,6 +1179,11 @@ private struct CoachMessageRow: View {
                             style: .continuous
                         )
                     )
+                    // Hidden while its copy flies in from the box, and where the copy lands.
+                    .opacity(isFlying ? 0 : 1)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CoachSendFlightLayer.space)) } action: { frame in
+                        flight?.bubbleLaidOut(frame, for: message.id)
+                    }
                     .frame(maxWidth: 280, alignment: .trailing)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
