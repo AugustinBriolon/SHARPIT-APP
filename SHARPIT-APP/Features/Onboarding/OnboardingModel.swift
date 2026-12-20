@@ -22,6 +22,8 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     case measures
     /// Before sign-up only: why the account is asked for now.
     case account
+    /// What the athlete does in each endurance sport today (SHARPIT-WEBAPP ADR-218).
+    case practice
 
     var id: Int { rawValue }
 
@@ -30,8 +32,11 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     /// The account is the last thing asked (`docs/adr/0059`): the consents come before it, kept on
     /// the iPhone, and only what needs the server follows — the sources and the first week.
     /// Raw values keep the declaration order, since step memories and drafts on the iPhone store them.
+    /// The features and the kit are no longer asked (the athlete's call, 2026-12-20: the shortest
+    /// journey): every feature starts on and strength starts with the body's weight, both set later
+    /// in Paramètres. Their cases stay for the raw values iPhones store.
     static let order: [OnboardingStep] = [
-        .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
+        .sports, .practice, .goal, .goalDetail, .identity, .measures, .week, .injuries,
         .privacy, .sources, .firstWeek, .account,
     ]
 
@@ -54,6 +59,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .goalDetail: String(localized: "Ton objectif en détail")
         case .measures: String(localized: "Tes mesures")
         case .account: String(localized: "Compte")
+        case .practice: String(localized: "Ton niveau")
         }
     }
 
@@ -72,6 +78,7 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         case .goalDetail: String(localized: "Ta course")
         case .measures: String(localized: "Tes mesures")
         case .account: String(localized: "Compte")
+        case .practice: String(localized: "Où tu en es")
         }
     }
 
@@ -90,8 +97,8 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
     /// may have nothing to declare.
     var allowsSkip: Bool {
         switch self {
-        case .equipment, .week, .goal, .goalDetail, .injuries: true
-        case .identity, .measures, .motivation, .sports, .account, .privacy, .sources, .firstWeek: false
+        case .week, .goal, .goalDetail, .injuries: true
+        case .identity, .measures, .motivation, .equipment, .sports, .account, .privacy, .sources, .firstWeek, .practice: false
         }
     }
 }
@@ -568,43 +575,73 @@ private extension String {
     nonisolated var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
-/// Why the athlete comes, beyond the coaching every account gets: each answer turns a part of
-/// SharpIt on, and what is left unticked stays out of the app until Paramètres brings it back.
-nonisolated enum OnboardingMotivation {
-    /// The plan and the coach — said to be Pro here, so the paywall on the first week is no
-    /// surprise (SHARPIT ADR-097); the athlete's own data stays free.
-    static let coachingTitle = String(localized: "Être coaché vers mon objectif")
-    static let coachingDetail = String(localized: "Ton plan et ton coach, avec SharpIt Pro. Tes données restent gratuites.")
+/// How long the athlete has practised a sport (SHARPIT-WEBAPP ADR-218).
+nonisolated enum PracticeSpan: String, Codable, CaseIterable, Sendable {
+    case never
+    case returning
+    case underOneYear = "under_1_year"
+    case oneToThreeYears = "1_3_years"
+    case overThreeYears = "over_3_years"
 
-    /// The pillar's hue a feature takes on its row.
-    static func hue(_ feature: SharpitFeature) -> CliniquePillar {
-        switch feature {
-        case .health: .sleep
-        case .journal: .coach
-        case .nutrition: .nutrition
-        case .regularity: .recovery
+    var label: String {
+        switch self {
+        case .never: String(localized: "Je débute")
+        case .returning: String(localized: "Je reprends")
+        case .underOneYear: String(localized: "Moins d'un an")
+        case .oneToThreeYears: String(localized: "1 à 3 ans")
+        case .overThreeYears: String(localized: "Plus de 3 ans")
+        }
+    }
+}
+
+/// What the athlete does in one endurance sport today: behaviour, not a label — the coach starts
+/// the first week from it when no watch or app recorded the sport (SHARPIT-WEBAPP ADR-218).
+nonisolated struct OnboardingPractice: Codable, Equatable, Sendable {
+    var span: PracticeSpan?
+    /// Sessions a week, these last four weeks.
+    var sessionsPerWeek = 0
+    /// The longest the athlete can go today without stopping; 0 is « not yet ».
+    var continuousMin: Int?
+
+    var isAnswered: Bool { span != nil && continuousMin != nil }
+
+    /// The sports the step asks about, in the server's words: a triathlete answers all three.
+    static func sports(for practiced: [String]) -> [String] {
+        ["run", "bike", "swim"].filter { practiced.contains($0) || practiced.contains("triathlon") }
+    }
+
+    /// Weekly counts offered, the last one standing for « five or more ».
+    static let weeklyCounts = [0, 1, 2, 3, 4, 5]
+
+    /// Minutes held without stopping, as the server's `CONTINUOUS_MINUTES`.
+    static func lengths(for sport: String) -> [Int] {
+        switch sport {
+        case "bike": [0, 20, 30, 60, 90, 120, 180]
+        case "swim": [0, 5, 10, 20, 30, 45, 60]
+        default: [0, 5, 10, 20, 30, 45, 60, 90, 120]
         }
     }
 
-    /// The question as the athlete reads it, one per feature.
-    static func title(_ feature: SharpitFeature) -> String {
-        switch feature {
-        case .health: String(localized: "Suivre ma santé")
-        case .journal: String(localized: "Comprendre l'effet de mes habitudes")
-        case .nutrition: String(localized: "Suivre ce que je mange")
-        case .regularity: String(localized: "Garder un œil sur ma régularité")
+    static func weeklyLabel(_ count: Int) -> String {
+        switch count {
+        case 0: String(localized: "Aucune")
+        case weeklyCounts.last ?? 5: String(localized: "\(count) ou plus")
+        default: String(localized: "\(count) séance\(count > 1 ? "s" : "")")
         }
     }
 
-    static func detail(_ feature: SharpitFeature) -> String {
-        switch feature {
-        case .health: String(localized: "Cœur au repos, VFC, sommeil, VO₂max : l'onglet Santé.")
-        case .journal: String(localized: "Alcool, écrans, humeur : leur effet sur ta nuit et ta récupération.")
-        case .nutrition: String(localized: "Tes repas face à ta charge du jour.")
-        case .regularity: String(localized: "Tes jours d'entraînement autour d'aujourd'hui, sur Résumé et en widget.")
-        }
+    static func lengthLabel(_ minutes: Int) -> String {
+        if minutes == 0 { return String(localized: "Pas encore") }
+        if minutes < 60 { return "\(minutes) min" }
+        let hours = minutes / 60, rest = minutes % 60
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest)"
     }
 
-    /// Health first: it is what most athletes come for after the coach.
-    static let order: [SharpitFeature] = [.health, .journal, .nutrition, .regularity]
+    static func lengthQuestion(for sport: String) -> String {
+        switch sport {
+        case "bike": String(localized: "Ta plus longue sortie aujourd'hui")
+        case "swim": String(localized: "Nager sans t'arrêter")
+        default: String(localized: "Courir sans marcher")
+        }
+    }
 }

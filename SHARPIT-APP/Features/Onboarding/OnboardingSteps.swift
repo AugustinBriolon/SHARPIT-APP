@@ -119,64 +119,6 @@ struct OnboardingChoiceChip: View {
     }
 }
 
-// MARK: - Motivation
-
-/// Why the athlete comes: the coaching, always in, then what they want to follow besides — each
-/// a row in its pillar's hue, ticked by its fill. What stays unticked leaves the app
-/// (Paramètres › Pages et widgets).
-struct OnboardingMotivationStep: View {
-    let store: OnboardingStore
-
-    var body: some View {
-        VStack(spacing: SharpitSpacing.sm) {
-            // Always on for the coach build — same look as the others, never locked
-            // (Pro is asked on the first-week step, not here).
-            MotivationRow(
-                symbol: "figure.run",
-                title: OnboardingMotivation.coachingTitle,
-                detail: OnboardingMotivation.coachingDetail,
-                isSelected: true
-            ) {}
-            .allowsHitTesting(false)
-            ForEach(OnboardingMotivation.order) { feature in
-                MotivationRow(
-                    symbol: feature.symbolName,
-                    title: OnboardingMotivation.title(feature),
-                    detail: OnboardingMotivation.detail(feature),
-                    isSelected: store.motivations.contains(feature),
-                    hue: OnboardingMotivation.hue(feature).color
-                ) {
-                    SharpitMotion.run(SharpitMotion.selection) { store.toggleMotivation(feature) }
-                }
-            }
-            // The reading density, asked here once rather than found later in Paramètres.
-            Text("Tes chiffres")
-                .font(SharpitTypography.sectionTitle)
-                .tracking(SharpitTypography.sectionTitleTracking)
-                .foregroundStyle(SharpitColor.foreground)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, SharpitSpacing.md)
-                .accessibilityAddTraits(.isHeader)
-            MotivationRow(
-                symbol: "text.bubble",
-                title: String(localized: "En mots"),
-                detail: String(localized: "« Charge 78 », « Bonne forme ». Le bon choix pour commencer."),
-                isSelected: !store.expertReading
-            ) {
-                SharpitMotion.run(SharpitMotion.selection) { store.expertReading = false }
-            }
-            MotivationRow(
-                symbol: "function",
-                title: String(localized: "Avec les sigles"),
-                detail: String(localized: "« 78 TSS », CTL, ATL, NP, temps par zone."),
-                isSelected: store.expertReading
-            ) {
-                SharpitMotion.run(SharpitMotion.selection) { store.expertReading = true }
-            }
-        }
-    }
-}
-
 /// A row ticked by its fill. Its glyph sits on a tile in the hue of what the row names: quiet
 /// until chosen, then the tile fills and the row takes a breath of the hue (the mock-up's rows,
 /// the athlete's call, 2026-12-13). The title stays ink.
@@ -238,20 +180,73 @@ struct OnboardingSportsStep: View {
     }
 }
 
-// MARK: - Equipment
+// MARK: - Practice
 
-/// Only the kit the chosen sports use, one section per sport — the same lines as Paramètres › Matériel.
-struct OnboardingEquipmentStep: View {
+/// Where the athlete is in each endurance sport, asked as behaviour rather than a level: since
+/// when, how often these four weeks, how long without stopping today. Each is a staircase slid
+/// across with one finger (`CliniqueScale`, a notch per step), so a sport is three strokes and a
+/// triathlete's three sports hold on one screen (SHARPIT-WEBAPP ADR-218).
+struct OnboardingPracticeStep: View {
     let store: OnboardingStore
 
     var body: some View {
-        EquipmentBySport(
-            sports: store.equipmentSports,
-            venue: store.strengthVenue,
-            owned: store.ownedEquipment,
-            onVenue: { store.setStrengthVenue($0) },
-            onToggle: { store.toggleEquipment($0) }
-        )
+        VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
+            ForEach(store.practiceSports, id: \.self) { sport in
+                OnboardingPracticeSport(
+                    sport: sport,
+                    answer: store.practice[sport] ?? OnboardingPractice(),
+                    onChange: { change in store.setPractice(sport, change) }
+                )
+            }
+        }
+    }
+}
+
+private struct OnboardingPracticeSport: View {
+    let sport: String
+    let answer: OnboardingPractice
+    let onChange: ((inout OnboardingPractice) -> Void) -> Void
+
+    private var type: V1ActivityType { V1ActivityType(rawValue: sport.uppercased()) ?? .other }
+    private var spans: [PracticeSpan] { PracticeSpan.allCases }
+    private var lengths: [Int] { OnboardingPractice.lengths(for: sport) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+            Label {
+                Text(type.label)
+                    .font(SharpitTypography.cardTitle)
+                    .foregroundStyle(SharpitColor.foreground)
+            } icon: {
+                Image(sharpitSymbol: type.symbolName)
+                    .foregroundStyle(SharpitSportTone.hue(for: type))
+            }
+            .accessibilityAddTraits(.isHeader)
+            CliniqueScale(
+                title: String(localized: "Depuis quand"),
+                values: Array(spans.indices),
+                selection: answer.span.flatMap(spans.firstIndex(of:)),
+                word: { spans[$0].label },
+                ends: (low: "", high: ""),
+                style: .compact
+            ) { index in onChange { $0.span = spans[index] } }
+            CliniqueScale(
+                title: String(localized: "Par semaine, ce mois-ci"),
+                values: OnboardingPractice.weeklyCounts,
+                selection: answer.sessionsPerWeek,
+                word: { OnboardingPractice.weeklyLabel($0) },
+                ends: (low: "", high: ""),
+                style: .compact
+            ) { count in onChange { $0.sessionsPerWeek = count } }
+            CliniqueScale(
+                title: OnboardingPractice.lengthQuestion(for: sport),
+                values: Array(lengths.indices),
+                selection: answer.continuousMin.flatMap(lengths.firstIndex(of:)),
+                word: { OnboardingPractice.lengthLabel(lengths[$0]) },
+                ends: (low: "", high: ""),
+                style: .compact
+            ) { index in onChange { $0.continuousMin = lengths[index] } }
+        }
     }
 }
 

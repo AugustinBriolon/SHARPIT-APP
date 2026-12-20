@@ -4,7 +4,7 @@ Feature notes, loaded when working in this directory. Repo-wide rules live in th
 
 **Onboarding.** A new account answers the first-login wizard before it sees the tabs, the race first —
 what brought the athlete from the landing (journey audit 2026-12-11, `docs/adr/0057`):
-Sports → Objectif → Toi (first name, sex, height, birth date) → Ta semaine → Ce que tu viens chercher →
+Sports → Où tu en es → Objectif → Toi (first name, sex, height, birth date) → Ta semaine → Ce que tu viens chercher →
 Matériel → Blessures → Confidentialité (only when owed) → Sources → Première semaine
 (`OnboardingStep.order`; the raw values keep the declaration order, which step memories and drafts on
 iPhones store). A held button says why (`OnboardingActionBar.hint`: the identity's missing fields, the
@@ -17,7 +17,12 @@ phone only remembers a "done" per Clerk user, so a finished athlete never waits 
 The gate's read is retried, a refusal included (right after sign-up Clerk can hand out no token
 yet); if it still fails, a finished athlete is let in offline, a new one sees « Réessayer »
 (`AccountGateModel.Status.unreachable`) — let in, nothing would ever reopen the wizard.
-« Ce que tu viens chercher » (`OnboardingMotivation`) shows the coaching as always in (locked: the
+« Où tu en es » (`OnboardingPracticeStep`, SHARPIT-WEBAPP ADR-218) asks each endurance sport
+chosen (a triathlete: the three) since when, how many sessions a week these four weeks and how long
+without stopping today — behaviour, not a level label; « Continuer » waits for the first and the
+last of each sport, strength or mobility alone skips the page, and leaving it writes
+`trainingBackground`, which the week engine reads when nothing recorded the sport (a runner who
+cannot hold twenty minutes gets run-walks). « Ce que tu viens chercher » (`OnboardingMotivation`) shows the coaching as always in (locked: the
 plan and its generation are never switched off) and four rows ticked by their fill — santé, habitudes
 (journal), nutrition, régularité — none ticked to start with; leaving it writes all four `featurePrefs`
 at once (`AthleteProfilePatch.setFeatures`), so what stays unticked is out of the app from the first
@@ -256,3 +261,12 @@ with one. A source's whole line turns its switch, as every switch line in the ap
 replaces what is above where they differ. « Garder ma semaine » adds the week for every athlete; the
 Pro offer opens only when the server refuses it (`OnboardingStore.firstWeekNeedsPro`: the free week of
 the month already spent), never before the tap.
+
+**Where you are, by sliding; the features and the kit no longer asked (`docs/adr/0083`, the athlete's call,
+2026-12-20).** This replaces what is above where they differ. The path is Sports → Où tu en es → Objectif → its
+detail → Toi → Tes mesures → Ta semaine → Corps → Confidentialité (owed) → Sources → Première semaine.
+« Où tu en es » is three compact `CliniqueScale` staircases per endurance sport (since when, sessions a week this
+month, how long without stopping), slid across, a notch per step; two sports fit one screen. « Ce que tu viens
+chercher » and « Matériel » are gone (`OnboardingMotivationStep`, `OnboardingEquipmentStep`, the store's motivations
+and kit): every feature starts on, strength on the body's weight, both set in Paramètres; the `.motivation` and
+`.equipment` cases stay for stored raw values and move on if a draft reopens on them.

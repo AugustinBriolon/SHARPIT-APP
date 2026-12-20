@@ -67,7 +67,7 @@ import Testing
         "sleepTargetMinutes", "sleepBedtimeTargetMin",
         "ftpW", "maxHr", "lthr",
         "runThresholdPaceSecPerKm", "runEasyPaceSecPerKm", "swimCssSecPer100m", "defaultPoolLengthM", "hrZoneMethod",
-        "equipment", "practicedSports", "trainingAvailability",
+        "equipment", "practicedSports", "trainingAvailability", "trainingBackground",
         "sex", "notificationPrefs",
     ])
 }

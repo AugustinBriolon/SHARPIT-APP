@@ -126,14 +126,13 @@ struct OnboardingView: View {
     private var stepContent: some View {
         switch store.step {
         case .identity: OnboardingIdentityStep(draft: $store.identity)
-        case .motivation: OnboardingMotivationStep(store: store)
         case .sports: OnboardingSportsStep(store: store)
-        case .equipment: OnboardingEquipmentStep(store: store)
+        case .practice: OnboardingPracticeStep(store: store)
         case .week: OnboardingWeekStep(store: store)
         case .goal: OnboardingGoalStep(store: store)
         case .goalDetail: OnboardingGoalDetailStep(draft: $store.intention, sports: Set(store.sports))
         case .measures: OnboardingMeasuresStep(draft: $store.identity)
-        case .account: EmptyView()
+        case .account, .motivation, .equipment: EmptyView()
         case .injuries: OnboardingInjuriesStep(store: store)
         case .privacy: OnboardingPrivacyStep(consents: $store.consents)
         case .sources:
@@ -392,6 +391,7 @@ private struct OnboardingActionBar: View {
         case .goalDetail where !store.intention.isValid: store.intention.missingHint
         case .sports where !store.canContinueFromSports: String(localized: "Ajoute un sport d'endurance ou la musculation")
         case .week where !store.canContinueFromWeek: String(localized: "Choisis au moins un jour")
+        case .practice where !store.practiceIsAnswered: String(localized: "Dis depuis quand et combien de temps sans t'arrêter")
         default: nil
         }
     }

@@ -9,12 +9,9 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     /// The steps left whose write the account will replay, in the path's order.
     var answered: Set<OnboardingStep> = []
     var identity = OnboardingIdentityDraft()
-    var motivations: Set<SharpitFeature> = []
-    /// The reading density chosen with the motivations; optional so older drafts decode.
-    var expertReading: Bool? = nil
     var sports: [String] = []
-    var ownedEquipment: Set<String> = []
-    var strengthVenue: V1AthleteEquipment.StrengthVenue = .bodyweight
+    /// « Où tu en es », per endurance sport (ADR-218); nil in drafts written before the step.
+    var practice: [String: OnboardingPractice]? = nil
     var availability = V1TrainingAvailability()
     var intention = OnboardingIntentionDraft()
     var injuries: [OnboardingInjuryDraft] = []

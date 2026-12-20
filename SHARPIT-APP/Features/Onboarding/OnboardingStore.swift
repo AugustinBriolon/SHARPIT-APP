@@ -63,14 +63,10 @@ final class OnboardingStore {
     }
 
     var identity = OnboardingIdentityDraft()
-    /// What the athlete comes for besides the coaching; nothing ticked to start with.
-    private(set) var motivations: Set<SharpitFeature> = []
-    /// How figures read (`docs/adr/0006`), asked with the motivations (the athlete's call, 2026-12-17).
-    var expertReading = false
     /// Catalog order, as the web stores it.
     var sports: [String] = []
-    var ownedEquipment: Set<String> = []
-    var strengthVenue: V1AthleteEquipment.StrengthVenue = .bodyweight
+    /// What the athlete does in each endurance sport, keyed by the server's sport id (ADR-218).
+    var practice: [String: OnboardingPractice] = [:]
     var availability = V1TrainingAvailability()
     var intention = OnboardingIntentionDraft()
     /// The goal tapped on this visit of its page: nothing is chosen until the athlete taps, and
@@ -94,6 +90,8 @@ final class OnboardingStore {
             // page before it (the athlete's call, 2026-12-13). The case stays for stored raw values.
             case .account: false
             case .goalDetail: intention.kind != .habit
+            // Strength or mobility alone: no endurance sport to place the athlete in.
+            case .practice: !practiceSports.isEmpty
             default: true
             }
         }
@@ -101,8 +99,6 @@ final class OnboardingStore {
 
     private let consentsOwed: Bool
 
-    /// Equipment is written only when the athlete touched it — the web's `flush` does the same.
-    private var equipmentIsDirty = false
     private var createdGoalId: String?
     /// The goal as it was last sent: the step left again unchanged creates nothing more.
     private var sentIntention: OnboardingIntentionDraft?
@@ -257,10 +253,6 @@ final class OnboardingStore {
     /// No race to aim at: the goal step offers a palier only.
     var isStrengthOnly: Bool { PracticedSportCatalog.isStrengthOnly(sports) }
 
-    var equipmentSports: [EquipmentSport] {
-        PracticedSportCatalog.equipmentSports(for: Set(sports))
-    }
-
     /// 0…1, for the header's dial.
     var progress: Double {
         guard let index = path.firstIndex(of: step), path.count > 1 else { return 0 }
@@ -289,6 +281,7 @@ final class OnboardingStore {
         case .motivation, .account: true
         case .goal: chosenGoal != nil
         case .sports: canContinueFromSports
+        case .practice: practiceIsAnswered
         case .goalDetail: intention.isValid
         case .privacy: consents.health
         case .firstWeek: firstWeek != .generating
@@ -367,12 +360,6 @@ final class OnboardingStore {
         if let practiced = profile.practicedSports?.sports {
             sports = PracticedSportCatalog.ordered(practiced)
         }
-        if let equipment = profile.equipment {
-            ownedEquipment = Set(equipment.owned)
-            if let raw = equipment.strengthVenue, let venue = V1AthleteEquipment.StrengthVenue(rawValue: raw) {
-                strengthVenue = venue
-            }
-        }
         if let declared = profile.trainingAvailability {
             availability = declared
         }
@@ -382,11 +369,8 @@ final class OnboardingStore {
         let accountName = identity.firstName
         identity = draft.identity
         if identity.trimmedFirstName.isEmpty { identity.firstName = accountName }
-        motivations = draft.motivations
-        expertReading = draft.expertReading ?? false
         sports = draft.sports
-        ownedEquipment = draft.ownedEquipment
-        strengthVenue = draft.strengthVenue
+        practice = draft.practice ?? [:]
         availability = draft.availability
         intention = draft.intention
         injuries = draft.injuries
@@ -456,16 +440,15 @@ final class OnboardingStore {
 
     private var currentDraft: OnboardingDraft {
         var draft = OnboardingDraft(
-            step: step, answered: answered, identity: identity, motivations: motivations,
-            sports: sports, ownedEquipment: ownedEquipment, strengthVenue: strengthVenue,
-            availability: availability, intention: intention, injuries: injuries,
+            step: step, answered: answered, identity: identity,
+            sports: sports, availability: availability, intention: intention, injuries: injuries,
             healthGrounds: healthGrounds, consents: consents,
             // A goal still on its way is not noted as sent: reopened, the step sends it again.
             createdGoalId: createdGoalId, sentIntention: createdGoalId == nil ? nil : sentIntention,
             writtenInjuries: writtenInjuries,
             guestToken: guestToken, keptWeek: keptWeek, generatedWeek: generatedWeek, weekDecided: weekDecided ? true : nil
         )
-        draft.expertReading = expertReading
+        draft.practice = practice.isEmpty ? nil : practice
         return draft
     }
 
@@ -503,16 +486,6 @@ final class OnboardingStore {
 
     func removeHealthGround(_ key: String) {
         healthGrounds.removeAll { $0.key == key }
-    }
-
-    func toggleEquipment(_ id: String) {
-        if ownedEquipment.contains(id) { ownedEquipment.remove(id) } else { ownedEquipment.insert(id) }
-        equipmentIsDirty = true
-    }
-
-    func setStrengthVenue(_ venue: V1AthleteEquipment.StrengthVenue) {
-        strengthVenue = venue
-        equipmentIsDirty = true
     }
 
     /// The page's proposal the first time it is seen: three sessions, spread for recovery.
@@ -577,9 +550,10 @@ final class OnboardingStore {
         switch step {
         // Written once, with the height, from the page after.
         case .identity: moveNext()
-        case .motivation: leaveMotivation()
         case .sports: leaveSports()
-        case .equipment: leaveEquipment()
+        case .practice: leavePractice()
+        // No longer on the path (2026-12-20): a stored step on them moves on.
+        case .motivation, .equipment: moveNext()
         case .week: leaveWeek()
         case .goal: leaveGoal()
         case .goalDetail: submitGoal()
@@ -593,12 +567,11 @@ final class OnboardingStore {
         }
     }
 
-    /// The step's Passer. Equipment and the week still save: skipping the week declares it
-    /// empty, and the coach then falls back to the days it observes.
+    /// The step's Passer. The week still saves: skipping it declares it empty, and the coach then
+    /// falls back to the days it observes.
     func skip(from origin: OnboardingStep? = nil) async {
         guard !isBusy, step.allowsSkip, origin == nil || origin == step else { return }
         switch step {
-        case .equipment: leaveEquipment()
         case .week:
             // The page's own proposal is not an answer: skipped, the week stays undeclared.
             if weekIsProposal {
@@ -668,26 +641,27 @@ final class OnboardingStore {
         moveNext()
     }
 
-    func toggleMotivation(_ feature: SharpitFeature) {
-        if motivations.contains(feature) { motivations.remove(feature) } else { motivations.insert(feature) }
-    }
-
-    private func leaveMotivation() {
-        record(.motivation)
-        moveNext()
-    }
-
     private func leaveSports() {
         record(.sports)
         if isStrengthOnly, intention.kind == .race { intention.kind = .metric }
         moveNext()
     }
 
-    private func leaveEquipment() {
-        if equipmentIsDirty {
-            record(.equipment)
-            equipmentIsDirty = false
-        }
+    /// The endurance sports « Où tu en es » asks about: a triathlete answers all three.
+    var practiceSports: [String] { OnboardingPractice.sports(for: sports) }
+
+    var practiceIsAnswered: Bool {
+        practiceSports.allSatisfy { practice[$0]?.isAnswered == true }
+    }
+
+    func setPractice(_ sport: String, _ change: (inout OnboardingPractice) -> Void) {
+        var answer = practice[sport] ?? OnboardingPractice()
+        change(&answer)
+        practice[sport] = answer
+    }
+
+    private func leavePractice() {
+        record(.practice)
         moveNext()
     }
 
@@ -726,23 +700,18 @@ final class OnboardingStore {
                     _ = try await self.services.profile.patchAthleteProfile(patch, token: token)
                 }
             }
-        case .motivation:
-            // Every feature written, ticked or not: an unticked one leaves the app at once.
-            var patch = AthleteProfilePatch()
-            patch.setFeatures(Dictionary(uniqueKeysWithValues: SharpitFeature.allCases.map { ($0, motivations.contains($0)) }))
-            patch.set(.displayMode, string: expertReading ? AthleteProfileField.expertDisplayMode : AthleteProfileField.essentialDisplayMode)
-            enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer tes envies."))
+        case .motivation, .equipment:
+            // No longer asked (2026-12-20): a draft that answered them replays nothing for them.
+            break
         case .sports:
             var patch = AthleteProfilePatch()
             patch.setPracticedSports(V1AthletePracticedSports(sports: sports))
             enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer tes sports."))
-        case .equipment:
+        case .practice:
+            // Only the sports still practised: one dropped on the Sports page is not sent.
             var patch = AthleteProfilePatch()
-            patch.setEquipment(V1AthleteEquipment(
-                strengthVenue: strengthVenue.rawValue,
-                owned: ownedEquipment.sorted()
-            ))
-            enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer ton matériel."))
+            patch.setTrainingBackground(practice.filter { practiceSports.contains($0.key) })
+            enqueue(key: left, patch, failure: String(localized: "Impossible d'enregistrer ton niveau."))
         case .week:
             var patch = AthleteProfilePatch()
             patch.setTrainingAvailability(availability)
@@ -990,8 +959,7 @@ final class OnboardingStore {
     private struct PlanInputs: Equatable {
         let identity: OnboardingIdentityDraft
         let sports: [String]
-        let ownedEquipment: Set<String>
-        let strengthVenue: V1AthleteEquipment.StrengthVenue
+        let practice: [String: OnboardingPractice]
         let availability: V1TrainingAvailability
         let intention: OnboardingIntentionDraft
         let injuries: [OnboardingInjuryDraft]
@@ -1001,8 +969,8 @@ final class OnboardingStore {
 
     private var planInputs: PlanInputs {
         PlanInputs(
-            identity: identity, sports: sports, ownedEquipment: ownedEquipment,
-            strengthVenue: strengthVenue, availability: availability, intention: intention,
+            identity: identity, sports: sports, practice: practice,
+            availability: availability, intention: intention,
             injuries: injuries, healthGrounds: healthGrounds, hasAIConsent: hasAIConsent
         )
     }

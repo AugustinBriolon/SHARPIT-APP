@@ -238,6 +238,18 @@ private func fillIdentity(_ store: OnboardingStore, firstName: String = "Zoé") 
     store.identity.birthDate = Calendar.current.date(byAdding: .year, value: -30, to: .now)
 }
 
+/// Answers « Où tu en es » for every sport it asks about — a beginner — and moves on.
+@MainActor
+private func answerPractice(_ store: OnboardingStore) async {
+    for sport in store.practiceSports {
+        store.setPractice(sport) {
+            $0.span = .never
+            $0.continuousMin = 0
+        }
+    }
+    await store.advance()
+}
+
 /// The race the walks aim at when they set a goal.
 @MainActor
 private func setRace(_ store: OnboardingStore) {
@@ -253,6 +265,7 @@ private func storeOnWeek(_ store: OnboardingStore, race: Bool = false) async {
     await store.load()
     store.toggleSport("run")
     await store.advance()
+    await answerPractice(store) // Où tu en es
     if race {
         store.chooseGoal(.race) // Objectif: one tap, then its detail
         await store.advance()
@@ -266,12 +279,11 @@ private func storeOnWeek(_ store: OnboardingStore, race: Bool = false) async {
     await store.advance() // Ta taille
 }
 
-/// Walks on to the equipment: the week skipped (declared empty), the coaching alone.
+/// Walks on to the body: the week skipped (declared empty).
 @MainActor
-private func storeOnEquipment(_ store: OnboardingStore, race: Bool = false) async {
+private func storeOnInjuries(_ store: OnboardingStore, race: Bool = false) async {
     await storeOnWeek(store, race: race)
     await store.skip()
-    await store.advance() // Ce que tu viens chercher: the coaching alone
 }
 
 /// The first week is generated in a task of its own; this waits for it to settle.
@@ -399,12 +411,13 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     // The race first, as the landing sells it; raw values stay in declaration order for the
     // step memories already on iPhones.
     #expect(OnboardingStep.order == [
-        .sports, .goal, .goalDetail, .identity, .measures, .week, .motivation, .equipment, .injuries,
+        .sports, .practice, .goal, .goalDetail, .identity, .measures, .week, .injuries,
         .privacy, .sources, .firstWeek, .account,
     ])
     // The sources come before the week, so the coach reads a history; a guest holds both.
     #expect(OnboardingStore.guestSteps == [.sources, .firstWeek])
-    #expect(Set(OnboardingStep.order) == Set(OnboardingStep.allCases))
+    // The features and the kit are no longer asked; their cases stay for stored raw values.
+    #expect(Set(OnboardingStep.order).union([.motivation, .equipment]) == Set(OnboardingStep.allCases))
     #expect(OnboardingStep.identity.rawValue == 0 && OnboardingStep.firstWeek.rawValue == 9)
 }
 
@@ -417,14 +430,15 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 }
 
 @Test func onlyTheKitTheWeekAndTheGoalCanBeSkipped() {
-    #expect(OnboardingStep.allCases.filter(\.allowsSkip) == [.equipment, .week, .goal, .injuries, .goalDetail])
+    #expect(OnboardingStep.allCases.filter(\.allowsSkip) == [.week, .goal, .injuries, .goalDetail])
 }
 
 @MainActor
 @Test func theConsentsAreAStepOnlyWhenOwed() {
     #expect(!makeStore().path.contains(.privacy))
     // The account has no page of its own: the sign-up drawer opens from the consents.
-    #expect(makeStore(consentsOwed: true).path == OnboardingStep.order.filter { $0 != .account })
+    // No sport chosen yet: « Où tu en es » has nothing to ask.
+    #expect(makeStore(consentsOwed: true).path == OnboardingStep.order.filter { $0 != .account && $0 != .practice })
     #expect(!makeStore(hasAccount: false).path.contains(.account))
 }
 
@@ -568,6 +582,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await store.load()
     store.toggleSport("run")
     await store.advance()
+    await answerPractice(store) // Où tu en es
     #expect(store.path.contains(.goalDetail))
 
     store.chooseGoal(.habit)
@@ -588,6 +603,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     store.toggleSport("strength")
     store.toggleSport("run")
     await store.advance()
+    await answerPractice(store) // Où tu en es
 
     #expect(store.step == .goal)
     await store.flushWrites()
@@ -606,7 +622,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     store.toggleSport("bike")
     await store.advance()
 
-    #expect(store.step == .goal)
+    #expect(store.step == .practice)
     #expect(await store.flushWrites() == false)
     #expect(store.error == "Impossible d'enregistrer tes sports. On réessaie avant de continuer.")
     #expect(!store.isBusy)
@@ -622,35 +638,21 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(store.phase == .bootstrap)
 }
 
-@MainActor
-@Test func untouchedEquipmentIsNotWritten() async {
-    let profile = RecordingProfileClient()
-    let store = makeStore(profile: profile)
-    await storeOnEquipment(store)
-
-    await store.skip()
-
-    #expect(store.step == .injuries)
-    await store.flushWrites()
-    // Sports, the identity body, the week, then motivation features: the step itself writes nothing more.
-    #expect(await profile.patches.count == 4)
-}
-
 /// A step with nothing to save moves at once; the same tap delivered again must not skip the
 /// step it lands on.
 @MainActor
 @Test func aTapFromAStepAlreadyLeftIsDropped() async {
     let profile = RecordingProfileClient()
     let store = makeStore(profile: profile)
-    await storeOnEquipment(store)
+    await storeOnWeek(store)
 
-    await store.advance(from: .equipment)
-    await store.advance(from: .equipment)
-    await store.skip(from: .equipment)
+    await store.skip(from: .week)
+    await store.skip(from: .week)
+    await store.advance(from: .week)
 
     #expect(store.step == .injuries)
     await store.flushWrites()
-    // Sports, the identity body, the week, then motivation features: the step itself writes nothing more.
+    // Sports, the practice, the identity body and the week, each once.
     #expect(await profile.patches.count == 4)
 }
 
@@ -662,7 +664,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 
     await store.skip()
 
-    #expect(store.step == .motivation)
+    #expect(store.step == .injuries)
     await store.flushWrites()
     #expect(await profile.patches.last?.fields.keys.contains("trainingAvailability") == true)
 }
@@ -741,8 +743,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     let notes = NoteRecorder()
     let onboarding = RecordingOnboardingClient()
     let store = makeStore(goals: goals, onboarding: onboarding, consents: consents, plan: plan, notes: notes, consentsOwed: true)
-    await storeOnEquipment(store, race: true)
-    await store.skip()
+    await storeOnInjuries(store, race: true)
     #expect(store.step == .injuries)
     await store.flushWrites()
     #expect(await goals.created.map(\.title) == ["Triathlon de Nice"])
@@ -799,8 +800,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     let plan = RecordingPlanClient()
     let onboarding = RecordingOnboardingClient()
     let store = makeStore(onboarding: onboarding, plan: plan, consentsOwed: true)
-    await storeOnEquipment(store)
-    await store.skip()
+    await storeOnInjuries(store)
     await store.skip()
 
     store.consents.terms = true
@@ -825,8 +825,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     var consented = V1PrivacyConsents.accepted
     consented.aiProcessingConsentAt = Date(timeIntervalSince1970: 1_800_000_000)
     let store = makeStore(currentConsents: consented)
-    await storeOnEquipment(store)
-    await store.skip()
+    await storeOnInjuries(store)
     await store.skip()
 
     #expect(store.step == .sources)
@@ -901,8 +900,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     let plan = RecordingPlanClient()
     let onboarding = FlakyOnboardingClient(failures: 1)
     let store = makeStore(onboarding: onboarding, plan: plan, currentConsents: consented)
-    await storeOnEquipment(store)
-    await store.skip()
+    await storeOnInjuries(store)
     await store.skip()
     #expect(store.step == .sources)
     await store.advance()
@@ -926,6 +924,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await store.load()
     store.toggleSport("run")
     await store.advance()
+    await answerPractice(store) // Où tu en es
     await store.skip()
     #expect(store.step == .identity)
     #expect(!store.canAdvance)
@@ -1010,6 +1009,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     await store.load()
     store.toggleSport("run")
     await store.advance()
+    await answerPractice(store) // Où tu en es
     store.chooseGoal(.race)
     await store.advance()
     setRace(store)
@@ -1021,8 +1021,6 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(store.step == .identity)
     fillIdentity(store)
     await store.advance()
-    await store.advance()
-    await store.skip()
     await store.advance()
     await store.skip()
     #expect(store.step == .injuries)
@@ -1053,8 +1051,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 @Test func injuriesAreWrittenAtOnceWhenNoConsentIsOwed() async {
     let notes = NoteRecorder()
     let store = makeStore(notes: notes)
-    await storeOnEquipment(store)
-    await store.skip()
+    await storeOnInjuries(store)
 
     var back = OnboardingInjuryDraft(bodyPart: "Dos")
     back.kind = .pain
@@ -1099,8 +1096,6 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(store.phase == .steps)
     #expect(store.step == .week)
     #expect(store.sports == ["bike", "strength"])
-    #expect(store.strengthVenue == .gym)
-    #expect(store.ownedEquipment == ["bike_home_trainer"])
     #expect(store.availability.availableWeekdays == [1, 3])
 }
 
@@ -1108,8 +1103,8 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 @Test func aFinishedWizardForgetsTheStep() async throws {
     let memory = OnboardingStepMemory(userId: "user_done", defaults: try freshDefaults("onboarding-done"))
     let store = makeStore(stepMemory: memory)
-    await storeOnEquipment(store)
-    #expect(memory.step == .equipment)
+    await storeOnInjuries(store)
+    #expect(memory.step == .injuries)
 
     store.showForDemo(.sources)
     await store.advance()
@@ -1393,30 +1388,19 @@ private func makeGate(
     #expect(await client.updates == [update])
 }
 
+/// The features and the kit are no longer asked (2026-12-20): the week leads to the body, and
+/// nothing writes features or equipment — every feature starts on, strength on the body's weight.
 @MainActor
-@Test func theMotivationStepWritesEveryFeatureTickedOrNot() async {
+@Test func neitherTheFeaturesNorTheKitAreAsked() async {
     let profile = RecordingProfileClient()
     let store = makeStore(profile: profile)
-    await storeOnWeek(store)
-    await store.skip()
+    await storeOnInjuries(store)
 
-    #expect(store.step == .motivation)
-    #expect(store.canAdvance)
-    store.toggleMotivation(.health)
-    store.toggleMotivation(.journal)
-    store.toggleMotivation(.journal)
-    await store.advance()
-
-    #expect(store.step == .equipment)
+    #expect(store.step == .injuries)
+    #expect(!store.path.contains(.motivation) && !store.path.contains(.equipment))
     await store.flushWrites()
-    let features = await profile.patches.first { $0.fields["featurePrefs"] != nil }?.fields["featurePrefs"]
-    #expect(features == .object([
-        "version": .number(1),
-        "health": .bool(true),
-        "journal": .bool(false),
-        "nutrition": .bool(false),
-        "regularity": .bool(false),
-    ]))
+    let keys = await profile.patches.flatMap(\.fields.keys)
+    #expect(!keys.contains("featurePrefs") && !keys.contains("equipment"))
 }
 
 /// Free athlete: the week is previewed, « Ajouter » asks for Pro (SHARPIT ADR-097); they can
@@ -1428,8 +1412,7 @@ private func makeGate(
     let plan = RecordingPlanClient(insertProOnly: true)
     let onboarding = FlakyOnboardingClient(failures: 0)
     let store = makeStore(onboarding: onboarding, plan: plan, currentConsents: consented)
-    await storeOnEquipment(store)
-    await store.skip()
+    await storeOnInjuries(store)
     await store.skip()
     await store.advance() // Sources
     _ = await settledFirstWeek(store)
@@ -1469,8 +1452,7 @@ private func kneePain() -> OnboardingInjuryDraft {
 /// Sports to injuries, as before sign-up: an endurance sport, a race, week and equipment skipped.
 @MainActor
 private func answerTheProfileSteps(_ store: OnboardingStore) async {
-    await storeOnEquipment(store, race: true)
-    await store.skip()
+    await storeOnInjuries(store, race: true)
     store.saveInjury(kneePain())
     await store.advance()
 }
@@ -1524,7 +1506,7 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(await names.names.isEmpty)
     let draft = file.load()
     #expect(draft?.identity.firstName == "Zoé")
-    #expect(draft?.answered == [.sports, .goal, .identity, .week, .motivation, .injuries, .privacy])
+    #expect(draft?.answered == [.sports, .practice, .goal, .identity, .week, .injuries, .privacy])
     #expect(draft?.injuries == [kneePain()])
     #expect(draft?.consents?.health == true && draft?.consents?.ai == false)
     file.clear()
@@ -1562,6 +1544,7 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     await store.load()
     store.toggleSport("run")
     await store.advance()
+    await answerPractice(store) // Où tu en es
 
     // Nothing chosen for the athlete, and no way on without a tap.
     #expect(store.step == .goal && store.chosenGoal == nil)
@@ -1607,12 +1590,12 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 @Test func aRelaunchBeforeSignUpReopensTheStepReached() async {
     let file = temporaryDraftFile()
     let first = makeStore(consentsOwed: true, hasAccount: false, draftFile: file)
-    await storeOnEquipment(first)
+    await storeOnInjuries(first)
 
     let relaunched = makeStore(consentsOwed: true, hasAccount: false, draftFile: file)
     await relaunched.load()
 
-    #expect(relaunched.step == .equipment)
+    #expect(relaunched.step == .injuries)
     #expect(relaunched.identity.firstName == "Zoé")
     #expect(relaunched.sports == ["run"])
     file.clear()
@@ -1634,7 +1617,7 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(store.step == .privacy)
     #expect(!store.canGoBack)
     #expect(await names.names == ["Zoé"])
-    #expect(await profile.patches.count == 4) // sports, identity body, week, motivation
+    #expect(await profile.patches.count == 4) // sports, practice, identity body, week
     #expect(await goals.created.map(\.title) == ["Triathlon de Nice"])
     // Health data: written with the consents, not before.
     #expect(await notes.notes.isEmpty)
@@ -2009,8 +1992,7 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
 @Test func healthGroundsWaitForTheConsentThenGoOutAsOneSet() async {
     let grounds = GroundRecorder()
     let store = makeStore(grounds: grounds, consentsOwed: true)
-    await storeOnEquipment(store)
-    await store.skip()
+    await storeOnInjuries(store)
 
     store.saveHealthGround(HealthGroundInput(key: "asthma", stage: "controlled"))
     store.saveHealthGround(HealthGroundInput(key: "asthma", stage: "uncontrolled"))
@@ -2220,4 +2202,66 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     Source.handGuestSwitch(to: "user_off", defaults: defaults, now: now)
     #expect(!defaults.bool(forKey: Source.enabledKey(userId: "user_off")))
     #expect(Source.firstRunHistoryDays == 42)
+}
+
+
+// MARK: - Où tu en es (SHARPIT-WEBAPP ADR-218)
+
+@Test func aTriathleteIsAskedAboutAllThreeSportsAndStrengthAloneAboutNone() {
+    #expect(OnboardingPractice.sports(for: ["triathlon"]) == ["run", "bike", "swim"])
+    #expect(OnboardingPractice.sports(for: ["swim", "strength"]) == ["swim"])
+    #expect(OnboardingPractice.sports(for: ["strength", "mobility"]).isEmpty)
+}
+
+@MainActor
+@Test func thePracticeStepHoldsUntilEverySportIsAnsweredThenSendsTheWebShape() async {
+    let profile = RecordingProfileClient()
+    let store = makeStore(profile: profile)
+    await store.load()
+    store.toggleSport("run")
+    store.toggleSport("bike")
+    await store.advance()
+    #expect(store.step == .practice)
+
+    store.setPractice("run") { $0.span = .never; $0.continuousMin = 0 }
+    #expect(!store.canAdvance)
+    store.setPractice("bike") { $0.span = .overThreeYears; $0.sessionsPerWeek = 3; $0.continuousMin = 120 }
+    #expect(store.canAdvance)
+    await store.advance()
+    #expect(store.step == .goal)
+
+    await store.flushWrites()
+    let sent = await profile.patches.first { $0.fields["trainingBackground"] != nil }?.fields["trainingBackground"]
+    #expect(sent == .object([
+        "version": .number(1),
+        "sports": .object([
+            "run": .object(["span": .string("never"), "sessionsPerWeek": .number(0), "continuousMin": .number(0)]),
+            "bike": .object(["span": .string("over_3_years"), "sessionsPerWeek": .number(3), "continuousMin": .number(120)]),
+        ]),
+    ]))
+}
+
+@MainActor
+@Test func strengthAloneSkipsThePracticeStep() async {
+    let store = makeStore()
+    await store.load()
+    store.toggleSport("strength")
+    #expect(!store.path.contains(.practice))
+}
+
+/// The journey's length, pinned (2026-12-20): a runner keeping fit walks nine pages, a
+/// triathlete aiming at a race with the consents owed eleven — two fewer than before for both.
+@MainActor
+@Test func theJourneyIsAsShortAsItCanBe() async {
+    let runner = makeStore()
+    await runner.load()
+    runner.toggleSport("run")
+    runner.intention.kind = .habit
+    #expect(runner.path == [.sports, .practice, .goal, .identity, .measures, .week, .injuries, .sources, .firstWeek])
+
+    let triathlete = makeStore(consentsOwed: true)
+    await triathlete.load()
+    triathlete.toggleSport("triathlon")
+    triathlete.chooseGoal(.race)
+    #expect(triathlete.path.count == 11)
 }

@@ -524,6 +524,7 @@ nonisolated enum AthleteProfileField: String, CaseIterable, Sendable {
     case equipment
     case practicedSports
     case trainingAvailability
+    case trainingBackground
     case sex
     case notificationPrefs
 
@@ -578,6 +579,22 @@ nonisolated struct AthleteProfilePatch: Equatable, Sendable {
 
     /// Records the declared training week. An empty week is sent as declared-empty, not as
     /// `null`, as the web's onboarding does when the athlete skips the step.
+    /// What the athlete does per endurance sport (SHARPIT-WEBAPP ADR-218); only answered sports go.
+    mutating func setTrainingBackground(_ practice: [String: OnboardingPractice]) {
+        let sports: [String: JSONValue] = practice.reduce(into: [:]) { result, entry in
+            guard let span = entry.value.span, let minutes = entry.value.continuousMin else { return }
+            result[entry.key] = .object([
+                "span": .string(span.rawValue),
+                "sessionsPerWeek": .number(Double(entry.value.sessionsPerWeek)),
+                "continuousMin": .number(Double(minutes)),
+            ])
+        }
+        fields[AthleteProfileField.trainingBackground.rawValue] = .object([
+            "version": .number(1),
+            "sports": .object(sports),
+        ])
+    }
+
     mutating func setTrainingAvailability(_ availability: V1TrainingAvailability) {
         var obj: [String: JSONValue] = [
             "version": .number(Double(availability.version)),
