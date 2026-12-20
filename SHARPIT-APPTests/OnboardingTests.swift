@@ -2265,3 +2265,58 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     triathlete.chooseGoal(.race)
     #expect(triathlete.path.count == 11)
 }
+
+// MARK: - Où tu en es, one sentence a sport (docs/adr/0084)
+
+@Test func aSportsSentenceSaysEveryAnswerAndAsksTheRest() {
+    var answer = OnboardingPractice()
+    #expect(answer.words(.span, sport: "run") == "depuis quand ?")
+    answer.set(.span, index: 3, sport: "run")
+    answer.set(.week, index: 3, sport: "run")
+    answer.set(.length, index: 5, sport: "run")
+    #expect(answer.words(.span, sport: "run") == "Depuis 1 à 3 ans")
+    #expect(answer.words(.week, sport: "run") == "3 fois par semaine")
+    #expect(answer.words(.length, sport: "run") == "je tiens 45\u{00A0}min sans marcher")
+    #expect(OnboardingPractice.lengthClause(0, sport: "swim") == "je ne nage pas encore sans pause")
+    #expect(OnboardingPractice.lengthClause(90, sport: "bike") == "ma plus longue sortie fait 1\u{00A0}h\u{00A0}30")
+    #expect(OnboardingPractice.weekClause(5) == "5 fois ou plus par semaine")
+    #expect(OnboardingPractice.options(.length, sport: "bike").count == OnboardingPractice.lengths(for: "bike").count)
+}
+
+/// The page opens on the first word unanswered; a pick stays on its word while the finger
+/// slides, and the release moves on to the next word left, the next sport included.
+@MainActor
+@Test func theDockedStaircaseWalksTheWordsLeftToAnswer() async {
+    let store = makeStore()
+    await store.load()
+    store.toggleSport("run")
+    store.toggleSport("swim")
+    await store.advance()
+    #expect(store.step == .practice)
+
+    store.focusFirstPracticeWord()
+    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .span))
+    store.pickPractice(1)
+    store.pickPractice(3)
+    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .span))
+    #expect(store.practice["run"]?.span == .oneToThreeYears)
+    store.advancePracticeFocus()
+    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .week))
+
+    // A word touched out of order is answered there; the walk then picks up what is left.
+    store.practiceFocus = PracticeFocus(sport: "run", field: .length)
+    store.pickPractice(4)
+    store.advancePracticeFocus()
+    #expect(store.practiceFocus == PracticeFocus(sport: "swim", field: .span))
+    #expect(!store.canAdvance)
+
+    store.pickPractice(0)
+    store.advancePracticeFocus()
+    store.pickPractice(0)
+    store.advancePracticeFocus()
+    store.pickPractice(0)
+    store.advancePracticeFocus()
+    // Only the run's week is left: the walk goes back to it.
+    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .week))
+    #expect(store.canAdvance)
+}

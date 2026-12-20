@@ -89,6 +89,8 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         switch self {
         case .privacy: String(localized: "Tu les changes quand tu veux, dans Paramètres.")
         case .sources: String(localized: "Le coach lit tes six dernières semaines avant d'écrire la tienne.")
+        // The mock-up's line: a word to touch is a gesture the page cannot show by itself.
+        case .practice: String(localized: "Raconte ta pratique comme à ton coach. Touche un mot pour le changer.")
         default: ""
         }
     }
@@ -583,23 +585,48 @@ nonisolated enum PracticeSpan: String, Codable, CaseIterable, Sendable {
     case oneToThreeYears = "1_3_years"
     case overThreeYears = "over_3_years"
 
-    var label: String {
+    /// Under the staircase's bar.
+    var shortLabel: String {
         switch self {
         case .never: String(localized: "Je débute")
         case .returning: String(localized: "Je reprends")
-        case .underOneYear: String(localized: "Moins d'un an")
-        case .oneToThreeYears: String(localized: "1 à 3 ans")
-        case .overThreeYears: String(localized: "Plus de 3 ans")
+        case .underOneYear: String(localized: "< 1 an")
+        case .oneToThreeYears: String(localized: "1–3 ans")
+        case .overThreeYears: String(localized: "3 ans +")
+        }
+    }
+
+    /// As the sentence opens with it.
+    var clause: String {
+        switch self {
+        case .never: String(localized: "Je débute")
+        case .returning: String(localized: "Je reprends")
+        case .underOneYear: String(localized: "Depuis moins d'un an")
+        case .oneToThreeYears: String(localized: "Depuis 1 à 3 ans")
+        case .overThreeYears: String(localized: "Depuis plus de 3 ans")
         }
     }
 }
 
+/// One of the three words of a sport's sentence on « Où tu en es » (`docs/adr/0084`).
+nonisolated enum PracticeField: CaseIterable, Sendable {
+    case span, week, length
+}
+
+/// The word being set: the docked staircase answers it.
+nonisolated struct PracticeFocus: Equatable, Sendable {
+    let sport: String
+    let field: PracticeField
+}
+
 /// What the athlete does in one endurance sport today: behaviour, not a label — the coach starts
-/// the first week from it when no watch or app recorded the sport (SHARPIT-WEBAPP ADR-218).
+/// the first week from it when no watch or app recorded the sport (SHARPIT-WEBAPP ADR-218). The
+/// page says it back as one sentence, « Depuis 1 à 3 ans, 3 fois par semaine, et je tiens 45 min
+/// sans marcher », each part a word to touch (`docs/adr/0084`).
 nonisolated struct OnboardingPractice: Codable, Equatable, Sendable {
     var span: PracticeSpan?
-    /// Sessions a week, these last four weeks.
-    var sessionsPerWeek = 0
+    /// Sessions a week, these last four weeks; sent as 0 while unanswered.
+    var sessionsPerWeek: Int?
     /// The longest the athlete can go today without stopping; 0 is « not yet ».
     var continuousMin: Int?
 
@@ -622,26 +649,92 @@ nonisolated struct OnboardingPractice: Codable, Equatable, Sendable {
         }
     }
 
-    static func weeklyLabel(_ count: Int) -> String {
-        switch count {
-        case 0: String(localized: "Aucune")
-        case weeklyCounts.last ?? 5: String(localized: "\(count) ou plus")
-        default: String(localized: "\(count) séance\(count > 1 ? "s" : "")")
-        }
-    }
-
-    static func lengthLabel(_ minutes: Int) -> String {
-        if minutes == 0 { return String(localized: "Pas encore") }
+    static func duration(_ minutes: Int) -> String {
         if minutes < 60 { return "\(minutes) min" }
         let hours = minutes / 60, rest = minutes % 60
         return rest == 0 ? "\(hours) h" : "\(hours) h \(rest)"
     }
 
-    static func lengthQuestion(for sport: String) -> String {
+    // MARK: The staircase
+
+    /// The step chosen for a word, as an index into its options; nil while unanswered.
+    func index(of field: PracticeField, sport: String) -> Int? {
+        switch field {
+        case .span: span.flatMap(PracticeSpan.allCases.firstIndex(of:))
+        case .week: sessionsPerWeek.flatMap(Self.weeklyCounts.firstIndex(of:))
+        case .length: continuousMin.flatMap(Self.lengths(for: sport).firstIndex(of:))
+        }
+    }
+
+    mutating func set(_ field: PracticeField, index: Int, sport: String) {
+        switch field {
+        case .span: span = PracticeSpan.allCases[index]
+        case .week: sessionsPerWeek = Self.weeklyCounts[index]
+        case .length: continuousMin = Self.lengths(for: sport)[index]
+        }
+    }
+
+    /// The labels under the staircase's bars.
+    static func options(_ field: PracticeField, sport: String) -> [String] {
+        switch field {
+        case .span: PracticeSpan.allCases.map(\.shortLabel)
+        case .week: weeklyCounts.map { $0 == weeklyCounts.last ? "\($0) +" : "\($0)" }
+        // A label keeps to one line under its bar; « Pas encore » is set on two.
+        case .length: lengths(for: sport).map { $0 == 0 ? String(localized: "Pas\nencore") : duration($0) }
+        }
+    }
+
+    /// The staircase's title while it answers this word.
+    static func question(_ field: PracticeField, sport: String) -> String {
+        switch field {
+        case .span: String(localized: "Depuis quand")
+        case .week: String(localized: "Par semaine, ce mois-ci")
+        case .length:
+            switch sport {
+            case "bike": String(localized: "Ta plus longue sortie aujourd'hui")
+            case "swim": String(localized: "Nager sans t'arrêter")
+            default: String(localized: "Courir sans marcher")
+            }
+        }
+    }
+
+    // MARK: The sentence
+
+    /// The word as the sentence says it, or its question while unanswered.
+    func words(_ field: PracticeField, sport: String) -> String {
+        switch field {
+        case .span: span?.clause ?? String(localized: "depuis quand ?")
+        case .week: sessionsPerWeek.map(Self.weekClause) ?? String(localized: "combien par semaine ?")
+        case .length: continuousMin.map { Self.lengthClause($0, sport: sport) } ?? String(localized: "combien de temps ?")
+        }
+    }
+
+    func isAnswered(_ field: PracticeField, sport: String) -> Bool { index(of: field, sport: sport) != nil }
+
+    static func weekClause(_ count: Int) -> String {
+        switch count {
+        case 0: String(localized: "pas encore chaque semaine")
+        case weeklyCounts.last ?? 5: String(localized: "\(count) fois ou plus par semaine")
+        default: String(localized: "\(count) fois par semaine")
+        }
+    }
+
+    static func lengthClause(_ minutes: Int, sport: String) -> String {
+        // « 1 h 30 » stays whole when the sentence wraps.
+        let held = duration(minutes).replacingOccurrences(of: " ", with: "\u{00A0}")
         switch sport {
-        case "bike": String(localized: "Ta plus longue sortie aujourd'hui")
-        case "swim": String(localized: "Nager sans t'arrêter")
-        default: String(localized: "Courir sans marcher")
+        case "bike":
+            return minutes == 0
+                ? String(localized: "je ne roule pas encore longtemps")
+                : String(localized: "ma plus longue sortie fait \(held)")
+        case "swim":
+            return minutes == 0
+                ? String(localized: "je ne nage pas encore sans pause")
+                : String(localized: "je nage \(held) sans m'arrêter")
+        default:
+            return minutes == 0
+                ? String(localized: "je marche encore par moments")
+                : String(localized: "je tiens \(held) sans marcher")
         }
     }
 }

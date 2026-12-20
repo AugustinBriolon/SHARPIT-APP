@@ -109,15 +109,21 @@ struct OnboardingView: View {
             .clipped()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // A page answered by one tap has no button to dock.
-            if !store.step.advancesOnChoice {
-                OnboardingActionBar(
-                    store: store,
-                    onOpenProModal: { isShowingProPaywall = true },
-                    onHeldTap: { missing in
-                        toasts.show(missing, symbol: "exclamationmark.circle", tone: .info, autoDismissAfter: 2)
-                    }
-                )
+            VStack(spacing: 0) {
+                // « Où tu en es » docks its one staircase over the button.
+                if store.step == .practice {
+                    OnboardingPracticeDock(store: store)
+                }
+                // A page answered by one tap has no button to dock.
+                if !store.step.advancesOnChoice {
+                    OnboardingActionBar(
+                        store: store,
+                        onOpenProModal: { isShowingProPaywall = true },
+                        onHeldTap: { missing in
+                            toasts.show(missing, symbol: "exclamationmark.circle", tone: .info, autoDismissAfter: 2)
+                        }
+                    )
+                }
             }
         }
     }

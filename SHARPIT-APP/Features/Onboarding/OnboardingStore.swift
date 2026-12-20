@@ -660,6 +660,40 @@ final class OnboardingStore {
         practice[sport] = answer
     }
 
+    /// The word the docked staircase answers; the page opens on the first one unanswered.
+    var practiceFocus: PracticeFocus?
+
+    /// Every word of the page, sport by sport, in reading order.
+    private var practiceWords: [PracticeFocus] {
+        practiceSports.flatMap { sport in PracticeField.allCases.map { PracticeFocus(sport: sport, field: $0) } }
+    }
+
+    private func isAnswered(_ word: PracticeFocus) -> Bool {
+        practice[word.sport]?.isAnswered(word.field, sport: word.sport) == true
+    }
+
+    /// Opens the page on the first word left to answer, or the first word when all are.
+    func focusFirstPracticeWord() {
+        if let focus = practiceFocus, practiceWords.contains(focus) { return }
+        practiceFocus = practiceWords.first { !isAnswered($0) } ?? practiceWords.first
+    }
+
+    /// Sets the focused word to a step of its staircase, as the finger crosses it.
+    func pickPractice(_ index: Int) {
+        guard let focus = practiceFocus else { return }
+        setPractice(focus.sport) { $0.set(focus.field, index: index, sport: focus.sport) }
+    }
+
+    /// Once the finger lifts: on to the next word left to answer, reading on from this one; with
+    /// none left, the word stays focused.
+    func advancePracticeFocus() {
+        guard let focus = practiceFocus, isAnswered(focus) else { return }
+        let words = practiceWords
+        guard let at = words.firstIndex(of: focus) else { return }
+        let ahead = words[(at + 1)...] + words[..<at]
+        if let next = ahead.first(where: { !isAnswered($0) }) { practiceFocus = next }
+    }
+
     private func leavePractice() {
         record(.practice)
         moveNext()

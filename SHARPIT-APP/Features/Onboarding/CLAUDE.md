@@ -270,3 +270,9 @@ month, how long without stopping), slid across, a notch per step; two sports fit
 chercher » and « Matériel » are gone (`OnboardingMotivationStep`, `OnboardingEquipmentStep`, the store's motivations
 and kit): every feature starts on, strength on the body's weight, both set in Paramètres; the `.motivation` and
 `.equipment` cases stay for stored raw values and move on if a draft reopens on them.
+
+**Where you are, one sentence a sport (`docs/adr/0084`, the athlete's mock-up A, 2026-12-20).** This replaces what is
+above where they differ. « Où tu en es » is one sentence per endurance sport, each part a word to touch
+(`OnboardingPracticeSentence`), and one staircase docked over « Continuer » (`OnboardingPracticeDock`, in the wizard's
+bottom inset) sets the touched word; the page opens on the first word unanswered and moves on when the finger lifts
+(`OnboardingStore.practiceFocus`). The intro line says a word is to be touched.

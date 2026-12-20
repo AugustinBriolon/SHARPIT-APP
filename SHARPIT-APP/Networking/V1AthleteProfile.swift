@@ -585,7 +585,7 @@ nonisolated struct AthleteProfilePatch: Equatable, Sendable {
             guard let span = entry.value.span, let minutes = entry.value.continuousMin else { return }
             result[entry.key] = .object([
                 "span": .string(span.rawValue),
-                "sessionsPerWeek": .number(Double(entry.value.sessionsPerWeek)),
+                "sessionsPerWeek": .number(Double(entry.value.sessionsPerWeek ?? 0)),
                 "continuousMin": .number(Double(minutes)),
             ])
         }

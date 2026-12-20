@@ -182,71 +182,226 @@ struct OnboardingSportsStep: View {
 
 // MARK: - Practice
 
-/// Where the athlete is in each endurance sport, asked as behaviour rather than a level: since
-/// when, how often these four weeks, how long without stopping today. Each is a staircase slid
-/// across with one finger (`CliniqueScale`, a notch per step), so a sport is three strokes and a
-/// triathlete's three sports hold on one screen (SHARPIT-WEBAPP ADR-218).
+/// Where the athlete is in each endurance sport, said back as one sentence per sport —
+/// « Depuis 1 à 3 ans, 3 fois par semaine, et je tiens 45 min sans marcher » — each part a word
+/// to touch; the one staircase docked over « Continuer » sets the word touched
+/// (`OnboardingPracticeDock`, `docs/adr/0084`, the athlete's mock-up A, 2026-12-20).
 struct OnboardingPracticeStep: View {
     let store: OnboardingStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.lg) {
+        VStack(alignment: .leading, spacing: 20) {
             ForEach(store.practiceSports, id: \.self) { sport in
-                OnboardingPracticeSport(
+                OnboardingPracticeSentence(
                     sport: sport,
                     answer: store.practice[sport] ?? OnboardingPractice(),
-                    onChange: { change in store.setPractice(sport, change) }
+                    focus: store.practiceFocus,
+                    onFocus: { field in
+                        SharpitMotion.run(SharpitMotion.selection) {
+                            store.practiceFocus = PracticeFocus(sport: sport, field: field)
+                        }
+                    }
                 )
             }
+        }
+        .padding(.top, 2)
+        .onAppear { store.focusFirstPracticeWord() }
+    }
+}
+
+/// The sport's tile and name, then its sentence: three words to touch, joined by its commas.
+private struct OnboardingPracticeSentence: View {
+    let sport: String
+    let answer: OnboardingPractice
+    let focus: PracticeFocus?
+    let onFocus: (PracticeField) -> Void
+
+    private var type: V1ActivityType { V1ActivityType(rawValue: sport.uppercased()) ?? .other }
+    private var hue: Color { SharpitSportTone.hue(for: type) }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(sharpitSymbol: type.symbolName)
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(hue)
+                .frame(width: 36, height: 36)
+                .background(hue.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(type.label.uppercased())
+                    .font(SharpitTypography.system(size: 12, weight: .semibold, relativeTo: .caption))
+                    .tracking(0.3)
+                    .foregroundStyle(SharpitColor.slate)
+                    .accessibilityAddTraits(.isHeader)
+                SharpitFlowLayout(spacing: 4) {
+                    word(.span, then: ",")
+                    // « et » ends the line it opens, never alone on one.
+                    word(.week, then: String(localized: ", et"))
+                    word(.length, then: ".")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    static let sentenceFont = SharpitTypography.system(size: 19, weight: .regular, relativeTo: .title3)
+
+    /// A word of the sentence and the punctuation after it, held together on one baseline.
+    private func word(_ field: PracticeField, then punctuation: String) -> some View {
+        let answered = answer.isAnswered(field, sport: sport)
+        let active = focus == PracticeFocus(sport: sport, field: field)
+        return HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Button { onFocus(field) } label: {
+                Text(answer.words(field, sport: sport))
+                    .font(SharpitTypography.system(size: 19, weight: answered || active ? .semibold : .regular, relativeTo: .title3))
+                    .foregroundStyle(active ? SharpitColor.primaryForeground : answered ? SharpitColor.foreground : SharpitColor.slate)
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background {
+                        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        if active {
+                            shape.fill(SharpitColor.primary)
+                        } else if answered {
+                            shape.fill(hue.opacity(0.12))
+                        } else {
+                            shape.strokeBorder(SharpitColor.outline, lineWidth: 1.5)
+                        }
+                    }
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.sharpitPressable)
+            .accessibilityLabel(PracticeQuestionTitle.of(field, sport: sport))
+            .accessibilityValue(answered ? answer.words(field, sport: sport) : String(localized: "Sans réponse"))
+            .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+            Text(punctuation)
+                .font(Self.sentenceFont)
+                .foregroundStyle(SharpitColor.foreground)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 3)
+    }
+}
+
+/// The question a word answers, with its sport: what VoiceOver reads on the word.
+private enum PracticeQuestionTitle {
+    static func of(_ field: PracticeField, sport: String) -> String {
+        let name = (V1ActivityType(rawValue: sport.uppercased()) ?? .other).label
+        return "\(OnboardingPractice.question(field, sport: sport)), \(name)"
+    }
+}
+
+/// The one staircase of « Où tu en es », docked over « Continuer »: its title is the question of
+/// the word touched, its sport opposite; a bar per answer, a word under each, slid across with
+/// a notch per step. The finger lifted, the page moves to the next word left to answer.
+struct OnboardingPracticeDock: View {
+    let store: OnboardingStore
+
+    var body: some View {
+        if let focus = store.practiceFocus {
+            let answer = store.practice[focus.sport] ?? OnboardingPractice()
+            let options = OnboardingPractice.options(focus.field, sport: focus.sport)
+            let type = V1ActivityType(rawValue: focus.sport.uppercased()) ?? .other
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(OnboardingPractice.question(focus.field, sport: focus.sport))
+                        .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline))
+                        .foregroundStyle(SharpitColor.foreground)
+                    Spacer(minLength: 0)
+                    Text(type.label)
+                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                        .foregroundStyle(SharpitColor.slate)
+                }
+                OnboardingPracticeStairs(
+                    options: options,
+                    selection: answer.index(of: focus.field, sport: focus.sport),
+                    hue: SharpitSportTone.hue(for: type),
+                    onPick: { store.pickPractice($0) },
+                    onRelease: {
+                        SharpitMotion.run(SharpitMotion.selection) { store.advancePracticeFocus() }
+                    }
+                )
+                .id(focus.field == .length ? focus.sport : "\(focus.field)")
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, SharpitSpacing.md)
+            .overlay(alignment: .top) { CliniqueDivider() }
+            .background(SharpitColor.card)
+            .accessibilityElement(children: .contain)
         }
     }
 }
 
-private struct OnboardingPracticeSport: View {
-    let sport: String
-    let answer: OnboardingPractice
-    let onChange: ((inout OnboardingPractice) -> Void) -> Void
+/// Bars rising left to right, lit up to the answer in the sport's hue, the answer itself in ink,
+/// a short word under each; the whole row takes the finger.
+private struct OnboardingPracticeStairs: View {
+    let options: [String]
+    let selection: Int?
+    let hue: Color
+    let onPick: (Int) -> Void
+    let onRelease: () -> Void
 
-    private var type: V1ActivityType { V1ActivityType(rawValue: sport.uppercased()) ?? .other }
-    private var spans: [PracticeSpan] { PracticeSpan.allCases }
-    private var lengths: [Int] { OnboardingPractice.lengths(for: sport) }
+    private let barHeight: CGFloat = 60
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            Label {
-                Text(type.label)
-                    .font(SharpitTypography.cardTitle)
-                    .foregroundStyle(SharpitColor.foreground)
-            } icon: {
-                Image(sharpitSymbol: type.symbolName)
-                    .foregroundStyle(SharpitSportTone.hue(for: type))
+        GeometryReader { geo in
+            HStack(alignment: .bottom, spacing: 6) {
+                ForEach(Array(options.enumerated()), id: \.offset) { index, label in
+                    step(index: index, label: label)
+                }
             }
-            .accessibilityAddTraits(.isHeader)
-            CliniqueScale(
-                title: String(localized: "Depuis quand"),
-                values: Array(spans.indices),
-                selection: answer.span.flatMap(spans.firstIndex(of:)),
-                word: { spans[$0].label },
-                ends: (low: "", high: ""),
-                style: .compact
-            ) { index in onChange { $0.span = spans[index] } }
-            CliniqueScale(
-                title: String(localized: "Par semaine, ce mois-ci"),
-                values: OnboardingPractice.weeklyCounts,
-                selection: answer.sessionsPerWeek,
-                word: { OnboardingPractice.weeklyLabel($0) },
-                ends: (low: "", high: ""),
-                style: .compact
-            ) { count in onChange { $0.sessionsPerWeek = count } }
-            CliniqueScale(
-                title: OnboardingPractice.lengthQuestion(for: sport),
-                values: Array(lengths.indices),
-                selection: answer.continuousMin.flatMap(lengths.firstIndex(of:)),
-                word: { OnboardingPractice.lengthLabel(lengths[$0]) },
-                ends: (low: "", high: ""),
-                style: .compact
-            ) { index in onChange { $0.continuousMin = lengths[index] } }
+            .frame(width: geo.size.width, height: barHeight + 34, alignment: .bottom)
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        pick(CliniqueScaleReadout.step(at: drag.location.x, width: geo.size.width, count: options.count))
+                    }
+                    .onEnded { _ in onRelease() }
+            )
         }
+        .frame(height: barHeight + 34)
+        .animation(SharpitMotion.gated(.spring(duration: 0.3, bounce: 0)), value: selection)
+        .onAppear { SharpitHaptics.prepare() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityValue(selection.map { options[$0] } ?? String(localized: "Sans réponse"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: pick(min((selection ?? -1) + 1, options.count - 1))
+            case .decrement: pick(max((selection ?? 1) - 1, 0))
+            @unknown default: break
+            }
+        }
+    }
+
+    private func step(index: Int, label: String) -> some View {
+        let chosen = index == selection
+        let height = CliniqueScaleReadout.barHeight(index: index, count: options.count, maxHeight: barHeight, lowest: 0.23)
+        return VStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(fill(index))
+                .frame(height: height)
+            Text(label)
+                .font(SharpitTypography.system(size: 11, weight: chosen ? .semibold : .regular, relativeTo: .caption2))
+                .foregroundStyle(chosen ? SharpitColor.foreground : SharpitColor.slate)
+                .multilineTextAlignment(.center)
+                .lineLimit(label.contains("\n") ? 2 : 1)
+                .minimumScaleFactor(0.7)
+                .frame(height: 28, alignment: .top)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func fill(_ index: Int) -> Color {
+        guard let selection, index <= selection else { return SharpitColor.divider }
+        return index == selection ? SharpitColor.foreground : hue
+    }
+
+    private func pick(_ index: Int) {
+        guard options.indices.contains(index), index != selection else { return }
+        SharpitHaptics.play(.notch(major: false))
+        onPick(index)
     }
 }
 
