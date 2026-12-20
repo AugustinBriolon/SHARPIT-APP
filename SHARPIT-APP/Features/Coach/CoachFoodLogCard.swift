@@ -155,6 +155,11 @@ struct CoachFoodLogCard: View {
     @State private var lines: [EditableLine]
     @State private var isSending = false
     @FocusState private var focusedLineId: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Weight controls: 36 pt at the default size, growing with the text; each answers on 44 pt at least.
+    @ScaledMetric(relativeTo: .footnote) private var controlHeight: CGFloat = 36
+    @ScaledMetric(relativeTo: .footnote) private var fieldWidth: CGFloat = 84
+    @ScaledMetric(relativeTo: .footnote) private var macroDot: CGFloat = 6
 
     init(
         proposal: CoachFoodLogProposal,
@@ -341,11 +346,14 @@ struct CoachFoodLogCard: View {
                 .fill(SharpitColor.divider)
                 .frame(height: SharpitStroke.hairline)
                 .accessibilityHidden(true)
-            HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+            let row = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: SharpitSpacing.xxs))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm))
+            row {
                 Text("Total")
                     .font(SharpitTypography.body)
                     .foregroundStyle(SharpitColor.slate)
-                Spacer(minLength: SharpitSpacing.xs)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: SharpitSpacing.xs) }
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(NutritionReadout.kcal(kcal))
                         .font(SharpitTypography.data)
@@ -369,12 +377,16 @@ struct CoachFoodLogCard: View {
         let nutrients = Self.nutrients(for: line.wrappedValue.source, grams: grams)
         return VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
             VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
-                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                // At the accessibility sizes the energy goes under the name: side by side the name broke mid-word.
+                let headline = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: SharpitSpacing.xxs))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm))
+                headline {
                     Text(line.wrappedValue.name)
                         .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline))
                         .foregroundStyle(SharpitColor.foreground)
                         .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: SharpitSpacing.xs)
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: SharpitSpacing.xs) }
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(NutritionReadout.kcal(nutrients.kcal))
                             .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline, digits: true))
@@ -409,24 +421,24 @@ struct CoachFoodLogCard: View {
 
     /// The three macros as quiet figures, each after the dot of its hue: read at a glance, never louder than the name.
     private func macroLine(_ nutrients: FoodPortion.Nutrients) -> some View {
-        HStack(spacing: SharpitSpacing.sm) {
+        // Wrapped, never cut: a figure that does not fit goes to the next line.
+        SharpitFlowLayout(spacing: SharpitSpacing.sm) {
             macroFigure(.carbohydrates, nutrients.carbs)
             macroFigure(.protein, nutrients.protein)
             macroFigure(.fat, nutrients.fat)
         }
         .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
-        .lineLimit(1)
-        .minimumScaleFactor(0.85)
     }
 
     private func macroFigure(_ macro: NutritionReadout.Macro, _ grams: Double) -> some View {
         HStack(spacing: 4) {
-            Circle().fill(macro.tone).frame(width: 6, height: 6)
+            Circle().fill(macro.tone).frame(width: macroDot, height: macroDot)
             Text(macro.short).foregroundStyle(SharpitColor.slate)
             Text("\(FoodPortion.figure(grams)) g")
                 .monospacedDigit()
                 .foregroundStyle(SharpitColor.foreground)
         }
+        .fixedSize()
     }
 
     private func gramsField(line: Binding<EditableLine>) -> some View {
@@ -446,7 +458,7 @@ struct CoachFoodLogCard: View {
                 .foregroundStyle(SharpitColor.slate)
         }
         .padding(.horizontal, SharpitSpacing.sm)
-        .frame(width: 84, height: Self.controlHeight)
+        .frame(width: fieldWidth, height: controlHeight)
         .background(SharpitColor.tile, in: Capsule())
         .overlay(
             Capsule().strokeBorder(
@@ -454,7 +466,7 @@ struct CoachFoodLogCard: View {
                 lineWidth: 1.5
             )
         )
-        .padding(.vertical, Self.controlHitInset)
+        .padding(.vertical, controlHitInset)
         .contentShape(Rectangle())
         .onTapGesture { focusedLineId = line.wrappedValue.id }
     }
@@ -469,9 +481,9 @@ struct CoachFoodLogCard: View {
                 .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
                 .foregroundStyle(selected ? SharpitColor.primaryForeground : SharpitColor.foreground)
                 .padding(.horizontal, SharpitSpacing.sm)
-                .frame(height: Self.controlHeight)
+                .frame(height: controlHeight)
                 .background(selected ? SharpitColor.primary : SharpitColor.tile, in: Capsule())
-                .padding(.vertical, Self.controlHitInset)
+                .padding(.vertical, controlHitInset)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.sharpitPressable)
@@ -479,9 +491,7 @@ struct CoachFoodLogCard: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
-    /// Weight controls drawn at 36 pt so field and presets hold one line; each still answers on 44 pt.
-    private static let controlHeight: CGFloat = 36
-    private static var controlHitInset: CGFloat { (SharpitSpacing.minimumTouchTarget - controlHeight) / 2 }
+    private var controlHitInset: CGFloat { max(0, (SharpitSpacing.minimumTouchTarget - controlHeight) / 2) }
 
     private var addTitle: String {
         let count = lines.count
