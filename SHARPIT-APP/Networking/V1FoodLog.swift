@@ -537,6 +537,12 @@ nonisolated struct V1DescribedFood: Decodable, Sendable, Equatable, Identifiable
     let product: V1FoodProduct?
     /// `eaten`, `own`, `generic`, `product` (Open Food Facts) or `menu` (a chain's own page) when matched.
     let match: String?
+    /// Where the figures come from (`DescribedFoodSource`); absent from an older server.
+    let source: String?
+    /// Pro, on a photo: `high`, `medium` or `low`.
+    let confidence: String?
+    /// Pro, on a photo read unsure: up to two other foods of the catalogue it could be.
+    let alternatives: [V1DescribedFoodAlternative]?
 
     init(
         name: String,
@@ -547,7 +553,10 @@ nonisolated struct V1DescribedFood: Decodable, Sendable, Equatable, Identifiable
         fat: Double,
         per100g: V1DescribedFoodPer100g,
         product: V1FoodProduct? = nil,
-        match: String? = nil
+        match: String? = nil,
+        source: String? = nil,
+        confidence: String? = nil,
+        alternatives: [V1DescribedFoodAlternative]? = nil
     ) {
         self.name = name
         self.grams = grams
@@ -558,7 +567,17 @@ nonisolated struct V1DescribedFood: Decodable, Sendable, Equatable, Identifiable
         self.per100g = per100g
         self.product = product
         self.match = match
+        self.source = source
+        self.confidence = confidence
+        self.alternatives = alternatives
     }
+}
+
+/// Another food a photographed one could be: its name, its per-100 g values and their source.
+nonisolated struct V1DescribedFoodAlternative: Decodable, Sendable, Equatable {
+    let name: String
+    let per100g: V1DescribedFoodPer100g
+    let source: String?
 }
 
 nonisolated struct V1DescribedFoodPer100g: Decodable, Sendable, Equatable {
@@ -578,9 +597,59 @@ nonisolated struct V1DescribedFoodList: Decodable, Sendable, Equatable {
     /// Absent from a server that does not tell dishes apart yet.
     let dishes: [V1DescribedDish]?
     let items: [V1DescribedFood]
+    /// The photo allowance after this read, when a photo was sent.
+    let photoQuota: V1MealPhotoQuota?
+    /// Pro, on a photo: the meal read against the day. Absent when nothing true can be said.
+    let reading: V1MealReading?
+
+    init(dishes: [V1DescribedDish], photoQuota: V1MealPhotoQuota? = nil, reading: V1MealReading? = nil) {
+        self.dishes = dishes
+        items = dishes.flatMap(\.items)
+        self.photoQuota = photoQuota
+        self.reading = reading
+    }
 
     /// The foods flat read as one unnamed dish.
     var asDishes: [V1DescribedDish] { dishes ?? [V1DescribedDish(name: "", items: items)] }
+}
+
+/// The coach's computed sentences on a photographed meal (one to three, no model behind them).
+nonisolated struct V1MealReading: Decodable, Sendable, Equatable {
+    let sentences: [String]
+}
+
+/// `GET /api/v1/food-log/photo-quota`, and `photoQuota` on a describe answer or its 429: how many
+/// meal photos are left in the rolling window (a week below Pro, a day with it).
+nonisolated struct V1MealPhotoQuota: Decodable, Sendable, Equatable {
+    /// `free` or `pro`.
+    let tier: String
+    let limit: Int
+    let remaining: Int
+    /// `week` or `day`.
+    let window: String
+    /// When one more photo opens; nil while some remain.
+    let nextAt: Date?
+
+    var isFree: Bool { tier == "free" }
+
+    init(tier: String, limit: Int, remaining: Int, window: String, nextAt: Date? = nil) {
+        self.tier = tier
+        self.limit = limit
+        self.remaining = remaining
+        self.window = window
+        self.nextAt = nextAt
+    }
+
+    private enum CodingKeys: String, CodingKey { case tier, limit, remaining, window, nextAt }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        tier = try container.decode(String.self, forKey: .tier)
+        limit = try container.decode(Int.self, forKey: .limit)
+        remaining = try container.decode(Int.self, forKey: .remaining)
+        window = try container.decode(String.self, forKey: .window)
+        nextAt = try container.decodeIfPresent(String.self, forKey: .nextAt).flatMap(APIDate.instant)
+    }
 }
 
 /// What a new entry is made of: a known food (scanned, searched, own) or an estimated one.

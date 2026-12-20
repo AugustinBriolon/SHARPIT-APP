@@ -48,8 +48,10 @@ struct FoodAddSheet: View {
     @State private var mealPhoto = MealPhotoArrival.none
     @State private var photoRequest: PhotoSource?
     @State private var photoFailed = false
-    @Environment(\.dismiss) private var dismiss
+    /// The meal photos left, read when the sheet opens: known before a photo is sent.
+    @State private var allowance: MealPhotoAllowance
     @Environment(ProStore.self) private var pro: ProStore?
+    @Environment(\.dismiss) private var dismiss
 
     init(store: FoodLogStore, request: FoodAddRequest) {
         self.store = store
@@ -59,6 +61,7 @@ struct FoodAddSheet: View {
         _ownFoods = State(initialValue: OwnFoodsStore(client: store.client, tokenProvider: store.tokenProvider, shelf: .shared))
         _savedMeals = State(initialValue: SavedMealsStore(client: store.client, tokenProvider: store.tokenProvider, shelf: .shared))
         _path = State(initialValue: request.start.path)
+        _allowance = State(initialValue: MealPhotoAllowance(client: store.client, tokenProvider: store.tokenProvider))
     }
 
     var body: some View {
@@ -79,6 +82,8 @@ struct FoodAddSheet: View {
                     path.append(.describe)
                 },
                 photoRequest: $photoRequest,
+                allowance: allowance,
+                onPhotoCap: { path.append(.photoCap) },
                 onLogSavedMeal: { saved in
                     Task { await store.logSavedMeal(saved, into: meal) }
                     dismiss()
@@ -94,6 +99,12 @@ struct FoodAddSheet: View {
             .navigationDestination(for: FoodAddRoute.self, destination: destination)
         }
         .photoPicking($photoRequest, onPicked: awaitPhoto) { describePhoto($0) }
+        // Read on opening and again when the tier changes: Pro bought from the cap's teaser must
+        // not leave the Free week's spent count in the sheet.
+        .task(id: pro?.isPro) { await allowance.reload() }
+        .onChange(of: allowance.quota) {
+            if !allowance.isSpent() { path.removeAll { $0 == .photoCap } }
+        }
         // Left before the photo came: it is no longer waited for, and goes nowhere.
         .onChange(of: path) { _, path in
             if !path.contains(.describe) { mealPhoto = .none }
@@ -187,10 +198,17 @@ struct FoodAddSheet: View {
                 meal: meal,
                 client: store.client,
                 tokenProvider: store.tokenProvider,
+                allowance: allowance,
                 initialDescription: request.start.describeSeed,
                 arrivingPhoto: $mealPhoto
             ) { dishes in
                 logDishes(dishes)
+            }
+        case .photoCap:
+            if let quota = allowance.quota {
+                MealPhotoCapTeaser(quota: quota)
+                    .navigationTitle("Photographier mon repas")
+                    .navigationBarTitleDisplayMode(.inline)
             }
         }
     }
@@ -207,12 +225,6 @@ struct FoodAddSheet: View {
         }
         dismiss()
     }
-}
-
-/// The meal-photo entry is the coach's reading, so SharpIt Pro like « Décrire un repas ».
-nonisolated enum MealPhotoEntry {
-    /// Only an athlete known to be Pro reaches the camera or the library: unknown reads as Free.
-    static func opensCamera(isPro: Bool?) -> Bool { isPro == true }
 }
 
 /// A meal photo between the picker and « Décrire un repas »: the page opens on `preparing`, at
@@ -234,6 +246,8 @@ enum FoodAddRoute: Hashable {
     case custom(name: String)
     case scanner
     case describe
+    /// A Free athlete's week of photos is spent: the teaser naming the day the next one opens.
+    case photoCap
     case editFood(V1FoodProduct)
     /// A recipe to edit (SHARPIT ADR-071); none is built here any more.
     case recipe(V1FoodProduct)
@@ -260,6 +274,9 @@ private struct FoodSearchPage: View {
     let onDescribe: () -> Void
     /// Where the meal's photo is asked from; the sheet opens it behind the one-time notice.
     @Binding var photoRequest: PhotoSource?
+    let allowance: MealPhotoAllowance
+    /// A Free athlete's week of photos is spent: the teaser, no camera.
+    let onPhotoCap: () -> Void
     let onLogSavedMeal: (V1SavedMeal) -> Void
     let onEditOwnFood: (V1FoodProduct) -> Void
     let onOwnFoodDeleted: (V1FoodProduct) -> Void
@@ -268,6 +285,7 @@ private struct FoodSearchPage: View {
     @State private var mealPendingDelete: V1SavedMeal?
     @State private var foodPendingDelete: V1FoodProduct?
     @State private var showsPhotoSources = false
+    @State private var showsPhotoCap = false
     @Environment(ProStore.self) private var pro: ProStore?
 
     private var isSearching: Bool { FoodSearchStore.isSearchable(query) }
@@ -383,24 +401,26 @@ private struct FoodSearchPage: View {
                 .confirmationDialog("Photographier mon repas", isPresented: $showsPhotoSources) {
                     Button(CoachAttachment.camera.label) { photoRequest = .camera }
                     Button(CoachAttachment.library.label) { photoRequest = .library }
+                } message: {
+                    // The count before the photo is sent: « 2 photos restantes cette semaine ».
+                    if let line = allowance.quota.flatMap({ MealPhotoAllowanceReadout.remainingLine($0) }) { Text(line) }
                 }
-                // Below Pro it says so before the tap, as « Décrire un repas » does.
-                .overlay(alignment: .top) {
-                    if pro?.pro?.isPro == false {
-                        CliniqueStatusPill("Pro", status: .pro)
-                            .scaleEffect(0.8)
-                            .offset(y: -8)
-                            .accessibilityHidden(true)
-                    }
+                // With Pro the day's limit never dead-ends: words are offered in its place.
+                .alert("Tu as atteint la limite de photos pour aujourd'hui.", isPresented: $showsPhotoCap) {
+                    Button("Décrire en mots", action: onDescribe)
+                    Button("Annuler", role: .cancel) {}
                 }
-                .accessibilityValue(pro?.pro?.isPro == false ? "Pro" : "")
         }
     }
 
-    /// Below Pro the tap opens the teaser, as « Décrire un repas » does, and no camera: a Free
-    /// athlete's photo never leaves the iPhone. The camera is offered only where there is one.
+    /// Open to everyone within the allowance (`docs/adr/0080`). Spent, no camera opens and
+    /// nothing is sent: below Pro the teaser names the day the next photo opens, with Pro words
+    /// are offered. An allowance not read yet lets the camera open: the server decides.
     private func photographMeal() {
-        guard MealPhotoEntry.opensCamera(isPro: pro?.isPro) else { return onDescribe() }
+        if allowance.isSpent() {
+            if allowance.quota?.isFree == true { onPhotoCap() } else { showsPhotoCap = true }
+            return
+        }
         if CoachCamera.isAvailable { showsPhotoSources = true } else { photoRequest = .library }
     }
 

@@ -341,7 +341,7 @@ struct ScreenDemoHost: View {
 
     let screen: String
     /// Every screen the switch names; any other falls to the Résumé shell.
-    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "describe-photo", "describe-photo-refused", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "food-add", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "photo-notice", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zone-stage", "zones"]
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "describe-photo", "describe-photo-cap", "describe-photo-free", "describe-photo-refused", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "food-add", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "photo-notice", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zone-stage", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -536,15 +536,29 @@ struct ScreenDemoHost: View {
                 NavigationStack {
                     FoodDescribePage(trainingDayId: TrainingDayId.today(now: .now), meal: .lunch, client: DemoFoodLog(), tokenProvider: { "demo" }, isProOverride: true, initialDescription: "Un œuf mayo en entrée, un kebab frites et une mousse au chocolat") { _ in }
                 }
-            case "describe-photo", "describe-photo-refused":
+            case "describe-photo", "describe-photo-free", "describe-photo-refused":
                 // The wait (8 s in the demo client), then the review — or the server's refusal.
+                // Pro: the coach's reading, an unsure food and its alternatives. Free: the count,
+                // the sources and the one Pro line (`docs/adr/0080`).
+                let isPro = screen != "describe-photo-free"
+                let log = DemoFoodLog(refusesPhoto: screen == "describe-photo-refused", isPro: isPro)
                 NavigationStack {
                     FoodDescribePage(
                         trainingDayId: TrainingDayId.today(now: .now), meal: .lunch,
-                        client: DemoFoodLog(refusesPhoto: screen == "describe-photo-refused"),
-                        tokenProvider: { "demo" }, isProOverride: true,
+                        client: log,
+                        tokenProvider: { "demo" }, isProOverride: isPro,
+                        allowance: MealPhotoAllowance(client: log, tokenProvider: { "demo" }),
                         arrivingPhoto: .constant(DemoFoodLog.mealPhoto.map(MealPhotoArrival.ready) ?? .none)
                     ) { _ in }
+                }
+            case "describe-photo-cap":
+                // A Free athlete's week spent: the next photo opens in three days.
+                NavigationStack {
+                    MealPhotoCapTeaser(quota: V1MealPhotoQuota(
+                        tier: "free", limit: 3, remaining: 0, window: "week", nextAt: Date.now.addingTimeInterval(3 * 86_400)
+                    ))
+                    .navigationTitle("Photographier mon repas")
+                    .navigationBarTitleDisplayMode(.inline)
                 }
             case "photo-notice":
                 Color.clear.sheet(isPresented: .constant(true)) { PhotoSendingNoticeSheet() }
@@ -1938,6 +1952,8 @@ private struct DemoMealsSection: View {
 private struct DemoFoodLog: FoodLogServing {
     /// A photo is refused as the server refuses one with no meal on it.
     var refusesPhoto = false
+    /// Below Pro a photo answers its sources and the week's count, nothing else.
+    var isPro = true
 
     /// A drawn plate, made small as a real photo is.
     static var mealPhoto: Data? {
@@ -2004,7 +2020,13 @@ private struct DemoFoodLog: FoodLogServing {
     func deleteSavedMeal(id: String, token: String) async throws { throw SharpitAPIError.server }
     func logSavedMeal(id: String, trainingDayId: String, meal: FoodLogMeal, token: String) async throws -> [V1FoodLogEntry] { [] }
     func saveRecipe(id: String?, _ draft: FoodRecipeDraft, token: String) async throws -> V1FoodProduct { throw SharpitAPIError.server }
-    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish] {
+    func photoQuota(token: String) async throws -> V1MealPhotoQuota {
+        isPro
+            ? V1MealPhotoQuota(tier: "pro", limit: 20, remaining: 20, window: "day")
+            : V1MealPhotoQuota(tier: "free", limit: 3, remaining: 3, window: "week")
+    }
+
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> V1DescribedFoodList {
         if photo != nil {
             // Long enough to outlast the launch splash, so the wait can be looked at.
             try? await Task.sleep(for: .seconds(8))
@@ -2012,21 +2034,43 @@ private struct DemoFoodLog: FoodLogServing {
                 throw FoodDescribeRefusal(message: "Je ne vois pas de repas sur cette photo. Reprends-la de plus près, ou décris ton repas.")
             }
         }
-        return [
+        // Confidence and alternatives are Pro's, on a photo; the source is everyone's.
+        let reads = isPro && photo != nil
+        let dishes = [
             V1DescribedDish(name: "Œuf mayonnaise", items: [
-                V1DescribedFood(name: "Œuf dur", grams: 55, kcal: 74, protein: 7, carbs: 0, fat: 5, per100g: .init(kcal: 134, protein: 13.5, carbs: 0.5, fat: 8.6)),
-                V1DescribedFood(name: "Mayonnaise", grams: 30, kcal: 207, protein: 0, carbs: 0, fat: 23, per100g: .init(kcal: 690, protein: 1.3, carbs: 1.5, fat: 76)),
+                V1DescribedFood(name: "Œuf dur", grams: 55, kcal: 74, protein: 7, carbs: 0, fat: 5, per100g: .init(kcal: 134, protein: 13.5, carbs: 0.5, fat: 8.6), source: "ciqual", confidence: reads ? "high" : nil),
+                V1DescribedFood(name: "Mayonnaise", grams: 30, kcal: 207, protein: 0, carbs: 0, fat: 23, per100g: .init(kcal: 690, protein: 1.3, carbs: 1.5, fat: 76), source: "ciqual", confidence: reads ? "high" : nil),
             ]),
             V1DescribedDish(name: "Kebab frites", items: [
-                V1DescribedFood(name: "Pain pita", grams: 90, kcal: 248, protein: 8, carbs: 50, fat: 1, per100g: .init(kcal: 275, protein: 9, carbs: 55, fat: 1.2)),
-                V1DescribedFood(name: "Viande de kebab", grams: 150, kcal: 375, protein: 27, carbs: 3, fat: 28, per100g: .init(kcal: 250, protein: 18, carbs: 2, fat: 19)),
-                V1DescribedFood(name: "Sauce algérienne", grams: 40, kcal: 144, protein: 0, carbs: 4, fat: 14, per100g: .init(kcal: 360, protein: 1, carbs: 10, fat: 35)),
-                V1DescribedFood(name: "Frites", grams: 200, kcal: 620, protein: 7, carbs: 76, fat: 30, per100g: .init(kcal: 310, protein: 3.4, carbs: 38, fat: 15)),
+                V1DescribedFood(name: "Pain pita", grams: 90, kcal: 248, protein: 8, carbs: 50, fat: 1, per100g: .init(kcal: 275, protein: 9, carbs: 55, fat: 1.2), source: "ciqual", confidence: reads ? "high" : nil),
+                V1DescribedFood(
+                    name: "Viande de kebab", grams: 150, kcal: 375, protein: 27, carbs: 3, fat: 28, per100g: .init(kcal: 250, protein: 18, carbs: 2, fat: 19),
+                    source: "estimate", confidence: reads ? "low" : nil,
+                    alternatives: reads ? [
+                        V1DescribedFoodAlternative(name: "Émincé de poulet rôti", per100g: .init(kcal: 165, protein: 28, carbs: 0, fat: 6), source: "ciqual"),
+                        V1DescribedFoodAlternative(name: "Agneau, épaule rôtie", per100g: .init(kcal: 280, protein: 22, carbs: 0, fat: 21), source: "ciqual"),
+                    ] : nil
+                ),
+                V1DescribedFood(name: "Sauce algérienne", grams: 40, kcal: 144, protein: 0, carbs: 4, fat: 14, per100g: .init(kcal: 360, protein: 1, carbs: 10, fat: 35), source: "product", confidence: reads ? "medium" : nil),
+                V1DescribedFood(name: "Frites", grams: 200, kcal: 620, protein: 7, carbs: 76, fat: 30, per100g: .init(kcal: 310, protein: 3.4, carbs: 38, fat: 15), source: "eaten", confidence: reads ? "high" : nil),
             ]),
             V1DescribedDish(name: "Mousse au chocolat", items: [
-                V1DescribedFood(name: "Mousse au chocolat", grams: 100, kcal: 303, protein: 6, carbs: 26, fat: 19, per100g: .init(kcal: 303, protein: 6, carbs: 26, fat: 19)),
+                V1DescribedFood(name: "Mousse au chocolat", grams: 100, kcal: 303, protein: 6, carbs: 26, fat: 19, per100g: .init(kcal: 303, protein: 6, carbs: 26, fat: 19), source: "ciqual", confidence: reads ? "high" : nil),
             ]),
         ]
+        guard photo != nil else { return V1DescribedFoodList(dishes: dishes) }
+        // Sample sentences on the demo day (2 850 kcal, 150 g of protein); the server computes the real ones.
+        return V1DescribedFoodList(
+            dishes: dishes,
+            photoQuota: isPro
+                ? V1MealPhotoQuota(tier: "pro", limit: 20, remaining: 19, window: "day")
+                : V1MealPhotoQuota(tier: "free", limit: 3, remaining: 2, window: "week"),
+            reading: isPro ? V1MealReading(sentences: [
+                "Ce repas couvre 69 % de ton énergie du jour et 55 g de protéines sur 150.",
+                "Il te reste 880 kcal pour ce soir.",
+                "Ta sortie vélo est dans 3 h : les glucides sont là.",
+            ]) : nil
+        )
     }
 }
 

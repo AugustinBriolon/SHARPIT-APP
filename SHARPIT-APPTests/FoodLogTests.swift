@@ -729,9 +729,16 @@ private actor StubFoodLog: FoodLogServing {
 
     var described: [V1DescribedDish] = []
 
-    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish] {
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> V1DescribedFoodList {
         if let failure { throw failure }
-        return described
+        return V1DescribedFoodList(dishes: described)
+    }
+
+    var quota = V1MealPhotoQuota(tier: "free", limit: 3, remaining: 3, window: "week")
+
+    func photoQuota(token: String) async throws -> V1MealPhotoQuota {
+        if let failure { throw failure }
+        return quota
     }
 }
 

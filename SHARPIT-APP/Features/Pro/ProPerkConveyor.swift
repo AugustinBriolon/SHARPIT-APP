@@ -17,6 +17,8 @@ nonisolated struct ProPerkLine: Identifiable, Equatable, Sendable {
         ProPerkLine(id: "session-analysis", symbol: "figure.run", pillar: .recovery, sentence: String(localized: "Chaque séance lue : ce qui a marché, ce qui a coûté")),
         ProPerkLine(id: "journal-coach-read", symbol: "checklist", pillar: .coach, sentence: String(localized: "Le coach repère tes habitudes qui paient")),
         ProPerkLine(id: "nutrition-reading", symbol: "flame", pillar: .nutrition, sentence: String(localized: "Le coach compare ton assiette à ta charge, chaque jour")),
+        // The app's own line, not one of the server's ids: the photo itself is free (`docs/adr/0080`).
+        ProPerkLine(id: "meal-photo-reading", symbol: "camera", pillar: .nutrition, sentence: String(localized: "Ton repas en photo, lu par le coach face à ta journée")),
         ProPerkLine(id: "biological-age", symbol: "heart", pillar: .sleep, sentence: String(localized: "Ton âge forme, estimé depuis ta VO₂max")),
         ProPerkLine(id: "watch-push", symbol: "applewatch", pillar: .recovery, sentence: String(localized: "Tes séances course, vélo et natation, envoyées sur ta Garmin")),
         ProPerkLine(id: "extra-widgets", symbol: "square.grid.2x2", pillar: .sleep, sentence: String(localized: "Sommeil, poids, volume et régularité sur ton écran d'accueil")),

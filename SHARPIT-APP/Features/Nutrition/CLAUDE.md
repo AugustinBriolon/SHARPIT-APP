@@ -235,3 +235,26 @@ to 5 g and reads « ≈ 150 g » until the athlete sets it (`DescribedFoodLine.p
 `FoodDescribeRefusal`) has « Décrire en mots » as its one button, never « Réessayer »; « Ajouter une précision » on the review returns to the words with the photo
 kept. `SharpitScreenDemo describe-photo` / `describe-photo-refused` / `food-add`. Seen on the simulator: the wait,
 the review, the refusal, the entry; the camera, the picker and the « Pro » pill on the entry were not.
+
+**Three meal photos a week are free (`docs/adr/0080`, 2026-12-20).** This replaces « below Pro it opens the describe
+teaser and no camera » above: `MealPhotoEntry` and the camera's « Pro » pill are gone. `MealPhotoAllowance` (owned by
+`FoodAddSheet`, `GET /api/v1/food-log/photo-quota`) is read when the sheet opens and refreshed from each describe
+answer's `photoQuota` — the app never counts, so a failed read never shows a decrement. The source dialog's message
+and a line under the review's captions say what is left (`MealPhotoAllowanceReadout.remainingLine`: always below Pro,
+with Pro from three left). Spent, no camera opens: below Pro `FoodAddRoute.photoCap` pushes `MealPhotoCapTeaser`,
+naming the day the next photo opens (`nextDay`); with Pro an alert offers « Décrire en mots »; a `429 photo_cap`
+(`FoodDescribeRefusal.photoQuota`) ends the same way on the describe page. Words stay Pro (`showsProTeaser`; a
+`403 pro_required` is the teaser). On a photo review: every food's second line names its source
+(`DescribedFoodSource`, for everyone) under « Chaque chiffre a sa source. Rien n'est enregistré sans toi. »; Pro adds
+« La lecture du coach » (`MealPhotoCoachReading`, the server's computed sentences), « Préciser » with the coach's
+dictation in the words' field, and on a food read unsure « à vérifier » with up to two alternatives that swap the
+per-100 g values and keep the grams (`DescribedFoodLine.choose`, undoable); a Free athlete sees one line instead
+(`MealPhotoProLine`). `SharpitScreenDemo describe-photo` / `describe-photo-free` / `describe-photo-cap`.
+
+**After review (2026-12-20).** A Free photo goes without words, whatever seed the page opened on (`FoodDescribeFlow.sentWords`).
+Below Pro a failed photo never offers « Décrire en mots »: « Réessayer », or « Reprendre une photo » (back to the search) on a
+refusal, under « Cette photo ne compte pas dans tes photos de la semaine. » « Préciser » keeps the read until the new one
+arrives (a failed re-read returns to it, with the reason) and is not offered once the allowance is spent. Dictation stops when
+a read is sent and when the photo is removed. A tier change re-reads the allowance (`MealPhotoAllowance.reload`) and pops the
+cap teaser. A food's caption keeps the `match` words first (« Open Food Facts », « Donnée de l’enseigne · pays »), `source`
+where `match` is silent; one left reads « 1 photo restante cette semaine ».

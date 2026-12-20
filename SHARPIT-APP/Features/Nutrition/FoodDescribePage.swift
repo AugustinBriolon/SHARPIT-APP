@@ -12,8 +12,11 @@ struct FoodDescribePage: View {
     let onAdd: ([DescribedDishDrafts]) -> Void
     /// The Debug screen demo has no Pro store to ask.
     var isProOverride: Bool?
+    /// The meal photos left, refreshed from each answer; nil where no photo can arrive.
+    var allowance: MealPhotoAllowance?
 
     @Environment(ProStore.self) private var pro: ProStore?
+    @Environment(\.dismiss) private var dismiss
     @State private var description = ""
     /// The photo the page was opened on: still being made small, or ready to send.
     @Binding private var arrivingPhoto: MealPhotoArrival
@@ -21,7 +24,8 @@ struct FoodDescribePage: View {
     @State private var photo: Data?
     /// A page opened on a photo sends it once, on its own.
     @State private var hasSentInitialPhoto = false
-    /// The server's answer to the photo is final (no meal seen, the day's cap): words are the way on.
+    /// The server's answer to the photo is final (no meal seen, the day's cap): sending it again
+    /// is not offered (`FoodDescribeFlow.failedPhotoStep`).
     @State private var photoRefused = false
     @State private var dishes: [DescribedDish] = []
     @State private var phase: Phase = .compose
@@ -33,6 +37,13 @@ struct FoodDescribePage: View {
     @State private var eatenTime: FoodEatenTime
     /// The dishes read have come onto the page (`.revealed`).
     @State private var hasArrived = false
+    /// Pro, on a photo: the coach's computed sentences on the meal against the day.
+    @State private var reading: [String] = []
+    /// The server refused as Pro-only (words below Pro, or a server older than the free photos).
+    @State private var proRefused = false
+    /// A Free athlete's week of photos is spent (a 429 that arrived anyway).
+    @State private var spentQuota: V1MealPhotoQuota?
+    @State private var dictation = CoachDictation()
 
     init(
         trainingDayId: String,
@@ -40,11 +51,13 @@ struct FoodDescribePage: View {
         client: any FoodLogServing,
         tokenProvider: @escaping () async throws -> String,
         isProOverride: Bool? = nil,
+        allowance: MealPhotoAllowance? = nil,
         initialDescription: String = "",
         arrivingPhoto: Binding<MealPhotoArrival> = .constant(.none),
         onAdd: @escaping ([DescribedDishDrafts]) -> Void
     ) {
         self.isProOverride = isProOverride
+        self.allowance = allowance
         _description = State(initialValue: initialDescription)
         _arrivingPhoto = arrivingPhoto
         self.trainingDayId = trainingDayId
@@ -66,11 +79,16 @@ struct FoodDescribePage: View {
     private var words: String { description.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var canGenerate: Bool { (words.count >= 3 || photo != nil) && phase != .loading }
     /// The photo is on its way to the page, not sent yet.
-    private var awaitsPhoto: Bool { isPro && !hasSentInitialPhoto && arrivingPhoto != .none }
+    private var awaitsPhoto: Bool { !hasSentInitialPhoto && arrivingPhoto != .none }
+    /// Words are Pro; a photo alone is read for everyone within the allowance (`docs/adr/0080`).
+    private var showsProTeaser: Bool { !isPro && (proRefused || (photo == nil && !awaitsPhoto)) }
     /// The photo is being made small or read: the review stands in its place, redacted.
     private var isReadingPhoto: Bool { awaitsPhoto || (phase == .loading && photo != nil) }
     /// The photo could not be read: it stays on the page with the reason.
     private var photoFailed: Bool { phase == .compose && photo != nil && failure != nil }
+    private var failedPhotoStep: FoodDescribeFlow.FailedPhotoStep {
+        FoodDescribeFlow.failedPhotoStep(isPro: isPro, refused: photoRefused)
+    }
 
     private var readyDishes: [DescribedDishDrafts] {
         dishes.compactMap {
@@ -82,7 +100,9 @@ struct FoodDescribePage: View {
 
     var body: some View {
         Group {
-            if !isPro {
+            if let spentQuota {
+                MealPhotoCapTeaser(quota: spentQuota)
+            } else if showsProTeaser {
                 List {
                     Section {
                         SharpitProTeaser(
@@ -106,16 +126,19 @@ struct FoodDescribePage: View {
         .navigationTitle("Décrire un repas")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            if isPro {
+            if spentQuota == nil, !showsProTeaser {
                 SharpitBareActions {
                     if phase == .review {
                         SharpitPrimaryButton(title: addTitle) {
                             onAdd(readyDishes)
                         }
                         .disabled(readyDishes.isEmpty)
-                    } else if photoFailed, photoRefused {
+                    } else if photoFailed, failedPhotoStep == .words {
                         // The same photo can only be refused again: the one way on is words.
                         SharpitPrimaryButton(title: String(localized: "Décrire en mots"), action: describeInWords)
+                    } else if photoFailed, failedPhotoStep == .anotherPhoto {
+                        // Words are Pro: below it the way on is the search, and its camera.
+                        SharpitPrimaryButton(title: String(localized: "Reprendre une photo")) { dismiss() }
                     } else {
                         SharpitPrimaryButton(title: generateTitle) {
                             Task { await generate() }
@@ -125,15 +148,28 @@ struct FoodDescribePage: View {
                 }
             }
         }
-        // Below Pro the teaser stands and nothing leaves the iPhone. The page may open before
-        // its photo is made small: it is sent when it arrives.
+        // The page may open before its photo is made small: it is sent when it arrives.
         .task(id: arrivingPhoto) {
-            guard isPro, case .ready(let jpeg) = arrivingPhoto, !hasSentInitialPhoto else { return }
+            guard case .ready(let jpeg) = arrivingPhoto, !hasSentInitialPhoto else { return }
             hasSentInitialPhoto = true
             SharpitMotion.run(SharpitMotion.reveal) { photo = jpeg }
             await generate()
         }
         .onChange(of: phase) { _, phase in hasArrived = phase == .review }
+        // Pro bought from this page's teaser: what was refused below Pro can be sent again.
+        .onChange(of: isPro) { _, isPro in
+            guard isPro else { return }
+            spentQuota = nil
+            proRefused = false
+            failure = nil
+            photoRefused = false
+        }
+        .onDisappear { stopDictation() }
+    }
+
+    /// Only when the microphone is open: `stop()` also deactivates the app's shared audio session.
+    private func stopDictation() {
+        if dictation.isListening { dictation.stop() }
     }
 
     /// The meal goes in whole: « Ajouter au déjeuner », not a count of foods.
@@ -181,6 +217,8 @@ struct FoodDescribePage: View {
     private var composeField: some View {
         if let photo {
             CoachPhotoThumbnail(jpeg: photo, side: Self.photoSide) {
+                // The dictation's row goes with the photo: the microphone must not stay open behind.
+                stopDictation()
                 SharpitMotion.run(SharpitMotion.reveal) { self.photo = nil }
             }
             // Room for the cross, which stands out of the picture's corner.
@@ -199,6 +237,54 @@ struct FoodDescribePage: View {
         .padding(.vertical, 12)
         .sharpitFieldWell()
         .listRowSeparator(.hidden)
+        if photo != nil {
+            dictationRow.listRowSeparator(.hidden)
+            if let failure = dictation.failure { failureLabel(failure) }
+        }
+    }
+
+    /// « j'ai mangé la moitié », said instead of typed: the coach's dictation, its words landing
+    /// in the field as they are heard, a cross to drop them.
+    private var dictationRow: some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            if dictation.isListening {
+                Button {
+                    let typed = dictation.cancel()
+                    SharpitMotion.run(SharpitMotion.selection) { description = typed ?? description }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(SharpitTypography.label.weight(.semibold))
+                        .foregroundStyle(SharpitColor.slate)
+                        .frame(width: SharpitSpacing.minimumTouchTarget, height: SharpitSpacing.minimumTouchTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.sharpitPressable)
+                .accessibilityLabel("Annuler la dictée")
+                DictationLevelDots(meter: dictation.meter)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: DictationLevelDots.tallest)
+                    .accessibilityHidden(true)
+            } else {
+                Spacer(minLength: 0)
+            }
+            Button {
+                if dictation.isListening {
+                    dictation.stop()
+                } else {
+                    Task { await dictation.start(typed: description) { description = $0 } }
+                }
+            } label: {
+                Image(systemName: dictation.isListening ? "stop.fill" : "mic")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(SharpitColor.foreground)
+                    .frame(width: SharpitSpacing.minimumTouchTarget, height: SharpitSpacing.minimumTouchTarget)
+                    .background(SharpitColor.tile, in: Circle())
+            }
+            .buttonStyle(.sharpitPressable)
+            .disabled(phase == .loading)
+            .accessibilityLabel(dictation.isListening ? CoachComposerAction.stopDictation.accessibilityLabel : String(localized: "Dicter une précision"))
+        }
+        .animation(SharpitMotion.reveal, value: dictation.isListening)
     }
 
     private func failureLabel(_ failure: String) -> some View {
@@ -207,8 +293,9 @@ struct FoodDescribePage: View {
     }
 
     /// A photo the server could not read, or refused: it stays, with the server's sentence. One
-    /// that may pass a second time is sent again (« Réessayer », the page's button) or left for
-    /// words; one refused for good leaves words as the page's button.
+    /// that may pass a second time is sent again (« Réessayer », the page's button) or, with Pro,
+    /// left for words; one refused for good leaves words as the page's button with Pro and
+    /// another photo below it, where words would be a paywall.
     private var photoFailureList: some View {
         List {
             Section {
@@ -217,7 +304,13 @@ struct FoodDescribePage: View {
                         .listRowSeparator(.hidden)
                 }
                 if let failure { failureLabel(failure) }
-                if !photoRefused { Button("Décrire en mots", action: describeInWords) }
+                if !isPro {
+                    // Only a successful read counts (`docs/adr/0080`): said where the count matters.
+                    Text("Cette photo ne compte pas dans tes photos de la semaine.")
+                        .font(SharpitTypography.meta)
+                        .foregroundStyle(SharpitColor.slate)
+                }
+                if isPro, !photoRefused { Button("Décrire en mots", action: describeInWords) }
             }
             .sharpitListRows()
         }
@@ -295,11 +388,44 @@ struct FoodDescribePage: View {
                             .foregroundStyle(SharpitColor.slate)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if !isWaiting {
+                        Text(DescribedMealTotal.sourcesCaption)
+                            .font(SharpitTypography.meta)
+                            .foregroundStyle(SharpitColor.slate)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // The allowance as the answer left it: it arrives with the read, never before.
+                    if !isWaiting, photo != nil, let line = allowance?.quota.flatMap({ MealPhotoAllowanceReadout.remainingLine($0) }) {
+                        Text(line)
+                            .font(SharpitTypography.meta)
+                            .monospacedDigit()
+                            .foregroundStyle(SharpitColor.foreground)
+                            .contentTransition(.numericText())
+                            .revealed(hasArrived, index: 0)
+                    }
                 }
                 .padding(.vertical, SharpitSpacing.xs)
                 .accessibilityElement(children: .combine)
             }
             .sharpitListRows()
+
+            // A re-read that failed: the read it was refining stays, with the reason.
+            if !isWaiting, let failure {
+                Section { failureLabel(failure) }
+                    .sharpitListRows()
+            }
+
+            // The server read the meal against today and this hour: moved to another day or far
+            // from now, its sentences would no longer be true, so they leave.
+            if !isWaiting, !reading.isEmpty,
+               MealPhotoReadingRule.applies(trainingDayId: trainingDayId, eatenMinute: eatenTime.sent) {
+                Section {
+                    MealPhotoCoachReading(sentences: reading)
+                        .revealed(hasArrived, index: 0)
+                        .listRowSeparator(.hidden)
+                }
+                .sharpitListRows()
+            }
 
             // One section a dish: its name as it will be logged, its energy, then its foods.
             if isWaiting {
@@ -334,15 +460,25 @@ struct FoodDescribePage: View {
                     .sharpitListRows()
                 }
 
-                Section {
-                    Button(photo == nil ? String(localized: "Modifier la description") : String(localized: "Ajouter une précision")) {
-                        SharpitMotion.run(SharpitMotion.reveal) {
-                            phase = .compose
-                            dishes = []
+                if !isPro || FoodDescribeFlow.offersRefine(hasPhoto: photo != nil, photoSpent: allowance?.isSpent() == true) {
+                    Section {
+                        if isPro {
+                            Button(photo == nil ? String(localized: "Modifier la description") : String(localized: "Préciser")) {
+                                SharpitMotion.run(SharpitMotion.reveal) {
+                                    phase = .compose
+                                    failure = nil
+                                    // A photo's read is kept until the new one arrives: a re-read
+                                    // that fails returns to it.
+                                    if photo == nil { dishes = [] }
+                                }
+                            }
+                        } else {
+                            // Refining a read is Pro: one line that opens the paywall, never a wall.
+                            MealPhotoProLine().revealed(hasArrived, index: dishes.count)
                         }
                     }
+                    .sharpitListRows()
                 }
-                .sharpitListRows()
             }
         }
         .sharpitGroupedList()
@@ -406,15 +542,39 @@ struct FoodDescribePage: View {
                 Text(food.macrosCaption)
                     .font(SharpitTypography.meta)
                     .foregroundStyle(SharpitColor.slate)
+                    .contentTransition(.numericText())
+                ForEach(food.alternatives) { alternative in
+                    Button {
+                        SharpitMotion.run(SharpitMotion.selection) { line.wrappedValue.choose(alternative) }
+                    } label: {
+                        // Laid as a food is: its name, then where its figures come from.
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Plutôt \(alternative.name)")
+                                .font(SharpitTypography.body)
+                                .foregroundStyle(SharpitColor.foreground)
+                                .multilineTextAlignment(.leading)
+                            Text(DescribedFoodLine.alternativeCaption(alternative))
+                                .font(SharpitTypography.meta)
+                                .monospacedDigit()
+                                .foregroundStyle(SharpitColor.slate)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.sharpitPressable)
+                }
             }
         }
         .padding(.vertical, 2)
     }
 
     private func generate() async {
-        let text = words
         let photo = photo
+        let text = FoodDescribeFlow.sentWords(words, isPro: isPro)
         guard text.count >= 3 || photo != nil else { return }
+        // The words go as they are now: nothing heard after this point may change them, and no
+        // failure page (which has no dictation row) may leave the microphone open.
+        stopDictation()
         SharpitMotion.run(SharpitMotion.reveal) {
             phase = .loading
             failure = nil
@@ -434,18 +594,30 @@ struct FoodDescribePage: View {
             // A server that answers the foods flat names no dish: the athlete's words name it,
             // or « Repas photographié » when the photo came alone.
             let fallbackName = text.isEmpty ? DescribedMealTotal.photoMealName : text
-            let read = described.map { DescribedDish(from: $0, fallbackName: fallbackName, isPhotoEstimate: photo != nil) }
+            let read = described.asDishes.map { DescribedDish(from: $0, fallbackName: fallbackName, isPhotoEstimate: photo != nil) }
             editing = nil
             SharpitMotion.run(SharpitMotion.reveal) {
+                // Only a read that succeeded moves the count: the answer states it.
+                allowance?.update(described.photoQuota)
+                reading = photo == nil ? [] : described.reading?.sentences ?? []
                 dishes = read
                 phase = .review
             }
+        } catch SharpitAPIError.proRequired {
+            SharpitMotion.run(SharpitMotion.reveal) {
+                proRefused = true
+                phase = .compose
+            }
         } catch {
+            let cap = (error as? FoodDescribeRefusal)?.photoQuota
+            allowance?.update(cap)
             let reason = (error as? LocalizedError)?.errorDescription ?? String(localized: "Impossible de décrire ce repas.")
             SharpitMotion.run(SharpitMotion.reveal) {
                 failure = reason
                 photoRefused = error is FoodDescribeRefusal
-                phase = .compose
+                // Below Pro a spent week is the teaser naming the next day, not an error.
+                if let cap, cap.isFree { spentQuota = cap }
+                phase = FoodDescribeFlow.keepsReview(hasPhoto: photo != nil, hasRead: !dishes.isEmpty) ? .review : .compose
             }
         }
     }
@@ -456,6 +628,29 @@ struct FoodDescribePage: View {
         dishes[index].lines.remove(atOffsets: offsets)
         if dishes[index].lines.isEmpty { dishes.remove(at: index) }
     }
+}
+
+/// The describe page's decisions that hold without a screen (`docs/adr/0080`).
+nonisolated enum FoodDescribeFlow {
+    /// Words are Pro: below it a photo goes alone, whatever the page was opened on (a Visual
+    /// Intelligence seed), or the server refuses the whole request as `pro_required`.
+    static func sentWords(_ words: String, isPro: Bool) -> String { isPro ? words : "" }
+
+    enum FailedPhotoStep: Equatable { case retry, words, anotherPhoto }
+
+    /// The page's button under a photo that failed. Words are never offered below Pro: the
+    /// button would open a paywall under the name of a free action.
+    static func failedPhotoStep(isPro: Bool, refused: Bool) -> FailedPhotoStep {
+        guard refused else { return .retry }
+        return isPro ? .words : .anotherPhoto
+    }
+
+    /// « Préciser » sends the photo again, which the server counts: not offered once the
+    /// allowance is spent, or the read on screen would be traded for a refusal.
+    static func offersRefine(hasPhoto: Bool, photoSpent: Bool) -> Bool { !(hasPhoto && photoSpent) }
+
+    /// A photo's re-read that fails returns to the read it was refining.
+    static func keepsReview(hasPhoto: Bool, hasRead: Bool) -> Bool { hasPhoto && hasRead }
 }
 
 /// One dish of a described meal under review: its name, editable, and its foods.
@@ -502,8 +697,24 @@ struct DescribedFoodLine: Identifiable, Equatable {
     var per100g: V1DescribedFoodPer100g
     var product: V1FoodProduct?
     var match: String?
+    /// Where the figures come from; nil from a server older than `docs/adr/0080`.
+    var source: DescribedFoodSource?
+    /// Pro, on a photo: the read is unsure of this food (`medium` or `low`).
+    private(set) var isUnsure = false
+    /// Pro, on a photo read unsure: the other foods it could be, offered under the portion.
+    private(set) var alternatives: [Alternative] = []
     /// The weight read off a photo, as it was first shown: a guess until the athlete sets it.
     private(set) var photoGramsText: String?
+
+    /// Another food this one could be. Choosing it swaps the per-100 g values and keeps the grams.
+    struct Alternative: Identifiable, Equatable {
+        let id = UUID()
+        var name: String
+        var per100g: V1DescribedFoodPer100g
+        var source: DescribedFoodSource?
+        var product: V1FoodProduct?
+        var match: String?
+    }
 
     /// `isPhotoEstimate`: the weight was read off a picture — rounded to 5 g, a finer figure
     /// would claim a precision a photo does not have.
@@ -515,6 +726,35 @@ struct DescribedFoodLine: Identifiable, Equatable {
         per100g = food.per100g
         product = food.product
         match = food.match
+        source = food.source.flatMap(DescribedFoodSource.init(rawValue:))
+        isUnsure = food.confidence == "low" || food.confidence == "medium"
+        if isUnsure {
+            alternatives = (food.alternatives ?? []).prefix(2).map {
+                Alternative(name: $0.name, per100g: $0.per100g, source: $0.source.flatMap(DescribedFoodSource.init(rawValue:)))
+            }
+        }
+    }
+
+    /// The athlete says it was this other food: its values replace the read's, the grams stay,
+    /// and the food read first takes its place among the choices, so the tap can be undone.
+    /// A choice is the athlete's check: the food no longer reads « à vérifier ».
+    mutating func choose(_ alternative: Alternative) {
+        guard let index = alternatives.firstIndex(where: { $0.id == alternative.id }) else { return }
+        alternatives[index] = Alternative(name: name, per100g: per100g, source: source, product: product, match: match)
+        name = alternative.name
+        per100g = alternative.per100g
+        source = alternative.source
+        product = alternative.product
+        match = alternative.match
+        isUnsure = false
+    }
+
+    /// The dish's « À vérifier »: an unsure read, an estimate, or — from an older server — a
+    /// food no table knows.
+    var needsCheck: Bool {
+        if isUnsure { return true }
+        if let source { return source == .estimate }
+        return product == nil
     }
 
     var gramsValue: Double? {
@@ -530,7 +770,16 @@ struct DescribedFoodLine: Identifiable, Equatable {
     /// Still the photo's guess: the athlete has not set the weight.
     var isPhotoEstimate: Bool { photoGramsText == gramsText }
 
+    /// The food's second line: where its figures come from, and that it is to check when the
+    /// read is unsure.
     var matchCaption: String? {
+        guard let caption = sourceCaption else { return nil }
+        return isUnsure ? String(localized: "\(caption) · à vérifier") : caption
+    }
+
+    /// The `match` wording first — it names the catalogue and a chain's country — then `source`
+    /// where `match` says nothing (an estimate, an alternative chosen).
+    private var sourceCaption: String? {
         switch match {
         case "eaten": return String(localized: "Déjà mangé")
         case "own": return String(localized: "Tes aliments")
@@ -540,8 +789,16 @@ struct DescribedFoodLine: Identifiable, Equatable {
             let country = product?.country.flatMap { Locale.current.localizedString(forRegionCode: $0) }
             return country.map { String(localized: "Donnée de l’enseigne · \($0)") }
                 ?? String(localized: "Donnée de l’enseigne")
-        default: return product == nil ? String(localized: "Estimation (sans note)") : nil
+        default:
+            if let source { return source.label }
+            return product == nil ? String(localized: "Estimation (sans note)") : nil
         }
+    }
+
+    /// « Table Ciqual · 130 kcal/100 g », what a choice would bring.
+    static func alternativeCaption(_ alternative: Alternative) -> String {
+        let energy = String(localized: "\(NutritionReadout.kcal(alternative.per100g.kcal)) kcal/100 g")
+        return alternative.source.map { "\($0.label) · \(energy)" } ?? energy
     }
 
     /// « 200 g · 620 kcal », the food on one line.
@@ -608,7 +865,7 @@ struct DescribedMealTotal: Equatable {
 
     /// A food no table knows: its figures are the model's guess.
     static func hasEstimate(_ lines: [DescribedFoodLine]) -> Bool {
-        lines.contains { $0.product == nil }
+        lines.contains(where: \.needsCheck)
     }
 
     /// The name a meal is logged under: trimmed, capitalised, 80 characters at most (the
@@ -623,6 +880,8 @@ struct DescribedMealTotal: Equatable {
     static var photoMealName: String { String(localized: "Repas photographié") }
     static var photoWaitCaption: String { String(localized: "Lecture de ta photo…") }
     static var photoEstimateCaption: String { String(localized: "Estimé d'après la photo — corrige les quantités si besoin") }
+    /// Reliability as a fact of the screen, never a claim against another app.
+    static var sourcesCaption: String { String(localized: "Chaque chiffre a sa source. Rien n'est enregistré sans toi.") }
 
     static func dishesCaption(_ count: Int) -> String {
         count == 1 ? String(localized: "1 plat") : String(localized: "\(count) plats")

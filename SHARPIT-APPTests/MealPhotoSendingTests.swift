@@ -125,12 +125,6 @@ import UIKit
 
     // MARK: Pro and the notice
 
-    @Test func onlyAnAthleteKnownToBeProReachesTheCamera() {
-        #expect(MealPhotoEntry.opensCamera(isPro: true))
-        #expect(!MealPhotoEntry.opensCamera(isPro: false))
-        #expect(!MealPhotoEntry.opensCamera(isPro: nil))
-    }
-
     @Test func theNoticeIsAcceptedOnceAndForgottenWithTheAccount() throws {
         let defaults = try #require(UserDefaults(suiteName: "PhotoSending-\(UUID().uuidString)"))
         #expect(!PhotoSendingPreference.isAccepted(defaults: defaults))

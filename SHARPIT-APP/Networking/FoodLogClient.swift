@@ -50,13 +50,19 @@ nonisolated protocol FoodLogServing: Sendable {
     func saveRecipe(id: String?, _ draft: FoodRecipeDraft, token: String) async throws -> V1FoodProduct
     /// Pro: a meal told in words, photographed (a JPEG from `CoachPhoto.prepared`), or both →
     /// estimated foods (name, grams, per-100 g macros). The photo is read and never stored.
-    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish]
+    /// Below Pro a photo alone is read within the week's allowance; words stay Pro. The answer
+    /// carries the allowance left and, with Pro, the coach's reading (`docs/adr/0080`).
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> V1DescribedFoodList
+    /// The meal photos left in the athlete's window. Reading it spends nothing.
+    func photoQuota(token: String) async throws -> V1MealPhotoQuota
 }
 
 /// A describe refusal that sending the same meal again cannot change: no meal seen on the photo
-/// (422), the day's photo cap reached (429). The page offers words instead of « Réessayer ».
+/// (422), the photo allowance spent (429, `photo_cap`, with the allowance as it stands). The page
+/// offers words — or, below Pro, the day the next photo opens — instead of « Réessayer ».
 nonisolated struct FoodDescribeRefusal: LocalizedError, Equatable {
     let message: String
+    var photoQuota: V1MealPhotoQuota?
     var errorDescription: String? { message }
 }
 
@@ -214,11 +220,15 @@ actor FoodLogClient: FoodLogServing {
         return try decode(V1FoodProductEnvelope.self, from: try await send(request, readsRefusal: true)).product
     }
 
-    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> [V1DescribedDish] {
+    func describeMeal(_ description: String, photo: Data?, token: String) async throws -> V1DescribedFoodList {
         var request = try request("\(Self.path)/describe", method: "POST", token: token)
         // The region tells the server which country's menu a chain's food is read on (ADR-179).
         request.httpBody = try Self.describeBody(description, photo: photo, country: Locale.current.region?.identifier)
-        return try decode(V1DescribedFoodList.self, from: try await sendDescribe(request)).asDishes
+        return try decode(V1DescribedFoodList.self, from: try await sendDescribe(request))
+    }
+
+    func photoQuota(token: String) async throws -> V1MealPhotoQuota {
+        try decode(V1MealPhotoQuota.self, from: try await send(try request("\(Self.path)/photo-quota", method: "GET", token: token)))
     }
 
     // MARK: Bodies
@@ -365,10 +375,22 @@ actor FoodLogClient: FoodLogServing {
     nonisolated static let describeRefusals: Set<Int> = [400, 402, 403, 422, 429, 503]
 
     /// The server's sentence as the error describe throws: final for 422 and 429, which the same
-    /// meal sent again can only meet again.
+    /// meal sent again can only meet again. A 429 `photo_cap` carries the allowance; a 403
+    /// `pro_required` (words below Pro) is the Pro refusal every screen reads, not a sentence.
     nonisolated static func describeRefusal(status: Int, body: Data) -> (any Error)? {
-        guard describeRefusals.contains(status), let sentence = refusal(in: body) else { return nil }
-        return [422, 429].contains(status) ? FoodDescribeRefusal(message: sentence) : SharpitAPIError.message(sentence)
+        guard describeRefusals.contains(status) else { return nil }
+        let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+        let code = object?["code"] as? String
+        if status == 403, code == "pro_required" || SharpitAPIError.isProRequired(body) { return SharpitAPIError.proRequired }
+        guard let sentence = refusal(in: body) else { return nil }
+        guard [422, 429].contains(status) else { return SharpitAPIError.message(sentence) }
+        let quota = code == "photo_cap" ? object?["photoQuota"].flatMap(Self.photoQuota(in:)) : nil
+        return FoodDescribeRefusal(message: sentence, photoQuota: quota)
+    }
+
+    private nonisolated static func photoQuota(in object: Any) -> V1MealPhotoQuota? {
+        guard let data = try? JSONSerialization.data(withJSONObject: object) else { return nil }
+        return try? JSONDecoder().decode(V1MealPhotoQuota.self, from: data)
     }
 
     nonisolated static func refusal(in data: Data) -> String? {

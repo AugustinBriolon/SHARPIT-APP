@@ -370,7 +370,8 @@ struct CoachMemoryView: View {
 
 /// An entry's kind at a glance: its glyph on a tile washed in its colour — a pain in the alert
 /// red, what the coach keeps in its violet.
-private struct CoachMemoryTile: View {
+/// Shared with a photographed meal's coach reading (`MealPhotoCoachReading`).
+struct CoachMemoryTile: View {
     let look: (symbol: String, tint: Color)
 
     var body: some View {
