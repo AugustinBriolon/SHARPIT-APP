@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A data card the coach's read tool returned (SHARPIT ADR-119): the day's scores, the effort
-/// target, or sleep against readiness. Every figure is the tool's own; nothing here computes one.
+/// A data card a read tool returned (SHARPIT ADR-119) or the server laid itself: the day's scores,
+/// the effort target, sleep against readiness, the day's food, the training load or the week
+/// ahead. Every figure is the server's own; nothing here computes one.
 ///
 /// A light card on the sheet: white inside a hairline, each figure beside its mark in a data hue.
 /// It settles in as it arrives — a short rise and fade, a fade alone under Reduce Motion.
@@ -27,6 +28,15 @@ struct CoachDataCardView: View {
             case .sleepVsReadiness(let windowDays, let points):
                 CoachCardCaption(title: String(localized: "Sommeil et forme"), subtitle: String(localized: "\(windowDays) jours")) { EmptyView() }
                 CoachSleepReadinessChart(points: points)
+            case .nutritionDay(let day):
+                CoachCardCaption(title: String(localized: "Nutrition"), subtitle: CoachDataCardFormat.day(day.trainingDayId)) { EmptyView() }
+                CoachNutritionDayFigures(day: day, isShown: hasAppeared)
+            case .trainingLoad(let load):
+                CoachCardCaption(title: String(localized: "Charge d'entraînement"), subtitle: CoachDataCardFormat.day(load.trainingDayId)) { EmptyView() }
+                CoachTrainingLoadFigures(load: load)
+            case .weekAhead(let days):
+                CoachCardCaption(title: String(localized: "Les 7 prochains jours"), subtitle: "") { EmptyView() }
+                CoachWeekAheadRows(days: days)
             }
         }
         .padding(16)
@@ -47,13 +57,13 @@ struct CoachDataCardView: View {
     private func dayScoreRows(_ scores: CoachDataCard.DayScores) -> some View {
         VStack(spacing: 12) {
             if let readiness = scores.readiness {
-                CoachScoreBar(title: String(localized: "Forme"), value: readiness, hue: SharpitColor.pillarRecovery, isShown: hasAppeared)
+                CoachFigureBar(title: String(localized: "Forme"), figure: CoachDataCardFormat.score(readiness), rest: " / 100", share: readiness / 100, hue: SharpitColor.pillarRecovery, isShown: hasAppeared)
             }
             if let bank = scores.energyBank {
-                CoachScoreBar(title: String(localized: "Réserve d'énergie"), value: bank.value, hue: SharpitColor.pillarSleep, isShown: hasAppeared)
+                CoachFigureBar(title: String(localized: "Réserve d'énergie"), figure: CoachDataCardFormat.score(bank.value), rest: " / 100", share: bank.value / 100, hue: SharpitColor.pillarSleep, isShown: hasAppeared)
             }
             if let stress = scores.stress {
-                CoachScoreBar(title: String(localized: "Stress"), value: stress, hue: SharpitColor.pillarNutrition, isShown: hasAppeared)
+                CoachFigureBar(title: String(localized: "Stress"), figure: CoachDataCardFormat.score(stress), rest: " / 100", share: stress / 100, hue: SharpitColor.pillarNutrition, isShown: hasAppeared)
             }
             if let band = scores.targetBand {
                 HStack {
@@ -71,10 +81,13 @@ struct CoachDataCardView: View {
     }
 }
 
-/// A score out of 100 on a thin bar in its hue, filling as the card arrives.
-private struct CoachScoreBar: View {
+/// A figure against its scale or goal (« 66 / 100 », « 92 / 140 g ») on a thin bar in its hue,
+/// filling as the card arrives; no bar when there is nothing to read it against.
+struct CoachFigureBar: View {
     let title: String
-    let value: Double
+    let figure: String
+    let rest: String
+    let share: Double?
     let hue: Color
     let isShown: Bool
 
@@ -85,17 +98,19 @@ private struct CoachScoreBar: View {
                     .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(SharpitColor.foreground)
                 Spacer(minLength: SharpitSpacing.xs)
-                (Text(CoachDataCardFormat.score(value))
+                (Text(figure)
                     .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
                     .foregroundStyle(SharpitColor.foreground)
-                    + Text(" / 100")
+                    + Text(verbatim: rest)
                     .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
                     .foregroundStyle(SharpitColor.slate))
             }
-            SharpitBarTrack(fraction: isShown ? value / 100 : 0, tone: hue)
-                .frame(height: 5)
-                .animation(SharpitMotion.gated(.easeOut(duration: 0.6).delay(0.1)), value: isShown)
-                .accessibilityHidden(true)
+            if let share {
+                SharpitBarTrack(fraction: isShown ? share : 0, tone: hue)
+                    .frame(height: 5)
+                    .animation(SharpitMotion.gated(.easeOut(duration: 0.6).delay(0.1)), value: isShown)
+                    .accessibilityHidden(true)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -247,7 +262,7 @@ nonisolated enum CoachDataCardLayout {
 
 /// A data card's head: what the card reads and for which day, with an optional pill at the
 /// trailing edge.
-private struct CoachCardCaption<Accessory: View>: View {
+struct CoachCardCaption<Accessory: View>: View {
     let title: String
     let subtitle: String
     @ViewBuilder var accessory: () -> Accessory

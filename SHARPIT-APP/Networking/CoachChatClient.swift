@@ -126,15 +126,18 @@ nonisolated enum CoachChatRequest: Sendable, Equatable {
         }
     }
 
+    /// Tells the server this build draws the cards it lays itself (`data-card` parts).
+    static let widgets = 1
+
     var body: [String: Any] {
         switch self {
         case .thread(let messages):
             // Only the question being answered carries its photo: the server reads no other.
             ["messages": messages.enumerated().map { index, message in
                 CoachChatClient.wireMessage(message, sendsPhoto: index == messages.count - 1)
-            }]
+            }, "widgets": Self.widgets]
         case .stored(let conversationId, let message):
-            ["conversationId": conversationId, "message": CoachChatClient.wireMessage(message)]
+            ["conversationId": conversationId, "message": CoachChatClient.wireMessage(message), "widgets": Self.widgets]
         }
     }
 }

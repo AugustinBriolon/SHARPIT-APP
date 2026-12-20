@@ -1482,7 +1482,7 @@ nonisolated enum CoachSegment: Identifiable, Equatable {
                 segments.append(.workout(id: part["toolCallId"]?.string ?? "\(segments.count)", workout))
             } else if let card = CoachDataCard(part: part) {
                 flush()
-                segments.append(.dataCard(id: part["toolCallId"]?.string ?? "\(segments.count)", card))
+                segments.append(.dataCard(id: part["toolCallId"]?.string ?? part["id"]?.string ?? "\(segments.count)", card))
             } else if let questions = CoachQuestions(part: part) {
                 flush()
                 segments.append(.questions(id: part["toolCallId"]?.string ?? "\(segments.count)", questions))

@@ -139,6 +139,95 @@ private func dataCardPart(_ name: String) throws -> JSONValue {
     #expect(CoachDataCard(part: part) == nil)
 }
 
+// Cards the server lays itself (SHARPIT-WEBAPP ADR-220): a `data-card` part, the same contract.
+@Test func aNutritionDayCardLaidByTheServerDecodes() throws {
+    let card = try #require(CoachDataCard(part: try dataCardPart("nutrition-day.json")))
+
+    guard case .nutritionDay(let day) = card else { Issue.record("not a nutrition card"); return }
+    #expect(day.trainingDayId == "2026-12-20")
+    #expect(day.calories == .init(consumed: 1480, goal: 2350))
+    #expect(day.protein == .init(consumed: 92, goal: 140) && day.carbohydrates == .init(consumed: 160, goal: 290))
+    #expect(day.fat == .init(consumed: 48, goal: nil))
+}
+
+@Test func aTrainingLoadCardLaidByTheServerDecodes() throws {
+    let card = try #require(CoachDataCard(part: try dataCardPart("training-load.json")))
+
+    guard case .trainingLoad(let load) = card else { Issue.record("not a load card"); return }
+    #expect(load.fitness == 62 && load.fatigue == 71 && load.form == -9)
+    #expect(load.formSeries.count == 13 && load.formSeries.first == 4 && load.formSeries.last == -9)
+    #expect(!load.calibrating)
+    #expect(TrainingLoadReadout.signed(load.form) == "−9")
+}
+
+@Test func aWeekAheadCardLaidByTheServerDecodes() throws {
+    let card = try #require(CoachDataCard(part: try dataCardPart("week-ahead.json")))
+
+    guard case .weekAhead(let days) = card else { Issue.record("not a week card"); return }
+    #expect(days.map(\.trainingDayId) == (20...26).map { "2026-12-\($0)" })
+    #expect(days.map(\.sessions.count) == [1, 2, 0, 1, 0, 0, 1])
+    #expect(days[0].sessions[0] == .init(title: "Footing endurance", type: "RUN", durationMin: 45, completed: true))
+    #expect(days[6].sessions[0].durationMin == nil)
+}
+
+@Test func aWeekSessionPlannedWithoutANameStillDecodes() throws {
+    let untitled: JSONValue = .object(["title": .null, "type": .string("SWIM"), "durationMin": .number(40), "intensity": .null, "completed": .bool(false)])
+    let day: JSONValue = .object(["trainingDayId": .string("2026-12-20"), "sessions": .array([untitled])])
+    let part = laidPart(card: .object(["kind": .string("weekAhead"), "days": .array([day])]))
+
+    guard case .weekAhead(let days) = try #require(CoachDataCard(part: part)) else { Issue.record("not a week card"); return }
+    #expect(days[0].sessions[0].title == nil)
+    #expect(days[0].sessions[0].type == "SWIM")
+}
+
+/// A `data-card` part around `card`, as the route lays it.
+private func laidPart(card: JSONValue, schemaVersion: Double = 1) -> JSONValue {
+    .object(["type": .string("data-card"), "id": .string("card"), "data": .object(["schemaVersion": .number(schemaVersion), "card": card, "markdown": .string("x")])])
+}
+
+@Test func aKindAReadToolAlsoReturnsDecodesFromALaidPart() throws {
+    let card = try #require(try dataCardPart("day-scores.json")["output"]?["card"])
+
+    #expect(CoachDataCard(part: laidPart(card: card)) == CoachDataCard(part: try dataCardPart("day-scores.json")))
+    #expect(CoachDataCard(part: laidPart(card: card)) != nil)
+}
+
+@Test func aLaidCardOfAnotherVersionAnUnknownKindOrMalformedIsLeftOut() throws {
+    let card = try #require(try dataCardPart("training-load.json")["data"]?["card"])
+    #expect(CoachDataCard(part: laidPart(card: card, schemaVersion: 2)) == nil)
+    #expect(CoachDataCard(part: laidPart(card: .object(["kind": .string("hydrationDay"), "litres": .number(2)]))) == nil)
+    // A known kind missing a figure, and a week without days.
+    #expect(CoachDataCard(part: laidPart(card: .object(["kind": .string("trainingLoad"), "trainingDayId": .string("2026-12-20")]))) == nil)
+    #expect(CoachDataCard(part: laidPart(card: .object(["kind": .string("weekAhead"), "days": .array([])]))) == nil)
+    #expect(CoachDataCard(part: .object(["type": .string("data-card"), "id": .string("card")])) == nil)
+}
+
+@Test func aLaidCardSitsAboveTheProseAndGoesBackUntouched() throws {
+    let laid = try dataCardPart("week-ahead.json")
+    let text: JSONValue = .object(["type": .string("text"), "text": .string("Voici ta semaine.")])
+    let message = CoachMessage(id: "a", role: .assistant, text: "", parts: [laid, text])
+
+    #expect(CoachSegment.segments(of: message).map(\.id) == ["data-card-card", "text-1"])
+    #expect(CoachCards.draws(laid))
+    // The server replays the turn: the card's part goes back as it came.
+    let wire = try #require(CoachChatClient.wireMessage(message)["parts"] as? [Any])
+    let sent = try JSONDecoder().decode(JSONValue.self, from: JSONSerialization.data(withJSONObject: wire[0]))
+    #expect(sent == laid)
+}
+
+@Test func anIntakeIsReadAgainstItsGoalAndAloneWithoutOne() {
+    let protein = CoachDataCard.Intake(consumed: 92, goal: 140)
+    #expect(CoachDataCardFormat.goalSuffix(protein, unit: "g") == " / 140 g")
+    #expect(CoachDataCardFormat.intakeShare(protein) == 92.0 / 140)
+    // No goal, or a goal of nothing: the figure alone, no bar, never « / 0 ».
+    for goal in [nil, 0.0] {
+        let fat = CoachDataCard.Intake(consumed: 48, goal: goal)
+        #expect(CoachDataCardFormat.goalSuffix(fat, unit: "g") == " g")
+        #expect(CoachDataCardFormat.intakeShare(fat) == nil)
+    }
+    #expect(CoachDataCardFormat.intakeShare(.init(consumed: 3000, goal: 2350)) == 1)
+}
+
 @Test func questionsDecodeWithTheirAnswers() throws {
     let card = try #require(CoachQuestions(part: try cardPart("questions.json")))
     #expect(card.questions.map(\.question) == ["Combien de temps as-tu cette semaine ?", "Un jour est-il pris ?"])

@@ -5,11 +5,20 @@ import SwiftUI
 /// account: a question rises to the top, the answer unrolls without moving the view, and the
 /// arrow down appears once it runs past the screen. Debug builds only: `-SharpitCoachDemo`;
 /// `-SharpitCoachCardsDemo` ends each answer with a workout card and follow-ups (ADR-111);
+/// `-SharpitCoachLaidCards` asks three questions, each answered under the card the server laid
+/// for it (`data-card`: the day's food, the training load, the week ahead);
 /// `-SharpitCoachOneQuestion` asks only the first question.
 enum CoachDemo {
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains("-SharpitCoachDemo")
     }
+
+    /// The questions of `-SharpitCoachLaidCards` and the card each answer opens on.
+    static let laidCards: [(question: String, card: String)] = [
+        ("Qu'est-ce que j'ai mangé aujourd'hui ?", DemoDataset.coachNutritionDay),
+        ("Où en est ma charge ?", DemoDataset.coachTrainingLoad),
+        ("Qu'est-ce qui m'attend cette semaine ?", DemoDataset.coachWeekAhead),
+    ]
 }
 
 struct CoachDemoHost: View {
@@ -21,7 +30,7 @@ struct CoachDemoHost: View {
         // One question leaves the first answer and its cards on screen, for the store captures.
         let arguments = ProcessInfo.processInfo.arguments
         // `-SharpitCoachEmpty` leaves the thread empty: the ways in over the box, the field at rest.
-        view.demoQuestions = arguments.contains("-SharpitCoachEmpty") ? [] : arguments.contains("-SharpitCoachOneQuestion") ? Array(questions.prefix(1)) : questions
+        view.demoQuestions = arguments.contains("-SharpitCoachEmpty") ? [] : arguments.contains("-SharpitCoachLaidCards") ? CoachDemo.laidCards.map(\.question) : arguments.contains("-SharpitCoachOneQuestion") ? Array(questions.prefix(1)) : questions
         view.demoOpensQuickActions = ProcessInfo.processInfo.arguments.contains("-SharpitCoachQuickActions")
         return view.environment(router)
     }
@@ -58,6 +67,11 @@ private struct DemoCoachClient: CoachChatServing {
                 // thinking, the plan read, then the words — so the activity line can be watched.
                 try? await Task.sleep(for: .milliseconds(1100))
                 continuation.yield(chunk(["type": "start", "messageId": "demo-\(UUID().uuidString)"]))
+                // The card the server lays before the first word, for the question that asks for it.
+                if let laid = CoachDemo.laidCards.first(where: { $0.question == request.latest?.text }),
+                   let card = DemoDataset.decode(JSONValue.self, laid.card) {
+                    continuation.yield(card)
+                }
                 continuation.yield(chunk(["type": "start-step"]))
                 try? await Task.sleep(for: .milliseconds(900))
                 continuation.yield(.object([

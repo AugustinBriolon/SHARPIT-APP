@@ -246,6 +246,7 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
     #expect(body["conversationId"] as? String == "c1")
     #expect((body["message"] as? [String: Any])?["id"] as? String == "q")
     #expect(body["messages"] == nil)
+    #expect(body["widgets"] as? Int == 1)
 }
 
 @Test func aThreadTheServerDoesNotKeepGoesWhole() {
@@ -254,6 +255,8 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
 
     #expect((body["messages"] as? [[String: Any]])?.count == 2)
     #expect(body["conversationId"] == nil)
+    // Both shapes tell the server this build draws the cards it lays itself.
+    #expect(body["widgets"] as? Int == 1)
 }
 
 @Test func theAssemblerReadsTheIdTheServerGaveTheAnswer() {

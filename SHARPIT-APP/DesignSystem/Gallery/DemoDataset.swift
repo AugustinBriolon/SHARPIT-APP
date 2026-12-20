@@ -102,6 +102,27 @@ nonisolated enum DemoDataset {
         "note": "45 min par jour au plus", "trainingConstraint": "REDUCED", "isActive": true } ] }
     """#
 
+    /// The web's `nutrition-day.json`: a card the server laid itself, as a `data-card` part.
+    static let coachNutritionDay = #"""
+{"type": "data-card", "id": "card", "data": {"schemaVersion": 1, "card": {"kind": "nutritionDay", "trainingDayId": "2026-12-20", "calories": {"consumed": 1480, "goal": 2350}, "protein": {"consumed": 92, "goal": 140}, "carbohydrates": {"consumed": 160, "goal": 290}, "fat": {"consumed": 48, "goal": null}}, "markdown": "## Nutrition du 2026-12-20"}}
+"""#
+
+    /// The web's `training-load.json`: a card the server laid itself, as a `data-card` part.
+    static let coachTrainingLoad = #"""
+{"type": "data-card", "id": "card", "data": {"schemaVersion": 1, "card": {"kind": "trainingLoad", "trainingDayId": "2026-12-20", "fitness": 62, "fatigue": 71, "form": -9, "formSeries": [4, 2, -1, -5, -8, -3, 1, 5, 7, 3, -2, -6, -9], "calibrating": false}, "markdown": "## Charge au 2026-12-20"}}
+"""#
+
+    /// The web's `week-ahead.json`: a card the server laid itself, as a `data-card` part.
+    static let coachWeekAhead = #"""
+{"type": "data-card", "id": "card", "data": {"schemaVersion": 1, "card": {"kind": "weekAhead", "days": [{"trainingDayId": "2026-12-20", "sessions": [{"title": "Footing endurance", "type": "RUN", "durationMin": 45, "intensity": "ENDURANCE", "completed": true}]}, {"trainingDayId": "2026-12-21", "sessions": [{"title": "Vélo tempo 3 × 10 min", "type": "BIKE", "durationMin": 75, "intensity": "TEMPO", "completed": false}, {"title": "Renfort & mobilité", "type": "STRENGTH", "durationMin": 30, "intensity": null, "completed": false}]}, {"trainingDayId": "2026-12-22", "sessions": []}, {"trainingDayId": "2026-12-23", "sessions": [{"title": "Natation technique", "type": "SWIM", "durationMin": 50, "intensity": "ENDURANCE", "completed": false}]}, {"trainingDayId": "2026-12-24", "sessions": []}, {"trainingDayId": "2026-12-25", "sessions": []}, {"trainingDayId": "2026-12-26", "sessions": [{"title": "Sortie longue", "type": "RUN", "durationMin": null, "intensity": "ENDURANCE", "completed": false}]}]}, "markdown": "## Les 7 prochains jours"}}
+"""#
+
+    /// `-SharpitCoachCard nutritionDay` (or trainingLoad, weekAhead): that card alone, to look at it.
+    static func coachServerCards(named arguments: [String]) -> [String]? {
+        guard let flag = arguments.firstIndex(of: "-SharpitCoachCard"), arguments.indices.contains(flag + 1) else { return nil }
+        return ["nutritionDay": [coachNutritionDay], "trainingLoad": [coachTrainingLoad], "weekAhead": [coachWeekAhead]][arguments[flag + 1]]
+    }
+
     static let coachDayScores = #"""
 {
   "type": "tool-explainDayScores",

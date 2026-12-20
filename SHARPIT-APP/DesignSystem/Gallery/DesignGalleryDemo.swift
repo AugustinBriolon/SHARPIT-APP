@@ -704,7 +704,7 @@ struct ScreenDemoHost: View {
             case "coachcards":
                 ScrollView {
                     VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                        ForEach([DemoDataset.coachDayScores, DemoDataset.coachTargetBand, DemoDataset.coachSleepVsReadiness], id: \.self) { json in
+                        ForEach(DemoDataset.coachServerCards(named: ProcessInfo.processInfo.arguments) ?? [DemoDataset.coachDayScores, DemoDataset.coachTargetBand, DemoDataset.coachSleepVsReadiness, DemoDataset.coachNutritionDay, DemoDataset.coachTrainingLoad, DemoDataset.coachWeekAhead], id: \.self) { json in
                             if let part = DemoDataset.decode(JSONValue.self, json), let card = CoachDataCard(part: part) {
                                 CoachDataCardView(card: card)
                             }

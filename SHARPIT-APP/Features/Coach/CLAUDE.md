@@ -93,6 +93,18 @@ the trailing edge — never a section title or an icon tile. `SharpitScreenDemo 
 three cards from the web's own fixtures. The mock-up's sparkline in a card is not built: the tool
 returns the day's figures, not a series.
 
+**Cards the server lays (SHARPIT-WEBAPP ADR-220, 2026-12-20).** The server may open an answer on a
+card itself, before the model's first word, as a `data-card` part (`data.schemaVersion`, `data.card`,
+`data.markdown`); `CoachDataCard(part:)` reads it like a read tool's output and it becomes a
+`.dataCard` segment in stream order, so it sits above the prose and goes back to the server untouched.
+Six kinds: the three above plus `nutritionDay` (energy and macros against their goals, a figure
+without a goal said alone), `trainingLoad` (Plan's words: forme nette, forme chronique, fatigue
+aiguë, the net form's curve or « En calibration ») and `weekAhead` (a line a day, « Repos » on a
+free one) — `CoachDataCardPlanViews.swift`. An unknown kind or another `schemaVersion` draws nothing.
+The chat request says `"widgets": 1` so the server knows this build draws them. `SharpitScreenDemo
+coachcards` shows all six (`-SharpitCoachCard nutritionDay|trainingLoad|weekAhead` for one alone);
+`-SharpitCoachDemo -SharpitCoachLaidCards` plays them in a thread.
+
 **Cards, audit (2026-11-15).** A data card is drawn only when the coach calls one of the three
 read tools; the server's prompt left that optional, so answers came without cards. The web's prompt
 now asks for the tool first (SHARPIT `coach-system-prompt.ts`, « Cartes de données ») — effective
