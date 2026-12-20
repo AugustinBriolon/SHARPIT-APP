@@ -51,7 +51,8 @@ private struct DemoCoachClient: CoachChatServing {
     """)
 
     func reply(to request: CoachChatRequest, token: String) -> AsyncThrowingStream<JSONValue, Error> {
-        AsyncThrowingStream { continuation in
+        if ProcessInfo.processInfo.arguments.contains("-SharpitCoachMeal") { return Self.mealReply() }
+        return AsyncThrowingStream { continuation in
             let task = Task {
                 // The wait as the route spends it: the athlete's state gathered, the model
                 // thinking, the plan read, then the words — so the activity line can be watched.
@@ -86,6 +87,47 @@ private struct DemoCoachClient: CoachChatServing {
             continuation.onTermination = { _ in task.cancel() }
         }
     }
+
+    /// A meal photo turn as the route sends it (SHARPIT-WEBAPP ADR-219): the photo read, its card,
+    /// then two sentences and the follow-ups. `-SharpitCoachMeal`.
+    private static func mealReply() -> AsyncThrowingStream<JSONValue, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                try? await Task.sleep(for: .milliseconds(2200))
+                continuation.yield(.object(["type": .string("start"), "messageId": .string("demo-meal")]))
+                if let data = try? JSONDecoder().decode(JSONValue.self, from: Data(mealJSON.utf8)) {
+                    continuation.yield(.object(["type": .string("data-meal"), "id": .string("meal"), "data": data]))
+                }
+                continuation.yield(.object(["type": .string("start-step")]))
+                try? await Task.sleep(for: .milliseconds(700))
+                continuation.yield(.object(["type": .string("text-start"), "id": .string("t")]))
+                for word in mealAnswer.split(separator: " ") {
+                    try? await Task.sleep(for: .milliseconds(40))
+                    continuation.yield(.object(["type": .string("text-delta"), "id": .string("t"), "delta": .string("\(word) ")]))
+                }
+                continuation.yield(.object(["type": .string("text-end"), "id": .string("t")]))
+                let followUps: JSONValue = .object(["suggestions": .array([
+                    .string(String(localized: "Combien en manger ce midi ?")), .string(String(localized: "Que manger avec pour les protéines ?")),
+                ])])
+                continuation.yield(.object(["type": .string("tool-input-available"), "toolCallId": .string("demo-fu"), "toolName": .string("suggestFollowUps"), "input": followUps]))
+                continuation.yield(.object(["type": .string("tool-output-available"), "toolCallId": .string("demo-fu"), "output": .object(["ok": .bool(true)])]))
+                continuation.yield(.object(["type": .string("finish-step")]))
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private static let mealAnswer = String(localized: "Une vraie base de glucides lents et de protéines végétales : parfait trois heures avant ta course de 18 h. Il te manque encore 70 g de protéines sur la journée : ajoute un œuf ou un yaourt grec pour compléter.")
+
+    private static let mealJSON = #"""
+    {"dishes":[{"name":"Lentilles mijotées aux carottes","items":[
+      {"name":"Lentilles vertes cuites","grams":203,"kcal":235,"protein":18.3,"carbs":35,"fat":1,"per100g":{"kcal":116,"protein":9,"carbs":17.3,"fat":0.5},"product":null,"match":"generic","source":"ciqual","confidence":"high"},
+      {"name":"Carotte cuite","grams":62,"kcal":14,"protein":0.4,"carbs":2.5,"fat":0.1,"per100g":{"kcal":22,"protein":0.6,"carbs":4,"fat":0.2},"product":null,"match":"generic","source":"ciqual","confidence":"high"},
+      {"name":"Oignon cuit","grams":30,"kcal":11,"protein":0.3,"carbs":2,"fat":0.1,"per100g":{"kcal":36,"protein":1,"carbs":6.7,"fat":0.2},"product":null,"match":"generic","source":"ciqual","confidence":"medium"},
+      {"name":"Huile d'olive","grams":8,"kcal":72,"protein":0,"carbs":0,"fat":8,"per100g":{"kcal":900,"protein":0,"carbs":0,"fat":100},"product":null,"match":null,"source":"estimate","confidence":"low"}
+    ]}],"items":[]}
+    """#
 
     /// The web's contract fixtures, streamed as the route sends them.
     private static let cards: [JSONValue] = {

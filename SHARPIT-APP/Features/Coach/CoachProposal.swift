@@ -119,7 +119,10 @@ nonisolated struct CoachProposal: Equatable, Identifiable {
     init?(part: JSONValue) {
         guard let type = part["type"]?.string,
               CoachUIParts.calendarToolTypes.contains(type),
-              type != "tool-logFoods"
+              type != "tool-logFoods",
+              // A call refused before it reached the athlete (a tool the turn did not offer, an
+              // input the model got wrong) asked nothing of them: no card (SHARPIT-WEBAPP ADR-219).
+              !(part["state"]?.string == "output-error" && part["approval"] == nil)
         else { return nil }
         let input = part["input"] ?? .object([:])
         let output = part["output"]

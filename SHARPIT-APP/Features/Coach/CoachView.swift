@@ -34,6 +34,10 @@ struct CoachView: View {
     @State private var showsJumpToLatest = false
     /// The « + »: a card grown out of it over the keyboard, on its page.
     @State private var panel = CoachAttachPanelModel()
+    /// A photographed meal's card whose « Ajouter au journal » opened the review (ADR-219).
+    @State private var mealToLog: CoachMealToLog?
+    /// The meals logged from this thread's cards, by card id: the card then says where.
+    @State private var loggedMeals: [String: FoodLogMeal] = [:]
     /// The one-time notice, asked before the card's camera or photos open.
     @State private var showsPhotoNotice = false
     /// The page the notice was asked for: opened once the athlete agreed.
@@ -166,6 +170,18 @@ struct CoachView: View {
                             }
                     }
                     .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .sharpitSheet()
+                }
+            }
+            .sheet(item: $mealToLog) { item in
+                if let tokenProvider {
+                    NavigationStack {
+                        CoachMealLogSheet(item: item, tokenProvider: tokenProvider) { meal in
+                            loggedMeals[item.key] = meal
+                            mealToLog = nil
+                        }
+                    }
                     .presentationDragIndicator(.visible)
                     .sharpitSheet()
                 }
@@ -403,7 +419,12 @@ struct CoachView: View {
             feedback: store.answerFeedback[message.id],
             onFeedback: store.canRate(message) ? { reason in
                 Task { await store.markNotHelpful(messageId: message.id, reason: reason) }
-            } : nil
+            } : nil,
+            onLogMeal: tokenProvider == nil ? nil : { key, meal in mealToLog = CoachMealToLog(key: key, meal: meal) },
+            loggedMeals: loggedMeals,
+            answersPhoto: store.messages.firstIndex(where: { $0.id == message.id }).map { index in
+                index > 0 && store.messages[index - 1].photo != nil
+            } ?? false
         )
         .id(message.id)
     }
@@ -411,7 +432,7 @@ struct CoachView: View {
     /// A suggestion under the last answer, sent as the athlete's question — not while a reply runs
     /// or a proposal waits, since a new question would refuse it.
     private func followUpHandler(for message: CoachMessage) -> ((String) -> Void)? {
-        guard message.id == store.messages.last?.id, !store.isReplying, !store.hasPendingApproval else { return nil }
+        guard message.id == store.messages.last?.id, store.acceptsSuggestion, !dictation.isListening else { return nil }
         return { question in
             dictation.stop()
             putKeyboardAway()
@@ -840,6 +861,20 @@ struct CoachView: View {
             })
             return
         }
+        if ProcessInfo.processInfo.arguments.contains("-SharpitCoachMeal") {
+            try? await Task.sleep(for: .seconds(1))
+            let picture = UIGraphicsImageRenderer(size: CGSize(width: 1_600, height: 1_200)).image { context in
+                UIColor.darkGray.setFill(); context.fill(CGRect(x: 0, y: 0, width: 1_600, height: 1_200))
+                UIColor.brown.setFill(); context.cgContext.fillEllipse(in: CGRect(x: 300, y: 200, width: 1_000, height: 800))
+            }
+            store.pendingPhoto = CoachPhoto.prepared(picture)
+            store.draft = "Décris moi mon repas"
+            await store.send()
+            // The recording's fault: words and a photo in the box, a suggestion under the answer.
+            store.pendingPhoto = CoachPhoto.prepared(picture)
+            store.draft = "Et ça ?"
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("-SharpitCoachPhoto") {
             try? await Task.sleep(for: .seconds(1))
             let picture = UIGraphicsImageRenderer(size: CGSize(width: 1_600, height: 1_200)).image { context in
@@ -1060,6 +1095,12 @@ private struct CoachMessageRow: View {
     var feedback: CoachAnswerFeedbackReason? = nil
     /// Nil where the answer cannot be rated (a conversation not saved yet).
     var onFeedback: ((CoachAnswerFeedbackReason) -> Void)? = nil
+    /// Opens the review of a photographed meal before it is logged (ADR-219); nil without a session.
+    var onLogMeal: ((String, CoachMeal) -> Void)? = nil
+    /// The meals logged from this thread's cards, by card id.
+    var loggedMeals: [String: FoodLogMeal] = [:]
+    /// The question this answers carried a photo.
+    var answersPhoto = false
 
     var body: some View {
         switch message.role {
@@ -1119,6 +1160,14 @@ private struct CoachMessageRow: View {
                             .sharpitStreamArrival(isStreaming: isStreaming)
                     case .dataCard(_, let card):
                         CoachDataCardView(card: card)
+                    case .meal(let id, let meal):
+                        let key = "\(message.id)-\(id)"
+                        CoachMealCard(
+                            meal: meal,
+                            onLog: loggedMeals[key] == nil ? onLogMeal.map { log in { log(key, meal) } } : nil,
+                            loggedIn: loggedMeals[key]
+                        )
+                        .sharpitStreamArrival(isStreaming: isStreaming)
                     case .questions(let id, let questions):
                         // Answerable on the thread's last answer only, as the follow-ups.
                         CoachQuestionsCard(id: id, questions: questions, onAnswer: onFollowUp.map { send in
@@ -1141,7 +1190,7 @@ private struct CoachMessageRow: View {
                         .transition(.opacity)
                 } else if isStreaming {
                     // What the coach is doing while no words come; gone once they do.
-                    if let activity = CoachActivity.current(parts: message.parts ?? []) {
+                    if let activity = CoachActivity.current(parts: message.parts ?? [], afterPhoto: answersPhoto) {
                         CoachActivityLine(activity: activity)
                             .transition(.opacity)
                     }
@@ -1155,7 +1204,7 @@ private struct CoachMessageRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(SharpitMotion.fade, value: isStreaming ? CoachActivity.current(parts: message.parts ?? []) == nil : true)
+            .animation(SharpitMotion.fade, value: isStreaming ? CoachActivity.current(parts: message.parts ?? [], afterPhoto: answersPhoto) == nil : true)
         }
     }
 
@@ -1310,6 +1359,7 @@ nonisolated enum CoachSegment: Identifiable, Equatable {
     case followUps(id: String, [String])
     case questions(id: String, CoachQuestions)
     case dataCard(id: String, CoachDataCard)
+    case meal(id: String, CoachMeal)
 
     var id: String {
         switch self {
@@ -1320,6 +1370,7 @@ nonisolated enum CoachSegment: Identifiable, Equatable {
         case .followUps(let id, _): "follow-ups-\(id)"
         case .questions(let id, _): "questions-\(id)"
         case .dataCard(let id, _): "data-card-\(id)"
+        case .meal(let id, _): "meal-\(id)"
         }
     }
 
@@ -1337,6 +1388,9 @@ nonisolated enum CoachSegment: Identifiable, Equatable {
         for part in parts {
             if part["type"]?.string == "text", let text = part["text"]?.string, !text.isEmpty {
                 pending.append(text)
+            } else if let meal = CoachMeal(part: part) {
+                flush()
+                segments.append(.meal(id: part["id"]?.string ?? "\(segments.count)", meal))
             } else if let food = CoachFoodLogProposal(part: part) {
                 flush()
                 segments.append(.foodLog(food))

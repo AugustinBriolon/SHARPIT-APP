@@ -145,6 +145,14 @@ final class CoachStore {
 
     var isEmpty: Bool { messages.isEmpty }
 
+    /// A suggestion under the last answer goes as the athlete's question only while the composer
+    /// is empty: it once replaced « Et ça ? » and kept its photo, sending words the athlete never
+    /// wrote (2026-12-20). Not over a reply or a proposal waiting, which it would refuse.
+    var acceptsSuggestion: Bool {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && pendingPhoto == nil && pendingContext == nil && !isReplying && !hasPendingApproval
+    }
+
     func attach(_ context: CoachDiscussContext) {
         pendingContext = context
     }

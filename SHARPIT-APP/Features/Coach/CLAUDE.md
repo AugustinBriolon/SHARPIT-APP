@@ -313,3 +313,13 @@ the card is laid in the window the system put it in, over it (`CoachAttachOverla
 runs the menu also lists the starting points; on an empty thread they stay over the box. The one-time sending notice
 comes before the camera or the photos (`turn(to:)`). `-SharpitCoachDemo -SharpitCoachEmpty -SharpitCoachQuickActions`
 plays the menu, the photos, back, the camera and a landing (`-SharpitCoachOneQuestion` for a running conversation).
+
+**A meal photo is a meal card (`docs/adr/0082`, SHARPIT-WEBAPP ADR-219, the athlete's recording of 2026-12-20).** A photo
+the server reads as a meal opens the answer with a `data-meal` part, the food log's describe answer: `CoachMealCard` draws
+the dishes' name, the energy over the macros, each food « ≈ 205 g · 238 kcal » with its source, and « Ajouter au journal »,
+which opens `FoodDescribePage(initialRead:)` on the meal of the hour (`CoachMealLogSheet`) — nothing is logged before its
+« Ajouter au déjeuner ». The coach's words follow, about that meal only. The follow-ups and the questions' answers are
+offered only while the composer is empty (`CoachStore.acceptsSuggestion`): a suggestion once replaced « Et ça ? » and went
+with its photo. A calendar call that failed before asking (`output-error`, no `approval`) draws no card. The wait before an
+answer to a photo reads « Lecture de ta photo ». `-SharpitCoachDemo -SharpitCoachMeal` plays it.
+

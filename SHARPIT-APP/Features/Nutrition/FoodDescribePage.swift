@@ -54,8 +54,17 @@ struct FoodDescribePage: View {
         allowance: MealPhotoAllowance? = nil,
         initialDescription: String = "",
         arrivingPhoto: Binding<MealPhotoArrival> = .constant(.none),
+        initialRead: V1DescribedFoodList? = nil,
         onAdd: @escaping ([DescribedDishDrafts]) -> Void
     ) {
+        // A meal already read (the coach's card, SHARPIT-WEBAPP ADR-219) opens on its review.
+        if let initialRead {
+            _dishes = State(initialValue: initialRead.asDishes.map { DescribedDish(from: $0, fallbackName: DescribedMealTotal.photoMealName, isPhotoEstimate: true) })
+            _reading = State(initialValue: initialRead.reading?.sentences ?? [])
+            _phase = State(initialValue: .review)
+            _hasSentInitialPhoto = State(initialValue: true)
+            _hasArrived = State(initialValue: true)
+        }
         self.isProOverride = isProOverride
         self.allowance = allowance
         _description = State(initialValue: initialDescription)

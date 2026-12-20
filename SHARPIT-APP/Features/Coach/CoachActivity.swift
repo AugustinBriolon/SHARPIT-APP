@@ -7,6 +7,8 @@ import SwiftUI
 nonisolated enum CoachActivity: Equatable {
     /// Before the server's first chunk: it reads the athlete's state to brief the model.
     case gathering
+    /// Before the server's first chunk on a question with a photo: a meal is read first (ADR-219).
+    case readingPhoto
     /// The model has the brief and has not written or called anything yet.
     case thinking
     /// A tool is being called — its part type, `tool-listPlannedSessions`.
@@ -23,8 +25,8 @@ nonisolated enum CoachActivity: Equatable {
     private static let silentTools: Set<String> = ["tool-suggestFollowUps"]
 
     /// Nil when the turn speaks for itself: words are arriving, or a card waits for an answer.
-    static func current(parts: [JSONValue]) -> CoachActivity? {
-        guard let last = parts.last, let type = last["type"]?.string else { return .gathering }
+    static func current(parts: [JSONValue], afterPhoto: Bool = false) -> CoachActivity? {
+        guard let last = parts.last, let type = last["type"]?.string else { return afterPhoto ? .readingPhoto : .gathering }
         let state = last["state"]?.string
 
         if type == "text" {
@@ -83,6 +85,7 @@ nonisolated enum CoachActivity: Equatable {
     var label: String {
         switch self {
         case .gathering: String(localized: "Lecture de tes données")
+        case .readingPhoto: String(localized: "Lecture de ta photo")
         case .thinking: String(localized: "Réflexion")
         case .analysing: String(localized: "Analyse")
         case .applying: String(localized: "Application du changement")
