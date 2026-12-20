@@ -104,6 +104,8 @@ private func foodProposal(in message: CoachMessage) -> CoachFoodLogProposal? {
 @Test func coachFoodLogGramPresetsLeadWithPortionWhenDistinct() {
     let presets = CoachFoodLogProposal.gramPresets(proposedGrams: 175)
     #expect(presets.map(\.grams) == [175, 100, 200])
+    // The weight shows in the field beside the chips, so the coach's portion is named, not repeated.
+    #expect(presets.first?.label == String(localized: "Portion"))
     let plain = CoachFoodLogProposal.gramPresets(proposedGrams: 100)
     #expect(plain.map(\.grams) == [100, 200])
 }

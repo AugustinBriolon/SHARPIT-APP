@@ -7,7 +7,7 @@ import SwiftUI
 /// `-SharpitCoachCardsDemo` ends each answer with a workout card and follow-ups (ADR-111);
 /// `-SharpitCoachLaidCards` asks three questions, each answered under the card the server laid
 /// for it (`data-card`: the day's food, the training load, the week ahead);
-/// `-SharpitCoachOneQuestion` asks only the first question.
+/// `-SharpitCoachOneQuestion` asks only the first question; `-SharpitCoachFoodLog` answers with three foods to log.
 enum CoachDemo {
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains("-SharpitCoachDemo")
@@ -61,6 +61,7 @@ private struct DemoCoachClient: CoachChatServing {
 
     func reply(to request: CoachChatRequest, token: String) -> AsyncThrowingStream<JSONValue, Error> {
         if ProcessInfo.processInfo.arguments.contains("-SharpitCoachMeal") { return Self.mealReply() }
+        if ProcessInfo.processInfo.arguments.contains("-SharpitCoachFoodLog") { return Self.foodLogReply() }
         return AsyncThrowingStream { continuation in
             let task = Task {
                 // The wait as the route spends it: the athlete's state gathered, the model
@@ -99,6 +100,21 @@ private struct DemoCoachClient: CoachChatServing {
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// Three foods the coach asks to log, waiting for the athlete's answer. `-SharpitCoachFoodLog`.
+    private static func foodLogReply() -> AsyncThrowingStream<JSONValue, Error> {
+        let input = #"{"date":"2026-12-20","meal":"LUNCH","items":[{"name":"Riz basmati cuit","grams":180,"kcalPer100g":130,"proteinPer100g":2.7,"carbsPer100g":28,"fatPer100g":0.3},{"name":"Blanc de poulet grillé","grams":150,"kcalPer100g":165,"proteinPer100g":31,"carbsPer100g":0,"fatPer100g":3.6},{"name":"Haricots verts à l'huile d'olive et aux amandes effilées","grams":120,"kcalPer100g":75,"proteinPer100g":2.2,"carbsPer100g":5,"fatPer100g":5}]}"#
+        return AsyncThrowingStream { continuation in
+            continuation.yield(.object(["type": .string("start"), "messageId": .string("demo-food")]))
+            continuation.yield(.object(["type": .string("start-step")]))
+            if let data = try? JSONDecoder().decode(JSONValue.self, from: Data(input.utf8)) {
+                continuation.yield(.object(["type": .string("tool-input-available"), "toolCallId": .string("demo-food"), "toolName": .string("logFoods"), "input": data]))
+            }
+            continuation.yield(.object(["type": .string("tool-approval-request"), "toolCallId": .string("demo-food"), "approvalId": .string("demo-food-ap")]))
+            continuation.yield(.object(["type": .string("finish-step")]))
+            continuation.finish()
         }
     }
 

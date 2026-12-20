@@ -116,7 +116,8 @@ nonisolated struct CoachFoodLogProposal: Equatable, Identifiable {
         var presets: [FoodPortion.Preset] = []
         let rounded = proposedGrams.rounded()
         if proposedGrams > 0, rounded != 100, rounded != 200 {
-            presets.append(FoodPortion.Preset(label: String(localized: "Portion · \(FoodPortion.gramsLabel(proposedGrams))"), grams: proposedGrams))
+            // The weight itself sits in the field beside it: the chip only brings it back.
+            presets.append(FoodPortion.Preset(label: String(localized: "Portion"), grams: proposedGrams))
         }
         presets.append(FoodPortion.Preset(label: "100 g", grams: 100))
         presets.append(FoodPortion.Preset(label: "200 g", grams: 200))
@@ -272,11 +273,20 @@ struct CoachFoodLogCard: View {
 
             FoodMealPicker(meal: $meal)
 
-            VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-                ForEach($lines) { $line in
+            // Hairlines between foods, never around them: the card stays one surface, each food its own block.
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array($lines.enumerated()), id: \.element.id) { index, $line in
+                    if index > 0 {
+                        Rectangle()
+                            .fill(SharpitColor.divider)
+                            .frame(height: SharpitStroke.hairline)
+                            .accessibilityHidden(true)
+                    }
                     foodLine(line: $line)
                 }
             }
+            // Each food pads itself by `md`; trimmed so picker → foods → buttons keep a section gap, not a double one.
+            .padding(.vertical, -SharpitSpacing.xs)
 
             if let disabledReason {
                 Text(disabledReason)
@@ -312,83 +322,125 @@ struct CoachFoodLogCard: View {
         }
     }
 
+    /// One food: its name and energy on the first line, what it is made of under them, then its weight.
     private func foodLine(line: Binding<EditableLine>) -> some View {
-        let gramsValid = FoodLogForm.grams(line.wrappedValue.gramsText) != nil
         let grams = FoodLogForm.grams(line.wrappedValue.gramsText) ?? line.wrappedValue.source.grams
         let nutrients = Self.nutrients(for: line.wrappedValue.source, grams: grams)
         return VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            Text(line.wrappedValue.name)
-                .font(SharpitTypography.body.weight(.semibold))
-                .foregroundStyle(SharpitColor.foreground)
-                .fixedSize(horizontal: false, vertical: true)
-
-            let presets = CoachFoodLogProposal.gramPresets(proposedGrams: line.wrappedValue.source.grams)
-            if !presets.isEmpty {
-                // Wrapped, never scrolled sideways: nothing on the coach's page moves horizontally.
-                SharpitFlowLayout(spacing: SharpitSpacing.xs) {
-                        ForEach(presets) { preset in
-                            Button {
-                                line.wrappedValue.gramsText = FoodPortion.editableFigure(preset.grams)
-                            } label: {
-                                Text(preset.label)
-                                    .font(SharpitTypography.meta.weight(.regular))
-                                    .foregroundStyle(
-                                        isPresetSelected(preset, text: line.wrappedValue.gramsText)
-                                            ? SharpitColor.primaryForeground
-                                            : SharpitColor.foreground
-                                    )
-                                    .padding(.horizontal, SharpitSpacing.sm)
-                                    .frame(minHeight: 32)
-                                    .background(
-                                        isPresetSelected(preset, text: line.wrappedValue.gramsText)
-                                            ? SharpitColor.primary
-                                            : SharpitColor.tile,
-                                        in: Capsule()
-                                    )
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(
-                                isPresetSelected(preset, text: line.wrappedValue.gramsText)
-                                    ? [.isButton, .isSelected]
-                                    : .isButton
-                            )
-                        }
+            VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
+                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
+                    Text(line.wrappedValue.name)
+                        .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline))
+                        .foregroundStyle(SharpitColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: SharpitSpacing.xs)
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(NutritionReadout.kcal(nutrients.kcal))
+                            .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline, digits: true))
+                            .foregroundStyle(SharpitColor.foreground)
+                            .contentTransition(.numericText(value: nutrients.kcal))
+                        Text("kcal")
+                            .font(SharpitTypography.meta)
+                            .foregroundStyle(SharpitColor.slate)
+                    }
+                    .fixedSize()
                 }
-                .padding(.vertical, 2)
+                macroLine(nutrients)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "\(line.wrappedValue.name), \(NutritionReadout.kcal(nutrients.kcal)) kilocalories, "
+                    + String(localized: "protéines \(FoodPortion.figure(nutrients.protein)) g, ")
+                    + String(localized: "glucides \(FoodPortion.figure(nutrients.carbs)) g, lipides \(FoodPortion.figure(nutrients.fat)) g")
+            )
 
-            HStack(spacing: SharpitSpacing.xxs) {
-                TextField("100", text: line.gramsText)
-                    .sharpitKeyboard(.decimalPad)
-                    .font(SharpitTypography.data)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .focused($focusedLineId, equals: line.wrappedValue.id)
-                    .accessibilityLabel("Grammes, \(line.wrappedValue.name)")
-                Text("g")
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
+            // Wrapped, never scrolled sideways: nothing on the coach's page moves horizontally.
+            SharpitFlowLayout(spacing: 6) {
+                gramsField(line: line)
+                ForEach(CoachFoodLogProposal.gramPresets(proposedGrams: line.wrappedValue.source.grams)) { preset in
+                    presetChip(preset, line: line)
+                }
             }
-            .padding(.horizontal, SharpitSpacing.sm)
-            .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: SharpitSpacing.chipRadius, style: .continuous)
-                    .fill(SharpitColor.tile)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: SharpitSpacing.chipRadius, style: .continuous)
-                    .strokeBorder(
-                        gramsValid ? (focusedLineId == line.wrappedValue.id ? SharpitColor.primary : Color.clear)
-                            : SharpitColor.statusAlertForeground,
-                        lineWidth: gramsValid ? 1.5 : 1.5
-                    )
-            )
-            .contentShape(RoundedRectangle(cornerRadius: SharpitSpacing.chipRadius, style: .continuous))
-            .onTapGesture { focusedLineId = line.wrappedValue.id }
+        }
+        .padding(.vertical, SharpitSpacing.md)
+        .animation(SharpitMotion.selection, value: nutrients)
+    }
 
-            FoodPortionPreview(nutrients: nutrients)
+    /// The three macros as quiet figures, each after the dot of its hue: read at a glance, never louder than the name.
+    private func macroLine(_ nutrients: FoodPortion.Nutrients) -> some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            macroFigure(.carbohydrates, nutrients.carbs)
+            macroFigure(.protein, nutrients.protein)
+            macroFigure(.fat, nutrients.fat)
+        }
+        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+    }
+
+    private func macroFigure(_ macro: NutritionReadout.Macro, _ grams: Double) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(macro.tone).frame(width: 6, height: 6)
+            Text(macro.short).foregroundStyle(SharpitColor.slate)
+            Text("\(FoodPortion.figure(grams)) g")
+                .monospacedDigit()
+                .foregroundStyle(SharpitColor.foreground)
         }
     }
+
+    private func gramsField(line: Binding<EditableLine>) -> some View {
+        let gramsValid = FoodLogForm.grams(line.wrappedValue.gramsText) != nil
+        let focused = focusedLineId == line.wrappedValue.id
+        return HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.xxs) {
+            TextField("100", text: line.gramsText)
+                .sharpitKeyboard(.decimalPad)
+                .font(SharpitTypography.instrument)
+                .monospacedDigit()
+                .foregroundStyle(SharpitColor.foreground)
+                .multilineTextAlignment(.trailing)
+                .focused($focusedLineId, equals: line.wrappedValue.id)
+                .accessibilityLabel("Grammes, \(line.wrappedValue.name)")
+            Text("g")
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+        }
+        .padding(.horizontal, SharpitSpacing.sm)
+        .frame(width: 84, height: Self.controlHeight)
+        .background(SharpitColor.tile, in: Capsule())
+        .overlay(
+            Capsule().strokeBorder(
+                gramsValid ? (focused ? SharpitColor.primary : Color.clear) : SharpitColor.statusAlertForeground,
+                lineWidth: 1.5
+            )
+        )
+        .padding(.vertical, Self.controlHitInset)
+        .contentShape(Rectangle())
+        .onTapGesture { focusedLineId = line.wrappedValue.id }
+    }
+
+    private func presetChip(_ preset: FoodPortion.Preset, line: Binding<EditableLine>) -> some View {
+        let selected = isPresetSelected(preset, text: line.wrappedValue.gramsText)
+        return Button {
+            line.wrappedValue.gramsText = FoodPortion.editableFigure(preset.grams)
+        } label: {
+            Text(preset.label)
+                // One weight in both states: a bolder selected chip would widen and shift the row.
+                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
+                .foregroundStyle(selected ? SharpitColor.primaryForeground : SharpitColor.foreground)
+                .padding(.horizontal, SharpitSpacing.sm)
+                .frame(height: Self.controlHeight)
+                .background(selected ? SharpitColor.primary : SharpitColor.tile, in: Capsule())
+                .padding(.vertical, Self.controlHitInset)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityValue(FoodPortion.gramsLabel(preset.grams))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Weight controls drawn at 36 pt so field and presets hold one line; each still answers on 44 pt.
+    private static let controlHeight: CGFloat = 36
+    private static var controlHitInset: CGFloat { (SharpitSpacing.minimumTouchTarget - controlHeight) / 2 }
 
     private var addTitle: String {
         let count = lines.count
