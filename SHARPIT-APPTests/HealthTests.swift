@@ -48,6 +48,25 @@ private func sample(
     #expect(Int(night.asleepMinutes) == 480)
 }
 
+/// An iPhone alone writes only time in bed: that is the night, not nothing.
+@Test func anIPhoneOnlyNightIsItsTimeInBed() throws {
+    let nights = HealthDailySummary.nights(from: [
+        sample(at(20, 23, 40), at(21, 7, 10), .inBed, "iPhone"),
+    ], calendar: calendar)
+    let night = try #require(nights.first)
+    #expect(night.day == "2026-09-21")
+    #expect(Int(night.asleepMinutes) == 450)
+}
+
+/// A watch's stages win over the iPhone's time in bed for the same night.
+@Test func aStagedNightIgnoresTimeInBed() throws {
+    let nights = HealthDailySummary.nights(from: [
+        sample(at(20, 22, 30), at(21, 7, 30), .inBed, "iPhone"),
+        sample(at(20, 23, 0), at(21, 6, 30), .asleep, "Apple Watch"),
+    ], calendar: calendar)
+    #expect(try Int(#require(nights.first).asleepMinutes) == 450)
+}
+
 /// An afternoon nap is a separate sleep and does not become the day's night.
 @Test func aNapDoesNotReplaceTheNight() throws {
     let nights = HealthDailySummary.nights(from: [

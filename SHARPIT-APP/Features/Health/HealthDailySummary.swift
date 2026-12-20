@@ -122,7 +122,8 @@ nonisolated struct HealthDailySummary: Encodable, Equatable, Sendable {
             }
         }
 
-        let nights: [Night] = sessions.compactMap { session in
+        let nights: [Night] = sessions.compactMap { recorded in
+            let session = withTimeInBedAsSleep(recorded)
             let bySource = Dictionary(grouping: session, by: \.source)
             let chosen = bySource.values.max { lhs, rhs in
                 asleep(lhs) < asleep(rhs)
@@ -135,6 +136,18 @@ nonisolated struct HealthDailySummary: Encodable, Equatable, Sendable {
 
         return Dictionary(grouping: nights, by: \.day).values.compactMap { sameDay in
             sameDay.max { $0.asleepMinutes < $1.asleepMinutes }
+        }
+    }
+
+    /// An iPhone without a watch records only time in bed, from its sleep schedule and when it is
+    /// put down and picked up: with no stage written by anyone, that span is the night's sleep
+    /// (SHARPIT-WEBAPP ADR-217). A night any watch staged keeps its stages.
+    private static func withTimeInBedAsSleep(_ samples: [HealthSleepSample]) -> [HealthSleepSample] {
+        guard !samples.contains(where: \.stage.isAsleep) else { return samples }
+        return samples.map { sample in
+            sample.stage == .inBed
+                ? HealthSleepSample(start: sample.start, end: sample.end, stage: .asleep, source: sample.source)
+                : sample
         }
     }
 
