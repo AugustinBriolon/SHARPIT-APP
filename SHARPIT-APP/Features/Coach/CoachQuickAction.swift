@@ -130,10 +130,8 @@ enum CoachAttachment: CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// The camera only where there is one (never in the simulator).
-    static func offered(hasCamera: Bool) -> [CoachAttachment] {
-        allCases.filter { hasCamera || $0 != .camera }
-    }
+    /// The panel's lines under the photo strip, which carries the camera itself.
+    static let panelRows: [CoachAttachment] = [.library, .plannedSession, .doneSession]
 
     var label: String {
         switch self {
@@ -142,6 +140,11 @@ enum CoachAttachment: CaseIterable, Identifiable {
         case .plannedSession: String(localized: "Une séance prévue")
         case .doneSession: String(localized: "Une séance faite")
         }
+    }
+
+    /// Under the strip of the newest photos, the library line opens the rest of them.
+    var panelLabel: String {
+        self == .library ? String(localized: "Toutes les photos") : label
     }
 
     var symbol: String {

@@ -32,13 +32,12 @@ struct CoachView: View {
     @State private var showingUsage = false
     @FocusState private var composerIsFocused: Bool
     @State private var showsJumpToLatest = false
-    @State private var showsQuickActions = false
-    /// The « + » card's page: the starting points, or the sessions a starting point asks to pick.
-    @State private var panelPage = CoachPanelPage.actions
+    /// The « + »: a panel in the keyboard's place, on its page.
+    @State private var panel = CoachAttachPanelModel()
+    /// The library's newest pictures, for the panel's strip.
+    @State private var recents = CoachRecentPhotos()
     /// The sessions the pickers offer, read when the tab opens.
     @State private var subjects: CoachSubjectsStore
-    /// The picker page followed under the finger while it is swiped back.
-    @State private var backSwipe: CGFloat = 0
     /// The microphone held down: dictating until it is let go.
     @State private var isHoldingMic = false
     /// The held finger slid far enough left to drop what it said.
@@ -93,7 +92,7 @@ struct CoachView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 thread
-                if showsJumpToLatest, !showsQuickActions, !store.isEmpty {
+                if showsJumpToLatest, !panel.isOpen, !store.isEmpty {
                     jumpToLatestButton
                         .padding(.bottom, SharpitSpacing.sm)
                 }
@@ -138,7 +137,7 @@ struct CoachView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        composerIsFocused = false
+                        putKeyboardAway()
                         showingUsage = true
                     } label: {
                         CoachUsageBarIcon(level: CoachQuotaReadout.level(store.quota))
@@ -325,10 +324,10 @@ struct CoachView: View {
         // An empty thread does not move: bouncing it to catch the gesture dragged the greeting
         // with the thumb (the athlete's remark, 2026-12-19). There a touch, or a thumb moving
         // down, puts the keyboard away with its own slide.
-        .simultaneousGesture(TapGesture().onEnded { composerIsFocused = false })
+        .simultaneousGesture(TapGesture().onEnded { putKeyboardAway() })
         .simultaneousGesture(
             DragGesture(minimumDistance: 12).onChanged { drag in
-                if store.isEmpty, composerIsFocused, drag.translation.height > 12 { composerIsFocused = false }
+                if store.isEmpty, composerIsFocused || panel.isOpen, drag.translation.height > 12 { putKeyboardAway() }
             }
         )
         // Before the glass modifier, whose size-based bounce would otherwise win.
@@ -405,7 +404,7 @@ struct CoachView: View {
         guard message.id == store.messages.last?.id, !store.isReplying, !store.hasPendingApproval else { return nil }
         return { question in
             dictation.stop()
-            composerIsFocused = false
+            putKeyboardAway()
             store.draft = question
             risesOnSend = true
             Task { await store.send() }
@@ -447,7 +446,7 @@ struct CoachView: View {
     /// A bar button that opens one of the coach's sheets, the keyboard put away first.
     private func barButton(_ title: LocalizedStringKey, symbol: String, open: @escaping () -> Void) -> some View {
         Button {
-            composerIsFocused = false
+            putKeyboardAway()
             open()
         } label: {
             Label(title, systemImage: symbol)
@@ -495,7 +494,7 @@ struct CoachView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             // Gone under the open card: seen through it as it faded in, the two lists crossed.
-            if showsSuggestions, !showsQuickActions {
+            if showsSuggestions, !panel.isOpen {
                 // An empty thread's ways in, low, where the thumb is: the whole list, so the « + »
                 // stays away until a conversation runs.
                 // Each as wide as its words: the space beside them stays the thread's, where a touch
@@ -505,17 +504,12 @@ struct CoachView: View {
                     .transition(.opacity)
             }
             SharpitGlassGroup { composerBox }
-                // Over the box and whatever stands above it, never between them: the card
-                // opening must not push the suggestions up (the athlete's remark, 2026-11-24).
-                .overlay(alignment: .top) {
-                    // A line on the box's top edge: the card hangs from it, upward.
-                    Color.clear.frame(height: 0).overlay(alignment: .bottom) {
-                        if showsQuickActions, !dictation.isListening {
-                            quickActionsPanel
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.bottom, SharpitSpacing.xs)
-                        }
-                    }
+                // Unseen: its input view is the « + »'s panel, standing in the keyboard's place.
+                .background(alignment: .bottomLeading) {
+                    CoachPanelKeyboard(isOpen: $panel.isOpen, panel: attachPanel)
+                        .frame(width: 1, height: 1)
+                        .opacity(0.01)
+                        .accessibilityHidden(true)
                 }
         }
         .padding(.horizontal, SharpitSpacing.pageInset)
@@ -528,9 +522,6 @@ struct CoachView: View {
             guard !hasOpened else { return }
             transaction.animation = nil
             transaction.disablesAnimations = true
-        }
-        .onChange(of: store.draft) { _, draft in
-            if !draft.isEmpty, showsQuickActions { SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = false } }
         }
     }
 
@@ -620,20 +611,26 @@ struct CoachView: View {
     /// the question, for the asks the coach answers best (adjusting a session or the week).
     private var quickActionsButton: some View {
         Button {
-            // The card always opens on its starting points.
-            if !showsQuickActions { panelPage = .actions }
-            SharpitMotion.run(SharpitMotion.selection) { showsQuickActions.toggle() }
+            // Open, the « + » turns to a cross that gives the keyboard back, as ChatGPT's does.
+            if panel.isOpen {
+                composerIsFocused = true
+            } else {
+                panel.page = .actions
+                panel.opensFromLines = false
+                panel.isOpen = true
+            }
         } label: {
             Image(systemName: "plus")
                 .font(SharpitTypography.bodyEmphasis)
                 .foregroundStyle(SharpitColor.foreground)
-                .rotationEffect(.degrees(showsQuickActions ? 45 : 0))
+                .rotationEffect(.degrees(panel.isOpen ? 45 : 0))
+                .animation(SharpitMotion.keyboard, value: panel.isOpen)
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
                 .contentShape(.rect)
         }
         .buttonStyle(.sharpitPressable)
         .disabled(store.isReplying)
-        .accessibilityLabel(showsQuickActions ? "Fermer" : "Joindre au message")
+        .accessibilityLabel(panel.isOpen ? "Revenir au clavier" : "Joindre au message")
         .transition(.opacity)
     }
 
@@ -666,64 +663,36 @@ struct CoachView: View {
         .accessibilityLabel("Dictée en cours")
     }
 
-    /// The starting points as one card over the box, growing from the « + »; a pick closes it.
-    /// « Ajuster une séance » turns the card to its sessions, pushed in from the trailing edge
-    /// as a navigation step is, the card's height following; back returns the same way.
-    private var quickActionsPanel: some View {
-        ZStack(alignment: .top) {
-            switch panelPage {
-            // Each page keeps its side: the starting points on the left, the sessions on the
-            // right, so going in and coming back retrace one path.
-            case .actions: actionsPage.transition(.move(edge: .leading).combined(with: .opacity))
-            case .subjects(let pick): subjectsPage(for: pick).transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-        }
-        .padding(.vertical, SharpitSpacing.xxs)
-        // Opaque: glass let the thread's text show through the choices.
-        .background(SharpitColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        // The page leaving and the one arriving slide inside the card, never past its edge.
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(SharpitColor.outline, lineWidth: 1)
-        }
-        .sharpitShadow(.control)
-        // Grows a little out of the « + », leaves by fading: faster out than in, never sucked back.
-        .transition(.asymmetric(
-            insertion: .scale(scale: 0.96, anchor: .bottomLeading).combined(with: .opacity),
-            removal: .opacity
-        ))
+    /// What stands in the keyboard's place once « + » is touched (`CoachAttachPanel`).
+    private var attachPanel: some View {
+        CoachAttachPanel(
+            model: panel,
+            recents: recents,
+            subjects: subjects,
+            // The lines over the box leave once a conversation runs: here they stay reachable.
+            asks: store.isEmpty ? [] : panelActions,
+            hasCamera: CoachCamera.isAvailable,
+            onCamera: { photoRequest = .camera },
+            onRecent: { photoRequest = .recent($0) },
+            onAttachment: join,
+            onAsk: start,
+            onContext: attach,
+            onBack: goBack
+        )
     }
 
-    private var actionsPage: some View {
-        // Capped and scrolled: at the largest text the choices ran past the top of the screen.
-        Group {
-            if typeSize.isAccessibilitySize {
-                ScrollView { CoachAttachmentList(attachments: panelAttachments, onPick: join) }
-                    .frame(height: 320)
-            } else {
-                CoachAttachmentList(attachments: panelAttachments, onPick: join)
-            }
-        }
-    }
-
-    private var panelAttachments: [CoachAttachment] {
-        CoachAttachment.offered(hasCamera: CoachCamera.isAvailable)
-    }
-
-    /// A pick in the « + »: the camera, the library, or first which session.
+    /// A line under the strip: every photo, or first which session.
     private func join(_ attachment: CoachAttachment) {
         switch attachment {
-        case .camera, .library:
-            composerIsFocused = false
-            SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = false }
-            photoRequest = attachment == .camera ? .camera : .library
+        case .camera: photoRequest = .camera
+        case .library: photoRequest = .library
         case .plannedSession, .doneSession:
             Task { await subjects.refresh() }
-            SharpitMotion.run(SharpitMotion.reveal) { panelPage = .subjects(.attachment(attachment)) }
+            SharpitMotion.run(SharpitMotion.reveal) { panel.page = .subjects(.attachment(attachment)) }
         }
     }
 
-    /// Made small off the main thread, then laid in the box; the field takes the hand.
+    /// Made small off the main thread, then laid in the box; the keyboard comes back.
     private func joinPhoto(_ image: UIImage?) {
         guard let image else { return }
         Task {
@@ -737,58 +706,20 @@ struct CoachView: View {
         }
     }
 
-    private func subjectsPage(for pick: CoachSubjectPick) -> some View {
-        var none: (() -> Void)?
-        if case .quickAction(let action) = pick {
-            none = { attach(action.context(trainingDayId: TrainingDayId.today())) }
-        }
-        return CoachSubjectPicker(
-            title: pick.title,
-            sections: subjects.sections(for: pick),
-            onBack: goBack,
-            onPick: { attach(pick.context(for: $0)) },
-            onNone: none
-        )
-        // Swiped back as a navigation step is: the page follows the finger, and a flick past a
-        // third of the card — projected from its speed — goes back; short of it, it settles home.
-        .offset(x: backSwipe)
-        .opacity(1 - min(Double(backSwipe) / 320, 1) * 0.4)
-        .simultaneousGesture(backSwipeGesture)
-    }
-
-    private var backSwipeGesture: some Gesture {
-        DragGesture(minimumDistance: 14)
-            .onChanged { drag in
-                let horizontal = drag.translation.width > 0 && abs(drag.translation.width) > abs(drag.translation.height) * 1.5
-                guard backSwipe != 0 || horizontal else { return }
-                backSwipe = CoachSwipe.offset(for: drag.translation.width)
-            }
-            .onEnded { drag in
-                guard backSwipe != 0 else { return }
-                if CoachSwipe.commits(offset: backSwipe, velocity: drag.velocity.width, width: 340) {
-                    goBack()
-                } else {
-                    withAnimation(SharpitMotion.gated(.interpolatingSpring(
-                        mass: 1, stiffness: 300, damping: 34.6, initialVelocity: CoachSwipe.relativeVelocity(drag.velocity.width, from: backSwipe)
-                    ))) { backSwipe = 0 }
-                }
-            }
-    }
-
-    /// Back to the « + »'s list when the picker came from it; a starting point's picker, opened
-    /// from the lines over the box, simply closes.
+    /// Back to the panel's first page; a starting point's picker, opened from a line over the
+    /// box, gives the keyboard back instead.
     private func goBack() {
-        if case .subjects(.quickAction) = panelPage {
-            SharpitMotion.run(SharpitMotion.selection) {
-                showsQuickActions = false
-                backSwipe = 0
-            }
+        if panel.opensFromLines {
+            composerIsFocused = true
             return
         }
-        SharpitMotion.run(SharpitMotion.reveal) {
-            panelPage = .actions
-            backSwipe = 0
-        }
+        SharpitMotion.run(SharpitMotion.reveal) { panel.page = .actions }
+    }
+
+    /// The keyboard or the panel in its place, whichever is up, goes down.
+    private func putKeyboardAway() {
+        composerIsFocused = false
+        panel.isOpen = false
     }
 
     private var panelActions: [CoachQuickAction] {
@@ -800,20 +731,21 @@ struct CoachView: View {
             attach(action.context(trainingDayId: TrainingDayId.today()))
             return
         }
-        // Which session first: the card turns to them, opened if it was not (the empty
-        // thread's lines live outside it). The lines are already read; they refresh behind.
+        // Which session first: the panel turns to them, raised in the keyboard's place if it
+        // was not (the empty thread's lines live outside it). Read already; refreshed behind.
         Task { await subjects.refresh() }
-        SharpitMotion.run(SharpitMotion.reveal) {
-            showsQuickActions = true
-            panelPage = .subjects(.quickAction(action))
+        if panel.isOpen {
+            SharpitMotion.run(SharpitMotion.reveal) { panel.page = .subjects(.quickAction(action)) }
+        } else {
+            panel.page = .subjects(.quickAction(action))
+            panel.opensFromLines = true
+            panel.isOpen = true
         }
     }
 
     private func attach(_ context: CoachDiscussContext) {
-        SharpitMotion.run(SharpitMotion.selection) {
-            store.attach(context)
-            showsQuickActions = false
-        }
+        SharpitMotion.run(SharpitMotion.selection) { store.attach(context) }
+        // The keyboard takes the panel's place: the subject is there, the words follow.
         composerIsFocused = true
     }
 
@@ -861,11 +793,7 @@ struct CoachView: View {
         }
         if ProcessInfo.processInfo.arguments.contains("-SharpitCoachSessions") {
             try? await Task.sleep(for: .seconds(1.5))
-            SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = true }
-            try? await Task.sleep(for: .seconds(1.5))
             start(.adjustSession)
-            try? await Task.sleep(for: .seconds(2))
-            SharpitMotion.run(SharpitMotion.reveal) { panelPage = .actions }
             return
         }
         if ProcessInfo.processInfo.arguments.contains("-SharpitCoachListening") {
@@ -874,8 +802,23 @@ struct CoachView: View {
             return
         }
         if demoOpensQuickActions {
+            // The keyboard, then the panel in its place, then back: the swap seen twice. With
+            // `-SharpitCoachOneQuestion` a conversation runs first: the panel then offers « Demander ».
             try? await Task.sleep(for: .seconds(1))
-            SharpitMotion.run(SharpitMotion.selection) { showsQuickActions = true }
+            for question in demoQuestions {
+                store.draft = question
+                await store.send()
+            }
+            composerIsFocused = true
+            for _ in 0..<2 {
+                try? await Task.sleep(for: .seconds(1.6))
+                panel.page = .actions
+                panel.isOpen = true
+                try? await Task.sleep(for: .seconds(1.8))
+                composerIsFocused = true
+            }
+            try? await Task.sleep(for: .seconds(1.6))
+            panel.isOpen = true
             return
         }
         for question in demoQuestions {
@@ -962,6 +905,7 @@ struct CoachView: View {
     }
 
     private func startDictation() {
+        panel.isOpen = false
         let store = store
         Task {
             await dictation.start(typed: store.draft) { text in store.draft = text }
@@ -1016,7 +960,7 @@ struct CoachView: View {
     /// athlete asked to stop writing, and the thread is what they want to see.
     private func submit() {
         dictation.stop()
-        composerIsFocused = false
+        putKeyboardAway()
         guard store.canSend else { return }
         risesOnSend = true
         Task { await store.send() }

@@ -22,6 +22,8 @@ nonisolated enum PhotoSendingPreference {
 enum PhotoSource: Hashable {
     case camera
     case library
+    /// One of the library's newest pictures, touched in the coach's photo strip.
+    case recent(String)
 }
 
 extension View {
@@ -82,6 +84,9 @@ private struct PhotoPicking: ViewModifier {
         switch request {
         case .camera: showsCamera = true
         case .library: showsLibrary = true
+        case .recent(let id):
+            onPicked()
+            Task { onImage(await CoachRecentPhotos.image(id, side: CoachPhoto.longEdge)) }
         case nil: break
         }
         request = nil

@@ -1,4 +1,5 @@
 import Foundation
+import Photos
 import Testing
 import UIKit
 @testable import Sharpit
@@ -77,9 +78,32 @@ import UIKit
         #expect(CoachMessage(role: .user, text: "Sans").hadPhoto == false)
     }
 
-    @Test func theCameraIsOfferedOnlyWhereThereIsOne() {
-        #expect(CoachAttachment.offered(hasCamera: false) == [.library, .plannedSession, .doneSession])
-        #expect(CoachAttachment.offered(hasCamera: true).first == .camera)
+    @Test func thePanelsLinesNeverRepeatTheCameraOfItsStrip() {
+        // The camera leads the photo strip; the lines under it never repeat it.
+        #expect(CoachAttachment.panelRows == [.library, .plannedSession, .doneSession])
+        #expect(CoachAttachment.library.panelLabel == "Toutes les photos")
         #expect(Set(CoachAttachment.allCases.map(\.label)).isDisjoint(with: Set(CoachQuickAction.allCases.map(\.label))))
+    }
+
+    @Test func theStripShowsPhotosOnlyOnceTheLibraryIsOpen() {
+        #expect(CoachRecentPhotos.access(of: .authorized) == .granted)
+        // The pictures the athlete chose are enough for the strip.
+        #expect(CoachRecentPhotos.access(of: .limited) == .granted)
+        #expect(CoachRecentPhotos.access(of: .notDetermined) == .unknown)
+        #expect(CoachRecentPhotos.access(of: .denied) == .refused)
+        #expect(CoachRecentPhotos.access(of: .restricted) == .refused)
+    }
+
+    @MainActor @Test func thePanelTakesTheHeightOfTheLastRealKeyboard() {
+        let kept = CoachKeyboardHeight.last
+        defer { CoachKeyboardHeight.last = kept; CoachKeyboardHeight.panelIsUp = false }
+        CoachKeyboardHeight.record(360)
+        #expect(CoachKeyboardHeight.last == 360)
+        // The panel's own rise, and a keyboard's accessory bar alone, never set it.
+        CoachKeyboardHeight.panelIsUp = true
+        CoachKeyboardHeight.record(300)
+        CoachKeyboardHeight.panelIsUp = false
+        CoachKeyboardHeight.record(44)
+        #expect(CoachKeyboardHeight.last == 360)
     }
 }

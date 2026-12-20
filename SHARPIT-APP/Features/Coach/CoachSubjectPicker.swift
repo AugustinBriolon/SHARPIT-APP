@@ -15,6 +15,8 @@ struct CoachSubjectPicker: View {
     let onPick: (CoachSubject) -> Void
     /// « Sans séance précise »; nil leaves it out (the « + » joins a session or nothing).
     let onNone: (() -> Void)?
+    /// In the panel that stands for the keyboard: the lines scroll in whatever height is left.
+    var fillsHeight = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -22,7 +24,10 @@ struct CoachSubjectPicker: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             CliniqueDivider()
-            if typeSize.isAccessibilitySize || lineCount > 5 {
+            if fillsHeight {
+                ScrollView { lines }
+                    .scrollBounceBehavior(.basedOnSize)
+            } else if typeSize.isAccessibilitySize || lineCount > 5 {
                 ScrollView { lines }
                     .frame(maxHeight: 320)
                     .scrollBounceBehavior(.basedOnSize)
@@ -201,7 +206,7 @@ struct CoachAttachmentList: View {
                             .frame(width: 32, height: 32)
                             .background(SharpitColor.tile, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             .accessibilityHidden(true)
-                        Text(attachment.label)
+                        Text(attachment.panelLabel)
                             .font(SharpitTypography.body)
                             .foregroundStyle(SharpitColor.foreground)
                         Spacer(minLength: 0)

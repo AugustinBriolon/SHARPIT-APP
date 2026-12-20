@@ -301,3 +301,14 @@ and neither opens until « Envoyer mes photos » (`PhotoSendingPreference`, wipe
 for a meal). A question with a photo that is refused (402, 413, 429) or never leaves, before any word of an answer,
 goes back in the composer — photo, words, subject, in one `SharpitMotion.run` (`CoachStore.returnToComposer`); one the coach had started to
 answer stays in the thread. `SharpitScreenDemo photo-notice`.
+
+**The « + » takes the keyboard's place (`docs/adr/0081`, the athlete's call, 2026-12-20, from ChatGPT's).** This
+replaces the « + » card above: the panel is the keyboard itself (`CoachPanelKeyboard`, an unseen field whose
+`inputView` hosts `CoachAttachPanel`), so the system swaps them on its own animation and the box never moves; the
+« + » turns to a cross that gives the keyboard back. It holds the camera and the 24 newest photos in one strip
+(`CoachRecentPhotos`, library access asked from the strip's tile only), « Toutes les photos », the two session
+pickers and, once a conversation runs, « Demander » with the starting points — never shown twice on one screen: on an
+empty thread they stay over the box, which they leave while the panel is up. `-SharpitCoachDemo -SharpitCoachEmpty
+-SharpitCoachQuickActions` swaps keyboard and panel twice (`-SharpitCoachOneQuestion` instead of `-SharpitCoachEmpty`
+for a running conversation); `xcrun simctl privacy <udid> grant photos app.sharpit.ios` and `simctl addmedia` fill the strip.
+
