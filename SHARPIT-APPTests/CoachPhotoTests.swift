@@ -113,8 +113,21 @@ import UIKit
         #expect(landing.maxY < 488 && landing.width == 64)
     }
 
-    @Test func theCardIsLaidInTheWindowThatCarriesTheKeyboard() {
-        #expect(CoachAttachOverlayWindow.carriesTheKeyboard("UITextEffectsWindow"))
-        #expect(!CoachAttachOverlayWindow.carriesTheKeyboard("UIWindow"))
+    @Test func withoutKeyboardTheCardIsLaidInTheAppsTopLayer() {
+        #expect(CoachAttachOverlayWindow.isTopLayer("UITextEffectsWindow"))
+        #expect(!CoachAttachOverlayWindow.isTopLayer("UIWindow"))
+    }
+
+    @MainActor @Test func theEmptyKeyboardTakesTheHeightOfTheLastRealOne() {
+        let kept = CoachKeyboardHeight.last
+        defer { CoachKeyboardHeight.last = kept; CoachKeyboardHeight.isHeld = false }
+        CoachKeyboardHeight.record(352)
+        #expect(CoachKeyboardHeight.last == 352)
+        // Its own rise, and an accessory bar alone, never set it.
+        CoachKeyboardHeight.isHeld = true
+        CoachKeyboardHeight.record(300)
+        CoachKeyboardHeight.isHeld = false
+        CoachKeyboardHeight.record(44)
+        #expect(CoachKeyboardHeight.last == 352)
     }
 }

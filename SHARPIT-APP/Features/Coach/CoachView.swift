@@ -113,9 +113,7 @@ struct CoachView: View {
             .sheet(isPresented: $showsPhotoNotice, onDismiss: {
                 guard let page = pageAfterNotice, PhotoSendingPreference.isAccepted() else { return }
                 pageAfterNotice = nil
-                panel.page = page
-                panel.landing = nil
-                panel.isOpen = true
+                openCard(on: page, fromLines: false)
             }) {
                 PhotoSendingNoticeSheet()
             }
@@ -518,8 +516,15 @@ struct CoachView: View {
             SharpitGlassGroup { composerBox }
                 // Unseen: it owns the window the « + »'s card is drawn in, over the keyboard.
                 .background {
-                    CoachAttachOverlay(isOpen: panel.isOpen, card: attachCard)
+                    CoachAttachOverlay(isOpen: panel.isOpen, overKeyboard: panel.holdsKeyboard, card: attachCard)
                         .frame(width: 1, height: 1)
+                        .accessibilityHidden(true)
+                }
+                // Unseen: the empty keyboard that holds the keys' place while the card is open.
+                .background(alignment: .bottomLeading) {
+                    CoachKeyboardHold(isHolding: $panel.holdsKeyboard)
+                        .frame(width: 1, height: 1)
+                        .opacity(0.01)
                         .accessibilityHidden(true)
                 }
         }
@@ -622,10 +627,7 @@ struct CoachView: View {
     /// the question, for the asks the coach answers best (adjusting a session or the week).
     private var quickActionsButton: some View {
         Button {
-            panel.page = .actions
-            panel.opensFromLines = false
-            panel.landing = nil
-            panel.isOpen = true
+            openCard(on: .actions, fromLines: false)
         } label: {
             Image(systemName: "plus")
                 .font(SharpitTypography.bodyEmphasis)
@@ -683,11 +685,11 @@ struct CoachView: View {
             onContext: attach,
             onPhoto: land,
             onAllPhotos: {
-                panel.isOpen = false
+                closeCard(toKeyboard: false)
                 photoRequest = .library
             },
             onBack: goBack,
-            onClose: { panel.isOpen = false }
+            onClose: { closeCard(toKeyboard: panel.holdsKeyboard) }
         )
     }
 
@@ -707,20 +709,50 @@ struct CoachView: View {
     private func turn(to page: CoachPanelPage) {
         guard PhotoSendingPreference.isAccepted() else {
             pageAfterNotice = page
-            panel.isOpen = false
+            closeCard(toKeyboard: false)
             showsPhotoNotice = true
             return
         }
         panel.page = page
     }
 
-    /// A picture taken or chosen: the card closes onto its thumbnail as the box takes it.
+    /// Opens the card; with the keyboard up, an empty keyboard takes the keys' place at once.
+    private func openCard(on page: CoachPanelPage, fromLines: Bool) {
+        panel.page = page
+        panel.opensFromLines = fromLines
+        panel.landing = nil
+        panel.closesInstantly = false
+        if composerIsFocused { panel.holdsKeyboard = true }
+        panel.isOpen = true
+    }
+
+    /// Closes the card: back to the keys when they were up, or down with the empty keyboard.
+    private func closeCard(toKeyboard: Bool) {
+        panel.isOpen = false
+        if toKeyboard {
+            composerIsFocused = true
+        } else {
+            panel.holdsKeyboard = false
+        }
+    }
+
+    /// A picture taken or chosen: the card closes onto the thumbnail's place and hands over to
+    /// it — the box shows the photo the moment the card is gone, never both at once.
     private func land(_ image: UIImage) {
         panel.landing = image
-        joinPhoto(image)
         Task {
-            try? await Task.sleep(for: .milliseconds(340))
-            panel.isOpen = false
+            async let prepared = Task.detached { CoachPhoto.prepared(image) }.value
+            try? await Task.sleep(for: .milliseconds(360))
+            guard let jpeg = await prepared else {
+                closeCard(toKeyboard: true)
+                toastCenter?.show(String(localized: "Cette photo n'a pas pu être jointe."), symbol: "photo", tone: .error)
+                return
+            }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { store.pendingPhoto = jpeg }
+            panel.closesInstantly = true
+            closeCard(toKeyboard: true)
         }
     }
 
@@ -742,7 +774,7 @@ struct CoachView: View {
     /// simply closes.
     private func goBack() {
         if panel.opensFromLines {
-            panel.isOpen = false
+            closeCard(toKeyboard: panel.holdsKeyboard)
             return
         }
         panel.page = .actions
@@ -751,6 +783,7 @@ struct CoachView: View {
     /// The keyboard goes down, and the card with it.
     private func putKeyboardAway() {
         composerIsFocused = false
+        panel.holdsKeyboard = false
         panel.isOpen = false
     }
 
@@ -766,16 +799,16 @@ struct CoachView: View {
         // Which session first: the card turns to them, opened on them if it was not (the
         // empty thread's lines live outside it). Read already; refreshed behind.
         Task { await subjects.refresh() }
-        panel.opensFromLines = !panel.isOpen
-        panel.landing = nil
-        panel.page = .subjects(.quickAction(action))
-        panel.isOpen = true
+        if panel.isOpen {
+            panel.page = .subjects(.quickAction(action))
+        } else {
+            openCard(on: .subjects(.quickAction(action)), fromLines: true)
+        }
     }
 
     private func attach(_ context: CoachDiscussContext) {
         SharpitMotion.run(SharpitMotion.selection) { store.attach(context) }
-        panel.isOpen = false
-        composerIsFocused = true
+        closeCard(toKeyboard: true)
     }
 
     /// Small, and glass as the composer under it. Plain glass: interactive glass, on the label
@@ -840,8 +873,7 @@ struct CoachView: View {
             }
             composerIsFocused = true
             try? await Task.sleep(for: .seconds(1.6))
-            panel.page = .actions
-            panel.isOpen = true
+            openCard(on: .actions, fromLines: false)
             try? await Task.sleep(for: .seconds(1.6))
             PhotoSendingPreference.accept()
             join(.library)
@@ -941,7 +973,7 @@ struct CoachView: View {
     }
 
     private func startDictation() {
-        panel.isOpen = false
+        closeCard(toKeyboard: false)
         let store = store
         Task {
             await dictation.start(typed: store.draft) { text in store.draft = text }

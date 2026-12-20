@@ -307,8 +307,9 @@ ChatGPT's).** This replaces the « + » card above. The keyboard never moves: «
 over the keys (`CoachAttachCard`, frames in `CoachAttachLayout`, one spring), and « Appareil photo » or « Photos » turn
 that same card into a live camera (`CoachCameraPage`, `CoachLiveCamera`) or Apple's embedded picker
 (`CoachPhotosPage`: no library access asked); a picture taken or chosen closes the card onto its thumbnail in the box
-(`land`). The card is drawn in the system's `UITextEffectsWindow` (`CoachAttachOverlay`), the one layer over the
-keyboard — on an iPhone; the simulator's keyboard covers it, so judge the overlap on a device. Once a conversation
+(`land`). The system's keys are drawn outside the app and cover every window of it, so with the keyboard up an empty keyboard
+of the same height takes their place at once (`CoachKeyboardHold`, `CoachEmptyKeyboard`) — the box never moves — and
+the card is laid in the window the system put it in, over it (`CoachAttachOverlay`); closing gives the keys back. Once a conversation
 runs the menu also lists the starting points; on an empty thread they stay over the box. The one-time sending notice
 comes before the camera or the photos (`turn(to:)`). `-SharpitCoachDemo -SharpitCoachEmpty -SharpitCoachQuickActions`
 plays the menu, the photos, back, the camera and a landing (`-SharpitCoachOneQuestion` for a running conversation).

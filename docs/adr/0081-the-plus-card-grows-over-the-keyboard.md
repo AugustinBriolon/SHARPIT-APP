@@ -25,13 +25,19 @@ on one screen, and the starting points, gone once a conversation runs, stay reac
 
 1. **One card, four pages** (`CoachAttachCard`, `CoachPanelPage`): the menu, the camera, the photos, a session to
    pick. Its frame is computed (`CoachAttachLayout`, the recording's figures) and animated by one spring (response
-   0.34, damping 0.88, gated); pages replace each other with `.blurReplace`; it opens scaled from the « + » itself.
+   0.34, damping 0.88, gated); pages replace each other with `.blurReplace`; it grows out of the « + » and leaves into
+   it — scale, fade and blur together (`CoachCardGrow`). A picture taken or chosen: the page gives way to it at once,
+   the frame flies to the box's thumbnail, and the card hands over without fading over it (`closesInstantly`).
    A touch outside closes it and goes no further, as a menu's does.
-2. **Drawn over the keyboard** (`CoachAttachOverlay`). The app's own windows stand under the keyboard — iOS caps a
-   window's level at 10 000 000, just below it. The card's hosting view is laid in the scene's `UITextEffectsWindow`,
-   the window iOS keeps for the keyboard, found by its class's name among the scene's public `windows`; no private
-   call. Where it is not found the card falls back to a window of the app's, cut by the keyboard. The field never
-   loses the focus. Seen over the keys on an iPhone; the simulator draws its keyboard over everything.
+2. **Over the keyboard's place, the keys held** (`CoachKeyboardHold`, `CoachAttachOverlay`). iOS 27 draws the
+   system keys outside the app, over every window of it: on an iPhone the card was cut by them (the athlete's
+   recording, 2026-12-20), and no window level, popover or screen snapshot gets past that. So when the card opens with
+   the keyboard up, an unseen field takes the focus with an empty input view (`CoachEmptyKeyboard`, the keyboard's
+   backdrop at its last height): the keys give way to it in place, at once, and the box never moves. The system puts
+   that view in `UIRemoteKeyboardWindow`, the app's own layer over the keyboard's place, and the card is laid there,
+   over it. Closing the card by a touch outside, back to typing, or once a session or a photo is joined gives the keys
+   back the same way; the thread's drag takes the empty keyboard down as it takes the keys. Without a keyboard, the
+   card stands in the text-effects window. No private call: windows are found among public lists, by class name.
 3. **The camera is live in the card** (`CoachCameraPage`, `CoachLiveCamera`): one `AVCaptureSession` on its own
    queue, the way back, the shutter, the other lens. No camera, no prompt; a refusal says so and opens Réglages.
 4. **The photos are Apple's picker, embedded** (`CoachPhotosPage`, `PhotosPicker` inline): it runs outside the app,
@@ -45,7 +51,9 @@ on one screen, and the starting points, gone once a conversation runs, stay reac
 ## Consequences
 
 - No new permission and no new data: photos were already declared (ADR 0079), the camera's purpose string stands.
-- The overlay relies on a system window's class name. If a later iOS renames it the card still opens, under the
-  keyboard: check on an iPhone at each major iOS.
+- Beside the menu, the keys are not seen while it is open (ChatGPT shows them): the empty keyboard's backdrop stands
+  there. Nothing public draws over the system's keys.
+- The card is laid in system windows found by class name and by where the system put the empty keyboard. If a later
+  iOS changes them the card still opens, possibly under the keyboard: check on an iPhone at each major iOS.
 - The card is hosted outside the SwiftUI tree: its state and actions are passed in.
 - Not built: several photos at once, the camera's flash.

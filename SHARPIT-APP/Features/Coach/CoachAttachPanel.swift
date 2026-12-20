@@ -14,6 +14,11 @@ final class CoachAttachPanelModel {
     var anchor = CGRect.zero
     /// The picture the card closes onto as it lands in the box.
     var landing: UIImage?
+    /// The keyboard was up when the card opened: an empty keyboard of its height stands in its
+    /// place under the card (`CoachKeyboardHold`), so the box does not move.
+    var holdsKeyboard = false
+    /// The card hands over to the box's thumbnail: it goes at once, never fading over it.
+    var closesInstantly = false
 }
 
 /// Where the card stands, from ChatGPT's own (measured on a recording, 2026-12-20): the menu
@@ -48,9 +53,13 @@ nonisolated enum CoachAttachLayout {
         return CGRect(x: sideGap, y: top, width: screen.width - sideGap * 2, height: screen.height - bottomGap - top)
     }
 
-    /// Where a picture lands: the thumbnail's place in the box, over the « + ».
+    /// The line of words between the box's thumbnail and its « + », once a photo opens the box.
+    static let fieldLine: CGFloat = 44
+
+    /// Where a picture lands: the thumbnail's place in the box once it opens — over the line of
+    /// words, over the « + » (measured on the simulator, 2026-12-20).
     static func landingFrame(anchor: CGRect) -> CGRect {
-        CGRect(x: anchor.minX + 8, y: anchor.minY - landingSide - 8, width: landingSide, height: landingSide)
+        CGRect(x: anchor.minX + 8, y: anchor.minY - fieldLine - landingSide, width: landingSide, height: landingSide)
     }
 }
 
@@ -89,7 +98,10 @@ struct CoachAttachCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                         .sharpitShadow(.control)
                         .offset(x: frame.minX, y: frame.minY)
-                        .transition(.scale(scale: 0.5, anchor: growAnchor(in: frame)).combined(with: .opacity))
+                        .transition(.asymmetric(
+                            insertion: CoachCardGrow.from(anchor: growAnchor(in: frame), progress: 0),
+                            removal: model.closesInstantly ? .identity : CoachCardGrow.from(anchor: growAnchor(in: frame), progress: 0.55)
+                        ))
                 }
             }
             .animation(Self.morph, value: model.page)
@@ -97,7 +109,13 @@ struct CoachAttachCard: View {
         }
         .ignoresSafeArea()
         .onChange(of: model.isOpen, initial: true) { _, isOpen in
-            withAnimation(isOpen ? Self.morph : SharpitMotion.gated(.easeOut(duration: 0.16))) { isShown = isOpen }
+            if !isOpen, model.closesInstantly {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { isShown = false }
+                return
+            }
+            withAnimation(isOpen ? Self.morph : SharpitMotion.gated(.easeOut(duration: 0.17))) { isShown = isOpen }
         }
     }
 
@@ -129,10 +147,13 @@ struct CoachAttachCard: View {
 
     @ViewBuilder
     private var card: some View {
+        // The picture replaces the card's page at once: only the frame travels, so nothing
+        // of the grid or the camera is seen shrinking with it.
         if let landing = model.landing {
             Image(uiImage: landing).resizable().scaledToFill()
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                 .clipped()
+                .transition(.identity)
         } else {
             ZStack {
                 switch model.page {
@@ -146,6 +167,7 @@ struct CoachAttachCard: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .sharpitGlassControl(in: RoundedRectangle(cornerRadius: CoachAttachLayout.corner, style: .continuous), fallback: SharpitColor.card)
+            .transition(.identity)
         }
     }
 
@@ -468,12 +490,143 @@ nonisolated final class CoachLiveCamera: NSObject, AVCapturePhotoCaptureDelegate
     }
 }
 
-/// Where the card is drawn: in the window iOS keeps for the keyboard and its text effects, the
-/// one layer of the app that stands over the keys — so the keyboard stays up under the card, as
-/// under ChatGPT's (checked on an iPhone, 2026-12-20; the simulator draws its keyboard over
-/// everything, and the card is cut by it there). The field keeps the focus: nothing here takes it.
+/// The card arriving out of the « + » and leaving into it: scale, fade and a little blur
+/// together, so it reads as one material growing rather than a box cross-fading.
+struct CoachCardGrow: ViewModifier {
+    let progress: Double
+    let anchor: UnitPoint
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(0.4 + 0.6 * progress, anchor: anchor)
+            .opacity(progress)
+            .blur(radius: (1 - progress) * 10)
+    }
+
+    static func from(anchor: UnitPoint, progress: Double) -> AnyTransition {
+        .modifier(active: CoachCardGrow(progress: progress, anchor: anchor), identity: CoachCardGrow(progress: 1, anchor: anchor))
+    }
+}
+
+/// The keyboard, held while the card is open. iOS 27 draws the keyboard outside the app, over
+/// everything the app draws — the card was cut by the keys on an iPhone (2026-12-20). So the
+/// keys give way, at once and in place, to an empty keyboard of the same height: an unseen field
+/// takes the focus with that empty input view, the box above never moves, and the card stands
+/// over it. Back to typing, the box's field takes the focus and the keys come back the same way.
+struct CoachKeyboardHold: UIViewRepresentable {
+    @Binding var isHolding: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField(frame: .zero)
+        field.tintColor = .clear
+        field.textColor = .clear
+        field.isAccessibilityElement = false
+        field.inputAssistantItem.leadingBarButtonGroups = []
+        field.inputAssistantItem.trailingBarButtonGroups = []
+        field.delegate = context.coordinator
+        field.inputView = context.coordinator.emptyKeyboard
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.onLetGo = { isHolding = false }
+        if isHolding, !field.isFirstResponder {
+            context.coordinator.emptyKeyboard.fit()
+            // After this update: a responder change inside SwiftUI's update is dropped.
+            Task { @MainActor in
+                guard isHolding, !field.isFirstResponder else { return }
+                CoachKeyboardHeight.isHeld = true
+                if !field.becomeFirstResponder() { CoachKeyboardHeight.isHeld = false }
+            }
+        } else if !isHolding, field.isFirstResponder {
+            field.resignFirstResponder()
+        }
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        let emptyKeyboard = CoachEmptyKeyboard()
+        var onLetGo: () -> Void = {}
+
+        override init() {
+            super.init()
+            CoachKeyboardHeight.startObserving()
+        }
+
+        func textFieldDidEndEditing(_: UITextField) {
+            CoachKeyboardHeight.isHeld = false
+            onLetGo()
+        }
+
+        func textField(_: UITextField, shouldChangeCharactersIn _: NSRange, replacementString _: String) -> Bool { false }
+    }
+}
+
+/// The keyboard's backdrop without its keys, as tall as the keyboard last was.
+final class CoachEmptyKeyboard: UIInputView {
+    private var height: NSLayoutConstraint?
+
+    init() {
+        super.init(frame: CGRect(x: 0, y: 0, width: 390, height: CoachKeyboardHeight.last), inputViewStyle: .keyboard)
+        allowsSelfSizing = true
+        translatesAutoresizingMaskIntoConstraints = false
+        let height = heightAnchor.constraint(equalToConstant: CoachKeyboardHeight.last)
+        height.priority = .defaultHigh
+        height.isActive = true
+        self.height = height
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) { nil }
+
+    func fit() { height?.constant = CoachKeyboardHeight.last }
+
+    /// The window the system put this input view in — `UIRemoteKeyboardWindow`, the app's own
+    /// layer over the keyboard's place — told to the card as soon as it is there.
+    static weak var hostWindow: UIWindow?
+    static var onHosted: ((UIWindow) -> Void)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard let window else { return }
+        Self.hostWindow = window
+        Self.onHosted?(window)
+    }
+}
+
+/// The height the system keyboard last rose to, so the empty one takes exactly its place.
+enum CoachKeyboardHeight {
+    /// An iPhone 17's French keyboard with its suggestions, until one is seen.
+    static var last: CGFloat = 336
+    /// The empty keyboard is up: its own rise must not teach the next one its height.
+    static var isHeld = false
+    private static var observer: NSObjectProtocol?
+
+    static func startObserving() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main
+        ) { note in
+            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            MainActor.assumeIsolated { record(frame.height) }
+        }
+    }
+
+    static func record(_ height: CGFloat) {
+        guard height > 200, !isHeld else { return }
+        last = height
+    }
+}
+
+/// Where the card is drawn. With the empty keyboard up (`CoachKeyboardHold`), in the window the
+/// system put it in, over it — the one layer of the app over the keyboard's place (seen on the
+/// simulator; an iPhone's own keys are drawn outside the app and covered every window of it).
+/// Otherwise in the text-effects window, the app's top layer.
 struct CoachAttachOverlay<Card: View>: UIViewRepresentable {
     let isOpen: Bool
+    /// The empty keyboard stands in the keys' place.
+    let overKeyboard: Bool
     let card: Card
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -485,7 +638,7 @@ struct CoachAttachOverlay<Card: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UIView, context: Context) {
-        context.coordinator.update(isOpen: isOpen, card: AnyView(card), from: view)
+        context.coordinator.update(isOpen: isOpen, overKeyboard: overKeyboard, card: AnyView(card), from: view)
     }
 
     static func dismantleUIView(_: UIView, coordinator: Coordinator) { coordinator.tearDown() }
@@ -495,14 +648,25 @@ struct CoachAttachOverlay<Card: View>: UIViewRepresentable {
         /// Only where the system's window is not found: a window of the app's, under the keyboard.
         private var fallback: UIWindow?
         private var hiding: Task<Void, Never>?
+        private weak var appWindow: UIWindow?
+        private var isOpen = false
+        private var overKeyboard = false
 
         init() {
             host.view.backgroundColor = .clear
             host.view.isHidden = true
+            // The empty keyboard reaches its window after the card opened: the card moves there.
+            CoachEmptyKeyboard.onHosted = { [weak self] window in
+                guard let self, self.isOpen, self.overKeyboard else { return }
+                self.lay(in: window)
+            }
         }
 
-        func update(isOpen: Bool, card: AnyView, from view: UIView) {
+        func update(isOpen: Bool, overKeyboard: Bool, card: AnyView, from view: UIView) {
             host.rootView = card
+            self.isOpen = isOpen
+            self.overKeyboard = overKeyboard
+            appWindow = view.window ?? appWindow
             if isOpen {
                 hiding?.cancel()
                 hiding = nil
@@ -532,8 +696,14 @@ struct CoachAttachOverlay<Card: View>: UIViewRepresentable {
 
         private func show(from view: UIView) {
             guard let appWindow = view.window, let scene = appWindow.windowScene else { return }
-            let container = scene.windows.first { CoachAttachOverlayWindow.carriesTheKeyboard(String(describing: type(of: $0))) }
+            let keyboardWindow = overKeyboard ? CoachEmptyKeyboard.hostWindow.flatMap { $0.isHidden ? nil : $0 } : nil
+            let container = keyboardWindow
+                ?? scene.windows.first { CoachAttachOverlayWindow.isTopLayer(String(describing: type(of: $0))) }
                 ?? fallbackWindow(in: scene)
+            lay(in: container)
+        }
+
+        private func lay(in container: UIWindow) {
             if host.view.superview !== container {
                 host.view.removeFromSuperview()
                 host.view.frame = container.bounds
@@ -541,8 +711,8 @@ struct CoachAttachOverlay<Card: View>: UIViewRepresentable {
                 container.addSubview(host.view)
             }
             container.bringSubviewToFront(host.view)
-            // The app's own appearance, which that window does not follow.
-            host.view.overrideUserInterfaceStyle = appWindow.traitCollection.userInterfaceStyle
+            // The app's own appearance, which those windows do not follow.
+            host.view.overrideUserInterfaceStyle = appWindow?.traitCollection.userInterfaceStyle ?? .unspecified
             host.view.isHidden = false
             if container === fallback { container.isHidden = false }
         }
@@ -559,8 +729,8 @@ struct CoachAttachOverlay<Card: View>: UIViewRepresentable {
 }
 
 nonisolated enum CoachAttachOverlayWindow {
-    /// The system's window for the keyboard and what is drawn with it, told by its class's name.
-    static func carriesTheKeyboard(_ className: String) -> Bool {
+    /// The system's text-effects window, the app's top layer, told by its class's name.
+    static func isTopLayer(_ className: String) -> Bool {
         className == "UITextEffectsWindow"
     }
 }
