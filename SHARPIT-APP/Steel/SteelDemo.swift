@@ -194,7 +194,7 @@ actor SteelDemoPlan: SteelPlanServing {
         ])
         var week = [
             V1PlannedSessionItem(id: "loose", date: day(-1), title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30),
-            V1PlannedSessionItem(id: "long", date: day(1), startTime: "12:45", title: String(localized: "Sortie longue"), type: "RUN", durationMin: 65, intensity: "ENDURANCE", load: 60, breakdown: long, isKey: true),
+            V1PlannedSessionItem(id: "long", date: day(1), startTime: "12:45", title: "Endurance 9 km", type: "RUN", durationMin: 55, intensity: "ENDURANCE", load: 60, breakdown: long, isKey: true),
             V1PlannedSessionItem(id: "swim", date: day(2), startTime: "18:00", title: String(localized: "Natation"), type: "SWIM", durationMin: 45, intensity: "THRESHOLD", load: 40),
         ]
         if state != .rest, state != .done, state != .ran, state != .brick {

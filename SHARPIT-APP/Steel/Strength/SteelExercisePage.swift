@@ -21,9 +21,9 @@ struct SteelExercisePage: View {
 
         var name: String {
             switch self {
-            case .how: String(localized: "Comment faire")
-            case .progress: String(localized: "Mon évolution")
-            case .muscles: String(localized: "Les muscles")
+            case .how: String(localized: "Le geste")
+            case .progress: String(localized: "Évolution")
+            case .muscles: String(localized: "Muscles")
             }
         }
     }
@@ -43,11 +43,14 @@ struct SteelExercisePage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: SteelLiftWords.name(name), back: back) {
-            SteelAsk(lead: String(localized: "Voir"), word: view.name.lowercasedFirst + ".", choices: Face.allCases.map { face in
-                SteelChoice(title: face.name, isChosen: view == face) { withAnimation(.smooth(duration: 0.35)) { view = face } }
-            })
-            .padding(.top, 8)
+        SteelLeaf(small: about, back: back) {
+            SteelSentence(SteelLiftWords.name(name), size: 30).padding(.top, 4)
+            Picker("Voir", selection: $view.animation(.smooth(duration: 0.3))) {
+                ForEach(Face.allCases, id: \.self) { Text($0.name).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.large)
+            .padding(.top, 14)
             switch view {
             case .how: how
             case .progress: progress
@@ -60,6 +63,13 @@ struct SteelExercisePage: View {
         }
     }
 
+    /// « Quadriceps, kettlebell ».
+    private var about: String {
+        let muscle = SteelMuscles.work(name: name, catalogId: catalogId).target.map { ExerciseAnatomy.muscle($0.rawValue) }
+        let gear = ExerciseMediaCatalog.details(catalogId: catalogId, name: name)?.equipment.lowercasedFirst
+        return [muscle, gear].compactMap(\.self).joined(separator: ", ")
+    }
+
     private var key: String? { ExerciseMotionLibrary.key(catalogId: catalogId, name: name) }
 
     @ViewBuilder
@@ -69,38 +79,60 @@ struct SteelExercisePage: View {
 
     // MARK: - How
 
+    /// The figure, the movement in a few lines; what surrounds it opens on demand.
     private var how: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            figure()
-            if let text = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name) {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(text.setup).font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+        let text = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name)
+        return VStack(alignment: .leading, spacing: 0) {
+            figure(height: 290)
+            if let text {
+                VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(text.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: 16) {
-                            Text(verbatim: "\(index + 1)").font(SteelType.font(19, weight: .medium)).frame(minWidth: 14, alignment: .leading)
-                            Text(step).font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .firstTextBaseline, spacing: 14) {
+                            Text(verbatim: "\(index + 1)").font(SteelType.font(17, weight: .medium)).monospacedDigit().opacity(0.6)
+                            Text(step).font(SteelType.label).fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    Text(text.breathing).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.top, 12)
-                SteelHead(title: String(localized: "À éviter")).padding(.top, 28)
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(text.mistakes, id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true) }
+                .padding(.top, 10)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                film
+                if let text {
+                    SteelFoldedItem(name: String(localized: "Position de départ")) { Text(text.setup) }
+                    SteelFoldedItem(name: String(localized: "Respiration")) { Text(text.breathing) }
+                    SteelFoldedItem(name: String(localized: "À éviter")) {
+                        VStack(alignment: .leading, spacing: 8) { ForEach(text.mistakes, id: \.self) { Text($0) } }
+                    }
                 }
-                .padding(.top, 6)
+                noteLine
             }
-            SteelHead(title: String(localized: "Ta note")).padding(.top, 28)
-            let note = StrengthLibraryStore.shared.athleteNote(of: name)
-            if let note { Text(note).font(SteelType.font(22, relativeTo: .title3)).tracking(-0.7).fixedSize(horizontal: false, vertical: true).padding(.top, 6) }
-            HStack(spacing: 10) {
-                SteelSoftButton(note == nil ? String(localized: "En écrire une") : String(localized: "La changer"), symbol: "pencil") { isWriting = true }
-                    .matchedTransitionSource(id: "note", in: doors)
-                SteelSoftButton(String(localized: "Voir sur YouTube"), symbol: "play.fill") { if let url = ExerciseGuideReadout.youTubeSearchURL(name) { openURL(url) } }
-            }
-            .padding(.top, 12)
+            .padding(.top, 22)
         }
+    }
+
+    private var film: some View {
+        Button { if let url = ExerciseGuideReadout.youTubeSearchURL(name) { openURL(url) } } label: {
+            HStack(spacing: 12) {
+                Image(.Provider.youTube).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                SteelItem(name: String(localized: "Voir le geste filmé"), note: "YouTube") {
+                    Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).opacity(0.6)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Ouvre une recherche YouTube")
+    }
+
+    private var noteLine: some View {
+        let note = StrengthLibraryStore.shared.athleteNote(of: name)
+        return Button { isWriting = true } label: {
+            SteelItem(name: String(localized: "Ta note"), note: note ?? String(localized: "Un réglage, une gêne à surveiller")) {
+                Image(systemName: "pencil").font(.system(size: 15, weight: .semibold)).opacity(0.6)
+            }
+        }
+        .buttonStyle(.plain)
+        .matchedTransitionSource(id: "note", in: doors)
     }
 
     // MARK: - Progress

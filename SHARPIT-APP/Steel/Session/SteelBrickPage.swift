@@ -21,7 +21,7 @@ struct SteelBrickPage: View {
                     SteelSentence(brick.chain, size: 26).steelLands(.name, size: 26)
                     if let minutes = brick.totalDurationMin { SteelSentence(SteelWords.longDuration(minutes), size: 26).opacity(0.78 * flight.words) }
                 }
-                .padding(.top, 8)
+                .padding(.top, 10)
                 VStack(alignment: .leading, spacing: 0) {
                     lines.padding(.top, 26)
                     ForEach(Array(brick.legs.enumerated()), id: \.element.id) { index, leg in
@@ -35,7 +35,7 @@ struct SteelBrickPage: View {
                 .opacity(flight.words)
             }
             .steelColumn()
-            .padding(.top, 10)
+            .padding(.top, 2)
             .padding(.bottom, 110)
         }
         .steelScroll()
@@ -70,11 +70,7 @@ struct SteelBrickPage: View {
                     .accessibilityLabel("séance clé")
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-        .padding(.trailing, 60)
-        .overlay(alignment: .topTrailing) {
-            SteelMore(choices: links).opacity(flight.words).offset(y: -6)
-        }
+        .steelHead(links, shown: flight.words)
     }
 
     private var links: [SteelChoice] {

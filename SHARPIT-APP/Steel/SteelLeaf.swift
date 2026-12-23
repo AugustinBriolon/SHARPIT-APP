@@ -160,6 +160,29 @@ struct SteelItemValue: View {
     }
 }
 
+/// A line that opens on what it names, under itself.
+struct SteelFoldedItem<Content: View>: View {
+    let name: String
+    @ViewBuilder let content: Content
+    @State private var isOpen = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(.snappy(duration: 0.28)) { isOpen.toggle() } } label: {
+                SteelItem(name: name) {
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).opacity(0.6).rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? String(localized: "Ouvert") : String(localized: "Fermé"))
+            if isOpen {
+                content.font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            }
+        }
+    }
+}
+
 struct SteelHead: View {
     let title: String
     var trailing: String?

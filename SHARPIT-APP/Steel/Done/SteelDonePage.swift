@@ -34,7 +34,7 @@ struct SteelDonePage: View {
             VStack(alignment: .leading, spacing: 0) {
                 head.zIndex(4)
                 if let recording = store.recording {
-                    sentence(recording).padding(.top, 8).zIndex(3)
+                    sentence(recording).padding(.top, 10)
                     record
                     drawing(recording).padding(.top, 14)
                     below(recording).padding(.top, 16).opacity(flight.words)
@@ -50,7 +50,7 @@ struct SteelDonePage: View {
                 }
             }
             .steelColumn()
-            .padding(.top, 10)
+            .padding(.top, 2)
             .padding(.bottom, 110)
         }
         .steelScroll()
@@ -100,9 +100,7 @@ struct SteelDonePage: View {
         Text(store.recording.map(moment) ?? " ")
             .font(SteelType.note).opacity(0.76)
             .opacity(flight.words)
-            .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-            .padding(.trailing, 60)
-            .overlay(alignment: .topTrailing) { SteelMore(choices: menu).opacity(flight.words).offset(y: -6) }
+            .steelHead(menu, shown: flight.words)
     }
 
     /// « Tempo, mercredi 9 à 18 h 31 ».

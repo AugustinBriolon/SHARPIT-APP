@@ -22,7 +22,6 @@ struct SteelPlannedPage: View {
     @State private var asking: Question?
     @State private var inner: Inner?
     @State private var isDeleting = false
-    @State private var showsReason = false
     @State private var isShowingPro = false
     @State private var watchNotice: String?
     @State private var last: V1ActivityListItem?
@@ -62,7 +61,7 @@ struct SteelPlannedPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 head.zIndex(3)
-                sentence.padding(.top, 8).zIndex(2)
+                sentence.padding(.top, 10)
                 if !isLift { line.padding(.top, 22) }
                 VStack(alignment: .leading, spacing: 0) {
                     if isLift {
@@ -80,7 +79,7 @@ struct SteelPlannedPage: View {
                 .opacity(flight.words)
             }
             .steelColumn()
-            .padding(.top, 10)
+            .padding(.top, 2)
             .padding(.bottom, 110)
         }
         .steelScroll()
@@ -117,9 +116,7 @@ struct SteelPlannedPage: View {
                     .accessibilityLabel("séance clé")
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-        .padding(.trailing, 60)
-        .overlay(alignment: .topTrailing) { SteelMore(choices: menu).opacity(flight.words).offset(y: -6) }
+        .steelHead(menu, shown: flight.words)
     }
 
     /// The session's own sign and name, as its row has them; its length answers to a touch.
@@ -257,19 +254,7 @@ struct SteelPlannedPage: View {
     /// Why the coach wrote it, read when asked for.
     @ViewBuilder
     private var reason: some View {
-        if let why = edit.told.rationale, !why.isEmpty {
-            Button { withAnimation(.snappy(duration: 0.32)) { showsReason.toggle() } } label: {
-                SteelItem(name: String(localized: "Pourquoi cette séance")) {
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).opacity(0.6).rotationEffect(.degrees(showsReason ? 180 : 0))
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(showsReason ? String(localized: "Ouvert") : String(localized: "Fermé"))
-            if showsReason {
-                Text(why).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-            }
-        }
+        if let why = edit.told.rationale, !why.isEmpty { SteelFoldedItem(name: String(localized: "Pourquoi cette séance")) { Text(why) } }
     }
 
     private static func spoken(_ routines: V1SessionRoutines) -> String {

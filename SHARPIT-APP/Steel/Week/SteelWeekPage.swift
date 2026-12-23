@@ -15,7 +15,9 @@ struct SteelWeekPage: View {
 
     private struct Move: Equatable {
         var line: String
+        /// The session where it now stands, and the day it came from.
         var session: V1PlannedSessionItem
+        var from: Date
     }
 
     var body: some View {
@@ -69,7 +71,8 @@ struct SteelWeekPage: View {
             Text(move.line).font(SteelType.label).opacity(0.85)
             GlassWord(String(localized: "Annuler"), size: 17) {
                 withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
-                    editor.move(move.session, to: move.session.date)
+                    editor.move(move.session, to: move.from)
+                    chosenDay = nil
                     moved = nil
                 }
             }
@@ -199,9 +202,9 @@ struct SteelWeekPage: View {
     private func move(_ session: SteelSession, to day: Int) {
         guard let item = item(session.plannedId), plan.weekDays.indices.contains(day) else { return }
         withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
-            editor.move(item, to: plan.weekDays[day])
+            let shown = editor.move(item, to: plan.weekDays[day])
             let name = plan.weekDays[day].formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale))
-            moved = Move(line: String(localized: "\(session.name) passe à \(name)."), session: item)
+            moved = Move(line: String(localized: "\(session.name) passe à \(name)."), session: shown, from: item.date)
             chosenDay = day
         }
     }
