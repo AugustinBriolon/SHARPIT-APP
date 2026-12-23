@@ -13,6 +13,8 @@ enum SteelOpening {
     case gauge(SteelGauge.Kind)
     case week, day
     case sources, status, race
+    case coach, journal
+    case settings(SettingsRoute?)
     case trips, newSession, generator, review, goals
     /// The adapter, with what changed already said.
     case adapter(String)

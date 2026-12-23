@@ -218,7 +218,7 @@ private struct BloodTestReviewRow: View {
 // MARK: - Scanner
 
 /// The system's document camera: it straightens the page, and hands the pages back as images.
-private struct BloodReportScanner: UIViewControllerRepresentable {
+struct BloodReportScanner: UIViewControllerRepresentable {
     let onFinish: ([CGImage]) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }

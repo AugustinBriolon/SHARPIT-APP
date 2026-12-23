@@ -11,6 +11,8 @@ enum SteelMill {
         case movement(SteelMuscles.Work)
         /// Each part at its own level, 0.4 to 1.
         case levels([SteelMuscles.Part: Double])
+        /// Places on the body, each at its own level.
+        case marks([SteelBodyMark])
     }
 
     static func palette(_ heat: Heat, dark: Bool) -> MannequinPalette {
@@ -23,6 +25,7 @@ enum SteelMill {
             for part in work.target.map(SteelMuscles.parts) ?? [] { palette.parts[part.rawValue] = tempered }
         case .levels(let levels):
             for (part, level) in levels { palette.parts[part.rawValue] = hot(level) }
+        case .marks: break
         }
         return palette
     }
@@ -41,7 +44,7 @@ enum SteelMill {
     private static var levels: [Int: PhysicallyBasedMaterial] = [:]
 
     /// One level of heat, still alive: a short stretch of the temper, never a flat paint.
-    private static func hot(_ level: Double) -> PhysicallyBasedMaterial {
+    static func hot(_ level: Double) -> PhysicallyBasedMaterial {
         let key = Int((level * 50).rounded())
         if let known = levels[key] { return known }
         let place = (level - 0.42) / 0.58
@@ -138,16 +141,31 @@ struct SteelFigureScene {
         } else {
             lights = [key]
         }
-        frame(motion, around: middle, still: hold, wide: Float(wide), from: simd_normalize(view))
+        if case .marks(let marks) = heat { for mark in marks { rig.root.addChild(mark.entity(on: motion)) } }
+        let lens = SteelFigureLens(motion, still: hold, wide: Float(wide), from: view)
+        camera.camera.fieldOfViewInDegrees = SteelFigureLens.angle
+        camera.look(at: lens.aim, from: lens.eye, relativeTo: nil)
     }
 
     private static func light(_ entity: Entity, by light: Entity) {
         entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: light))
         for child in entity.children { Self.light(child, by: light) }
     }
+}
 
-    /// As near as the whole repetition allows: nothing leaves the frame.
-    private func frame(_ motion: ExerciseMotion, around middle: SIMD3<Float>, still: Double?, wide: Float, from view: SIMD3<Float>) {
+/// Where the figure is looked at from, as near as the whole repetition allows: nothing leaves the frame.
+nonisolated struct SteelFigureLens: Sendable {
+    static let angle: Float = 31
+
+    let middle: SIMD3<Float>
+    let aim: SIMD3<Float>
+    let eye: SIMD3<Float>
+    private let right: SIMD3<Float>
+    private let up: SIMD3<Float>
+    private let toward: SIMD3<Float>
+
+    init(_ motion: ExerciseMotion, still: Double?, wide: Float, from: SIMD3<Float>) {
+        let view = simd_normalize(from), (middle, whole) = Mannequin.bounds(motion)
         let right = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), view)), up = simd_cross(view, right)
         var low = SIMD2<Float>(repeating: 9), high = SIMD2<Float>(repeating: -9)
         func hold(_ point: SIMD3<Float>, reach: Float) {
@@ -166,16 +184,27 @@ struct SteelFigureScene {
             let at = Mannequin.vector(prop.at ?? [0, 0.42, 0]), size = Mannequin.vector(prop.size ?? [1.2, 0.06, 0.3]) / 2
             for x: Float in [-1, 1] { for z: Float in [-1, 1] { hold(at + prop.tilt.act([size.x * x, 0, size.z * z]), reach: 0.03) } }
         }
-        let radius = Mannequin.bounds(motion).radius - 0.3
+        let radius = whole - 0.3
         for step in 0..<16 {
             let angle = Float(step) * .pi / 8
             hold([middle.x + cos(angle) * radius * 0.8, 0, middle.z + sin(angle) * radius * 0.6], reach: 0.02)
         }
         let half = (high - low) / 2, centre = (high + low) / 2
-        let angle: Float = 31
-        let distance = max(half.y, half.x / wide) / tan(angle / 2 * .pi / 180) * 1.03 + 0.35
-        let aim = right * centre.x + up * centre.y
-        camera.camera.fieldOfViewInDegrees = angle
-        camera.look(at: aim, from: aim + view * distance, relativeTo: nil)
+        let distance = max(half.y, half.x / wide) / tan(Self.angle / 2 * .pi / 180) * 1.03 + 0.35
+        (self.middle, self.right, self.up, toward) = (middle, right, up, view)
+        aim = right * centre.x + up * centre.y
+        eye = aim + view * distance
+    }
+
+    /// Where a point of the figure falls on the picture, once the figure is turned by `angle`.
+    func place(_ point: SIMD3<Float>, turned angle: Float, in size: CGSize) -> CGPoint {
+        let seen = simd_quatf(angle: angle, axis: [0, 1, 0]).act(point - middle) - eye
+        let depth = -simd_dot(seen, toward), scale = Float(size.height) / 2 / tan(Self.angle / 2 * .pi / 180) / depth
+        return CGPoint(x: size.width / 2 + CGFloat(simd_dot(seen, right) * scale), y: size.height / 2 - CGFloat(simd_dot(seen, up) * scale))
+    }
+
+    /// Whether a side of the figure looks at the eye.
+    func faces(_ side: SIMD3<Float>, turned angle: Float) -> Bool {
+        simd_dot(simd_quatf(angle: angle, axis: [0, 1, 0]).act(side), toward) > 0
     }
 }

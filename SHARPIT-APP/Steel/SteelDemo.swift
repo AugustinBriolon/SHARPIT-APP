@@ -13,6 +13,8 @@ enum SteelDemo: String {
     case lift, mobility, sets, pause, hold, ending, lifted, exercise, progress, muscles, order, picker, note, belt, lifts, hosted, adding
     /// The season: its year, and the pages opened from it; a race run, a chain done.
     case season, phase, race, awaited, goal, number, all, records, power, review, raced, chained
+    /// The body, and the pages opened from it.
+    case body, slept, recovered, strained, fresh, sore, hurting, aching, checking, weight, pulse, aged, blood, bleeding, shared
     /// The movements' pictures, taken; the figures, live.
     case stills, figures
 
@@ -59,14 +61,14 @@ struct SteelDemoHost: View {
 
     init(state: SteelDemo) {
         self.state = state
-        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state))
+        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state))
     }
 
     private var shell: some View {
         SteelShell(
-            sharpit: SteelDemoDay(state: state), sessions: SteelDemoPlan(state: state), activities: SteelDemoActivities(state: state),
+            sharpit: state == .body ? SteelDemoBodyDay() as any SteelDayServing : SteelDemoDay(state: state), sessions: SteelDemoPlan(state: state), activities: SteelDemoActivities(state: state),
             status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoTrips(),
-            goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(),
+            goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services,
             tokenProvider: { "demo" }, modelContext: nil
         ) { tab in
             Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
@@ -79,6 +81,7 @@ struct SteelDemoHost: View {
         .task {
             if [.week, .session, .brick, .lift, .mobility, .chained].contains(state) { router.select(.plan) }
             if state == .season { router.select(.activity) }
+            if state == .body { router.select(.body) }
             // As a link or a notification would.
             if state == .session { router.pendingPlannedSessionId = "tempo" }
             if state == .lift || state == .mobility { router.pendingPlannedSessionId = state.rawValue }
@@ -87,7 +90,7 @@ struct SteelDemoHost: View {
     }
 }
 
-private struct SteelDemoDay: SteelDayServing {
+struct SteelDemoDay: SteelDayServing {
     let state: SteelDemo
 
     func today(trainingDayId: String, token: String) async throws -> V1TodayResponse {
@@ -374,7 +377,7 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
     func updateSubjective(id _: String, rpe _: Double?, feeling _: String?, token _: String) async throws {}
 }
 
-private struct SteelDemoStatus: ActivityStatusServing {
+struct SteelDemoStatus: ActivityStatusServing {
     let isSick: Bool
 
     func activityStatus(token _: String) async throws -> V1ActivityStatusStore {
@@ -389,7 +392,7 @@ private struct SteelDemoStatus: ActivityStatusServing {
     }
 }
 
-private struct SteelDemoWellness: WellnessServing {
+struct SteelDemoWellness: WellnessServing {
     func wellnessCheckin(trainingDayId _: String, token _: String) async throws -> V1WellnessCheckin { throw SharpitAPIError.server }
     func wellnessCheckinStatus(token _: String) async throws -> V1WellnessCheckinStatus { V1WellnessCheckinStatus(localDate: "", completed: false) }
     func submitWellnessCheckin(_: V1WellnessEntry, trainingDayId _: String, token _: String) async throws -> V1WellnessSubmitResponse { throw SharpitAPIError.server }

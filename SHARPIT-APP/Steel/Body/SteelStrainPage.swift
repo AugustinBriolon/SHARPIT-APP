@@ -1,0 +1,147 @@
+import SwiftUI
+
+/// The day's effort against the one advised, the week day by day, and where the fitness is heading.
+struct SteelStrainPage: View {
+    let store: SteelBodyStore
+    let back: String
+    let open: SteelOpener
+
+    private var effort: V1EffortResponse? { store.day.effort }
+
+    var body: some View {
+        SteelLeaf(small: TrainingDayId.displayName(store.day.today.dayId), back: back, openCoach: { open(.coach) }) {
+            if let effort {
+                SteelWhy(lead: store.day.today.isToday ? String(localized: "Aujourd’hui,") : String(localized: "Ce jour-là,"), word: word(effort), reasons: reasons(effort)).padding(.top, 8)
+                figure(effort).padding(.top, 16)
+                week(effort).padding(.top, 34)
+                fitness(effort).padding(.top, 38)
+                ahead(effort).padding(.top, 34)
+            } else {
+                SteelSentence(String(localized: "Je n’ai pas encore lu ton effort."), size: 26).padding(.top, 8)
+            }
+        }
+        .task { if store.adaptation == nil { await store.load() } }
+    }
+
+    private func word(_ effort: V1EffortResponse) -> String {
+        guard let score = effort.strain.score else { return String(localized: "rien encore.") }
+        guard let band = effort.targetBand else { return effort.strain.label.lowercasedFirst + "." }
+        return score < band.low ? String(localized: "peu d’effort.") : score > band.high ? String(localized: "un gros effort.") : String(localized: "l’effort qu’il faut.")
+    }
+
+    private func reasons(_ effort: V1EffortResponse) -> [(name: String, detail: String)] {
+        [
+            effort.targetBand.map { (String(localized: "Ta zone : \(SteelBodyWords.number($0.low)) à \(SteelBodyWords.number($0.high))"), String(localized: "Ce que ton corps peut prendre")) },
+            effort.load.daily > 0 ? (String(localized: "Charge \(Int(effort.load.daily.rounded()))"), String(localized: "Ton entraînement du jour")) : nil,
+            effort.composition.signals.steps.map { (String(localized: "\(EffortReadout.steps($0)) pas"), String(localized: "Le reste de ta journée")) },
+        ].compactMap(\.self)
+    }
+
+    private func figure(_ effort: V1EffortResponse) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(EffortReadout.strain(effort.strain.score)).font(SteelType.font(84, relativeTo: .largeTitle)).tracking(-4.4)
+                .lineLimit(1).minimumScaleFactor(0.5).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            SteelScale(value: effort.strain.score, range: effort.targetBand.map { min($0.low, $0.high)...max($0.low, $0.high) }, ends: 0...Double(EffortReadout.strainScale), ink: .copper)
+            SteelEnds(from: "0", to: "\(EffortReadout.strainScale)")
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - The week
+
+    @ViewBuilder
+    private func week(_ effort: V1EffortResponse) -> some View {
+        let days = Array((effort.strainPerformance?.history ?? []).suffix(7))
+        if days.count > 1 {
+            VStack(alignment: .leading, spacing: 14) {
+                SteelHead(title: String(localized: "Jour par jour"), trailing: String(localized: "conseillé en gris"))
+                SteelBars(
+                    values: days.map(\.strain), asked: days.map(\.high),
+                    names: days.map { day in
+                        TrainingDayId.date(day.date).map { $0.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: "") } ?? ""
+                    },
+                    ink: .copper, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 90
+                )
+            }
+        }
+    }
+
+    // MARK: - Fitness
+
+    @ViewBuilder
+    private func fitness(_ effort: V1EffortResponse) -> some View {
+        let points = effort.pmc
+        if points.count > 7, let first = points.first, let last = points.last, let word = SteelFitness.word(points.map(\.ctl)) {
+            VStack(alignment: .leading, spacing: 0) {
+                SteelWhy(lead: String(localized: "Ta forme"), word: word, reasons: [
+                    (String(localized: "Forme de fond : \(Int(last.ctl.rounded()))"), String(localized: "\(Int(first.ctl.rounded())) le \(SteelSeasonWords.day(TrainingDayId.date(first.date) ?? .now))")),
+                    (String(localized: "Fatigue : \(Int(last.atl.rounded()))"), String(localized: "Tes sept derniers jours")),
+                    (String(localized: "Fraîcheur : \(TrainingLoadReadout.signed(last.tsb))"), last.tsb >= 0 ? String(localized: "Tu as de la marge") : String(localized: "Tu portes de la fatigue")),
+                ])
+                SteelTwoLines(first: points.map(\.ctl), second: points.map(\.atl)).frame(height: 150).padding(.top, 14)
+                SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, 4)
+                HStack(spacing: 20) {
+                    key(String(localized: "Forme"), .azure)
+                    key(String(localized: "Fatigue"), .copper)
+                }
+                .padding(.top, 12)
+            }
+        }
+    }
+
+    private func key(_ name: String, _ ink: SteelInk) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(ink.color).frame(width: 8, height: 8)
+            Text(name).font(SteelType.caption).opacity(0.8)
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func ahead(_ effort: V1EffortResponse) -> some View {
+        SteelPairs {
+            if let index = store.adaptation?.index, let trend = store.adaptation?.trendLabel {
+                SteelWideRule(name: String(localized: "Tu progresses"), value: "\(Int(index.rounded()))", note: trend == "—" ? String(localized: "sur 100") : trend.lowercasedFirst, place: min(1, max(0, index / 100)), usual: 0.6...1, ink: .moss)
+            }
+            if effort.load.acwr > 0 {
+                let sweet = EffortReadout.rampSweetSpot
+                SteelWideRule(
+                    name: String(localized: "Montée"), value: EffortReadout.ramp(effort.load.acwr), note: ramp(effort.load.acwr),
+                    place: min(1, max(0, (effort.load.acwr - 0.4) / 1.4)), usual: ((sweet.lowerBound - 0.4) / 1.4)...((sweet.upperBound - 0.4) / 1.4), ink: .moss
+                )
+            }
+        }
+    }
+
+    private func ramp(_ ratio: Double) -> String {
+        ratio < EffortReadout.rampSweetSpot.lowerBound ? String(localized: "tu peux charger") : ratio > EffortReadout.rampSweetSpot.upperBound ? String(localized: "tu montes vite") : String(localized: "au bon rythme")
+    }
+}
+
+/// Two lines on one scale: the fitness over its veil, the fatigue alone.
+struct SteelTwoLines: View {
+    let first: [Double]
+    let second: [Double]
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Canvas { context, size in
+            guard let low = (first + second).min(), let high = (first + second).max(), high > low, first.count > 1 else { return }
+            func points(_ values: [Double]) -> [CGPoint] {
+                values.enumerated().map { CGPoint(x: 6 + (size.width - 12) * CGFloat($0) / CGFloat(values.count - 1), y: 7 + (size.height - 14) * CGFloat(1 - ($1 - low) / (high - low))) }
+            }
+            let form = points(first), pen = StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round)
+            var veil = SteelBend.path(form)
+            veil.addLine(to: CGPoint(x: form[form.count - 1].x, y: size.height))
+            veil.addLine(to: CGPoint(x: form[0].x, y: size.height))
+            veil.closeSubpath()
+            let ink = SteelInk.azure.color
+            context.fill(veil, with: .linearGradient(Gradient(colors: [ink.opacity(0.24), ink.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            for (line, color) in [(form, ink), (points(second), SteelInk.copper.color)] {
+                context.stroke(SteelBend.path(line), with: .color(color), style: pen)
+                if let last = line.last { SteelBend.bead(at: last, in: context, isDark: colorScheme == .dark) }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

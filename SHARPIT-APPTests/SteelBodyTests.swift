@@ -1,0 +1,161 @@
+import CoreGraphics
+import Foundation
+import RealityKit
+import Testing
+@testable import Sharpit
+
+struct SteelBodyTests {
+    private func day(_ offset: Int, from now: Date = Date(timeIntervalSince1970: 1_798_000_000)) -> Date {
+        Calendar.current.date(byAdding: .day, value: offset, to: Calendar.current.startOfDay(for: now)) ?? now
+    }
+
+    private func recovery(_ score: Double?, _ parts: [(String, Double?)]) -> V1RecoveryResponse {
+        V1RecoveryResponse(
+            apiVersion: 1, trainingDayId: "2026-12-23", empty: nil, readinessScore: score, signal: .init(label: "", tone: .good), isCalibrating: false, limiter: nil,
+            estimatedRecoveryDays: nil, intensity: "", rationale: [], dimensions: parts.map { .init(key: $0.0, score: $0.1, status: "") }, pillars: [], dissonanceDetected: false,
+            today: .init(hrv: nil, restingHr: nil, bodyBattery: nil, hrvBaselineLow: nil, hrvBaselineHigh: nil), history: [], alerts: [], keyEvidence: [], confidencePct: nil, completenessLabel: ""
+        )
+    }
+
+    // MARK: - Usual
+
+    @Test func theUsualRangeNeedsFiveValuesAndIsNeverThinnerThanItsFloor() throws {
+        #expect(SteelUsual.range([50, 51, 52, 53], floor: 1) == nil)
+        let flat = try #require(SteelUsual.range([50, 50, 50, 50, 50], floor: 3))
+        #expect(flat == 47...53)
+    }
+
+    @Test func theFirstDaysBorrowTheNearestUsualRange() {
+        let lane = SteelUsual.lane([50, 50, 50, 50, 50, 50, 50, 50], span: 21, floor: 1)
+        #expect(lane.allSatisfy { $0 == 49...51 })
+    }
+
+    // MARK: - Through time
+
+    @Test func aDayWithoutAMeasureStaysAHole() throws {
+        let points = [0, 1, 3, 4].map { CorpsPoint(date: day(-$0), value: 60) }
+        let factor = try #require(SteelFactor(days: points, last: 42, floor: 3, now: day(0)))
+        #expect(factor.values.map { $0 != nil } == [true, true, false, true, true])
+        #expect(SteelBend.runs(factor.values).map(\.count) == [2, 2])
+        #expect(factor.axis.last?.name == "auj.")
+    }
+
+    @Test func aCurveIsNotDrawnFromTwoDays() {
+        #expect(SteelFactor(days: [CorpsPoint(date: day(0), value: 1), CorpsPoint(date: day(-1), value: 2)], last: 42, floor: 1) == nil)
+        #expect(SteelFactor(named: [("a", 1), ("b", 2)], floor: 1) == nil)
+    }
+
+    @Test func aWeekIsTheMeanOfItsDays() throws {
+        let start = try #require(Calendar.current.dateInterval(of: .weekOfYear, for: day(0))?.start)
+        let points = (0..<21).compactMap { index in Calendar.current.date(byAdding: .day, value: index, to: start).map { CorpsPoint(date: $0, value: index < 7 ? Double(index) : 10) } }
+        let factor = try #require(SteelFactor(weeks: points, last: 26, floor: 1))
+        #expect(factor.values == [3, 10, 10])
+    }
+
+    // MARK: - Words
+
+    @Test func whatWeighsMostIsNamed() {
+        #expect(SteelBodySentence(recovery(55, [("sleep", 50), ("autonomic", 56)])).lead == "Ta nuit a pesé sur")
+        #expect(SteelBodySentence(recovery(55, [("sleep", 80), ("loadContext", 30)])).lead == "Ta charge pèse sur")
+        #expect(SteelBodySentence(recovery(82, [("sleep", 50)])).word == "récupéré.")
+        #expect(SteelBodySentence(recovery(58, [])).word == "récupère encore.")
+        #expect(SteelBodySentence(nil).lead == "Je n’ai pas encore lu")
+    }
+
+    @Test func fitnessIsReadOverFourWeeks() {
+        #expect(SteelFitness.word([40, 40]) == nil)
+        #expect(SteelFitness.word(Array(repeating: 40, count: 30)) == "tient.")
+        #expect(SteelFitness.word((0..<29).map { 40 - Double($0) * 0.2 }) == "baisse doucement.")
+        #expect(SteelFitness.word((0..<29).map { 30 + Double($0) * 0.5 }) == "monte.")
+    }
+
+    @Test func aPlaceIsSaidInsideASentence() {
+        #expect(SteelBodyWords.place("Genou", side: "LEFT") == "au genou gauche")
+        #expect(SteelBodyWords.place("Épaule", side: "RIGHT") == "à l’épaule droite")
+        #expect(SteelBodyWords.place("Cheville", side: "LEFT") == "à la cheville gauche")
+        #expect(SteelBodyWords.place("Épaule", side: "BILATERAL") == "aux deux épaules")
+        #expect(SteelBodyWords.place("Lombaires", side: "NA") == "aux lombaires")
+        #expect(SteelBodyWords.place("Dos", side: "NA") == "au dos")
+    }
+
+    // MARK: - The night
+
+    @Test func theNightRunsFromBedToWakeAndSaysWhenItIsAnEstimate() throws {
+        let start = day(0)
+        func sample(_ from: Double, _ to: Double, _ stage: HealthSleepSample.Stage) -> HealthSleepSample {
+            HealthSleepSample(start: start.addingTimeInterval(from * 60), end: start.addingTimeInterval(to * 60), stage: stage)
+        }
+        let course = try #require(SteelNightCourse([sample(0, 100, .inBed), sample(50, 100, .deep), sample(0, 25, .core), sample(25, 50, .core)], isEstimate: true))
+        #expect(course.stretches == [.init(depth: .light, from: 0, to: 0.5), .init(depth: .deep, from: 0.5, to: 1)])
+        #expect(course.isEstimate)
+        #expect(SteelNightCourse([sample(0, 100, .inBed)], isEstimate: false) == nil)
+    }
+
+    // MARK: - The figure
+
+    private let offered = [
+        "Pied", "Cheville", "Tendon d'Achille", "Mollet", "Tibia", "Genou", "Quadriceps", "Ischio", "Adducteurs", "Hanche", "Fessier", "Psoas", "Bassin",
+        "Lombaires", "Dos", "Abdominaux", "Pectoraux", "Trapèzes", "Épaule", "Bras", "Coude", "Poignet", "Cou",
+    ]
+
+    @Test func everyPlaceTheServerOffersCanBeTouched() {
+        let size = CGSize(width: 354, height: 380), lens = SteelBodyFigure.lens(size), motion = SteelExerciseFigure.standing
+        let spots = SteelBodySpot.all(offered: offered)
+        #expect(Set(spots.map(\.part)) == Set(offered))
+        for spot in spots {
+            // From the side it is seen on.
+            let turned: Float = spot.facing.x < 0 ? .pi : 0
+            let place = lens.place(spot.position(on: motion), turned: turned, in: size)
+            #expect(CGRect(origin: .zero, size: size).contains(place), "\(spot)")
+            #expect(SteelBodySpot.nearest(to: place, among: spots, lens: lens, motion: motion, turned: turned, size: size) == spot, "\(spot)")
+        }
+    }
+
+    /// Seen from the front, the athlete's left is on the right of the picture.
+    @Test func leftIsTheAthletesOwn() {
+        let size = CGSize(width: 354, height: 380), lens = SteelBodyFigure.lens(size), motion = SteelExerciseFigure.standing
+        let left = lens.place(SteelBodySpot(part: "Genou", side: "LEFT").position(on: motion), turned: 0, in: size)
+        let right = lens.place(SteelBodySpot(part: "Genou", side: "RIGHT").position(on: motion), turned: 0, in: size)
+        #expect(left.x > right.x)
+    }
+
+    @Test func aZoneOnBothSidesIsMarkedTwiceAndAnUnknownPlaceNever() {
+        #expect(SteelBodySpot.marks(part: "Épaule", side: "BILATERAL", level: 0.5).count == 2)
+        #expect(SteelBodySpot.marks(part: "Bassin", side: "NA", level: 0.5).count == 1)
+        #expect(SteelBodySpot.marks(part: "Mâchoire", side: "LEFT", level: 0.5).isEmpty)
+    }
+
+    @Test func onlyTiredMusclesWarmTheFigure() {
+        func entry(_ muscle: String, _ percent: Int, _ state: V1MuscleFreshnessEntry.State) -> V1MuscleFreshnessEntry { .init(muscle: muscle, freshnessPct: percent, state: state, lastLoadedAt: nil) }
+        let heat = SteelMuscles.heat(of: [entry("calves", 42, .exhausted), entry("quads", 74, .fatigued), entry("hamstrings", 60, .fatigued), entry("delts", 96, .recovered), entry("abs", 100, .calibrating)])
+        #expect(Set(heat.keys) == [.shin, .thigh])
+        #expect(heat[.thigh] == 0.42 + 0.58 * 0.4)
+    }
+
+    // MARK: - Blood, rule
+
+    @Test func aResultStandsAgainstTheLabsOwnBounds() throws {
+        func result(_ value: Double, _ low: Double?, _ high: Double?) -> V1BloodTest.Result { .init(markerKey: "crp", value: value, unit: "", refLow: low, refHigh: high) }
+        #expect(try #require(SteelBloodPage.seat(result(28, 30, 300))).place < SteelGauge.band.lowerBound)
+        #expect(try #require(SteelBloodPage.seat(result(0.6, nil, 5))).usual == 0...0.68)
+        #expect(SteelBloodPage.seat(result(1, nil, nil)) == nil)
+    }
+
+    @Test func aWeightIsReadToTheTenth() {
+        let scale = SteelRuleScale(range: 300...2_000, unit: .tenth)
+        #expect(scale.words(822) == "82,2")
+        #expect(scale.words(820) == "82")
+    }
+
+    // MARK: - Store
+
+    @Test @MainActor func aTargetShowsAtOnce() async throws {
+        let store = SteelBodyDemo.store()
+        await store.load()
+        store.aim(kilograms: 77.5)
+        #expect(store.profile?.targetWeightKg == 77.5)
+        #expect(store.sore.first?.id == "shoulders")
+        #expect(store.tired.map(\.muscle).first == "calves")
+        #expect(store.factor(.recovery, isLong: true) != nil && store.factor(.fuel, isLong: true) == nil)
+    }
+}

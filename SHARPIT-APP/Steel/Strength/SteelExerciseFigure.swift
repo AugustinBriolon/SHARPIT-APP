@@ -12,7 +12,12 @@ struct SteelExerciseFigure: View {
     /// A point of the repetition instead of the movement.
     var hold: Double?
     var from = SIMD3<Float>(0.8, 0.45, 1.6)
+    /// A finger on the figure: where, how far it is turned, and the picture's size.
+    var touched: ((CGPoint, Float, CGSize) -> Void)?
+    /// Said once the finger has turned it: what is written around it no longer points anywhere.
+    var turned: (() -> Void)?
 
+    @State private var size = CGSize.zero
     @State private var turntable = SteelTurntable()
     @State private var isOnScreen = true
     @State private var place = UUID()
@@ -42,16 +47,21 @@ struct SteelExerciseFigure: View {
             }
             .contentShape(.rect)
             // Across only: a finger going down is reading the page.
-            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged(turntable.pull).onEnded(turntable.release))
+            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { touch in
+                turntable.pull(touch)
+                if turntable.isHeld { turned?() }
+            }.onEnded(turntable.release))
+            .simultaneousGesture(SpatialTapGesture().onEnded { touched?($0.location, turntable.angle, size) }, including: touched == nil ? .none : .all)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .accessibilityElement()
-            .accessibilityLabel("Démonstration de l’exercice")
+            .accessibilityLabel(key == Self.standingKey ? "Ton corps" : "Démonstration de l’exercice")
             .accessibilityHint("Fais glisser pour tourner autour")
         }
     }
 
     /// The body at rest, for what a whole session did to it.
     static let standingKey = "standing"
-    private static let standing: ExerciseMotion = {
+    static let standing: ExerciseMotion = {
         let pose: [String: [Float]] = [
             "torso": [0, 1, 0], "neck": [0, 1, 0], "upperArm": [0.02, -1, 0.26], "forearm": [0.12, -1, 0.14],
             "thigh": [0, -1, 0.07], "shin": [0, -1, 0.03], "foot": [1, 0, 0],
@@ -236,11 +246,12 @@ private final class SteelFigureTick {
 
 /// The figure's own turntable: it follows the finger, then runs on and settles.
 final class SteelTurntable {
-    private var angle: Float = 0
+    private(set) var angle: Float = 0
     private var speed: Float = 0
     private var shown: Float = 0
     private var grabbed: Float?
     private var isAcross: Bool?
+    var isHeld: Bool { grabbed != nil }
 
     /// A full turn takes about a screen and a half.
     private static let reach: Float = 0.0105

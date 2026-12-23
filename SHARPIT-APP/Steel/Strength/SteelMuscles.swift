@@ -58,6 +58,9 @@ enum SteelMuscles {
         return String(localized: "Tu as fait travailler \(said.formatted(.list(type: .and).locale(AppLanguage.locale))).")
     }
 
+    /// « tes mollets », inside a sentence.
+    static func said(_ muscle: Muscle) -> String { Zone(muscle).said }
+
     private enum Zone: CaseIterable {
         case back, chest, shoulders, arms, belly, glutes, thighs, calves
 

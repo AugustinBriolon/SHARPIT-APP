@@ -1,0 +1,365 @@
+import SwiftUI
+
+/// The sore places on the body, the one that asks first, and those behind.
+struct SteelZonesPage: View {
+    let store: SteelBodyStore
+    let back: String
+
+    @State private var inner: SteelBodyLeaf?
+    @Namespace private var doors
+
+    var body: some View {
+        let sore = store.sore
+        SteelLeaf(small: String(localized: "Zones sensibles"), back: back) {
+            sentence(sore).padding(.top, 8)
+            SteelBodyFigure(heat: .marks(sore.flatMap { SteelBodySpot.marks(part: $0.bodyPart, side: $0.side, level: SteelBodyMark.level(ofPain: $0.severity)) }))
+                .frame(height: 380).padding(.top, 6)
+            ForEach(sore) { row($0, value: $0.severity.map { "\($0)" } ?? "", note: $0.strategyLabel) }.padding(.top, 4)
+            SteelSoftButton(String(localized: "J’ai mal quelque part"), symbol: "plus") { inner = .hurt }
+                .matchedTransitionSource(id: SteelBodyLeaf.hurt, in: doors).padding(.top, 18)
+            healed.padding(.top, 34)
+        }
+        .fullScreenCover(item: $inner) { leaf in
+            SteelBodyLeafPage(store: store, leaf: leaf, back: String(localized: "Zones"), open: { _ in }).navigationTransition(.zoom(sourceID: leaf, in: doors))
+        }
+        .task { await store.zones.load() }
+    }
+
+    @ViewBuilder
+    private func sentence(_ sore: [V1SensitiveZone]) -> some View {
+        if let asking = sore.first(where: { $0.resolutionSuggested || $0.followUpQuestion != nil }) ?? sore.first {
+            SteelWordFlow {
+                SteelSentence(asking.title + ",", size: 26)
+                if let severity = asking.severity {
+                    SteelPainWord(severity: severity, size: 26) { level in Task { await store.zones.checkin(asking, ZoneCheckinDraft(severity: level)) } }
+                } else {
+                    GlassWord(String(localized: "ça va comment ?")) { inner = .zone(asking.id) }
+                }
+            }
+        } else if case .failed(let message) = store.zones.phase {
+            SteelWordFlow {
+                SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
+                GlassWord(String(localized: "réessayer ?")) { Task { await store.zones.load() } }
+            }
+            Text(message).font(SteelType.label).opacity(0.82).padding(.top, 10)
+        } else {
+            SteelSentence(store.zones.zones == nil ? String(localized: "Je lis tes zones") : String(localized: "Rien ne te fait mal."), size: 26)
+        }
+    }
+
+    @ViewBuilder
+    private var healed: some View {
+        let healed = store.zones.zones?.resolved ?? []
+        if !healed.isEmpty {
+            SteelHead(title: String(localized: "Guéries")).padding(.bottom, 4)
+            ForEach(healed) { row($0, value: $0.resolvedAt.map(SteelBodyWords.shortDay) ?? "", note: nil) }
+        }
+    }
+
+    private func row(_ zone: V1SensitiveZone, value: String, note: String?) -> some View {
+        Button { inner = .zone(zone.id) } label: { SteelItem(zone.title, value, note: note) }
+            .buttonStyle(.plain)
+            .matchedTransitionSource(id: SteelBodyLeaf.zone(zone.id), in: doors)
+    }
+}
+
+/// « 4 sur 10. », set on the rule; what was chosen is said once the rule closes.
+struct SteelPainWord: View {
+    let severity: Int
+    var size: CGFloat = 26
+    var end = "."
+    let chosen: (Int) -> Void
+    @State private var isOpen = false
+    @State private var level = 0
+
+    var body: some View {
+        GlassWord(String(localized: "\(isOpen ? level : severity) sur 10") + end, size: size) {
+            level = severity
+            isOpen = true
+        }
+        .steelRule(String(localized: "Ta douleur, de 0 à 10"), value: $level, in: 0...10, isPresented: $isOpen)
+        .onChange(of: isOpen) { _, isOpen in if !isOpen, level != severity { chosen(level) } }
+    }
+}
+
+/// One sore place: how it goes, what the plan does with it, and what was said of it.
+struct SteelZonePage: View {
+    let store: SteelBodyStore
+    let id: String
+    let back: String
+
+    @State private var isEditing = false
+    @State private var isChecking = false
+    @State private var isDeleting = false
+    @Namespace private var doors
+    @Environment(\.dismiss) private var dismiss
+
+    private var zone: V1SensitiveZone? { store.zones.zone(id) }
+
+    var body: some View {
+        SteelLeaf(small: small, back: back) {
+            if let zone {
+                sentence(zone).steelHead(choices(zone)).padding(.top, 8)
+                curve(zone)
+                if !zone.isResolved { healing(zone) }
+                plan(zone).padding(.top, 34)
+                notes(zone)
+            } else {
+                SteelSentence(String(localized: "Cette zone n’est plus suivie."), size: 26).padding(.top, 8)
+            }
+        } action: {
+            if zone?.isResolved == false {
+                Button("Faire le point") { isChecking = true }.buttonStyle(.steelCold).matchedTransitionSource(id: "check", in: doors)
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+        .fullScreenCover(isPresented: $isChecking) {
+            if let zone { SteelCheckPage(store: store, zone: zone, back: zone.title).navigationTransition(.zoom(sourceID: "check", in: doors)) }
+        }
+        .fullScreenCover(isPresented: $isEditing) { if let zone { SteelHurtPage(store: store, zone: zone, back: zone.title) } }
+        .confirmationDialog("Supprimer cette zone ?", isPresented: $isDeleting, titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                guard let zone else { return }
+                Task { await store.zones.delete(zone) }
+                dismiss()
+            }
+        } message: {
+            Text("Ses points et ce que ton plan en a tiré partent avec elle.")
+        }
+        .task { if store.zones.zones == nil { await store.zones.load() } }
+    }
+
+    private var small: String {
+        guard let zone else { return String(localized: "Zone sensible") }
+        return String(localized: "\(zone.title), depuis le \(SteelSeasonWords.day(zone.startDate))")
+    }
+
+    private func sentence(_ zone: V1SensitiveZone) -> some View {
+        SteelWordFlow {
+            if let resolved = zone.resolvedAt, zone.isResolved {
+                SteelSentence(String(localized: "Guérie le \(SteelSeasonWords.day(resolved))."), size: 26)
+            } else if let severity = zone.severity {
+                SteelSentence(zone.readings.last.map { Calendar.current.isDateInToday($0.date) } == true ? String(localized: "Aujourd’hui,") : String(localized: "Au dernier point,"), size: 26)
+                SteelPainWord(severity: severity) { level in Task { await store.zones.checkin(zone, ZoneCheckinDraft(severity: level)) } }
+            } else {
+                SteelSentence(zone.statusLabel + ".", size: 26)
+            }
+        }
+    }
+
+    private func choices(_ zone: V1SensitiveZone) -> [SteelChoice] {
+        [SteelChoice(title: String(localized: "Modifier")) { isEditing = true }]
+            + ZoneStatusAction.available(for: zone.status).map { action in SteelChoice(title: action.label) { Task { await store.zones.setStatus(zone, to: action.rawValue) } } }
+            + (zone.isResolved ? [SteelChoice(title: String(localized: "Ça revient")) { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.resume.rawValue) } }] : [])
+            + [SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true }]
+    }
+
+    @ViewBuilder
+    private func curve(_ zone: V1SensitiveZone) -> some View {
+        let readings = zone.readings
+        if readings.count > 1, let first = readings.first, let last = readings.last {
+            SteelCurve(values: readings.compactMap(\.severity).map(Double.init), ink: .copper, aim: Double(SensitiveZoneOptions.painThreshold)).frame(height: 140).padding(.top, 22)
+            SteelEnds(from: SteelBodyWords.shortDay(first.date), to: SteelBodyWords.shortDay(last.date)).padding(.top, 4)
+        }
+    }
+
+    /// Asked once the readings say it, never decided for the athlete.
+    @ViewBuilder
+    private func healing(_ zone: V1SensitiveZone) -> some View {
+        if zone.resolutionSuggested {
+            SteelAsk(lead: String(localized: "Ça ne fait plus mal,"), word: String(localized: "c’est guéri ?"), choices: [
+                SteelChoice(title: String(localized: "Oui, c’est guéri")) { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.resolve.rawValue) } },
+                SteelChoice(title: String(localized: "Garde un œil dessus")) { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.monitor.rawValue) } },
+            ])
+            .padding(.top, 30)
+        }
+    }
+
+    private func plan(_ zone: V1SensitiveZone) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SteelHead(title: String(localized: "Ce que ton plan en fait"))
+            Text(zone.strategyLabel).font(SteelType.font(19, weight: .medium)).tracking(-0.4)
+            Text([zone.strategyDetail, ZoneAlarmReadout.sentence(zone.alarm)].compactMap(\.self).joined(separator: " ")).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true)
+            if let ahead = SensitiveZoneReadout.upcoming(zone.upcomingSessionsLoading) { Text(ahead).font(SteelType.note).opacity(0.78) }
+        }
+    }
+
+    @ViewBuilder
+    private func notes(_ zone: V1SensitiveZone) -> some View {
+        if !zone.timeline.isEmpty {
+            SteelHead(title: String(localized: "Tes points")).padding(.top, 34).padding(.bottom, 4)
+            ForEach(zone.timeline.prefix(12)) { entry in
+                SteelItem(ZoneAlarmReadout.when(entry).replacingOccurrences(of: " · ", with: ", "), entry.kind == .reading ? entry.severity.map { "\($0)" } ?? "" : entry.label, note: entry.comment)
+            }
+        }
+    }
+}
+
+/// A point on a sore place: how much, when, and what it stopped.
+struct SteelCheckPage: View {
+    let store: SteelBodyStore
+    let zone: V1SensitiveZone
+    let back: String
+
+    @State private var draft: ZoneCheckinDraft
+    @State private var isSaving = false
+    @State private var isWriting = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(store: SteelBodyStore, zone: V1SensitiveZone, back: String) {
+        (self.store, self.zone, self.back) = (store, zone, back)
+        _draft = State(initialValue: ZoneCheckinDraft(severity: zone.severity ?? 0))
+    }
+
+    var body: some View {
+        SteelLeaf(small: zone.title, back: back) {
+            SteelBodyFigure(heat: .marks(SteelBodySpot.marks(part: zone.bodyPart, side: zone.side, level: SteelBodyMark.level(ofPain: draft.severity)))).frame(height: 340)
+            // A sentence a line: its glass word never waits for it on the next one.
+            SteelWordFlow {
+                SteelSentence(String(localized: "Ça fait"), size: 26)
+                SteelPainWord(severity: draft.severity ?? 0, end: ",") { draft.severity = $0 }
+                GlassMenu((draft.moment?.label.lowercasedFirst ?? String(localized: "quand ?")) + (draft.moment == nil ? "" : "."), choices: PainMoment.allCases.map { moment in
+                    SteelChoice(title: moment.label, isChosen: moment == draft.moment) { withAnimation(.snappy) { draft.pick(moment, recent: store.zones.recentSessions) } }
+                })
+            }
+            .padding(.top, 10)
+            if draft.moment?.followsASession == true, let session = draft.session {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "La séance :"), size: 26)
+                    GlassMenu(session.title + ".", choices: store.zones.recentSessions.map { recent in
+                        SteelChoice(title: recent.title, effect: SteelSeasonWords.day(recent.date), isChosen: recent.id == session.id) { draft.session = recent }
+                    })
+                }
+                .padding(.top, 8)
+            }
+            SteelWordFlow {
+                SteelSentence(String(localized: "J’ai"), size: 26)
+                GlassMenu(impact, choices: Self.impacts.map { choice in
+                    SteelChoice(title: choice.said.capitalizedFirst, isChosen: choice.value.rawValue == draft.functionalImpact) { withAnimation(.snappy) { draft.functionalImpact = choice.value.rawValue } }
+                })
+            }
+            .padding(.top, 8)
+            GlassWord(draft.comment.isEmpty ? String(localized: "Ajouter un mot") : draft.comment, size: 17) { isWriting = true }
+                .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu as senti"), text: $draft.comment, isLong: true) }
+                .padding(.top, 20)
+            if let error = store.zones.saveError { Text(error).font(SteelType.note).opacity(0.85).padding(.top, 14) }
+        } action: {
+            Button("Noter") { save() }.buttonStyle(.steelTempered).disabled(isSaving)
+        }
+    }
+
+    private static let impacts: [(value: ZoneCheckinImpact, said: String)] = [
+        (.unchanged, String(localized: "continué pareil")), (.adapted, String(localized: "adapté ma séance")), (.stopped, String(localized: "dû arrêter")),
+    ]
+
+    private var impact: String { Self.impacts.first { $0.value.rawValue == draft.functionalImpact }.map { $0.said + "." } ?? String(localized: "fait quoi ?") }
+
+    private func save() {
+        isSaving = true
+        Task {
+            if await store.zones.checkin(zone, draft) { dismiss() }
+            isSaving = false
+        }
+    }
+}
+
+/// Where it hurts, touched on the body, then said in one sentence. The same page corrects a place already
+/// followed.
+struct SteelHurtPage: View {
+    let store: SteelBodyStore
+    let zone: V1SensitiveZone?
+    let back: String
+
+    @State private var draft: SensitiveZoneDraft
+    @State private var isSaving = false
+    @State private var isWriting = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(store: SteelBodyStore, zone: V1SensitiveZone?, back: String) {
+        (self.store, self.zone, self.back) = (store, zone, back)
+        _draft = State(initialValue: zone.map { SensitiveZoneDraft(zone: $0, offered: store.zones.zones?.bodyParts ?? []) } ?? .newReport())
+    }
+
+    private var parts: [String] { store.zones.zones?.bodyParts ?? [] }
+
+    var body: some View {
+        SteelLeaf(small: String(localized: "Touche là où ça fait mal"), back: back) {
+            SteelBodyFigure(heat: .marks(SteelBodySpot.marks(part: draft.region, side: draft.side, level: SteelBodyMark.level(ofPain: draft.severity ?? 4))), touched: { spot in
+                withAnimation(.snappy) { (draft.bodyPart, draft.side) = (spot.part, spot.side) }
+                if draft.severity == nil { draft.severity = 4 }
+            }, offered: parts)
+            .frame(height: 380)
+            SteelWordFlow {
+                SteelSentence(lead, size: 26)
+                GlassMenu(draft.region.map { SteelBodyWords.place($0, side: draft.side) + "," } ?? String(localized: "où ?"), choices: places)
+                if draft.region != nil { SteelPainWord(severity: draft.severity ?? 0) { draft.severity = $0 } }
+            }
+            .padding(.top, 10)
+            if draft.region != nil {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Ça"), size: 26)
+                    GlassMenu(impact, choices: Self.impacts.map { choice in
+                        SteelChoice(title: choice.said.capitalizedFirst, isChosen: choice.value == draft.functionalImpact) { withAnimation(.snappy) { draft.functionalImpact = choice.value } }
+                    })
+                }
+                .padding(.top, 8)
+                SteelWordFlow {
+                    SteelSentence(String(localized: "C’est"), size: 26)
+                    GlassMenu(kind + ".", choices: SensitiveZoneOptions.categories.map { category in
+                        SteelChoice(title: category.label, effect: SensitiveZoneOptions.categoryDetail(category.value), isChosen: category.value == draft.category) { withAnimation(.snappy) { draft.category = category.value } }
+                    })
+                }
+                .padding(.top, 8)
+                GlassWord(draft.description.isEmpty ? String(localized: "Ajouter un mot") : draft.description, size: 17) { isWriting = true }
+                    .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu sens"), text: $draft.description, isLong: true) }
+                    .padding(.top, 20)
+            }
+            if let error = store.zones.saveError { Text(error).font(SteelType.note).opacity(0.85).padding(.top, 14) }
+        } action: {
+            Button(zone == nil ? "Noter" : "Garder") { save() }.buttonStyle(.steelTempered).disabled(isSaving || !draft.isComplete)
+        }
+        .task { if store.zones.zones == nil { await store.zones.load() } }
+    }
+
+    /// Posture and mobility do not hurt: they are worked on.
+    private var lead: String {
+        SensitiveZoneOptions.isCorrective(draft.category ?? "") ? String(localized: "Je suis gêné") : String(localized: "J’ai mal")
+    }
+
+    private var places: [SteelChoice] {
+        parts.map { part in
+            let sides = SensitiveZoneBody.isPaired(part) ? ["LEFT", "RIGHT", "BILATERAL"] : ["NA"]
+            func pick(_ side: String) { withAnimation(.snappy) { (draft.bodyPart, draft.side) = (part, side) }; if draft.severity == nil { draft.severity = 4 } }
+            guard sides.count > 1 else { return SteelChoice(title: part, isChosen: draft.bodyPart == part) { pick("NA") } }
+            return SteelChoice(title: part, isChosen: draft.bodyPart == part, children: sides.map { side in
+                SteelChoice(title: SensitiveZoneOptions.label(side, in: SensitiveZoneOptions.sides), isChosen: draft.bodyPart == part && draft.side == side) { pick(side) }
+            })
+        }
+    }
+
+    private static let impacts: [(value: String, said: String)] = [
+        ("NONE", String(localized: "ne me gêne pas")), ("MILD", String(localized: "me gêne un peu")), ("MODERATE", String(localized: "me gêne")),
+        ("LIMITING", String(localized: "limite mes séances")), ("STOPPED", String(localized: "m’empêche de m’entraîner")),
+    ]
+
+    private var impact: String { Self.impacts.first { $0.value == draft.functionalImpact }.map { $0.said + "." } ?? String(localized: "te gêne comment ?") }
+    private var kind: String {
+        switch draft.category {
+        case "INJURY": String(localized: "une blessure")
+        case "MOBILITY": String(localized: "une raideur")
+        case "POSTURE": String(localized: "une posture")
+        case "OTHER": String(localized: "autre chose")
+        default: String(localized: "une douleur")
+        }
+    }
+
+    private func save() {
+        isSaving = true
+        Task {
+            let isKept = if let zone { await store.zones.update(zone, with: draft) } else { await store.zones.declare(draft) }
+            if isKept { dismiss() }
+            isSaving = false
+        }
+    }
+}

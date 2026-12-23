@@ -5,12 +5,13 @@ struct SteelDayPage: View {
     let plan: PlanStore
     let fold: SteelFold
     let recordings: SteelRecordings
+    var doors: Namespace.ID?
     let open: SteelOpener
 
     /// Where the finger holds the day; nil follows the clock.
     @State private var heldHour: Double?
     @State private var isAnswering = false
-    @Namespace private var doors
+    @Namespace private var own
     @State private var isPickingDay = false
 
     var body: some View {
@@ -33,7 +34,7 @@ struct SteelDayPage: View {
                     heart(facts: facts, hour: hour.wrappedValue)
                 }
                 .padding(.horizontal, -24)
-                SteelGaugeRow(gauges: store.gauges) { open(.gauge($0)) }.padding(.top, 6)
+                SteelGaugeRow(gauges: store.gauges, doors: doors) { open(.gauge($0)) }.padding(.top, 6)
                 below(facts: facts, hour: hour.wrappedValue).padding(.top, 34)
             }
             .steelColumn()
@@ -47,7 +48,7 @@ struct SteelDayPage: View {
         .sheet(isPresented: $isPickingDay) { calendar }
         .fullScreenCover(isPresented: $isAnswering) {
             if let proposal = store.fold?.morningProposal {
-                SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer).navigationTransition(.zoom(sourceID: "proposal", in: doors))
+                SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer).navigationTransition(.zoom(sourceID: "proposal", in: own))
             }
         }
     }
@@ -79,7 +80,7 @@ struct SteelDayPage: View {
         default:
             let sentence = SteelDayReading.sentence(for: facts, at: hour)
             heartText(sentence, isLive: true)
-                .matchedTransitionSource(id: "proposal", in: doors)
+                .matchedTransitionSource(id: "proposal", in: own)
                 .animation(.easeOut(duration: 0.2), value: "\(sentence.lead)\(sentence.word)")
         }
     }

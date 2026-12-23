@@ -231,8 +231,8 @@ struct SteelWideRule: View {
     let name: String
     let value: String
     let note: String
-    /// From 0 to 1 along the rule.
-    let place: Double
+    /// From 0 to 1 along the rule, nil before it is known.
+    let place: Double?
     let usual: ClosedRange<Double>
     let ink: SteelInk
 

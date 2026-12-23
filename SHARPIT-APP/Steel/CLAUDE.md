@@ -62,6 +62,18 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - `GoalStore`, `RecordsStore`, `WeeklyReviewStore` and `BrickEvaluationStore` are the shipped ones; `SteelSeasonStore` adds the plan.
 - Demos: `season`, then one page each: `phase|race|awaited|goal|number|all|records|power|review`; `raced` a triathlon done, `chained` a week with a brick done.
 
+**The body (lot 5, 2026-12-23).** `Body/` holds the page behind the bar's knot (`SteelBodyPage`) and what opens from it: sleep, recovery, effort, muscles, sore areas, one marker over time, the age of the body, blood tests, sharing. A measure of Jour opens its page without passing by the body. Meals and the journal still open in their shipped look.
+
+- **`SteelBodyStore` reads through the shipped stores** (`SanteStore`, `CorpsStore`, `MuscleFreshnessStore`, `SensitiveZonesStore`, `BloodTestsStore`) and Jour's own `SteelDayStore`; its clients come in one `SteelBodyServices`, which the demo replaces whole.
+- **A curve only covers what the server keeps**: a year of heart and scale, a month of nights, eight weeks of load, nothing for meals. Only the heart is offered over six weeks or six months.
+- **« D’habitude » is the athlete's own past** (`SteelUsual`), never a norm: under five values there is no rule, the figure stands alone. A norm's own words stay in the note.
+- **The night's course comes from Apple Health**; without it, the shipped estimate is drawn and said to be one.
+- **The figure is touched** (`SteelBodySpot`, `SteelFigureLens`): places are kept in the rig's own metres and seen through the camera's lens, so a turned figure still answers. The rig looks along x, so the athlete's left is the side it calls right. `everyPlaceTheServerOffersCanBeTouched` holds all of them.
+- **A sore place is an inlay in the metal**: a ring round a joint or a limb, a patch level with the trunk. A ball laid on it stuck out of the body.
+- **A page over the steel leaves before another comes** (`SteelShell.leave`): the settings, the coach and the journal asked from the body open once it has closed.
+- Not drawn, because the server does not send it: when a muscle will be fresh, a slope of weight per week, what a pain changes to tonight's session. The mock-ups showed all three.
+- Demos: `body`, then `slept|recovered|strained|fresh|sore|hurting|aching|checking|weight|pulse|aged|blood|bleeding|shared`.
+
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 
 **Looking at it.** `-SharpitSteelGallery YES`, or Paramètres → « Nouveau design » in a Debug build. The pill at the bottom counts the frames the screen waited for; a tap starts it again.

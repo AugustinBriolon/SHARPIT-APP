@@ -3,6 +3,7 @@ import SwiftUI
 /// The four measures, always there. Straight rules: the day is the only circle on the page.
 struct SteelGaugeRow: View {
     let gauges: [SteelGauge]
+    var doors: Namespace.ID?
     let open: (SteelGauge.Kind) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -13,6 +14,7 @@ struct SteelGaugeRow: View {
             ForEach(gauges) { gauge in
                 Button { open(gauge.kind) } label: { column(gauge) }
                     .buttonStyle(.plain)
+                    .modifier(SteelOptionalDoor(id: "gauge-\(gauge.kind.rawValue)", doors: doors))
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel(gauge.name)
@@ -39,5 +41,15 @@ struct SteelGaugeRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
+    }
+}
+
+/// What a page of the shell grows out of; nothing where the row stands alone.
+private struct SteelOptionalDoor: ViewModifier {
+    let id: String
+    let doors: Namespace.ID?
+
+    func body(content: Content) -> some View {
+        if let doors { content.matchedTransitionSource(id: id, in: doors) } else { content }
     }
 }

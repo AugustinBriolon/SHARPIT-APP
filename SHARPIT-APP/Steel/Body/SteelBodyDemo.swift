@@ -1,0 +1,269 @@
+#if DEBUG
+import SwiftUI
+
+/// A made-up body: a short night, tired calves, a knee on the mend, a year of heart.
+enum SteelBodyDemo {
+    private static let leaves: [SteelDemo: SteelBodyLeaf] = [
+        .slept: .sleep, .recovered: .recovery, .strained: .effort, .fresh: .muscles, .sore: .zones, .hurting: .hurt, .aching: .zone("knee"),
+        .weight: .marker(.weight), .pulse: .marker(.restingHr), .aged: .age, .blood: .blood, .bleeding: .bloodImport, .shared: .share,
+    ]
+
+    static var services: SteelBodyServices {
+        let day = SteelDemoBodyDay()
+        return SteelBodyServices(
+            health: SteelDemoHealth(), profile: SteelDemoProfile(), recovery: day, today: day, adaptation: day, muscles: SteelDemoFreshness(),
+            zones: SteelDemoZones(), blood: SteelDemoBlood(), weight: SteelDemoWeight(), healthWriter: nil
+        )
+    }
+
+    /// The page asked for alone; nil for the body itself, which opens from the shell.
+    static func page(_ state: SteelDemo) -> AnyView? {
+        guard state == .checking || leaves[state] != nil else { return nil }
+        return AnyView(SteelBodyDemoPage(leaf: leaves[state]))
+    }
+
+    static func store() -> SteelBodyStore {
+        let day = SteelDemoBodyDay()
+        return SteelBodyStore(
+            day: SteelDayStore(today: day, signals: day, nutrition: day, status: SteelDemoStatus(isSick: false), wellness: SteelDemoWellness(), tokenProvider: { "demo" }, modelContext: nil),
+            services: services, tokenProvider: { "demo" }, modelContext: nil
+        )
+    }
+
+    /// The last `count` days, oldest first, as the server writes them.
+    nonisolated static func points(_ count: Int, _ value: (Int) -> Double?) -> String {
+        (0..<count).compactMap { index in
+            value(index).map { #"{"date":"\#(APIDate.dayString(SteelSeasonDemo.day(index - count + 1)))","value":\#((($0 * 100).rounded()) / 100)}"# }
+        }.joined(separator: ",")
+    }
+
+    nonisolated static func wave(_ index: Int, _ swing: Double) -> Double {
+        swing * (0.6 * sin(Double(index) * 1.7) + 0.4 * sin(Double(index) * 0.63 + 1))
+    }
+}
+
+private struct SteelBodyDemoPage: View {
+    let leaf: SteelBodyLeaf?
+    @State private var store = SteelBodyDemo.store()
+    @State private var isReady = false
+
+    var body: some View {
+        ZStack {
+            if isReady {
+                if let leaf { SteelBodyLeafPage(store: store, leaf: leaf, back: String(localized: "Corps")) { _ in } } else if let zone = store.zones.zone("knee") {
+                    SteelCheckPage(store: store, zone: zone, back: zone.title)
+                }
+            }
+        }
+        .task {
+            await store.day.load()
+            await store.load()
+            isReady = true
+        }
+    }
+}
+
+/// The day of the other demos, with the history the body's pages stand on.
+struct SteelDemoBodyDay: SteelDayServing, AdaptationServing {
+    private let base = SteelDemoDay(state: .day)
+
+    func today(trainingDayId: String, token: String) async throws -> V1TodayResponse { try await base.today(trainingDayId: trainingDayId, token: token) }
+    func nutrition(trainingDayId: String, token: String) async throws -> V1NutritionResponse { throw SharpitAPIError.server }
+
+    func sleep(trainingDayId: String, token _: String) async throws -> V1SleepResponse {
+        let nights: [Double?] = [364, 377, 420, 301, nil, 589, 389, 446, 538, 486, nil, 501, 509, 396]
+        let history = nights.enumerated().map { index, minutes in
+            #"{"date":"\#(APIDate.dayString(SteelSeasonDemo.day(index - 13)))","minutes":\#(minutes.map { "\($0)" } ?? "null")}"#
+        }.joined(separator: ",")
+        return try JSONDecoder().decode(V1SleepResponse.self, from: Data(#"""
+        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "nightStatus": "present", "empty": null, "score": 61,
+          "adequacy": { "key": "INSUFFICIENT", "label": "" }, "durationMin": 396, "targetMin": 480, "targetDeltaMin": -84, "delta7dMin": 0,
+          "stages": { "deepMin": 71, "remMin": 35, "lightMin": 290, "awakeMin": 96 }, "bedtimeMin": 80, "wakeMin": 572,
+          "breakdown": { "durationScore": 60, "architectureScore": 60, "restorativeRatio": 0.5 },
+          "averages": { "score": 70, "durationMin": 430, "deepPct": 17, "remPct": 20, "nights": 7 }, "regularityMin": 29,
+          "recommendedBedtimeMin": 1350, "recommendedDurationMin": 505, "sleepNeededMin": 505,
+          "sleepNeededContributors": { "debtBoostMin": 25, "strainBoostMin": 0, "efficiencyBoostMin": 0 }, "debt7Min": 60, "debt14Min": 80, "recoveryNote": null,
+          "history": [\#(history)], "insights": [], "confidencePct": 80,
+          "tonight": { "bedtimeMin": 1350, "windDownStartMin": 1305, "tomorrow": { "sportLabel": "Course", "startTime": "12:45" } } }
+        """#.utf8))
+    }
+
+    func recovery(trainingDayId: String, token _: String) async throws -> V1RecoveryResponse {
+        try JSONDecoder().decode(V1RecoveryResponse.self, from: Data(#"""
+        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "empty": null, "readinessScore": 55, "signal": { "label": "", "tone": "moderate" },
+          "isCalibrating": false, "limiter": "Sommeil", "estimatedRecoveryDays": 1, "intensity": "",
+          "rationale": ["\#(String(localized: "Ta nuit a été courte, reste facile."))"],
+          "dimensions": [{ "key": "autonomic", "score": 56, "status": "" }, { "key": "sleep", "score": 50, "status": "" },
+            { "key": "loadContext", "score": 84, "status": "" }, { "key": "subjective", "score": null, "status": "" }], "pillars": [],
+          "dissonanceDetected": false, "today": { "hrv": 56, "restingHr": 49, "bodyBattery": 60, "hrvBaselineLow": 62, "hrvBaselineHigh": 74 },
+          "history": [], "alerts": [], "keyEvidence": [], "confidencePct": 80, "completenessLabel": "" }
+        """#.utf8))
+    }
+
+    func effort(trainingDayId: String, token _: String) async throws -> V1EffortResponse {
+        let weeks = [253, 254, 246, 217, 120, 168, 181, 122].enumerated().map { #"{"label":"\#(SteelBodyWords.shortDay(SteelSeasonDemo.day(($0 - 7) * 7)))","tss":\#($1)}"# }.joined(separator: ",")
+        let pmc = (0..<48).map { index in
+            let day = APIDate.dayString(SteelSeasonDemo.day(index - 47)), form = 42 - Double(index) * 0.3
+            let tired = form - 6 + SteelBodyDemo.wave(index, 9) + (index == 12 ? 26 : 0)
+            return #"{"date":"\#(day)","ctl":\#(form),"atl":\#(tired),"tsb":\#(form - tired)}"#
+        }.joined(separator: ",")
+        let days = [7, 5.2, 9.4, 12.8, 3.1, 8.2, 5.2].enumerated().map { index, strain in
+            #"{"date":"\#(APIDate.dayString(SteelSeasonDemo.day(index - 6)))","strain":\#(strain),"low":6,"high":\#([8, 6, 11, 13, 8, 9, 11][index]),"status":"within"}"#
+        }.joined(separator: ",")
+        return try JSONDecoder().decode(V1EffortResponse.self, from: Data(#"""
+        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "empty": null, "strain": { "score": 5.2, "label": "Charge légère", "subtitle": "", "tone": "good" },
+          "verdict": { "key": "MAINTAIN", "label": "Maintenir", "tone": "good" }, "fatigueTypeLabel": null, "trainingCapacity": "FULL", "rationale": [], "keyEvidence": [],
+          "consecutiveDays": 2, "estimatedDaysToFresh": 1, "load": { "daily": 34, "weekly": 122, "acwr": 1.09, "chronicWeeklyAvg": 160, "tsb": 10, "avgWeeklyTss": 160 },
+          "dimensions": [], "dominantDimension": null, "limitingFactor": null, "overreaching": null,
+          "composition": { "available": false, "dominantKey": null, "contributors": [], "signals": { "steps": 7300, "stress": 28, "bodyBattery": 61 } },
+          "pmc": [\#(pmc)], "weeklyTss": [\#(weeks)], "confidencePct": 82, "completenessLabel": "",
+          "targetBand": { "algorithmVersion": "demo", "low": 6, "high": 11, "status": "below" }, "cardioLoad": { "ctl": 27, "atl": 18, "tsb": 10, "label": "" },
+          "strainPerformance": { "withinCount": 3, "dayCount": 7, "withinPct": 43, "history": [\#(days)] } }
+        """#.utf8))
+    }
+
+    func adaptation(trainingDayId: String, token _: String) async throws -> V1AdaptationResponse {
+        try JSONDecoder().decode(V1AdaptationResponse.self, from: Data(#"""
+        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "empty": null, "index": 62, "status": { "label": "", "tone": "good" }, "trendLabel": "Stable",
+          "verdict": { "key": "", "label": "", "tone": "good" }, "loadMultiplier": 1, "rationale": [], "keyEvidence": [], "limitingFactor": null, "plateauRisk": false,
+          "overreachingWithoutAdaptation": false, "dimensions": [], "historyLength": 90, "confidencePct": 70 }
+        """#.utf8))
+    }
+}
+
+private struct SteelDemoHealth: BodyServing, HealthOverviewServing {
+    func bodyOverview(token _: String) async throws -> V1BodyOverview {
+        func metric(_ key: CorpsMetricKey, _ value: Double) -> V1BodyMetric { V1BodyMetric(key: key, value: value, measuredAt: SteelSeasonDemo.day(-22), source: "withings") }
+        return V1BodyOverview(metrics: [
+            metric(.weight, 82.2), metric(.bodyFatPct, 10.7), metric(.musclePct, 85), metric(.waterPct, 58.6), metric(.boneKg, 3.5), metric(.bmr, 2_162),
+            V1BodyMetric(key: .restingHr, value: 48, measuredAt: SteelSeasonDemo.day(0), source: "garmin"),
+        ])
+    }
+
+    func bodySeries(metric: CorpsMetricKey, range: CorpsRange, token _: String) async throws -> V1BodySeries {
+        let count = min(range.days ?? 365, 365)
+        let points = (0..<count).compactMap { index -> V1BodySeries.Point? in
+            let day = APIDate.dayString(SteelSeasonDemo.day(index - count + 1)), left = Double(count - 1 - index)
+            let value: Double? = switch metric {
+            case .hrv: [4, 9, 10].contains(Int(left)) ? nil : left == 0 ? 56 : 68 + left * 0.09 + SteelBodyDemo.wave(index, 11)
+            case .restingHr: 48 + SteelBodyDemo.wave(index, 4)
+            case .weight: index.isMultiple(of: 9) ? 81.4 + SteelBodyDemo.wave(index, 1.6) : nil
+            default: index.isMultiple(of: 9) ? 11 + SteelBodyDemo.wave(index, 1) : nil
+            }
+            return value.map { V1BodySeries.Point(date: day, value: ($0 * 10).rounded() / 10) }
+        }
+        return V1BodySeries(metric: metric.rawValue, range: range.apiValue, points: points, baseline: nil)
+    }
+
+    func healthOverviewData(token _: String) async throws -> Data {
+        func marker(_ key: String, _ value: Double, _ norm: String?, swing: Double, count: Int = 30, target: Double? = nil) -> String {
+            let said = norm.map { #"{"band":"","label":"\#($0)","tone":"good","reference":"ACSM, 2021"}"# } ?? "null"
+            return #"""
+            {"key":"\#(key)","value":\#(value),"basis":"latest","measuredAt":"\#(SteelSeasonDemo.day(key == "weight" ? -22 : 0).toAPI)","norm":\#(said),
+             "trend":{"recent":\#(value),"baseline":\#(value),"delta":0,"stable":true,"tone":"neutral"},"target":\#(target.map { "\($0)" } ?? "null"),
+             "series":[\#(swing == 0 ? "" : SteelBodyDemo.points(count) { value + SteelBodyDemo.wave($0, swing) })]}
+            """#
+        }
+        return Data(#"""
+        {"synthesis":{"biologicalAge":{"years":23,"chronologicalYears":25,"confidenceBand":"medium","contributions":[{"key":"restingHr","years":-2},{"key":"vo2max","years":-0.3}],
+          "missingBloodMarkers":["albumin","creatinine","glucose_fasting","crp"]},"normed":8,"inNorm":7,"highlights":[]},"watch":[],
+         "vitals":[\#(marker("restingHr", 48, "Niveau athlète", swing: 4)),\#(marker("hrv", 56, nil, swing: 9)),\#(marker("sleep", 440, nil, swing: 70)),\#(marker("vo2max", 54, "Moyenne de ton âge", swing: 0))],
+         "body":[\#(marker("weight", 82.2, nil, swing: 0.9, target: 78)),\#(marker("bodyFatPct", 10.7, "Niveau athlète", swing: 0.6)),\#(marker("visceralFat", 1.5, "Zone saine", swing: 0))],
+         "daily":[\#(marker("steps", 8_061, nil, swing: 2_400)),\#(marker("respiration", 14.6, "Dans la norme", swing: 0.7))]}
+        """#.utf8)
+    }
+}
+
+private actor SteelDemoProfile: AthleteProfileServing, BodyCompositionServing {
+    private var profile = try? JSONDecoder().decode(V1AthleteProfile.self, from: Data(#"{"targetWeightKg":78,"sleepTargetMinutes":480,"runThresholdPaceSecPerKm":296}"#.utf8))
+
+    func athleteProfile(token _: String) async throws -> V1AthleteProfile {
+        guard let profile else { throw SharpitAPIError.server }
+        return profile
+    }
+
+    func patchAthleteProfile(_ patch: AthleteProfilePatch, token _: String) async throws -> V1AthleteProfile {
+        profile = profile?.applying(patch)
+        guard let profile else { throw SharpitAPIError.server }
+        return profile
+    }
+
+    func thresholdHistory(token _: String) async throws -> [V1ThresholdSnapshot] { [] }
+    func bodyComposition(days _: Int, token _: String) async throws -> [V1BodyMeasurement] { [] }
+}
+
+private actor SteelDemoFreshness: MuscleFreshnessServing {
+    private var said: [String: Int] = [:]
+
+    func muscleFreshnessData(trainingDayId: String, token _: String) async throws -> Data {
+        let muscles = [("calves", 42), ("quads", 74), ("hamstrings", 78), ("lats", 68), ("glutes", 96), ("pectorals", 100), ("abs", 100), ("delts", 92)]
+        let rows = muscles.map { name, computed in
+            let percent = said[name] ?? computed
+            return #"{"muscle":"\#(name)","freshnessPct":\#(percent),"state":"\#(percent < 50 ? "exhausted" : percent < 85 ? "fatigued" : "recovered")","lastLoadedAt":null,"overriddenAt":\#(said[name] == nil ? "null" : "\"now\"")}"#
+        }
+        return Data(#"{"trainingDayId":"\#(trainingDayId)","muscles":[\#(rows.joined(separator: ",")),{"muscle":"biceps","freshnessPct":100,"state":"calibrating","lastLoadedAt":null}]}"#.utf8)
+    }
+
+    func setFreshness(muscle: String, freshnessPct: Int?, token _: String) async throws { said[muscle] = freshnessPct }
+}
+
+private actor SteelDemoZones: SensitiveZoneServing {
+    private var levels: [Int] = [3, 4, 5, 5, 4, 4, 3, 2, 1, 2, 1, 0, 0]
+    private var status = "ACTIVE"
+    private var isGone = false
+
+    func sensitiveZonesData(token _: String) async throws -> Data {
+        let timeline = levels.enumerated().reversed().map { index, level in
+            let day = SteelSeasonDemo.day((index - levels.count + 1) * 4).toAPI
+            return #"{"id":"r\#(index)","date":"\#(day)","kind":"reading","label":"\#(level)/10","severity":\#(level),"moment":"\#(index.isMultiple(of: 2) ? "WAKING" : "AFTER")"\#(index == 9 ? #","comment":"Gêne en fin de sortie longue""# : "")}"#
+        }.joined(separator: ",")
+        func zone(_ id: String, _ title: String, _ part: String, _ side: String, _ severity: Int, _ strategy: String, _ label: String, _ detail: String, status: String = "ACTIVE", more: String = "") -> String {
+            #"""
+            {"id":"\#(id)","title":"\#(title)","category":"PAIN","categoryLabel":"Douleur","bodyPart":"\#(part)","side":"\#(side)","sideLabel":null,"status":"\#(status)","statusLabel":"Active",
+             "severity":\#(severity),"affectsTraining":true,"startDate":"\#(SteelSeasonDemo.day(-61).toAPI)","strategy":"\#(strategy)","strategyLabel":"\#(label)","strategyDetail":"\#(detail)"\#(more)}
+            """#
+        }
+        let knee = zone("knee", "Genou gauche", "Genou", "LEFT", levels.last ?? 0, "progressive", "Reprise douce", "Pas deux courses de suite, côtes et sauts évités.", status: status,
+                        more: #","resolutionSuggested":\#(status != "RESOLVED"),"upcomingSessionsLoading":2,\#(status == "RESOLVED" ? #""resolvedAt":"\#(SteelSeasonDemo.day(0).toAPI)","# : "")"timeline":[\#(timeline)]"#)
+        return Data(#"""
+        {"bodyParts":["Pied","Cheville","Tendon d'Achille","Mollet","Tibia","Genou","Quadriceps","Ischio","Adducteurs","Hanche","Fessier","Psoas","Bassin","Lombaires","Dos","Abdominaux","Pectoraux","Trapèzes","Épaule","Bras","Coude","Poignet","Cou"],
+         "recentSessions":[{"id":"a1","kind":"activity","title":"Tempo 40 min","type":"RUN","date":"\#(SteelSeasonDemo.day(-1).toAPI)"}],
+         "zones":[\#(isGone ? "" : knee + ",")
+          \#(zone("shoulders", "Épaules enroulées", "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.")),
+          \#(zone("hips", "Bassin", "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.")),
+          \#(zone("thigh", "Biceps fémoral", "Ischio", "RIGHT", 0, "none", "Sans effet", "", status: "RESOLVED", more: #","resolvedAt":"\#(SteelSeasonDemo.day(-79).toAPI)""#))]}
+        """#.utf8)
+    }
+
+    func createNote(_: CreatePhysicalNoteInput, token _: String) async throws {}
+    func updateNote(id: String, patch: PhysicalNotePatch, token _: String) async throws { if id == "knee", let next = patch.status { status = next } }
+    func addCheckin(noteId: String, input: PhysicalCheckinInput, token _: String) async throws { if noteId == "knee" { levels.append(input.severity) } }
+    func deleteNote(id: String, token _: String) async throws { if id == "knee" { isGone = true } }
+}
+
+private struct SteelDemoBlood: BloodTestServing, BloodTestWriting, BloodTestReading {
+    func bloodTests(token: String) async throws -> [V1BloodTest] {
+        var tests = try await DemoBloodTests().bloodTests(token: token)
+        guard let last = tests.first else { return tests }
+        func result(_ key: String, _ value: Double, _ unit: String, _ low: Double?, _ high: Double?) -> V1BloodTest.Result { .init(markerKey: key, value: value, unit: unit, refLow: low, refHigh: high) }
+        tests[0] = V1BloodTest(id: last.id, sampledAt: last.sampledAt, results: last.results.filter { $0.marker != nil } + [
+            result("glucose_fasting", 0.86, "g/L", 0.7, 1), result("creatinine", 9.8, "mg/L", 7, 12), result("albumin", 44, "g/L", 35, 50), result("sodium", 140, "mmol/L", 136, 145),
+        ])
+        return tests
+    }
+
+    func deleteBloodTest(id _: String, token _: String) async throws {}
+    func createBloodTest(sampledAt _: Date, results _: [BloodTestResultInput], token _: String) async throws {}
+
+    func reading(testId _: String, token _: String) async throws -> V1BloodTestReading {
+        try JSONDecoder().decode(V1BloodTestReading.self, from: Data(#"""
+        {"training":{"sessionsInWeek":4,"strengthInWeek":1,"sessionsInFourWeeks":17},"findings":[{"key":"iron","markerKeys":["ferritin"],"tone":"doctor",
+         "text":"Un fer bas freine l’endurance. Parles-en à ton médecin avant d’en prendre.","source":"Sim et coll., 2019"}]}
+        """#.utf8))
+    }
+}
+
+private struct SteelDemoWeight: BodyWeightWriting {
+    func saveWeight(kilograms _: Double, on _: Date, token _: String) async throws {}
+}
+#endif

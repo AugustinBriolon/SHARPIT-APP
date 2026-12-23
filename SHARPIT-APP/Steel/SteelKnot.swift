@@ -4,6 +4,8 @@ import SwiftUI
 /// it appears.
 struct SteelKnot: View {
     var size: CGFloat = 172
+    /// Already run: in a picture nothing moves.
+    var isStill = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var run = 0.0
@@ -13,7 +15,7 @@ struct SteelKnot: View {
             Image(.steelKnotBare).resizable()
             Image(.steelKnotTempered)
                 .resizable()
-                .mask { KnotTrace(run: run).stroke(style: StrokeStyle(lineWidth: size * 0.075, lineCap: .round)) }
+                .mask { KnotTrace(run: isStill ? 1 : run).stroke(style: StrokeStyle(lineWidth: size * 0.075, lineCap: .round)) }
         }
         .frame(width: size, height: size)
         .compositingGroup() // one shadow for the knot, or the trace casts its own on the metal

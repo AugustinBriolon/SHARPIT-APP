@@ -15,6 +15,8 @@ struct SteelTimeBar: View {
     }
 
     let fold: SteelFold
+    /// What the body grows out of.
+    let doors: Namespace.ID
     let unread: Int
     let pick: (Time) -> Void
     let openBody: () -> Void
@@ -31,6 +33,7 @@ struct SteelTimeBar: View {
                 round(String(localized: "Ton corps"), action: openBody) {
                     Image(.steelKnotMark).renderingMode(.template).resizable().frame(width: 44, height: 44)
                 }
+                .matchedTransitionSource(id: "body", in: doors)
                 times
                 round(String(localized: "Coach"), action: openCoach) {
                     Image(systemName: "bubble").font(.system(size: 21))
