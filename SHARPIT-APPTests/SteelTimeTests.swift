@@ -1,0 +1,238 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import Sharpit
+
+/// Jour, Semaine and the track that bends from one to the other.
+@Suite("Steel: the times")
+struct SteelTimeTests {
+    // MARK: - The track
+
+    @Test("The ring starts and ends open at the foot, and a finger on it reads the hour back")
+    func theRingReadsAFingerBack() {
+        let crown = CGPoint(x: 200, y: 27)
+        #expect(SteelTrackGeometry.ringPoint(at: 0.5, crown: crown).y.rounded() == 27)
+        #expect(SteelTrackGeometry.ringPoint(at: 0, crown: crown).x < 200)
+        for share in [0.0, 0.2, 0.5, 0.83, 1.0] {
+            let point = SteelTrackGeometry.ringPoint(at: share, crown: crown)
+            #expect(abs(SteelTrackGeometry.ringShare(at: point, crown: crown) - share) < 0.001)
+        }
+        #expect(SteelTrackGeometry.ringShare(at: CGPoint(x: 190, y: 400), crown: crown) == 0)
+        #expect(SteelTrackGeometry.ringShare(at: CGPoint(x: 210, y: 400), crown: crown) == 1)
+    }
+
+    @Test("Unfolded, the track is the rail; folded, the ring's own arc")
+    func theTrackGoesFromTheRingToTheRail() {
+        let track = SteelTrackGeometry(railLength: 331)
+        #expect(abs(track.length(1) - 331) < 0.01)
+        #expect(abs(track.length(0) - 151 * SteelTrackGeometry.ringAngle) < 0.01)
+        #expect(track.angle(1) == 0)
+    }
+
+    @Test("The spring lands on its target, whatever the frame rate, and turns back half-way")
+    func theSpringLands() {
+        for frame in [1.0 / 120, 1.0 / 60, 0.05] {
+            var spring = SteelFoldSpring(target: 1)
+            var time = 0.0
+            while !spring.isAtRest, time < 3 {
+                spring.advance(by: frame)
+                time += frame
+            }
+            #expect(spring.isAtRest)
+            #expect(time < 1.5)
+        }
+        var spring = SteelFoldSpring(target: 1)
+        for _ in 0..<12 { spring.advance(by: 1.0 / 60) }
+        let (place, speed) = (spring.position, spring.velocity)
+        spring.target = 0
+        spring.advance(by: 0.001)
+        #expect(abs(spring.position - place) < 0.02)
+        #expect(spring.velocity < speed)
+    }
+
+    @Test("Pulled past an end, the track resists")
+    func theTrackResistsPastItsEnds() {
+        #expect(SteelFoldSpring.resisted(0.4) == 0.4)
+        #expect(SteelFoldSpring.resisted(1.5) > 1 && SteelFoldSpring.resisted(1.5) < 1.12)
+        #expect(SteelFoldSpring.resisted(-0.5) < 0 && SteelFoldSpring.resisted(-0.5) > -0.12)
+    }
+
+    // MARK: - Jour
+
+    private func session(
+        _ id: String = "tempo", _ sport: V1ActivityType = .run, state: SteelSeatState = .ahead, hour: Double? = 18.5, minutes: Int? = 40, day: Int = 2
+    ) -> SteelSession {
+        SteelSession(id: id, plannedId: id, sport: sport, name: "Tempo", minutes: minutes, detail: "22 min", day: day, hour: hour, state: state, effort: 0.8)
+    }
+
+    @Test("The morning says the session, its hour nearing says how long is left")
+    func theSentenceFollowsTheSession() {
+        let facts = SteelDayFacts(sessions: [session()], bedtime: 22.5, wake: 6.8)
+        let morning = SteelDayReading.sentence(for: facts, at: 7.3)
+        #expect(morning.lead == "Cours ce soir,")
+        #expect(morning.word == "40 minutes.")
+        #expect(morning.action == .openSession("tempo"))
+        #expect(SteelDayReading.sentence(for: facts, at: 18.1).word == "dans 24 min.")
+        #expect(SteelDayReading.sentence(for: facts, at: 19).word == "maintenant.")
+        // Long past its hour, it is asked about rather than taken for done.
+        #expect(SteelDayReading.sentence(for: facts, at: 20.5).word == "c’est fait ?")
+        #expect(SteelDayReading.sentence(for: facts, at: 22).lead == "Couche-toi vers")
+    }
+
+    @Test("A session without an hour is still said")
+    func aSessionWithoutAnHour() {
+        let sentence = SteelDayReading.sentence(for: SteelDayFacts(sessions: [session(hour: nil)]), at: 9)
+        #expect(sentence.lead == "Cours aujourd’hui,")
+    }
+
+    @Test("Once all is done, a meal, then the night")
+    func theEveningSaysTheNight() {
+        let facts = SteelDayFacts(sessions: [session(state: .done)], caloriesLeft: 550, bedtime: 22.5, wake: 6.8)
+        #expect(SteelDayReading.sentence(for: facts, at: 15).action == .openFood)
+        let night = SteelDayReading.sentence(for: facts, at: 20)
+        #expect(night.lead == "Couche-toi vers")
+        #expect(night.word == "22 h 30.")
+    }
+
+    @Test("Nothing planned is rest, never an empty page; sick, nothing is asked")
+    func restAndIllness() {
+        #expect(SteelDayReading.sentence(for: SteelDayFacts(), at: 10).lead == "Repose-toi,")
+        let sick = SteelDayReading.sentence(for: SteelDayFacts(sessions: [session()], status: .sick), at: 10)
+        #expect(sick.action == .openStatus)
+    }
+
+    @Test("The night's proposal comes before the plan")
+    func theProposalComesFirst() {
+        let facts = SteelDayFacts(sessions: [session()], proposal: .init(isEasier: true, minutes: 30, why: "Nuit courte."))
+        let sentence = SteelDayReading.sentence(for: facts, at: 8)
+        #expect(sentence.word == "30 minutes ?")
+        #expect(sentence.action == .answerProposal)
+    }
+
+    @Test("The ring covers the day the athlete lives, a bedtime past midnight included")
+    func theRingCoversTheDay() {
+        let late = SteelDayFacts(bedtime: 24.5, wake: 8)
+        #expect(late.hours == 8...24.5)
+        #expect(late.share(of: 8) == 0)
+        #expect(late.share(of: 30) == 1)
+        #expect(SteelWords.clock(24.5) == "0 h 30")
+        // A wake-up missing or read wrong still leaves a day to stand on.
+        #expect(SteelDayFacts(bedtime: 9, wake: 2).hours == 4...14)
+    }
+
+    @Test("A measure stands in its band when it is usual, out of it when it is not")
+    func gaugesStandAgainstTheBand() throws {
+        #expect(SteelGauge.sleep(minutes: nil, target: 480).says == "—")
+        let usual = try #require(SteelGauge.recovery(hrv: 68, low: 62, high: 74).place)
+        #expect(SteelGauge.band.contains(usual))
+        let low = try #require(SteelGauge.recovery(hrv: 50, low: 62, high: 74).place)
+        #expect(low < SteelGauge.band.lowerBound)
+        let noon = try #require(SteelGauge.fuel(eaten: 900, goal: 2_400).place)
+        #expect(noon > 0.05 && noon < SteelGauge.band.lowerBound)
+        #expect(SteelGauge.fuel(eaten: 0, goal: 2_400).says == "à noter")
+        // The same figure at both ends must not divide by nothing.
+        #expect(SteelGauge.recovery(hrv: 60, low: 60, high: 60).place != nil)
+    }
+
+    // MARK: - Semaine
+
+    @Test("The week's sentence says what is left, then how it went")
+    func theWeekSentence() {
+        let three = ["a", "b", "c"].map { session($0) }
+        #expect(SteelWeekReading.sentence(for: three, offset: 0).lead == "Encore 3 séances,")
+        #expect(SteelWeekReading.sentence(for: [session()], offset: 0).lead == "Encore une séance,")
+        #expect(SteelWeekReading.sentence(for: three.map { var done = $0; done.state = .done; return done }, offset: 0).word == "bonne semaine.")
+        #expect(SteelWeekReading.sentence(for: [], offset: 1).ask == .fill)
+        #expect(SteelWeekReading.sentence(for: [], offset: -3).word == nil)
+        // The review is only written for the week that ended last.
+        #expect(SteelWeekReading.sentence(for: [session(state: .missed)], offset: -4).ask == nil)
+    }
+
+    @Test("A missed session is caught up on the first free day, never in the past")
+    func theFreeDay() {
+        let week = [session("a", state: .missed, day: 0), session("b", day: 2), session("c", day: 3)]
+        #expect(SteelWeekReading.freeDay(for: week, today: 2) == 4)
+        #expect(SteelWeekReading.freeDay(for: (0..<7).map { session("\($0)", day: $0) }, today: 0) == nil)
+    }
+
+    @Test("Two sessions of one day stand side by side, the earlier on the left")
+    func twoOnADay() {
+        let (morning, evening) = (session("ride", .bike, hour: 7.5), session())
+        let week = [evening, morning, session("other", day: 4)]
+        #expect(SteelWeekReading.aside(morning, among: week) == -10)
+        #expect(SteelWeekReading.aside(evening, among: week) == 10)
+        #expect(SteelWeekReading.aside(week[2], among: week) == 0)
+    }
+
+    @Test("The offer counts only the changes kept")
+    func whatTheOfferSpares() throws {
+        let changes = try JSONDecoder().decode([V1AdaptChange].self, from: Data(#"""
+        [{ "action": "MODIFY", "sessionId": "tempo", "durationMin": 30, "reason": "" },
+         { "action": "REMOVE", "sessionId": "swim", "reason": "" },
+         { "action": "MODIFY", "sessionId": "long", "reason": "plus doux" }]
+        """#.utf8))
+        let before = ["tempo": 40, "swim": 45, "long": 65]
+        #expect(SteelWeekOffer.spared(in: changes, kept: [0, 1, 2], before: before) == 55)
+        #expect(SteelWeekOffer.spared(in: changes, kept: [0], before: before) == 10)
+    }
+
+    // MARK: - Sessions
+
+    @Test("Plan's entries keep their day, hour and state")
+    func sessionsFromEntries() throws {
+        let day = try #require(TrainingDayId.date("2026-12-23"))
+        let planned = V1PlannedSessionItem(id: "p", date: day, startTime: "18:05", title: " ", type: "SWIM", durationMin: 45, intensity: "VO2MAX", isKey: true)
+        let read = SteelSessionReading.session(from: .planned(planned))
+        #expect(read.day == 2)
+        #expect(read.name == "Natation")
+        #expect(read.hour.map(SteelWords.clock) == "18 h 05")
+        #expect(read.effort == 1)
+        #expect(read.shape == nil)
+        #expect(read.canMove)
+        #expect(SteelSessionReading.session(from: .missed(planned)).state == .missed)
+    }
+
+    @Test("A title does not repeat the sport its sign already says")
+    func titles() {
+        #expect(SteelSessionReading.titled("Course · Endurance 9km", sport: .run).name == "Endurance 9km")
+        let mobility = SteelSessionReading.titled("Mobilité · Hanches et jambes", sport: .strength)
+        #expect(mobility.name == "Mobilité" && mobility.detail == "Hanches et jambes")
+        #expect(SteelSessionReading.titled("Sortie longue", sport: .run).name == "Sortie longue")
+        #expect(SteelSessionReading.titled(nil, sport: .swim).name == "Natation")
+    }
+
+    @Test("The main step says its length and its aim")
+    func theMainStep() throws {
+        let day = try #require(TrainingDayId.date("2026-12-23"))
+        let steps = V1PlannedSessionBreakdown(steps: [
+            V1PlannedSessionStep(key: "a", label: "Échauffement", kind: "warmup", seconds: 600),
+            V1PlannedSessionStep(key: "b", label: "Bloc", target: "5:20–5:38/km", repeatCount: 3, kind: "interval", seconds: 480),
+        ])
+        let item = V1PlannedSessionItem(id: "p", date: day, type: "RUN", breakdown: steps)
+        #expect(SteelSessionReading.session(from: .planned(item)).detail == "3 × 8 min, 5:20–5:38/km")
+    }
+
+    @Test("A session's outline rises with its work and never leaves its frame")
+    func theOutline() throws {
+        let profile = SteelProfile([.init(seconds: 600, effort: 0.38), .init(seconds: 1_200, effort: 0.9), .init(seconds: 480, effort: 0.32)])
+        let middle = profile.rise[profile.rise.count / 2]
+        #expect(middle > 0.8)
+        #expect(try #require(profile.rise.first) < 0.5)
+        #expect(profile.rise.allSatisfy { (0...1).contains($0) })
+        #expect(SteelProfile([]).rise.count == 2)
+    }
+
+    // MARK: - Reading
+
+    @MainActor
+    @Test("Two reads crossing never leave the page waiting", arguments: [SteelDemo.empty, .offline, .day])
+    func crossingReadsSettle(state: SteelDemo) async {
+        let store = SteelDemo.dayStore(state)
+        async let first: Void = store.load()
+        async let second: Void = store.load()
+        _ = await (first, second)
+        await store.load()
+        #expect(store.today.phase != .loading)
+        #expect(store.isWaitingForData == (state == .empty))
+    }
+}

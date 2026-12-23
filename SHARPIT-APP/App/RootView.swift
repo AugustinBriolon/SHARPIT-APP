@@ -44,76 +44,12 @@ struct RootView: View {
     /// Nil in previews and demo hosts, which open no links.
     @Environment(IncomingLinkInbox.self) private var linkInbox: IncomingLinkInbox?
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
+    #if DEBUG
+    @AppStorage(SteelPreview.key) private var showsSteel = false
+    #endif
 
     var body: some View {
-        TabView(selection: Binding(get: { router.selectedTab }, set: { router.tabBarSelected($0) })) {
-            Tab(value: ShellTab.today) {
-                TodayView(
-                    client: SharpitClient(),
-                    tokenProvider: liveToken,
-                    modelContext: modelContext,
-                    activityStatusClient: activityStatusClient,
-                    journalClient: journalClient,
-                    wellnessClient: wellnessClient,
-                    signalClient: sharpitClient,
-                    nutritionClient: sharpitClient,
-                    syncClient: sharpitClient,
-                    appleHealth: appleHealth
-                )
-                .sharpitRegularColumn()
-                .sharpitWideBackdrop()
-            } label: {
-                SharpitTabLabel(String(localized: "Résumé"), systemImage: "house")
-            }
-            Tab(value: ShellTab.plan) {
-                PlanView(
-                    client: plannedSessionClient,
-                    linker: plannedSessionClient,
-                    activityClient: ActivityClient(),
-                    tokenProvider: liveToken
-                )
-            } label: {
-                SharpitTabLabel(ShellDestination.plan.title, systemImage: ShellDestination.plan.systemImage)
-            }
-            Tab(value: ShellTab.coach) {
-                CoachView(
-                    client: CoachChatClient(),
-                    conversations: CoachConversationClient(),
-                    quota: CoachQuotaClient(),
-                    sessions: plannedSessionClient,
-                    activities: ActivityClient(),
-                    tokenProvider: liveToken
-                )
-                .sharpitRegularColumn()
-            } label: {
-                SharpitTabLabel(ShellDestination.coach.title, systemImage: ShellDestination.coach.systemImage)
-            }
-            .badge(coachInbox.unreadCount)
-            Tab(value: ShellTab.activity) {
-                ActivityView(
-                    client: ActivityClient(),
-                    tokenProvider: liveToken
-                )
-                .sharpitRegularColumn()
-            } label: {
-                SharpitTabLabel(ShellDestination.activity.title, systemImage: ShellDestination.activity.systemImage)
-            }
-            if features.isOn(.health) {
-                Tab(value: ShellTab.body) {
-                    SanteView(
-                        profileClient: profileClient,
-                        recoveryClient: sharpitClient,
-                        tokenProvider: liveToken,
-                        modelContext: modelContext
-                    )
-                    .sharpitRegularColumn()
-                } label: {
-                    SharpitTabLabel(ShellDestination.body.title, systemImage: ShellDestination.body.systemImage)
-                }
-            }
-        }
-        .tabViewStyle(.sidebarAdaptable)
-        .modifier(GuidedWorkoutDockHost(dock: workoutDock))
+        shell
         // A tab turned off while showing, or a link to it, lands on Résumé.
         .onChange(of: router.selectedTab, initial: true) { _, tab in
             if tab == .body, !features.isOn(.health) { router.select(.today) }
@@ -299,6 +235,130 @@ struct RootView: View {
         .environment(\.locale, AppLanguage.locale)
         .environment(coachInbox)
         .modifier(LiquidTabBarModifier())
+    }
+
+    /// The app's own shape: five tabs, or the steel design while it is being built (`docs/adr/0085`).
+    @ViewBuilder
+    private var shell: some View {
+        #if DEBUG
+        if showsSteel {
+            SteelShell(
+                sharpit: sharpitClient, sessions: plannedSessionClient, activities: ActivityClient(),
+                status: activityStatusClient, wellness: wellnessClient, trips: CoachMemoryClient(),
+                syncing: sharpitClient, appleHealth: appleHealth,
+                tokenProvider: liveToken, modelContext: modelContext, shipped: page(of:)
+            )
+            .modifier(GuidedWorkoutDockHost(dock: workoutDock))
+        } else {
+            tabs
+        }
+        #else
+        tabs
+        #endif
+    }
+
+    #if DEBUG
+    @ViewBuilder
+    private func page(of tab: ShellTab) -> some View {
+        switch tab {
+        case .today: todayPage
+        case .plan: planPage
+        case .coach: coachPage
+        case .activity: activityPage
+        case .body: bodyPage
+        }
+    }
+    #endif
+
+    private var tabs: some View {
+        TabView(selection: Binding(get: { router.selectedTab }, set: { router.tabBarSelected($0) })) {
+            Tab(value: ShellTab.today) {
+                todayPage
+            } label: {
+                SharpitTabLabel(String(localized: "Résumé"), systemImage: "house")
+            }
+            Tab(value: ShellTab.plan) {
+                planPage
+            } label: {
+                SharpitTabLabel(ShellDestination.plan.title, systemImage: ShellDestination.plan.systemImage)
+            }
+            Tab(value: ShellTab.coach) {
+                coachPage
+            } label: {
+                SharpitTabLabel(ShellDestination.coach.title, systemImage: ShellDestination.coach.systemImage)
+            }
+            .badge(coachInbox.unreadCount)
+            Tab(value: ShellTab.activity) {
+                activityPage
+            } label: {
+                SharpitTabLabel(ShellDestination.activity.title, systemImage: ShellDestination.activity.systemImage)
+            }
+            if features.isOn(.health) {
+                Tab(value: ShellTab.body) {
+                    bodyPage
+                } label: {
+                    SharpitTabLabel(ShellDestination.body.title, systemImage: ShellDestination.body.systemImage)
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .modifier(GuidedWorkoutDockHost(dock: workoutDock))
+    }
+
+    private var todayPage: some View {
+        TodayView(
+            client: SharpitClient(),
+            tokenProvider: liveToken,
+            modelContext: modelContext,
+            activityStatusClient: activityStatusClient,
+            journalClient: journalClient,
+            wellnessClient: wellnessClient,
+            signalClient: sharpitClient,
+            nutritionClient: sharpitClient,
+            syncClient: sharpitClient,
+            appleHealth: appleHealth
+        )
+        .sharpitRegularColumn()
+        .sharpitWideBackdrop()
+    }
+
+    private var planPage: some View {
+        PlanView(
+            client: plannedSessionClient,
+            linker: plannedSessionClient,
+            activityClient: ActivityClient(),
+            tokenProvider: liveToken
+        )
+    }
+
+    private var coachPage: some View {
+        CoachView(
+            client: CoachChatClient(),
+            conversations: CoachConversationClient(),
+            quota: CoachQuotaClient(),
+            sessions: plannedSessionClient,
+            activities: ActivityClient(),
+            tokenProvider: liveToken
+        )
+        .sharpitRegularColumn()
+    }
+
+    private var activityPage: some View {
+        ActivityView(
+            client: ActivityClient(),
+            tokenProvider: liveToken
+        )
+        .sharpitRegularColumn()
+    }
+
+    private var bodyPage: some View {
+        SanteView(
+            profileClient: profileClient,
+            recoveryClient: sharpitClient,
+            tokenProvider: liveToken,
+            modelContext: modelContext
+        )
+        .sharpitRegularColumn()
     }
 
     @MainActor

@@ -1,0 +1,191 @@
+import Foundation
+
+/// A session of the week as the steel pages show it, whatever it came from: a prescription, an
+/// activity, or a brick of either.
+nonisolated struct SteelSession: Identifiable, Hashable, Sendable {
+    /// One stretch of a session: its length, and how hard it is from 0 to 1.
+    struct Stretch: Hashable, Sendable {
+        var seconds: Double
+        var effort: Double
+    }
+
+    var id: String
+    /// The prescription's own id, nil for an activity and a brick.
+    var plannedId: String?
+    var activityId: String?
+    var sport: V1ActivityType
+    var name: String
+    var minutes: Int?
+    /// What it is made of, or how it went.
+    var detail: String?
+    /// 0 for Monday.
+    var day: Int
+    /// Hours after midnight, nil without a set time.
+    var hour: Double?
+    var state: SteelSeatState
+    var effort: Double
+    var isKey = false
+    /// Nil when the session's shape is not known: none is made up.
+    var shape: [Stretch]?
+
+    var look: SteelSeatLook { .init(symbol: sport.steelSymbol, state: state, heat: effort) }
+    var canMove: Bool { plannedId != nil && state != .done }
+}
+
+nonisolated extension V1ActivityType {
+    /// Cut in a ball or in the steel, a filled dumbbell reads where the standing figure blurs.
+    var steelSymbol: String {
+        switch self {
+        case .strength: "dumbbell.fill"
+        case .triathlon: "flag.checkered"
+        default: symbolName
+        }
+    }
+
+    var steelInk: SteelInk {
+        switch self {
+        case .run: .copper
+        case .bike: .gold
+        case .swim: .azure
+        case .strength: .plum
+        case .hike: .moss
+        case .triathlon: .indigo
+        case .other: .rose
+        }
+    }
+}
+
+enum SteelSessionReading {
+    /// The week's sessions from Plan's own entries, so both designs always count the same.
+    static func sessions(from entries: [PlanEntry], calendar: Calendar = .current) -> [SteelSession] {
+        entries.map { session(from: $0, calendar: calendar) }
+    }
+
+    static func session(from entry: PlanEntry, calendar: Calendar = .current) -> SteelSession {
+        switch entry {
+        case .planned(let item): prescription(item, id: entry.id, state: .ahead, calendar: calendar)
+        case .missed(let item): prescription(item, id: entry.id, state: .missed, calendar: calendar)
+        case .executed(let done): activity(done, id: entry.id, calendar: calendar)
+        case .brick(let brick):
+            SteelSession(
+                id: entry.id, sport: .triathlon, name: brick.chain, minutes: brick.totalDurationMin,
+                day: weekday(brick.date, calendar), hour: clock(brick.legs.first?.startTime),
+                state: brick.isMissed ? .missed : .ahead,
+                effort: brick.legs.map { effort(of: $0.intensity) }.max() ?? effort(of: nil), isKey: brick.isKey
+            )
+        case .doneBrick(let brick):
+            SteelSession(
+                id: entry.id, sport: .triathlon, name: brick.chain, minutes: brick.totalDurationMin,
+                day: weekday(brick.date, calendar), hour: hour(of: brick.date, calendar), state: .done,
+                effort: brick.legs.map { effort(of: $0.session.intensity) }.max() ?? effort(of: nil)
+            )
+        }
+    }
+
+    private static func prescription(
+        _ item: V1PlannedSessionItem, id: String, state: SteelSeatState, calendar: Calendar
+    ) -> SteelSession {
+        let title = titled(item.title, sport: item.activityType)
+        return SteelSession(
+            id: id, plannedId: item.id, activityId: item.activityId, sport: item.activityType,
+            name: title.name, minutes: item.durationMin, detail: mainStep(of: item) ?? title.detail, day: weekday(item.date, calendar),
+            hour: clock(item.startTime), state: state, effort: effort(of: item.intensity), isKey: item.isKey,
+            shape: shape(of: item)
+        )
+    }
+
+    private static func activity(_ done: PlanExecutedEntry, id: String, calendar: Calendar) -> SteelSession {
+        let item = done.activity
+        let title = titled(done.plannedTitle ?? item.title, sport: item.type)
+        return SteelSession(
+            id: id, activityId: item.id, sport: item.type,
+            name: title.name,
+            minutes: item.duration.map { Int(($0 / 60).rounded()) },
+            detail: done.complianceScore.map { String(localized: "Conformité \(Int($0.rounded()))") } ?? title.detail,
+            day: weekday(item.date, calendar), hour: hour(of: item.date, calendar), state: .done,
+            effort: item.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62
+        )
+    }
+
+    /// « Course · Tempo » is « Tempo »: the sign beside it already says the sport. « Mobilité · Hanches »
+    /// is « Mobilité », and « Hanches » its detail.
+    static func titled(_ raw: String?, sport: V1ActivityType) -> (name: String, detail: String?) {
+        let title = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !title.isEmpty else { return (sport.label, nil) }
+        let parts = title.components(separatedBy: " · ")
+        guard parts.count > 1, let head = parts.first else { return (title, nil) }
+        let rest = parts.dropFirst().joined(separator: " · ")
+        return head.compare(sport.label, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+            ? (rest.capitalizedFirst, nil)
+            : (head, rest.capitalizedFirst)
+    }
+
+    /// Where an intensity sits on the scale of heat.
+    nonisolated static func effort(of intensity: String?) -> Double {
+        switch intensity.flatMap({ PlannedSessionIntensity(rawValue: $0.uppercased()) }) {
+        case .recovery: 0.46
+        case .endurance, nil: 0.56
+        case .tempo: 0.72
+        case .threshold: 0.86
+        case .vo2max, .race: 1
+        }
+    }
+
+    /// The step that makes the session: « 22 min, 5:20 à 5:38 ».
+    private static func mainStep(of item: V1PlannedSessionItem) -> String? {
+        guard let steps = item.breakdown?.steps else { return nil }
+        let work = steps.filter { $0.kind == "interval" }
+        guard let main = (work.isEmpty ? steps : work).max(by: { ($0.seconds ?? 0) < ($1.seconds ?? 0) }) else { return nil }
+        // « 45 min » says more than « Bloc »; a step without a length keeps its own words.
+        let length = main.seconds.flatMap { $0 >= 60 ? SteelWords.duration(Int(($0 / 60).rounded())) : nil } ?? main.detail ?? main.label
+        let head = main.repeatCount > 1 ? "\(main.repeatCount) × \(length)" : length
+        return [head, main.target].compactMap(\.self).joined(separator: ", ")
+    }
+
+    private static func shape(of item: V1PlannedSessionItem) -> [SteelSession.Stretch]? {
+        guard let steps = item.breakdown?.steps, let segments = SessionShapeSegment.segments(from: steps),
+              !segments.isEmpty else { return nil }
+        let work = effort(of: item.intensity)
+        return segments.map { segment in
+            let effort = switch segment.kind {
+            case "interval": work
+            case "warmup": 0.38
+            case "cooldown", "recovery": 0.32
+            case "rest": 0.28
+            default: min(work, 0.56)
+            }
+            return SteelSession.Stretch(seconds: segment.seconds, effort: effort)
+        }
+    }
+
+    static func weekday(_ date: Date, _ calendar: Calendar) -> Int {
+        (calendar.component(.weekday, from: date) + 5) % 7
+    }
+
+    private static func hour(of date: Date, _ calendar: Calendar) -> Double {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
+    }
+
+    /// « 18:30 » in hours.
+    static func clock(_ text: String?) -> Double? {
+        guard let parts = text?.split(separator: ":"), parts.count >= 2, let hour = Double(parts[0]), let minute = Double(parts[1])
+        else { return nil }
+        return hour + minute / 60
+    }
+}
+
+nonisolated enum SteelWords {
+    /// « 18 h », « 18 h 05 ».
+    static func clock(_ hour: Double) -> String {
+        let minutes = Int((hour * 60).rounded())
+        let (h, m) = (minutes / 60 % 24, minutes % 60)
+        return m == 0 ? String(localized: "\(h) h") : String(localized: "\(h) h \(String(format: "%02d", m))")
+    }
+
+    static func duration(_ minutes: Int) -> String { SharpitFigureFormat.duration(minutes: Double(minutes)) }
+
+    static func longDuration(_ minutes: Int) -> String {
+        minutes < 60 ? String(localized: "\(minutes) minutes") : duration(minutes)
+    }
+}

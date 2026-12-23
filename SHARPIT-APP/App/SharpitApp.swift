@@ -80,6 +80,9 @@ struct SharpitApp: App {
         } else if let screen = ScreenDemo.requested {
             ScreenDemoHost(screen: screen)
                 .sharpitAppearance()
+        } else if let state = SteelDemo.requested {
+            SteelDemoHost(state: state)
+                .sharpitAppearance()
         } else if SteelGalleryDemo.isRequested {
             SteelGallery()
                 .sharpitAppearance()

@@ -1,0 +1,240 @@
+import Foundation
+
+/// What the ring says for one hour of the day: a small line, a sentence whose last words are glass,
+/// and why. Everything in it comes from the day's own data.
+nonisolated struct SteelDaySentence: Equatable, Sendable {
+    enum Action: Equatable, Sendable {
+        case openSession(String)
+        case openWeek, openSleep, openFood, openSources, openRace, openStatus
+        /// The night proposes to change today's session.
+        case answerProposal
+    }
+
+    var small: String
+    var lead: String
+    var word: String
+    var why: String?
+    var action: Action
+}
+
+/// Everything the sentence is read from.
+nonisolated struct SteelDayFacts: Equatable, Sendable {
+    var sessions: [SteelSession] = []
+    var status: ActivityStatusId = .active
+    var race: String?
+    /// What the night proposes for today's session: how many minutes it would last.
+    var proposal: Proposal?
+    var instruction: String?
+    /// Calories left to eat today, nil without a goal.
+    var caloriesLeft: Int?
+    /// Tonight's bedtime, in hours after midnight; past midnight it goes over 24.
+    var bedtime: Double?
+    /// This morning's wake-up, in hours after midnight.
+    var wake: Double?
+    var isWaitingForData = false
+
+    struct Proposal: Equatable, Sendable {
+        var isEasier: Bool
+        var minutes: Int?
+        var why: String
+    }
+
+    /// The hours the ring covers: from waking up to going to bed.
+    var hours: ClosedRange<Double> {
+        let start = min(11, max(4, wake ?? 7))
+        return start...max(start + 10, bedtime ?? 23)
+    }
+
+    func share(of hour: Double) -> Double {
+        min(1, max(0, (hour - hours.lowerBound) / (hours.upperBound - hours.lowerBound)))
+    }
+
+    func hour(atShare share: Double) -> Double {
+        hours.lowerBound + share * (hours.upperBound - hours.lowerBound)
+    }
+}
+
+nonisolated enum SteelDayReading {
+    static func sentence(for facts: SteelDayFacts, at hour: Double) -> SteelDaySentence {
+        let small = SteelWords.clock(hour)
+        if facts.isWaitingForData {
+            return .init(
+                small: String(localized: "Bienvenue"), lead: String(localized: "Je t’attends,"),
+                word: String(localized: "relie ta montre."), why: String(localized: "Une nuit suffit pour commencer."),
+                action: .openSources
+            )
+        }
+        if let held = status(facts.status, small: small) { return held }
+        if let race = facts.race {
+            return .init(small: small, lead: "\(race),", word: String(localized: "c’est aujourd’hui."), why: nil, action: .openRace)
+        }
+        let left = facts.sessions.filter { $0.state == .ahead }.sorted { ($0.hour ?? 24) < ($1.hour ?? 24) }
+        let ahead = left.filter { !isOver($0, at: hour) }
+        if let next = ahead.first {
+            if let proposal = facts.proposal { return proposed(proposal, small: small) }
+            return coming(next, facts: facts, small: small, at: hour, isAfterAnother: facts.sessions.contains { $0.state == .done })
+        }
+        // Its hour has passed and nothing says it was done: asked, never assumed.
+        if let last = left.last, hour < (facts.bedtime ?? 23) - 1 {
+            return .init(
+                small: small, lead: "\(last.name),", word: String(localized: "c’est fait ?"), why: last.detail, action: .openSession(last.id)
+            )
+        }
+        return settled(facts, small: small, at: hour)
+    }
+
+    /// Half an hour of grace after its planned end.
+    private static func isOver(_ session: SteelSession, at hour: Double) -> Bool {
+        session.hour.map { $0 + Double(session.minutes ?? 60) / 60 + 0.5 < hour } ?? false
+    }
+
+    private static func status(_ status: ActivityStatusId, small: String) -> SteelDaySentence? {
+        let resume = String(localized: "Je reprends quand tu me dis.")
+        switch status {
+        case .active: return nil
+        case .sick:
+            return .init(small: small, lead: String(localized: "Malade,"), word: String(localized: "on met en pause."), why: resume, action: .openStatus)
+        case .injured:
+            return .init(small: small, lead: String(localized: "Blessé,"), word: String(localized: "on ménage."), why: resume, action: .openStatus)
+        case .paused:
+            return .init(small: small, lead: String(localized: "En pause,"), word: String(localized: "prends ton temps."), why: resume, action: .openStatus)
+        }
+    }
+
+    private static func proposed(_ proposal: SteelDayFacts.Proposal, small: String) -> SteelDaySentence {
+        let word = proposal.minutes.map { String(localized: "\(SteelWords.longDuration($0)) ?") } ?? String(localized: "ça te va ?")
+        return .init(
+            small: small, lead: proposal.isEasier ? String(localized: "On allège,") : String(localized: "On pousse,"),
+            word: word, why: proposal.why, action: .answerProposal
+        )
+    }
+
+    private static func coming(
+        _ session: SteelSession, facts: SteelDayFacts, small: String, at hour: Double, isAfterAnother: Bool
+    ) -> SteelDaySentence {
+        let action = SteelDaySentence.Action.openSession(session.id)
+        if let start = session.hour, start - hour < 1.5 {
+            let minutes = Int(((start - hour) * 60).rounded())
+            let word = minutes > 0 ? String(localized: "dans \(minutes) min.") : String(localized: "maintenant.")
+            return .init(small: small, lead: session.name, word: word, why: session.detail, action: action)
+        }
+        if isAfterAnother {
+            let word = session.hour.map { String(localized: "à \(SteelWords.clock($0)).") } ?? String(localized: "aujourd’hui.")
+            return .init(small: small, lead: "\(session.name),", word: word, why: facts.instruction, action: action)
+        }
+        let word = session.minutes.map { "\(SteelWords.longDuration($0))." } ?? String(localized: "ta séance.")
+        return .init(small: small, lead: "\(verb(for: session)) \(moment(of: session.hour)),", word: word, why: facts.instruction, action: action)
+    }
+
+    /// Nothing left to do today: the night, a meal, or rest.
+    private static func settled(_ facts: SteelDayFacts, small: String, at hour: Double) -> SteelDaySentence {
+        if let bedtime = facts.bedtime, hour >= bedtime - 3 {
+            return .init(
+                small: small, lead: String(localized: "Couche-toi vers"), word: "\(SteelWords.clock(bedtime)).",
+                why: nil, action: .openSleep
+            )
+        }
+        if let done = facts.sessions.last(where: { $0.state == .done }) {
+            if let left = facts.caloriesLeft, left > 100 {
+                return .init(
+                    small: small, lead: String(localized: "Mange encore"), word: "\(left.formatted()) kcal.",
+                    why: String(localized: "\(done.name), c’est fait."), action: .openFood
+                )
+            }
+            return .init(small: small, lead: "\(done.name),", word: String(localized: "c’est fait."), why: done.detail, action: .openSession(done.id))
+        }
+        return .init(
+            small: small, lead: String(localized: "Repose-toi,"), word: String(localized: "rien aujourd’hui."),
+            why: facts.instruction, action: .openWeek
+        )
+    }
+
+    private static func verb(for session: SteelSession) -> String {
+        switch session.sport {
+        case .run: String(localized: "Cours")
+        case .bike: String(localized: "Roule")
+        case .swim: String(localized: "Nage")
+        case .hike: String(localized: "Marche")
+        case .strength: String(localized: "Renfo")
+        case .triathlon, .other: session.name
+        }
+    }
+
+    private static func moment(of hour: Double?) -> String {
+        guard let hour else { return String(localized: "aujourd’hui") }
+        return switch hour {
+        case ..<11.5: String(localized: "ce matin")
+        case ..<14: String(localized: "ce midi")
+        case ..<17: String(localized: "cet après-midi")
+        default: String(localized: "ce soir")
+        }
+    }
+}
+
+/// One of the four measures: what it says, and where it stands against the athlete's own band.
+nonisolated struct SteelGauge: Identifiable, Equatable, Sendable {
+    enum Kind: String, Sendable { case sleep, recovery, fuel, effort }
+
+    var kind: Kind
+    var says: String
+    /// From 0 to 1 along the rule, the band standing between `band`'s ends; nil before it is known.
+    var place: Double?
+
+    var id: Kind { kind }
+    static let band = 0.32...0.68
+
+    var name: String {
+        switch kind {
+        case .sleep: String(localized: "Sommeil")
+        case .recovery: String(localized: "Récupération")
+        case .fuel: String(localized: "Carburant")
+        case .effort: String(localized: "Effort")
+        }
+    }
+
+    var ink: SteelInk {
+        switch kind {
+        case .sleep: .indigo
+        case .recovery: .azure
+        case .fuel: .gold
+        case .effort: .copper
+        }
+    }
+
+    /// A value that swings around a usual range.
+    static func place(_ value: Double, in range: ClosedRange<Double>) -> Double {
+        let width = max(range.upperBound - range.lowerBound, .ulpOfOne)
+        let share = (value - range.lowerBound) / width
+        return min(0.98, max(0.02, band.lowerBound + share * (band.upperBound - band.lowerBound)))
+    }
+
+    /// A value that starts the day at nothing and climbs to its range.
+    static func climb(_ value: Double, to range: ClosedRange<Double>) -> Double {
+        guard value < range.lowerBound, range.lowerBound > 0 else { return place(value, in: range) }
+        return max(0.02, value / range.lowerBound * band.lowerBound)
+    }
+
+    static func sleep(minutes: Double?, target: Double?) -> SteelGauge {
+        guard let minutes, minutes > 0 else { return .init(kind: .sleep, says: "—") }
+        let place = target.map { Self.place(minutes, in: ($0 - 30)...($0 + 30)) }
+        return .init(kind: .sleep, says: SteelWords.duration(Int(minutes.rounded())), place: place)
+    }
+
+    static func recovery(hrv: Double?, low: Double?, high: Double?) -> SteelGauge {
+        guard let hrv else { return .init(kind: .recovery, says: "—") }
+        let range = low.flatMap { low in high.map { min(low, $0)...max(low, $0) } }
+        return .init(kind: .recovery, says: "\(Int(hrv.rounded())) ms", place: range.map { Self.place(hrv, in: $0) })
+    }
+
+    static func fuel(eaten: Double?, goal: Double?) -> SteelGauge {
+        guard let eaten, eaten > 0 else { return .init(kind: .fuel, says: String(localized: "à noter")) }
+        let place = goal.flatMap { $0 > 0 ? Self.climb(eaten, to: ($0 * 0.9)...($0 * 1.1)) : nil }
+        return .init(kind: .fuel, says: Int(eaten.rounded()).formatted(), place: place)
+    }
+
+    static func effort(score: Double?, low: Double?, high: Double?) -> SteelGauge {
+        guard let score else { return .init(kind: .effort, says: "—") }
+        let range = low.flatMap { low in high.map { min(low, $0)...max(low, $0) } }
+        return .init(kind: .effort, says: score.formatted(.number.precision(.fractionLength(0...1))), place: range.map { Self.climb(score, to: $0) })
+    }
+}

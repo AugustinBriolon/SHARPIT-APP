@@ -23,6 +23,9 @@ struct SettingsView: View {
     let privacyClient: any PrivacyConsentServing
 
     @Environment(\.dismiss) private var dismiss
+    #if DEBUG
+    @AppStorage(SteelPreview.key) private var showsSteel = false
+    #endif
     @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .system
     @State private var profile: AthleteProfileStore
     @State private var push = PushNotificationManager.shared
@@ -75,10 +78,13 @@ struct SettingsView: View {
                 #if DEBUG
                 // The steel design being built (docs/adr/0085), judged on the athlete's own iPhone.
                 Section {
+                    Toggle(isOn: $showsSteel) {
+                        SharpitSettingsLabel(title: "Nouveau design", detail: "Jour et Semaine", symbol: "circle.hexagongrid")
+                    }
                     NavigationLink {
-                        SteelGallery().navigationTitle(Text(verbatim: "Nouveau design")).navigationBarTitleDisplayMode(.inline)
+                        SteelGallery().navigationTitle(Text(verbatim: "Les pièces")).navigationBarTitleDisplayMode(.inline)
                     } label: {
-                        SharpitSettingsLabel(title: "Nouveau design", detail: "Les bases", symbol: "circle.hexagongrid")
+                        SharpitSettingsLabel(title: "Les pièces du nouveau design", symbol: "square.stack.3d.up")
                     }
                 }
                 .sharpitListRows()
