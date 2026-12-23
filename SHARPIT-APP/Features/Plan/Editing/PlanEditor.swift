@@ -16,6 +16,10 @@ final class PlanEditor {
     private let plan: PlanStore
     /// Set by `PlanView` once the router is in its environment.
     @ObservationIgnored var onChanged: () -> Void = {}
+    /// The write under way, and how many wait with it: a session moved then put back must reach the
+    /// server in that order, and the plan is read again once, after the last.
+    @ObservationIgnored private var last: Task<Void, Never>?
+    @ObservationIgnored private var waiting = 0
 
     init(
         mutator: any PlannedSessionMutating,
@@ -90,7 +94,10 @@ final class PlanEditor {
         failure: String,
         _ operation: @escaping @Sendable (any PlannedSessionMutating, String) async throws -> Void
     ) {
-        Task {
+        waiting += 1
+        last = Task { [previous = last] in
+            await previous?.value
+            defer { waiting -= 1 }
             do {
                 try await SharpitRetry.run(keptAs: .change("session:\(sessionId)")) {
                     try await operation(mutator, try await tokenProvider())
@@ -102,7 +109,7 @@ final class PlanEditor {
             } catch {
                 SharpitWriteFailures.shared.report(failure)
             }
-            onChanged()
+            if waiting == 1 { onChanged() }
         }
     }
 

@@ -338,6 +338,28 @@ private func sessionIds(in plan: PlanStore) -> [String] {
 }
 
 @MainActor
+@Test func aMovePutBackReachesTheServerAfterTheMove() async throws {
+    let today = calendar.startOfDay(for: .now)
+    let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: today))
+    let session = V1PlannedSessionItem(id: "s1", date: today, type: "RUN")
+    let plan = await loadedPlan(with: [session])
+    let mutator = RecordingMutator()
+    let editor = PlanEditor(mutator: mutator, tokenProvider: { "tok" }, plan: plan)
+    var reads = 0
+    editor.onChanged = { reads += 1 }
+
+    // Put back from where it now stands: from the session as it was, nothing would have changed.
+    let moved = editor.move(session, to: tomorrow)
+    let back = editor.move(moved, to: session.date)
+    #expect(calendar.isDate(back.date, inSameDayAs: today))
+
+    for _ in 0..<50 where reads == 0 { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(mutator.calls.compactMap { $0.fields?.values["date"]?.string }.count == 2)
+    #expect(mutator.calls.last?.fields?.values["date"]?.string?.hasPrefix(APIDate.dayString(today)) == true)
+    #expect(reads == 1, "the plan is read again once both are sent")
+}
+
+@MainActor
 @Test func aCreationWaitsForTheServerThenShowsTheSession() async throws {
     let plan = await loadedPlan(with: [])
     let editor = PlanEditor(mutator: RecordingMutator(), tokenProvider: { "tok" }, plan: plan)
