@@ -5,7 +5,6 @@ import SwiftUI
 struct SteelScanPage: View {
     let store: SteelFoodStore
     let meal: FoodLogMeal
-    let back: String
     var onAdded: (String) -> Void = { _ in }
 
     @State private var found: V1FoodProduct?
@@ -17,7 +16,6 @@ struct SteelScanPage: View {
     /// Asked before the camera is made: refused, it would be a black window.
     @State private var isAllowed: Bool?
     @State private var leaf: Leaf?
-    @Namespace private var doors
     @Environment(\.openURL) private var openURL
 
     private enum Leaf: Identifiable, Hashable {
@@ -27,7 +25,7 @@ struct SteelScanPage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: SteelFoodWords.meal(meal), back: back) {
+        SteelLeaf(small: SteelFoodWords.meal(meal)) {
             SteelSentence(String(localized: "Vise le code-barres."), size: 26).padding(.top, 8)
             window.padding(.top, 16)
             result.padding(.top, 18)
@@ -49,27 +47,26 @@ struct SteelScanPage: View {
             }
             .padding(.top, 20)
         }
-        .fullScreenCover(item: $leaf) { leaf in
+        .steelPush(item: $leaf) { leaf in
             Group {
                 switch leaf {
-                case .portion(let product): SteelPortionPage(store: store, subject: .product(product), meal: meal, back: String(localized: "Scanner"), onAdded: onAdded)
-                case .create: SteelOwnFoodPage(store: store, food: nil, name: "", meal: meal, back: String(localized: "Scanner"), onAdded: onAdded)
+                case .portion(let product): SteelPortionPage(store: store, subject: .product(product), meal: meal, onAdded: onAdded)
+                case .create: SteelOwnFoodPage(store: store, food: nil, name: "", meal: meal, onAdded: onAdded)
                 }
             }
-            .navigationTransition(.zoom(sourceID: leaf, in: doors))
         }
         .task { isAllowed = BarcodeScannerView.isSupported ? await AVCaptureDevice.requestAccess(for: .video) : false }
     }
 
     private var window: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color(steel: 0x15181C))
+            RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black)
             // Out of sight under a page opened from here, the camera rests.
             if isAllowed == true, leaf == nil {
                 GeometryReader { proxy in
                     BarcodeScannerView(aim: CGRect(origin: .zero, size: proxy.size).insetBy(dx: 24, dy: proxy.size.height * 0.22)) { code in Task { await look(code) } }
                 }
-                .clipShape(.rect(cornerRadius: 34))
+                .clipShape(.rect(cornerRadius: 24))
             } else if isAllowed == false {
                 VStack(spacing: 14) {
                     Text("L’appareil photo n’est pas autorisé.").font(SteelType.label).foregroundStyle(.white)
@@ -79,8 +76,6 @@ struct SteelScanPage: View {
                 }
                 .padding(20)
             }
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .strokeBorder(LinearGradient(colors: [.black.opacity(0.7), .white.opacity(0.6)], startPoint: .top, endPoint: .bottom), lineWidth: 1.4).allowsHitTesting(false)
         }
         .frame(height: 380)
     }
@@ -97,13 +92,12 @@ struct SteelScanPage: View {
             }
             .onTapGesture { leaf = .portion(found) }
             .accessibilityAction(named: "Choisir la portion") { leaf = .portion(found) }
-            .matchedTransitionSource(id: Leaf.portion(found), in: doors)
         } else if isLooking {
-            Text("Je cherche").font(SteelType.label).opacity(0.82)
+            Text("Je cherche").font(SteelType.label).foregroundStyle(SharpitColor.slate)
         } else if let said {
             VStack(alignment: .leading, spacing: 10) {
-                Text(said).font(SteelType.label).opacity(0.86)
-                SteelSoftButton(String(localized: "Créer cet aliment"), symbol: "plus") { leaf = .create }.matchedTransitionSource(id: Leaf.create, in: doors)
+                Text(said).font(SteelType.label).foregroundStyle(SharpitColor.slate)
+                SteelSoftButton(String(localized: "Créer cet aliment"), symbol: "plus") { leaf = .create }
             }
         }
     }

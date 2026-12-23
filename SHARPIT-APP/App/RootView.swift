@@ -257,7 +257,7 @@ struct RootView: View {
                 syncing: sharpitClient, appleHealth: appleHealth,
                 tokenProvider: liveToken, modelContext: modelContext, shipped: page(of:)
             )
-            .modifier(SteelWorkoutHost(dock: workoutDock))
+            .environment(workoutDock)
         } else {
             tabs
         }

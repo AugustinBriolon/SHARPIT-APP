@@ -3,15 +3,12 @@ import SwiftUI
 struct SteelDayPage: View {
     let store: SteelDayStore
     let plan: PlanStore
-    let fold: SteelFold
     let recordings: SteelRecordings
-    var doors: Namespace.ID?
     let open: SteelOpener
 
     /// Where the finger holds the day; nil follows the clock.
     @State private var heldHour: Double?
     @State private var isAnswering = false
-    @Namespace private var own
     @Environment(\.features) private var features
     @State private var isPickingDay = false
 
@@ -30,26 +27,31 @@ struct SteelDayPage: View {
         )
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                date
-                SteelDayRing(facts: facts, hour: hour, fold: fold, open: { open(.session($0.id)) }) {
+                SteelDayRing(facts: facts, hour: hour, open: { open(.session($0.id)) }) {
                     heart(facts: facts, hour: hour.wrappedValue)
                 }
                 .padding(.horizontal, -24)
-                SteelGaugeRow(gauges: store.gauges.followed(features), doors: doors) { open(.gauge($0)) }.padding(.top, 6)
+                SteelGaugeRow(gauges: store.gauges.followed(features)){ open(.gauge($0)) }.padding(.top, 6)
                 below(facts: facts, hour: hour.wrappedValue).padding(.top, 34)
             }
             .steelColumn()
-            .padding(.top, 10)
-            .padding(.bottom, 110)
+            .padding(.top, 2)
+            .padding(.bottom, 32)
         }
         .steelScroll()
         .refreshable { await store.load(force: true) }
         // The hour held under the finger is a look ahead: coming back to the app is now again.
-        .onChange(of: fold.side) { heldHour = nil }
+        .onDisappear { heldHour = nil }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { date }
+            ToolbarItem(placement: .topBarTrailing) { Button("Toi et les réglages", systemImage: "person") { open(.settings(nil)) } }
+        }
+        .steelPage()
         .sheet(isPresented: $isPickingDay) { calendar }
-        .fullScreenCover(isPresented: $isAnswering) {
+        .steelSheet(isPresented: $isAnswering) {
             if let proposal = store.fold?.morningProposal {
-                SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer).navigationTransition(.zoom(sourceID: "proposal", in: own))
+                SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer)
             }
         }
     }
@@ -58,7 +60,11 @@ struct SteelDayPage: View {
 
     private var date: some View {
         Button { isPickingDay = true } label: {
-            Text(TrainingDayId.displayName(store.today.dayId)).font(SteelType.note).opacity(0.76).frame(minHeight: 28).contentShape(.rect)
+            HStack(spacing: 5) {
+                Text(TrainingDayId.displayName(store.today.dayId)).font(SteelType.font(15, weight: .semibold))
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate)
+            }
+            .frame(minHeight: 44).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isHeader)
@@ -74,21 +80,20 @@ struct SteelDayPage: View {
             VStack(spacing: 6) {
                 SteelSentence(String(localized: "Je n’y arrive pas,"), size: 26)
                 GlassWord(String(localized: "réessayer ?")) { Task { await store.load(force: true) } }
-                Text(message).font(SteelType.note).opacity(0.8).multilineTextAlignment(.center)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center)
             }
         case .unauthorized:
             heartText(.init(small: "", lead: String(localized: "Ta session"), word: String(localized: "a expiré."), why: nil, action: .openSources), isLive: false)
         default:
             let sentence = SteelDayReading.sentence(for: facts, at: hour)
             heartText(sentence, isLive: true)
-                .matchedTransitionSource(id: "proposal", in: own)
                 .animation(.easeOut(duration: 0.2), value: "\(sentence.lead)\(sentence.word)")
         }
     }
 
     private func heartText(_ sentence: SteelDaySentence, isLive: Bool) -> some View {
         VStack(spacing: 0) {
-            Text(sentence.small).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.76).contentTransition(.numericText())
+            Text(sentence.small).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
             SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
             if isLive {
                 GlassWord(sentence.word, size: 30) { act(on: sentence.action) }.padding(.top, 1)
@@ -96,7 +101,7 @@ struct SteelDayPage: View {
                 SteelSentence(sentence.word, size: 30)
             }
             if let why = sentence.why {
-                Text(why).font(SteelType.note).opacity(0.8).lineLimit(2).minimumScaleFactor(0.85).padding(.top, 9)
+                Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.85).padding(.top, 9)
             }
         }
         .multilineTextAlignment(.center)
@@ -108,7 +113,7 @@ struct SteelDayPage: View {
         VStack(alignment: .leading, spacing: 34) {
             if store.today.isToday, store.hasFeeling == false, !facts.isWaitingForData { feeling }
             if facts.status != .active {
-                Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).opacity(0.82)
+                Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             } else {
                 ForEach(facts.sessions.filter { $0.state != .ahead || $0.hour == nil }) { session in
                     done(session)
@@ -133,9 +138,7 @@ struct SteelDayPage: View {
                             ground: SteelGrounds.shared.ground(of: activity, for: .plate), morph: SteelMorph(from: nil, to: shown), grown: 0, blend: 1,
                             label: String(localized: "Ton parcours, \(recording.detail.distanceM.map(SteelMeasureWords.kilometres) ?? "")")
                         )
-                        .steelHome(.map, of: session.id, in: .day)
                         SteelTrace(morph: SteelMorph(from: nil, to: shown), grown: 0, blend: 1, share: 1, presence: 0)
-                            .steelHome(.line, of: session.id, in: .day)
                     }
                     .contentShape(.rect)
                 }
@@ -228,21 +231,19 @@ struct SteelSessionLine: View {
 
     var body: some View {
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 1) {
-                if let when { Text(when).font(SteelType.note).opacity(0.78).steelHome(.when, of: session.id, in: .day, size: 15) }
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    SteelEngraving(mark: .symbol(session.sport.steelSymbol), ink: session.sport.steelInk, isLit: session.state != .missed, size: 24)
-                        .steelHome(.sign, of: session.id, in: .day, size: 24)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
-                    SteelSentence(session.name, size: 24)
-                        .steelHome(.name, of: session.id, in: .day, size: 24)
-                    Spacer(minLength: 8)
-                    if let minutes = session.minutes {
-                        Text(SteelWords.duration(minutes)).font(SteelType.font(24, relativeTo: .title3)).tracking(-0.9).layoutPriority(1)
+            HStack(alignment: .top, spacing: 12) {
+                CliniqueSportTile(symbol: session.sport.symbolName, isDimmed: session.state == .missed, sport: session.sport)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let when { Text(when).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(session.name).font(SteelType.font(18, weight: .semibold))
+                        Spacer(minLength: 8)
+                        if let minutes = session.minutes { Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold)).layoutPriority(1) }
                     }
+                    if let detail = session.detail { Text(detail).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                    if let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
                 }
-                if let detail = session.detail { Text(detail).font(SteelType.note).opacity(0.76) }
-                if let shape = session.shape { SteelLine(shape: shape).steelHome(.line, of: session.id, in: .day).padding(.top, 8) }
+                .frame(minHeight: 44, alignment: .leading)
             }
             .multilineTextAlignment(.leading)
             .contentShape(.rect)
@@ -253,18 +254,9 @@ struct SteelSessionLine: View {
 }
 
 extension View {
-    /// A page scrolls under the bar and fades out before it.
+    /// A page scrolls under the system's glass, at both ends.
     func steelScroll() -> some View {
-        scrollIndicators(.hidden)
-            .scrollClipDisabled()
-            .mask {
-                VStack(spacing: 0) {
-                    Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 40)
-                    Color.clear.frame(height: 66)
-                }
-                .ignoresSafeArea(edges: .top)
-            }
+        scrollIndicators(.hidden).scrollEdgeEffectStyle(.soft, for: .all)
     }
 
     /// One column at the design's own width, centred on an iPad.

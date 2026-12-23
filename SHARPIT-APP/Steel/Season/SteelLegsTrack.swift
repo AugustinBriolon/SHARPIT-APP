@@ -14,12 +14,11 @@ struct SteelLegsTrack: View {
     }
 
     let legs: [Leg]
-    var doors: Namespace.ID?
     var open: ((String) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SteelTrack(parts: legs.map { .init(amount: $0.seconds, color: SteelColor.poured($0.sport.map(Self.heat) ?? 0.34)) }, height: 34)
+            SteelTrack(parts: legs.map { .init(amount: $0.seconds, color: SteelColor.heat($0.sport.map(Self.heat) ?? 0.34)) }, height: 34)
             VStack(spacing: 0) { ForEach(legs) { row($0) } }
         }
     }
@@ -30,11 +29,7 @@ struct SteelLegsTrack: View {
             mark: .symbol(leg.sport?.steelSymbol ?? "arrow.right"), ink: leg.sport?.steelInk ?? .copper, isLit: leg.sport != nil, size: 24
         ))
         if let id = leg.activityId, let open {
-            if let doors {
-                Button { open(id) } label: { item }.buttonStyle(.plain).matchedTransitionSource(id: AnyHashable(id), in: doors)
-            } else {
-                Button { open(id) } label: { item }.buttonStyle(.plain)
-            }
+            Button { open(id) } label: { item }.buttonStyle(.plain)
         } else {
             item
         }

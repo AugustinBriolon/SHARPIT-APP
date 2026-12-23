@@ -12,7 +12,7 @@ struct SteelFirstBody: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Un endroit à ménager ?"))
             SteelBodyFigure(heat: .marks(marks), touched: touch, offered: OnboardingInjuryDraft.bodyParts).frame(height: 330)
-            if let injury { sentence(injury).padding(.top, 6) } else { Text("Touche là où ça fait mal").font(SteelType.label).opacity(0.82).frame(maxWidth: .infinity) }
+            if let injury { sentence(injury).padding(.top, 6) } else { Text("Touche là où ça fait mal").font(SteelType.label).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity) }
             others.padding(.top, 14)
             grounds.padding(.top, 14)
         }
@@ -108,7 +108,7 @@ struct SteelFirstBody: View {
             }
             if store.healthGrounds.contains(where: HealthGroundCatalog.needsClearance) {
                 Text("Demande l'avis de ton médecin avant les séances intenses. D'ici là, le coach reste sur une intensité modérée.")
-                    .font(SteelType.label).opacity(0.86).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
+                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
             }
             SteelMenu(choices: HealthGroundCatalog.entries(for: store.identity.sex).map { entry in
                 entry.asksDetails
@@ -118,7 +118,7 @@ struct SteelFirstBody: View {
                     }
                     : SteelChoice(title: entry.label, isChosen: store.healthGrounds.contains { $0.key == entry.key }, children: stages(of: entry))
             }) {
-                SteelSoftLabel(title: String(localized: "Ma santé"), symbol: "heart").glassEffect(.regular.interactive(), in: .capsule)
+                SteelSoftLabel(title: String(localized: "Ma santé"), symbol: "heart").steelTile()
             }
             .steelPopover(isPresented: $detailing) { SteelTextPanel(prompt: String(localized: "Précise en quelques mots"), text: $details, isLong: true) }
             .onChange(of: detailing) { _, isOpen in

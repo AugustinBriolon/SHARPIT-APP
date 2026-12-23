@@ -3,7 +3,6 @@ import SwiftUI
 /// When the athlete can train: a day picked on the week's rail, its hours held open on the day's ring.
 struct SteelFreePage: View {
     let store: SteelMeStore
-    let back: String
 
     @State private var day = SteelDaysRail.order[SteelSessionReading.weekday(.now, .current)]
     @Environment(\.colorScheme) private var colorScheme
@@ -14,7 +13,7 @@ struct SteelFreePage: View {
     private var window: SteelWindow? { isFree ? plan.slots?.first.flatMap(SteelWindow.init) : nil }
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Tes disponibilités"), back: back) {
+        SteelLeaf(small: String(localized: "Tes disponibilités")) {
             SteelSentence(sentence, size: 26).contentTransition(.numericText()).frame(minHeight: 44).padding(.top, 8)
             rail.padding(.top, 14)
             ring.padding(.top, 10)
@@ -77,12 +76,12 @@ struct SteelFreePage: View {
             Button { withAnimation(.snappy) { day = here } } label: {
                 ZStack {
                     if isFree {
-                        SteelBall(heat: isHere ? 0.84 : nil).padding(-SteelBall.margin).frame(width: 42, height: 42)
+                        SteelBall(tint: isHere ? SharpitColor.foreground : nil).padding(-SteelBall.margin).frame(width: 42, height: 42)
                         if let window = week.dayPlan(here)?.slots?.first.flatMap(SteelWindow.init) {
-                            Text(Self.short(window)).font(.custom(SteelType.family, fixedSize: 13).weight(.bold)).foregroundStyle(isHere ? .white : SteelColor.onBall)
+                            Text(Self.short(window)).font(SteelType.fixed(13, weight: .bold)).foregroundStyle(isHere ? SharpitColor.primaryForeground : SharpitColor.foreground)
                         }
                     } else if isHere {
-                        Circle().strokeBorder(.primary.opacity(0.9), lineWidth: 2).frame(width: 34, height: 34)
+                        Circle().strokeBorder(SharpitColor.foreground.opacity(0.9), lineWidth: 2).frame(width: 34, height: 34)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
@@ -110,18 +109,18 @@ struct SteelFreePage: View {
             SteelTrackSurface(pose: .init(fold: 0, crown: crown, rail: .zero, railLength: 331, filled: -0.03, bead: 0, isDark: colorScheme == .dark)).accessibilityHidden(true)
             VStack(spacing: 2) {
                 SteelSentence(window.map(Self.words) ?? (isFree ? String(localized: "Quand tu veux") : String(localized: "Repos")), size: 32).multilineTextAlignment(.center).contentTransition(.numericText())
-                if let window { Text(window.partOfDay).font(SteelType.label).opacity(0.8) }
+                if let window { Text(window.partOfDay).font(SteelType.label).foregroundStyle(SharpitColor.slate) }
             }
             .frame(width: 230).position(x: crown.x, y: crown.y + SteelTrackGeometry.ringDiameter / 2)
             if let window {
                 SteelHeldArc(from: window.share(window.start), to: window.share(window.end), crown: crown)
-                    .stroke(LinearGradient(colors: [SteelColor.poured(0.56), SteelColor.poured(0.7), SteelColor.poured(0.86)], startPoint: .leading, endPoint: .trailing), style: StrokeStyle(lineWidth: 11, lineCap: .round))
+                    .stroke(SteelColor.fill, style: StrokeStyle(lineWidth: 11, lineCap: .round))
                     .allowsHitTesting(false)
                 grip(window.start, crown: crown, name: String(localized: "Début")) { window.starting(at: $0) }
                 grip(window.end, crown: crown, name: String(localized: "Fin")) { window.ending(at: $0) }
             }
-            Text(SteelWords.clock(SteelWindow.day.lowerBound)).font(SteelType.caption).opacity(0.76).position(x: crown.x - 62, y: 336)
-            Text(SteelWords.clock(SteelWindow.day.upperBound)).font(SteelType.caption).opacity(0.76).position(x: crown.x + 62, y: 336)
+            Text(SteelWords.clock(SteelWindow.day.lowerBound)).font(SteelType.caption).foregroundStyle(SharpitColor.slate).position(x: crown.x - 62, y: 336)
+            Text(SteelWords.clock(SteelWindow.day.upperBound)).font(SteelType.caption).foregroundStyle(SharpitColor.slate).position(x: crown.x + 62, y: 336)
         }
         .frame(height: 350)
         .coordinateSpace(.named("ring"))

@@ -8,11 +8,11 @@ struct SteelVersusRow: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
         layout {
-            Text(versus.name).font(SteelType.note).opacity(0.85).frame(width: typeSize.isAccessibilitySize ? nil : 122, alignment: .leading)
+            Text(versus.name).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: typeSize.isAccessibilitySize ? nil : 122, alignment: .leading)
             Groove(done: versus.doneShare, reference: versus.referenceShare, heat: versus.heat).frame(height: 20)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(versus.done).font(SteelType.font(17, weight: .medium))
-                Text(verbatim: " / \(versus.reference)").font(SteelType.caption).opacity(0.72)
+                Text(versus.done).font(SteelType.font(16, weight: .medium))
+                Text(verbatim: " / \(versus.reference)").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -42,7 +42,7 @@ struct SteelVersusRow: View {
                     context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
                 }
                 let y = size.height / 2
-                line(CGPoint(x: x(0), y: y), CGPoint(x: x(1), y: y), .primary.opacity(0.14), 2)
+                line(CGPoint(x: x(0), y: y), CGPoint(x: x(1), y: y), SharpitColor.foreground.opacity(0.14), 2)
                 if done > 0.01 { line(CGPoint(x: x(0), y: y), CGPoint(x: x(done), y: y), SteelColor.line(heat, isDark: colorScheme == .dark), 4) }
                 line(CGPoint(x: x(reference), y: y - 8), CGPoint(x: x(reference), y: y + 8), .primary, 2.4)
             }
@@ -127,17 +127,17 @@ struct SteelZones: View {
                 trailing: zones.first { $0.id == chosen }.map(range) ?? String(localized: "surtout en zone \(most + 1)")
             )
             SteelTrack(parts: zones.enumerated().map { index, zone in
-                .init(amount: zone.seconds, color: SteelColor.poured(heats[index]).opacity(chosen == nil || chosen == zone.id ? 1 : 0.22))
+                .init(amount: zone.seconds, color: SteelColor.heat(heats[index]).opacity(chosen == nil || chosen == zone.id ? 1 : 0.22))
             })
             .padding(.top, 10)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 0, alignment: .leading)], alignment: .leading, spacing: 4) {
                 ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
                     Button { withAnimation(.snappy) { chosen = chosen == zone.id ? nil : zone.id } } label: {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(zone.seconds < 30 ? "0" : SteelWords.duration(max(1, Int((zone.seconds / 60).rounded())))).font(SteelType.font(17, weight: .medium)).tracking(-0.4)
+                            Text(zone.seconds < 30 ? "0" : SteelWords.duration(max(1, Int((zone.seconds / 60).rounded())))).font(SteelType.font(16, weight: .medium)).tracking(-0.4)
                             HStack(spacing: 5) {
                                 Circle().fill(SteelColor.line(heats[index], isDark: colorScheme == .dark)).frame(width: 7, height: 7)
-                                Text("Zone \(index + 1)").font(SteelType.font(12, relativeTo: .caption)).opacity(0.8)
+                                Text("Zone \(index + 1)").font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
                             }
                         }
                         .lineLimit(1)
@@ -189,9 +189,9 @@ struct SteelSwimLanes: View {
                 let depth = set.paceSecPer100m.map { slow > fast ? (slow - $0) / (slow - fast) : 0.5 } ?? 0
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Text("\(Int(set.distanceM)) m").font(SteelType.font(17, weight: depth > 0.5 ? .medium : .regular))
+                        Text("\(Int(set.distanceM)) m").font(SteelType.font(16, weight: depth > 0.5 ? .medium : .regular))
                         Spacer(minLength: 8)
-                        Text(set.paceSecPer100m.map(SteelMeasureWords.clock) ?? "—").font(SteelType.font(17, weight: .medium))
+                        Text(set.paceSecPer100m.map(SteelMeasureWords.clock) ?? "—").font(SteelType.font(16, weight: .medium))
                     }
                     .tracking(-0.3)
                     lane(share: set.distanceM / longest, depth: depth)
@@ -204,26 +204,13 @@ struct SteelSwimLanes: View {
     }
 
     private func lane(share: Double, depth: Double) -> some View {
-        let isDark = colorScheme == .dark
-        return GeometryReader { proxy in
+        GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(LinearGradient(
-                        colors: isDark ? [Color(steel: 0x0B0D10), Color(steel: 0x2A3037)] : [Color(steel: 0x9FA6AD), Color(steel: 0xD3D8DC)],
-                        startPoint: .top, endPoint: .bottom
-                    ))
-                    .strokeBorder(LinearGradient(colors: [.black.opacity(0.45), .white.opacity(isDark ? 0.25 : 0.95)], startPoint: .top, endPoint: .bottom), lineWidth: 1.1)
-                Capsule()
-                    .fill(LinearGradient(
-                        colors: [
-                            Color(steel: 0x8CCBEC).mix(with: Color(steel: 0x1C4FA8), by: depth), Color(steel: 0x5AAEDD).mix(with: Color(steel: 0x233A9E), by: depth),
-                        ], startPoint: .leading, endPoint: .trailing
-                    ))
-                    .padding(3)
-                    .frame(width: max(17, proxy.size.width * share))
+                Capsule().fill(SharpitColor.divider)
+                Capsule().fill(SportHue.swim.opacity(0.45 + 0.55 * depth)).frame(width: max(8, proxy.size.width * share))
             }
         }
-        .frame(height: 17)
+        .frame(height: 8)
     }
 }
 

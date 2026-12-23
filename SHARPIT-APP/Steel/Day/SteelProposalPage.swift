@@ -8,11 +8,11 @@ struct SteelProposalPage: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        SteelLeaf(small: name, back: String(localized: "Jour")) {
+        SteelLeaf(small: name) {
             SteelSentence(proposal.why, size: 26).padding(.top, 14)
             SteelSentence(question, size: 26).padding(.top, 2)
             if let shapes = proposal.shapes { drawing(shapes).padding(.top, 26) }
-            Text(proposal.changeSummary).font(SteelType.label).opacity(0.82).padding(.top, 10)
+            Text(proposal.changeSummary).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
             if let evidence = proposal.evidence, !evidence.isEmpty {
                 SteelHead(title: String(localized: "Ce que dit ton corps")).padding(.top, 32)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 26, alignment: .topLeading)], alignment: .leading, spacing: 26) {
@@ -51,7 +51,7 @@ struct SteelProposalPage: View {
         let whole = max(was, now, 1)
         return GeometryReader { proxy in
             ZStack(alignment: .bottomLeading) {
-                SteelProfileShape(profile: SteelProfile(stretches(shapes.from)), isClosed: true).fill(.primary.opacity(0.10))
+                SteelProfileShape(profile: SteelProfile(stretches(shapes.from)), isClosed: true).fill(SharpitColor.foreground.opacity(0.10))
                     .frame(width: proxy.size.width * was / whole)
                 SteelLine(shape: stretches(shapes.to), height: 120).frame(width: proxy.size.width * now / whole)
             }

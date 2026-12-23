@@ -6,8 +6,6 @@ struct SteelBrickPage: View {
     let desk: SteelSessionDesk
     let brick: PlanBrick
     let usualDay: Double?
-    let back: String
-    let flight: SteelFlight
     let close: () -> Void
     let open: SteelOpener
 
@@ -16,10 +14,9 @@ struct SteelBrickPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                head.zIndex(2)
                 SteelTitle(sport: .triathlon) {
-                    SteelSentence(brick.chain, size: 26).steelLands(.name, size: 26)
-                    if let minutes = brick.totalDurationMin { SteelSentence(SteelWords.longDuration(minutes), size: 26).opacity(0.78 * flight.words) }
+                    SteelSentence(brick.chain, size: 26)
+                    if let minutes = brick.totalDurationMin { SteelSentence(SteelWords.longDuration(minutes), size: 26).foregroundStyle(SharpitColor.slate) }
                 }
                 .padding(.top, 10)
                 VStack(alignment: .leading, spacing: 0) {
@@ -32,21 +29,17 @@ struct SteelBrickPage: View {
                         SteelWideRule.load(load, usualDay: usualDay).frame(maxWidth: 170, alignment: .leading).padding(.top, 34)
                     }
                 }
-                .opacity(flight.words)
             }
             .steelColumn()
             .padding(.top, 2)
-            .padding(.bottom, 110)
+            .padding(.bottom, 32)
         }
         .steelScroll()
-        .steelPullsClosed(close: close)
-        .overlay(alignment: .bottom) {
-            SteelLeafBar(back: back, close: close) {
-                open(.discuss(CoachDiscuss.describe(.plannedSession(sessionId: brick.legs[0].id), name: chain)))
-            }
-            .opacity(flight.words)
+        .steelBar(SteelWords.moment(brick.date, hour: SteelSessionReading.clock(brick.legs[0].startTime)), isKey: brick.isKey, choices: links) {
+            open(.discuss(CoachDiscuss.describe(.plannedSession(sessionId: brick.legs[0].id), name: chain)))
         }
-        .fullScreenCover(item: $linking) { leg in
+        .steelPage()
+        .steelSheet(item: $linking) { leg in
             SteelLinkPage(item: leg, desk: desk) {
                 linking = nil
                 open(.sessionDone)
@@ -59,18 +52,6 @@ struct SteelBrickPage: View {
     private var chain: String {
         brick.legs.map(\.displayType).enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercasedFirst }
             .joined(separator: String(localized: " puis "))
-    }
-
-    private var head: some View {
-        HStack(spacing: 8) {
-            Text(SteelWords.moment(brick.date, hour: SteelSessionReading.clock(brick.legs[0].startTime)))
-                .font(SteelType.note).opacity(0.78).steelLands(.when, size: 15)
-            if brick.isKey {
-                Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).opacity(0.8 * flight.words)
-                    .accessibilityLabel("séance clé")
-            }
-        }
-        .steelHead(links, shown: flight.words)
     }
 
     private var links: [SteelChoice] {
@@ -95,7 +76,7 @@ struct SteelBrickPage: View {
                     ForEach(Array(brick.legs.enumerated()), id: \.element.id) { index, leg in
                         VStack(spacing: 12) {
                             SteelLine(shape: shapes[index] ?? [], height: 120)
-                            Image(systemName: leg.activityType.steelSymbol).font(.system(size: 17, weight: .medium)).opacity(0.8)
+                            Image(systemName: leg.activityType.steelSymbol).font(.system(size: 17, weight: .medium)).foregroundStyle(SharpitColor.slate)
                         }
                         .frame(width: max(24, width * lengths[index] / total))
                     }

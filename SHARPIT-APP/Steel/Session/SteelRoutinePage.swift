@@ -4,7 +4,6 @@ import SwiftUI
 struct SteelRoutinePage: View {
     let routines: V1SessionRoutines
     let small: String
-    let back: String
     let sport: V1ActivityType
     /// Nil before the session's day: it cannot have been done yet.
     let record: ((V1RoutinePart, V1RoutineStatus?) -> Void)?
@@ -12,19 +11,18 @@ struct SteelRoutinePage: View {
     @State private var said: [V1RoutinePart: V1RoutineStatus]
 
     init(
-        routines: V1SessionRoutines, small: String, back: String, sport: V1ActivityType,
+        routines: V1SessionRoutines, small: String, sport: V1ActivityType,
         record: ((V1RoutinePart, V1RoutineStatus?) -> Void)?
     ) {
         self.routines = routines
         self.small = small
-        self.back = back
         self.sport = sport
         self.record = record
         _said = State(initialValue: [.warmup: routines.warmup.routineStatus, .cooldown: routines.cooldown.routineStatus].compactMapValues(\.self))
     }
 
     var body: some View {
-        SteelLeaf(small: small, back: back) {
+        SteelLeaf(small: small) {
             part(.warmup, routines.warmup, lead: before).padding(.top, 8)
             part(.cooldown, routines.cooldown, lead: String(localized: "Après,")).padding(.top, 28)
         }
@@ -53,10 +51,10 @@ struct SteelRoutinePage: View {
                 }
                 ForEach(routine.moves, id: \.self) { move in
                     HStack(spacing: 14) {
-                        SteelStill(name: move.name, size: 72)
+                        ExerciseThumbView(name: move.name, size: 72)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(move.name).font(SteelType.row).tracking(-0.4)
-                            if let cue = move.cue { Text(cue).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78) }
+                            if let cue = move.cue { Text(cue).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)

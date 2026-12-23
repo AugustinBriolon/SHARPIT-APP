@@ -16,7 +16,6 @@ struct SteelPickerPage: View {
     @State private var shown = Results()
     @State private var looked: ExercisePick?
     @FocusState private var isSearching: Bool
-    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
 
     private struct Results {
@@ -26,7 +25,7 @@ struct SteelPickerPage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: isReplacing ? String(localized: "Un autre exercice à la place") : String(localized: "Ajouter à ta séance"), back: String(localized: "La séance")) {
+        SteelLeaf(small: isReplacing ? String(localized: "Un autre exercice à la place") : String(localized: "Ajouter à ta séance")) {
             field.padding(.top, 14)
             SteelAsk(
                 lead: String(localized: "Pour"), word: (zone?.name.lowercasedFirst ?? String(localized: "tout le corps")) + ".", choices: zones
@@ -42,7 +41,7 @@ struct SteelPickerPage: View {
                     SteelHead(title: shown.own.isEmpty ? String(localized: "Tous") : String(localized: "Tous les autres")).padding(.top, 26)
                     grid(shown.all)
                 }
-                if shown.own.isEmpty, shown.all.isEmpty { Text("Aucun exercice à ce nom.").font(SteelType.label).opacity(0.82).padding(.top, 26) }
+                if shown.own.isEmpty, shown.all.isEmpty { Text("Aucun exercice à ce nom.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 26) }
             }
         } action: {
             Button(title) {
@@ -58,9 +57,8 @@ struct SteelPickerPage: View {
             await StrengthLibraryStore.shared.load(tokenProvider: tokenProvider)
             read()
         }
-        .fullScreenCover(item: $looked) { pick in
-            SteelExercisePage(name: pick.name, catalogId: pick.catalogId, back: String(localized: "Le choix"), tokenProvider: tokenProvider)
-                .navigationTransition(.zoom(sourceID: pick.name, in: doors))
+        .steelPush(item: $looked) { pick in
+            SteelExercisePage(name: pick.name, catalogId: pick.catalogId, tokenProvider: tokenProvider)
         }
     }
 
@@ -84,7 +82,7 @@ struct SteelPickerPage: View {
         .frame(minHeight: 56)
         .contentShape(.capsule)
         .onTapGesture { isSearching = true }
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .steelTile()
     }
 
     // MARK: - Figures
@@ -94,17 +92,16 @@ struct SteelPickerPage: View {
             ForEach(picks, id: \.self) { pick in
                 let isTicked = ticked.contains(pick), isTaken = taken.contains(StrengthExerciseKey.of(pick.name))
                 VStack(spacing: 2) {
-                    SteelStill(name: pick.name, catalogId: pick.catalogId, size: 112)
+                    ExerciseThumbView(catalogId: pick.catalogId, name: pick.name, size: 112)
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         if isTicked { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)) }
                         Text(pick.name).font(SteelType.font(14, weight: isTicked ? .medium : .regular, relativeTo: .subheadline)).lineLimit(2).multilineTextAlignment(.center)
                     }
-                    if isTaken { Text("déjà là").font(SteelType.caption).opacity(0.76) }
+                    if isTaken { Text("déjà là").font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
                 }
                 .frame(maxWidth: .infinity)
                 .opacity(isTaken ? 0.45 : 1)
                 .contentShape(.rect)
-                .matchedTransitionSource(id: pick.name, in: doors)
                 .onTapGesture { if !isTaken { tick(pick) } }
                 .onLongPressGesture(minimumDuration: 0.35) { looked = pick }
                 .accessibilityElement(children: .combine)
@@ -137,7 +134,7 @@ struct SteelPickerPage: View {
                     if !ticked.contains(pick) { tick(pick) }
                 }
             }) {
-                SteelSoftLabel(title: String(localized: "Créer « \(name) »"), symbol: "plus").glassEffect(.regular.interactive(), in: .capsule)
+                SteelSoftLabel(title: String(localized: "Créer « \(name) »"), symbol: "plus").steelTile()
             }
             .padding(.top, 18)
         }

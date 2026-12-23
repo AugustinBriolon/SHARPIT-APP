@@ -4,7 +4,6 @@ import SwiftUI
 /// What feeds SharpIt, which of them speaks first, and the assistants that may read it.
 struct SteelSourcesPage: View {
     let store: SteelMeStore
-    let back: String
 
     @State private var leaving: ManagedSource?
     @State private var revoking: V1ConnectedAssistant?
@@ -16,7 +15,7 @@ struct SteelSourcesPage: View {
 
     var body: some View {
         let links = store.links
-        SteelLeaf(small: String(localized: "Tes sources"), back: back) {
+        SteelLeaf(small: String(localized: "Tes sources")) {
             SteelWordFlow {
                 SteelSentence(sentence, size: 26)
                 if links.isUnread {
@@ -136,7 +135,7 @@ struct SteelSourcesPage: View {
                     Toggle(isOn: Binding(get: { true }, set: { _ in revoking = assistant })) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(assistant.name).font(SteelType.row).tracking(-0.4)
-                            Text(ConnectedAssistantReadout.lastUsed(assistant)).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                            Text(ConnectedAssistantReadout.lastUsed(assistant)).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -151,9 +150,9 @@ struct SteelSourcesPage: View {
                     Text(name).font(SteelType.row).tracking(-0.4)
                     Spacer(minLength: 8)
                     Button { (inviting, hasCopied) = (provider, false) } label: {
-                        Text("Relier").font(SteelType.font(17, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
+                        Text("Relier").font(SteelType.font(16, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
                     }
-                    .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule).accessibilityLabel("Relier \(name)")
+                    .buttonStyle(.plain).steelTile().accessibilityLabel("Relier \(name)")
                     .steelPopover(isPresented: Binding(get: { inviting == provider }, set: { if !$0, inviting == provider { inviting = nil } })) { invitation(name) }
                 }
                 .frame(minHeight: 60)
@@ -165,7 +164,7 @@ struct SteelSourcesPage: View {
     /// Said before the address is copied: what the assistant will read (App Review 5.1.2).
     private func invitation(_ name: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Colle l'adresse du connecteur dans les réglages de \(name).").font(SteelType.font(17, weight: .medium))
+            Text("Colle l'adresse du connecteur dans les réglages de \(name).").font(SteelType.font(16, weight: .medium))
             Text("Il pourra lire tes séances, ton plan et tes données de santé, hors analyses de sang. Ce qu'il en fait suit sa propre politique de confidentialité.").font(SteelType.note)
             Button(hasCopied ? "Adresse copiée" : "Copier l'adresse") {
                 UIPasteboard.general.string = ConnectedAssistantReadout.connectorAddress

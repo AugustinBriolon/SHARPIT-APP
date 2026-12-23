@@ -4,20 +4,18 @@ import UniformTypeIdentifiers
 /// A blood test: what deserves a look first, one marker through time, then the rest.
 struct SteelBloodPage: View {
     let store: SteelBodyStore
-    let back: String
 
     @State private var testId: String?
     @State private var picked: String?
     @State private var reading: BloodTestReadingStore?
     @State private var isImporting = false
     @State private var isDeleting = false
-    @Namespace private var doors
 
     private var tests: [V1BloodTest] { store.blood.tests }
     private var test: V1BloodTest? { tests.first { $0.id == testId } ?? tests.first }
 
     var body: some View {
-        SteelLeaf(small: test.map { String(localized: "Prise de sang du \(SteelSeasonWords.day($0.sampledAt))") } ?? String(localized: "Analyses de sang"), back: back) {
+        SteelLeaf(small: test.map { String(localized: "Prise de sang du \(SteelSeasonWords.day($0.sampledAt))") } ?? String(localized: "Analyses de sang")) {
             if let test {
                 let results = Self.ordered(test.results)
                 sentence(test).steelHead(choices(test)).padding(.top, 8)
@@ -28,10 +26,10 @@ struct SteelBloodPage: View {
             } else {
                 SteelSentence(String(localized: "Aucune analyse gardée."), size: 26).padding(.top, 8)
             }
-            SteelSoftButton(String(localized: "Importer"), symbol: "plus") { isImporting = true }.matchedTransitionSource(id: "import", in: doors).padding(.top, 24)
+            SteelSoftButton(String(localized: "Importer"), symbol: "plus") { isImporting = true }.padding(.top, 24)
         }
-        .fullScreenCover(isPresented: $isImporting) {
-            SteelBloodImportPage(store: store, back: String(localized: "Le sang")).navigationTransition(.zoom(sourceID: "import", in: doors))
+        .steelSheet(isPresented: $isImporting) {
+            SteelBloodImportPage(store: store)
         }
         .confirmationDialog("Supprimer cette analyse ?", isPresented: $isDeleting, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
@@ -128,8 +126,8 @@ struct SteelBloodPage: View {
                 SteelHead(title: String(localized: "Pour le sport"))
                 ForEach(read.findings, id: \.key) { finding in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(finding.text).font(SteelType.label).lineSpacing(2).opacity(0.86)
-                        Text(finding.source).font(SteelType.caption).opacity(0.7)
+                        Text(finding.text).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate)
+                        Text(finding.source).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -152,7 +150,6 @@ struct SteelBloodPage: View {
 /// A lab report read on the iPhone, each value checked before it is kept.
 struct SteelBloodImportPage: View {
     let store: SteelBodyStore
-    let back: String
 
     @State private var reader: BloodTestImportStore?
     @State private var isPicking = false
@@ -163,16 +160,16 @@ struct SteelBloodImportPage: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Ta prise de sang"), back: back) {
+        SteelLeaf(small: String(localized: "Ta prise de sang")) {
             if let reader {
                 switch reader.phase {
                 case .reading: SteelSentence(String(localized: "Je lis ton compte rendu"), size: 26).padding(.top, 8)
                 case .review, .saving, .saved: if let draft = reader.draft { review(reader, draft) }
                 case .idle:
                     SteelSentence(String(localized: "Donne-moi le compte rendu du labo."), size: 26).padding(.top, 8)
-                    Text("Il est lu sur ton iPhone. Seules les valeurs que tu gardes sont envoyées.").font(SteelType.label).lineSpacing(2).opacity(0.82).padding(.top, 10)
+                    Text("Il est lu sur ton iPhone. Seules les valeurs que tu gardes sont envoyées.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 10)
                 }
-                if let error = reader.errorMessage { Text(error).font(SteelType.note).opacity(0.86).padding(.top, 14) }
+                if let error = reader.errorMessage { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
                 HStack(spacing: 10) {
                     SteelSoftButton(String(localized: "Scanner"), symbol: "camera") { isScanning = true }
                     SteelSoftButton(String(localized: "Un fichier"), symbol: "doc") { isPicking = true }
@@ -203,7 +200,7 @@ struct SteelBloodImportPage: View {
     @ViewBuilder
     private func review(_ reader: BloodTestImportStore, _ draft: BloodTestDraft) -> some View {
         SteelSentence(String(localized: "J’ai lu \(draft.rows.count) valeurs."), size: 26).padding(.top, 8)
-        Text(draft.isRecognised ? "Lues sur une image : vérifie chaque chiffre." : "Sur ton iPhone, le document ne part pas.").font(SteelType.label).opacity(0.82).padding(.top, 4)
+        Text(draft.isRecognised ? "Lues sur une image : vérifie chaque chiffre." : "Sur ton iPhone, le document ne part pas.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 4)
         SteelWordFlow {
             SteelSentence(String(localized: "Prélevée"), size: 22)
             GlassWord(String(localized: "le \(SteelSeasonWords.day(draft.sampledAt))."), size: 22) { isDating = true }
@@ -216,7 +213,7 @@ struct SteelBloodImportPage: View {
         ForEach(draft.rows) { row in value(row, reader) }.padding(.top, 2)
         if !draft.missingMarkers.isEmpty {
             SteelMenu(choices: draft.missingMarkers.map { marker in SteelChoice(title: marker.label) { reader.draft?.add(marker) } }) {
-                SteelSoftLabel(title: String(localized: "Ajouter une valeur"), symbol: "plus").glassEffect(.regular.interactive(), in: .capsule)
+                SteelSoftLabel(title: String(localized: "Ajouter une valeur"), symbol: "plus").steelTile()
             }
             .padding(.top, 14)
         }

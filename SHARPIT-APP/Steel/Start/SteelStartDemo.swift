@@ -30,7 +30,7 @@ enum SteelStartDemo {
         case .offer: AnyView(SteelProPage(store: ProStore(tokenProvider: { throw SharpitAPIError.unauthorized }), pretend: [
             .monthly(price: "12,99 €", first: "6,49 €"), .yearly(price: "99,99 €", perMonth: "8,33 €"),
         ]).environment(\.steelRacePlace, "Lacanau"))
-        case .standing: AnyView(SteelStandingPage(store: ProStore(tokenProvider: { throw SharpitAPIError.unauthorized }), back: String(localized: "Toi")))
+        case .standing: AnyView(SteelStandingPage(store: ProStore(tokenProvider: { throw SharpitAPIError.unauthorized })))
         default: nil
         }
     }

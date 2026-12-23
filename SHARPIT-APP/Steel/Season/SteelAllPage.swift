@@ -56,7 +56,6 @@ struct SteelAllPage: View {
     @State private var history: SteelHistory
     @State private var filter = ActivityFilter()
     @State private var done: SteelDoneOpening?
-    @Namespace private var doors
 
     init(store: SteelSeasonStore, usualDay: Double?, open: @escaping SteelOpener) {
         self.store = store
@@ -67,7 +66,7 @@ struct SteelAllPage: View {
 
     var body: some View {
         let shown = filter.apply(to: history.activities)
-        SteelLeaf(small: small, back: String(localized: "Saison")) {
+        SteelLeaf(small: small) {
             search.padding(.top, 14)
             SteelWordFlow {
                 SteelSentence(String(localized: "Montre"), size: 22)
@@ -84,7 +83,7 @@ struct SteelAllPage: View {
             }
         }
         .task { await history.load() }
-        .steelDone($done, desk: store.desk, usualDay: usualDay, back: String(localized: "Tes séances"), doors: doors) { opening in
+        .steelDone($done, desk: store.desk, usualDay: usualDay) { opening in
             open(opening)
             // Changed or taken away from its own page: the list is read again.
             if case .sessionDone = opening { Task { await history.load() } }
@@ -98,7 +97,7 @@ struct SteelAllPage: View {
 
     private var search: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).opacity(0.7)
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).foregroundStyle(SharpitColor.slate)
             TextField("Cherche une séance", text: $filter.query, prompt: Text("Cherche une séance").foregroundStyle(SteelColor.prompt)).font(SteelType.label).submitLabel(.search).autocorrectionDisabled()
             if !filter.query.isEmpty {
                 Button { filter.query = "" } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).frame(width: 44, height: 44).contentShape(.rect) }
@@ -107,7 +106,7 @@ struct SteelAllPage: View {
         }
         .padding(.leading, 18).padding(.trailing, 6)
         .frame(minHeight: 52)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .steelTile()
     }
 
     private var sportName: String { filter.sport?.label.lowercasedFirst ?? String(localized: "tous les sports") }
@@ -133,13 +132,12 @@ struct SteelAllPage: View {
                 VStack(alignment: .trailing, spacing: 1) {
                     SteelItemValue(text: activity.duration.map { SteelWords.duration(Int(($0 / 60).rounded())) } ?? "")
                     if let metres = activity.distanceM, metres > 0 {
-                        Text(SteelMeasureWords.kilometres(metres)).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                        Text(SteelMeasureWords.kilometres(metres)).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                     }
                 }
             }
         }
         .buttonStyle(.plain)
-        .matchedTransitionSource(id: AnyHashable(activity.id), in: doors)
     }
 
     @ViewBuilder
@@ -151,15 +149,15 @@ struct SteelAllPage: View {
         } else if isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 if let failure = history.failure {
-                    Text(failure).font(SteelType.label).opacity(0.82)
+                    Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate)
                     GlassWord(String(localized: "réessayer ?"), size: 20) { Task { await history.load() } }
                 } else if !history.hasAnswer {
-                    Text("Je lis tes séances").font(SteelType.label).opacity(0.82)
+                    Text("Je lis tes séances").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 } else if filter.isActive {
-                    Text("Rien ne correspond.").font(SteelType.label).opacity(0.82)
+                    Text("Rien ne correspond.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                     if history.hasMore { GlassWord(String(localized: "Chercher plus loin"), size: 20) { Task { await history.loadMore() } } }
                 } else {
-                    Text("Tes séances arriveront ici.").font(SteelType.label).opacity(0.82)
+                    Text("Tes séances arriveront ici.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 }
             }
             .padding(.top, 34)

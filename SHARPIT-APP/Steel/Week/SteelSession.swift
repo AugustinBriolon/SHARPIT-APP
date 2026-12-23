@@ -28,7 +28,7 @@ nonisolated struct SteelSession: Identifiable, Hashable, Sendable {
     /// Nil when the session's shape is not known: none is made up.
     var shape: [Stretch]?
 
-    var look: SteelSeatLook { .init(symbol: sport.steelSymbol, state: state, heat: effort) }
+    var look: SteelSeatLook { .init(symbol: sport.steelSymbol, state: state, ink: sport.steelInk) }
     var canMove: Bool { plannedId != nil && state != .done }
 }
 
@@ -48,9 +48,9 @@ nonisolated extension V1ActivityType {
         case .bike: .gold
         case .swim: .azure
         case .strength: .plum
-        case .hike: .moss
+        case .hike: .hike
         case .triathlon: .indigo
-        case .other: .rose
+        case .other: .slate
         }
     }
 }

@@ -8,7 +8,7 @@ struct SteelMorph: Equatable {
     func hue(_ index: Int, _ blend: Double, _ hues: KeyPath<SteelMeasure.Hues, [Color]>) -> Color {
         let start = from?.hues[keyPath: hues] ?? []
         let end = to?.hues[keyPath: hues] ?? []
-        guard end.indices.contains(index) else { return start.indices.contains(index) ? start[index] : Color(steel: 0x8E949A) }
+        guard end.indices.contains(index) else { return start.indices.contains(index) ? start[index] : SharpitColor.slate }
         guard blend < 1, start.indices.contains(index) else { return end[index] }
         return blend <= 0 ? start[index] : start[index].mix(with: end[index], by: blend)
     }
@@ -21,7 +21,7 @@ struct SteelMorph: Equatable {
     }
 }
 
-/// The engraved plate with the route milled in it, from the day's size to the page's.
+/// The map with the route on it, from the day's size to the page's.
 struct SteelRoutePlate: View, Animatable {
     let ground: SteelGround?
     let morph: SteelMorph
@@ -54,11 +54,9 @@ struct SteelRoutePlate: View, Animatable {
         .frame(height: height)
         // Over the frame, never in it: the streets are wider than the plate.
         .overlay { if let ground { streets(ground).scaleEffect(scale).transition(.opacity) } }
-        .background(.black.opacity(isDark ? 0.20 : 0.035))
-        .clipShape(.rect(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(rim, lineWidth: 1.4)
-        }
+        .background(SharpitColor.tile)
+        .clipShape(.rect(cornerRadius: 20, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1) }
         .overlay {
             if let ground { route(ground, scale: scale).transition(.opacity) }
         }
@@ -66,53 +64,34 @@ struct SteelRoutePlate: View, Animatable {
         .accessibilityLabel(label)
     }
 
-    private var rim: LinearGradient {
-        let colors: [Color] = isDark ? [.black.opacity(0.9), .white.opacity(0.20)] : [.black.opacity(0.34), .white]
-        return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
-    }
-
     private func route(_ ground: SteelGround, scale: CGFloat) -> some View {
         Canvas { context, size in
             let way = ground.way.map { point in
                 CGPoint(x: size.width / 2 + point.x * scale, y: size.height / 2 + point.y * scale)
             }
-            mill(way, in: context, size: size)
+            draw(way, in: context, size: size)
         }
         .allowsHitTesting(false)
     }
 
-    /// A cut takes the light on its lower lip.
+    @ViewBuilder
     private func streets(_ ground: SteelGround) -> some View {
-        ZStack {
-            if let picture = ground.cut {
-                let cut = Image(decorative: picture, scale: 1).resizable()
-                Color.white.opacity(isDark ? 0.22 : 0.9).mask(cut).offset(x: 0.5, y: 0.9)
-                Color.black.opacity(isDark ? 0.72 : 0.27).mask(cut)
-            }
+        if let picture = isDark ? ground.dark : ground.light {
+            Image(decorative: picture, scale: 1).resizable().frame(width: ground.size.width, height: ground.size.height)
         }
-        .frame(width: ground.size.width, height: ground.size.height)
     }
 
-    private func mill(_ way: [CGPoint], in context: GraphicsContext, size: CGSize) {
+    private func draw(_ way: [CGPoint], in context: GraphicsContext, size: CGSize) {
         guard let end = way.last else { return }
         var track = Path()
         track.addLines(way)
         func pen(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
-        var shadow = context
-        shadow.addFilter(.blur(radius: 5))
-        shadow.stroke(track.offsetBy(dx: 0, dy: 5), with: .color(.black.opacity(isDark ? 0.8 : 0.32)), style: pen(6))
-        context.stroke(track.offsetBy(dx: -0.5, dy: -0.8), with: .color(.white.opacity(0.95)), style: pen(6.1))
-        context.stroke(track.offsetBy(dx: 0.5, dy: 0.8), with: .color(Color(steel: 0x5F656B)), style: pen(6.1))
-        context.stroke(track, with: .linearGradient(
-            Gradient(colors: [0xD9DDE1, 0x8E949A, 0xC9CED3, 0x7A8087, 0xB7BCC2].map { Color(steel: $0) }),
-            startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)
-        ), style: pen(5.4))
-        context.stroke(track, with: .color(.black.opacity(0.7)), style: pen(3.4))
+        context.stroke(track, with: .color(isDark ? .black.opacity(0.55) : .white), style: pen(8))
         for index in way.indices.dropLast() {
             var piece = Path()
             piece.move(to: way[index])
             piece.addLine(to: way[index + 1])
-            context.stroke(piece, with: .color(morph.hue(index, blend, \.metal)), style: pen(2.7))
+            context.stroke(piece, with: .color(morph.hue(index, blend, isDark ? \.dark : \.light)), style: pen(4.5))
         }
         let stand = finger.map { way[min(way.count - 1, max(0, Int($0 * Double(way.count - 1))))] } ?? end
         SteelBead.draw(at: stand, radius: finger == nil ? 6 : 8, in: context)
@@ -198,7 +177,7 @@ struct SteelTrace: View, Animatable {
                 var needle = Path()
                 needle.move(to: CGPoint(x: at.x, y: field.minY - 8))
                 needle.addLine(to: CGPoint(x: at.x, y: field.maxY))
-                context.stroke(needle, with: .color(.primary.opacity(0.5)), lineWidth: 1)
+                context.stroke(needle, with: .color(SharpitColor.foreground.opacity(0.5)), lineWidth: 1)
                 SteelBead.draw(at: at, radius: 8, in: context)
             }
         }
@@ -230,7 +209,7 @@ struct SteelTrace: View, Animatable {
         for split in measure.splits {
             let point = points[min(points.count - 1, Int(split.share * Double(points.count - 1)))]
             context.draw(
-                Text(split.pace).font(.custom(SteelType.family, fixedSize: 13).weight(.medium)).foregroundStyle(.primary.opacity((presence - 0.3) / 0.7)),
+                Text(split.pace).font(SteelType.fixed(13, weight: .medium)).foregroundStyle(SharpitColor.foreground.opacity((presence - 0.3) / 0.7)),
                 at: CGPoint(x: point.x, y: point.y - 13)
             )
         }
@@ -249,7 +228,7 @@ struct SteelTrace: View, Animatable {
         shape.addLine(to: CGPoint(x: width, y: field.maxY))
         shape.closeSubpath()
         let warm = ghost.heat.isEmpty
-            ? [Color(steelLight: 0x59626B, dark: 0xAEB6BE).opacity(0.42), Color(steelLight: 0x59626B, dark: 0xAEB6BE).opacity(0.42)]
+            ? [SharpitColor.slate.opacity(0.35), SharpitColor.slate.opacity(0.35)]
             : ghost.heat.map { SteelColor.line($0, isDark: isDark).opacity(0.34) }
         context.drawLayer { layer in
             layer.opacity = presence

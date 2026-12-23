@@ -262,24 +262,4 @@ struct SteelSessionTests {
         #expect(SteelSwimReading.mainSets(SwimReadout.intervals(lengths))?.compactMap(\.paceSecPer100m).map { Int($0.rounded()) } == [108, 109, 111])
         #expect(SteelSwimReading.mainSets([]) == nil)
     }
-
-    // MARK: - The flight
-
-    @Test("A page takes its pieces from its own row, and gives them back")
-    func thePageTakesItsPieces() {
-        let flight = SteelFlight()
-        flight.reduceMotion = true
-        flight.note(CGRect(x: 0, y: 300, width: 80, height: 20), size: 21, of: .name, id: "a", in: .week)
-        flight.note(CGRect(x: 0, y: 500, width: 80, height: 20), size: 21, of: .name, id: "b", in: .week)
-        flight.note(CGRect(x: 0, y: -60, width: 80, height: 20), size: 15, of: .when, id: "a", in: .week)
-        flight.open(from: .week, id: "a", taking: [.name])
-        #expect(flight.homes[.name]?.frame.minY == 300)
-        // Scrolled away, a piece has nowhere to come from.
-        #expect(flight.homes[.when] == nil)
-        #expect(flight.hasTaken(.name, of: "a", in: .week))
-        #expect(!flight.hasTaken(.name, of: "b", in: .week))
-        #expect(!flight.hasTaken(.name, of: "a", in: .day))
-        flight.stay()
-        #expect(flight.progress == 1 && flight.homes.isEmpty)
-    }
 }

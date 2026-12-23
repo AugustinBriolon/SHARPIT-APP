@@ -8,9 +8,9 @@ import SwiftUI
 enum SteelDemo: String {
     case day, week, rest, sick, empty, offline, proposal, done
     case session, brick, ran, rode, swam, hiked
-    /// Strength: to come, its mobility sister, an exercise under way, a rest, a hold, the last word, done, and
+    /// Strength: to come, its mobility sister, done, and
     /// the pages opened from them.
-    case lift, mobility, sets, pause, hold, ending, lifted, exercise, progress, muscles, order, picker, note, belt, lifts, hosted, adding
+    case lift, mobility, lifted, exercise, progress, muscles, picker, note, lifts, adding
     /// The season: its year, and the pages opened from it; a race run, a chain done.
     case season, phase, race, awaited, goal, number, all, records, power, review, raced, chained
     /// The body, and the pages opened from it.
@@ -24,7 +24,7 @@ enum SteelDemo: String {
     /// « Toi », and the pages opened from it.
     case me, profile, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
     /// The movements' pictures, taken; the figures, live.
-    case stills, figures
+    case figures
 
     /// The activity a session's page opens on.
     var activityId: String? { [.ran, .rode, .swam, .hiked, .lifted, .raced].contains(self) ? rawValue : nil }
@@ -51,13 +51,7 @@ struct SteelDemoHost: View {
 
     var body: some View {
         if let page {
-            page.modifier(SteelWorkoutHost(dock: dock))
-                .task {
-                    guard state == .hosted else { return }
-                    try? await Task.sleep(for: .seconds(2))
-                    let workout = SteelStrengthDemo.workout(at: .sets)
-                    dock.start(workout.session, finish: workout.finish)
-                }
+            NavigationStack { page }.environment(dock)
                 .environment(router).environment(toastCenter).environment(dock).environment(Clerk.shared).environment(\.locale, AppLanguage.locale)
         } else {
             shell
@@ -81,7 +75,7 @@ struct SteelDemoHost: View {
         ) { tab in
             Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
         }
-        .modifier(SteelWorkoutHost(dock: dock))
+        .environment(dock)
         .environment(router)
         .environment(toastCenter)
         .environment(Clerk.shared)

@@ -8,17 +8,12 @@ final class SteelForge {
     let device: any MTLDevice
     let queue: any MTLCommandQueue
     let pipeline: any MTLRenderPipelineState
-    /// What the shader samples while nothing rides.
-    let blank: any MTLTexture
 
     /// Nil where there is no GPU to ask: the page then shows without its track rather than crash.
     private init?() {
         guard let device = MTLCreateSystemDefaultDevice(),
               let queue = device.makeCommandQueue(),
-              let library = try? device.makeLibrary(source: SteelTrackShader.source, options: nil),
-              let blank = device.makeTexture(descriptor: .texture2DDescriptor(
-                  pixelFormat: .bgra8Unorm, width: 1, height: 1, mipmapped: false
-              ))
+              let library = try? device.makeLibrary(source: SteelTrackShader.source, options: nil)
         else { return nil }
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = library.makeFunction(name: "trackV")
@@ -28,36 +23,6 @@ final class SteelForge {
         self.device = device
         self.queue = queue
         self.pipeline = pipeline
-        self.blank = blank
-    }
-
-    /// At most this many balls ride the track while it folds.
-    static let riderLimit = 7
-    private static let ballSide = 168
-
-    /// The balls, drawn once by SwiftUI side by side, then carried by the shader.
-    func atlas(of balls: [SteelSeatLook], isDark: Bool) -> (any MTLTexture)? {
-        let side = Self.ballSide, width = side * Self.riderLimit
-        var pixels = [UInt8](repeating: 0, count: width * side * 4)
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(
-                  data: &pixels, width: width, height: side, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
-                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-              ),
-              let texture = device.makeTexture(descriptor: .texture2DDescriptor(
-                  pixelFormat: .bgra8Unorm, width: width, height: side, mipmapped: false
-              ))
-        else { return nil }
-        for (index, look) in balls.prefix(Self.riderLimit).enumerated() {
-            let renderer = ImageRenderer(content: SteelSeat(look: look)
-                .padding(SteelBall.margin)
-                .environment(\.colorScheme, isDark ? .dark : .light))
-            renderer.scale = 3
-            guard let image = renderer.cgImage else { continue }
-            context.draw(image, in: CGRect(x: index * side, y: 0, width: side, height: side))
-        }
-        texture.replace(region: MTLRegionMake2D(0, 0, width, side), mipmapLevel: 0, withBytes: pixels, bytesPerRow: width * 4)
-        return texture
     }
 }
 
@@ -75,10 +40,6 @@ final class SteelTrackLayerView: UIView {
         var bead: Double
         var isDark: Bool
     }
-
-    var balls: (any MTLTexture)?
-    /// Where each ball stands along the track, its place in the atlas, how present it is.
-    var riders: [SIMD4<Float>] = []
 
     private var uniforms = SteelTrackShader.Uniforms()
     private var isStale = true
@@ -146,7 +107,6 @@ final class SteelTrackLayerView: UIView {
               let forge = SteelForge.shared, let metalLayer, let drawable = metalLayer.nextDrawable()
         else { return }
         isStale = false
-        uniforms.riders = Float(riders.count)
         uniforms.scale = Float(metalLayer.contentsScale)
         uniforms.size = [Float(bounds.width), Float(bounds.height)]
         if metalLayer.presentsWithTransaction != withViews { metalLayer.presentsWithTransaction = withViews }
@@ -154,11 +114,8 @@ final class SteelTrackLayerView: UIView {
         guard let buffer = forge.queue.makeCommandBuffer(),
               let encoder = buffer.makeRenderCommandEncoder(descriptor: pass)
         else { return }
-        var carried = riders.isEmpty ? [.zero] : riders
         encoder.setRenderPipelineState(forge.pipeline)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SteelTrackShader.Uniforms>.stride, index: 0)
-        encoder.setFragmentBytes(&carried, length: MemoryLayout<SIMD4<Float>>.stride * carried.count, index: 1)
-        encoder.setFragmentTexture(balls ?? forge.blank, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
         if withViews {

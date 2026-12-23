@@ -53,20 +53,6 @@ nonisolated enum SteelMeasures {
 }
 
 nonisolated enum SteelSports {
-    /// How warm a sport's ball is once chosen.
-    static func heat(_ sport: String) -> Double {
-        switch sport {
-        case "run": 0.74
-        case "bike": 0.56
-        case "swim": 0.98
-        case "triathlon": 0.88
-        case "strength": 0.8
-        case "mobility": 0.64
-        case "stretching": 0.6
-        default: 0.5
-        }
-    }
-
     static func symbol(_ sport: String) -> String {
         switch sport {
         case "run": V1ActivityType.run.steelSymbol
@@ -85,7 +71,10 @@ nonisolated enum SteelSports {
         case "run": .copper
         case "bike": .gold
         case "swim": .azure
-        default: .indigo
+        case "strength": .plum
+        case "mobility", "stretching": .moss
+        case "triathlon": .indigo
+        default: .hike
         }
     }
 

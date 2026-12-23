@@ -97,7 +97,6 @@ enum SteelLiftReading {
 /// The exercises of a session to come, in the order they are done. Each opens its own page.
 struct SteelLiftPlan: View {
     let exercises: [StrengthExerciseDraft]
-    let doors: Namespace.ID
     let open: (StrengthExerciseDraft) -> Void
 
     var body: some View {
@@ -109,7 +108,6 @@ struct SteelLiftPlan: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .matchedTransitionSource(id: exercise.id, in: doors)
                 .accessibilityHint("Comment faire, ton évolution, les muscles")
             }
         }
@@ -134,11 +132,11 @@ struct SteelLiftRow<Trailing: View>: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
         HStack(spacing: 14) {
-            SteelStill(name: name, catalogId: catalogId)
+            ExerciseThumbView(catalogId: catalogId, name: name, size: 64)
             layout {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(SteelLiftWords.name(name)).font(SteelType.row).tracking(-0.4).lineLimit(2)
-                    if let note { Text(note).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78) }
+                    if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)

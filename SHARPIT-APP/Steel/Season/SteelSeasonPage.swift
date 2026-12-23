@@ -9,16 +9,14 @@ struct SteelSeasonPage: View {
 
     @State private var done: SteelDoneOpening?
     @State private var showsAllBehind = false
-    @Namespace private var doors
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(SteelType.note).opacity(0.78).frame(minHeight: 44)
                 sentence
                 asks
                 if let year = store.year {
-                    SteelYearLine(year: year, doors: doors) { stop in if let leaf = stop.leaf { store.leaf = leaf } }.padding(.top, 10)
+                    SteelYearLine(year: year) { stop in if let leaf = stop.leaf { store.leaf = leaf } }.padding(.top, 10)
                 }
                 if store.plan == nil { plan }
                 undated
@@ -27,14 +25,15 @@ struct SteelSeasonPage: View {
             }
             .steelColumn()
             .padding(.top, 2)
-            .padding(.bottom, 110)
+            .padding(.bottom, 32)
         }
         .steelScroll()
         .refreshable { await store.load() }
-        .fullScreenCover(item: $store.leaf) { leaf in
-            page(leaf).navigationTransition(.zoom(sourceID: leaf, in: doors))
-        }
-        .steelDone($done, desk: store.desk, usualDay: usualDay, back: String(localized: "Saison"), doors: doors, open: open)
+        .steelBar(title)
+        .steelPage()
+        .steelPush(item: $store.leaf.only { $0 != .newGoal }) { page($0) }
+        .steelSheet(item: $store.leaf.only { $0 == .newGoal }) { page($0) }
+        .steelDone($done, desk: store.desk, usualDay: usualDay, open: open)
     }
 
     @ViewBuilder
@@ -67,11 +66,10 @@ struct SteelSeasonPage: View {
                     SteelMore(choices: choices)
                 }
             }
-            .matchedTransitionSource(id: SteelSeasonLeaf.newGoal, in: doors)
         } else if store.goals.hasAnswer {
             SteelWordFlow {
                 SteelSentence(String(localized: "Aucune course devant toi,"))
-                GlassWord(String(localized: "vises-en une."), size: 30) { store.leaf = .newGoal }.matchedTransitionSource(id: SteelSeasonLeaf.newGoal, in: doors)
+                GlassWord(String(localized: "vises-en une."), size: 30) { store.leaf = .newGoal }
             }
         } else if store.goals.errorMessage != nil {
             SteelWordFlow {
@@ -95,7 +93,7 @@ struct SteelSeasonPage: View {
         ForEach(store.goals.racesAwaitingResult) { race in
             SteelWordFlow {
                 SteelSentence(String(localized: "\(race.title) est passée,"), size: 22)
-                GlassWord(String(localized: "ton résultat ?"), size: 22) { store.leaf = .goal(race.id) }.matchedTransitionSource(id: SteelSeasonLeaf.goal(race.id), in: doors)
+                GlassWord(String(localized: "ton résultat ?"), size: 22) { store.leaf = .goal(race.id) }
             }
             .padding(.top, 14)
         }
@@ -122,7 +120,7 @@ struct SteelSeasonPage: View {
                 }
                 .disabled(store.isPlanning)
                 .opacity(store.isPlanning ? 0.6 : 1)
-                if let notice = store.notice { Text(notice).font(SteelType.note).opacity(0.82) }
+                if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
             }
             .padding(.top, 14)
         }
@@ -152,12 +150,10 @@ struct SteelSeasonPage: View {
             SteelSum(name: String(localized: "Cette année"), value: String(localized: "\(Int((year.seconds / 3_600).rounded())) h"), note: String(localized: "\(year.sessions) séances"))
         }
         .buttonStyle(.plain)
-        .matchedTransitionSource(id: SteelSeasonLeaf.all, in: doors)
         Button { store.leaf = .records } label: {
             SteelSum(name: String(localized: "Dernier record"), value: record?.text ?? "—", note: record.map { SteelSeasonWords.day($0.date) } ?? String(localized: "Tes records"))
         }
         .buttonStyle(.plain)
-        .matchedTransitionSource(id: SteelSeasonLeaf.records, in: doors)
     }
 
     @ViewBuilder
@@ -185,7 +181,6 @@ struct SteelSeasonPage: View {
             SteelItem(goal.title, value, note: note, mark: SteelEngraving(mark: .symbol(goal.kind == .race ? "flag.checkered" : "scope"), ink: .indigo, isLit: goal.isReached))
         }
         .buttonStyle(.plain)
-        .modifier(SteelDoor(id: goal.result.map { AnyHashable($0.activityId) } ?? AnyHashable(SteelSeasonLeaf.goal(goal.id)), doors: doors))
     }
 
     /// « 11 octobre, 20 min d’avance ».
@@ -203,19 +198,12 @@ struct SteelSum: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(SteelType.caption).opacity(0.78)
-            Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.9).lineLimit(1).minimumScaleFactor(0.7)
-            Text(note).font(SteelType.caption).opacity(0.78)
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.7)
+            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
-}
-
-struct SteelDoor: ViewModifier {
-    let id: AnyHashable
-    let doors: Namespace.ID
-
-    func body(content: Content) -> some View { content.matchedTransitionSource(id: id, in: doors) }
 }

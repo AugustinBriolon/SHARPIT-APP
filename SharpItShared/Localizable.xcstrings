@@ -94130,18 +94130,18 @@
         }
       }
     },
-    "L’acier est" : {
+    "L’apparence est" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The steel is"
+            "value" : "The look is"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’acier est"
+            "value" : "L’apparence est"
           }
         }
       }

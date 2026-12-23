@@ -10,7 +10,7 @@ struct SteelTalksPage: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Tes conversations"), back: String(localized: "Coach")) {
+        SteelLeaf(small: String(localized: "Tes conversations")) {
             switch store.history.phase {
             case .loading: SteelSentence(String(localized: "Je les retrouve"), size: 26).padding(.top, 14)
             case .failed(let message):
@@ -19,10 +19,10 @@ struct SteelTalksPage: View {
                     GlassWord(String(localized: "réessayer ?")) { Task { await store.history.load() } }
                 }
                 .padding(.top, 14)
-                Text(message).font(SteelType.note).opacity(0.8).padding(.top, 6)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
             case .loaded(let talks): list(talks)
             }
-            if let failure = store.history.deletionFailure { Text(failure).font(SteelType.label).opacity(0.86).padding(.top, 14) }
+            if let failure = store.history.deletionFailure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
             left.padding(.top, 34)
         }
         .confirmationDialog("Supprimer cette conversation ?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), titleVisibility: .visible, presenting: leaving) { talk in
@@ -44,10 +44,10 @@ struct SteelTalksPage: View {
                 TextField("Cherche une conversation", text: $query, prompt: Text("Cherche une conversation").foregroundStyle(SteelColor.prompt)).font(SteelType.label).submitLabel(.search)
             }
             .padding(.horizontal, 20).frame(minHeight: 54)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .steelTile()
             .padding(.top, 14)
             let groups = SteelCoachReading.groups(talks, matching: query)
-            if groups.isEmpty { Text("Aucune conversation à ce nom.").font(SteelType.label).opacity(0.82).padding(.top, 26) }
+            if groups.isEmpty { Text("Aucune conversation à ce nom.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 26) }
             ForEach(groups, id: \.name) { group in
                 SteelHead(title: group.name).padding(.top, 26)
                 ForEach(group.talks) { row($0) }

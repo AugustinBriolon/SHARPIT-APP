@@ -4,7 +4,6 @@ import SwiftUI
 /// told to the body, which follows it.
 struct SteelRememberPage: View {
     let memory: CoachMemoryStore
-    let back: String
     /// The one corrected; nil for a new one.
     let entry: CoachMemoryEntry?
     /// Nil where a pain cannot be told from here.
@@ -27,16 +26,16 @@ struct SteelRememberPage: View {
     private static let suggester = OnDeviceNoteKindSuggester()
     private static let size: CGFloat = 28
 
-    init(memory: CoachMemoryStore, back: String, entry: CoachMemoryEntry? = nil, kind: CoachMemoryType = .note, draft: MemoryEntryDraft? = nil, openZones: (() -> Void)? = nil) {
-        (self.memory, self.back, self.entry, self.openZones) = (memory, back, entry, openZones)
+    init(memory: CoachMemoryStore, entry: CoachMemoryEntry? = nil, kind: CoachMemoryType = .note, draft: MemoryEntryDraft? = nil, openZones: (() -> Void)? = nil) {
+        (self.memory, self.entry, self.openZones) = (memory, entry, openZones)
         _draft = State(initialValue: entry.map { MemoryEntryDraft(entry: $0) } ?? draft ?? MemoryEntryDraft(type: kind))
     }
 
     var body: some View {
-        SteelLeaf(small: entry != nil ? draft.type.shortLabel : draft.type == .travel ? String(localized: "Un déplacement") : String(localized: "Retiens ceci"), back: back) {
+        SteelLeaf(small: entry != nil ? draft.type.shortLabel : draft.type == .travel ? String(localized: "Un déplacement") : String(localized: "Retiens ceci")) {
             Group { if entry == nil { sentence } else { sentence.steelHead(more) } }.padding(.top, 14)
             told.padding(.top, 24)
-            if let consequence { Text(consequence).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 20) }
+            if let consequence { Text(consequence).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 20) }
             suggestion.padding(.top, 20)
             if entry != nil, draft.type == .injury, !draft.hasKnownEnd {
                 SteelSoftButton(String(localized: "C’est guéri"), symbol: "checkmark") {
@@ -45,7 +44,7 @@ struct SteelRememberPage: View {
                 }
                 .padding(.top, 24)
             }
-            if let failure { Text(failure).font(SteelType.label).opacity(0.86).padding(.top, 20) }
+            if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
         } action: {
             Button("Garder", action: keep).buttonStyle(.steelTempered).disabled(isSending || !draft.isComplete)
         }
@@ -224,8 +223,8 @@ struct SteelRememberPage: View {
                 }
             } else if NoteKindSuggestionPolicy.shouldAsk(text: draft.note, type: .note, isNew: true, preference: preference, isAvailable: Self.suggester.isAvailable) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Ranger tes notes avec Apple Intelligence ?").font(SteelType.font(17, weight: .medium))
-                    Text(OnDeviceSuggestionsCopy.detail).font(SteelType.note).opacity(0.82).fixedSize(horizontal: false, vertical: true)
+                    Text("Ranger tes notes avec Apple Intelligence ?").font(SteelType.font(16, weight: .medium))
+                    Text(OnDeviceSuggestionsCopy.detail).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         SteelSoftButton(String(localized: "Activer")) { reading = OnDeviceSuggestionsPreference.on.rawValue }
                         SteelSoftButton(String(localized: "Non merci")) { reading = OnDeviceSuggestionsPreference.off.rawValue }
@@ -273,7 +272,7 @@ struct SteelReminderPage: View {
     private var needsPro: Bool { store.needsPro || pro?.pro?.isPro == false }
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Un message de ton coach"), back: String(localized: "Mémoire")) {
+        SteelLeaf(small: String(localized: "Un message de ton coach")) {
             if needsPro {
                 SteelWordFlow {
                     SteelSentence(String(localized: "Que je t’écrive, c’est avec"), size: 28)
@@ -284,10 +283,10 @@ struct SteelReminderPage: View {
                 sentence.padding(.top, 14)
                 if isWritingOwn {
                     TextField("Ta question", text: $draft.instruction, prompt: Text("Comment va mon dos ?").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                        .font(SteelType.font(22)).lineLimit(1...6).focused($isWriting).padding(.top, 22)
+                        .font(SteelType.font(22, weight: .semibold)).lineLimit(1...6).focused($isWriting).padding(.top, 22)
                         .onChange(of: draft.instruction) { _, text in if text.count > 280 { draft.instruction = String(text.prefix(280)) } }
                 }
-                if let refusal { Text(refusal).font(SteelType.label).opacity(0.86).padding(.top, 20) }
+                if let refusal { Text(refusal).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
                 received.padding(.top, 44)
             }
         } action: {
@@ -343,16 +342,16 @@ struct SteelReminderPage: View {
         if draft.canSave {
             SteelHead(title: String(localized: "Tu recevras"))
             HStack(alignment: .top, spacing: 12) {
-                Image(.steelKnotMark).renderingMode(.template).resizable().frame(width: 34, height: 34).padding(5).glassEffect(.regular, in: .rect(cornerRadius: 12)).accessibilityHidden(true)
+                Image(systemName: SteelKnot.symbol).resizable().scaledToFit().frame(width: 34, height: 34).padding(5).steelTile(in: .rect(cornerRadius: 12)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ton point de suivi").font(SteelType.font(17, weight: .medium))
-                    Text(draft.instruction).font(SteelType.note).opacity(0.8)
+                    Text("Ton point de suivi").font(SteelType.font(16, weight: .medium))
+                    Text(draft.instruction).font(SteelType.note).foregroundStyle(SharpitColor.slate)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .padding(16)
-            .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+            .steelTile(in: .rect(cornerRadius: 26, style: .continuous))
             .padding(.top, 8)
             .accessibilityElement(children: .combine)
         }

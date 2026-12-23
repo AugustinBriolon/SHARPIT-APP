@@ -19,10 +19,9 @@ nonisolated enum SteelJournalWords {
 struct SteelJournalPage: View {
     let store: JournalStore
     let effects: JournalAnalysesStore?
-    let back: String
     let open: SteelOpener
 
-    private enum Leaf: Identifiable { case effects, signals
+    private enum Leaf: Hashable, Identifiable { case effects, signals
 
         var id: Self { self }
     }
@@ -34,12 +33,11 @@ struct SteelJournalPage: View {
     @State private var value = 0
     @State private var isPickingDay = false
     @State private var isTimingCoffee = false
-    @Namespace private var doors
 
     private var isToday: Bool { store.trainingDayId == TrainingDayId.today() }
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.trainingDayId), back: back, openCoach: { open(.coach) }) {
+        SteelLeaf(small: TrainingDayId.displayName(store.trainingDayId)) {
             switch store.phase {
             case .failed(let message) where !store.hasReadPrefs:
                 SteelWordFlow {
@@ -47,7 +45,7 @@ struct SteelJournalPage: View {
                     GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
                 }
                 .padding(.top, 8)
-                Text(message).font(SteelType.note).opacity(0.8).padding(.top, 6)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
             case .loading where !store.hasReadPrefs:
                 SteelSentence(String(localized: "Je lis ta journée"), size: 26).padding(.top, 8)
             default:
@@ -55,22 +53,21 @@ struct SteelJournalPage: View {
                 signals(String(localized: "La nuit dernière"), store.priorNightTrackables, custom: []).padding(.top, 28)
                 signals(isToday ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), store.dayTrackables, custom: store.visibleCustomItems).padding(.top, 22)
                 counted.padding(.top, 22)
-                if let failure = store.saveFailure { Text(failure).font(SteelType.note).opacity(0.86).padding(.top, 14) }
+                if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
                 HStack(spacing: 10) {
-                    if effects != nil { SteelSoftButton(String(localized: "Ce que ça change")) { leaf = .effects }.matchedTransitionSource(id: Leaf.effects, in: doors) }
-                    SteelSoftButton(String(localized: "Choisir")) { leaf = .signals }.matchedTransitionSource(id: Leaf.signals, in: doors)
+                    if effects != nil { SteelSoftButton(String(localized: "Ce que ça change")) { leaf = .effects } }
+                    SteelSoftButton(String(localized: "Choisir")) { leaf = .signals }
                 }
                 .padding(.top, 22)
             }
         }
-        .fullScreenCover(item: $leaf) { leaf in
+        .steelPush(item: $leaf) { leaf in
             Group {
                 switch leaf {
-                case .effects: if let effects { SteelEffectsPage(store: effects, back: String(localized: "Journal")) }
-                case .signals: SteelSignalsPage(store: store, back: String(localized: "Journal"))
+                case .effects: if let effects { SteelEffectsPage(store: effects) }
+                case .signals: SteelSignalsPage(store: store)
                 }
             }
-            .navigationTransition(.zoom(sourceID: leaf, in: doors))
         }
         .task { await store.load() }
         // What was turned a second ago must not wait for a page that is gone.
@@ -222,7 +219,7 @@ private struct SteelAmountPanel: View {
                     HStack {
                         Text(portion.name)
                         Spacer()
-                        Text(portion.amount).opacity(0.78)
+                        Text(portion.amount).foregroundStyle(SharpitColor.slate)
                     }
                     .font(SteelType.label).frame(minHeight: 40).contentShape(.rect)
                 }

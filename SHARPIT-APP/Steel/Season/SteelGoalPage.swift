@@ -15,15 +15,14 @@ struct SteelGoalPage: View {
     @State private var note = ""
     @State private var linked: [V1GoalLinkedActivity] = []
     @State private var done: SteelDoneOpening?
-    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
 
     private var goal: V1Goal? { store.goals.goal(id: id) }
 
     var body: some View {
-        SteelLeaf(small: "", back: String(localized: "Saison"), openCoach: discuss) {
+        SteelLeaf(small: "", openCoach: discuss) {
             if let goal {
-                Text(small(goal)).font(SteelType.note).opacity(0.78).steelHead(choices(goal)).padding(.top, -20)
+                Text(small(goal)).font(SteelType.note).foregroundStyle(SharpitColor.slate).steelHead(choices(goal)).padding(.top, -20)
                 if goal.raceStatus == .awaitingResult {
                     result(goal)
                 } else if goal.kind == .race {
@@ -38,8 +37,8 @@ struct SteelGoalPage: View {
         }
         .onChange(of: goal == nil) { _, isGone in if isGone { dismiss() } }
         .task { linked = await store.goals.linkedActivities(goalId: id) }
-        .fullScreenCover(isPresented: $isEditing) { SteelGoalFormPage(store: store, goal: goal).navigationTransition(.zoom(sourceID: "edit", in: doors)) }
-        .steelDone($done, desk: store.desk, usualDay: usualDay, back: goal?.title ?? String(localized: "Saison"), doors: doors, open: open)
+        .steelSheet(isPresented: $isEditing) { SteelGoalFormPage(store: store, goal: goal) }
+        .steelDone($done, desk: store.desk, usualDay: usualDay, open: open)
         .alert("Supprimer cet objectif ?", isPresented: $isDeleting) {
             Button("Supprimer", role: .destructive) {
                 dismiss()
@@ -87,7 +86,7 @@ struct SteelGoalPage: View {
             missing(projection)
         } else {
             aim(goal, finish: nil).padding(.top, 24)
-            Text("Encore quelques séances, et je pourrai te dire ton temps d’arrivée.").font(SteelType.label).opacity(0.82).padding(.top, 18)
+            Text("Encore quelques séances, et je pourrai te dire ton temps d’arrivée.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 18)
         }
     }
 
@@ -99,7 +98,7 @@ struct SteelGoalPage: View {
         }
         return VStack(alignment: .leading, spacing: 6) {
             SteelAsk(lead: isToday ? String(localized: "Aujourd’hui, tu finirais en") : String(localized: "Tu finirais en"), word: SteelSeasonWords.time(finish) + ".", choices: choices)
-            if let trust = RaceProjectionReadout(projection).confidenceLabel { Text(trust.capitalizedFirst).font(SteelType.note).opacity(0.78) }
+            if let trust = RaceProjectionReadout(projection).confidenceLabel { Text(trust.capitalizedFirst).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
         }
     }
 
@@ -115,7 +114,7 @@ struct SteelGoalPage: View {
                 }
             }
         } else {
-            GlassWord(String(localized: "Vise un temps"), size: 20) { isEditing = true }.matchedTransitionSource(id: "edit", in: doors)
+            GlassWord(String(localized: "Vise un temps"), size: 20) { isEditing = true }
         }
     }
 
@@ -137,7 +136,7 @@ struct SteelGoalPage: View {
                     Spacer()
                     Text(String(localized: "Aujourd’hui").lowercasedFirst)
                 }
-                .font(SteelType.caption).opacity(0.78)
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             }
             .padding(.top, 34)
         }
@@ -174,7 +173,7 @@ struct SteelGoalPage: View {
         }
         .padding(.top, 8)
         Text(found.isEmpty ? String(localized: "Aucune séance ce jour-là. Elle arrivera à la prochaine synchronisation.") : String(localized: "Ton temps et tes étapes viendront d’elle."))
-            .font(SteelType.label).opacity(0.82).padding(.top, 10)
+            .font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
     }
 
     // MARK: - A figure
@@ -210,7 +209,6 @@ struct SteelGoalPage: View {
                         SteelItem(activity.title ?? activity.type.label, activity.duration.map(SteelSeasonWords.time) ?? "", note: SteelSeasonWords.day(activity.date), mark: SteelEngraving(mark: .symbol(activity.type.steelSymbol), ink: activity.type.steelInk, isLit: true))
                     }
                     .buttonStyle(.plain)
-                    .matchedTransitionSource(id: AnyHashable(activity.id), in: doors)
                 }
             }
             .padding(.top, 30)
@@ -225,7 +223,7 @@ struct SteelGoalPage: View {
                 SteelAsk(lead: String(localized: "C’est"), word: SteelGoalWords.role(role), choices: SteelGoalWords.roles(chosen: role) { picked in
                     withAnimation(.smooth) { store.goals.setPriority(picked.priority, of: goal) }
                 })
-                if let consequence = goal.roleConsequence { Text(consequence).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true) }
+                if let consequence = goal.roleConsequence { Text(consequence).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
             }
             if volume.sessionsDone > 0 {
                 SteelItem(String(localized: "Déjà fait pour elle"), "\(volume.sessionsDone) séances", note: SteelWords.duration(Int((volume.durationSeconds / 60).rounded()))).padding(.top, 8)

@@ -31,7 +31,7 @@ struct SteelTurn: View {
             if let context = message.context { carried(context.tagSymbol, SteelCoachReading.plain(context.label)) }
             Text(message.text).font(SteelType.label).lineSpacing(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(.primary.opacity(0.09), in: .rect(cornerRadius: 21, style: .continuous))
+                .background(SharpitColor.foreground.opacity(0.09), in: .rect(cornerRadius: 21, style: .continuous))
                 .contentShape(.contextMenuPreview, .rect(cornerRadius: 21, style: .continuous))
                 .contextMenu { Button("Copier", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text } }
         }
@@ -42,7 +42,7 @@ struct SteelTurn: View {
     private func carried(_ symbol: String, _ name: String) -> some View {
         HStack(spacing: 7) {
             SteelEngraving(mark: .symbol(symbol), size: 18)
-            Text(name).font(SteelType.caption).opacity(0.8)
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .accessibilityElement(children: .combine)
     }
@@ -248,7 +248,7 @@ struct SteelProse: View {
         case .paragraph(let text): prose(text).font(SteelType.label).lineSpacing(4)
         case .bulleted(let items): list(items) { _ in "•" }
         case .numbered(let items): list(items) { "\($0 + 1)." }
-        case .quote(let text): prose(text).font(SteelType.label).lineSpacing(4).opacity(0.78).padding(.leading, 16)
+        case .quote(let text): prose(text).font(SteelType.label).lineSpacing(4).foregroundStyle(SharpitColor.slate).padding(.leading, 16)
         case .code(let text): Text(text).font(.system(.callout, design: .monospaced)).fixedSize(horizontal: false, vertical: true).sharpitStreamArrival(isStreaming: isStreaming)
         case .table(let header, let rows): table(header, rows).sharpitStreamArrival(isStreaming: isStreaming)
         case .rule: Color.clear.frame(height: 4)
@@ -264,7 +264,7 @@ struct SteelProse: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(verbatim: mark(index)).opacity(0.7).frame(minWidth: 16, alignment: .leading).sharpitStreamArrival(isStreaming: isStreaming)
+                    Text(verbatim: mark(index)).foregroundStyle(SharpitColor.slate).frame(minWidth: 16, alignment: .leading).sharpitStreamArrival(isStreaming: isStreaming)
                     prose(item).lineSpacing(4)
                 }
                 .font(SteelType.label)
@@ -277,10 +277,10 @@ struct SteelProse: View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 2) {
-                    if let name = row.first { Text(SharpitMarkdown.inline(name)).font(SteelType.font(17, weight: .medium)) }
+                    if let name = row.first { Text(SharpitMarkdown.inline(name)).font(SteelType.font(16, weight: .medium)) }
                     ForEach(Array(row.enumerated().dropFirst()), id: \.offset) { index, value in
                         HStack(alignment: .firstTextBaseline) {
-                            Text(header.indices.contains(index) ? header[index] : "").opacity(0.76)
+                            Text(header.indices.contains(index) ? header[index] : "").foregroundStyle(SharpitColor.slate)
                             Spacer(minLength: 12)
                             Text(SharpitMarkdown.inline(value)).monospacedDigit().multilineTextAlignment(.trailing)
                         }

@@ -6,7 +6,6 @@ struct SteelWeekPage: View {
     let editor: PlanEditor
     let offer: SteelWeekOffer
     let trips: [CoachMemoryEntry]
-    let fold: SteelFold
     let open: SteelOpener
 
     @State private var chosenDay: Int?
@@ -23,12 +22,10 @@ struct SteelWeekPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(SteelWeekReading.title(from: plan.weekStart)).font(SteelType.note).opacity(0.76).contentTransition(.numericText()).frame(minHeight: 28)
-                    .accessibilityAddTraits(.isHeader)
                 sentence.padding(.top, 8)
                 if let moved { undoLine(moved) }
                 SteelWeekRail(
-                    sessions: sessions, days: plan.weekDays, today: today, chosenDay: $chosenDay, fold: fold, move: move
+                    sessions: sessions, days: plan.weekDays, today: today, chosenDay: $chosenDay, move: move
                 )
                 .padding(.top, 20)
                 if let trip { SteelTripLine(days: trip.days, today: today, label: trip.label) { open(.trips) } }
@@ -37,14 +34,32 @@ struct SteelWeekPage: View {
                     .padding(.top, 36)
             }
             .steelColumn()
-            .padding(.top, 10)
-            .padding(.bottom, 110)
+            .padding(.top, 2)
+            .padding(.bottom, 32)
         }
         .steelScroll()
         .refreshable { open(.planChanged) }
+        .safeAreaBar(edge: .bottom, spacing: 0) { if offer.isWaiting { answer } }
+        .animation(.smooth(duration: 0.35), value: offer.isWaiting)
+        .steelBar(SteelWeekReading.title(from: plan.weekStart))
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Ajouter une séance", systemImage: "plus") { open(.newSession) } } }
+        .steelPage()
     }
 
     // MARK: - Pieces
+
+    /// What the coach would change waits for a yes.
+    private var answer: some View {
+        HStack(spacing: 10) {
+            Button("Annuler") { withAnimation(.smooth) { offer.cancel() } }.buttonStyle(.steelCold).frame(width: 128)
+            Button(offer.keptCount == 0 ? "Ne rien changer" : "Appliquer") { Task { await offer.apply() } }
+                .buttonStyle(.steelTempered)
+                .disabled(offer.isApplying)
+        }
+        .steelColumn()
+        .padding(.vertical, 8)
+        .transition(.opacity)
+    }
 
     private var sentence: some View {
         let reading = shownSentence
@@ -68,7 +83,7 @@ struct SteelWeekPage: View {
 
     private func undoLine(_ move: Move) -> some View {
         HStack(spacing: 6) {
-            Text(move.line).font(SteelType.label).opacity(0.85)
+            Text(move.line).font(SteelType.label).foregroundStyle(SharpitColor.slate)
             GlassWord(String(localized: "Annuler"), size: 17) {
                 withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
                     editor.move(move.session, to: move.from)
@@ -82,7 +97,7 @@ struct SteelWeekPage: View {
     }
 
     private var rows: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 14) {
             ForEach(sessions.sorted { ($0.day, $0.hour ?? 24) < ($1.day, $1.hour ?? 24) }) { session in
                 SteelWeekRow(
                     session: session, when: when(session), isLarge: session.day == (chosenDay ?? today),
@@ -93,13 +108,13 @@ struct SteelWeekPage: View {
             }
             ForEach(offer.others(than: Set(sessions.compactMap(\.plannedId))), id: \.index) { other in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text([other.change.action.label, day(of: other.change)].compactMap(\.self).joined(separator: ", ")).font(SteelType.note).opacity(0.78)
+                    Text([other.change.action.label, day(of: other.change)].compactMap(\.self).joined(separator: ", ")).font(SteelType.note).foregroundStyle(SharpitColor.slate)
                     HStack(alignment: .firstTextBaseline) {
                         Text(other.change.title ?? other.change.type?.label ?? String(localized: "Séance")).font(SteelType.font(21, weight: .medium)).tracking(-0.4)
                         Spacer(minLength: 8)
-                        if let minutes = other.change.durationMin { Text(SteelWords.duration(Int(minutes))).font(SteelType.font(19)) }
+                        if let minutes = other.change.durationMin { Text(SteelWords.duration(Int(minutes))).font(SteelType.font(16)) }
                     }
-                    Text(other.change.reason).font(SteelType.note).opacity(0.8)
+                    Text(other.change.reason).font(SteelType.note).foregroundStyle(SharpitColor.slate)
                     GlassWord(other.isKept ? String(localized: "Refuser") : String(localized: "Accepter"), size: 17) {
                         withAnimation(.smooth(duration: 0.4)) { offer.toggle(at: other.index) }
                     }
@@ -230,9 +245,11 @@ private struct SteelWeekRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: open) { content }.buttonStyle(.plain).accessibilityElement(children: .combine)
-            if let word { GlassWord(word, size: 17, action: act).padding(.leading, 40).padding(.top, 8) }
+            Button(action: open) { content }.buttonStyle(.sharpitPressable).accessibilityElement(children: .combine)
+            if let word { GlassWord(word, size: 15, action: act).padding(.leading, 56).padding(.top, 6) }
         }
+        .padding(.bottom, 14)
+        .overlay(alignment: .bottom) { CliniqueDivider().padding(.leading, 56) }
     }
 
     private var isMissed: Bool { session.state == .missed }
@@ -243,29 +260,25 @@ private struct SteelWeekRow: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text(when).font(SteelType.note).opacity(0.78)
-                    .steelHome(.when, of: session.id, in: .week, size: 15)
-                if session.isKey, !isMissed {
-                    Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).opacity(0.8)
-                        .accessibilityLabel("séance clé")
+        HStack(alignment: .top, spacing: 12) {
+            CliniqueSportTile(symbol: session.sport.symbolName, isDimmed: isMissed, sport: session.sport)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(when).font(SteelType.note).foregroundStyle(SharpitColor.slate)
+                    if session.isKey, !isMissed {
+                        Image(systemName: "key.fill").font(.system(size: 10, weight: .semibold)).rotationEffect(.degrees(-45)).foregroundStyle(SharpitColor.slate)
+                            .accessibilityLabel("séance clé")
+                    }
                 }
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                SteelEngraving(mark: .symbol(session.sport.steelSymbol), ink: session.sport.steelInk, isLit: !isMissed, size: 26)
-                    .steelHome(.sign, of: session.id, in: .week, size: 26)
-                    .frame(width: 30)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 6 }
-                SteelSentence(shownName, size: isLarge ? 27 : 21)
-                    .steelHome(.name, of: session.id, in: .week, size: isLarge ? 27 : 21)
-                Spacer(minLength: 8)
-                figures.layoutPriority(1)
-            }
-            if let line { Text(line).font(SteelType.note).opacity(0.8).padding(.leading, 40).padding(.top, 1) }
-            if !isMissed, let shape = session.shape, change?.isKept != true {
-                SteelLine(shape: shape, height: isLarge ? 42 : 24).frame(maxWidth: lineWidth, alignment: .leading)
-                    .steelHome(.line, of: session.id, in: .week).padding(.leading, 40).padding(.top, 9)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(shownName).font(SteelType.font(isLarge ? 20 : 16, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    figures.layoutPriority(1)
+                }
+                if let line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                if !isMissed, let shape = session.shape, change?.isKept != true {
+                    SteelLine(shape: shape, height: isLarge ? 42 : 24).frame(maxWidth: lineWidth, alignment: .leading).padding(.top, 8)
+                }
             }
         }
         .multilineTextAlignment(.leading)
@@ -284,14 +297,14 @@ private struct SteelWeekRow: View {
         let was = session.minutes.map(SteelWords.duration)
         if let change, change.isKept {
             if let was { Text(was).font(SteelType.note).strikethrough().opacity(0.66) }
-            Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(isLarge ? 24 : 19)).tracking(-0.4)
+            Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(isLarge ? 20 : 16, weight: .semibold)).tracking(-0.4)
         } else if let was, !isMissed {
-            Text(was).font(SteelType.font(isLarge ? 24 : 19)).tracking(-0.4)
+            Text(was).font(SteelType.font(isLarge ? 20 : 16, weight: .semibold)).tracking(-0.4)
         }
     }
 
     /// The longer the session, the longer its line.
-    private var lineWidth: CGFloat { 314 * min(1, 0.32 + Double(session.minutes ?? 45) / 105 * 0.68) }
+    private var lineWidth: CGFloat { 298 * min(1, 0.32 + Double(session.minutes ?? 45) / 105 * 0.68) }
 }
 
 /// Words that flow over as many lines as the text size asks.

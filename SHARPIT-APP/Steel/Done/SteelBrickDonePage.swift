@@ -8,46 +8,36 @@ struct SteelBrickDonePage: View {
     let sports: [V1ActivityType]
     let usualDay: Double?
     let small: String
-    let back: String
-    let flight: SteelFlight
-    let close: () -> Void
     let open: SteelOpener
 
     @State private var evaluation: BrickEvaluationStore?
     @State private var done: SteelDoneOpening?
     @State private var note = ""
     @State private var isNoting = false
-    @Namespace private var doors
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(small).font(SteelType.note).opacity(0.78 * flight.words).frame(minHeight: 44)
                 SteelTitle(sport: .triathlon) {
-                    SteelSentence(brick.chain, size: 26).steelLands(.name, size: 26)
-                    if seconds > 0 { SteelSentence(SteelWords.longDuration(Int((seconds / 60).rounded())), size: 26).opacity(0.78 * flight.words) }
+                    SteelSentence(brick.chain, size: 26)
+                    if seconds > 0 { SteelSentence(SteelWords.longDuration(Int((seconds / 60).rounded())), size: 26).foregroundStyle(SharpitColor.slate) }
                 }
                 .padding(.top, 4)
                 VStack(alignment: .leading, spacing: 0) {
-                    SteelLegsTrack(legs: legs, doors: doors) { done = SteelDoneOpening(id: $0) }.padding(.top, 26)
+                    SteelLegsTrack(legs: legs) { done = SteelDoneOpening(id: $0) }.padding(.top, 26)
                     if let evaluation, evaluation.phase == .ready { asks(evaluation).padding(.top, 34) }
                 }
-                .opacity(flight.words)
             }
             .steelColumn()
             .padding(.top, 2)
-            .padding(.bottom, 110)
+            .padding(.bottom, 32)
         }
         .steelScroll()
-        .steelPullsClosed(close: leave)
-        .overlay(alignment: .bottom) { SteelLeafBar(back: back, close: leave).opacity(flight.words) }
-        .steelDone($done, desk: desk, usualDay: usualDay, back: String(localized: "L’enchaînement"), doors: doors, open: open)
+        .steelBar(small)
+        .steelPage()
+        .steelDone($done, desk: desk, usualDay: usualDay, open: open)
         .task { await readEvaluation() }
-    }
-
-    private func leave() {
-        if let evaluation { Task { await evaluation.flush() } }
-        close()
+        .onDisappear { if let evaluation { Task { await evaluation.flush() } } }
     }
 
     private var seconds: Double { legs.reduce(0) { $0 + $1.seconds } }
@@ -100,7 +90,7 @@ struct SteelBrickDonePage: View {
                 .steelPopover(isPresented: $isNoting) { SteelTextPanel(prompt: String(localized: "Ce que tu veux retenir"), text: $note, isLong: true) }
                 .onChange(of: isNoting) { _, isOpen in if !isOpen { store.setNotes(note) } }
                 .padding(.top, 12)
-            if case .failed(let message) = store.status { Text(message).font(SteelType.note).opacity(0.85).padding(.top, 6) }
+            if case .failed(let message) = store.status { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6) }
         }
     }
 }

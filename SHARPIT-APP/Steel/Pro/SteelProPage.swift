@@ -54,7 +54,7 @@ struct SteelProPage: View {
             ScrollView {
                 VStack(spacing: 0) {
                     SteelKnot(size: 150)
-                    Text(verbatim: "SharpIt Pro").font(SteelType.font(17, weight: .medium)).opacity(0.8)
+                    Text(verbatim: "SharpIt Pro").font(SteelType.font(16, weight: .medium)).foregroundStyle(SharpitColor.slate)
                     SteelSentence(title, size: 30).multilineTextAlignment(.center).padding(.top, 2).accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 10) { ForEach(SteelGain.all, id: \.name, content: gain) }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 24)
                     prices.padding(.top, 26)
@@ -87,8 +87,8 @@ struct SteelProPage: View {
         HStack(spacing: 14) {
             SteelEngraving(mark: .symbol(gain.symbol), ink: gain.ink, isLit: true, size: 38).frame(width: 42)
             VStack(alignment: .leading, spacing: 1) {
-                Text(gain.name).font(SteelType.font(19, weight: .medium)).tracking(-0.5)
-                Text(gain.note).font(SteelType.note).opacity(0.82)
+                Text(gain.name).font(SteelType.font(16, weight: .medium)).tracking(-0.5)
+                Text(gain.note).font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -151,7 +151,7 @@ struct SteelProPage: View {
                 .disabled(offers.isEmpty || chosen == nil || (pretend == nil && !store.canPurchase) || store.isPurchasing || store.isRestoring)
             // What renews, and at what price, beside the button (App Review 3.1.2).
             Text(offers.first { $0.id == chosen }?.terms ?? String(localized: "Renouvellement automatique, résiliable à tout moment dans les réglages de ton compte Apple."))
-                .font(SteelType.caption).opacity(0.86).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity).padding(.top, 10)
             SteelProLinks(store: store, document: $document) { Task { await restore() } }
         }
@@ -197,7 +197,7 @@ struct SteelProLinks: View {
     }
 
     private func link(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).underline().font(SteelType.caption).opacity(0.86).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain)
+        Button(action: action) { Text(title).underline().font(SteelType.caption).foregroundStyle(SharpitColor.slate).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain)
     }
 }
 
@@ -227,16 +227,16 @@ struct SteelOfferKey: View {
         Button { withAnimation(.spring(duration: 0.34, bounce: 0.12)) { choose() } } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(offer.name).font(SteelType.font(17, weight: .medium))
+                    Text(offer.name).font(SteelType.font(16, weight: .medium))
                     Spacer(minLength: 4)
                     Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).opacity(isChosen ? 1 : 0).scaleEffect(isChosen ? 1 : 0.4)
                 }
                 Text(offer.price).font(SteelType.font(30, weight: .medium, relativeTo: .title)).tracking(-1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 5)
-                Text(offer.note).font(SteelType.note).opacity(0.86).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 1)
+                Text(offer.note).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 1)
             }
             .padding(.horizontal, 18).padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity, alignment: .leading)
-            .background { metal(shape) }
+            .background { plate(shape) }
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -245,19 +245,7 @@ struct SteelOfferKey: View {
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func metal(_ shape: RoundedRectangle) -> some View {
-        let isDark = colorScheme == .dark
-        let raised: [(CGFloat, UInt32)] = isDark
-            ? [(0, 0x8D959E), (0.4, 0x555D66), (0.62, 0x737B84), (1, 0x434A52)]
-            : [(0, 0xFFFFFF), (0.42, 0xE6E9EC), (0.62, 0xFAFBFB), (1, 0xD5DADE)]
-        let sunk: [Color] = isDark ? [Color(steel: 0x14171A), Color(steel: 0x2A3037)] : [Color(steel: 0xB9BFC5), Color(steel: 0xD6DADE)]
-        return ZStack {
-            shape.fill(LinearGradient(colors: sunk, startPoint: .top, endPoint: .bottom))
-                .overlay { shape.strokeBorder(LinearGradient(colors: [.black.opacity(0.36), .white.opacity(isDark ? 0.24 : 0.95)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2) }
-            shape.fill(LinearGradient(stops: raised.map { .init(color: Color(steel: $0.1), location: $0.0) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay { shape.strokeBorder(LinearGradient(colors: [.white.opacity(isDark ? 0.6 : 1), .black.opacity(0.28)], startPoint: .top, endPoint: .bottom), lineWidth: 1.4) }
-                .shadow(color: .black.opacity(isDark ? 0.6 : 0.3), radius: 7, y: 5)
-                .opacity(isChosen ? 1 : 0)
-        }
+    private func plate(_ shape: RoundedRectangle) -> some View {
+        shape.fill(SharpitColor.card).strokeBorder(isChosen ? SharpitColor.foreground : SharpitColor.outline, lineWidth: isChosen ? 2 : 1)
     }
 }

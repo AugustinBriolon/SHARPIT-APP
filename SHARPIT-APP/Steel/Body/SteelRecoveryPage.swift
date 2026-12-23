@@ -3,16 +3,15 @@ import SwiftUI
 /// How recovered the body is this morning, what holds it back, and the heart behind it.
 struct SteelRecoveryPage: View {
     let store: SteelBodyStore
-    let back: String
     let open: SteelOpener
 
     private var recovery: V1RecoveryResponse? { store.day.recovery }
 
     var body: some View {
-        SteelLeaf(small: store.day.today.isToday ? String(localized: "Ce matin") : TrainingDayId.displayName(store.day.today.dayId), back: back, openCoach: { open(.coach) }) {
+        SteelLeaf(small: store.day.today.isToday ? String(localized: "Ce matin") : TrainingDayId.displayName(store.day.today.dayId)) {
             if let recovery, let score = recovery.readinessScore {
                 SteelWhy(lead: String(localized: "Ton corps est à"), word: String(localized: "\(Int(score.rounded())) sur 100."), reasons: reasons(recovery)).padding(.top, 8)
-                if let why = recovery.rationale.first { Text(why).font(SteelType.label).lineSpacing(2).opacity(0.82).padding(.top, 8) }
+                if let why = recovery.rationale.first { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
                 if !recovery.dimensions.isEmpty { parts(recovery).padding(.top, 26) }
             } else {
                 SteelSentence(recovery?.isCalibrating == true ? String(localized: "J’apprends ton rythme, encore quelques nuits.") : String(localized: "Pas encore de lecture ce matin."), size: 26).padding(.top, 8)
@@ -71,7 +70,7 @@ struct SteelRecoveryPage: View {
         if let nights = store.factor(.recovery, isLong: false) {
             VStack(alignment: .leading, spacing: 10) {
                 SteelHead(title: String(localized: "Variabilité du cœur"), trailing: recovery?.today.hrv.map { "\(Int($0.rounded())) ms" })
-                SteelLane(factor: nights, ink: .azure, height: 110)
+                SteelLane(factor: nights, ink: .moss, height: 110)
             }
             .padding(.top, 34)
         }

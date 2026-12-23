@@ -23,8 +23,8 @@ struct SteelSportGrid: View {
                 let isOn = chosen.contains(sport.id)
                 Button { withAnimation(.snappy) { touch(sport.id) } } label: {
                     VStack(spacing: 8) {
-                        SteelKnob(symbol: SteelSports.symbol(sport.id), heat: isOn ? SteelSports.heat(sport.id) : nil, diameter: 82)
-                        Text(SteelSports.name(sport.id)).font(SteelType.font(17, weight: isOn ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+                        SteelKnob(symbol: SteelSports.symbol(sport.id), tint: isOn ? SteelSports.ink(sport.id).color : nil, diameter: 82)
+                        Text(SteelSports.name(sport.id)).font(SteelType.font(16, weight: isOn ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity).contentShape(.rect)
                 }
@@ -39,12 +39,12 @@ struct SteelSportGrid: View {
 /// A sentence carried by the ball of what it is about, its words in that colour.
 struct SteelSaid<Words: View>: View {
     let symbol: String
-    let heat: Double
+    let ink: SteelInk
     @ViewBuilder let words: Words
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            SteelKnob(symbol: symbol, heat: heat, diameter: 46)
+            SteelKnob(symbol: symbol, tint: ink.color, diameter: 46)
             SteelWordFlow { words }
         }
     }
@@ -70,7 +70,7 @@ private struct SteelLevelSentence: View {
     private var said: OnboardingPractice { store.practice[sport] ?? OnboardingPractice() }
 
     var body: some View {
-        SteelSaid(symbol: SteelSports.symbol(sport), heat: SteelSports.heat(sport)) {
+        SteelSaid(symbol: SteelSports.symbol(sport), ink: SteelSports.ink(sport)) {
             SteelSentence(SteelLevelWords.verb(sport), size: 22)
             GlassMenu(said.span.map { SteelLevelWords.span($0) + "," } ?? String(localized: "depuis quand ?"), size: 22, choices: PracticeSpan.allCases.enumerated().map { index, span in
                 SteelChoice(title: span.clause, isChosen: said.span == span) { set(.span, index) }
@@ -152,7 +152,7 @@ struct SteelFirstAim: View {
 
     private var race: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SteelSaid(symbol: "flag.checkered", heat: 0.88) {
+            SteelSaid(symbol: "flag.checkered", ink: .indigo) {
                 GlassMenu(store.intention.selectedFormat.map { SteelGoalFormPage.name($0).capitalizedStart } ?? String(localized: "Quelle course ?"), size: 24, choices: formats)
                 SteelSentence(SteelWords.at, size: 24)
                 GlassWord(store.intention.raceLocation.isEmpty ? String(localized: "quelle ville ?") : store.intention.raceLocation, size: 24) { asking = .place }
@@ -166,7 +166,7 @@ struct SteelFirstAim: View {
             }
             let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: store.intention.raceDate).day ?? 0)
             SteelSentence(String(localized: "\(days) jours"), size: 58).contentTransition(.numericText()).padding(.top, 34)
-            Text(OnboardingIntentionDraft.preparationVerdict(weeks: days / 7)).font(SteelType.label).opacity(0.82).padding(.top, 2)
+            Text(OnboardingIntentionDraft.preparationVerdict(weeks: days / 7)).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 2)
             if let distances = store.intention.selectedFormat?.distances {
                 SteelFacts(facts: SteelGoalFormPage.facts(distances)).padding(.top, 26)
             }
@@ -188,7 +188,7 @@ struct SteelFirstAim: View {
 
     private var figure: some View {
         let preset = store.intention.metricPreset
-        return SteelSaid(symbol: SteelSports.symbol(preset?.sport ?? "strength"), heat: SteelSports.heat(preset?.sport ?? "strength")) {
+        return SteelSaid(symbol: SteelSports.symbol(preset?.sport ?? "strength"), ink: SteelSports.ink(preset?.sport ?? "strength")) {
             GlassMenu(preset?.title ?? String(localized: "Quel chiffre ?"), size: 24, choices: OnboardingMetricPreset.offered(for: Set(store.sports)).map { option in
                 SteelChoice(title: option.title, isChosen: option == preset) {
                     withAnimation(.snappy) {
@@ -235,7 +235,7 @@ struct SteelFirstYou: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     SteelSentence("\(draft.weightKg ?? weight) kg", size: 48).contentTransition(.numericText())
-                    Text("ton poids").font(SteelType.label).opacity(0.8)
+                    Text("ton poids").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 }
                 .opacity(draft.weightKg == nil ? 0.45 : 1)
                 .accessibilityHidden(true)
@@ -274,7 +274,7 @@ struct SteelHeightRail: View {
 
     @State private var valueAtTouch: Int?
     private static let end: CGFloat = 31
-    private static let knob: CGFloat = 62
+    private static let knob: CGFloat = 44
 
     var body: some View {
         GeometryReader { proxy in
@@ -288,7 +288,7 @@ struct SteelHeightRail: View {
             SteelKnob(symbol: "chevron.up.chevron.down", diameter: Self.knob).position(x: x, y: y)
             VStack(alignment: .leading, spacing: 0) {
                 SteelSentence(SteelMeasures.words(height: value), size: 48).contentTransition(.numericText()).fixedSize()
-                Text("ta taille").font(SteelType.label).opacity(0.8)
+                Text("ta taille").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             }
             .opacity(isSaid ? 1 : 0.45)
             .offset(y: min(tall - 86, max(0, y - 34)))
@@ -330,9 +330,9 @@ private struct SteelHeightMarks: View {
                 var line = Path()
                 line.move(to: CGPoint(x: size.width, y: y))
                 line.addLine(to: CGPoint(x: size.width - (isTen ? 24 : isFive ? 16 : 10), y: y))
-                context.stroke(line, with: .color(.primary.opacity(isTen ? 0.55 : 0.3)), lineWidth: isTen ? 1.6 : 1)
+                context.stroke(line, with: .color(SharpitColor.foreground.opacity(isTen ? 0.55 : 0.3)), lineWidth: isTen ? 1.6 : 1)
                 if isTen {
-                    context.draw(Text(verbatim: SteelMeasures.words(height: mark)).font(.custom(SteelType.family, fixedSize: 13)).foregroundStyle(.primary.opacity(0.74)), at: CGPoint(x: size.width - 32, y: y), anchor: .trailing)
+                    context.draw(Text(verbatim: SteelMeasures.words(height: mark)).font(SteelType.fixed(13)).foregroundStyle(SharpitColor.foreground.opacity(0.74)), at: CGPoint(x: size.width - 32, y: y), anchor: .trailing)
                 }
             }
         }
@@ -360,7 +360,7 @@ struct SteelFirstDays: View {
             }
             .padding(.top, 26)
             SteelDaysRail(chosen: Set(store.availability.availableWeekdays)) { store.toggleWeekday($0) }.padding(.top, 46)
-            Text("Touche les jours où tu peux.").font(SteelType.label).opacity(0.82).padding(.top, 24)
+            Text("Touche les jours où tu peux.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 24)
         }
         .onAppear { store.proposeWeekIfNeeded() }
     }
@@ -376,7 +376,7 @@ struct SteelDaysRail: View {
             let day = Self.order[place]
             Button { withAnimation(.snappy) { touch(day) } } label: {
                 Color.clear.overlay {
-                    SteelBall(heat: 0.86).padding(-SteelBall.margin).frame(width: 40, height: 40)
+                    SteelBall(tint: SteelColor.fill).padding(-SteelBall.margin).frame(width: 40, height: 40)
                         .scaleEffect(chosen.contains(day) ? 1 : 0.4).opacity(chosen.contains(day) ? 1 : 0)
                 }
                 .contentShape(.rect)
@@ -403,7 +403,7 @@ struct SteelSevenSeats<Seat: View>: View {
             }
             .frame(height: 52)
             HStack(spacing: 0) {
-                ForEach(Array(labels.enumerated()), id: \.offset) { Text($0.element).font(SteelType.caption).opacity(0.8).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity) }
+                ForEach(Array(labels.enumerated()), id: \.offset) { Text($0.element).font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity) }
             }
             .accessibilityHidden(true)
         }

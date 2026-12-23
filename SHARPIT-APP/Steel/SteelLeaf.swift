@@ -1,85 +1,44 @@
 import SwiftUI
 
-// The parts a page opened over the times is made of: a small line, one sentence with one glass word,
-// then steel, and at its foot the way back.
+// The parts a page is made of: one sentence with one word to touch, then what it speaks of.
 
-/// The bar of a page opened from another: the way back says where it goes, the coach stays on the right,
-/// and what commits the plan stands between them.
-struct SteelLeafBar<Action: View>: View {
-    let back: String
-    let close: () -> Void
-    var openCoach: (() -> Void)?
-    @ViewBuilder var action: Action
-
-    var body: some View {
-        let isAlone = Action.self == EmptyView.self
-        HStack(spacing: 10) {
-            Button(action: close) {
-                HStack(spacing: 7) {
-                    Image(systemName: "chevron.down").font(.system(size: 14, weight: .semibold))
-                    if isAlone { Text(back).font(SteelType.font(17, weight: .medium)).lineLimit(1) }
-                }
-                .padding(.horizontal, isAlone ? 24 : 0)
-                .frame(width: isAlone ? nil : 60, height: 60)
-                .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .accessibilityLabel("Revenir à \(back)")
-            if isAlone { Spacer(minLength: 0) } else { action }
-            if let openCoach {
-                Button(action: openCoach) {
-                    Image(systemName: "bubble").font(.system(size: 21)).frame(width: 60, height: 60).contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel("Coach")
-            }
-        }
-        .frame(maxWidth: 362)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 4)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-    }
-}
-
-extension SteelLeafBar where Action == EmptyView {
-    init(back: String, close: @escaping () -> Void, openCoach: (() -> Void)? = nil) {
-        self.init(back: back, close: close, openCoach: openCoach) { EmptyView() }
-    }
-}
-
-/// A page opened over another one, grown from what was touched by the system's own zoom.
+/// A page opened from another: pushed in its tab, whose bar stays; what commits the body or the plan is
+/// docked over it.
 struct SteelLeaf<Content: View, Action: View>: View {
     let small: String
-    let back: String
-    /// Nil for a page the system closes.
-    var close: (() -> Void)?
     var openCoach: (() -> Void)?
     @ViewBuilder let content: Content
     @ViewBuilder let action: Action
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(small).font(SteelType.note).opacity(0.78).frame(minHeight: 20).accessibilityAddTraits(.isHeader)
-                content
-            }
-            .steelColumn()
-            .padding(.top, 10)
-            .padding(.bottom, 110)
+            VStack(alignment: .leading, spacing: 0) { content }
+                .steelColumn()
+                .padding(.top, 4)
+                .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)
         .steelScroll()
-        .overlay(alignment: .bottom) { SteelLeafBar(back: back, close: close ?? { dismiss() }, openCoach: openCoach) { action } }
+        .steelDock { action }
+        .steelBar(small, openCoach: openCoach)
         .steelPage()
     }
 }
 
 extension SteelLeaf where Action == EmptyView {
-    init(small: String, back: String, close: (() -> Void)? = nil, openCoach: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
-        self.init(small: small, back: back, close: close, openCoach: openCoach, content: content) { EmptyView() }
+    init(small: String, openCoach: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+        self.init(small: small, openCoach: openCoach, content: content) { EmptyView() }
+    }
+}
+
+extension View {
+    /// What commits a page, floating at its foot over what scrolls.
+    @ViewBuilder
+    func steelDock<Action: View>(@ViewBuilder _ action: () -> Action) -> some View {
+        if Action.self == EmptyView.self { self } else {
+            let action = action()
+            safeAreaBar(edge: .bottom, spacing: 0) { action.steelColumn().padding(.vertical, 8) }
+        }
     }
 }
 
@@ -91,7 +50,6 @@ struct SteelTitle<Words: View>: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             SteelEngraving(mark: .symbol(sport.steelSymbol), ink: sport.steelInk, isLit: true, size: 26)
-                .steelLands(.sign, size: 26)
                 .frame(width: 30, height: 44)
                 .accessibilityLabel(sport.label)
             SteelWordFlow { words }
@@ -127,19 +85,20 @@ struct SteelItem<Trailing: View>: View {
         // Side by side, two long words at the largest sizes would break in the middle of a letter.
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
         HStack(spacing: 14) {
-            if let mark { mark.frame(width: 34) }
+            if let mark { mark.frame(width: 38) }
             layout {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(name).font(SteelType.font(19, weight: isStrong ? .medium : .regular)).tracking(-0.4)
-                    if let note { Text(note).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78) }
+                    Text(name).font(SteelType.font(16, weight: .medium))
+                    if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailing.layoutPriority(1)
             }
         }
-        .padding(.vertical, typeSize.isAccessibilitySize ? 6 : 0)
-        .frame(minHeight: note == nil ? 48 : 58)
+        .padding(.vertical, 8)
+        .frame(minHeight: note == nil ? 52 : 60)
+        .overlay(alignment: .bottom) { CliniqueDivider() }
         .contentShape(.rect)
     }
 }
@@ -155,7 +114,7 @@ struct SteelItemValue: View {
     var isStrong = false
 
     var body: some View {
-        Text(text).font(SteelType.font(19, weight: isStrong ? .medium : .regular)).tracking(-0.4).monospacedDigit()
+        Text(text).font(SteelType.font(16, weight: .medium)).tracking(-0.4).monospacedDigit()
             .multilineTextAlignment(.trailing).contentTransition(.numericText())
     }
 }
@@ -176,7 +135,7 @@ struct SteelFoldedItem<Content: View>: View {
             .buttonStyle(.plain)
             .accessibilityValue(isOpen ? String(localized: "Ouvert") : String(localized: "Fermé"))
             if isOpen {
-                content.font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.bottom, 12)
+                content.font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.bottom, 12)
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
@@ -189,12 +148,10 @@ struct SteelHead: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).accessibilityAddTraits(.isHeader)
+            Text(title).font(SteelType.font(19, weight: .semibold, relativeTo: .title3)).tracking(-0.2).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
-            if let trailing { Text(trailing).contentTransition(.opacity) }
+            if let trailing { Text(trailing).font(SteelType.note).foregroundStyle(SharpitColor.slate).contentTransition(.opacity) }
         }
-        .font(SteelType.note)
-        .opacity(0.78)
     }
 }
 
@@ -205,8 +162,8 @@ struct SteelFact: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(SteelType.font(23, relativeTo: .title3)).tracking(-0.8).lineLimit(1).minimumScaleFactor(0.7)
-            Text(name).font(SteelType.caption).opacity(0.76)
+            Text(value).font(SteelType.font(23, weight: .semibold, relativeTo: .title3)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.7)
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -238,10 +195,10 @@ struct SteelWideRule: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(SteelType.caption).opacity(0.78)
-            Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.9).contentTransition(.numericText()).padding(.top, 1)
-            SteelMarks(ink: ink.color, place: place, usual: usual, count: 30).frame(height: 20).padding(.top, 6)
-            Text(note).font(SteelType.caption).opacity(0.78).padding(.top, 8)
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).contentTransition(.numericText()).padding(.top, 1)
+            SteelMarks(ink: ink.color, place: place, usual: usual).frame(height: 20).padding(.top, 6)
+            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
@@ -265,42 +222,33 @@ struct SteelFigure: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(SteelType.caption).opacity(0.78)
-            Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.9)
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// The marks of a straight rule, taller and inked over the usual range, and the needle.
+/// A slim line, its usual range darker, and the value a dot in its hue.
 struct SteelMarks: View {
     let ink: Color
     let place: Double?
     let usual: ClosedRange<Double>
-    let count: Int
 
     var body: some View {
-        Canvas { context, size in
-            for index in 0...count {
-                let share = Double(index) / Double(count)
-                let isUsual = usual.contains(share)
-                mark(at: 1 + (size.width - 2) * share, tall: isUsual ? 11 : 6, in: context, size: size,
-                     with: isUsual ? ink : .primary.opacity(0.4), width: isUsual ? 1.7 : 1)
-            }
+        GeometryReader { proxy in
+            let width = proxy.size.width, middle = proxy.size.height / 2
+            Capsule().fill(SharpitColor.divider).frame(height: 4).position(x: width / 2, y: middle)
+            Capsule().fill(SharpitColor.slate.opacity(0.32))
+                .frame(width: max(4, width * (usual.upperBound - usual.lowerBound)), height: 4)
+                .position(x: width * (usual.lowerBound + usual.upperBound) / 2, y: middle)
             if let place {
-                mark(at: 1.5 + (size.width - 3) * place, tall: size.height - 2, in: context, size: size, with: .primary, width: 3.2)
+                Circle().fill(ink).stroke(SharpitColor.card, lineWidth: 2).frame(width: 12, height: 12).position(x: 6 + (width - 12) * place, y: middle)
             }
         }
         .animation(.smooth, value: place)
         .accessibilityHidden(true)
-    }
-
-    private func mark(at x: Double, tall: Double, in context: GraphicsContext, size: CGSize, with color: Color, width: Double) {
-        var path = Path()
-        path.move(to: CGPoint(x: x, y: size.height - 1))
-        path.addLine(to: CGPoint(x: x, y: size.height - tall))
-        context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
 }
 
@@ -313,11 +261,11 @@ struct SteelStepper: View {
     var body: some View {
         HStack(spacing: 0) {
             button("minus", String(localized: "Moins, \(name)")) { step(-1) }
-            Text(value).font(SteelType.font(18, weight: .medium)).monospacedDigit().contentTransition(.numericText())
+            Text(value).font(SteelType.font(16, weight: .medium)).monospacedDigit().contentTransition(.numericText())
                 .lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 62)
             button("plus", String(localized: "Plus, \(name)")) { step(1) }
         }
-        .glassEffect(.regular, in: .capsule)
+        .steelTile()
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement()
         .accessibilityLabel(name)
@@ -351,9 +299,7 @@ struct SteelSoftButton: View {
     }
 
     var body: some View {
-        Button(action: action) { SteelSoftLabel(title: title, symbol: symbol) }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
+        Button(action: action) { SteelSoftLabel(title: title, symbol: symbol).steelTile() }.buttonStyle(.sharpitPressable)
     }
 }
 
@@ -364,10 +310,10 @@ struct SteelSoftLabel: View {
     var body: some View {
         HStack(spacing: 9) {
             if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)) }
-            Text(title).font(SteelType.font(17, weight: .medium))
+            Text(title).font(SteelType.font(16, weight: .medium))
         }
         .padding(.horizontal, 20)
-        .frame(minHeight: 48)
+        .frame(minHeight: 44)
         .contentShape(.capsule)
     }
 }

@@ -36,7 +36,6 @@ nonisolated enum SteelRace {
 
 struct SteelRacedLegs: View {
     let detail: V1ActivityDetail
-    let doors: Namespace.ID
     let open: (String) -> Void
 
     var body: some View {
@@ -47,7 +46,7 @@ struct SteelRacedLegs: View {
                     id: segment.id, sport: segment.sport, name: segment.isTransition ? String(localized: "Transition") : segment.label,
                     seconds: segment.durationSec, note: SteelRace.note(on: leg, sport: segment.sport), activityId: leg.sourceActivityId
                 )
-            }, doors: doors, open: open)
+            }, open: open)
             if let analysis = detail.raceAnalysis {
                 let halves = RaceAnalysisReadout.effortRows(analysis)
                 if !halves.isEmpty {

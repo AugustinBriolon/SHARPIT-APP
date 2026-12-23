@@ -140,9 +140,9 @@ nonisolated struct SteelMacros: Equatable, Sendable {
 
         var ink: SteelInk {
             switch self {
-            case .carbs: .gold
-            case .protein: .plum
-            case .fat: .copper
+            case .carbs: .sky
+            case .protein: .indigo
+            case .fat: .moss
             }
         }
 

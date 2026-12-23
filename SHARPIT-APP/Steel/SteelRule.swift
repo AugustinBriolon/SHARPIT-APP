@@ -110,7 +110,7 @@ struct SteelRule: View {
             )
         }
         .overlay(alignment: .top) {
-            Capsule().fill(SteelColor.needle).frame(width: 4, height: 44).padding(.top, 16).allowsHitTesting(false)
+            Capsule().fill(SharpitColor.foreground).frame(width: 4, height: 44).padding(.top, 16).allowsHitTesting(false)
         }
         .frame(height: Self.height)
         .onAppear { target = scale.clamped(value) }
@@ -127,11 +127,11 @@ struct SteelRule: View {
         let isMajor = number.isMultiple(of: scale.major)
         return VStack(spacing: 7) {
             Capsule()
-                .fill(.primary.opacity(isMajor ? 0.75 : 0.38))
+                .fill(SharpitColor.foreground.opacity(isMajor ? 0.75 : 0.38))
                 .frame(width: isMajor ? 2 : 1.4, height: isMajor ? 34 : 20)
             if isMajor {
                 Text(verbatim: scale.words(number))
-                    .font(.custom(SteelType.family, fixedSize: 17).weight(number == value ? .semibold : .regular))
+                    .font(SteelType.fixed(17, weight: number == value ? .semibold : .regular))
                     .fixedSize()
             }
         }

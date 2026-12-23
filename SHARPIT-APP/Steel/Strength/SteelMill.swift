@@ -1,13 +1,12 @@
 import RealityKit
 import SwiftUI
 
-/// The exercise figure turned in the same steel as the buttons: what works is tempered, its part takes
-/// the heat colours.
+/// The shipped mannequin; what works, tires or hurts takes the colour of an effort.
 @MainActor
 enum SteelMill {
-    /// What of the figure is hot.
+    /// What of the figure is coloured.
     enum Heat: Equatable {
-        /// The parts a movement works, all through the temper.
+        /// The parts a movement works.
         case movement(SteelMuscles.Work)
         /// Each part at its own level, 0.4 to 1.
         case levels([SteelMuscles.Part: Double])
@@ -16,13 +15,10 @@ enum SteelMill {
     }
 
     static func palette(_ heat: Heat, dark: Bool) -> MannequinPalette {
-        var palette = MannequinPalette(
-            limb: steel(0.86, rough: 0.26), trunk: steel(0.74, rough: 0.34), shorts: steel(0.74, rough: 0.34),
-            frame: steel(0.34, rough: 0.4), pad: steel(0.42, rough: 0.62), mat: steel(dark ? 0.3 : 0.62, rough: 0.7), load: steel(0.22, rough: 0.3)
-        )
+        var palette = MannequinPalette.matte(dark: dark)
         switch heat {
         case .movement(let work):
-            for part in work.target.map(SteelMuscles.parts) ?? [] { palette.parts[part.rawValue] = tempered }
+            for part in work.target.map(SteelMuscles.parts) ?? [] { palette.parts[part.rawValue] = hot(0.8) }
         case .levels(let levels):
             for (part, level) in levels { palette.parts[part.rawValue] = hot(level) }
         case .marks: break
@@ -30,85 +26,20 @@ enum SteelMill {
         return palette
     }
 
-    private static func steel(_ white: CGFloat, rough: Float) -> PhysicallyBasedMaterial {
-        var steel = PhysicallyBasedMaterial()
-        steel.baseColor = .init(tint: UIColor(red: white * 0.97, green: white * 0.985, blue: white, alpha: 1))
-        steel.metallic = 1.0
-        steel.roughness = .init(floatLiteral: rough)
-        return steel
+    static func hot(_ level: Double) -> SimpleMaterial {
+        SimpleMaterial(color: UIColor(SteelColor.heat(max(0.68, level))), roughness: 1, isMetallic: false)
     }
 
-    private static let temper: [(at: Double, tint: UInt32)] = [(0, 0xD9A441), (0.26, 0xD0672F), (0.5, 0xA0487E), (0.76, 0x4653C8), (1, 0x2F7FC4)]
-
-    private static let tempered: PhysicallyBasedMaterial = poured(temper.map { (CGFloat($0.at), UIColor(steel: $0.tint)) })
-    private static var levels: [Int: PhysicallyBasedMaterial] = [:]
-
-    /// One level of heat, still alive: a short stretch of the temper, never a flat paint.
-    static func hot(_ level: Double) -> PhysicallyBasedMaterial {
-        let key = Int((level * 50).rounded())
-        if let known = levels[key] { return known }
-        let place = (level - 0.42) / 0.58
-        let made = poured([(0, shade(place - 0.16)), (0.5, shade(place + 0.02)), (1, shade(place + 0.2))])
-        levels[key] = made
-        return made
-    }
-
-    private static func shade(_ place: Double) -> UIColor {
-        let place = min(1, max(0, place))
-        for (cool, warm) in zip(temper, temper.dropFirst()) where place <= warm.at {
-            return UIColor(Color(steel: cool.tint).mix(with: Color(steel: warm.tint), by: (place - cool.at) / (warm.at - cool.at)))
-        }
-        return UIColor(steel: temper[temper.count - 1].tint)
-    }
-
-    private static func poured(_ stops: [(CGFloat, UIColor)]) -> PhysicallyBasedMaterial {
-        var metal = PhysicallyBasedMaterial()
-        let image = picture(64, 256) { gradient(stops, in: $0, height: 256) }
-        if let image, let texture = try? TextureResource(image: image, options: .init(semantic: .color)) {
-            metal.baseColor = .init(tint: .white, texture: .init(texture))
-        } else {
-            metal.baseColor = .init(tint: stops[stops.count / 2].1)
-        }
-        metal.metallic = 0.82
-        metal.roughness = 0.3
-        return metal
-    }
-
-    /// A workshop: soft white above, long windows, a dark floor line. All that steel needs to look like
-    /// steel is something to reflect.
-    static let studio: EnvironmentResource? = {
-        let image = picture(1024, 512) { context in
-            gradient([
-                (0, UIColor(steel: 0x6A7077)), (0.36, UIColor(steel: 0x4A4F55)), (0.47, UIColor(steel: 0x24282C)),
-                (0.52, UIColor(steel: 0xAEB4BA)), (0.74, UIColor(steel: 0xE4E8EB)), (1, .white),
-            ], in: context, height: 512)
-            for (x, width, white) in [(90, 130, 1), (430, 60, 0.95), (690, 170, 1)] as [(CGFloat, CGFloat, CGFloat)] {
-                context.setFillColor(UIColor(white: white, alpha: 0.95).cgColor)
-                context.fill(CGRect(x: x, y: 262, width: width, height: 190))
-            }
-            for (x, width) in [(270, 90), (560, 70), (900, 80)] as [(CGFloat, CGFloat)] {
-                context.setFillColor(UIColor(white: 0.16, alpha: 0.75).cgColor)
-                context.fill(CGRect(x: x, y: 230, width: width, height: 170))
-            }
-        }
-        return image.flatMap { try? EnvironmentResource(equirectangular: $0) }
-    }()
-
-    private static func picture(_ width: Int, _ height: Int, _ draw: (CGContext) -> Void) -> CGImage? {
+    /// The same soft light from everywhere, as a `RealityView` has without being asked: a renderer of our
+    /// own has none, and what the lamps miss fell to black.
+    static let daylight: EnvironmentResource? = {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB), let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            data: nil, width: 64, height: 32, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
-        draw(context)
-        return context.makeImage()
-    }
-
-    private static func gradient(_ stops: [(CGFloat, UIColor)], in context: CGContext, height: CGFloat) {
-        guard let gradient = CGGradient(
-            colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: stops.map(\.1.cgColor) as CFArray, locations: stops.map(\.0)
-        ) else { return }
-        context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: height), options: [])
-    }
+        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 64, height: 32))
+        return context.makeImage().flatMap { try? EnvironmentResource(equirectangular: $0) }
+    }()
 }
 
 /// A figure on its own ground, lit and framed: what the live view shows and what the pictures are taken
@@ -131,15 +62,14 @@ struct SteelFigureScene {
         table.addChild(rig.root)
 
         let key = DirectionalLight()
-        key.light.intensity = 2_600
+        key.light.intensity = 1_400
         key.look(at: .zero, from: [1.2, 2.6, 2], relativeTo: nil)
-        if let studio = SteelMill.studio {
+        lights = [key]
+        if let daylight = SteelMill.daylight {
             let light = Entity()
-            light.components.set(ImageBasedLightComponent(source: .single(studio), intensityExponent: dark ? 0.1 : 0.55))
+            light.components.set(ImageBasedLightComponent(source: .single(daylight), intensityExponent: dark ? -0.6 : 0))
+            table.addChild(light)
             Self.light(table, by: light)
-            lights = [key, light]
-        } else {
-            lights = [key]
         }
         if case .marks(let marks) = heat { for mark in marks { rig.root.addChild(mark.entity(on: motion)) } }
         let lens = SteelFigureLens(motion, still: hold, wide: Float(wide), from: view)

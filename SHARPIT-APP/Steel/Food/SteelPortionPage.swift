@@ -9,7 +9,6 @@ struct SteelPortionPage: View {
 
     let store: SteelFoodStore
     let subject: Subject
-    let back: String
     var onAdded: (String) -> Void = { _ in }
 
     @State private var meal: FoodLogMeal
@@ -23,8 +22,8 @@ struct SteelPortionPage: View {
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
 
-    init(store: SteelFoodStore, subject: Subject, meal: FoodLogMeal, back: String, onAdded: @escaping (String) -> Void = { _ in }) {
-        (self.store, self.subject, self.back, self.onAdded) = (store, subject, back, onAdded)
+    init(store: SteelFoodStore, subject: Subject, meal: FoodLogMeal, onAdded: @escaping (String) -> Void = { _ in }) {
+        (self.store, self.subject, self.onAdded) = (store, subject, onAdded)
         switch subject {
         case .product(let product):
             _meal = State(initialValue: meal)
@@ -48,7 +47,7 @@ struct SteelPortionPage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: [product?.brand ?? entry?.brand, SteelFoodWords.meal(meal)].compactMap(\.self).joined(separator: ", "), back: back) {
+        SteelLeaf(small: [product?.brand ?? entry?.brand, SteelFoodWords.meal(meal)].compactMap(\.self).joined(separator: ", ")) {
             head.padding(.top, 14)
             SteelWordFlow {
                 SteelSentence(String(localized: "J’en ai mangé"), size: 26)
@@ -75,7 +74,7 @@ struct SteelPortionPage: View {
             }
             .padding(.top, 20)
             quality.padding(.top, 26)
-            if let source = product.flatMap({ V1FoodProduct.attribution(for: [$0]) }) { Text(source).font(SteelType.caption).opacity(0.7).padding(.top, 26) }
+            if let source = product.flatMap({ V1FoodProduct.attribution(for: [$0]) }) { Text(source).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 26) }
         } action: {
             if entry == nil {
                 Button("Ajouter") { add() }.buttonStyle(.steelTempered)
@@ -83,10 +82,10 @@ struct SteelPortionPage: View {
                 Button("Garder") { keep() }.buttonStyle(.steelTempered).disabled(!hasChanged)
             }
         }
-        .fullScreenCover(isPresented: $isEditing) {
+        .steelSheet(isPresented: $isEditing) {
             if let product {
-                if product.isRecipe { SteelRecipePage(store: store, recipe: product, back: product.name) } else {
-                    SteelOwnFoodPage(store: store, food: product, name: "", meal: meal, back: product.name)
+                if product.isRecipe { SteelRecipePage(store: store, recipe: product) } else {
+                    SteelOwnFoodPage(store: store, food: product, name: "", meal: meal)
                 }
             }
         }
@@ -104,10 +103,10 @@ struct SteelPortionPage: View {
         HStack(alignment: .center, spacing: 18) {
             SteelDish(name, side: 104)
             VStack(alignment: .leading, spacing: 0) {
-                Text(name).font(SteelType.font(19, weight: .medium)).tracking(-0.4).lineLimit(3)
+                Text(name).font(SteelType.font(16, weight: .medium)).tracking(-0.4).lineLimit(3)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(SteelFoodWords.kcal(macros.kcal)).font(SteelType.font(60, relativeTo: .largeTitle)).tracking(-3).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5)
-                    Text(verbatim: "kcal").font(SteelType.label).opacity(0.8)
+                    Text(SteelFoodWords.kcal(macros.kcal)).font(SteelType.font(48, weight: .semibold, relativeTo: .largeTitle)).tracking(-1.2).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5)
+                    Text(verbatim: "kcal").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
@@ -147,7 +146,7 @@ struct SteelPortionPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 SteelWhy(lead: String(localized: "C’est"), word: SteelFoodWords.grade(grade) + ".", reasons: SteelFoodWords.reasons(health.highlights) + health.additives.filter { $0.risk != .none }.map { ($0.name, $0.risk.label) }, size: 22)
                 // Against the athlete's own diet, said and not only coloured.
-                ForEach(health.incompatibleDiets) { diet in Text("\(diet.label) : \(diet.reason.lowercasedFirst)").font(SteelType.label).opacity(0.86) }
+                ForEach(health.incompatibleDiets) { diet in Text("\(diet.label) : \(diet.reason.lowercasedFirst)").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
             }
         }
     }

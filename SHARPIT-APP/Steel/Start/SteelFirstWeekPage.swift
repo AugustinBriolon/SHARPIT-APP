@@ -4,7 +4,6 @@ import SwiftUI
 struct SteelFirstWeekPage: View {
     let store: OnboardingStore
     @State private var opened: V1GeneratedSession?
-    @Namespace private var doors
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -28,8 +27,8 @@ struct SteelFirstWeekPage: View {
             }
         }
         .animation(.spring(duration: 0.5, bounce: 0.2), value: store.firstWeekDrafts.count)
-        .fullScreenCover(item: $opened) { session in
-            SteelWrittenPage(session: session).navigationTransition(.zoom(sourceID: session.id, in: doors))
+        .steelSheet(item: $opened) { session in
+            SteelWrittenPage(session: session)
         }
     }
 
@@ -67,7 +66,6 @@ struct SteelFirstWeekPage: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .matchedTransitionSource(id: session.id, in: doors)
                 .transition(.opacity)
             }
         }
@@ -126,7 +124,7 @@ struct SteelWrittenPage: View {
     var body: some View {
         let steps = session.breakdown?.steps ?? []
         let item = V1PlannedSessionItem(id: session.id, date: TrainingDayId.date(session.date) ?? .now, title: session.title, type: session.type.rawValue, durationMin: Int(session.durationMin), intensity: session.intensity, breakdown: session.breakdown)
-        SteelLeaf(small: Self.day(session), back: String(localized: "Ta semaine")) {
+        SteelLeaf(small: Self.day(session)) {
             SteelTitle(sport: session.type) { SteelSentence(SteelSessionReading.titled(session.title, sport: session.type).name, size: 30) }.padding(.top, 10)
             SteelSentence(SteelWords.longDuration(Int(session.durationMin.rounded())), size: 40).padding(.top, 14)
             if let shape = SteelLegReading.shape(of: SteelLegReading.legs(of: item)) { SteelLine(shape: shape, height: 96).padding(.top, 18) }

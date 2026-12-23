@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Each sport's own hue (`docs/adr/0043`), shared so the Live Activities draw a sport as the app does.
 /// Light and dark values, darker on white so a glyph keeps its contrast.
-enum SportHue {
+nonisolated enum SportHue {
     /// The sport's hue; slate for a sport without one.
     static func hue(for type: V1ActivityType) -> Color {
         switch type {

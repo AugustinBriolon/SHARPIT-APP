@@ -187,9 +187,9 @@ nonisolated extension SteelNightCourse.Depth {
 
     var ink: SteelInk {
         switch self {
-        case .awake: .gold
-        case .light: .azure
-        case .rem: .plum
+        case .awake: .rose
+        case .light: .sky
+        case .rem: .flame
         case .deep: .indigo
         }
     }

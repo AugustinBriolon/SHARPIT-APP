@@ -50,7 +50,7 @@ struct SteelSwitchLine: View {
                 SteelEngraving(mark: sign.mark, ink: sign.ink, isLit: isOn, size: 30).frame(width: 36)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(name).font(SteelType.row).tracking(-0.4)
-                    if let note { Text(note).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78) }
+                    if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }

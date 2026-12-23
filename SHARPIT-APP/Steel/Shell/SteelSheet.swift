@@ -1,0 +1,104 @@
+import SwiftUI
+
+extension View {
+    /// Something to write or to choose: the system's sheet, over the tab, with its own way out.
+    func steelSheet<Item: Identifiable, Page: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil, @ViewBuilder page: @escaping (Item) -> Page) -> some View {
+        sheet(item: item, onDismiss: onDismiss) { item in SteelSheetRoot { page(item) } }
+    }
+
+    func steelSheet<Page: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder page: @escaping () -> Page) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) { SteelSheetRoot(page: page) }
+    }
+
+    /// Something to read: pushed in the tab, or in the sheet it was asked from.
+    func steelPush<Item: Hashable, Page: View>(item: Binding<Item?>, @ViewBuilder page: @escaping (Item) -> Page) -> some View {
+        modifier(SteelPush(item: item, page: page))
+    }
+
+    /// The head of a page that is not a `SteelLeaf`: its name, whether it is a key session, what else can be
+    /// done with it, and the coach.
+    func steelBar(_ title: String, isKey: Bool = false, choices: [SteelChoice] = [], openCoach: (() -> Void)? = nil) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if isKey {
+                    ToolbarItem(placement: .principal) {
+                        HStack(spacing: 6) {
+                            Text(title).font(SteelType.font(15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                            Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).foregroundStyle(SharpitColor.slate)
+                                .accessibilityLabel("séance clé")
+                        }
+                    }
+                }
+                if let openCoach {
+                    ToolbarItem(placement: .topBarTrailing) { Button("En parler au coach", systemImage: SteelKnot.symbol, action: openCoach) }
+                }
+                if !choices.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) { SteelMore(choices: choices) }
+                }
+            }
+    }
+}
+
+/// Pushes a page in a tab. A tab has one path, which holds its pages whoever asked for them: mixed with
+/// the system's own `navigationDestination(item:)`, the way back skipped a page.
+final class SteelPusher {
+    struct Page: Hashable {
+        let id: AnyHashable
+        let view: AnyView
+
+        static func == (left: Page, right: Page) -> Bool { left.id == right.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
+
+    var push: (Page) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    /// Nil in a sheet, which keeps its own pages.
+    @Entry var steelPusher: SteelPusher?
+}
+
+private struct SteelPush<Item: Hashable, Page: View>: ViewModifier {
+    @Binding var item: Item?
+    @ViewBuilder let page: (Item) -> Page
+    @Environment(\.steelPusher) private var pusher
+
+    func body(content: Content) -> some View {
+        if let pusher {
+            content.onChange(of: item, initial: true) { _, asked in
+                guard let asked else { return }
+                pusher.push(.init(id: AnyHashable(asked), view: AnyView(page(asked))))
+                item = nil
+            }
+        } else {
+            content.navigationDestination(item: $item, destination: page)
+        }
+    }
+}
+
+struct SteelSheetRoot<Page: View>: View {
+    @ViewBuilder let page: () -> Page
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            page().toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Fermer", systemImage: "xmark") { dismiss() } }
+            }
+        }
+        .environment(\.steelPusher, nil)
+        .tint(SharpitColor.foreground)
+        .presentationDetents([.large])
+    }
+}
+
+extension Binding {
+    /// The pages of one list that open one way, the others left alone.
+    func only<Item>(_ isOne: @escaping (Item) -> Bool) -> Binding<Item?> where Value == Item? {
+        Binding<Item?>(
+            get: { wrappedValue.flatMap { isOne($0) ? $0 : nil } },
+            set: { next in if next != nil || wrappedValue.map(isOne) == true { wrappedValue = next } }
+        )
+    }
+}

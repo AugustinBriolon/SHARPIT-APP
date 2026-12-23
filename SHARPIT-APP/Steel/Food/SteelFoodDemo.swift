@@ -36,20 +36,20 @@ private struct SteelFoodDemoPage: View {
     private var page: some View {
         let food = store.food, fuel = String(localized: "Carburant")
         switch state {
-        case .meal: SteelMealPage(store: food, meal: .dinner, back: fuel)
-        case .dish: SteelAddFoodPage(store: food, meal: .dinner, back: fuel)
-        case .serving: SteelPortionPage(store: food, subject: .product(SteelFoodDemo.bream), meal: .lunch, back: String(localized: "Ajouter"))
-        case .told: SteelTellPage(store: food, meal: .lunch, back: String(localized: "Ajouter"), words: "Un filet de dorade, une grosse salade de lentilles, un bout de gouda et du tiramisu maison")
-        case .scan: SteelScanPage(store: food, meal: .snacks, back: String(localized: "Ajouter"))
-        case .aiming: SteelFoodGoalPage(store: food, back: fuel)
-        case .diet: SteelDietPage(journal: store.journal, back: fuel)
-        case .crafted: SteelOwnFoodPage(store: food, food: food.own.foods.first { !$0.isRecipe }, name: "", meal: .snacks, back: String(localized: "Ajouter"))
-        case .cooking: SteelRecipePage(store: food, recipe: food.own.foods.first(where: \.isRecipe), back: String(localized: "Ajouter"))
-        case .journal: SteelJournalPage(store: store.journal, effects: store.effects, back: String(localized: "Corps")) { _ in }
-        case .effects: if let effects = store.effects { SteelEffectsPage(store: effects, back: String(localized: "Journal")) }
-        case .signals: SteelSignalsPage(store: store.journal, back: String(localized: "Journal"))
-        case .morning: SteelMorningPage(store: MorningWellnessStore(client: SteelDemoWellness(), tokenProvider: { "demo" }), back: String(localized: "Jour")) { _ in }
-        default: SteelFoodPage(store: food, journal: store.journal, back: String(localized: "Corps")) { _ in }
+        case .meal: SteelMealPage(store: food, meal: .dinner)
+        case .dish: SteelAddFoodPage(store: food, meal: .dinner)
+        case .serving: SteelPortionPage(store: food, subject: .product(SteelFoodDemo.bream), meal: .lunch)
+        case .told: SteelTellPage(store: food, meal: .lunch, words: "Un filet de dorade, une grosse salade de lentilles, un bout de gouda et du tiramisu maison")
+        case .scan: SteelScanPage(store: food, meal: .snacks)
+        case .aiming: SteelFoodGoalPage(store: food)
+        case .diet: SteelDietPage(journal: store.journal)
+        case .crafted: SteelOwnFoodPage(store: food, food: food.own.foods.first { !$0.isRecipe }, name: "", meal: .snacks)
+        case .cooking: SteelRecipePage(store: food, recipe: food.own.foods.first(where: \.isRecipe))
+        case .journal: SteelJournalPage(store: store.journal, effects: store.effects) { _ in }
+        case .effects: if let effects = store.effects { SteelEffectsPage(store: effects) }
+        case .signals: SteelSignalsPage(store: store.journal)
+        case .morning: SteelMorningPage(store: MorningWellnessStore(client: SteelDemoWellness(), tokenProvider: { "demo" })) { _ in }
+        default: SteelFoodPage(store: food, journal: store.journal) { _ in }
         }
     }
 }

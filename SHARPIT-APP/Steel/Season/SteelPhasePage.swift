@@ -27,9 +27,9 @@ struct SteelPhasePage: View {
     var body: some View {
         if phases.indices.contains(shown) {
             let phase = phases[shown]
-            SteelLeaf(small: String(localized: "Jusqu’au \(SteelSeasonWords.day(phase.end))"), back: String(localized: "Saison"), openCoach: discuss) {
+            SteelLeaf(small: String(localized: "Jusqu’au \(SteelSeasonWords.day(phase.end))"), openCoach: discuss) {
                 SteelAsk(lead: phase.phase.label + ",", word: place(of: phase), choices: choices, size: 30).padding(.top, 8)
-                Text(MacroPlanReadout.purpose(phase.phase).capitalizedFirst).font(SteelType.label).opacity(0.82).padding(.top, 8)
+                Text(MacroPlanReadout.purpose(phase.phase).capitalizedFirst).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 8)
                 bars(phase).padding(.top, 24)
                 said(phase).padding(.top, 26)
                 next.padding(.top, 26)
@@ -42,7 +42,7 @@ struct SteelPhasePage: View {
                 .disabled(store.isPlanning)
                 .opacity(store.isPlanning ? 0.6 : 1)
                 .padding(.top, 22)
-                if let notice = store.notice { Text(notice).font(SteelType.note).opacity(0.82).padding(.top, 12) }
+                if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
             }
             .onChange(of: store.plan) { settle() }
             .alert("Arrêter le plan ?", isPresented: $isStopping) {
@@ -52,7 +52,7 @@ struct SteelPhasePage: View {
                 Text("Les phases et charges cibles disparaissent. Les séances déjà posées au calendrier restent.")
             }
         } else {
-            SteelLeaf(small: String(localized: "Saison"), back: String(localized: "Saison")) {
+            SteelLeaf(small: String(localized: "Saison")) {
                 SteelSentence(String(localized: "Aucun plan en cours.")).padding(.top, 8)
             }
         }
@@ -97,8 +97,8 @@ struct SteelPhasePage: View {
                         let share = top > 0 ? item.targetLoad / top : 0
                         let isBehind = index < (phase.current ?? (phase.end < .now ? phase.weeks.count : 0))
                         RoundedRectangle(cornerRadius: min(6, step / 3), style: .continuous)
-                            .fill(index == week ? AnyShapeStyle(.primary.opacity(0.85))
-                                : isBehind ? AnyShapeStyle(SteelColor.line(0.42 + share * 0.3, isDark: colorScheme == .dark)) : AnyShapeStyle(.primary.opacity(0.22)))
+                            .fill(index == week ? AnyShapeStyle(SharpitColor.foreground.opacity(0.85))
+                                : isBehind ? AnyShapeStyle(SteelColor.line(0.42 + share * 0.3, isDark: colorScheme == .dark)) : AnyShapeStyle(SharpitColor.divider))
                             .frame(width: min(44, step * 0.76), height: max(6, 150 * share))
                             .frame(width: step)
                     }
@@ -118,7 +118,7 @@ struct SteelPhasePage: View {
                 Spacer()
                 Text(SteelSeasonWords.day(phase.end))
             }
-            .font(SteelType.caption).opacity(0.78)
+            .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .accessibilityElement()
         .accessibilityLabel("Tes semaines")
@@ -137,7 +137,7 @@ struct SteelPhasePage: View {
                     Spacer(minLength: 8)
                     if let hours = item.targetHours { Text(SteelWords.duration(Int((hours * 12).rounded()) * 5)).contentTransition(.numericText()) }
                 }
-                .font(SteelType.font(22, weight: .medium, relativeTo: .title3)).tracking(-0.7)
+                .font(SteelType.font(22, weight: .medium, relativeTo: .title3)).tracking(-0.4)
                 if item.isDeload { SteelItem(String(localized: "Semaine légère"), String(localized: "pour assimiler")) }
                 if let focus = item.focus, !focus.isEmpty { SteelItem(String(localized: "Le travail"), note: focus.capitalizedFirst) }
                 if item.weekStart <= .now, done > 0 { SteelItem(String(localized: "Déjà fait"), SteelWords.duration(Int((done / 60).rounded()))) }

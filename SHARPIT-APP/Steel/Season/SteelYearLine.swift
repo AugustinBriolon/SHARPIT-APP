@@ -4,7 +4,6 @@ import SwiftUI
 /// date. A name opens what it names; the line opens the phase under way.
 struct SteelYearLine: View {
     let year: SteelYear
-    let doors: Namespace.ID
     let open: (SteelYear.Stop) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -31,7 +30,7 @@ struct SteelYearLine: View {
                         $0.move(to: CGPoint(x: x + 12, y: y))
                         $0.addLine(to: CGPoint(x: Self.names - 8, y: places[index]))
                     }
-                    .stroke(.primary.opacity(stop.kind.isLarge ? 0.35 : 0.2), lineWidth: 1)
+                    .stroke(SharpitColor.foreground.opacity(stop.kind.isLarge ? 0.35 : 0.2), lineWidth: 1)
                 }
                 mark(stop, heat: profile.heat(at: stop.share)).position(x: x, y: y)
             }
@@ -78,7 +77,7 @@ struct SteelYearLine: View {
                     .tracking(isLarge ? -1 : -0.2)
                     .minimumScaleFactor(0.6)
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                Text(stop.note).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.8).minimumScaleFactor(0.8).layoutPriority(1)
+                Text(stop.note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).minimumScaleFactor(0.8).layoutPriority(1)
             }
             .lineLimit(1)
             .opacity(isLarge ? 1 : 0.82)
@@ -87,7 +86,6 @@ struct SteelYearLine: View {
         }
         .buttonStyle(.plain)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1) // a line of the drawing: larger, two dates would meet
-        .matchedTransitionSource(id: stop.leaf, in: doors)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }

@@ -26,18 +26,18 @@ struct SteelCurve: View {
             veil.addLine(to: CGPoint(x: points[0].x, y: size.height))
             veil.closeSubpath()
             context.fill(veil, with: .linearGradient(
-                Gradient(colors: [ink.color.opacity(0.28), ink.color.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
+                Gradient(colors: [ink.color.opacity(0.14), ink.color.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
             ))
             if let aim {
                 let y = Self.height(of: aim, values: values, aim: aim, in: size)
                 var level = Path()
                 level.move(to: CGPoint(x: 0, y: y))
                 level.addLine(to: CGPoint(x: size.width, y: y))
-                context.stroke(level, with: .color(.primary.opacity(0.5)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [1, 5]))
+                context.stroke(level, with: .color(SharpitColor.foreground.opacity(0.5)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [1, 5]))
             }
-            context.stroke(line, with: .color(ink.color), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            context.stroke(line, with: .color(ink.color), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
             if endsWithBead, let last = points.last {
-                context.fill(Path(ellipseIn: CGRect(x: last.x - 5.5, y: last.y - 5.5, width: 11, height: 11)), with: .color(.primary))
+                context.fill(Path(ellipseIn: CGRect(x: last.x - 4.5, y: last.y - 4.5, width: 9, height: 9)), with: .color(ink.color))
             }
         }
         .accessibilityHidden(true)
@@ -60,8 +60,7 @@ struct SteelCurve: View {
     }
 }
 
-/// The times still possible on a rule: the likely ones taller and inked, the forecast and the aim as two
-/// needles.
+/// The times still possible on a line: the likely ones tinted, the forecast a dot, the aim a tick.
 struct SteelTimeScale: View {
     let low: Double
     let high: Double
@@ -71,16 +70,7 @@ struct SteelTimeScale: View {
     var body: some View {
         let ends = Self.ends(low: low, high: high, aim: aim)
         VStack(spacing: 8) {
-            Canvas { context, size in
-                func x(_ seconds: Double) -> CGFloat { 2 + (size.width - 4) * (seconds - ends.lowerBound) / (ends.upperBound - ends.lowerBound) }
-                for index in 0...70 {
-                    let seconds = ends.lowerBound + (ends.upperBound - ends.lowerBound) * Double(index) / 70
-                    let isLikely = (low...max(low, high)).contains(seconds)
-                    mark(at: x(seconds), tall: isLikely ? 20 : index.isMultiple(of: 5) ? 13 : 8, color: isLikely ? SteelInk.copper.color : .primary.opacity(0.4), width: isLikely ? 1.8 : 1, in: context, size: size)
-                }
-                for seconds in [aim, finish].compactMap(\.self) { mark(at: x(seconds), tall: 34, color: .primary, width: 3.4, in: context, size: size) }
-            }
-            .frame(height: 38)
+            SteelStraight(at: Self.share(finish, in: ends), other: aim.map { Self.share($0, in: ends) }, range: Self.share(low, in: ends)...Self.share(max(low, high), in: ends), ink: .copper)
             HStack(alignment: .firstTextBaseline) {
                 let range = String(localized: "entre \(SteelSeasonWords.time(low)) et \(SteelSeasonWords.time(high))")
                 if let aim, aim < finish {
@@ -93,7 +83,7 @@ struct SteelTimeScale: View {
                     if let aim { Text(SteelSeasonWords.time(aim)) }
                 }
             }
-            .font(SteelType.caption).opacity(0.78)
+            .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .accessibilityElement(children: .combine)
     }
@@ -104,10 +94,5 @@ struct SteelTimeScale: View {
         return (from - room)...(to + room)
     }
 
-    private func mark(at x: CGFloat, tall: CGFloat, color: Color, width: CGFloat, in context: GraphicsContext, size: CGSize) {
-        var path = Path()
-        path.move(to: CGPoint(x: x, y: size.height - 1))
-        path.addLine(to: CGPoint(x: x, y: size.height - tall))
-        context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
-    }
+    private static func share(_ seconds: Double, in ends: ClosedRange<Double>) -> Double { (seconds - ends.lowerBound) / (ends.upperBound - ends.lowerBound) }
 }

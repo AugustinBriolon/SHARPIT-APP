@@ -15,7 +15,7 @@ struct SteelSignInPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 SteelKnot(size: 76, isStill: true).padding(.leading, -8)
                 SteelSentence(title, size: 34).padding(.top, 14).accessibilityAddTraits(.isHeader)
-                Text(small).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                Text(small).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 Group {
                     switch flow.step {
                     case .start: ways
@@ -36,7 +36,7 @@ struct SteelSignInPage: View {
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle) }
-                .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Fermer")
+                .buttonStyle(.plain).steelTile(in: .circle).accessibilityLabel("Fermer")
                 .padding(.trailing, 24).padding(.top, 24)
         }
         .steelPage()
@@ -77,7 +77,7 @@ struct SteelSignInPage: View {
             }
             .padding(.leading, 20).padding(.trailing, 6)
             .frame(minHeight: 60)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .steelTile()
         }
         .disabled(flow.isBusy)
     }
@@ -127,7 +127,7 @@ struct SteelSignInPage: View {
             }
             .padding(.leading, 20).padding(.trailing, 6)
             .frame(minHeight: 60)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .steelTile()
             .onAppear { isWriting = true }
             Button { Task { await flow.checkPassword() } } label: { if flow.isBusy { ProgressView() } else { Text("Se connecter") } }
                 .buttonStyle(.steelTempered).disabled(flow.password.isEmpty || flow.isBusy)
@@ -184,9 +184,9 @@ struct SteelCodeSlots: View {
     private func slot(_ index: Int) -> some View {
         let digits = Array(code)
         return ZStack {
-            SteelSlot(isNext: isWriting && index == digits.count, heat: isProven ? 0.98 : nil)
+            SteelSlot(isNext: isWriting && index == digits.count, isProven: isProven)
             if index < digits.count {
-                Text(verbatim: String(digits[index])).font(.custom(SteelType.family, fixedSize: 30).weight(.medium))
+                Text(verbatim: String(digits[index])).font(SteelType.fixed(30, weight: .medium))
                     .foregroundStyle(isProven ? .white : .primary)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
@@ -198,24 +198,15 @@ struct SteelCodeSlots: View {
     }
 }
 
-/// A place milled in the plate.
+/// The box a digit is typed in.
 struct SteelSlot: View {
     var isNext = false
-    var heat: Double?
-    @Environment(\.colorScheme) private var colorScheme
+    var isProven = false
 
     var body: some View {
-        let isDark = colorScheme == .dark
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        shape
-            .fill(LinearGradient(colors: isDark ? [Color(steel: 0x16191D), Color(steel: 0x2A2F35)] : [Color(steel: 0xB9BFC5), Color(steel: 0xDFE3E6)], startPoint: .top, endPoint: .bottom))
-            .overlay { if let heat { shape.fill(SteelColor.heat(heat)) } }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(colors: [.black.opacity(isNext ? 0.85 : 0.45), .white.opacity(isDark ? 0.3 : 0.8)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: isNext ? 2 : 1.2
-                )
-            }
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(isProven ? SteelColor.fill.opacity(0.18) : SharpitColor.tile)
+            .strokeBorder(isNext ? SharpitColor.foreground : isProven ? SteelColor.fill : .clear, lineWidth: isNext ? 2 : 1)
     }
 }
 

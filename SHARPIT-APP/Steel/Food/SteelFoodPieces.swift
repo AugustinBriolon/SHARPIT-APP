@@ -1,24 +1,17 @@
 import SwiftUI
 
-/// A food's picture lying in a dish milled in the steel.
+/// A food's picture on its round tile.
 struct SteelDish: View {
     let sign: String
-    var side: CGFloat = 50
-    @Environment(\.colorScheme) private var colorScheme
+    var side: CGFloat = 44
 
-    init(_ name: String, side: CGFloat = 50) { (sign, self.side) = (SteelFoodWords.sign(name), side) }
+    init(_ name: String, side: CGFloat = 44) { (sign, self.side) = (SteelFoodWords.sign(name), side) }
 
     var body: some View {
-        let isDark = colorScheme == .dark
         Text(sign)
-            .font(.system(size: side * 0.56))
+            .font(.system(size: side * 0.5))
             .frame(width: side, height: side)
-            .background {
-                Circle().fill(LinearGradient(colors: isDark ? [Color(steel: 0x15181C), Color(steel: 0x343A41)] : [Color(steel: 0xC3C9CE), Color(steel: 0xEDF0F2)], startPoint: .top, endPoint: .bottom))
-            }
-            .overlay {
-                Circle().strokeBorder(LinearGradient(colors: isDark ? [.black.opacity(0.8), .white.opacity(0.24)] : [.black.opacity(0.32), .white], startPoint: .top, endPoint: .bottom), lineWidth: 1.2)
-            }
+            .background(SharpitColor.tile, in: .circle)
             .accessibilityHidden(true)
     }
 }
@@ -36,7 +29,7 @@ struct SteelFoodRow<Trailing: View>: View {
             if !typeSize.isAccessibilitySize { SteelDish(name) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(SteelType.row).tracking(-0.4).lineLimit(2)
-                Text(note).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                 if isToCheck { Text("à vérifier").font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).foregroundStyle(SteelInk.gold.color) }
             }
             .multilineTextAlignment(.leading)
@@ -81,7 +74,7 @@ struct SteelPlus: View {
             Image(systemName: isDone ? "checkmark" : "plus").font(.system(size: 16, weight: .semibold)).contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 44).contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .steelTile(in: .circle)
         .accessibilityLabel("Ajouter \(name)")
     }
 }
@@ -94,14 +87,14 @@ struct SteelMacroTrack: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 0))
         VStack(alignment: .leading, spacing: 12) {
-            SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: macros[$0] * $0.kcalPerGram, color: $0.ink.color.mix(with: .black, by: 0.1)) }, height: 34)
+            SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: macros[$0] * $0.kcalPerGram, color: $0.ink.color) }, height: 34)
             layout {
                 ForEach(SteelMacros.Kind.allCases, id: \.self) { kind in
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(SteelFoodWords.whole(macros[kind])).font(SteelType.font(23, weight: .medium, relativeTo: .title3)).tracking(-0.8).contentTransition(.numericText())
+                        Text(SteelFoodWords.whole(macros[kind])).font(SteelType.font(23, weight: .medium, relativeTo: .title3)).tracking(-0.4).contentTransition(.numericText())
                         HStack(spacing: 5) {
                             Circle().fill(kind.ink.color).frame(width: 8, height: 8)
-                            Text(kind.name).font(SteelType.caption).opacity(0.8)
+                            Text(kind.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -133,7 +126,7 @@ struct SteelGramsPanel: View {
             }
             .font(SteelType.row)
             .padding(.horizontal, 20).frame(height: 46)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .steelTile()
             .onChange(of: text) { _, typed in if isWriting, let value = Int(typed), (1...2_000).contains(value) { grams = value } }
             .onChange(of: isWriting) { _, isWriting in if !isWriting { rule += 1 } }
         }
@@ -147,7 +140,7 @@ struct SteelGramsPanel: View {
     }
 }
 
-/// A button of steel over its name: the ways to add a food.
+/// A round button over its name: the ways to add a food.
 struct SteelFoodWay: View {
     let name: String
     let symbol: String

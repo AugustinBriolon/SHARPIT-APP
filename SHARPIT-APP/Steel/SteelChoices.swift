@@ -64,7 +64,7 @@ struct GlassMenu: View {
     }
 
     var body: some View {
-        SteelMenu(choices: choices) { GlassLabel(text: text, size: size).glassEffect(.regular.interactive(), in: .capsule) }
+        SteelMenu(choices: choices) { GlassLabel(text: text, size: size, opensMenu: true) }
     }
 }
 
@@ -74,22 +74,16 @@ struct SteelMore: View {
 
     var body: some View {
         SteelMenu(choices: choices) {
-            Image(systemName: "ellipsis").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle)
-                .glassEffect(.regular.interactive(), in: .circle)
+            Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).frame(width: 36, height: 36).contentShape(.circle)
         }
         .accessibilityLabel("Plus d’actions")
     }
 }
 
 extension View {
-    /// The head of a page: this line, and what else can be done at its right, on a row of their own. Laid
-    /// over the title instead, it covered a long one.
-    func steelHead(_ choices: [SteelChoice], shown: Double = 1) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            frame(maxWidth: .infinity, alignment: .leading)
-            SteelMore(choices: choices).opacity(shown)
-        }
-        .frame(minHeight: 44)
+    /// What else can be done with a page, in its bar.
+    func steelHead(_ choices: [SteelChoice]) -> some View {
+        toolbar { ToolbarItem(placement: .topBarTrailing) { SteelMore(choices: choices) } }
     }
 
     /// The system's popover out of this word, for what a menu cannot hold: days, an hour, a rule.
@@ -98,8 +92,7 @@ extension View {
             panel()
                 .frame(width: width)
                 .fixedSize(horizontal: false, vertical: true)
-                .fontDesign(.default)
-                .foregroundStyle(.primary)
+                .foregroundStyle(SharpitColor.foreground)
                 .presentationCompactAdaptation(.popover)
         }
     }

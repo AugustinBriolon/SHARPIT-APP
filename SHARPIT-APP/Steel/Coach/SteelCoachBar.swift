@@ -6,8 +6,6 @@ struct SteelCoachBar: View {
     let store: SteelCoachStore
     let dictation: CoachDictation
     var isWriting: FocusState<Bool>.Binding
-    let back: String
-    let close: () -> Void
     let send: () -> Void
     let askPro: () -> Void
 
@@ -21,24 +19,19 @@ struct SteelCoachBar: View {
     @State private var swallowsTap = false
 
     /// A plain colour: on glass, `.primary` turns to a pale grey.
-    private static let metal = Color(steelLight: 0x1B1F24, dark: 0xF2F4F5)
+    private static let metal = SharpitColor.foreground
 
     private var talk: CoachStore { store.talk }
     private var carries: Bool { talk.pendingContext != nil || talk.pendingPhoto != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let note { Text(note).font(SteelType.note).opacity(0.86).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6) }
-            HStack(alignment: .bottom, spacing: 10) {
-                Button(action: close) { Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).frame(width: 60, height: 60).contentShape(.circle) }
-                    .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
-                    .accessibilityLabel("Revenir à \(back)")
-                if talk.needsPro { locked } else { field }
-            }
+            if let note { Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6) }
+            if talk.needsPro { locked } else { field }
         }
         .frame(maxWidth: 400)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .photoPicking($photo) { image in Task { await join(image) } }
     }
@@ -52,7 +45,7 @@ struct SteelCoachBar: View {
 
     private var locked: some View {
         Button(action: askPro) {
-            Text("Me parler, c’est avec SharpIt Pro").font(SteelType.font(17, weight: .medium)).multilineTextAlignment(.center).padding(.horizontal, 18)
+            Text("Me parler, c’est avec SharpIt Pro").font(SteelType.font(16, weight: .medium)).multilineTextAlignment(.center).padding(.horizontal, 18)
                 .frame(maxWidth: .infinity, minHeight: 60).contentShape(.capsule)
         }
         .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)

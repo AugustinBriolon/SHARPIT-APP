@@ -3,20 +3,19 @@ import SwiftUI
 /// Which muscles still have to recover: warm on the figure, named beside it, then all of them.
 struct SteelMusclesPage: View {
     let store: SteelBodyStore
-    let back: String
 
     @State private var isTurned = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let tired = store.tired
-        SteelLeaf(small: String(localized: "Tes muscles"), back: back) {
+        SteelLeaf(small: String(localized: "Tes muscles")) {
             sentence(tired).padding(.top, 8)
             VStack(spacing: 0) {
                 SteelBodyFigure(heat: .levels(SteelMuscles.heat(of: tired)), turned: { if !isTurned { withAnimation(.easeOut(duration: 0.25)) { isTurned = true } } })
                     .overlay { if !typeSize.isAccessibilitySize { callouts(tired).opacity(isTurned ? 0 : 1) } }
                     .frame(height: 440)
-                Text("Tourne-le du doigt").font(SteelType.note).opacity(0.76)
+                Text("Tourne-le du doigt").font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }
             .padding(.top, 6)
             list.padding(.top, 22)
@@ -38,7 +37,7 @@ struct SteelMusclesPage: View {
                 SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                 GlassWord(String(localized: "réessayer ?")) { Task { await store.muscles.load() } }
             }
-            Text(message).font(SteelType.label).opacity(0.82).padding(.top, 10)
+            Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
         } else {
             SteelSentence(String(localized: "Après ta prochaine séance, chaque muscle aura son état ici."), size: 26)
         }
@@ -75,10 +74,10 @@ struct SteelMusclesPage: View {
                     path.move(to: seat.place)
                     path.addLine(to: CGPoint(x: edge, y: seat.place.y))
                 }
-                .stroke(.primary.opacity(0.45), lineWidth: 1)
+                .stroke(SharpitColor.foreground.opacity(0.45), lineWidth: 1)
                 VStack(alignment: seat.isRight ? .leading : .trailing, spacing: 0) {
                     Text("\(seat.callout.percent) %").font(SteelType.font(22, weight: .medium)).tracking(-0.6)
-                    Text(seat.callout.name).font(SteelType.caption).opacity(0.8).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(seat.callout.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(width: 84, alignment: seat.isRight ? .leading : .trailing)
                 .position(x: seat.isRight ? size.width - 42 : 42, y: seat.place.y + 8)
@@ -106,7 +105,7 @@ struct SteelMusclesPage: View {
     private var list: some View {
         let known = MuscleFreshnessReadout.ranked(store.muscles.reading?.muscles ?? []).filter { $0.state != .calibrating }
         if !known.isEmpty {
-            SteelHead(title: String(localized: "Touche un muscle pour dire comment tu le sens")).padding(.bottom, 4)
+            Text("Touche un muscle pour dire comment tu le sens").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.bottom, 4)
             ForEach(known) { entry in
                 SteelMenu(choices: feelings(entry)) {
                     SteelItem(MuscleFreshnessReadout.name(entry), "\(entry.freshnessPct) %", note: entry.overriddenAt == nil ? nil : String(localized: "selon toi"))

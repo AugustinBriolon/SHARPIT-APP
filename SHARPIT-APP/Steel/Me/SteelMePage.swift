@@ -5,12 +5,10 @@ import SwiftUI
 /// Who the athlete is and how the app is set, in one sentence and a few doors.
 struct SteelMePage: View {
     let store: SteelMeStore
-    let back: String
     let open: SteelOpener
 
     @State private var leaf: SettingsRoute?
     @State private var isLeaving = false
-    @Namespace private var doors
     @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .system
     #if DEBUG
     @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
@@ -24,7 +22,7 @@ struct SteelMePage: View {
     var body: some View {
         let athlete = store.athlete
         let sports = PracticedSportCatalog.ordered(athlete.practicedSports?.sports ?? [])
-        SteelLeaf(small: String(localized: "Toi"), back: back, openCoach: { open(.coach) }) {
+        SteelLeaf(small: String(localized: "Toi")) {
             SteelWordFlow {
                 GlassWord((SteelMeWords.body(birth: athlete.birthDate, height: athlete.heightCm) ?? String(localized: "Ton profil")) + (sports.isEmpty ? "." : ","), size: 26) { leaf = .account }
                 if let words = SteelMeWords.sports(sports) { GlassWord(words + ".", size: 26) { leaf = .equipment } }
@@ -59,10 +57,10 @@ struct SteelMePage: View {
             #if DEBUG
             pieces
             #endif
-            Text("SharpIt \(AppVersion.display)").font(SteelType.caption).opacity(0.7).padding(.top, 18)
+            Text("SharpIt \(AppVersion.display)").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 18)
         }
-        .fullScreenCover(item: $leaf) { route in
-            SteelMeLeafPage(store: store, route: route, back: String(localized: "Toi"), open: open).navigationTransition(.zoom(sourceID: route, in: doors))
+        .steelPush(item: $leaf) { route in
+            SteelMeLeafPage(store: store, route: route, open: open)
         }
         .alert("Se déconnecter ?", isPresented: $isLeaving) {
             Button("Se déconnecter", role: .destructive) {
@@ -81,7 +79,6 @@ struct SteelMePage: View {
     private func door(_ route: SettingsRoute, _ name: String, _ value: String, _ symbol: String) -> some View {
         Button { leaf = route } label: { SteelItem(name, value, mark: .init(mark: .symbol(symbol), size: 26)) }
             .buttonStyle(.plain)
-            .matchedTransitionSource(id: route, in: doors)
     }
 
     /// What lives elsewhere in the app: this page leaves for it.
@@ -118,7 +115,7 @@ struct SteelMePage: View {
 
     private var look: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SteelAsk(lead: String(localized: "L’acier est"), word: Self.words(appearance) + ".", choices: AppearancePreference.allCases.map { option in
+            SteelAsk(lead: String(localized: "L’apparence est"), word: Self.words(appearance) + ".", choices: AppearancePreference.allCases.map { option in
                 SteelChoice(title: Self.words(option).capitalizedStart, isChosen: option == appearance) { appearance = option }
             }, size: 24)
             SteelAsk(lead: String(localized: "Je te parle"), word: store.displayMode.isExpert ? String(localized: "avec les sigles.") : String(localized: "en mots simples."), choices: [
@@ -129,7 +126,7 @@ struct SteelMePage: View {
                 SteelChoice(title: language.displayName, isChosen: language == store.languageChosen) { withAnimation(.snappy) { store.speak(language) } }
             }, size: 24)
             if store.languageChosen != AppLanguage.chosenAtLaunch {
-                Text("Ferme puis rouvre SharpIt pour passer à cette langue.").font(SteelType.note).opacity(0.82).fixedSize(horizontal: false, vertical: true)
+                Text("Ferme puis rouvre SharpIt pour passer à cette langue.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -170,24 +167,23 @@ extension SettingsRoute: Identifiable {
 struct SteelMeLeafPage: View {
     let store: SteelMeStore
     let route: SettingsRoute
-    let back: String
     let open: SteelOpener
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
         switch route {
-        case .account: SteelProfilePage(store: store, back: back)
-        case .thresholds: SteelThresholdsPage(store: store, back: back, planned: { open(.planChanged) })
-        case .equipment: SteelKitPage(store: store, back: back)
-        case .availability: SteelFreePage(store: store, back: back)
-        case .sources: SteelSourcesPage(store: store, back: back)
-        case .notifications: SteelNoticesPage(store: store, back: back)
-        case .features: SteelFollowedPage(store: store, back: back)
-        case .privacy: SteelDataPage(store: store, back: back)
-        case .feedback: SteelOpinionPage(back: back, tokenProvider: store.tokenProvider)
-        case .pro: if let pro { SteelStandingPage(store: pro, back: back) } else { SteelLeaf(small: "SharpIt Pro", back: back) { SteelSentence(String(localized: "SharpIt Pro est indisponible pour le moment."), size: 26).padding(.top, 8) } }
+        case .account: SteelProfilePage(store: store)
+        case .thresholds: SteelThresholdsPage(store: store, planned: { open(.planChanged) })
+        case .equipment: SteelKitPage(store: store)
+        case .availability: SteelFreePage(store: store)
+        case .sources: SteelSourcesPage(store: store)
+        case .notifications: SteelNoticesPage(store: store)
+        case .features: SteelFollowedPage(store: store)
+        case .privacy: SteelDataPage(store: store)
+        case .feedback: SteelOpinionPage(tokenProvider: store.tokenProvider)
+        case .pro: if let pro { SteelStandingPage(store: pro) } else { SteelLeaf(small: "SharpIt Pro") { SteelSentence(String(localized: "SharpIt Pro est indisponible pour le moment."), size: 26).padding(.top, 8) } }
         // They live elsewhere in the app, or on « Toi » itself: the shell opens them there.
-        case .goals, .coachMemory, .ownFoods, .density, .language: SteelMePage(store: store, back: back, open: open)
+        case .goals, .coachMemory, .ownFoods, .density, .language: SteelMePage(store: store, open: open)
         }
     }
 }

@@ -3,13 +3,12 @@ import SwiftUI
 /// The day's effort against the one advised, the week day by day, and where the fitness is heading.
 struct SteelStrainPage: View {
     let store: SteelBodyStore
-    let back: String
     let open: SteelOpener
 
     private var effort: V1EffortResponse? { store.day.effort }
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.day.today.dayId), back: back, openCoach: { open(.coach) }) {
+        SteelLeaf(small: TrainingDayId.displayName(store.day.today.dayId)) {
             if let effort {
                 SteelWhy(lead: store.day.today.isToday ? String(localized: "Aujourd’hui,") : String(localized: "Ce jour-là,"), word: word(effort), reasons: reasons(effort)).padding(.top, 8)
                 figure(effort).padding(.top, 16)
@@ -39,9 +38,9 @@ struct SteelStrainPage: View {
 
     private func figure(_ effort: V1EffortResponse) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(EffortReadout.strain(effort.strain.score)).font(SteelType.font(84, relativeTo: .largeTitle)).tracking(-4.4)
+            Text(EffortReadout.strain(effort.strain.score)).font(SteelType.font(56, weight: .semibold, relativeTo: .largeTitle)).tracking(-2)
                 .lineLimit(1).minimumScaleFactor(0.5).dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            SteelScale(value: effort.strain.score, range: effort.targetBand.map { min($0.low, $0.high)...max($0.low, $0.high) }, ends: 0...Double(EffortReadout.strainScale), ink: .copper)
+            SteelScale(value: effort.strain.score, range: effort.targetBand.map { min($0.low, $0.high)...max($0.low, $0.high) }, ends: 0...Double(EffortReadout.strainScale), ink: .indigo)
             SteelEnds(from: "0", to: "\(EffortReadout.strainScale)")
         }
         .accessibilityElement(children: .combine)
@@ -60,7 +59,7 @@ struct SteelStrainPage: View {
                     names: days.map { day in
                         TrainingDayId.date(day.date).map { $0.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: "") } ?? ""
                     },
-                    ink: .copper, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 90
+                    ink: .indigo, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 90
                 )
             }
         }
@@ -81,8 +80,8 @@ struct SteelStrainPage: View {
                 SteelTwoLines(first: points.map(\.ctl), second: points.map(\.atl)).frame(height: 150).padding(.top, 14)
                 SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, 4)
                 HStack(spacing: 20) {
-                    key(String(localized: "Forme"), .azure)
-                    key(String(localized: "Fatigue"), .copper)
+                    key(String(localized: "Forme"), .sky)
+                    key(String(localized: "Fatigue"), .flame)
                 }
                 .padding(.top, 12)
             }
@@ -92,7 +91,7 @@ struct SteelStrainPage: View {
     private func key(_ name: String, _ ink: SteelInk) -> some View {
         HStack(spacing: 6) {
             Circle().fill(ink.color).frame(width: 8, height: 8)
-            Text(name).font(SteelType.caption).opacity(0.8)
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .accessibilityHidden(true)
     }
@@ -130,16 +129,16 @@ struct SteelTwoLines: View {
             func points(_ values: [Double]) -> [CGPoint] {
                 values.enumerated().map { CGPoint(x: 6 + (size.width - 12) * CGFloat($0) / CGFloat(values.count - 1), y: 7 + (size.height - 14) * CGFloat(1 - ($1 - low) / (high - low))) }
             }
-            let form = points(first), pen = StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round)
+            let form = points(first), pen = StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)
             var veil = SteelBend.path(form)
             veil.addLine(to: CGPoint(x: form[form.count - 1].x, y: size.height))
             veil.addLine(to: CGPoint(x: form[0].x, y: size.height))
             veil.closeSubpath()
-            let ink = SteelInk.azure.color
-            context.fill(veil, with: .linearGradient(Gradient(colors: [ink.opacity(0.24), ink.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            for (line, color) in [(form, ink), (points(second), SteelInk.copper.color)] {
+            let ink = SteelInk.sky.color
+            context.fill(veil, with: .linearGradient(Gradient(colors: [ink.opacity(0.14), ink.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            for (line, color) in [(form, ink), (points(second), SteelInk.flame.color)] {
                 context.stroke(SteelBend.path(line), with: .color(color), style: pen)
-                if let last = line.last { SteelBend.bead(at: last, in: context, isDark: colorScheme == .dark) }
+                if let last = line.last { SteelBend.bead(at: last, in: context, color: color) }
             }
         }
         .accessibilityHidden(true)

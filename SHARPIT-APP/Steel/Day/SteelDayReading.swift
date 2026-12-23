@@ -197,10 +197,10 @@ nonisolated struct SteelGauge: Identifiable, Equatable, Sendable {
 
     var ink: SteelInk {
         switch kind {
-        case .sleep: .indigo
-        case .recovery: .azure
-        case .fuel: .gold
-        case .effort: .copper
+        case .sleep: .sky
+        case .recovery: .moss
+        case .fuel: .flame
+        case .effort: .indigo
         }
     }
 

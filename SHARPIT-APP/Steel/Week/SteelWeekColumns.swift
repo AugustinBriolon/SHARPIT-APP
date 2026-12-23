@@ -14,12 +14,12 @@ struct SteelWeekColumns: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                Text("Fait et prévu").font(SteelType.label).opacity(0.85)
+                Text("Fait et prévu").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 GlassWord(isByLoad ? String(localized: "en charge") : String(localized: "en temps"), size: 17) {
                     withAnimation(.smooth(duration: 0.5)) { isByLoad.toggle() }
                 }
                 Spacer(minLength: 0)
-                Text(sum(of: shown)).font(SteelType.font(17, weight: .medium)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
+                Text(sum(of: shown)).font(SteelType.font(16, weight: .medium)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
             }
             HStack(spacing: 0) {
                 ForEach(SteelWeeksStore.offsets, id: \.self) { offset in
@@ -27,7 +27,7 @@ struct SteelWeekColumns: View {
                         .buttonStyle(.plain)
                         .background {
                             if offset == shown {
-                                Color.clear.glassEffect(.regular.interactive(), in: .rect(cornerRadius: 19)).matchedGeometryEffect(id: "week", in: glass)
+                                RoundedRectangle(cornerRadius: 19, style: .continuous).fill(SharpitColor.tile).matchedGeometryEffect(id: "week", in: glass)
                             }
                         }
                         .accessibilityLabel("Semaine du \(name(of: offset))")
@@ -92,14 +92,9 @@ private struct WeekColumn: View, Animatable {
             func line(_ from: CGPoint, _ to: CGPoint) -> Path { Path { $0.move(to: from); $0.addLine(to: to) } }
             func height(_ share: Double) -> CGFloat { foot - (size.height - 6) * share }
             let base = CGPoint(x: middle, y: foot)
-            context.stroke(line(base, CGPoint(x: middle, y: 3)), with: .color(.primary.opacity(0.13)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            context.stroke(line(base, CGPoint(x: middle, y: 3)), with: .color(SharpitColor.divider), style: StrokeStyle(lineWidth: 2, lineCap: .round))
             if done > 0.004 {
-                let warm = Gradient(colors: [0.46, 0.68, 0.84, 0.95].map(SteelColor.heat))
-                context.stroke(
-                    line(base, CGPoint(x: middle, y: height(done))),
-                    with: .linearGradient(warm, startPoint: CGPoint(x: 0, y: size.height), endPoint: .zero),
-                    style: StrokeStyle(lineWidth: 5, lineCap: .round)
-                )
+                context.stroke(line(base, CGPoint(x: middle, y: height(done))), with: .color(SteelColor.fill), style: StrokeStyle(lineWidth: 6, lineCap: .round))
             }
             if asked > 0.004 {
                 let y = height(asked)

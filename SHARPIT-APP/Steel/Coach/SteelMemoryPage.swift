@@ -17,12 +17,11 @@ struct SteelMemoryPage: View {
 
     @State private var leaf: Leaf?
     @State private var leaving: V1CoachCheckIn?
-    @Namespace private var doors
 
     private var memory: CoachMemoryStore { store.memory }
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Ce que je retiens"), back: String(localized: "Coach")) {
+        SteelLeaf(small: String(localized: "Ce que je retiens")) {
             if !memory.hasLoaded {
                 if let failure = memory.errorMessage {
                     SteelWordFlow {
@@ -30,7 +29,7 @@ struct SteelMemoryPage: View {
                         GlassWord(String(localized: "réessayer ?")) { Task { await memory.load() } }
                     }
                     .padding(.top, 14)
-                    Text(failure).font(SteelType.note).opacity(0.8).padding(.top, 6)
+                    Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
                 } else {
                     SteelSentence(String(localized: "Je rassemble mes notes"), size: 26).padding(.top, 14)
                 }
@@ -41,24 +40,23 @@ struct SteelMemoryPage: View {
                 reminders
                 section(String(localized: "Déplacements"), of: [.travel])
                 HStack(spacing: 10) {
-                    SteelSoftButton(String(localized: "Retiens ceci"), symbol: "plus") { leaf = .new }.matchedTransitionSource(id: Leaf.new, in: doors)
+                    SteelSoftButton(String(localized: "Retiens ceci"), symbol: "plus") { leaf = .new }
                     if store.checkIns.checkIns.count < CoachCheckInReadout.maximum {
-                        SteelSoftButton(String(localized: "Écris-moi")) { leaf = .reminder }.matchedTransitionSource(id: Leaf.reminder, in: doors)
+                        SteelSoftButton(String(localized: "Écris-moi")) { leaf = .reminder }
                     }
                 }
                 .padding(.top, 30)
             }
         }
-        .fullScreenCover(item: $leaf) { leaf in
+        .steelSheet(item: $leaf) { leaf in
             Group {
                 switch leaf {
                 case .words: SteelOwnWordsPage(memory: memory)
-                case .new: SteelRememberPage(memory: memory, back: String(localized: "Mémoire"), openZones: { away() })
-                case .entry(let entry): SteelRememberPage(memory: memory, back: String(localized: "Mémoire"), entry: entry, openZones: { away() })
+                case .new: SteelRememberPage(memory: memory, openZones: { away() })
+                case .entry(let entry): SteelRememberPage(memory: memory, entry: entry, openZones: { away() })
                 case .reminder: SteelReminderPage(store: store.checkIns)
                 }
             }
-            .navigationTransition(.zoom(sourceID: leaf, in: doors))
         }
         .confirmationDialog("Ne plus t’écrire là-dessus ?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), titleVisibility: .visible, presenting: leaving) { checkIn in
             Button("Supprimer", role: .destructive) { Task { await store.checkIns.delete(checkIn) } }
@@ -83,13 +81,11 @@ struct SteelMemoryPage: View {
                 SteelSentence(String(localized: "Pour mieux t’aider,"), size: 26)
                 GlassWord(String(localized: "parle-moi de toi.")) { leaf = .words }
             }
-            .matchedTransitionSource(id: Leaf.words, in: doors)
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 SteelSentence(said, size: said.count < 100 ? 26 : 19).lineSpacing(3)
                 GlassWord(String(localized: "Changer mes mots"), size: 17) { leaf = .words }
             }
-            .matchedTransitionSource(id: Leaf.words, in: doors)
         }
     }
 
@@ -115,7 +111,7 @@ struct SteelMemoryPage: View {
     }
 
     private func row(_ entry: CoachMemoryEntry) -> some View {
-        Button { leaf = .entry(entry) } label: { SteelMemoryRow(entry: entry) }.buttonStyle(.plain).matchedTransitionSource(id: Leaf.entry(entry), in: doors)
+        Button { leaf = .entry(entry) } label: { SteelMemoryRow(entry: entry) }.buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -132,7 +128,7 @@ struct SteelMemoryPage: View {
                 Toggle(isOn: Binding(get: { checkIn.active }, set: { isOn in Task { await store.checkIns.setActive(checkIn, isOn) } })) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(SteelCoachReading.plain(CoachCheckInReadout.when(checkIn))).font(SteelType.row).tracking(-0.4)
-                        Text(checkIn.instruction).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                        Text(checkIn.instruction).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -193,9 +189,9 @@ struct SteelOwnWordsPage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Toi, en tes mots"), back: String(localized: "Mémoire")) {
+        SteelLeaf(small: String(localized: "Toi, en tes mots")) {
             TextField("Toi, en tes mots", text: $said, prompt: Text("Je cours rarement le lundi, je nage en bassin de 25 m, je veux finir en 12 h").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                .font(SteelType.font(22)).lineSpacing(4).lineLimit(4...30).focused($isWriting).padding(.top, 14)
+                .font(SteelType.font(22, weight: .semibold)).lineSpacing(4).lineLimit(4...30).focused($isWriting).padding(.top, 14)
         } action: {
             Button("Garder") {
                 memory.profileContextText = said
@@ -212,7 +208,6 @@ struct SteelOwnWordsPage: View {
 /// The days away, on a page of their own from Semaine.
 struct SteelTripsPage: View {
     let memory: CoachMemoryStore
-    let back: String
 
     private enum Leaf: Hashable, Identifiable {
         case new
@@ -225,11 +220,10 @@ struct SteelTripsPage: View {
     @State private var leaf: Leaf?
     /// What the calendar suggests and was never told.
     @State private var found: [CalendarTripCandidate] = []
-    @Namespace private var doors
 
     var body: some View {
         let schedule = PlanTravel.schedule(memory.entries)
-        SteelLeaf(small: String(localized: "Déplacements"), back: back) {
+        SteelLeaf(small: String(localized: "Déplacements")) {
             SteelWordFlow {
                 if let now = schedule.current.first(where: { $0.type == .travel }) {
                     SteelSentence(String(localized: "Tu es à"), size: 26)
@@ -246,7 +240,7 @@ struct SteelTripsPage: View {
             }
             .padding(.top, 14)
             ForEach(schedule.current + schedule.upcoming) { entry in
-                Button { leaf = .entry(entry) } label: { SteelMemoryRow(entry: entry) }.buttonStyle(.plain).matchedTransitionSource(id: Leaf.entry(entry), in: doors)
+                Button { leaf = .entry(entry) } label: { SteelMemoryRow(entry: entry) }.buttonStyle(.plain)
             }
             .padding(.top, 14)
             if !found.isEmpty {
@@ -254,7 +248,7 @@ struct SteelTripsPage: View {
                 ForEach(found) { trip in
                     SteelItem(name: trip.title, note: SteelWeekReading.span(trip.firstDay, trip.lastDay)) {
                         HStack(spacing: 4) {
-                            SteelSoftButton(String(localized: "Ajouter")) { leaf = .found(trip) }.matchedTransitionSource(id: Leaf.found(trip), in: doors)
+                            SteelSoftButton(String(localized: "Ajouter")) { leaf = .found(trip) }
                             Button {
                                 CalendarTripDismissals.dismiss(trip.id)
                                 withAnimation(.smooth) { found.removeAll { $0.id == trip.id } }
@@ -265,18 +259,16 @@ struct SteelTripsPage: View {
                     .padding(.vertical, 4)
                 }
             }
-            SteelSoftButton(String(localized: "Un départ"), symbol: "plus") { leaf = .new }.matchedTransitionSource(id: Leaf.new, in: doors).padding(.top, 26)
+            SteelSoftButton(String(localized: "Un départ"), symbol: "plus") { leaf = .new }.padding(.top, 26)
         }
-        .fullScreenCover(item: $leaf) { leaf in
-            let here = String(localized: "Déplacements")
+        .steelSheet(item: $leaf) { leaf in
             Group {
                 switch leaf {
-                case .new: SteelRememberPage(memory: memory, back: here, kind: .travel)
-                case .entry(let entry): SteelRememberPage(memory: memory, back: here, entry: entry)
-                case .found(let trip): SteelRememberPage(memory: memory, back: here, draft: CalendarTripDetector.draft(trip))
+                case .new: SteelRememberPage(memory: memory, kind: .travel)
+                case .entry(let entry): SteelRememberPage(memory: memory, entry: entry)
+                case .found(let trip): SteelRememberPage(memory: memory, draft: CalendarTripDetector.draft(trip))
                 }
             }
-            .navigationTransition(.zoom(sourceID: leaf, in: doors))
         }
         .task {
             await memory.load()

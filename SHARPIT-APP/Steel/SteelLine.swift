@@ -12,10 +12,10 @@ struct SteelLine: View {
         ZStack {
             SteelProfileShape(profile: profile, isClosed: true)
                 .fill(warmth)
-                .opacity(0.26)
+                .opacity(0.16)
                 .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
             SteelProfileShape(profile: profile)
-                .stroke(warmth, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                .stroke(warmth, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
         }
         .frame(height: height)
         .accessibilityHidden(true)

@@ -28,11 +28,11 @@ struct SteelFirstData: View {
                 }
             }
             .padding(.top, 26)
-            Text("Jamais vendues, jamais de pub. ").font(SteelType.font(17, weight: .medium)).padding(.top, 26)
+            Text("Jamais vendues, jamais de pub. ").font(SteelType.font(16, weight: .medium)).padding(.top, 26)
             Text("Tes données servent ton entraînement, et tu les supprimes avec ton compte dans Paramètres.").steelProse()
             Text("En continuant, tu acceptes :").steelProse().padding(.top, 18)
             SteelLegalLinks()
-            Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).opacity(0.78).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
         }
         // Offered only where the model runs: elsewhere the line would promise nothing.
         .onAppear { if consents.onDeviceSuggestions == nil, suggester.isAvailable { consents.onDeviceSuggestions = false } }
@@ -53,8 +53,8 @@ struct SteelConsentLine: View {
             HStack(alignment: .top, spacing: 14) {
                 SteelEngraving(mark: .symbol(symbol), ink: ink, isLit: isOn, size: 30).frame(width: 34)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(name).font(SteelType.font(19, weight: .medium)).tracking(-0.4)
-                    Text(note).font(SteelType.note).opacity(0.82)
+                    Text(name).font(SteelType.font(16, weight: .medium)).tracking(-0.4)
+                    Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate)
                     if let tag { Text(tag).font(SteelType.font(14, weight: .medium, relativeTo: .footnote)) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -79,7 +79,7 @@ struct SteelLegalLinks: View {
 }
 
 extension Text {
-    func steelProse() -> some View { font(SteelType.label).lineSpacing(2).foregroundStyle(.primary.opacity(0.84)).fixedSize(horizontal: false, vertical: true) }
+    func steelProse() -> some View { font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.foreground.opacity(0.84)).fixedSize(horizontal: false, vertical: true) }
 }
 
 /// What feeds the plan. Linking nothing is an answer too.
@@ -101,7 +101,7 @@ struct SteelFirstSources: View {
             Text(store.hasAccount
                 ? String(localized: "Tout est optionnel, et se règle aussi plus tard.")
                 : String(localized: "Tout est optionnel. Le Calendrier Apple demande un compte."))
-                .font(SteelType.note).opacity(0.78).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
+                .font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
         }
         .task { if store.hasAccount || store.hasGuest { await links.load() } }
     }

@@ -3,7 +3,6 @@ import SwiftUI
 /// What the athlete shows of their body: one plate of steel, sent as a picture or as words.
 struct SteelSharePage: View {
     let store: SteelBodyStore
-    let back: String
 
     @State private var picked: SanteShareCard?
     @State private var picture: Image?
@@ -12,7 +11,7 @@ struct SteelSharePage: View {
     var body: some View {
         let cards = store.overview.map(SanteShareCard.available) ?? []
         let card = picked ?? cards.first
-        SteelLeaf(small: String(localized: "Partager"), back: back) {
+        SteelLeaf(small: String(localized: "Partager")) {
             if let overview = store.overview, let card {
                 SteelAsk(lead: String(localized: "Montrer"), word: Self.name(card) + ".", choices: cards.map { option in
                     SteelChoice(title: Self.name(option).capitalizedFirst, isChosen: option == card) { withAnimation(.smooth) { picked = option } }
@@ -27,7 +26,7 @@ struct SteelSharePage: View {
                     .padding(.top, 24)
                     .accessibilityElement(children: .combine)
                 ShareLink(item: SanteReadout.shareText(overview)) { SteelSoftLabel(title: String(localized: "En texte")) }
-                    .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)
+                    .buttonStyle(.plain).steelTile()
                     .frame(maxWidth: .infinity).padding(.top, 28)
             } else {
                 SteelSentence(String(localized: "Rien à montrer pour l’instant."), size: 26).padding(.top, 8)
@@ -72,12 +71,12 @@ struct SteelShareCard: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelKnot(size: 44, isStill: true)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(reading.value).font(SteelType.font(84)).tracking(-4.4)
+                Text(reading.value).font(SteelType.font(84, weight: .semibold)).tracking(-2)
                 Text(reading.unit).font(SteelType.font(20))
             }
             .lineLimit(1).minimumScaleFactor(0.5).padding(.top, 30)
-            Text(reading.title).font(SteelType.font(19))
-            if let note = reading.note { Text(note).font(SteelType.note).opacity(0.78).padding(.top, 2) }
+            Text(reading.title).font(SteelType.font(16))
+            if let note = reading.note { Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 2) }
             Spacer(minLength: 16)
             HStack(alignment: .top, spacing: 12) {
                 ForEach(Array(facts.enumerated()), id: \.offset) { SteelFact(value: $1.value, name: $1.name) }
@@ -85,7 +84,7 @@ struct SteelShareCard: View {
         }
         .padding(26)
         .frame(width: 330, height: 440, alignment: .topLeading)
-        .background { SteelPlate() }
+        .background(SharpitColor.card)
         .foregroundStyle(.primary)
         .dynamicTypeSize(.large)
     }

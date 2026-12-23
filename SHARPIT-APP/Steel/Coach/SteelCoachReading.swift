@@ -85,12 +85,12 @@ enum SteelCoachReading {
         let week = CoachDiscuss.describe(.planning(horizonDays: 7))
         var hints: [SteelCoachHint] = []
         if let session = facts.session {
-            hints.append(.init(text: facts.hour < 12 ? String(localized: "Je suis fatigué ce matin") : String(localized: "Je suis fatigué aujourd’hui"), symbol: "moon.zzz.fill", ink: .indigo, context: about(session)))
+            hints.append(.init(text: facts.hour < 12 ? String(localized: "Je suis fatigué ce matin") : String(localized: "Je suis fatigué aujourd’hui"), symbol: "moon.zzz.fill", ink: .sky, context: about(session)))
             hints.append(.init(text: session.isTonight ? String(localized: "J’ai 30 minutes ce soir") : String(localized: "J’ai 30 minutes aujourd’hui"), symbol: "stopwatch.fill", ink: .copper, context: about(session)))
-            if facts.talksFood { hints.append(.init(text: String(localized: "Que manger avant ma séance ?"), symbol: "fork.knife", ink: .gold, context: about(session))) }
+            if facts.talksFood { hints.append(.init(text: String(localized: "Que manger avant ma séance ?"), symbol: "fork.knife", ink: .flame, context: about(session))) }
         } else {
-            hints.append(.init(text: String(localized: "Je suis fatigué cette semaine"), symbol: "moon.zzz.fill", ink: .indigo, context: week))
-            if facts.talksFood { hints.append(.init(text: String(localized: "Que manger aujourd’hui ?"), symbol: "fork.knife", ink: .gold, context: CoachDiscuss.describe(.nutrition(trainingDayId: TrainingDayId.today())))) }
+            hints.append(.init(text: String(localized: "Je suis fatigué cette semaine"), symbol: "moon.zzz.fill", ink: .sky, context: week))
+            if facts.talksFood { hints.append(.init(text: String(localized: "Que manger aujourd’hui ?"), symbol: "fork.knife", ink: .flame, context: CoachDiscuss.describe(.nutrition(trainingDayId: TrainingDayId.today())))) }
         }
         hints.append(.init(text: String(localized: "Ajuste ma semaine"), symbol: "calendar", ink: .moss, context: week))
         hints.append(.init(text: String(localized: "Comment va ma forme ?"), symbol: "chart.line.uptrend.xyaxis", ink: .plum, context: CoachDiscuss.describe(.today)))

@@ -4,7 +4,6 @@ import SwiftUI
 /// Where the athlete stands with SharpIt Pro: what it does, how it renews, and the way to stop it.
 struct SteelStandingPage: View {
     let store: ProStore
-    let back: String
 
     @State private var isManaging = false
     @State private var isRefunding = false
@@ -12,10 +11,10 @@ struct SteelStandingPage: View {
     @State private var document: LegalDocument?
 
     var body: some View {
-        SteelLeaf(small: "SharpIt Pro", back: back) {
+        SteelLeaf(small: "SharpIt Pro") {
             SteelSentence(store.isPro ? String(localized: "Tu es Pro.") : String(localized: "Un plan qui suit ta forme."), size: 34).padding(.top, 8)
             Text(ProReadout.status(store.pro?.subscription, isPro: store.isPro, detail: store.appleDetail).replacingOccurrences(of: " · ", with: ", "))
-                .font(SteelType.label).opacity(0.82).padding(.top, 4)
+                .font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 4)
                 .redacted(reason: store.phase == .loading ? .placeholder : [])
             SteelKnot(size: 180, isStill: !store.isPro).frame(maxWidth: .infinity).padding(.vertical, 20)
             VStack(spacing: 6) {
@@ -23,12 +22,12 @@ struct SteelStandingPage: View {
                     SteelItem(gain.name, note: gain.note, mark: .init(mark: .symbol(gain.symbol), ink: gain.ink, isLit: store.isPro, size: 30))
                 }
             }
-            if let message = store.message { Text(message).font(SteelType.font(17, weight: .medium)).fixedSize(horizontal: false, vertical: true).padding(.top, 18) }
+            if let message = store.message { Text(message).font(SteelType.font(16, weight: .medium)).fixedSize(horizontal: false, vertical: true).padding(.top, 18) }
             if store.isAppleSubscription, store.appleDetail != nil {
                 SteelSoftButton(String(localized: "Demander un remboursement")) { isRefunding = true }.padding(.top, 24)
             }
             Text("L'abonnement est géré par l'App Store et se renouvelle automatiquement, sauf résiliation au moins 24 h avant la fin de la période en cours.")
-                .font(SteelType.caption).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 24)
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 24)
             SteelProLinks(store: store, document: $document, canRestore: !store.isPro || store.isAppleSubscription) { Task { await store.restore() } }
         } action: {
             if !store.isPro {

@@ -1,62 +1,50 @@
 # Steel
 
-The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when working here. Repo-wide rules live in the root `CLAUDE.md`; its « Design system » section describes Clinique and does not apply here.
+The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in the app's own design system since `docs/adr/0087`: their paths are new, their look is the one of the shipped screens of 2026-12-21. « Steel » is only the name of the directory and of its types; nothing looks like metal any more. Unreleased: reached in Debug builds only (`SteelPreview`, Paramètres → « Nouveau design », `-sharpit.steelPreview NO` for the shipped app).
 
-**No bridge.** A steel page uses only what is in this directory, over the existing stores and clients. No Clinique screen uses a steel component. Unreleased: reached in Debug builds only.
+**The look.** Read `docs/adr/0035`, `0043` and `0076`: a flat sheet, SF Pro in two weights, slate for what is said beside, hairlines between rows, hues on glyphs, rings and charts only. The pieces here (`SteelLeaf`, `SteelItem`, `GlassWord`, `SteelEngraving`, `SteelTrack`…) take every colour and size from `SharpitColor`, `SharpitTypography` and the Clinique primitives: never a value of their own.
 
-**The rules the athlete set (2026-12-22 and 23).**
+**The rules the athlete set (2026-12-22 to 24).**
 
-- **Engraved is read, glass is touched.** Steel carries what is known; a sentence is answered by its one glass word (`GlassWord`).
-- **`SteelTemperedButtonStyle` commits the body or the plan**: one a screen at most, often none. Everything else is `SteelColdButtonStyle`.
-- **A number is never picked from a list**: its glass word opens a `SteelRule`.
-- **Every menu is the system's** (`SteelMenu`, `GlassMenu`, `SteelMore`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`): the panels drawn by hand were slow under the finger (the athlete, 2026-12-23).
-- **A personal value is never coloured as good or bad**: rails fill in `SteelColor.fill`, whatever the value.
-- **Engravings** (`SteelEngraving`) stand at the head of a line. Colour means on, done or a sport; bare metal means off or a plain door. A table of numbers has none. Provider logos are the owners' official files, plain, never engraved.
-- **Switches** are metal in both states (`.toggleStyle(.steel)`), never a tint.
-- **No container, no coloured bar in the margin of a row, 24 pt at the sides**, one place of colour a page.
-- **A chart is filled downwards and fades.**
-- **A page opens from what was touched**, never pushed from the right. An animation is caused by the finger or understood at once; Reduce Motion always has its still version.
-- **Never sculpt or draw a human body.**
+- **One bar, the system's** (`SteelShell`): Jour, Semaine, Saison, Corps, and the coach on the round button the system sets apart (`TabRole.prominent`), drawn as the app's mark. It stays under every page. Touching a tab never opens a page.
+- **What is read is pushed in its tab** (`steelPush`), **what is written comes in a sheet** (`steelSheet`). Never the system's `navigationDestination(item:)` in a tab: mixed with the tab's path, the way back skipped a page. No zoom, no flight, no way back of our own.
+- **A sentence is answered by its one word on a tile** (`GlassWord`, `GlassMenu`). Glass is only the system's: bars, what is docked, the coach's field.
+- **`steelTempered` commits the body or the plan**, in ink: one a screen at most. Everything else is `steelCold`.
+- **A number is never picked from a list**: its word opens a `SteelRule`.
+- **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`).
+- **A personal value is never coloured as good or bad.** An effort takes the five zones' colours (`SteelColor.heat`), a sport its own hue.
+- **The strength session is the shipped one** (`GuidedWorkoutDockHost`): its sheet over the tabs, its line in their bar. The pages here only start it.
+- **No coloured bar in the margin of a row, 24 pt at the sides. Never sculpt or draw a human body**: the figure is the shipped mannequin.
 
-**Building blocks.** A page ends on `.steelPage()`, which lays it on `SteelPlate` and undoes the root's rounded font. Type is Geist through `SteelType` and `SteelSentence`, which follow the athlete's text size. `SteelTrack` is a milled length holding amounts, `SteelSlider` a value set by a knob on it, `SteelBall` and `SteelKnob` the turned balls, `SteelKnot` the brand's mark, whose trace runs once.
-
-**Jour and Semaine (lot 1, 2026-12-23).** `SteelShell` replaces the tab bar when Paramètres → « Nouveau design » is on (`SteelPreview`, Debug only, on at first; `-sharpit.steelPreview NO` for the shipped look); `RootView` keeps everything under it. Pages never open each other: they hand a `SteelOpening` to the shell, which shows the steel page or, until its lot, the shipped one. A link or a notification still speaks in `ShellTab`s; the shell follows them.
+**Jour and Semaine.**
 
 - **What is said is read apart from what is drawn.** `SteelDayReading`, `SteelWeekReading` and `SteelSessionReading` are pure and tested. The day's sentence comes from the day's own data for the hour under the finger; a session whose hour has passed is asked about, never assumed done. A shape not known is not drawn.
-- **The ring covers the day the athlete lives**, from this morning's wake-up to tonight's bedtime.
-- **The track** (`Track/`) is one shader from ring to rail. Its source is a string compiled at launch: a `.metal` file would ask every Mac and CI for a toolchain Xcode no longer ships. `SteelFold` moves one number on the display's clock while SwiftUI sleeps; at rest each page draws its own track, in flight the stage draws the only one and carries the balls.
+- **The ring covers the day the athlete lives**, from this morning's wake-up to tonight's bedtime. Ring and rail are one shader (`Track/`), whose source is a string compiled at launch: a `.metal` file would ask every Mac and CI for a toolchain Xcode no longer ships.
 - **A read never sends Jour back to loading**: two reads crossing left it waiting for good.
 - **An offer is refused or accepted on its own row** (`SteelWeekOffer`, over `PlanAdjustmentStore`); a change with no row on screen is listed under them, so nothing is applied unseen.
 - `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done` shows the pages without an account.
 
 **The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map).
 
-- **A session is not presented, it grows** (`Shell/SteelFlight`). A row says where its pieces stand (`steelHome`), the page takes them (`steelLands`, `SteelGrowth`, `SteelRise`) and gives them back on closing. **Only what is drawn the same on both flies** — the sport's sign, the name, the day, the line: a length that became a button, or a sign that turned to metal, jumped as it landed. A piece taken is hidden on its row at once, or it is seen twice. Pages opened *from* a session (steps, map, link) use the system's zoom and `SteelLeaf`.
 - **Nothing leaves before « Garder »**: `SteelSessionEdit` holds the change over the shipped `PlannedSessionDraft`; the server's advice and reasons (`told`) stay on screen while it goes there and back. A step carries a `block` only when the prescription can be rewritten; without one its length is not offered.
 - **A session of metres is drawn from its own time** (`SteelLegReading`); a step without a known length draws no line. A set's short stretches are drawn at least a minute wide: `shape` is what is drawn, `stretches` what is counted.
 - **Every line of a recording has the same 241 points** (`SteelMeasure`), shared by the route, the trace and the finger. The heart and the power are read on the athlete's own zones, on the scale a session is planned on, so what was done stands over what was asked.
+- **The map** is Apple's own picture, muted, light and dark (`SteelGrounds`), kept in memory only; the route is drawn over it, coloured by the zones.
 - **« Dans la cible »** is the time held in the main step's band (`SteelComparison.band`), read from the server's words. Nothing splits a recording into its planned steps: the watch sends no laps.
-- **The map** (`SteelEngraver`) is Apple's, asked in dark, cut by its light: the ground is left whole, streets are dug, names are masked. Kept in memory only. Whether Apple's terms allow it is still to be checked before release.
 - **« C’était facile »** is the effort (RPE 2, 4, 6, 8 or 9), not the feeling the shipped page also asks.
 - **« Tu cours où ? »** only shows or hides the forecast and is kept on the iPhone: the server has no such field.
 - Demos: `session|brick` to come, `ran|rode|swam|hiked` done.
 
-**Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session, the session being done, and what was lifted. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan`, its exercises in the order they are done, each opening its own page, where the line and the steps stand; done, it is `SteelDonePage` with `SteelWorkedBody` and `SteelLiftLines`.
+**Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session and what was lifted; doing it is the shipped session's. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan`, its exercises in the order they are done, each opening its own page, where the line and the steps stand; done, it is `SteelDonePage` with `SteelWorkedBody` and `SteelLiftLines`.
 
-- **The figure is the shipped mannequin in another metal** (`MannequinPalette`, `SteelMill`): never a body of our own. What works is tempered (`SteelMuscles`: the catalog's target, corrected where it files a movement under a muscle that only helps).
 - **Live figures are drawn by `RealityRenderer` on a layer of ours** (`SteelFigureSurface`, `docs/adr/0086`): `RealityView` left every second scene blank when one page followed another. Only the last figure shown plays (`SteelFigureStage`).
-- **Lists show pictures taken ahead** (`SteelStill`, `scripts/steel-stills.sh <udid> <app>`, a minute): run it when a movement or the steel changes. They are decoded one at a time: a dozen at once blocked every thread.
-- **`SteelWorkout` is the session**: sets, rest, hold, pause, Lock Screen, saving. The pages only show it. `SteelWorkoutHost` mounts it over the app and puts it aside without unmounting; `GuidedWorkoutDock` still keeps it on disk after each set, as the shipped design does.
-- **A rest announces what comes next, then the page turns to it.** The way back from a rest leads to the sets while it runs on.
-- **A hold stopped short is written as long as it was held**, and does not shorten the sets after it.
 - **Only a session filed as strength has its exercises changed**: the server refuses them on any other sport, a mobility session included.
-- Demos: `lift|mobility` from the plan, `hosted` a session under way, `sets|pause|hold|ending|lifted|exercise|progress|muscles|order|picker|note|belt|lifts|adding` one page, `figures`, `stills`.
+- What works takes a zone's colour on the shipped mannequin (`SteelMill`, `SteelMuscles`: the catalog's target, corrected where it files a movement under a muscle that only helps).
+- Demos: `lift|mobility` from the plan, `lifted|exercise|progress|muscles|picker|note|lifts|adding` one page, `figures`.
 
 **The season (lot 4, 2026-12-23).** `Season/` holds the third time (`SteelSeasonPage`: the year running down the page) and what opens from it: a phase of the plan, a goal, a goal to write, every session, the records. The weekly review (`SteelReviewPage`) opens from Semaine. A triathlon done is `SteelDonePage` with `SteelRacedLegs`; a brick done is `SteelBrickDonePage`.
 
-- **Three times, one number** (`SteelFold.spring`, 0 to 2). `SteelWay` says how a time is reached: Jour and Semaine share the track, which bends; Saison crosses with either, never two pages read one over the other. `isFlying` is only true while the track is in the air.
 - **The year shows what the server planned, nothing else**: past the plan's last week, or without a plan, the line rests (`SteelYear.rest`). Two close dates never share a line (`SteelYear.places`): the name moves, its lead shows its true date.
-- **From Saison, pages grow by the system's zoom** (`matchedTransitionSource`), and a session done opens over them with `steelDone`: `SteelFlight` stays Jour's and Semaine's. A page in a cover must be given its own flight (`SteelDoneCover`), or its title's sign stays hidden.
 - **Not drawn, because the server does not say it**: what each leg of a race could still gain, a leg's heart against the usual one, and a week's longest ride and run in a phase to come. The mock-ups showed all three.
 - **A figure goal is sent with its starting mark** (`startValue`): without it, a time to beat reads as already reached.
 - `GoalStore`, `RecordsStore`, `WeeklyReviewStore` and `BrickEvaluationStore` are the shipped ones; `SteelSeasonStore` adds the plan.
@@ -69,8 +57,6 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **« D’habitude » is the athlete's own past** (`SteelUsual`), never a norm: under five values there is no rule, the figure stands alone. A norm's own words stay in the note.
 - **The night's course comes from Apple Health**; without it, the shipped estimate is drawn and said to be one.
 - **The figure is touched** (`SteelBodySpot`, `SteelFigureLens`): places are kept in the rig's own metres and seen through the camera's lens, so a turned figure still answers. The rig looks along x, so the athlete's left is the side it calls right. `everyPlaceTheServerOffersCanBeTouched` holds all of them.
-- **A sore place is an inlay in the metal**: a ring round a joint or a limb, a patch level with the trunk. A ball laid on it stuck out of the body.
-- **A page over the steel leaves before another comes** (`SteelShell.leave`): the settings, the coach and the journal asked from the body open once it has closed.
 - Not drawn, because the server does not send it: when a muscle will be fresh, a slope of weight per week, what a pain changes to tonight's session. The mock-ups showed all three.
 - Demos: `body`, then `slept|recovered|strained|fresh|sore|hurting|aching|checking|weight|pulse|aged|blood|bleeding|shared`.
 
@@ -95,7 +81,6 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **A change to the plan is drawn over the session it replaces**, on the longer one's time (`SteelOverLines`); it needs the session in the weeks read. Deleting is confirmed by the system's own dialog; the other choice names what is kept.
 - **A photographed meal is corrected in the thread** and added in one touch, through `FoodLogStore`; the shell puts the meals back on today first.
 - **« + » is a system menu**, its sessions read ahead. `SteelChoice` tells two choices of the same name apart by their second line.
-- **The thread is masked under its head**: blurred only, large words still crossed the conversation's name.
 - Only the reading of markdown (`SharpitMarkdown`), the fade of a streamed line and the dictation's dots are shared with the shipped page.
 - A pain is told to the body, which follows it: the memory lists it and leads there. A note is read by Apple Intelligence only after the shipped consent.
 - Not drawn, because the server does not send it: a search inside what was said (titles only), the words of a message to come (only its title is known), a message's hour, a sentence made of the notes.
@@ -112,10 +97,9 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **The ring of « Tes disponibilités » holds a day's first slot**, from 6 to 22 h; the others are kept, listed under it, and let go one by one.
 - **`SteelLinks` links and unlinks for the first questions and « Tes sources »** alike. A provider whose permission ran out reads « Relier », not on.
 - **What is turned off in « Ce que tu suis » leaves the steel pages too** (`[SteelGauge].followed`, the body's Journal door). Santé and Régularité only govern their widgets here.
-- « Toi » opens over the body, or over the times when a link asks for it: `router.isShowingSettings` is taken by the shell, and `RootView` keeps its sheet for the shipped design.
 - A rule may name its steps (`SteelRuleScale.Unit.named`), read a clock or a pace.
 - Demos: `welcome|signin|coded|secret`, `asking` (walks through) `|level|aim|you|days|spared|agreed|linked|written`, `consent|stopped`, `offer|standing`, `me`, then `profile|thresholds|tested|kit|free|sources|notices|followed|mine|opinion`.
 
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 
-**Looking at it.** `-SharpitSteelGallery YES`, or Paramètres → « Nouveau design » in a Debug build. The pill at the bottom counts the frames the screen waited for; a tap starts it again.
+**Looking at it.** `-SharpitSteelGallery YES`, or « Les pièces du nouveau design » in « Toi ».

@@ -4,24 +4,23 @@ import SwiftUI
 /// confirmed. Going together is not causing, and the page says so.
 struct SteelEffectsPage: View {
     let store: JournalAnalysesStore
-    let back: String
 
     @State private var told: String?
 
     var body: some View {
-        SteelLeaf(small: store.analyses.map { String(localized: "D’après \($0.daysWithSignal) jours notés") } ?? String(localized: "Ce que ça change"), back: back) {
+        SteelLeaf(small: store.analyses.map { String(localized: "D’après \($0.daysWithSignal) jours notés") } ?? String(localized: "Ce que ça change")) {
             if let read = store.analyses {
                 if let reading = read.reading {
                     SteelWhy(lead: "", word: reading.headline, reasons: [(reading.verdict, reading.actionHint)].filter { !$0.0.isEmpty }).padding(.top, 8)
                     group(String(localized: "Ce qui t’aide"), read.lifts, ink: .moss)
                     group(String(localized: "Ce qui te freine"), read.drags, ink: .copper)
                     group(String(localized: "À confirmer"), read.leads, ink: nil)
-                    if !read.hasAssociations { Text("Rien ne ressort encore. Continue à noter.").font(SteelType.label).opacity(0.82).padding(.top, 20) }
-                    Text("Ces habitudes vont ensemble avec tes nuits et ta récupération. Ça ne prouve pas que l’une cause l’autre.").font(SteelType.caption).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
+                    if !read.hasAssociations { Text("Rien ne ressort encore. Continue à noter.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
+                    Text("Ces habitudes vont ensemble avec tes nuits et ta récupération. Ça ne prouve pas que l’une cause l’autre.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
                 } else {
                     SteelSentence(String(localized: "Encore \(read.remainingDays) jours à noter."), size: 26).padding(.top, 8)
                     SteelTrack(parts: [.init(amount: Double(read.daysWithSignal), color: SteelColor.fill)], total: Double(max(1, read.minDays)), height: 34).padding(.top, 22)
-                    Text("Je compare alors tes jours avec et tes jours sans.").font(SteelType.label).opacity(0.82).padding(.top, 14)
+                    Text("Je compare alors tes jours avec et tes jours sans.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14)
                 }
             } else if case .failed(let message) = store.phase {
                 SteelWordFlow {
@@ -29,7 +28,7 @@ struct SteelEffectsPage: View {
                     GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
                 }
                 .padding(.top, 8)
-                Text(message).font(SteelType.note).opacity(0.8).padding(.top, 6)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
             } else {
                 SteelSentence(String(localized: "Je compare tes jours"), size: 26).padding(.top, 8)
             }
@@ -55,12 +54,12 @@ struct SteelEffectsPage: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(row.habit).font(SteelType.row).tracking(-0.4)
                     Spacer(minLength: 8)
-                    Text(row.deltaLabel).font(SteelType.font(19, weight: .medium)).tracking(-0.4)
+                    Text(row.deltaLabel).font(SteelType.font(16, weight: .medium)).tracking(-0.4)
                 }
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.primary.opacity(0.14)).frame(height: 3)
-                        Capsule().fill(ink?.color ?? .primary.opacity(0.4)).frame(width: max(5, proxy.size.width * share), height: 5)
+                        Capsule().fill(SharpitColor.foreground.opacity(0.14)).frame(height: 3)
+                        Capsule().fill(ink?.color ?? SharpitColor.foreground.opacity(0.4)).frame(width: max(5, proxy.size.width * share), height: 5)
                     }
                     .frame(maxHeight: .infinity)
                 }
@@ -72,13 +71,13 @@ struct SteelEffectsPage: View {
         .accessibilityElement(children: .combine)
         .steelPopover(isPresented: Binding(get: { told == id }, set: { if !$0, told == id { told = nil } }), width: 300) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(row.habit).font(SteelType.font(17, weight: .medium))
+                Text(row.habit).font(SteelType.font(16, weight: .medium))
                 HStack(alignment: .top) {
                     SteelFact(value: row.withLabel, name: String(localized: "avec, \(row.nYes) jours"))
                     SteelFact(value: row.withoutLabel, name: String(localized: "sans, \(row.nNo) jours"))
                 }
-                Text(row.overlapSentence).font(SteelType.note).opacity(0.8).fixedSize(horizontal: false, vertical: true)
-                if let lag = row.lagLabel { Text(lag).font(SteelType.caption).opacity(0.75) }
+                Text(row.overlapSentence).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                if let lag = row.lagLabel { Text(lag).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(20)
         }
@@ -88,7 +87,6 @@ struct SteelEffectsPage: View {
 /// What the journal follows: searched, or by kind, one switch each.
 struct SteelSignalsPage: View {
     let store: JournalStore
-    let back: String
 
     @State private var query = ""
     @State private var category: JournalCategory?
@@ -102,7 +100,7 @@ struct SteelSignalsPage: View {
 
     var body: some View {
         let count = store.prefs.enabledCount
-        SteelLeaf(small: String(localized: "Journal"), back: back) {
+        SteelLeaf(small: String(localized: "Journal")) {
             SteelAsk(lead: String(localized: "Tu suis"), word: count == 1 ? String(localized: "1 signal.") : String(localized: "\(count) signaux."), choices: [
                 SteelChoice(title: String(localized: "Tous les signaux"), isChosen: category == nil) { withAnimation(.smooth) { category = nil } },
             ] + JournalCategory.allCases.map { option in
@@ -114,7 +112,7 @@ struct SteelSignalsPage: View {
                 TextField("Cherche un signal", text: $query, prompt: Text("Cherche un signal").foregroundStyle(SteelColor.prompt)).font(SteelType.label).autocorrectionDisabled()
             }
             .padding(.horizontal, 18).frame(minHeight: 54)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .steelTile()
             .padding(.top, 12)
             if isFull {
                 SteelWordFlow {
@@ -123,7 +121,7 @@ struct SteelSignalsPage: View {
                 }
                 .padding(.top, 16)
             }
-            if let failure = store.saveFailure { Text(failure).font(SteelType.note).opacity(0.86).padding(.top, 12) }
+            if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
             mine
             ForEach(JournalCategory.allCases.filter { category == nil || $0 == category }.sorted { $0.sortOrder < $1.sortOrder }) { kind in
                 let lines = JournalCatalogue.inCategory(kind).filter(matches)
@@ -177,7 +175,6 @@ struct SteelSignalsPage: View {
 /// The morning said whole: four words, one more if need be.
 struct SteelMorningPage: View {
     @State var store: MorningWellnessStore
-    let back: String
     let open: SteelOpener
     /// The mood's own word, for the day's journal.
     var onSaid: () -> Void = {}
@@ -186,7 +183,7 @@ struct SteelMorningPage: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(TrainingDayId.today()), back: back) {
+        SteelLeaf(small: TrainingDayId.displayName(TrainingDayId.today())) {
             VStack(alignment: .leading, spacing: 8) {
                 line(String(localized: "Moral :"), .mood)
                 line(String(localized: "Énergie :"), .energy)
@@ -197,7 +194,7 @@ struct SteelMorningPage: View {
             GlassWord(store.notes.isEmpty ? String(localized: "Autre chose à dire ?") : store.notes, size: 17) { isWriting = true }
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que ton coach doit savoir"), text: $store.notes, isLong: true) }
                 .padding(.top, 26)
-            if case .failed(let message) = store.phase { Text(message).font(SteelType.note).opacity(0.86).padding(.top, 16) }
+            if case .failed(let message) = store.phase { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 16) }
             HStack(spacing: 10) {
                 SteelSoftButton(String(localized: "Je suis malade")) { leave(.status) }
                 SteelSoftButton(String(localized: "J’ai mal")) { leave(.zones) }

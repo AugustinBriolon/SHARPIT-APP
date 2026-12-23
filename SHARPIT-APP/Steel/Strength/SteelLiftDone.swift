@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What was lifted, exercise by exercise, beside what it is compared to.
 struct SteelLiftReport: Equatable {
-    struct Line: Identifiable, Equatable {
+    struct Line: Identifiable, Hashable {
         var name: String
         var catalogId: String?
         var done: String
@@ -63,7 +63,7 @@ struct SteelWorkedBody: View {
                 .frame(height: 330).padding(.horizontal, -24)
                 .accessibilityHidden(true)
             if let said = SteelMuscles.said(works) {
-                Text(said).font(SteelType.note).opacity(0.8).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 6)
+                Text(said).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 6)
             }
         }
     }
@@ -74,7 +74,6 @@ struct SteelLiftLines: View {
     let report: SteelLiftReport
     let tokenProvider: () async throws -> String
     @State private var looked: SteelLiftReport.Line?
-    @Namespace private var doors
 
     var body: some View {
         VStack(spacing: 2) {
@@ -82,18 +81,16 @@ struct SteelLiftLines: View {
                 Button { looked = line } label: {
                     SteelLiftRow(name: line.name, catalogId: line.catalogId) {
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text(line.done).font(SteelType.font(17, weight: .medium)).tracking(-0.3).monospacedDigit().multilineTextAlignment(.trailing)
-                            if let reference = line.reference { Text(reference).font(SteelType.caption).opacity(0.76).multilineTextAlignment(.trailing) }
+                            Text(line.done).font(SteelType.font(16, weight: .medium)).tracking(-0.3).monospacedDigit().multilineTextAlignment(.trailing)
+                            if let reference = line.reference { Text(reference).font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.trailing) }
                         }
                     }
                 }
                 .buttonStyle(.plain)
-                .matchedTransitionSource(id: line.id, in: doors)
             }
         }
-        .fullScreenCover(item: $looked) { line in
-            SteelExercisePage(name: line.name, catalogId: line.catalogId, back: String(localized: "La séance"), tokenProvider: tokenProvider)
-                .navigationTransition(.zoom(sourceID: line.id, in: doors))
+        .steelPush(item: $looked) { line in
+            SteelExercisePage(name: line.name, catalogId: line.catalogId, tokenProvider: tokenProvider)
         }
     }
 }

@@ -19,14 +19,13 @@ struct SteelBodyPage: View {
     @State private var picked = SteelGauge.Kind.recovery
     @State private var isLong = true
     @State private var isAskingPro = false
-    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
     @Environment(\.features) private var features
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.day.today.dayId), back: String(localized: "Jour"), openCoach: { open(.coach) }) {
+        SteelLeaf(small: TrainingDayId.displayName(store.day.today.dayId)) {
             sentence.padding(.top, 8)
             measures.padding(.top, 26)
             factor.padding(.top, 24)
@@ -34,8 +33,11 @@ struct SteelBodyPage: View {
             slow.padding(.top, 34)
             doorsOut.padding(.top, 24)
         }
-        .fullScreenCover(item: $store.leaf) { leaf in
-            SteelBodyLeafPage(store: store, leaf: leaf, back: String(localized: "Corps"), open: open).navigationTransition(.zoom(sourceID: leaf, in: doors))
+        .steelPush(item: $store.leaf.only { !$0.isWritten }) { leaf in
+            SteelBodyLeafPage(store: store, leaf: leaf, open: open)
+        }
+        .steelSheet(item: $store.leaf.only(\.isWritten)) { leaf in
+            SteelBodyLeafPage(store: store, leaf: leaf, open: open)
         }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task { await store.load() }
@@ -48,7 +50,7 @@ struct SteelBodyPage: View {
         let said = SteelBodySentence(store.day.recovery)
         return SteelWordFlow {
             SteelSentence(said.lead)
-            GlassWord(said.word, size: 30) { store.leaf = .recovery }.matchedTransitionSource(id: SteelBodyLeaf.recovery, in: doors)
+            GlassWord(said.word, size: 30) { store.leaf = .recovery }
         }
     }
 
@@ -81,18 +83,17 @@ struct SteelBodyPage: View {
                 Button { open(picked) } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(gauge.name).font(SteelType.font(22, relativeTo: .title3)).tracking(-0.7)
+                            Text(gauge.name).font(SteelType.font(22, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
                             Spacer(minLength: 8)
-                            Text(gauge.says).font(SteelType.font(22, weight: .medium, relativeTo: .title3)).tracking(-0.7)
+                            Text(gauge.says).font(SteelType.font(22, weight: .medium, relativeTo: .title3)).tracking(-0.4)
                         }
-                        if let why { Text(why).font(SteelType.note).opacity(0.78).multilineTextAlignment(.leading) }
+                        if let why { Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.leading) }
                         if let through { SteelLane(factor: through, ink: gauge.ink).padding(.top, 8) }
                     }
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .modifier(SteelDoor(id: AnyHashable(leaf(of: picked)), doors: doors))
                 if through != nil { span.padding(.top, 6) }
             }
         }
@@ -106,9 +107,9 @@ struct SteelBodyPage: View {
             SteelAsk(lead: String(localized: "Sur"), word: isLong ? String(localized: "6 mois") : String(localized: "6 semaines"), choices: [true, false].map { long in
                 SteelChoice(title: long ? String(localized: "6 mois") : String(localized: "6 semaines"), isChosen: long == isLong) { withAnimation(.smooth) { isLong = long } }
             }, size: 17)
-        case .sleep: Text("Tes 30 dernières nuits").font(SteelType.note).opacity(0.78)
-        case .effort: Text("Ta charge, semaine par semaine").font(SteelType.note).opacity(0.78)
-        case .fuel: Text("Tes deux dernières semaines").font(SteelType.note).opacity(0.78)
+        case .sleep: Text("Tes 30 dernières nuits").font(SteelType.note).foregroundStyle(SharpitColor.slate)
+        case .effort: Text("Ta charge, semaine par semaine").font(SteelType.note).foregroundStyle(SharpitColor.slate)
+        case .fuel: Text("Tes deux dernières semaines").font(SteelType.note).foregroundStyle(SharpitColor.slate)
         }
     }
 
@@ -174,14 +175,14 @@ struct SteelBodyPage: View {
     }
 
     private func door(_ leaf: SteelBodyLeaf, _ name: String, _ says: String, _ more: String) -> some View {
-        Button { store.leaf = leaf } label: { note(name, says, more) }.buttonStyle(.plain).matchedTransitionSource(id: leaf, in: doors)
+        Button { store.leaf = leaf } label: { note(name, says, more) }.buttonStyle(.plain)
     }
 
     private func note(_ name: String, _ says: String, _ more: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(SteelType.caption).opacity(0.78)
-            Text(says).font(SteelType.font(19, weight: .medium)).tracking(-0.5)
-            Text(more).font(SteelType.caption).opacity(0.78)
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            Text(says).font(SteelType.font(16, weight: .medium)).tracking(-0.5)
+            Text(more).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
@@ -203,7 +204,7 @@ struct SteelBodyPage: View {
                 SteelPairs {
                     ForEach(markers) { marker in
                         Button { store.leaf = .marker(marker.key) } label: { SteelMarkerRule(marker: marker) }
-                            .buttonStyle(.plain).matchedTransitionSource(id: SteelBodyLeaf.marker(marker.key), in: doors)
+                            .buttonStyle(.plain)
                     }
                     age
                 }
@@ -214,7 +215,7 @@ struct SteelBodyPage: View {
                     SteelSentence(String(localized: "Le reste ne vient pas,"), size: 22)
                     GlassWord(String(localized: "réessayer ?"), size: 22) { Task { await store.load() } }
                 }
-                Text(message).font(SteelType.note).opacity(0.8)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }
         }
     }
@@ -229,21 +230,20 @@ struct SteelBodyPage: View {
                     if let civil = age.chronologicalYears {
                         SteelMarks(
                             ink: SteelInk.moss.color, place: SteelAgePage.share(age.years, civil: civil),
-                            usual: min(0.5, SteelAgePage.share(age.years, civil: civil))...max(0.5, SteelAgePage.share(age.years, civil: civil)), count: 30
+                            usual: min(0.5, SteelAgePage.share(age.years, civil: civil))...max(0.5, SteelAgePage.share(age.years, civil: civil))
                         )
                         .frame(height: 20).padding(.top, 6)
                     }
-                    if let gap { Text(gap).font(SteelType.caption).opacity(0.78).padding(.top, 8) }
+                    if let gap { Text(gap).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
                 }
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .matchedTransitionSource(id: SteelBodyLeaf.age, in: doors)
         } else if store.overview?.synthesis.biologicalAgeRequiresPro == true {
             Button { isAskingPro = true } label: {
                 VStack(alignment: .leading, spacing: 8) {
                     SteelFigure(name: String(localized: "Âge du corps"), value: "Pro")
-                    Text("Avec SharpIt Pro").font(SteelType.caption).opacity(0.78)
+                    Text("Avec SharpIt Pro").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
                 }
                 .contentShape(.rect)
             }
@@ -259,29 +259,20 @@ struct SteelBodyPage: View {
             row(String(localized: "Analyses de sang"), tests.first.map { SteelSeasonWords.day($0.sampledAt) } ?? String(localized: "à importer"), "drop.fill") {
                 store.leaf = tests.isEmpty ? .bloodImport : .blood
             }
-            .matchedTransitionSource(id: tests.isEmpty ? SteelBodyLeaf.bloodImport : .blood, in: doors)
-            row(String(localized: "Tes seuils"), store.profile?.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "", "gauge.with.needle") { door = .thresholds }.matchedTransitionSource(id: Door.thresholds, in: doors)
-            row(String(localized: "Toi et les réglages"), "", "person.fill") { door = .me }.matchedTransitionSource(id: Door.me, in: doors)
+            row(String(localized: "Tes seuils"), store.profile?.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "", "gauge.with.needle") { door = .thresholds }
+            row(String(localized: "Toi et les réglages"), "", "person.fill") { door = .me }
             if store.overview.map({ $0.synthesis.normed > 0 }) == true {
                 SteelSoftButton(String(localized: "Partager ton bilan"), symbol: "square.and.arrow.up") { store.leaf = .share }
-                    .matchedTransitionSource(id: SteelBodyLeaf.share, in: doors)
                     .padding(.top, 14)
             }
         }
-        .fullScreenCover(item: $door) { door in
-            let back = String(localized: "Corps")
-            // What « Toi » leads to elsewhere waits for both pages to leave.
-            let away: SteelOpener = { opening in
-                self.door = nil
-                open(opening)
-            }
+        .steelPush(item: $door) { door in
             Group {
                 switch door {
-                case .thresholds: SteelMeLeafPage(store: me, route: .thresholds, back: back, open: away)
-                case .me: SteelMePage(store: me, back: back, open: away)
+                case .thresholds: SteelMeLeafPage(store: me, route: .thresholds, open: open)
+                case .me: SteelMePage(store: me, open: open)
                 }
             }
-            .navigationTransition(.zoom(sourceID: door, in: doors))
         }
     }
 
@@ -290,29 +281,33 @@ struct SteelBodyPage: View {
     }
 }
 
+private extension SteelBodyLeaf {
+    /// Something to fill in rather than to read.
+    var isWritten: Bool { [.hurt, .bloodImport, .share].contains(self) }
+}
+
 /// A page of the body, wherever it was asked from.
 struct SteelBodyLeafPage: View {
     let store: SteelBodyStore
     let leaf: SteelBodyLeaf
-    let back: String
     let open: SteelOpener
 
     var body: some View {
         switch leaf {
-        case .fuel: SteelFoodPage(store: store.food, journal: store.journal, back: back, open: open)
-        case .journal: SteelJournalPage(store: store.journal, effects: store.effects, back: back, open: open)
-        case .sleep: SteelSleepPage(store: store, back: back, open: open)
-        case .recovery: SteelRecoveryPage(store: store, back: back, open: open)
-        case .effort: SteelStrainPage(store: store, back: back, open: open)
-        case .muscles: SteelMusclesPage(store: store, back: back)
-        case .zones: SteelZonesPage(store: store, back: back)
-        case .zone(let id): SteelZonePage(store: store, id: id, back: back)
-        case .hurt: SteelHurtPage(store: store, zone: nil, back: back)
-        case .marker(let key): SteelMarkerPage(store: store, key: key, back: back)
-        case .age: SteelAgePage(store: store, back: back)
-        case .blood: SteelBloodPage(store: store, back: back)
-        case .bloodImport: SteelBloodImportPage(store: store, back: back)
-        case .share: SteelSharePage(store: store, back: back)
+        case .fuel: SteelFoodPage(store: store.food, journal: store.journal, open: open)
+        case .journal: SteelJournalPage(store: store.journal, effects: store.effects, open: open)
+        case .sleep: SteelSleepPage(store: store, open: open)
+        case .recovery: SteelRecoveryPage(store: store, open: open)
+        case .effort: SteelStrainPage(store: store, open: open)
+        case .muscles: SteelMusclesPage(store: store)
+        case .zones: SteelZonesPage(store: store)
+        case .zone(let id): SteelZonePage(store: store, id: id)
+        case .hurt: SteelHurtPage(store: store, zone: nil)
+        case .marker(let key): SteelMarkerPage(store: store, key: key)
+        case .age: SteelAgePage(store: store)
+        case .blood: SteelBloodPage(store: store)
+        case .bloodImport: SteelBloodImportPage(store: store)
+        case .share: SteelSharePage(store: store)
         }
     }
 }
@@ -330,7 +325,7 @@ struct SteelMarkerRule: View {
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     SteelFigure(name: name, value: says)
-                    Text(SteelMarkerWords.note(marker)).font(SteelType.caption).opacity(0.78)
+                    Text(SteelMarkerWords.note(marker)).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
                 }
             }
         }
@@ -356,9 +351,9 @@ enum SteelMarkerWords {
     static func ink(_ key: V1HealthMarker.Key) -> SteelInk {
         switch key {
         case .restingHr: .rose
-        case .hrv, .vo2max, .respiration: .azure
-        case .sleep: .indigo
-        case .weight, .musclePct: .plum
+        case .hrv, .vo2max, .respiration: .sky
+        case .sleep: .sky
+        case .weight, .musclePct: .indigo
         case .bodyFatPct, .visceralFat: .gold
         case .steps: .moss
         }

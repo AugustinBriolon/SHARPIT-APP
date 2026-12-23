@@ -4,7 +4,6 @@ import SwiftUI
 struct SteelMealPage: View {
     let store: SteelFoodStore
     let meal: FoodLogMeal
-    let back: String
 
     @State private var editing: V1FoodLogEntry?
     @State private var isAdding = false
@@ -12,32 +11,30 @@ struct SteelMealPage: View {
     @State private var name = ""
     /// A dish kept or removed on its own.
     @State private var dish: String?
-    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
 
     private var section: FoodLogStore.MealSection { store.log.section(meal) }
 
     var body: some View {
         let section = section
-        SteelLeaf(small: small(section), back: back) {
+        SteelLeaf(small: small(section)) {
             sentence(section).steelHead(choices(section)).padding(.top, 8)
             if section.kcal > 0 { SteelMacroTrack(macros: SteelMacros(section.entries)).padding(.top, 20) }
             foods(section).padding(.top, 22)
             Button { isAdding = true } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).glassEffect(.regular.interactive(), in: .circle)
+                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).steelTile(in: .circle)
                     Text("Ajouter").font(SteelType.row).tracking(-0.4)
                 }
                 .frame(minHeight: 60).contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .matchedTransitionSource(id: "add", in: doors)
         }
-        .fullScreenCover(item: $editing) { entry in
-            SteelPortionPage(store: store, subject: .entry(entry), meal: meal, back: SteelFoodWords.meal(meal)).navigationTransition(.zoom(sourceID: entry.id, in: doors))
+        .steelSheet(item: $editing) { entry in
+            SteelPortionPage(store: store, subject: .entry(entry), meal: meal)
         }
-        .fullScreenCover(isPresented: $isAdding) {
-            SteelAddFoodPage(store: store, meal: meal, back: SteelFoodWords.meal(meal)).navigationTransition(.zoom(sourceID: "add", in: doors))
+        .steelSheet(isPresented: $isAdding) {
+            SteelAddFoodPage(store: store, meal: meal)
         }
         .alert("Garder ce repas", isPresented: $isNaming) {
             TextField("Son nom", text: $name)
@@ -109,7 +106,7 @@ struct SteelMealPage: View {
                         SteelMenu(choices: [
                             SteelChoice(title: String(localized: "Garder ce plat")) { ask(section.entries, dish: id) },
                             SteelChoice(title: String(localized: "Retirer ce plat"), isDestructive: true) { Task { await store.log.deleteGroup(id) } },
-                        ]) { Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).opacity(0.7).frame(width: 44, height: 44).contentShape(.rect) }
+                        ]) { Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(SharpitColor.slate).frame(width: 44, height: 44).contentShape(.rect) }
                             .accessibilityLabel("Plus d’actions, \(label)")
                     }
                     .padding(.top, 8)
@@ -117,7 +114,6 @@ struct SteelMealPage: View {
                 ForEach(group.entries) { entry in
                     Button { editing = entry } label: { SteelFoodRow(entry.name, note: SteelFoodWords.grams(entry.grams), kcal: entry.kcal) }
                         .buttonStyle(.plain)
-                        .matchedTransitionSource(id: entry.id, in: doors)
                         .accessibilityElement(children: .combine)
                 }
             }

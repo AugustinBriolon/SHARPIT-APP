@@ -26,9 +26,9 @@ struct SteelLinkRow: View {
                 words
                 Spacer(minLength: 8)
                 Button { if let before { before() } else { turn(true) } } label: {
-                    Text("Relier").font(SteelType.font(17, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
+                    Text("Relier").font(SteelType.font(16, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
                 }
-                .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)
+                .buttonStyle(.plain).steelTile()
                 .accessibilityLabel("Relier \(source.name)")
             }
         }
@@ -39,7 +39,7 @@ struct SteelLinkRow: View {
     private var words: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(source.name).font(SteelType.row).tracking(-0.4)
-            Text(note).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+            Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

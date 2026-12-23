@@ -8,7 +8,6 @@ struct SteelCoachPage: View {
     let food: SteelFoodStore
     /// The open pains and injuries, told to the body.
     let pains: [V1SensitiveZone]
-    let back: String
     let open: SteelOpener
 
     private enum Leaf: Hashable, Identifiable { case talks, memory
@@ -25,34 +24,41 @@ struct SteelCoachPage: View {
     @State private var isAskingPro = false
     @State private var dictation = CoachDictation()
     @FocusState private var isWriting: Bool
-    @Namespace private var doors
     @Environment(ShellRouter.self) private var router
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(CoachInboxStore.self) private var inbox: CoachInboxStore?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dismiss) private var dismiss
 
     private var talk: CoachStore { store.talk }
 
     var body: some View {
         thread
-            .safeAreaBar(edge: .top, spacing: 0) { head }
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 VStack(spacing: 10) {
                     // While the athlete writes, the thread's end is under the words anyway.
                     if showsEnd, !talk.isEmpty, !isWriting { toEnd }
-                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, back: back, close: { dismiss() }, send: send, askPro: { isAskingPro = true })
+                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true })
+                }
+            }
+            .steelBar(talk.isEmpty ? "Coach" : title)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button("Tes conversations", systemImage: "clock") { leave(for: .talks) }
+                    Button("Ce que je retiens", systemImage: "bookmark") { leave(for: .memory) }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Nouvelle conversation", systemImage: "square.and.pencil") { withAnimation(.smooth(duration: 0.3)) { talk.startNewConversation() } }
+                        .disabled(talk.isEmpty || talk.isReplying)
                 }
             }
             .steelPage()
-            .fullScreenCover(item: $leaf) { leaf in
+            .steelPush(item: $leaf) { leaf in
                 Group {
                     switch leaf {
                     case .talks: SteelTalksPage(store: store)
                     case .memory: SteelMemoryPage(store: store, pains: pains, openZones: { away(.zones) })
                     }
                 }
-                .navigationTransition(.zoom(sourceID: leaf, in: doors))
             }
             .sheet(isPresented: $isAskingPro, onDismiss: { Task { await talk.refreshQuota(force: true) } }) { if let pro { SteelProPage(store: pro) } }
             .task { await store.readAhead() }
@@ -64,37 +70,10 @@ struct SteelCoachPage: View {
 
     // MARK: - Head
 
-    private var head: some View {
-        HStack(spacing: 8) {
-            Text(talk.isEmpty ? SteelWords.moment(.now, hour: facts.hour) : title).font(SteelType.note).opacity(0.78).lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    if !talk.isEmpty {
-                        round("square.and.pencil", String(localized: "Nouvelle conversation")) { withAnimation(.smooth(duration: 0.3)) { talk.startNewConversation() } }
-                            .disabled(talk.isReplying)
-                    }
-                    round("clock", String(localized: "Tes conversations")) { leave(for: .talks) }.matchedTransitionSource(id: Leaf.talks, in: doors)
-                    round("bookmark", String(localized: "Ce que je retiens")) { leave(for: .memory) }.matchedTransitionSource(id: Leaf.memory, in: doors)
-                }
-            }
-        }
-        .steelColumn()
-        .padding(.bottom, 8)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-
     /// The conversation's own name once the server gave it one.
     private var title: String {
         if case .loaded(let talks) = store.history.phase, let name = talks.first(where: { $0.id == talk.conversationId })?.title, !name.isEmpty { return name }
         return String(localized: "Aujourd’hui")
-    }
-
-    private func round(_ symbol: String, _ name: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 17, weight: .medium)).frame(width: 46, height: 46).contentShape(.circle) }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .accessibilityLabel(name)
     }
 
     private func leave(for next: Leaf) {
@@ -125,7 +104,7 @@ struct SteelCoachPage: View {
                     if !turns.current.isEmpty { Color.clear.containerRelativeFrame(.vertical) { length, _ in max(0, length - 40) } }
                     VStack(alignment: .leading, spacing: 18) {
                         ForEach(turns.current) { turn($0) }
-                        if let failure = talk.failure { Text(failure).font(SteelType.label).opacity(0.86).fixedSize(horizontal: false, vertical: true) }
+                        if let failure = talk.failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
                     }
                 }
                 .id(CoachThreadLayout.turnId(turns.current.first?.id))
@@ -142,17 +121,7 @@ struct SteelCoachPage: View {
         .scrollBounceBehavior(talk.isEmpty ? .basedOnSize : .always, axes: .vertical)
         .defaultScrollAnchor(talk.isEmpty ? .top : .bottom, for: .initialOffset)
         .scrollIndicators(.hidden)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .scrollEdgeEffectHidden(true, for: .top)
-        // Gone before the head: blurred under it, large words still crossed the conversation's name.
-        .mask {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 18)
-                Color.black
-            }
-            .padding(.top, -10)
-            .ignoresSafeArea(edges: .bottom)
-        }
+        .scrollEdgeEffectStyle(.soft, for: .all)
         .onScrollGeometryChange(for: Bool.self) {
             CoachThreadLayout.showsJumpToLatest(contentHeight: $0.contentSize.height, visibleBottom: $0.visibleRect.maxY - $0.contentInsets.bottom)
         } action: { _, shows in
@@ -247,13 +216,13 @@ private struct SteelCoachStart: View {
     var body: some View {
         let opening = SteelCoachReading.opening(facts)
         VStack(alignment: .leading, spacing: 0) {
-            SteelEngraving(mark: .drawing(.steelKnotMark), ink: .copper, isLit: true, size: 34)
+            SteelEngraving(mark: .symbol(SteelKnot.symbol), ink: .indigo, isLit: true, size: 34)
             SteelWordFlow {
                 SteelSentence(opening.lead)
                 if let word = opening.word, let question = opening.question { GlassWord(word, size: 30) { ask(question, opening.context) } }
             }
             .padding(.top, 14)
-            if let why = opening.why { Text(why).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+            if let why = opening.why { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
             if let ends = opening.curveEnds {
                 SteelCurve(values: opening.curve, ink: .moss).frame(height: 84).padding(.top, 22)
                 SteelEnds(from: ends.from, to: ends.to).padding(.top, 4)

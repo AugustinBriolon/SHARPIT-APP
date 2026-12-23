@@ -49,7 +49,7 @@ struct SteelOrderList<Detail: View>: View {
                 }
                 .frame(height: rowHeight)
                 .padding(.horizontal, 12)
-                .background { if isHeld { Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 28)) } }
+                .background { if isHeld { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(SharpitColor.tile) } }
                 .padding(.horizontal, -12)
                 .scaleEffect(isHeld ? 1.03 : 1)
                 .offset(y: isHeld ? pull : 0)
@@ -95,69 +95,31 @@ extension SteelOrderList where Detail == EmptyView {
     }
 }
 
-/// The exercises of the session being done.
-struct SteelOrderPage: View {
-    let workout: SteelWorkout
-    let small: String
-    let go: (String) -> Void
-    let stop: () -> Void
-    @State private var isAdding = false
-    @Namespace private var doors
-
-    var body: some View {
-        SteelLeaf(small: small, back: String(localized: "La séance")) {
-            SteelSentence(String(localized: "Fais-les glisser."), size: 26).frame(minHeight: 44, alignment: .leading).padding(.top, 8)
-            SteelOrderList(items: items, move: workout.move) { go($0.name) }.padding(.top, 14).zIndex(1)
-            HStack(spacing: 10) {
-                SteelSoftButton(String(localized: "Ajouter"), symbol: "plus") { isAdding = true }.matchedTransitionSource(id: "add", in: doors)
-                SteelSoftButton(String(localized: "Arrêter la séance"), action: stop)
-            }
-            .padding(.top, 20)
-        }
-        .fullScreenCover(isPresented: $isAdding) {
-            SteelPickerPage(taken: Set(items.map { StrengthExerciseKey.of($0.name) }), tokenProvider: workout.finish.tokenProvider) { workout.add($0) }
-                .navigationTransition(.zoom(sourceID: "add", in: doors))
-        }
-    }
-
-    private var items: [SteelOrderItem] {
-        workout.groups.map { group in
-            SteelOrderItem(
-                id: group.id, name: group.name, catalogId: group.exerciseCatalogId,
-                note: GuidedStrengthReadout.setsLine(done: group.doneCount(in: workout.session.targets), total: group.indices.count)
-            )
-        }
-    }
-}
-
 /// The exercises of a session to come: put in order, taken out, added, their sets counted.
 struct SteelLiftEditPage: View {
     let small: String
-    let back: String
     let tokenProvider: () async throws -> String
     let keep: ([StrengthExerciseDraft]) -> Void
 
     @State private var exercises: [StrengthExerciseDraft]
     @State private var picked: String?
     @State private var isAdding = false
-    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
     private let original: [StrengthExerciseDraft]
 
     init(
-        exercises: [StrengthExerciseDraft], small: String, back: String, tokenProvider: @escaping () async throws -> String,
+        exercises: [StrengthExerciseDraft], small: String, tokenProvider: @escaping () async throws -> String,
         keep: @escaping ([StrengthExerciseDraft]) -> Void
     ) {
         original = exercises
         _exercises = State(initialValue: exercises)
         self.small = small
-        self.back = back
         self.tokenProvider = tokenProvider
         self.keep = keep
     }
 
     var body: some View {
-        SteelLeaf(small: small, back: back) {
+        SteelLeaf(small: small) {
             if exercises.isEmpty {
                 SteelWordFlow {
                     SteelSentence(String(localized: "Rien encore,"), size: 26)
@@ -180,7 +142,7 @@ struct SteelLiftEditPage: View {
             .padding(.top, 10)
             .zIndex(1)
             SteelSoftButton(String(localized: "Ajouter"), symbol: "plus") { isAdding = true }
-                .matchedTransitionSource(id: "add", in: doors).padding(.top, 18)
+                .padding(.top, 18)
         } action: {
             Button("Garder") {
                 keep(exercises)
@@ -189,11 +151,10 @@ struct SteelLiftEditPage: View {
             .buttonStyle(.steelTempered)
             .disabled(exercises.isEmpty || exercises == original)
         }
-        .fullScreenCover(isPresented: $isAdding) {
+        .steelSheet(isPresented: $isAdding) {
             SteelPickerPage(taken: Set(exercises.map { StrengthExerciseKey.of($0.name) }), tokenProvider: tokenProvider) { picks in
                 withAnimation(.smooth) { exercises += picks.map(Self.draft) }
             }
-            .navigationTransition(.zoom(sourceID: "add", in: doors))
         }
         .onAppear { if exercises.isEmpty { isAdding = true } }
     }

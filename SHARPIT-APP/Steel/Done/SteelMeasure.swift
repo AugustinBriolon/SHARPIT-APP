@@ -34,15 +34,12 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
     struct Hues: Equatable, Sendable {
         var light: [Color] = []
         var dark: [Color] = []
-        /// Poured in a metal lane, dark in both appearances.
-        var metal: [Color] = []
 
         init() {}
 
         init(_ heat: [Double]) {
             light = heat.map { SteelColor.line($0, isDark: false) }
             dark = heat.map { SteelColor.line($0, isDark: true) }
-            metal = heat.map { SteelColor.poured(max(0.46, $0)) }
         }
     }
 

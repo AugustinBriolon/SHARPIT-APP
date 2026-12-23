@@ -15,20 +15,20 @@ struct SteelReviewPage: View {
     private var review: V1WeeklyReview? { if case .loaded(let review) = store.phase { review } else { nil } }
 
     var body: some View {
-        SteelLeaf(small: small, back: String(localized: "Semaine")) {
+        SteelLeaf(small: small) {
             switch store.phase {
             case .loading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, 8)
             case .loaded(let review): said(review)
             case .empty:
                 ask(String(localized: "Pas encore de bilan,"), store.isWriting ? String(localized: "je l’écris…") : String(localized: "écris-le.")) { Task { await store.write() } }
-                Text("Ton coach relit ta semaine et prépare la suivante.").font(SteelType.label).opacity(0.82).padding(.top, 10)
+                Text("Ton coach relit ta semaine et prépare la suivante.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
             case .proRequired:
                 ask(String(localized: "Ton coach relit ta semaine avec"), "SharpIt Pro.") { showsPaywall = true }
             case .failed(let message):
                 ask(String(localized: "Je n’arrive pas à le lire,"), String(localized: "réessayer ?")) { Task { await store.load() } }
-                Text(message).font(SteelType.label).opacity(0.82).padding(.top, 10)
+                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
             }
-            if let error = store.writeError { Text(error).font(SteelType.note).opacity(0.85).padding(.top, 14) }
+            if let error = store.writeError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         } action: {
             Button("Préparer la suivante") {
                 dismiss()
@@ -68,7 +68,7 @@ struct SteelReviewPage: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(sections.narrative, id: \.title) { part in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(part.title).font(SteelType.font(17, weight: .medium))
+                            Text(part.title).font(SteelType.font(16, weight: .medium))
                             Text(part.text.replacingOccurrences(of: "**", with: ""))
                         }
                     }
@@ -115,7 +115,7 @@ struct SteelReviewPage: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if let minutes = stats.totalDurationMin, minutes > 0 { SteelSentence(SteelWords.duration(Int(minutes.rounded())), size: 54).lineLimit(1).minimumScaleFactor(0.6) }
                 Spacer(minLength: 0)
-                if let load = stats.totalLoad { Text("\(Int(load.rounded())) de charge").font(SteelType.label).opacity(0.82) }
+                if let load = stats.totalLoad { Text("\(Int(load.rounded())) de charge").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             if !shares.isEmpty {
@@ -124,7 +124,7 @@ struct SteelReviewPage: View {
                     ForEach(shares, id: \.type) { share in
                         VStack(spacing: 3) {
                             SteelEngraving(mark: .symbol(Self.sport(share).steelSymbol), ink: Self.ink(share), isLit: true, size: 26)
-                            Text(SteelWords.duration(Int(share.durationMin.rounded()))).font(SteelType.font(15, weight: .medium, relativeTo: .subheadline)).tracking(-0.3)
+                            Text(SteelWords.duration(Int(share.durationMin.rounded()))).font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).tracking(-0.3)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Self.sport(share).label)
@@ -166,7 +166,7 @@ struct SteelReviewPage: View {
             let mates = week.filter { SteelSessionReading.weekday($0.date, calendar) == day }
             let rank = mates.firstIndex { $0.id == activity.id } ?? 0
             return SteelPastRail.Ball(
-                id: activity.id, name: activity.type.label, symbol: activity.type.steelSymbol, heat: activity.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62,
+                id: activity.id, name: activity.type.label, symbol: activity.type.steelSymbol, ink: activity.type.steelInk,
                 day: day, aside: (Double(rank) - Double(mates.count - 1) / 2) * 20
             )
         }
@@ -184,7 +184,7 @@ private struct SteelAdvice: View {
             SteelSentence(lead)
             GlassWord(word, size: 30) { isOpen = true }.steelPopover(isPresented: $isOpen, width: 330) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Pour la suivante").font(SteelType.note).opacity(0.78)
+                    Text("Pour la suivante").font(SteelType.note).foregroundStyle(SharpitColor.slate)
                     ForEach(advice, id: \.self) { Text($0).font(SteelType.label).fixedSize(horizontal: false, vertical: true) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -200,7 +200,7 @@ struct SteelPastRail: View {
         var id: String
         var name: String
         var symbol: String
-        var heat: Double
+        var ink: SteelInk
         var day: Int
         var aside: Double
     }
@@ -214,7 +214,7 @@ struct SteelPastRail: View {
                 ZStack(alignment: .topLeading) {
                     SteelTrack(total: 1).frame(maxHeight: .infinity)
                     ForEach(balls) { ball in
-                        SteelKnob(symbol: ball.symbol, heat: ball.heat, diameter: 36)
+                        SteelKnob(symbol: ball.symbol, tint: ball.ink.color, diameter: 36)
                             .position(x: SteelTrackGeometry.seat(ofDay: ball.day, contentWidth: proxy.size.width) + ball.aside, y: proxy.size.height / 2)
                     }
                 }
@@ -224,7 +224,7 @@ struct SteelPastRail: View {
                 ForEach(0..<7, id: \.self) { day in
                     let date = Calendar.current.date(byAdding: .day, value: day, to: start) ?? start
                     Text(date.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: ""))
-                        .font(SteelType.font(12, relativeTo: .caption)).opacity(0.78).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
+                        .font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
                 }
             }
         }

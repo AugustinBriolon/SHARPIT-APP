@@ -5,7 +5,6 @@ import SwiftUI
 struct SteelMarkerPage: View {
     let store: SteelBodyStore
     let key: V1HealthMarker.Key
-    let back: String
 
     @State private var range = CorpsRange.ninetyDays
     @State private var points: [CorpsPoint] = []
@@ -17,13 +16,13 @@ struct SteelMarkerPage: View {
     private var marker: V1HealthMarker? { store.marker(key) }
 
     var body: some View {
-        SteelLeaf(small: small, back: back) {
+        SteelLeaf(small: small) {
             if let marker {
                 sentence(marker).padding(.top, 8)
                 curve(marker)
                 if key == .weight { target(marker).padding(.top, 28) }
                 facts(marker)
-                Text(SanteReadout.explanation(key)).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
+                Text(SanteReadout.explanation(key)).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
                 if key == .weight { scale }
                 source(marker).padding(.top, 16)
             } else {

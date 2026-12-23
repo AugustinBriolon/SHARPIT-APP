@@ -97,7 +97,7 @@ struct SteelFirstPage: View {
                 .accessibilityLabel("Étape \((path.firstIndex(of: stage) ?? 0) + 1) sur \(path.count)")
             Group {
                 if store.step.allowsSkip {
-                    Button { skip() } label: { Text("Passer").font(SteelType.note).opacity(0.82).frame(minHeight: 44).contentShape(.rect) }
+                    Button { skip() } label: { Text("Passer").font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(minHeight: 44).contentShape(.rect) }
                         .buttonStyle(.plain).disabled(store.isBusy).accessibilityLabel("Passer cette étape")
                 }
             }
@@ -126,17 +126,10 @@ struct SteelFirstPage: View {
         VStack(spacing: 0) {
             // What went wrong, else what is still missing: said over the button it holds.
             if let said = store.error ?? links.error ?? missing {
-                Text(said).font(SteelType.note).opacity(0.86).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(said).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 12).transition(.opacity)
             }
-            Group {
-                if isTempered {
-                    Button(action: go) { label }.buttonStyle(.steelTempered)
-                } else {
-                    Button(action: go) { label }.buttonStyle(.steelCold)
-                }
-            }
-            .disabled(isHeld || store.isBusy)
+            Button(action: go) { label }.buttonStyle(.steelTempered).disabled(isHeld || store.isBusy)
             if stage == .data, store.consents.health, !store.consents.ai {
                 plain(String(localized: "Continuer sans le coach IA")) { Task { await store.advance(from: .privacy) } }
             }
@@ -147,7 +140,7 @@ struct SteelFirstPage: View {
     }
 
     private func plain(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).font(SteelType.font(17, weight: .medium)).frame(maxWidth: .infinity, minHeight: 50).contentShape(.rect) }
+        Button(action: action) { Text(title).font(SteelType.font(16, weight: .medium)).frame(maxWidth: .infinity, minHeight: 50).contentShape(.rect) }
             .buttonStyle(.plain).disabled(store.isBusy)
     }
 
@@ -157,9 +150,6 @@ struct SteelFirstPage: View {
     }
 
     // MARK: - What the button says and does
-
-    /// The two pages that write the plan; every other one only goes on.
-    private var isTempered: Bool { stage == .sources || stage == .ready }
 
     private var title: String {
         switch stage {
@@ -304,7 +294,7 @@ struct SteelQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             SteelSentence(title, size: 34).accessibilityAddTraits(.isHeader)
-            if let note { Text(note).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true) }
+            if let note { Text(note).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
         }
     }
 }

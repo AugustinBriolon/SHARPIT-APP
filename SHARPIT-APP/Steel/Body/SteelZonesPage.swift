@@ -3,24 +3,25 @@ import SwiftUI
 /// The sore places on the body, the one that asks first, and those behind.
 struct SteelZonesPage: View {
     let store: SteelBodyStore
-    let back: String
 
     @State private var inner: SteelBodyLeaf?
-    @Namespace private var doors
 
     var body: some View {
         let sore = store.sore
-        SteelLeaf(small: String(localized: "Zones sensibles"), back: back) {
+        SteelLeaf(small: String(localized: "Zones sensibles")) {
             sentence(sore).padding(.top, 8)
             SteelBodyFigure(heat: .marks(sore.flatMap { SteelBodySpot.marks(part: $0.bodyPart, side: $0.side, level: SteelBodyMark.level(ofPain: $0.severity)) }))
                 .frame(height: 380).padding(.top, 6)
             ForEach(sore) { row($0, value: $0.severity.map { "\($0)" } ?? "", note: $0.strategyLabel) }.padding(.top, 4)
             SteelSoftButton(String(localized: "J’ai mal quelque part"), symbol: "plus") { inner = .hurt }
-                .matchedTransitionSource(id: SteelBodyLeaf.hurt, in: doors).padding(.top, 18)
+                .padding(.top, 18)
             healed.padding(.top, 34)
         }
-        .fullScreenCover(item: $inner) { leaf in
-            SteelBodyLeafPage(store: store, leaf: leaf, back: String(localized: "Zones"), open: { _ in }).navigationTransition(.zoom(sourceID: leaf, in: doors))
+        .steelPush(item: $inner.only { $0 != .hurt }) { leaf in
+            SteelBodyLeafPage(store: store, leaf: leaf, open: { _ in })
+        }
+        .steelSheet(item: $inner.only { $0 == .hurt }) { leaf in
+            SteelBodyLeafPage(store: store, leaf: leaf, open: { _ in })
         }
         .task { await store.zones.load() }
     }
@@ -41,7 +42,7 @@ struct SteelZonesPage: View {
                 SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                 GlassWord(String(localized: "réessayer ?")) { Task { await store.zones.load() } }
             }
-            Text(message).font(SteelType.label).opacity(0.82).padding(.top, 10)
+            Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
         } else {
             SteelSentence(store.zones.zones == nil ? String(localized: "Je lis tes zones") : String(localized: "Rien ne te fait mal."), size: 26)
         }
@@ -59,7 +60,6 @@ struct SteelZonesPage: View {
     private func row(_ zone: V1SensitiveZone, value: String, note: String?) -> some View {
         Button { inner = .zone(zone.id) } label: { SteelItem(zone.title, value, note: note) }
             .buttonStyle(.plain)
-            .matchedTransitionSource(id: SteelBodyLeaf.zone(zone.id), in: doors)
     }
 }
 
@@ -86,18 +86,16 @@ struct SteelPainWord: View {
 struct SteelZonePage: View {
     let store: SteelBodyStore
     let id: String
-    let back: String
 
     @State private var isEditing = false
     @State private var isChecking = false
     @State private var isDeleting = false
-    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
 
     private var zone: V1SensitiveZone? { store.zones.zone(id) }
 
     var body: some View {
-        SteelLeaf(small: small, back: back) {
+        SteelLeaf(small: small) {
             if let zone {
                 sentence(zone).steelHead(choices(zone)).padding(.top, 8)
                 curve(zone)
@@ -109,15 +107,15 @@ struct SteelZonePage: View {
             }
         } action: {
             if zone?.isResolved == false {
-                Button("Faire le point") { isChecking = true }.buttonStyle(.steelCold).matchedTransitionSource(id: "check", in: doors)
+                Button("Faire le point") { isChecking = true }.buttonStyle(.steelCold)
             } else {
                 Spacer(minLength: 0)
             }
         }
-        .fullScreenCover(isPresented: $isChecking) {
-            if let zone { SteelCheckPage(store: store, zone: zone, back: zone.title).navigationTransition(.zoom(sourceID: "check", in: doors)) }
+        .steelSheet(isPresented: $isChecking) {
+            if let zone { SteelCheckPage(store: store, zone: zone) }
         }
-        .fullScreenCover(isPresented: $isEditing) { if let zone { SteelHurtPage(store: store, zone: zone, back: zone.title) } }
+        .steelSheet(isPresented: $isEditing) { if let zone { SteelHurtPage(store: store, zone: zone) } }
         .confirmationDialog("Supprimer cette zone ?", isPresented: $isDeleting, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
                 guard let zone else { return }
@@ -179,9 +177,9 @@ struct SteelZonePage: View {
     private func plan(_ zone: V1SensitiveZone) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             SteelHead(title: String(localized: "Ce que ton plan en fait"))
-            Text(zone.strategyLabel).font(SteelType.font(19, weight: .medium)).tracking(-0.4)
-            Text([zone.strategyDetail, ZoneAlarmReadout.sentence(zone.alarm)].compactMap(\.self).joined(separator: " ")).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true)
-            if let ahead = SensitiveZoneReadout.upcoming(zone.upcomingSessionsLoading) { Text(ahead).font(SteelType.note).opacity(0.78) }
+            Text(zone.strategyLabel).font(SteelType.font(16, weight: .medium)).tracking(-0.4)
+            Text([zone.strategyDetail, ZoneAlarmReadout.sentence(zone.alarm)].compactMap(\.self).joined(separator: " ")).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+            if let ahead = SensitiveZoneReadout.upcoming(zone.upcomingSessionsLoading) { Text(ahead).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
         }
     }
 
@@ -200,20 +198,19 @@ struct SteelZonePage: View {
 struct SteelCheckPage: View {
     let store: SteelBodyStore
     let zone: V1SensitiveZone
-    let back: String
 
     @State private var draft: ZoneCheckinDraft
     @State private var isSaving = false
     @State private var isWriting = false
     @Environment(\.dismiss) private var dismiss
 
-    init(store: SteelBodyStore, zone: V1SensitiveZone, back: String) {
-        (self.store, self.zone, self.back) = (store, zone, back)
+    init(store: SteelBodyStore, zone: V1SensitiveZone) {
+        (self.store, self.zone) = (store, zone)
         _draft = State(initialValue: ZoneCheckinDraft(severity: zone.severity ?? 0))
     }
 
     var body: some View {
-        SteelLeaf(small: zone.title, back: back) {
+        SteelLeaf(small: zone.title) {
             SteelBodyFigure(heat: .marks(SteelBodySpot.marks(part: zone.bodyPart, side: zone.side, level: SteelBodyMark.level(ofPain: draft.severity)))).frame(height: 340)
             // A sentence a line: its glass word never waits for it on the next one.
             SteelWordFlow {
@@ -243,7 +240,7 @@ struct SteelCheckPage: View {
             GlassWord(draft.comment.isEmpty ? String(localized: "Ajouter un mot") : draft.comment, size: 17) { isWriting = true }
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu as senti"), text: $draft.comment, isLong: true) }
                 .padding(.top, 20)
-            if let error = store.zones.saveError { Text(error).font(SteelType.note).opacity(0.85).padding(.top, 14) }
+            if let error = store.zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         } action: {
             Button("Noter") { save() }.buttonStyle(.steelTempered).disabled(isSaving)
         }
@@ -269,22 +266,21 @@ struct SteelCheckPage: View {
 struct SteelHurtPage: View {
     let store: SteelBodyStore
     let zone: V1SensitiveZone?
-    let back: String
 
     @State private var draft: SensitiveZoneDraft
     @State private var isSaving = false
     @State private var isWriting = false
     @Environment(\.dismiss) private var dismiss
 
-    init(store: SteelBodyStore, zone: V1SensitiveZone?, back: String) {
-        (self.store, self.zone, self.back) = (store, zone, back)
+    init(store: SteelBodyStore, zone: V1SensitiveZone?) {
+        (self.store, self.zone) = (store, zone)
         _draft = State(initialValue: zone.map { SensitiveZoneDraft(zone: $0, offered: store.zones.zones?.bodyParts ?? []) } ?? .newReport())
     }
 
     private var parts: [String] { store.zones.zones?.bodyParts ?? [] }
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Touche là où ça fait mal"), back: back) {
+        SteelLeaf(small: String(localized: "Touche là où ça fait mal")) {
             SteelBodyFigure(heat: .marks(SteelBodySpot.marks(part: draft.region, side: draft.side, level: SteelBodyMark.level(ofPain: draft.severity ?? 4))), touched: { spot in
                 withAnimation(.snappy) { (draft.bodyPart, draft.side) = (spot.part, spot.side) }
                 if draft.severity == nil { draft.severity = 4 }
@@ -315,7 +311,7 @@ struct SteelHurtPage: View {
                     .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu sens"), text: $draft.description, isLong: true) }
                     .padding(.top, 20)
             }
-            if let error = store.zones.saveError { Text(error).font(SteelType.note).opacity(0.85).padding(.top, 14) }
+            if let error = store.zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         } action: {
             Button(zone == nil ? "Noter" : "Garder") { save() }.buttonStyle(.steelTempered).disabled(isSaving || !draft.isComplete)
         }

@@ -3,7 +3,6 @@ import SwiftUI
 /// What every session is measured against: a pace, a power, a heart, set on the rule or measured by a test.
 struct SteelThresholdsPage: View {
     let store: SteelMeStore
-    let back: String
     /// A test went in the plan.
     let planned: () -> Void
 
@@ -11,11 +10,10 @@ struct SteelThresholdsPage: View {
 
     @State private var asking: Word?
     @State private var result: V1ThresholdTestStatus.Result?
-    @Namespace private var doors
 
     var body: some View {
         let athlete = store.athlete
-        SteelLeaf(small: small(athlete), back: back) {
+        SteelLeaf(small: small(athlete)) {
             head(athlete).padding(.top, 8)
             offers
             VStack(spacing: 4) {
@@ -39,8 +37,8 @@ struct SteelThresholdsPage: View {
             measured(athlete)
             past
         }
-        .fullScreenCover(item: $result) { result in
-            SteelTestPage(store: store, result: result, back: String(localized: "Seuils")).navigationTransition(.zoom(sourceID: result.id, in: doors))
+        .steelPush(item: $result) { result in
+            SteelTestPage(store: store, result: result)
         }
         .onDisappear { store.settle() }
         .task {
@@ -89,7 +87,7 @@ struct SteelThresholdsPage: View {
                     Toggle(isOn: Binding(get: { store.suggestions.isAccepted(change.field) }, set: { _ in store.suggestions.toggle(change.field) })) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(change.label).font(SteelType.row).tracking(-0.4)
-                            Text(String(localized: "\(change.to), au lieu de \(change.from)")).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                            Text(String(localized: "\(change.to), au lieu de \(change.from)")).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -108,7 +106,7 @@ struct SteelThresholdsPage: View {
                 SteelEngraving(mark: .symbol(sport.steelSymbol), ink: sport.steelInk, isLit: isLit && value != nil, size: 32).frame(width: 38).opacity(isLit ? 1 : 0)
                 VStack(alignment: .leading, spacing: -1) {
                     Text(value ?? String(localized: "à dire")).font(SteelType.font(28, weight: .medium, relativeTo: .title)).tracking(-1).contentTransition(.numericText())
-                    Text(name).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                    Text(name).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                 }
                 Spacer(minLength: 0)
             }
@@ -142,12 +140,12 @@ struct SteelThresholdsPage: View {
                     .steelRule(String(localized: "Ton cœur sur une heure"), value: whole(.lthr, athlete.lthr, 165), in: 100...215, isPresented: isAsking(.heart))
             }
             .disabled(!store.isRead)
-            SteelTrack(parts: SteelZoneBounds.efforts.map { .init(amount: 1, color: SteelColor.poured($0)) }, height: 34).padding(.top, 20)
+            SteelTrack(parts: SteelZoneBounds.efforts.map { .init(amount: 1, color: SteelColor.heat($0)) }, height: 34).padding(.top, 20)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(SteelZoneBounds.words(bounds ?? HrZoneBounds.percents(method)).enumerated()), id: \.offset) { index, words in
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Zone \(index + 1)").font(SteelType.font(14, weight: .medium, relativeTo: .footnote))
-                        Text(words + (bounds == nil ? " %" : "")).font(SteelType.font(12, relativeTo: .caption)).opacity(0.8)
+                        Text(words + (bounds == nil ? " %" : "")).font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
                     }
                     .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -184,7 +182,7 @@ struct SteelThresholdsPage: View {
             VStack(spacing: 0) {
                 ForEach(status.results) { done in
                     Button { result = done } label: { SteelItem(SteelTestWords.name(done.testId), String(localized: "à lire"), note: String(localized: "Fait \(ThresholdTestReadout.dayLabel(done.date))"), mark: Self.mark(done.testId, isLit: true), isStrong: true) }
-                        .buttonStyle(.plain).matchedTransitionSource(id: done.id, in: doors)
+                        .buttonStyle(.plain)
                 }
                 ForEach(status.scheduled) { SteelItem(SteelTestWords.name($0.testId), String(localized: "prévu"), note: ThresholdTestReadout.dayLabel($0.date).capitalizedStart, mark: Self.mark($0.testId, isLit: true)) }
                 ForEach(status.due) { due in
@@ -253,7 +251,6 @@ nonisolated enum SteelTestWords {
 struct SteelTestPage: View {
     let store: SteelMeStore
     let result: V1ThresholdTestStatus.Result
-    let back: String
 
     @State private var four = ""
     @State private var two = ""
@@ -261,7 +258,7 @@ struct SteelTestPage: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        SteelLeaf(small: String(localized: "\(SteelTestWords.name(result.testId)), \(ThresholdTestReadout.dayLabel(result.date))"), back: back) {
+        SteelLeaf(small: String(localized: "\(SteelTestWords.name(result.testId)), \(ThresholdTestReadout.dayLabel(result.date))")) {
             if result.needsSwimTimes {
                 SteelWordFlow {
                     SteelSentence(String(localized: "400 m en"), size: 30)
@@ -308,4 +305,9 @@ struct SteelTestPage: View {
             ThresholdTestReadout.values(result.current).map { ($0.replacingOccurrences(of: " · ", with: ", "), String(localized: "l’ancien")) },
         ].compactMap(\.self)
     }
+}
+
+nonisolated extension V1ThresholdTestStatus.Result: Hashable {
+    static func == (left: Self, right: Self) -> Bool { left.id == right.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }

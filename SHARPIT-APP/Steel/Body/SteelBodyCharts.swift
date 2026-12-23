@@ -38,8 +38,8 @@ struct SteelLane: View {
         let runs = SteelBend.runs(factor.values).map { $0.map { CGPoint(x: x($0.0), y: y($0.1)) } }
         for run in runs {
             let line = SteelBend.path(run)
-            context.stroke(line, with: .color(ink.color.opacity(0.55)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-            beyond.stroke(line, with: .color(ink.color), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            context.stroke(line, with: .color(ink.color.opacity(0.55)), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            beyond.stroke(line, with: .color(ink.color), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
         }
         // Days without a measure are crossed by dots: a line would say something was read there.
         for (before, after) in zip(runs, runs.dropFirst()) {
@@ -49,7 +49,7 @@ struct SteelLane: View {
             gap.addLine(to: to)
             context.stroke(gap, with: .color(ink.color.opacity(0.5)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [0.5, 5]))
         }
-        if let last = runs.last?.last { SteelBend.bead(at: last, in: context, isDark: colorScheme == .dark) }
+        if let last = runs.last?.last { SteelBend.bead(at: last, in: context, color: ink.color) }
     }
 }
 
@@ -84,10 +84,9 @@ enum SteelBend {
         .filter { !$0.isEmpty }
     }
 
-    static func bead(at point: CGPoint, in context: GraphicsContext, isDark: Bool) {
+    static func bead(at point: CGPoint, in context: GraphicsContext, color: Color) {
         func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius, width: 2 * radius, height: 2 * radius)) }
-        context.fill(disc(5.2), with: .color(.primary))
-        context.fill(disc(2.4), with: .color(isDark ? .black : .white))
+        context.fill(disc(4.5), with: .color(color))
     }
 }
 
@@ -100,7 +99,7 @@ struct SteelAxis: View {
             ForEach(ticks, id: \.name) { Text($0.name).fixedSize() }
         }
         .font(SteelType.font(12, relativeTo: .caption))
-        .opacity(0.76)
+        .foregroundStyle(SharpitColor.slate)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -125,46 +124,24 @@ private struct SteelAxisLayout: Layout {
     }
 }
 
-/// The night going down into sleep: the lower the line, the deeper.
+/// The night, a block a stretch, each stage on its own line: the lower, the deeper.
 struct SteelNight: View {
     let course: SteelNightCourse
 
-    private static func height(_ depth: SteelNightCourse.Depth, in size: CGSize) -> CGFloat {
-        [8, size.height * 0.36, size.height * 0.64, size.height - 8][depth.rawValue]
-    }
-
     var body: some View {
         Canvas { context, size in
-            func x(_ share: Double) -> CGFloat { 3 + (size.width - 6) * share }
-            var line = Path()
-            for (index, stretch) in course.stretches.enumerated() {
-                let y = Self.height(stretch.depth, in: size), start = x(stretch.from)
-                if index == 0 { line.move(to: CGPoint(x: start, y: y)) } else {
-                    let before = line.currentPoint ?? CGPoint(x: start, y: y)
-                    let reach = min(5, (x(stretch.to) - start) / 2)
-                    line.addCurve(to: CGPoint(x: start + reach, y: y), control1: CGPoint(x: start, y: before.y), control2: CGPoint(x: start, y: y))
-                }
-                line.addLine(to: CGPoint(x: max(x(stretch.to) - 4, line.currentPoint?.x ?? 0), y: y))
+            let step = size.height / CGFloat(SteelNightCourse.Depth.allCases.count), tall = min(22, step - 6)
+            for stretch in course.stretches {
+                let start = size.width * stretch.from, width = max(3, size.width * (stretch.to - stretch.from) - 1)
+                let block = CGRect(x: start, y: step * CGFloat(stretch.depth.rawValue) + (step - tall) / 2, width: width, height: tall)
+                context.fill(Path(roundedRect: block, cornerRadius: min(6, width / 2)), with: .color(stretch.depth.ink.color))
             }
-            guard let last = line.currentPoint else { return }
-            var veil = line
-            veil.addLine(to: CGPoint(x: last.x, y: size.height))
-            veil.addLine(to: CGPoint(x: x(0), y: size.height))
-            veil.closeSubpath()
-            let inks = SteelNightCourse.Depth.allCases.map { (color: $0.ink.color, at: Self.height($0, in: size) / size.height) }
-            let foot = CGPoint(x: 0, y: size.height)
-            context.fill(veil, with: .linearGradient(
-                Gradient(stops: zip(inks, [0.4, 0.3, 0.16, 0.02]).map { .init(color: $0.color.opacity($1), location: $0.at) }), startPoint: .zero, endPoint: foot
-            ))
-            context.stroke(line, with: .linearGradient(
-                Gradient(stops: inks.map { .init(color: $0.color, location: $0.at) }), startPoint: .zero, endPoint: foot
-            ), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }
         .accessibilityHidden(true)
     }
 }
 
-/// Bars standing on the steel, one a day; `asked` stands pale behind.
+/// Bars, one a day; `asked` stands pale behind.
 struct SteelBars: View {
     let values: [Double?]
     var asked: [Double] = []
@@ -183,11 +160,11 @@ struct SteelBars: View {
                     let value = values.indices.contains(index) ? values[index] : nil
                     ZStack(alignment: .bottom) {
                         Color.clear
-                        if asked.indices.contains(index) { bar(asked[index] / top, .primary.opacity(0.13)) }
+                        if asked.indices.contains(index) { bar(asked[index] / top, SharpitColor.foreground.opacity(0.13)) }
                         if let value, value > 0 {
                             bar(value / top, ink.color.opacity(shown == nil || shown == index ? 1 : 0.42))
                         } else if asked.isEmpty {
-                            Capsule().fill(.primary.opacity(0.22)).frame(height: 3)
+                            Capsule().fill(SharpitColor.divider).frame(height: 3)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -196,7 +173,7 @@ struct SteelBars: View {
             .frame(height: height)
             .overlay(alignment: .bottom) {
                 if let aim {
-                    SteelLevel().stroke(.primary.opacity(0.6), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [1, 5])).frame(height: 1).offset(y: -height * aim / top)
+                    SteelLevel().stroke(SharpitColor.foreground.opacity(0.6), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [1, 5])).frame(height: 1).offset(y: -height * aim / top)
                 }
             }
             HStack(spacing: 7) {
@@ -212,7 +189,7 @@ struct SteelBars: View {
     }
 
     private func bar(_ share: Double, _ color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 4, style: .continuous).fill(color).frame(height: max(3, height * share))
+        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color).frame(height: max(3, height * share))
     }
 }
 
@@ -225,66 +202,60 @@ private struct SteelLevel: Shape {
     }
 }
 
-/// A measure on a round rule: its usual range inked at the top, its needle.
+/// A measure in its ring, its value at the heart.
 struct SteelDial: View {
     let gauge: SteelGauge
 
     var body: some View {
-        Canvas { context, size in
-            let radius = size.width / 2 - 1, centre = CGPoint(x: size.width / 2, y: size.height / 2)
-            func mark(_ share: Double, tall: CGFloat, width: CGFloat, color: Color) {
-                let angle = ((share - 0.5) * 270 - 90) * .pi / 180
-                var path = Path()
-                path.move(to: CGPoint(x: centre.x + cos(angle) * radius, y: centre.y + sin(angle) * radius))
-                path.addLine(to: CGPoint(x: centre.x + cos(angle) * (radius - tall), y: centre.y + sin(angle) * (radius - tall)))
-                context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
-            }
-            for index in 0..<37 {
-                let share = Double(index) / 36, isUsual = SteelGauge.band.contains(share)
-                mark(share, tall: radius * (isUsual ? 0.2 : 0.11), width: isUsual ? 2 : 1.1, color: isUsual ? gauge.ink.color : .primary.opacity(0.4))
-            }
-            if let place = gauge.place { mark(place, tall: radius * 0.31, width: 3.6, color: .primary) }
+        ZStack {
+            Circle().stroke(SharpitColor.divider, lineWidth: 4)
+            Circle().trim(from: 0, to: gauge.place ?? 0).stroke(gauge.ink.color, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
         }
+        .padding(2)
         .aspectRatio(1, contentMode: .fit)
         .overlay {
-            Text(gauge.says).font(SteelType.font(gauge.says.count > 6 ? 14 : 16, weight: .medium)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 13)
+            Text(gauge.says).font(SteelType.font(gauge.says.count > 6 ? 13 : 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 11)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
 
-/// A long straight rule: the range asked for inked, the value a needle.
+/// A line with a range tinted on it, a value as a dot, and another as a tick. All from 0 to 1.
+struct SteelStraight: View {
+    let at: Double?
+    var other: Double?
+    let range: ClosedRange<Double>?
+    let ink: SteelInk
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width, middle = proxy.size.height / 2
+            Capsule().fill(SharpitColor.divider).frame(height: 8).position(x: width / 2, y: middle)
+            if let range {
+                Capsule().fill(ink.color.opacity(0.35)).frame(width: max(8, width * (range.upperBound - range.lowerBound)), height: 8)
+                    .position(x: width * (range.lowerBound + range.upperBound) / 2, y: middle)
+            }
+            if let other { Capsule().fill(SharpitColor.foreground).frame(width: 2, height: 18).position(x: width * other, y: middle) }
+            if let at { Circle().fill(ink.color).stroke(SharpitColor.card, lineWidth: 3).frame(width: 18, height: 18).position(x: 9 + (width - 18) * at, y: middle) }
+        }
+        .frame(height: 24)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A long straight scale: the range asked for tinted, the value a dot, a second value a tick.
 struct SteelScale: View {
     let value: Double?
     let range: ClosedRange<Double>?
     let ends: ClosedRange<Double>
     let ink: SteelInk
-    var marks = 63
-    /// A second, quieter needle.
     var other: Double?
 
     var body: some View {
-        Canvas { context, size in
-            func x(_ value: Double) -> CGFloat {
-                2 + (size.width - 4) * min(1, max(0, (value - ends.lowerBound) / (ends.upperBound - ends.lowerBound)))
-            }
-            func mark(_ place: CGFloat, tall: CGFloat, width: CGFloat, color: Color) {
-                var path = Path()
-                path.move(to: CGPoint(x: place, y: size.height - 1))
-                path.addLine(to: CGPoint(x: place, y: size.height - tall))
-                context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
-            }
-            for index in 0...marks {
-                let at = ends.lowerBound + (ends.upperBound - ends.lowerBound) * Double(index) / Double(marks)
-                let isAsked = range?.contains(at) == true
-                mark(x(at), tall: isAsked ? 20 : index.isMultiple(of: 9) ? 13 : 8, width: isAsked ? 1.8 : 1, color: isAsked ? ink.color : .primary.opacity(0.4))
-            }
-            if let other { mark(x(other), tall: 26, width: 3.2, color: .primary.opacity(0.55)) }
-            if let value { mark(x(value), tall: size.height - 3, width: 3.4, color: .primary) }
-        }
-        .frame(height: 38)
-        .accessibilityHidden(true)
+        SteelStraight(at: value.map(share), other: other.map(share), range: range.map { share($0.lowerBound)...share($0.upperBound) }, ink: ink)
     }
+
+    private func share(_ value: Double) -> Double { min(1, max(0, (value - ends.lowerBound) / (ends.upperBound - ends.lowerBound))) }
 }
 
 /// Two words at the ends of a curve or a rule.
@@ -299,7 +270,7 @@ struct SteelEnds: View {
             Text(to)
         }
         .font(SteelType.caption)
-        .opacity(0.78)
+        .foregroundStyle(SharpitColor.slate)
         .accessibilityHidden(true)
     }
 }
@@ -323,8 +294,8 @@ struct SteelWhy: View {
                         VStack(alignment: .leading, spacing: 14) {
                             ForEach(reasons, id: \.name) { reason in
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(reason.name).font(SteelType.font(17, weight: .medium))
-                                    Text(reason.detail).font(SteelType.note).opacity(0.78)
+                                    Text(reason.name).font(SteelType.font(16, weight: .medium))
+                                    Text(reason.detail).font(SteelType.note).foregroundStyle(SharpitColor.slate)
                                 }
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityElement(children: .combine)

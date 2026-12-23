@@ -69,17 +69,16 @@ private struct SteelCoachDemoPage: View {
         switch state {
         case .talks: SteelTalksPage(store: store)
         case .kept: SteelMemoryPage(store: store, pains: bodily.zones.zones?.openPains ?? []) {}
-        case .keeping: SteelRememberPage(memory: store.memory, back: String(localized: "Mémoire")) {}
-        case .leaving: SteelRememberPage(memory: store.memory, back: String(localized: "Déplacements"), entry: store.memory.entries.first { $0.type == .travel })
+        case .keeping: SteelRememberPage(memory: store.memory) {}
+        case .leaving: SteelRememberPage(memory: store.memory, entry: store.memory.entries.first { $0.type == .travel })
         case .reminding: SteelReminderPage(store: store.checkIns)
-        case .trips: SteelTripsPage(memory: store.memory, back: String(localized: "Semaine"))
+        case .trips: SteelTripsPage(memory: store.memory)
         default:
             SteelCoachPage(
                 store: store, facts: SteelCoachFacts(
                     hour: 7.33, pain: .init(name: "Genou gauche", levels: [4, 4, 3, 3, 2, 1, 1, 0], since: .now.addingTimeInterval(-10 * 86_400)), session: .init(id: "tempo", name: "Tempo", hour: 18)
                 ),
-                food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], back: String(localized: "Jour")
-            ) { _ in }
+                food: bodily.food, pains: bodily.zones.zones?.openPains ?? []) { _ in }
         }
     }
 }

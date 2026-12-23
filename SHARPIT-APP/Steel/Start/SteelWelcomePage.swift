@@ -10,8 +10,8 @@ struct SteelWelcomePage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
 
-    private static let sports: [(share: Double, symbol: String, heat: Double)] = [
-        (0.2, V1ActivityType.swim.steelSymbol, 0.98), (0.5, V1ActivityType.bike.steelSymbol, 0.56), (0.8, V1ActivityType.run.steelSymbol, 0.74),
+    private static let sports: [(share: Double, symbol: String, ink: SteelInk)] = [
+        (0.2, V1ActivityType.swim.steelSymbol, .azure), (0.5, V1ActivityType.bike.steelSymbol, .gold), (0.8, V1ActivityType.run.steelSymbol, .copper),
     ]
     private static let length = 2.2
 
@@ -20,7 +20,7 @@ struct SteelWelcomePage: View {
             VStack(spacing: 0) {
                 ring
                 SteelSentence("SharpIt", size: 44).padding(.top, 6).accessibilityAddTraits(.isHeader)
-                Text("Ton plan se répare tout seul.").font(SteelType.row).opacity(0.82).multilineTextAlignment(.center).padding(.top, 8)
+                Text("Ton plan se répare tout seul.").font(SteelType.row).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).padding(.top, 8)
             }
             .steelColumn()
             .containerRelativeFrame(.vertical, alignment: .center) { height, _ in height }
@@ -29,7 +29,7 @@ struct SteelWelcomePage: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 4) {
                 Button("Commencer", action: start).buttonStyle(.steelTempered)
-                Button(action: signIn) { Text("J'ai déjà un compte").font(SteelType.font(17, weight: .medium)).frame(maxWidth: .infinity, minHeight: 56).contentShape(.rect) }
+                Button(action: signIn) { Text("J'ai déjà un compte").font(SteelType.font(16, weight: .medium)).frame(maxWidth: .infinity, minHeight: 56).contentShape(.rect) }
                     .buttonStyle(.plain)
             }
             .steelColumn()
@@ -52,7 +52,7 @@ struct SteelWelcomePage: View {
                 SteelKnot(size: 150).position(x: crown.x, y: crown.y + SteelTrackGeometry.ringDiameter / 2 + 4)
                 ForEach(Self.sports, id: \.symbol) { sport in
                     let isLit = share >= sport.share
-                    SteelKnob(symbol: sport.symbol, heat: isLit ? sport.heat : nil, diameter: 52)
+                    SteelKnob(symbol: sport.symbol, tint: isLit ? sport.ink.color : nil, diameter: 52)
                         .scaleEffect(isLit ? 1 : 0.9)
                         .animation(.spring(duration: 0.4, bounce: 0.3), value: isLit)
                         .position(SteelTrackGeometry.ringPoint(at: sport.share, crown: crown))

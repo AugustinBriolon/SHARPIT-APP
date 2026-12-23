@@ -9,7 +9,6 @@ struct SteelRecordsPage: View {
     @State private var sport: RecordSport
     @State private var index: Int?
     @State private var done: SteelDoneOpening?
-    @Namespace private var doors
 
     /// A distance run or a duration held at full power.
     struct Mark: Identifiable, Equatable {
@@ -34,7 +33,7 @@ struct SteelRecordsPage: View {
     var body: some View {
         let marks = Self.marks(of: store.records.records, for: sport)
         let shown = marks.indices.contains(index ?? -1) ? index ?? 0 : Self.opening(marks)
-        SteelLeaf(small: String(localized: "Tes records"), back: String(localized: "Saison")) {
+        SteelLeaf(small: String(localized: "Tes records")) {
             if let records = store.records.records, !records.isEmpty {
                 SteelAsk(lead: marks.isEmpty ? "" : sport.label + ",", word: (marks.isEmpty ? sport.label : marks[shown].label) + ".", choices: sports(records, shown: shown), size: 30)
                 .padding(.top, 8)
@@ -49,7 +48,7 @@ struct SteelRecordsPage: View {
             }
         }
         .task { await store.records.load() }
-        .steelDone($done, desk: store.desk, usualDay: usualDay, back: String(localized: "Tes records"), doors: doors, open: open)
+        .steelDone($done, desk: store.desk, usualDay: usualDay, open: open)
     }
 
     @ViewBuilder
@@ -59,7 +58,7 @@ struct SteelRecordsPage: View {
                 SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                 GlassWord(String(localized: "réessayer ?")) { Task { await store.records.load() } }
             }
-            Text(message).font(SteelType.label).opacity(0.82).padding(.top, 10)
+            Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
         } else {
             SteelSentence(store.records.records == nil ? String(localized: "Je lis tes records") : String(localized: "Tes records arriveront avec tes séances."), size: 26)
         }
@@ -90,12 +89,12 @@ struct SteelRecordsPage: View {
     private func figure(_ mark: Mark) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(mark.figure).font(SteelType.font(84, relativeTo: .largeTitle)).tracking(-4.4).contentTransition(.numericText())
-                if let unit = mark.unit { Text(unit).font(SteelType.font(22, relativeTo: .title3)) }
+                Text(mark.figure).font(SteelType.font(56, weight: .semibold, relativeTo: .largeTitle)).tracking(-2).contentTransition(.numericText())
+                if let unit = mark.unit { Text(unit).font(SteelType.font(22, weight: .semibold, relativeTo: .title3)) }
             }
             .lineLimit(1).minimumScaleFactor(0.5)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            Text(mark.note).font(SteelType.label).opacity(0.82)
+            Text(mark.note).font(SteelType.label).foregroundStyle(SharpitColor.slate)
         }
         .accessibilityElement(children: .combine)
     }
@@ -106,11 +105,11 @@ struct SteelRecordsPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Tes meilleurs : \(mark.label)")).padding(.bottom, 4)
                 ForEach(mark.entries.prefix(5)) { entry in
-                    row(name: entry.displayValue, value: SteelSeasonWords.day(entry.date), note: entry.title, id: entry.activityId, door: "\(mark.id)-\(entry.rank)")
+                    row(name: entry.displayValue, value: SteelSeasonWords.day(entry.date), note: entry.title, id: entry.activityId)
                 }
             }
         } else if let id = mark.activityId {
-            SteelSoftButton(String(localized: "Voir la séance")) { done = SteelDoneOpening(id: id) }.matchedTransitionSource(id: AnyHashable(id), in: doors)
+            SteelSoftButton(String(localized: "Voir la séance")) { done = SteelDoneOpening(id: id) }
         }
     }
 
@@ -122,7 +121,7 @@ struct SteelRecordsPage: View {
                 SteelHead(title: String(localized: "Autres records")).padding(.bottom, 4)
                 ForEach(kinds) { kind in
                     if let best = kind.entries.first {
-                        row(name: kind.label, value: best.displayValue, note: SteelSeasonWords.day(best.date), id: best.activityId, door: kind.key)
+                        row(name: kind.label, value: best.displayValue, note: SteelSeasonWords.day(best.date), id: best.activityId)
                     }
                 }
             }
@@ -130,10 +129,9 @@ struct SteelRecordsPage: View {
     }
 
     @ViewBuilder
-    private func row(name: String, value: String, note: String?, id: String?, door: String) -> some View {
+    private func row(name: String, value: String, note: String?, id: String?) -> some View {
         if let id {
-            Button { done = SteelDoneOpening(id: id, door: door) } label: { SteelItem(name, value, note: note) }.buttonStyle(.plain)
-                .matchedTransitionSource(id: AnyHashable(door), in: doors)
+            Button { done = SteelDoneOpening(id: id) } label: { SteelItem(name, value, note: note) }.buttonStyle(.plain)
         } else {
             SteelItem(name, value, note: note)
         }
@@ -188,7 +186,7 @@ private struct SteelMarksLine: View {
                     SteelCurve(values: marks.map(\.strength), ink: ink, endsWithBead: false)
                     ForEach(Array(points.enumerated()), id: \.offset) { place, point in
                         let side: CGFloat = place == shown ? 34 : 18
-                        SteelBall(heat: place == shown ? 0.7 : nil)
+                        SteelBall(tint: place == shown ? ink.color : nil)
                             .padding(-SteelBall.margin)
                             .frame(width: side, height: side)
                             .position(point)
@@ -205,7 +203,7 @@ private struct SteelMarksLine: View {
                 Spacer()
                 Text(marks.last?.label ?? "")
             }
-            .font(SteelType.caption).opacity(0.78)
+            .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .accessibilityElement()
         .accessibilityLabel("Tes records")

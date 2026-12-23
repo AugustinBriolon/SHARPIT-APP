@@ -6,7 +6,6 @@ import SwiftUI
 /// The athlete's data: what may be read, the documents, taking everything away or erasing it.
 struct SteelDataPage: View {
     let store: SteelMeStore
-    let back: String
     var deletion: any AccountDeletionServing = PrivacyConsentClient()
     var exporter: any PrivacyExporting = PrivacyExportClient()
 
@@ -26,7 +25,7 @@ struct SteelDataPage: View {
 
     var body: some View {
         let privacy = store.privacy
-        SteelLeaf(small: String(localized: "Tes données"), back: back) {
+        SteelLeaf(small: String(localized: "Tes données")) {
             head(privacy).padding(.top, 8)
             VStack(spacing: 14) {
                 SteelConsentLine(
@@ -58,7 +57,7 @@ struct SteelDataPage: View {
             }
             .buttonStyle(.plain).disabled(isBusy)
             SteelFoldedItem(name: String(localized: "Ce que SharpIt n’est pas")) { Text(PrivacyCopy.healthDisclaimer) }.padding(.top, 14)
-            Text(versions).font(SteelType.caption).opacity(0.74).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, 12)
+            Text(versions).font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, 12)
         }
         .task { await privacy.load() }
         .sheet(item: $document) { LegalDocumentSheet(document: $0) }
@@ -143,17 +142,15 @@ struct SteelDataPage: View {
 
 /// A word to whoever makes SharpIt.
 struct SteelOpinionPage: View {
-    let back: String
     @State private var store: FeedbackStore
     @FocusState private var isWriting: Bool
 
-    init(back: String, tokenProvider: @escaping () async throws -> String) {
-        self.back = back
+    init(tokenProvider: @escaping () async throws -> String) {
         _store = State(initialValue: FeedbackStore(tokenProvider: tokenProvider))
     }
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Donner un avis"), back: back) {
+        SteelLeaf(small: String(localized: "Donner un avis")) {
             if store.isSent {
                 SteelSentence(String(localized: "Merci, c’est bien arrivé."), size: 30).padding(.top, 10)
                 Text("Je lis chaque avis. Ce qui revient souvent passe en priorité.").steelProse().padding(.top, 8)
@@ -165,7 +162,7 @@ struct SteelOpinionPage: View {
                     .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)
                     .background { SteelSlot(isNext: isWriting) }
                     .padding(.top, 18)
-                Text("Ton message part avec ton identifiant SharpIt et la version de l’app, rien d’autre.").font(SteelType.note).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+                Text("Ton message part avec ton identifiant SharpIt et la version de l’app, rien d’autre.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
             }
         } action: {
             if store.isSent {

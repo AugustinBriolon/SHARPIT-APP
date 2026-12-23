@@ -4,7 +4,6 @@ import UIKit
 /// When SharpIt speaks first: an hour in a sentence, then what is worth a word.
 struct SteelNoticesPage: View {
     let store: SteelMeStore
-    let back: String
 
     @State private var isAskingHour = false
     @State private var coachReply = CoachReplyLiveActivityPreference.isEnabled
@@ -14,12 +13,12 @@ struct SteelNoticesPage: View {
 
     var body: some View {
         let notices = store.notices
-        SteelLeaf(small: String(localized: "Je te préviens"), back: back) {
+        SteelLeaf(small: String(localized: "Je te préviens")) {
             sentence(notices).padding(.top, 8)
             Toggle(isOn: Binding(get: { store.isNotified }, set: turn)) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Sur cet iPhone").font(SteelType.font(19, weight: .medium)).tracking(-0.4)
-                    if store.permission == .denied { Text("Refusé dans les réglages d’iOS : touche pour les ouvrir.").font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.82) }
+                    Text("Sur cet iPhone").font(SteelType.font(16, weight: .medium)).tracking(-0.4)
+                    if store.permission == .denied { Text("Refusé dans les réglages d’iOS : touche pour les ouvrir.").font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -130,7 +129,7 @@ struct SteelTurnLine: View {
                 SteelEngraving(mark: .symbol(symbol), ink: ink, isLit: isOn, size: 30).frame(width: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name).font(SteelType.row).tracking(-0.4)
-                    if let note { Text(note).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78) }
+                    if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -143,10 +142,9 @@ struct SteelTurnLine: View {
 /// What the athlete follows: what is off leaves the app, and nothing of it is erased.
 struct SteelFollowedPage: View {
     let store: SteelMeStore
-    let back: String
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Ce que tu suis"), back: back) {
+        SteelLeaf(small: String(localized: "Ce que tu suis")) {
             SteelSentence(String(localized: "Éteint, ça disparaît. Rien n’est effacé."), size: 26).padding(.top, 8)
             VStack(spacing: 0) {
                 line(.nutrition, String(localized: "Tes repas"), String(localized: "Ton carburant du jour et son widget"), "fork.knife", .gold)

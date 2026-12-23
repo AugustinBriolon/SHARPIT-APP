@@ -3,7 +3,6 @@ import SwiftUI
 /// The night: its length and why, its course, tonight, and the two weeks behind.
 struct SteelSleepPage: View {
     let store: SteelBodyStore
-    let back: String
     let open: SteelOpener
 
     @State private var isAiming = false
@@ -13,7 +12,7 @@ struct SteelSleepPage: View {
     private var sleep: V1SleepResponse? { store.day.sleep }
 
     var body: some View {
-        SteelLeaf(small: small, back: back, openCoach: { open(.coach) }) {
+        SteelLeaf(small: small) {
             if let sleep, let minutes = sleep.durationMin {
                 SteelWhy(lead: SteelBodyWords.minutes(minutes) + ",", word: SteelBodyWords.night(sleep) ?? "", reasons: reasons(sleep)).padding(.top, 8)
                 night(sleep).padding(.top, 20)
@@ -66,7 +65,7 @@ struct SteelSleepPage: View {
             }
             if SteelNightCourse.Depth.allCases.contains(where: { $0.minutes(in: sleep.stages) != nil }) { stages(sleep.stages).padding(.top, 18) }
             // Never passed off as read: the watch's course reaches the iPhone through Apple Health only.
-            if store.course?.isEstimate == true { Text("Déroulé estimé : ta montre ne l’a pas donné à Apple Santé.").font(SteelType.caption).opacity(0.78).padding(.top, 12) }
+            if store.course?.isEstimate == true { Text("Déroulé estimé : ta montre ne l’a pas donné à Apple Santé.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
         }
     }
 
@@ -85,10 +84,10 @@ struct SteelSleepPage: View {
     private func stageFigures(_ stages: V1SleepStages) -> some View {
         ForEach(SteelNightCourse.Depth.allCases, id: \.self) { depth in
             VStack(alignment: .leading, spacing: 1) {
-                Text(depth.minutes(in: stages).map(SteelBodyWords.minutes) ?? "—").font(SteelType.font(19, weight: .medium)).tracking(-0.6)
+                Text(depth.minutes(in: stages).map(SteelBodyWords.minutes) ?? "—").font(SteelType.font(16, weight: .medium)).tracking(-0.6)
                 HStack(spacing: 5) {
                     Circle().fill(depth.ink.color).frame(width: 7, height: 7)
-                    Text(depth.name).font(SteelType.font(12, relativeTo: .caption)).opacity(0.8)
+                    Text(depth.name).font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
                 }
             }
             .fixedSize()
@@ -115,10 +114,10 @@ struct SteelSleepPage: View {
     private func habits(_ sleep: V1SleepResponse) -> some View {
         SteelPairs {
             if let debt = sleep.debt14Min {
-                SteelWideRule(name: String(localized: "Dette"), value: debt < 5 ? String(localized: "aucune") : SteelBodyWords.minutes(debt), note: String(localized: "sur deux semaines"), place: min(1, debt / 300), usual: 0...0.3, ink: .indigo)
+                SteelWideRule(name: String(localized: "Dette"), value: debt < 5 ? String(localized: "aucune") : SteelBodyWords.minutes(debt), note: String(localized: "sur deux semaines"), place: min(1, debt / 300), usual: 0...0.3, ink: .sky)
             }
             if let swing = sleep.regularityMin {
-                SteelWideRule(name: String(localized: "Régularité"), value: "± " + SteelBodyWords.minutes(swing), note: String(localized: "à ton coucher"), place: min(1, swing / 120), usual: 0...0.36, ink: .indigo)
+                SteelWideRule(name: String(localized: "Régularité"), value: "± " + SteelBodyWords.minutes(swing), note: String(localized: "à ton coucher"), place: min(1, swing / 120), usual: 0...0.36, ink: .sky)
             }
         }
     }
@@ -136,7 +135,7 @@ struct SteelSleepPage: View {
                     names: last.enumerated().map { index, night in
                         (last.count - 1 - index).isMultiple(of: 3) ? TrainingDayId.date(night.date).map { String(Calendar.current.component(.day, from: $0)) } ?? "" : ""
                     },
-                    ink: .indigo, shown: last.count - 1, aim: sleep.targetMin
+                    ink: .sky, shown: last.count - 1, aim: sleep.targetMin
                 )
             }
             .accessibilityElement(children: .combine)

@@ -27,7 +27,7 @@ struct SteelStepsPage: View {
 
     var body: some View {
         let legs = SteelLegReading.legs(of: edit.item, steps: steps)
-        SteelLeaf(small: small, back: edit.name) {
+        SteelLeaf(small: small) {
             SteelSentence(title(of: legs), size: 26).padding(.top, 8).contentTransition(.numericText())
             if SteelLegReading.shape(of: legs) != nil {
                 SteelEffortLine(legs: legs, picked: legs.first { $0.block == picked }?.id, span: legs.reduce(0) { $0 + $1.width }, height: 110)

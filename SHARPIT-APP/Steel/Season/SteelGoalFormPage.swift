@@ -42,7 +42,7 @@ struct SteelGoalFormPage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: goal == nil ? String(localized: "Nouvel objectif") : String(localized: "Ton objectif"), back: goal?.title ?? String(localized: "Saison")) {
+        SteelLeaf(small: goal == nil ? String(localized: "Nouvel objectif") : String(localized: "Ton objectif")) {
             Group {
                 switch draft.kind {
                 case .race: race
@@ -51,7 +51,7 @@ struct SteelGoalFormPage: View {
                 }
             }
             .padding(.top, 14)
-            if let error = store.goals.errorMessage, isSending == false, goal == nil { Text(error).font(SteelType.label).opacity(0.85).padding(.top, 20) }
+            if let error = store.goals.errorMessage, isSending == false, goal == nil { Text(error).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
         } action: {
             Button("Garder") {
                 rival = asksAboutRival ? draft.principalConflict(among: store.goals.goals, excluding: goal?.id) : nil
@@ -95,7 +95,7 @@ struct SteelGoalFormPage: View {
                 withAnimation(.snappy) { (draft.priority, hasPickedRole) = (role.priority, true) }
             })
             .padding(.top, 30)
-            Text(draft.priority.role.consequence).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            Text(draft.priority.role.consequence).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             SteelWordFlow {
                 SteelSentence(String(localized: "Elle s’appelle"), size: 22)
                 text(draft.title.isEmpty ? (draft.location.isEmpty ? draft.selectedFormat?.label ?? "" : draft.location) : draft.title, .name, size: 22, prompt: String(localized: "Le nom de la course"), $draft.title)
@@ -303,7 +303,7 @@ struct SteelGoalFormPage: View {
     private var habit: some View {
         VStack(alignment: .leading, spacing: 0) {
             SteelSentence(String(localized: "Je veux garder la forme.")).frame(minHeight: 44)
-            Text("Pas de date, pas de chiffre : tes semaines visent la régularité.").font(SteelType.label).opacity(0.82).padding(.top, 8)
+            Text("Pas de date, pas de chiffre : tes semaines visent la régularité.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 8)
             if goal == nil { others.padding(.top, 28) }
         }
     }

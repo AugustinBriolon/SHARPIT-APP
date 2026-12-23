@@ -93,9 +93,9 @@ struct SteelGallery: View {
             ], height: 30)
             HStack(spacing: 18) {
                 SteelKnob(symbol: "figure.run", diameter: 54)
-                SteelKnob(symbol: "bicycle", heat: 0.56, diameter: 54)
-                SteelKnob(symbol: "figure.pool.swim", heat: 0.98, diameter: 54)
-                SteelKnob(symbol: "dumbbell", heat: 0.8, diameter: 54)
+                SteelKnob(symbol: "bicycle", tint: SteelInk.gold.color, diameter: 54)
+                SteelKnob(symbol: "figure.pool.swim", tint: SteelInk.azure.color, diameter: 54)
+                SteelKnob(symbol: "dumbbell", tint: SteelInk.plum.color, diameter: 54)
             }
         }
     }
@@ -132,7 +132,7 @@ struct SteelGallery: View {
                 .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .steelTile()
     }
 }
 

@@ -18,7 +18,6 @@ struct SteelNewSessionPage: View {
     @State private var isSending = false
     @State private var failure: String?
     @State private var isChoosing = false
-    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
 
     /// The words answered on a rule or a stepper; the others open a menu.
@@ -42,20 +41,19 @@ struct SteelNewSessionPage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: isDone ? String(localized: "Une séance déjà faite") : String(localized: "Ajouter une séance"), back: String(localized: "Semaine")) {
+        SteelLeaf(small: isDone ? String(localized: "Une séance déjà faite") : String(localized: "Ajouter une séance")) {
             Group { if isDone { pastSentence } else { plannedSentence } }.padding(.top, 14)
             if isDone { pastFigures } else { plannedFigures }
-            if let failure { Text(failure).font(SteelType.label).opacity(0.85).padding(.top, 20) }
+            if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
         } action: {
             Button(isDone ? String(localized: "Ajouter") : String(localized: "Garder"), action: send)
                 .buttonStyle(.steelTempered)
                 .disabled(isSending || (isDone ? done.missingRequirement != nil : planned.isStrength && planned.missingRequirement() != nil))
         }
-        .fullScreenCover(isPresented: $isChoosing) {
-            SteelLiftEditPage(exercises: exercises, small: String(localized: "Tes exercices"), back: String(localized: "La séance"), tokenProvider: desk.tokenProvider) { chosen in
+        .steelSheet(isPresented: $isChoosing) {
+            SteelLiftEditPage(exercises: exercises, small: String(localized: "Tes exercices"), tokenProvider: desk.tokenProvider) { chosen in
                 if isDone { done.exercises = chosen } else { planned.exercises = chosen }
             }
-            .navigationTransition(.zoom(sourceID: "exercises", in: doors))
         }
     }
 
@@ -83,7 +81,7 @@ struct SteelNewSessionPage: View {
             } else if let start = planned.startTime.flatMap(hour(of:)) {
                 SteelLine(shape: Self.outline(minutes: minutes, effort: SteelSessionReading.effort(of: planned.intensity?.rawValue)), height: 80).padding(.top, 40)
                 HStack { Text(SteelWords.clock(start)); Spacer(); Text(SteelWords.clock(start + Double(minutes) / 60)) }
-                    .font(SteelType.caption).opacity(0.78).contentTransition(.numericText()).padding(.top, 8)
+                    .font(SteelType.caption).foregroundStyle(SharpitColor.slate).contentTransition(.numericText()).padding(.top, 8)
             }
             if let week = weekMinutes(planned.day) {
                 SteelItem(String(localized: "Ta semaine passe à"), SteelWords.duration(week + minutes)).padding(.top, 22)
@@ -128,11 +126,11 @@ struct SteelNewSessionPage: View {
             }
             if writesNote {
                 TextField("Ce que tu veux en garder", text: $note, axis: .vertical)
-                    .font(SteelType.label).lineLimit(3...8).padding(18).glassEffect(.regular, in: .rect(cornerRadius: 26)).padding(.top, 26)
+                    .font(SteelType.label).lineLimit(3...8).padding(18).steelTile(in: .rect(cornerRadius: 26)).padding(.top, 26)
             } else {
                 SteelSoftButton(String(localized: "Note"), symbol: "plus") { withAnimation(.snappy) { writesNote = true } }.padding(.top, 26)
             }
-            if let missing = done.missingRequirement { Text(missing).font(SteelType.label).opacity(0.82).padding(.top, 18) }
+            if let missing = done.missingRequirement { Text(missing).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 18) }
         }
     }
 
@@ -164,7 +162,6 @@ struct SteelNewSessionPage: View {
             }
             HStack(spacing: 10) {
                 SteelSoftButton(exercises.isEmpty ? String(localized: "Choisir les exercices") : String(localized: "Les changer"), symbol: exercises.isEmpty ? "plus" : nil) { isChoosing = true }
-                    .matchedTransitionSource(id: "exercises", in: doors)
                 if !isDone, let start { SteelSoftButton(String(localized: "Commencer")) { start(session) } }
             }
             .padding(.top, 14)

@@ -20,7 +20,7 @@ struct SteelMapPage: View {
     private static let runLength = 12.0
 
     var body: some View {
-        SteelLeaf(small: small, back: String(localized: "Séance")) {
+        SteelLeaf(small: small) {
             SteelAsk(lead: String(localized: "Colorée par"), word: Self.word(kind) + ".", choices: choices).padding(.top, 8)
             SteelRoutePlate(
                 ground: SteelGrounds.shared.ground(of: recording.detail.id, for: .map),

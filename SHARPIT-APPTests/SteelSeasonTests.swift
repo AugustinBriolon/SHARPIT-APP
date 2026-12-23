@@ -67,24 +67,6 @@ struct SteelSeasonTests {
         #expect(phases[0].weeks.count == 2)
     }
 
-    // MARK: - Between the times
-
-    @Test("Jour to Semaine bends, Semaine to Saison crosses, Jour to Saison goes straight past the week")
-    func theWayBetweenTheTimes() {
-        #expect(SteelWay(from: 0, to: 1) == .bend)
-        #expect(SteelWay(from: 1, to: 2) == .turn)
-        #expect(SteelWay(from: 2, to: 0) == .leap)
-        for way in [SteelWay.bend, .turn, .leap] {
-            for step in 0...40 {
-                let shown = SteelFold.Side.allCases.map { way.presence(of: $0, at: Double(step) / 20) }
-                #expect(shown.filter { $0 > 0.05 }.count <= 1)
-            }
-        }
-        #expect(SteelWay.turn.presence(of: .season, at: 2) == 1)
-        #expect(SteelWay.leap.presence(of: .day, at: 0) == 1)
-        #expect(SteelFoldSpring.resisted(2.6, last: 2) < 2.12)
-    }
-
     // MARK: - Records
 
     @Test("The latest mark is a distance or a power before any other kind")

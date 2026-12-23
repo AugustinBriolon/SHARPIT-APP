@@ -3,28 +3,26 @@ import SwiftUI
 /// The age of the body beside the athlete's own, what moves it, and what would make it surer.
 struct SteelAgePage: View {
     let store: SteelBodyStore
-    let back: String
 
     @State private var isImporting = false
-    @Namespace private var doors
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Âge du corps"), back: back) {
+        SteelLeaf(small: String(localized: "Âge du corps")) {
             if let age = store.overview?.synthesis.biologicalAge {
                 let years = Int(age.years.rounded())
                 SteelWhy(lead: String(localized: "Ton corps a"), word: String(localized: "\(years) ans."), reasons: reasons(age)).padding(.top, 8)
-                Text("\(years)").font(SteelType.font(150, relativeTo: .largeTitle)).tracking(-9).frame(maxWidth: .infinity).padding(.top, 6)
+                Text("\(years)").font(SteelType.font(84, weight: .semibold, relativeTo: .largeTitle)).tracking(-3).frame(maxWidth: .infinity).padding(.top, 6)
                     .dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
                 if let civil = age.chronologicalYears { rule(age, civil: civil) }
                 movers(age).padding(.top, 34)
                 surer(age).padding(.top, 26)
-                Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).opacity(0.78).padding(.top, 26)
+                Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 26)
             } else {
                 SteelSentence(BiologicalAgeReadout.requirements, size: 22).padding(.top, 8)
             }
         }
-        .fullScreenCover(isPresented: $isImporting) {
-            SteelBloodImportPage(store: store, back: String(localized: "Âge du corps")).navigationTransition(.zoom(sourceID: "import", in: doors))
+        .steelSheet(isPresented: $isImporting) {
+            SteelBloodImportPage(store: store)
         }
     }
 
@@ -69,10 +67,10 @@ struct SteelAgePage: View {
 
     private func rule(_ age: V1BiologicalAge, civil: Double) -> some View {
         VStack(spacing: 4) {
-            SteelScale(value: age.years, range: min(age.years, civil)...max(age.years, civil), ends: (civil - 6)...(civil + 6), ink: .moss, marks: 48, other: civil)
+            SteelScale(value: age.years, range: min(age.years, civil)...max(age.years, civil), ends: (civil - 6)...(civil + 6), ink: .moss, other: civil)
             ZStack {
                 SteelEnds(from: "\(Int((civil - 6).rounded()))", to: "\(Int((civil + 6).rounded()))")
-                Text("toi, \(Int(civil.rounded()))").font(SteelType.caption).opacity(0.78)
+                Text("toi, \(Int(civil.rounded()))").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             }
         }
         .accessibilityHidden(true)
@@ -95,7 +93,7 @@ struct SteelAgePage: View {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Pour l’affiner")).padding(.bottom, 4)
                 Button { isImporting = true } label: { SteelItem(String(localized: "Une prise de sang"), String(localized: "importer")) }
-                    .buttonStyle(.plain).matchedTransitionSource(id: "import", in: doors)
+                    .buttonStyle(.plain)
                 SteelFoldedItem(name: String(localized: "Ce qu’il faut demander au labo")) {
                     Text(BiologicalAgeReadout.markerLabels(missing).formatted(.list(type: .and).locale(AppLanguage.locale)))
                 }

@@ -17,10 +17,10 @@ struct SteelLinkPage: View {
     var body: some View {
         let name = SteelSessionReading.titled(item.title, sport: item.activityType).name
         let found = Self.ranked(store.candidates, like: item)
-        SteelLeaf(small: String(localized: "\(name), prévu \(SteelWords.inline(SteelWords.date(item.date)))"), back: name) {
+        SteelLeaf(small: String(localized: "\(name), prévu \(SteelWords.inline(SteelWords.date(item.date)))")) {
             SteelSentence(lead(found), size: 26).padding(.top, 8)
             if case .failed(let reason) = store.phase {
-                Text(reason).font(SteelType.label).opacity(0.82).padding(.top, 10)
+                Text(reason).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
                 if found.isEmpty {
                     SteelSoftButton(String(localized: "Réessayer")) { Task { await store.load() } }.padding(.top, 18)
                 }
@@ -34,7 +34,7 @@ struct SteelLinkPage: View {
             .allowsHitTesting(store.phase != .linking)
             .padding(.top, 10)
             if let first = found.first, looksLike(first), found.count > 1 {
-                Text("La première ressemble le plus à ce qui était prévu.").font(SteelType.label).opacity(0.82).padding(.top, 20)
+                Text("La première ressemble le plus à ce qui était prévu.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20)
             }
         }
         .task { await store.load() }
@@ -53,11 +53,11 @@ struct SteelLinkPage: View {
 
     private func row(_ candidate: SessionLinkCandidate, isLikeliest: Bool) -> some View {
         HStack(spacing: 14) {
-            SteelKnob(symbol: V1ActivityType(sportLabel: candidate.sport).steelSymbol, heat: isLikeliest ? 0.86 : 0.5, diameter: 36).frame(width: 44)
+            SteelEngraving(mark: .symbol(V1ActivityType(sportLabel: candidate.sport).steelSymbol), ink: V1ActivityType(sportLabel: candidate.sport).steelInk, isLit: isLikeliest).frame(width: 44)
             VStack(alignment: .leading, spacing: 1) {
                 Text(candidate.title).font(SteelType.font(isLikeliest ? 24 : 19, weight: isLikeliest ? .medium : .regular)).tracking(-0.6)
                 Text([candidate.dayLabel, candidate.durationLabel].compactMap(\.self).joined(separator: ", "))
-                    .font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                    .font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
             }
             Spacer(minLength: 0)
         }

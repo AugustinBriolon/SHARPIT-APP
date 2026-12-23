@@ -5,8 +5,6 @@ import SwiftUI
 struct SteelDonePage: View {
     let store: SteelDoneStore
     let usualDay: Double?
-    let back: String
-    let flight: SteelFlight
     let close: () -> Void
     let open: SteelOpener
 
@@ -23,7 +21,6 @@ struct SteelDonePage: View {
     @State private var checking: PainReassessment?
     @State private var form: ActivityEditing?
     @State private var isPickingGoal = false
-    @Namespace private var doors
     @Namespace private var figure
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -32,39 +29,38 @@ struct SteelDonePage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                head.zIndex(4)
                 if let recording = store.recording {
                     sentence(recording).padding(.top, 10)
                     record
                     if SteelRace.legs(of: recording.detail).count > 1 {
-                        SteelRacedLegs(detail: recording.detail, doors: doors) { open(.activity($0)) }.padding(.top, 20).padding(.bottom, 14).opacity(flight.words)
+                        SteelRacedLegs(detail: recording.detail) { open(.activity($0)) }.padding(.top, 20).padding(.bottom, 14)
                     }
                     drawing(recording).padding(.top, 14)
-                    below(recording).padding(.top, 16).opacity(flight.words)
+                    below(recording).padding(.top, 16)
                 } else if let failure = store.failure {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Je n’arrive pas à la lire,"), size: 26)
                         GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
                     }
                     .padding(.top, 8)
-                    Text(failure).font(SteelType.label).opacity(0.82).padding(.top, 10)
+                    Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
                 } else {
-                    SteelSentence(String(localized: "Je lis ta séance"), size: 26).padding(.top, 8).opacity(flight.words)
+                    SteelSentence(String(localized: "Je lis ta séance"), size: 26).padding(.top, 8)
                 }
             }
             .steelColumn()
             .padding(.top, 2)
-            .padding(.bottom, 110)
+            .padding(.bottom, 32)
         }
         .steelScroll()
-        .steelPullsClosed(close: close)
-        .overlay(alignment: .bottom) { SteelLeafBar(back: back, close: close, openCoach: discuss).opacity(flight.words) }
+        .steelBar(store.recording.map { SteelWords.date($0.detail.date) } ?? "", choices: menu, openCoach: discuss)
+        .steelPage()
         .task { await store.load() }
         .onChange(of: store.recording?.opening, initial: true) { _, kind in if shown == nil || !isKnown(shown) { shown = kind } }
         .onChange(of: comparisons, initial: true) { _, found in if against.map(found.contains) != true { against = found.first } }
-        .fullScreenCover(isPresented: $isMapOpen) {
+        .steelSheet(isPresented: $isMapOpen) {
             if let recording = store.recording {
-                SteelMapPage(recording: recording, small: moment(recording), kind: shown).navigationTransition(.zoom(sourceID: "map", in: doors))
+                SteelMapPage(recording: recording, small: moment(recording), kind: shown)
             }
         }
         .sheet(item: $checking) { pain in
@@ -99,13 +95,6 @@ struct SteelDonePage: View {
 
     // MARK: - Head
 
-    private var head: some View {
-        Text(store.recording.map(moment) ?? " ")
-            .font(SteelType.note).opacity(0.76)
-            .opacity(flight.words)
-            .steelHead(menu, shown: flight.words)
-    }
-
     /// « Tempo, mercredi 9 à 18 h 31 ».
     private func moment(_ recording: SteelRecording) -> String {
         let detail = recording.detail
@@ -130,7 +119,6 @@ struct SteelDonePage: View {
                     }
                 )
             }
-            .opacity(flight.words)
         }
     }
 
@@ -142,7 +130,6 @@ struct SteelDonePage: View {
                 Text("Record : \(store.records.map { $0.label.lowercasedFirst }.joined(separator: ", "))").font(SteelType.label)
             }
             .padding(.top, 10)
-            .opacity(flight.words)
             .accessibilityElement(children: .combine)
         }
     }
@@ -161,29 +148,27 @@ struct SteelDonePage: View {
     private func drawing(_ recording: SteelRecording) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if recording.detail.type == .strength {
-                SteelWorkedBody(sets: recording.detail.strengthSets).opacity(flight.words)
+                SteelWorkedBody(sets: recording.detail.strengthSets)
             } else if showsLanes(recording) {
-                SteelSwimLanes(recording: recording).opacity(flight.words)
+                SteelSwimLanes(recording: recording)
             } else if recording.hasRoute, recording.detail.type != .hike {
                 Button { isMapOpen = true } label: {
                     SteelRoutePlate(
-                        ground: SteelGrounds.shared.ground(of: store.id, for: .plate), morph: morph, grown: flight.homes[.map] == nil ? 1 : flight.progress,
+                        ground: SteelGrounds.shared.ground(of: store.id, for: .plate), morph: morph, grown: 1,
                         blend: blend, finger: finger, label: mapLabel(recording)
                     )
                 }
                 .buttonStyle(.plain)
-                .matchedTransitionSource(id: "map", in: doors)
                 .accessibilityHint("Ouvre la carte entière")
-                .modifier(SteelRise(home: flight.homes[.map]?.frame, progress: flight.progress, words: flight.words))
                 .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .plate) }
             }
             // A lift's own figures stand under what was lifted: a strength session has no route and no pace.
-            if recording.detail.type != .strength { figures(recording).padding(.top, 14).opacity(flight.words) }
+            if recording.detail.type != .strength { figures(recording).padding(.top, 14) }
             if measure(shown) != nil, !showsLanes(recording), recording.detail.type != .strength {
                 trace(recording).padding(.top, 4)
                 if recording.detail.type == .hike, recording.hasRoute {
                     SteelSoftButton(String(localized: "Voir la carte"), symbol: "map") { isMapOpen = true }
-                        .matchedTransitionSource(id: "map", in: doors).padding(.top, 20).opacity(flight.words)
+                        .padding(.top, 20)
                 }
             }
         }
@@ -206,9 +191,9 @@ struct SteelDonePage: View {
             ForEach(first) { measure in
                 Button { show(measure) } label: {
                     VStack(spacing: 0) {
-                        Text(finger.map(measure.reading) ?? measure.total).font(SteelType.font(21, weight: .medium, relativeTo: .title3)).tracking(-0.7)
+                        Text(finger.map(measure.reading) ?? measure.total).font(SteelType.font(21, weight: .medium, relativeTo: .title3)).tracking(-0.4)
                             .monospacedDigit().contentTransition(.numericText())
-                        Text(finger == nil ? measure.unit : unit(of: measure, in: recording)).font(SteelType.font(12, relativeTo: .caption)).opacity(0.8)
+                        Text(finger == nil ? measure.unit : unit(of: measure, in: recording)).font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -219,7 +204,7 @@ struct SteelDonePage: View {
                 .allowsHitTesting(measure.isDrawn && !showsLanes(recording))
                 .background {
                     if measure.kind == shown, measure.isDrawn, !showsLanes(recording), first.count > 1 {
-                        Color.clear.glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20)).matchedGeometryEffect(id: "on", in: figure)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(SharpitColor.tile).matchedGeometryEffect(id: "on", in: figure)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -250,8 +235,8 @@ struct SteelDonePage: View {
         let share = ghost.map { min(1, 1 / max($0.axis, 0.01)) } ?? 1
         return GeometryReader { proxy in
             SteelTrace(
-                morph: morph, grown: flight.homes[.line] == nil ? 1 : flight.progress, blend: blend, share: share,
-                ghost: ghost?.drawn, presence: ghost == nil ? 0 : flight.words, finger: finger, tall: traceHeight
+                morph: morph, grown: 1, blend: blend, share: share,
+                ghost: ghost?.drawn, presence: ghost == nil ? 0 : 1, finger: finger, tall: traceHeight
             )
             .contentShape(.rect)
             .overlay {
@@ -267,7 +252,6 @@ struct SteelDonePage: View {
             }
         }
         .frame(height: SteelTrace.head + traceHeight)
-        .modifier(SteelRise(home: flight.homes[.line]?.frame, progress: flight.progress, words: flight.words))
         .accessibilityElement()
         .accessibilityLabel("Ta séance minute par minute")
         .accessibilityValue(finger.flatMap { at in measure(shown).map { "\($0.reading(at: at)) \($0.unit)" } } ?? "")
@@ -343,7 +327,7 @@ struct SteelDonePage: View {
                 if against == .plan, let score = recording.detail.plannedSession?.analysis?.complianceScore {
                     VStack(alignment: .trailing, spacing: -1) {
                         Text(verbatim: "\(Int(score.rounded()))").font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-1)
-                        Text("conformité").font(SteelType.font(12, relativeTo: .caption)).opacity(0.8)
+                        Text("conformité").font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
                     }
                     .fixedSize()
                     .accessibilityElement(children: .ignore)
@@ -393,23 +377,23 @@ struct SteelDonePage: View {
                     GlassWord(verdict.word) { isTellingWhy = true }.steelPopover(isPresented: $isTellingWhy, width: 340) { findings }
                 }
                 if let next = analysis.recommendation ?? analysis.summary {
-                    Text(next).font(SteelType.label).lineSpacing(2).opacity(0.8).fixedSize(horizontal: false, vertical: true)
+                    Text(next).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else if let narrative = detail.narrativeAnalysis {
             VStack(alignment: .leading, spacing: 10) {
                 SteelSentence(narrative.headline, size: 24)
-                Text(narrative.narrative).font(SteelType.label).lineSpacing(2).opacity(0.82).lineLimit(showsWords ? nil : 3)
+                Text(narrative.narrative).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).lineLimit(showsWords ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
                 if !showsWords { GlassWord(String(localized: "Lire la suite"), size: 17) { withAnimation(.smooth) { showsWords = true } } }
             }
         } else if detail.plannedSession?.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) == true {
-            Text("Ton coach lit ta séance.").font(SteelType.label).opacity(0.82)
+            Text("Ton coach lit ta séance.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 SteelSoftButton(store.isAsking ? String(localized: "Ton coach lit ta séance") : String(localized: "Demander l’avis du coach")) { Task { await store.askCoach() } }
                     .disabled(store.isAsking).opacity(store.isAsking ? 0.6 : 1)
-                if let notice = store.notice { Text(notice).font(SteelType.note).opacity(0.8) }
+                if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
             }
         }
     }
@@ -435,7 +419,7 @@ struct SteelDonePage: View {
         VStack(alignment: .leading, spacing: 22) {
             Button { withAnimation(.snappy) { showsAll.toggle() } } label: {
                 HStack(spacing: 8) {
-                    Text("Tous les chiffres").font(SteelType.font(17, weight: .medium))
+                    Text("Tous les chiffres").font(SteelType.font(16, weight: .medium))
                     Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).rotationEffect(.degrees(showsAll ? 180 : 0))
                 }
                 .padding(.horizontal, 20)
@@ -443,7 +427,7 @@ struct SteelDonePage: View {
                 .contentShape(.capsule)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .steelTile()
             .accessibilityValue(showsAll ? String(localized: "Ouvert") : String(localized: "Fermé"))
             if showsAll {
                 SteelFacts(facts: SteelDoneFacts.facts(of: recording)).transition(.scale(scale: 0.9, anchor: .topLeading).combined(with: .opacity))
@@ -500,26 +484,6 @@ struct SteelDonePage: View {
     }
 }
 
-/// Climbs from where the day showed it, keeping its own size to the plate itself.
-private struct SteelRise: ViewModifier, Animatable {
-    let home: CGRect?
-    var progress: Double
-    let words: Double
-
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        let away = home == nil ? 0 : 1 - progress
-        let from = home?.minY ?? 0
-        return content
-            .visualEffect { content, proxy in content.offset(y: (from - proxy.frame(in: .global).minY) * away) }
-            .opacity(home == nil ? words : 1)
-    }
-}
-
 /// What the coach read in it: what held, then what to watch.
 private struct SteelFindings: View {
     private let lines: [(symbol: String, text: String)]
@@ -535,7 +499,7 @@ private struct SteelFindings: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    Image(systemName: line.symbol).font(.system(size: line.symbol == "circle.fill" ? 6 : 14, weight: .semibold)).frame(width: 18).opacity(0.8)
+                    Image(systemName: line.symbol).font(.system(size: line.symbol == "circle.fill" ? 6 : 14, weight: .semibold)).frame(width: 18).foregroundStyle(SharpitColor.slate)
                     Text(line.text).font(SteelType.font(16)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }

@@ -29,34 +29,6 @@ struct SteelTimeTests {
         #expect(track.angle(1) == 0)
     }
 
-    @Test("The spring lands on its target, whatever the frame rate, and turns back half-way")
-    func theSpringLands() {
-        for frame in [1.0 / 120, 1.0 / 60, 0.05] {
-            var spring = SteelFoldSpring(target: 1)
-            var time = 0.0
-            while !spring.isAtRest, time < 3 {
-                spring.advance(by: frame)
-                time += frame
-            }
-            #expect(spring.isAtRest)
-            #expect(time < 1.5)
-        }
-        var spring = SteelFoldSpring(target: 1)
-        for _ in 0..<12 { spring.advance(by: 1.0 / 60) }
-        let (place, speed) = (spring.position, spring.velocity)
-        spring.target = 0
-        spring.advance(by: 0.001)
-        #expect(abs(spring.position - place) < 0.02)
-        #expect(spring.velocity < speed)
-    }
-
-    @Test("Pulled past an end, the track resists")
-    func theTrackResistsPastItsEnds() {
-        #expect(SteelFoldSpring.resisted(0.4) == 0.4)
-        #expect(SteelFoldSpring.resisted(1.5) > 1 && SteelFoldSpring.resisted(1.5) < 1.12)
-        #expect(SteelFoldSpring.resisted(-0.5) < 0 && SteelFoldSpring.resisted(-0.5) > -0.12)
-    }
-
     // MARK: - Jour
 
     private func session(

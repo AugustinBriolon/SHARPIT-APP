@@ -4,7 +4,6 @@ import SwiftUI
 /// Who the athlete is, as sentences to correct.
 struct SteelProfilePage: View {
     let store: SteelMeStore
-    let back: String
 
     private enum Word { case first, last, birth, height }
 
@@ -17,7 +16,7 @@ struct SteelProfilePage: View {
 
     var body: some View {
         let athlete = store.athlete
-        SteelLeaf(small: String(localized: "Ton profil"), back: back) {
+        SteelLeaf(small: String(localized: "Ton profil")) {
             SteelWordFlow {
                 SteelSentence(String(localized: "Tu t’appelles"), size: 28)
                 name(first.isEmpty ? String(localized: "ton prénom ?") : first, .first, String(localized: "Ton prénom"), $first)

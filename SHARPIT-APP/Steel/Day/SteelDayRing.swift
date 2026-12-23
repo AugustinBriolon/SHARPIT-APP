@@ -5,7 +5,6 @@ import SwiftUI
 struct SteelDayRing<Heart: View>: View {
     let facts: SteelDayFacts
     @Binding var hour: Double
-    let fold: SteelFold
     let open: (SteelSession) -> Void
     @ViewBuilder let heart: Heart
 
@@ -23,8 +22,6 @@ struct SteelDayRing<Heart: View>: View {
                 filled: facts.isWaitingForData ? 0 : facts.share(of: hour),
                 bead: facts.isWaitingForData ? 0 : 1, isDark: colorScheme == .dark
             ))
-            // The balls live on the ring only at rest: in flight the track carries them.
-            .opacity(fold.isFlying ? 0 : 1)
             handle(crown: crown)
             ForEach(facts.sessions.filter { $0.hour != nil }) { session in
                 if let start = session.hour {
@@ -34,7 +31,6 @@ struct SteelDayRing<Heart: View>: View {
                     }
                     .buttonStyle(.plain)
                     .position(SteelTrackGeometry.ringPoint(at: facts.share(of: start), crown: crown))
-                    .opacity(fold.isFlying ? 0 : 1)
                     .accessibilityLabel(session.name)
                     .accessibilityValue(SteelWords.clock(start))
                 }
@@ -44,10 +40,6 @@ struct SteelDayRing<Heart: View>: View {
                 .position(x: proxy.size.width / 2, y: Self.top + SteelTrackGeometry.ringDiameter / 2 - 2)
         }
         .frame(height: Self.height)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-            fold.crown = CGPoint(x: frame.midX, y: frame.minY + Self.top)
-        }
-        .onChange(of: facts.share(of: hour), initial: true) { _, share in fold.dayFilled = share }
     }
 
     private func handle(crown: CGPoint) -> some View {

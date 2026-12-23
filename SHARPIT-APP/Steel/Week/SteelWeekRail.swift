@@ -9,7 +9,6 @@ struct SteelWeekRail: View {
     /// 0 for Monday; negative when the week is ahead, past 6 when it is over.
     let today: Int
     @Binding var chosenDay: Int?
-    let fold: SteelFold
     let move: (SteelSession, Int) -> Void
 
     @State private var held: String?
@@ -29,16 +28,10 @@ struct SteelWeekRail: View {
                 ))
                 .frame(width: width + 48, height: Self.trackHeight)
                 .offset(x: -24, y: (Self.seatHeight - Self.trackHeight) / 2)
-                .opacity(fold.isFlying ? 0 : 1)
                 .accessibilityHidden(true)
                 ForEach(sessions) { seat($0, width: width) }
             }
             .frame(height: Self.seatHeight)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                fold.rail = CGPoint(x: frame.midX, y: frame.midY)
-                fold.contentWidth = frame.width
-            }
-            .onChange(of: filled, initial: true) { _, share in fold.weekFilled = share }
             labels
         }
     }
@@ -62,7 +55,6 @@ struct SteelWeekRail: View {
             .offset(y: isHeld ? -9 : 0)
             .position(x: place + (isHeld ? pull : 0), y: Self.seatHeight / 2)
             .zIndex(isHeld ? 2 : 1)
-            .opacity(fold.isFlying ? 0 : 1)
             .gesture(grip(on: session, width: width))
             .onTapGesture { withAnimation(.snappy) { chosenDay = session.day } }
             .accessibilityElement()
@@ -112,9 +104,9 @@ struct SteelWeekRail: View {
                     VStack(spacing: 0) {
                         Text(date.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: ""))
                             .font(SteelType.font(12, relativeTo: .caption))
-                            .opacity(0.78)
+                            .foregroundStyle(SharpitColor.slate)
                         Text(date.formatted(.dateTime.day()))
-                            .font(SteelType.font(15, weight: index == today ? .bold : .regular, relativeTo: .subheadline))
+                            .font(SteelType.font(14, weight: index == today ? .bold : .regular, relativeTo: .subheadline))
                         Capsule().frame(width: 16, height: 2.4).opacity(index == today ? 1 : 0).padding(.top, 2)
                     }
                     .lineLimit(1)

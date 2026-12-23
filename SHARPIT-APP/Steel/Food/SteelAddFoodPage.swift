@@ -3,7 +3,6 @@ import SwiftUI
 /// What was eaten: searched, or taken from what is usual in one touch.
 struct SteelAddFoodPage: View {
     let store: SteelFoodStore
-    let back: String
 
     @State private var meal: FoodLogMeal
     @State private var query = ""
@@ -14,7 +13,6 @@ struct SteelAddFoodPage: View {
     @State private var dictation = CoachDictation()
     @State private var deleting: V1SavedMeal?
     @FocusState private var isSearchFocused: Bool
-    @Namespace private var doors
 
     enum Shelf: CaseIterable { case habits, meals, own
 
@@ -35,15 +33,15 @@ struct SteelAddFoodPage: View {
         var id: Self { self }
     }
 
-    init(store: SteelFoodStore, meal: FoodLogMeal, back: String) {
-        (self.store, self.back) = (store, back)
+    init(store: SteelFoodStore, meal: FoodLogMeal) {
+        (self.store) = (store)
         _meal = State(initialValue: meal)
     }
 
     private var isSearching: Bool { FoodSearchStore.isSearchable(query) }
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.dayId), back: back) {
+        SteelLeaf(small: TrainingDayId.displayName(store.dayId)) {
             SteelWordFlow {
                 SteelSentence(String(localized: "Qu’as-tu mangé"), size: 26)
                 GlassMenu(Self.at(meal) + " ?", choices: FoodLogMeal.allCases.map { option in
@@ -53,7 +51,7 @@ struct SteelAddFoodPage: View {
             .padding(.top, 8)
             field.padding(.top, 12)
             if !added.isEmpty {
-                Text("Ajouté : \(added.formatted(.list(type: .and).locale(AppLanguage.locale)))").font(SteelType.note).opacity(0.82).padding(.top, 12).transition(.opacity)
+                Text("Ajouté : \(added.formatted(.list(type: .and).locale(AppLanguage.locale)))").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12).transition(.opacity)
             }
             if isSearching { found.padding(.top, 18) } else {
                 ways.padding(.top, 22)
@@ -64,7 +62,7 @@ struct SteelAddFoodPage: View {
                 usual.padding(.top, 8)
             }
         }
-        .fullScreenCover(item: $leaf) { page($0).navigationTransition(.zoom(sourceID: $0, in: doors)) }
+        .steelPush(item: $leaf) { page($0) }
         .confirmationDialog("Supprimer ce repas gardé ?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { saved in
             Button("Supprimer", role: .destructive) { Task { await store.kept.delete(saved) } }
         } message: { _ in
@@ -105,7 +103,7 @@ struct SteelAddFoodPage: View {
         }
         .padding(.leading, 18).padding(.trailing, 6)
         .frame(minHeight: 54)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .steelTile()
     }
 
     private func listen() {
@@ -118,16 +116,16 @@ struct SteelAddFoodPage: View {
             let foods: [(product: V1FoodProduct, grams: Double)] = results.eaten.map { ($0.product, $0.lastGrams) }
                 + (results.own + results.generic + results.products).map { ($0, store.usualGrams(of: $0)) }
             if foods.isEmpty {
-                Text(store.search.isSearching ? "Je cherche" : "Je ne connais pas cet aliment.").font(SteelType.label).opacity(0.82)
+                Text(store.search.isSearching ? "Je cherche" : "Je ne connais pas cet aliment.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             }
             VStack(spacing: 4) { ForEach(foods, id: \.product.id) { row($0.product, grams: $0.grams) } }
-            if store.search.isOffline { Text("Hors ligne : seulement ce que tu as déjà mangé.").font(SteelType.note).opacity(0.8).padding(.top, 10) }
+            if store.search.isOffline { Text("Hors ligne : seulement ce que tu as déjà mangé.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 10) }
             // Their licences ask for these names wherever their foods are listed.
-            if let source = V1FoodProduct.attribution(for: foods.map(\.product)) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).opacity(0.7).padding(.top, 14) }
+            if let source = V1FoodProduct.attribution(for: foods.map(\.product)) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         } else if let failure = store.search.failure {
-            Text(failure).font(SteelType.label).opacity(0.82)
+            Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate)
         } else {
-            Text("Je cherche").font(SteelType.label).opacity(0.82)
+            Text("Je cherche").font(SteelType.label).foregroundStyle(SharpitColor.slate)
         }
         SteelSoftButton(String(localized: "Créer « \(query.trimmingCharacters(in: .whitespaces)) »"), symbol: "plus") { leaf = .create }.padding(.top, 16)
     }
@@ -140,8 +138,8 @@ struct SteelAddFoodPage: View {
                 SteelChoice(title: String(localized: "Prendre une photo")) { leaf = .photo(.camera) },
                 SteelChoice(title: String(localized: "Choisir dans mes photos")) { leaf = .photo(.library) },
             ]) { SteelFoodWayLabel(name: String(localized: "Photo"), symbol: "camera.fill") }
-            if BarcodeScannerView.isSupported { SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan }.matchedTransitionSource(id: Leaf.scan, in: doors) }
-            SteelFoodWay(name: String(localized: "Raconter"), symbol: "text.bubble.fill") { leaf = .tell }.matchedTransitionSource(id: Leaf.tell, in: doors)
+            if BarcodeScannerView.isSupported { SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan } }
+            SteelFoodWay(name: String(localized: "Raconter"), symbol: "text.bubble.fill") { leaf = .tell }
             SteelMenu(choices: [
                 SteelChoice(title: String(localized: "Un aliment"), effect: String(localized: "D’après son étiquette")) { leaf = .create },
                 SteelChoice(title: String(localized: "Une recette"), effect: String(localized: "Avec ses ingrédients")) { leaf = .recipe },
@@ -178,11 +176,11 @@ struct SteelAddFoodPage: View {
                 if store.own.foods.isEmpty { empty(String(localized: "Les aliments et les recettes que tu crées viendront ici.")) }
                 ForEach(store.own.foods) { row($0, grams: store.usualGrams(of: $0)) }
             }
-            if let failure = store.own.failure ?? store.kept.failure { Text(failure).font(SteelType.note).opacity(0.85) }
+            if let failure = store.own.failure ?? store.kept.failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
         }
     }
 
-    private func empty(_ words: String) -> some View { Text(words).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8) }
+    private func empty(_ words: String) -> some View { Text(words).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8) }
 
     /// Touched, it opens on its portion; its « + » puts in the usual one.
     private func row(_ product: V1FoodProduct, grams: Double) -> some View {
@@ -194,21 +192,19 @@ struct SteelAddFoodPage: View {
         }
         .onTapGesture { leaf = .portion(product) }
         .accessibilityAction(named: "Choisir la portion") { leaf = .portion(product) }
-        .matchedTransitionSource(id: Leaf.portion(product), in: doors)
     }
 
     private func say(_ name: String) { withAnimation(.smooth) { added.append(name) } }
 
     @ViewBuilder
     private func page(_ leaf: Leaf) -> some View {
-        let back = SteelFoodWords.meal(meal)
         switch leaf {
-        case .portion(let product): SteelPortionPage(store: store, subject: .product(product), meal: meal, back: back, onAdded: say)
-        case .scan: SteelScanPage(store: store, meal: meal, back: back, onAdded: say)
-        case .tell: SteelTellPage(store: store, meal: meal, back: back, onAdded: say)
-        case .photo(let source): SteelTellPage(store: store, meal: meal, back: back, source: source, onAdded: say)
-        case .create: SteelOwnFoodPage(store: store, food: nil, name: query, meal: meal, back: back, onAdded: say)
-        case .recipe: SteelRecipePage(store: store, recipe: nil, back: back)
+        case .portion(let product): SteelPortionPage(store: store, subject: .product(product), meal: meal, onAdded: say)
+        case .scan: SteelScanPage(store: store, meal: meal, onAdded: say)
+        case .tell: SteelTellPage(store: store, meal: meal, onAdded: say)
+        case .photo(let source): SteelTellPage(store: store, meal: meal, source: source, onAdded: say)
+        case .create: SteelOwnFoodPage(store: store, food: nil, name: query, meal: meal, onAdded: say)
+        case .recipe: SteelRecipePage(store: store, recipe: nil)
         }
     }
 }

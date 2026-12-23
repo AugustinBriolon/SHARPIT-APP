@@ -44,7 +44,7 @@ struct SteelConsentPage: View {
                         note: String(localized: "Sans elle : tes données et ton plan, sans coach ni ajustements."), symbol: "bubble.left.fill", ink: .indigo
                     )
                     SteelLegalLinks().padding(.top, 20)
-                    Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).opacity(0.78).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                    Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
                 }
                 .steelColumn()
                 .padding(.top, 26)
@@ -57,10 +57,10 @@ struct SteelConsentPage: View {
                     withAnimation(.smooth) { (terms, privacy, health, coach) = (true, true, true, true) }
                     Task { await save() }
                 } label: { if isSaving { ProgressView() } else { Text("Tout accepter") } }
-                    .buttonStyle(.steelCold).disabled(isSaving)
+                    .buttonStyle(.steelTempered).disabled(isSaving)
                 Button { Task { await save() } } label: {
                     Text(reason == .healthWithdrawn ? "Réactiver avec ma sélection" : "Continuer avec ma sélection")
-                        .font(SteelType.font(17, weight: .medium)).frame(maxWidth: .infinity, minHeight: 50).contentShape(.rect)
+                        .font(SteelType.font(16, weight: .medium)).frame(maxWidth: .infinity, minHeight: 50).contentShape(.rect)
                 }
                 .buttonStyle(.plain).disabled(!canSave).opacity(canSave ? 1 : 0.45)
             }
@@ -109,11 +109,11 @@ struct SteelStopPage: View {
             Spacer()
             SteelKnot(size: 76, isStill: true).padding(.leading, -8)
             SteelSentence(title, size: 34).padding(.top, 14)
-            Text(note).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            Text(note).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             Spacer()
-            Button(action, action: act).buttonStyle(.steelCold)
+            Button(action, action: act).buttonStyle(.steelTempered)
             if let other {
-                Button(action: other.act) { Text(other.title).font(SteelType.font(17, weight: .medium)).frame(maxWidth: .infinity, minHeight: 56).contentShape(.rect) }.buttonStyle(.plain)
+                Button(action: other.act) { Text(other.title).font(SteelType.font(16, weight: .medium)).frame(maxWidth: .infinity, minHeight: 56).contentShape(.rect) }.buttonStyle(.plain)
             }
         }
         .steelColumn()

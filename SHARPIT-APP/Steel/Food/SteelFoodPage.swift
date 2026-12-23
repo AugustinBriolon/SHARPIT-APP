@@ -5,7 +5,6 @@ struct SteelFoodPage: View {
     let store: SteelFoodStore
     /// The athlete's diets, kept with the journal's preferences.
     let journal: JournalStore
-    let back: String
     let open: SteelOpener
     var start: Leaf?
 
@@ -17,22 +16,26 @@ struct SteelFoodPage: View {
         case tell(FoodLogMeal, String)
         case goal, diet
 
+        /// Something to read; the others are filled in.
+        var isRead: Bool { if case .meal = self { true } else { false } }
+
         var id: Self { self }
     }
 
     @State private var leaf: Leaf?
+    /// The page asked for opens once: coming back here must not open it again.
+    @State private var hasStarted = false
     @State private var isPickingDay = false
     @State private var isAskingPro = false
-    @Namespace private var doors
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.dayId), back: back, openCoach: { open(.discuss(CoachDiscussContext(target: .nutrition(trainingDayId: store.dayId), label: String(localized: "Ta nutrition du jour")))) }) {
+        SteelLeaf(small: TrainingDayId.displayName(store.dayId), openCoach: { open(.discuss(CoachDiscussContext(target: .nutrition(trainingDayId: store.dayId), label: String(localized: "Ta nutrition du jour")))) }) {
             sentence.steelHead(choices).padding(.top, 8)
                 .steelPopover(isPresented: $isPickingDay) { days }
             if let goal = store.goal {
-                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: store.eaten[$0] * $0.kcalPerGram, color: $0.ink.color.mix(with: .black, by: 0.1)) }, total: max(goal, store.eaten.kcal), height: 34).padding(.top, 22)
+                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: store.eaten[$0] * $0.kcalPerGram, color: $0.ink.color) }, total: max(goal, store.eaten.kcal), height: 34).padding(.top, 22)
             }
             macros.padding(.top, 22)
             ways.padding(.top, 30)
@@ -40,26 +43,26 @@ struct SteelFoodPage: View {
             reading.padding(.top, 34)
             behind.padding(.top, 34)
         }
-        .fullScreenCover(item: $leaf) { page($0).navigationTransition(.zoom(sourceID: source($0), in: doors)) }
+        .steelPush(item: $leaf.only(\.isRead)) { page($0) }
+        .steelSheet(item: $leaf.only { !$0.isRead }) { page($0) }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task {
             await store.load()
-            if let start, leaf == nil { leaf = start }
+            if let start, !hasStarted { (leaf, hasStarted) = (start, true) }
             await store.allowance.load()
         }
     }
 
     @ViewBuilder
     private func page(_ leaf: Leaf) -> some View {
-        let fuel = String(localized: "Carburant")
         switch leaf {
-        case .meal(let meal): SteelMealPage(store: store, meal: meal, back: fuel)
-        case .add(let meal): SteelAddFoodPage(store: store, meal: meal, back: fuel)
-        case .scan(let meal): SteelScanPage(store: store, meal: meal, back: fuel)
-        case .photo(let meal, let source): SteelTellPage(store: store, meal: meal, back: fuel, source: source)
-        case .tell(let meal, let words): SteelTellPage(store: store, meal: meal, back: fuel, words: words)
-        case .goal: SteelFoodGoalPage(store: store, back: fuel)
-        case .diet: SteelDietPage(journal: journal, back: fuel)
+        case .meal(let meal): SteelMealPage(store: store, meal: meal)
+        case .add(let meal): SteelAddFoodPage(store: store, meal: meal)
+        case .scan(let meal): SteelScanPage(store: store, meal: meal)
+        case .photo(let meal, let source): SteelTellPage(store: store, meal: meal, source: source)
+        case .tell(let meal, let words): SteelTellPage(store: store, meal: meal, words: words)
+        case .goal: SteelFoodGoalPage(store: store)
+        case .diet: SteelDietPage(journal: journal)
         }
     }
 
@@ -87,7 +90,7 @@ struct SteelFoodPage: View {
                         SteelSentence(String(localized: "Je n’arrive pas à lire ta journée,"), size: 26)
                         GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
                     }
-                    Text(failure).font(SteelType.note).opacity(0.8)
+                    Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate)
                 }
             } else {
                 SteelSentence(String(localized: "Je lis ta journée"), size: 26)
@@ -101,7 +104,7 @@ struct SteelFoodPage: View {
         } else {
             SteelWordFlow {
                 SteelSentence(eaten > 0 ? String(localized: "\(SteelFoodWords.kcal(eaten)) kcal, sur") : String(localized: "Combien dois-tu manger ?"), size: 26)
-                GlassWord(eaten > 0 ? String(localized: "quel objectif ?") : String(localized: "Fixe-le.")) { leaf = .goal }.matchedTransitionSource(id: Leaf.goal, in: doors)
+                GlassWord(eaten > 0 ? String(localized: "quel objectif ?") : String(localized: "Fixe-le.")) { leaf = .goal }
             }
         }
     }
@@ -145,7 +148,7 @@ struct SteelFoodPage: View {
                     if typeSize.isAccessibilitySize { Spacer(minLength: 0) } else {
                         GeometryReader { proxy in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(.primary.opacity(0.18)).frame(height: 3)
+                                Capsule().fill(SharpitColor.foreground.opacity(0.18)).frame(height: 3)
                                 Capsule().fill(kind.ink.color).frame(width: proxy.size.width * min(1, aim.map { $0 > 0 ? value / $0 : 0 } ?? 0), height: 5)
                             }
                             .frame(maxHeight: .infinity)
@@ -154,8 +157,8 @@ struct SteelFoodPage: View {
                         .frame(height: 20)
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text("\(Int(value.rounded()))").font(SteelType.font(19, weight: .medium)).contentTransition(.numericText())
-                        Text(aim.map { "/ \(Int($0.rounded())) g" } ?? "g").font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78)
+                        Text("\(Int(value.rounded()))").font(SteelType.font(16, weight: .medium)).contentTransition(.numericText())
+                        Text(aim.map { "/ \(Int($0.rounded())) g" } ?? "g").font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                     }
                     .fixedSize()
                 }
@@ -166,13 +169,13 @@ struct SteelFoodPage: View {
 
     private var ways: some View {
         HStack(alignment: .top, spacing: 0) {
-            SteelFoodWay(name: String(localized: "Ajouter"), symbol: "plus") { leaf = .add(next) }.matchedTransitionSource(id: Leaf.add(next), in: doors)
+            SteelFoodWay(name: String(localized: "Ajouter"), symbol: "plus") { leaf = .add(next) }
             SteelMenu(choices: [
                 SteelChoice(title: String(localized: "Prendre une photo")) { leaf = .photo(next, .camera) },
                 SteelChoice(title: String(localized: "Choisir dans mes photos")) { leaf = .photo(next, .library) },
             ]) { SteelFoodWayLabel(name: String(localized: "Photo"), symbol: "camera.fill") }
             if BarcodeScannerView.isSupported {
-                SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan(next) }.matchedTransitionSource(id: Leaf.scan(next), in: doors)
+                SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan(next) }
             }
             SteelFoodWay(name: String(localized: "Raconter"), symbol: "text.bubble.fill") { leaf = .tell(next, "") }
         }
@@ -186,13 +189,12 @@ struct SteelFoodPage: View {
             ForEach(store.log.sections) { section in
                 let isEmpty = section.entries.isEmpty, isSkipped = store.log.isSkipped(section.meal)
                 Button { leaf = isEmpty && !isSkipped ? .add(section.meal) : .meal(section.meal) } label: {
-                    SteelItem(name: SteelFoodWords.meal(section.meal), note: isSkipped ? String(localized: "sauté") : isEmpty ? String(localized: "rien de noté") : NutritionReadout.mealLine(section.entries.map(\.name))) {
+                    SteelItem(name: SteelFoodWords.meal(section.meal), note: isSkipped ? String(localized: "sauté") : isEmpty ? String(localized: "rien de noté") : NutritionReadout.mealLine(section.entries.map(\.name)), mark: SteelEngraving(mark: .letters(NutritionReadout.mealEmoji(section.meal.rawValue)))) {
                         if !isEmpty { SteelEnergy(kcal: section.kcal) } else if !isSkipped { Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).opacity(0.6) }
                     }
                     .lineLimit(2)
                 }
                 .buttonStyle(.plain)
-                .modifier(SteelDoor(id: AnyHashable(isEmpty && !isSkipped ? Leaf.add(section.meal) : .meal(section.meal)), doors: doors))
             }
         }
     }
@@ -205,14 +207,14 @@ struct SteelFoodPage: View {
         case .ready(let read):
             VStack(alignment: .leading, spacing: 6) {
                 SteelWhy(lead: "", word: read.verdict.headline, reasons: read.findings.map { (NutritionReadout.jobLabel($0.job), $0.text) }, size: 22)
-                Text(read.action.text).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true)
+                Text(read.action.text).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
             }
         case .proRequired where store.log.hasEntries:
             SteelWordFlow {
                 SteelSentence(String(localized: "Ton coach lit ta journée avec"), size: 22)
                 GlassWord("SharpIt Pro.", size: 22) { isAskingPro = true }
             }
-        case .awaitingDayEnd: Text("Ton coach lira ta journée ce soir.").font(SteelType.label).opacity(0.82)
+        case .awaitingDayEnd: Text("Ton coach lira ta journée ce soir.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
         default: EmptyView()
         }
     }
@@ -225,7 +227,7 @@ struct SteelFoodPage: View {
         if days.contains(where: { $0.calories != nil }), let first = days.first, let last = days.last {
             VStack(alignment: .leading, spacing: 14) {
                 SteelHead(title: String(localized: "Tes deux semaines"), trailing: store.goal.map { String(localized: "objectif \(SteelFoodWords.kcal($0))") })
-                SteelBars(values: days.map(\.calories), names: days.map { _ in "" }, ink: .gold, shown: days.count - 1, aim: store.goal, height: 92)
+                SteelBars(values: days.map(\.calories), names: days.map { _ in "" }, ink: .flame, shown: days.count - 1, aim: store.goal, height: 92)
                 SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, -26)
             }
             .accessibilityElement(children: .combine)

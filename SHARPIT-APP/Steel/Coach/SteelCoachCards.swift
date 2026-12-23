@@ -22,7 +22,7 @@ struct SteelCard: View {
     private func figure(_ value: String, _ words: String) -> some View {
         SteelWordFlow(gap: 10) {
             SteelSentence(value, size: 44)
-            Text(words).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44, alignment: .bottom)
+            Text(words).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44, alignment: .bottom)
         }
         .accessibilityElement(children: .combine)
     }
@@ -42,7 +42,7 @@ struct SteelCard: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Effort du jour, de \(CoachDataCardFormat.score(band.low)) à \(CoachDataCardFormat.score(band.high))").font(SteelType.label)
             SteelScale(value: nil, range: band.low...max(band.low, band.high), ends: 0...21, ink: .copper)
-            if let status = CoachDataCardFormat.status(band.status) { Text("Tu es \(status).").font(SteelType.caption).opacity(0.78) }
+            if let status = CoachDataCardFormat.status(band.status) { Text("Tu es \(status).").font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
         }
     }
 
@@ -50,7 +50,7 @@ struct SteelCard: View {
     private func nights(_ points: [CoachDataCard.SleepPoint]) -> some View {
         let shown = Array(points.suffix(7))
         if let last = shown.last?.sleepMinutes { figure(CoachDataCardFormat.sleep(last), String(localized: "la nuit dernière")) }
-        SteelBars(values: shown.map(\.sleepMinutes), names: shown.map { Self.initial($0.trainingDayId) }, ink: .indigo, shown: shown.indices.last, height: 84).padding(.top, 12)
+        SteelBars(values: shown.map(\.sleepMinutes), names: shown.map { Self.initial($0.trainingDayId) }, ink: .sky, shown: shown.indices.last, height: 84).padding(.top, 12)
             .accessibilityHidden(false).accessibilityElement(children: .ignore).accessibilityLabel(Self.said(shown))
         let forms = shown.compactMap(\.readiness)
         if forms.count > 2 {
@@ -119,7 +119,7 @@ struct SteelOverLines: View {
         let whole = max(now, was, 1)
         GeometryReader { proxy in
             ZStack(alignment: .bottomLeading) {
-                if let before { SteelProfileShape(profile: SteelProfile(before), isClosed: true).fill(.primary.opacity(0.10)).frame(width: proxy.size.width * was / whole) }
+                if let before { SteelProfileShape(profile: SteelProfile(before), isClosed: true).fill(SharpitColor.foreground.opacity(0.10)).frame(width: proxy.size.width * was / whole) }
                 SteelLine(shape: shape, height: height).frame(width: proxy.size.width * now / whole)
             }
         }
@@ -165,7 +165,7 @@ struct SteelProposed: View {
             .padding(.top, 6)
             if let shape { SteelOverLines(shape: shape, before: old).padding(.top, 14) }
             if let length = length(was: was, now: now) { SteelEnds(from: hour ?? "", to: length).accessibilityHidden(false).padding(.top, 6) } else if let line = proposal.intentLine {
-                Text(SteelCoachReading.plain(line)).font(SteelType.note).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                Text(SteelCoachReading.plain(line)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             }
             if !proposal.steps.isEmpty {
                 SteelFoldedItem(name: String(localized: "Le détail")) {
@@ -173,7 +173,7 @@ struct SteelProposed: View {
                 }
                 .padding(.top, 6)
             }
-            if proposal.isDelete { Text("Elle quitte ton plan pour de bon.").font(SteelType.label).opacity(0.82).padding(.top, 8) }
+            if proposal.isDelete { Text("Elle quitte ton plan pour de bon.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
             buttons(was: was).padding(.top, 16)
             if !proposal.isDelete {
                 Button("Propose-moi autre chose") { answer?(false, CoachUIParts.reviseReason) }.font(SteelType.label).buttonStyle(.plain).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect)
@@ -241,7 +241,7 @@ struct SteelDrawnSession: View {
                 SteelEngraving(mark: .symbol(workout.type.steelSymbol), ink: workout.type.steelInk, isLit: true, size: 24).frame(width: 28, height: 34)
                 SteelSentence(workout.title, size: 22).frame(minHeight: 34)
             }
-            Text(workout.purpose).font(SteelType.label).lineSpacing(3).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            Text(workout.purpose).font(SteelType.label).lineSpacing(3).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             if let shape { SteelLine(shape: shape, height: 72).padding(.top, 14) }
             if let minutes = workout.durationMin { SteelEnds(from: "", to: SteelWords.duration(Int(minutes))).accessibilityHidden(false).padding(.top, 6) }
             steps.padding(.top, 8)

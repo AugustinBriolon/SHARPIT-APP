@@ -80,8 +80,6 @@ struct SharpitApp: App {
         } else if let screen = ScreenDemo.requested {
             ScreenDemoHost(screen: screen)
                 .sharpitAppearance()
-        } else if SteelDemo.requested == .stills {
-            SteelStillsBench()
         } else if SteelDemo.requested == .figures {
             SteelFiguresBench()
         } else if let state = SteelDemo.requested {

@@ -3,7 +3,6 @@ import SwiftUI
 /// A meal told or photographed, understood dish by dish, checked, then added whole.
 struct SteelTellPage: View {
     let store: SteelFoodStore
-    let back: String
     var onAdded: (String) -> Void = { _ in }
 
     private enum Phase { case telling, reading, understood }
@@ -27,8 +26,8 @@ struct SteelTellPage: View {
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dismiss) private var dismiss
 
-    init(store: SteelFoodStore, meal: FoodLogMeal, back: String, source: PhotoSource? = nil, words: String = "", onAdded: @escaping (String) -> Void = { _ in }) {
-        (self.store, self.back, self.source, self.onAdded) = (store, back, source, onAdded)
+    init(store: SteelFoodStore, meal: FoodLogMeal, source: PhotoSource? = nil, words: String = "", onAdded: @escaping (String) -> Void = { _ in }) {
+        (self.store, self.source, self.onAdded) = (store, source, onAdded)
         _meal = State(initialValue: meal)
         _words = State(initialValue: words)
     }
@@ -38,7 +37,7 @@ struct SteelTellPage: View {
     private var total: DescribedMealTotal { DescribedMealTotal(dishes.flatMap(\.lines)) }
 
     var body: some View {
-        SteelLeaf(small: SteelFoodWords.meal(meal), back: back) {
+        SteelLeaf(small: SteelFoodWords.meal(meal)) {
             switch phase {
             case .telling: telling
             case .reading:
@@ -91,11 +90,11 @@ struct SteelTellPage: View {
             }
             .padding(.top, 18)
         }
-        if let failure { Text(failure).font(SteelType.label).opacity(0.86).fixedSize(horizontal: false, vertical: true).padding(.top, 16) }
+        if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 16) }
         if let quota = store.allowance.quota {
             if store.allowance.isSpent(), quota.isFree {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(MealPhotoAllowanceReadout.capMessage(quota)).font(SteelType.label).lineSpacing(2).opacity(0.86).fixedSize(horizontal: false, vertical: true)
+                    Text(MealPhotoAllowanceReadout.capMessage(quota)).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                     GlassWord("SharpIt Pro", size: 17) { isAskingPro = true }
                 }
                 .padding(.top, 16)
@@ -105,7 +104,7 @@ struct SteelTellPage: View {
                     SteelSoftButton(String(localized: "Mes photos"), symbol: "photo") { request = .library }
                 }
                 .padding(.top, 20)
-                if let left = MealPhotoAllowanceReadout.remainingLine(quota) { Text(left).font(SteelType.caption).opacity(0.78).padding(.top, 10) }
+                if let left = MealPhotoAllowanceReadout.remainingLine(quota) { Text(left).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 10) }
             }
         }
     }
@@ -174,7 +173,7 @@ struct SteelTellPage: View {
         .padding(.top, 8)
         picture.padding(.top, 16)
         SteelMacroTrack(macros: SteelMacros(total)).padding(.top, 20)
-        if let failure { Text(failure).font(SteelType.label).opacity(0.86).padding(.top, 14) }
+        if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         ForEach($dishes) { $dish in
             VStack(alignment: .leading, spacing: 4) {
                 if dishes.count > 1 || dish.lines.count > 1 { SteelHead(title: dish.name) }
@@ -182,8 +181,8 @@ struct SteelTellPage: View {
             }
             .padding(.top, 22)
         }
-        ForEach(reading, id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
-        Text(DescribedMealTotal.sourcesCaption).font(SteelType.caption).opacity(0.7).padding(.top, 22)
+        ForEach(reading, id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+        Text(DescribedMealTotal.sourcesCaption).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 22)
     }
 
     private func row(_ line: Binding<DescribedFoodLine>, in dish: DescribedDish.ID) -> some View {

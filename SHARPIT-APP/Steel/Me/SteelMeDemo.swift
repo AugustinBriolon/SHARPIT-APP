@@ -29,11 +29,11 @@ private struct SteelMeDemoPage: View {
 
     var body: some View {
         if isTest {
-            SteelTestPage(store: store, result: SteelDemoTests.swim, back: String(localized: "Seuils"))
+            SteelTestPage(store: store, result: SteelDemoTests.swim)
         } else if let route {
-            SteelMeLeafPage(store: store, route: route, back: String(localized: "Toi"), open: { _ in })
+            SteelMeLeafPage(store: store, route: route, open: { _ in })
         } else {
-            SteelMePage(store: store, back: String(localized: "Corps"), open: { _ in })
+            SteelMePage(store: store, open: { _ in })
         }
     }
 }

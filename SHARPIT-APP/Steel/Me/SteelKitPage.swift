@@ -3,7 +3,6 @@ import SwiftUI
 /// The sports practised, where strength is done, and what the athlete owns for them.
 struct SteelKitPage: View {
     let store: SteelMeStore
-    let back: String
 
     private var sports: Set<String> { Set(store.athlete.practicedSports?.sports ?? []) }
     private var owned: Set<String> { Set(store.athlete.equipment?.owned ?? []) }
@@ -14,7 +13,7 @@ struct SteelKitPage: View {
     @State private var refused = false
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Tes sports et ton matériel"), back: back) {
+        SteelLeaf(small: String(localized: "Tes sports et ton matériel")) {
             SteelSentence(String(localized: "Tu fais quoi ?"), size: 30).padding(.top, 10)
             SteelSportGrid(chosen: sports, touch: touch).padding(.top, 22).disabled(!store.isRead)
             if refused { Text("Garde au moins un sport d'endurance : SharpIt construit tes plans dessus.").steelProse().padding(.top, 14) }
