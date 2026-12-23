@@ -1535,6 +1535,9 @@ ALIASES.update({
     "etirement du muscle piriforme": "ninety-ninety", "etirement du muscle piriforme au sol": "ninety-ninety",
     "etirement des fessiers et du pyramidal": "ninety-ninety", "etirement fessier": "ninety-ninety", "etirement fessier assis": "ninety-ninety",
     "etirement des obliques": "standing-side-stretch", "exercice de la palourde": "clamshell",
+    # The catalog's alias sends them to a seated machine; lying on the side is what the name means.
+    "clamshell": "clamshell", "clamshells": "clamshell", "clam shell": "clamshell", "clam shells": "clamshell",
+    "clamshell avec elastique": "clamshell", "clam shell avec elastique": "clamshell",
     "abduction de la hanche en position couchee sur le cote": "side-leg-raise",
     "exercice dead bug avec haltere": "dead-bug",
     "souleve de terre jambes tendues avec halteres": "romanian-deadlift-dumbbell",
