@@ -150,7 +150,7 @@ enum SteelSessionReading {
         (calendar.component(.weekday, from: date) + 5) % 7
     }
 
-    private static func hour(of date: Date, _ calendar: Calendar) -> Double {
+    static func hour(of date: Date, _ calendar: Calendar) -> Double {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
     }

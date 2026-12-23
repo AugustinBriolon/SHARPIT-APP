@@ -1,0 +1,371 @@
+import SwiftUI
+
+/// One thing for the coach to keep, told in a sentence: a few words, an obligation, or days away. A pain is
+/// told to the body, which follows it.
+struct SteelRememberPage: View {
+    let memory: CoachMemoryStore
+    let back: String
+    /// The one corrected; nil for a new one.
+    let entry: CoachMemoryEntry?
+    /// Nil where a pain cannot be told from here.
+    let openZones: (() -> Void)?
+
+    private enum Word { case place, from, to, sports }
+
+    @State private var draft: MemoryEntryDraft
+    @State private var asking: Word?
+    @State private var places = LocationSearchCompleter()
+    @State private var isSending = false
+    @State private var isLeaving = false
+    @State private var failure: String?
+    @State private var reader = NoteKindReader()
+    @AppStorage(OnDeviceSuggestionsPreference.storageKey) private var reading = OnDeviceSuggestionsPreference.undecided.rawValue
+    @FocusState private var isWriting: Bool
+    @FocusState private var isNaming: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    private static let suggester = OnDeviceNoteKindSuggester()
+    private static let size: CGFloat = 28
+
+    init(memory: CoachMemoryStore, back: String, entry: CoachMemoryEntry? = nil, kind: CoachMemoryType = .note, draft: MemoryEntryDraft? = nil, openZones: (() -> Void)? = nil) {
+        (self.memory, self.back, self.entry, self.openZones) = (memory, back, entry, openZones)
+        _draft = State(initialValue: entry.map { MemoryEntryDraft(entry: $0) } ?? draft ?? MemoryEntryDraft(type: kind))
+    }
+
+    var body: some View {
+        SteelLeaf(small: entry != nil ? draft.type.shortLabel : draft.type == .travel ? String(localized: "Un déplacement") : String(localized: "Retiens ceci"), back: back) {
+            Group { if entry == nil { sentence } else { sentence.steelHead(more) } }.padding(.top, 14)
+            told.padding(.top, 24)
+            if let consequence { Text(consequence).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 20) }
+            suggestion.padding(.top, 20)
+            if entry != nil, draft.type == .injury, !draft.hasKnownEnd {
+                SteelSoftButton(String(localized: "C’est guéri"), symbol: "checkmark") {
+                    (draft.hasKnownEnd, draft.endDay) = (true, .now)
+                    keep()
+                }
+                .padding(.top, 24)
+            }
+            if let failure { Text(failure).font(SteelType.label).opacity(0.86).padding(.top, 20) }
+        } action: {
+            Button("Garder", action: keep).buttonStyle(.steelTempered).disabled(isSending || !draft.isComplete)
+        }
+        .confirmationDialog("Oublier « \(draft.type.isOpenEnded ? String(draft.note.prefix(40)) : entry?.displayTitle ?? "") » ?", isPresented: $isLeaving, titleVisibility: .visible) {
+            Button("Oublier", role: .destructive) {
+                guard let entry else { return }
+                dismiss()
+                Task { await memory.deleteEntry(id: entry.id) }
+            }
+            Button("Annuler", role: .cancel) {}
+        }
+        .onAppear { if entry == nil, draft.type == .note { isWriting = true } }
+        .onChange(of: draft.startDay) { _, start in if draft.endDay < start { draft.endDay = start } }
+        .task(id: "\(draft.note)|\(reading)|\(draft.type.rawValue)") { await read() }
+    }
+
+    private var more: [SteelChoice] { [SteelChoice(title: String(localized: "Oublier ceci"), isDestructive: true) { isLeaving = true }] }
+
+    // MARK: - The sentence
+
+    @ViewBuilder
+    private var sentence: some View {
+        SteelWordFlow {
+            switch draft.type {
+            case .note, .preference:
+                words(String(localized: "Retiens"))
+                kind(String(localized: "une info."))
+            case .constraint:
+                words(String(localized: "Tiens compte"))
+                kind(String(localized: "d’une contrainte,"))
+                dates
+                training
+            case .travel:
+                kind(String(localized: "Je pars pour"))
+                place
+                dates
+                training
+            case .injury:
+                words(String(localized: "J’ai mal depuis"))
+                day(.from, $draft.startDay, name: SteelBodyWords.shortDay(draft.startDay) + ",")
+                GlassMenu(draft.injuryEffect.label.lowercasedFirst + ".", size: Self.size, choices: InjuryEffect.allCases.map { effect in
+                    SteelChoice(title: effect.label, effect: effect.outcome, isChosen: draft.injuryEffect == effect) { draft.injuryEffect = effect }
+                })
+            }
+        }
+    }
+
+    private func words(_ text: String) -> some View { SteelSentence(text, size: Self.size).frame(minHeight: 44) }
+
+    /// What is told is chosen once: an entry already kept does not change kind.
+    @ViewBuilder
+    private func kind(_ name: String) -> some View {
+        if entry != nil { words(name) } else {
+            GlassMenu(name, size: Self.size, choices: [
+                SteelChoice(title: String(localized: "Une info"), effect: String(localized: "Une habitude, un goût, un détail"), isChosen: draft.type == .note) { turn(to: .note) },
+                SteelChoice(title: String(localized: "Une contrainte"), effect: String(localized: "Des jours où tu peux moins"), isChosen: draft.type == .constraint) { turn(to: .constraint) },
+                SteelChoice(title: String(localized: "Un déplacement"), isChosen: draft.type == .travel) { turn(to: .travel) },
+            ] + (openZones.map { open in [SteelChoice(title: String(localized: "J’ai mal quelque part"), action: open)] } ?? []))
+        }
+    }
+
+    /// What was already written goes with it.
+    private func turn(to kind: CoachMemoryType) {
+        guard kind != draft.type else { return }
+        withAnimation(.smooth(duration: 0.3)) { draft = MemoryEntryDraft(reclassifying: draft, as: kind) }
+    }
+
+    @ViewBuilder
+    private var dates: some View {
+        day(.from, $draft.startDay, name: String(localized: "du \(SteelBodyWords.shortDay(draft.startDay))"))
+        day(.to, $draft.endDay, name: String(localized: "au \(SteelBodyWords.shortDay(draft.endDay)),"))
+    }
+
+    private func day(_ word: Word, _ date: Binding<Date>, name: String) -> some View {
+        let floor = word == .to ? draft.startDay : Date.distantPast
+        return GlassWord(name, size: Self.size) { asking = word }
+            .steelPopover(isPresented: isAsking(word), width: 340) {
+                DatePicker("Le jour", selection: date, in: floor..., displayedComponents: .date).datePickerStyle(.graphical).labelsHidden().padding(12)
+                    .environment(\.locale, AppLanguage.locale)
+            }
+    }
+
+    private func isAsking(_ word: Word) -> Binding<Bool> { Binding(get: { asking == word }, set: { if !$0, asking == word { asking = nil } }) }
+
+    private var place: some View {
+        GlassWord(draft.location.isEmpty ? String(localized: "quel endroit ?") : draft.location, size: Self.size) {
+            places.query = ""
+            asking = .place
+        }
+        .steelPopover(isPresented: isAsking(.place), width: 320) {
+            VStack(alignment: .leading, spacing: 0) {
+                TextField("Une ville", text: $draft.location, prompt: Text("Une ville").foregroundStyle(SteelColor.prompt)).font(SteelType.row).submitLabel(.done).frame(minHeight: 48).focused($isNaming)
+                    .onAppear { isNaming = true }
+                    .onChange(of: draft.location) { _, typed in places.query = typed }
+                    .onSubmit { asking = nil }
+                ForEach(places.suggestions.prefix(4)) { found in
+                    Button {
+                        draft.location = found.title
+                        asking = nil
+                    } label: { SteelItem(found.title, note: found.subtitle.isEmpty ? nil : found.subtitle) }
+                        .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20).padding(.vertical, 10)
+        }
+    }
+
+    /// What stays possible, then with which sports.
+    @ViewBuilder
+    private var training: some View {
+        let mode = draft.training.mode
+        GlassMenu(Self.said(mode) + (mode == .normal ? "" : "."), size: Self.size, choices: TripTraining.Mode.allCases.map { mode in
+            SteelChoice(title: Self.said(mode).capitalizedStart, isChosen: draft.training.mode == mode) { draft.training.mode = mode }
+        })
+        if mode == .normal {
+            GlassWord(sports + ".", size: Self.size) { asking = .sports }
+                .steelPopover(isPresented: isAsking(.sports), width: 300) {
+                    VStack(spacing: 0) {
+                        ForEach(AllowedDiscipline.allCases) { sport in
+                            Toggle(isOn: Binding(get: { draft.training.sports.contains(sport) }, set: { isOn in if isOn { draft.training.sports.insert(sport) } else { draft.training.sports.remove(sport) } })) {
+                                Text(sport.label).font(SteelType.row).tracking(-0.4)
+                            }
+                            .toggleStyle(.steel).frame(minHeight: 50)
+                        }
+                    }
+                    .padding(.horizontal, 20).padding(.vertical, 10)
+                }
+        }
+    }
+
+    private static func said(_ mode: TripTraining.Mode) -> String {
+        switch mode {
+        case .normal: String(localized: "je peux faire")
+        case .lighter: String(localized: "j’en fais moins")
+        case .pause: String(localized: "je ne m’entraîne pas")
+        }
+    }
+
+    private var sports: String {
+        if draft.training.sports.isEmpty { return String(localized: "quoi ?") }
+        guard let kept = draft.training.allowedDisciplines else { return String(localized: "tous mes sports") }
+        return kept.compactMap(AllowedDiscipline.init(rawValue:)).map { $0.label.lowercasedFirst }.formatted(.list(type: .and).locale(AppLanguage.locale))
+    }
+
+    // MARK: - What is written
+
+    @ViewBuilder
+    private var told: some View {
+        if draft.type == .constraint || draft.type == .injury {
+            field(draft.type == .injury ? String(localized: "Où as-tu mal ?") : String(localized: "Laquelle ? Un séminaire, une garde d’enfants"), $draft.title, lines: 1...3)
+        }
+        field(draft.type.isOpenEnded ? String(localized: "J’ai toujours les jambes lourdes le lendemain d’une sortie longue") : String(localized: "Une précision ?"), $draft.note, lines: draft.type.isOpenEnded ? 3...16 : 1...10)
+            .focused($isWriting)
+            .padding(.top, draft.type == .constraint || draft.type == .injury ? 14 : 0)
+    }
+
+    private func field(_ asked: String, _ text: Binding<String>, lines: ClosedRange<Int>) -> some View {
+        TextField(asked, text: text, prompt: Text(asked).foregroundStyle(SteelColor.prompt), axis: .vertical).font(SteelType.font(20)).lineSpacing(3).lineLimit(lines)
+    }
+
+    private var consequence: String? {
+        guard draft.hasTraining else { return nil }
+        return draft.training.outcome
+    }
+
+    // MARK: - A note that is more than a note
+
+    /// Read on the iPhone alone, and only once the athlete said yes: the shipped consent, word for word.
+    @ViewBuilder
+    private var suggestion: some View {
+        if entry == nil, draft.type == .note {
+            if let kind = NoteKindSuggestionPolicy.accepted(reader.kind, from: .note), kind != .injury || openZones != nil {
+                SteelWordFlow {
+                    SteelSentence(NoteKindSuggestionPolicy.headline(kind) + ",", size: 19).frame(minHeight: 44)
+                    GlassWord(String(localized: "la noter ainsi ?"), size: 19) { if kind == .injury { openZones?() } else { turn(to: kind) } }
+                }
+            } else if NoteKindSuggestionPolicy.shouldAsk(text: draft.note, type: .note, isNew: true, preference: preference, isAvailable: Self.suggester.isAvailable) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Ranger tes notes avec Apple Intelligence ?").font(SteelType.font(17, weight: .medium))
+                    Text(OnDeviceSuggestionsCopy.detail).font(SteelType.note).opacity(0.82).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        SteelSoftButton(String(localized: "Activer")) { reading = OnDeviceSuggestionsPreference.on.rawValue }
+                        SteelSoftButton(String(localized: "Non merci")) { reading = OnDeviceSuggestionsPreference.off.rawValue }
+                    }
+                }
+            }
+        }
+    }
+
+    private var preference: OnDeviceSuggestionsPreference { OnDeviceSuggestionsPreference(rawValue: reading) ?? .undecided }
+
+    private func read() async {
+        guard NoteKindSuggestionPolicy.shouldRead(text: draft.note, type: draft.type, isNew: entry == nil, preference: preference), Self.suggester.isAvailable else { return reader.clear() }
+        try? await Task.sleep(for: NoteKindSuggestionPolicy.pause)
+        if !Task.isCancelled { reader.read(draft.note, with: Self.suggester) }
+    }
+
+    // MARK: - Keeping
+
+    private func keep() {
+        guard draft.isComplete, !isSending else { return }
+        (isSending, failure) = (true, nil)
+        isWriting = false
+        Task {
+            let isKept = if let entry { await memory.updateEntry(id: entry.id, draft.input()) } else { await memory.createEntry(draft.input()) }
+            isSending = false
+            if isKept { dismiss() } else { failure = memory.errorMessage }
+        }
+    }
+}
+
+/// The coach writes when it is asked to: about what, which days, the morning or midday.
+struct SteelReminderPage: View {
+    let store: CoachCheckInsStore
+    @State private var draft = CoachCheckInDraft()
+    @State private var isWritingOwn = false
+    @State private var isPickingDays = false
+    @State private var isSending = false
+    @State private var refusal: String?
+    @State private var isAskingPro = false
+    @FocusState private var isWriting: Bool
+    @Environment(ProStore.self) private var pro: ProStore?
+    @Environment(\.dismiss) private var dismiss
+
+    private var needsPro: Bool { store.needsPro || pro?.pro?.isPro == false }
+
+    var body: some View {
+        SteelLeaf(small: String(localized: "Un message de ton coach"), back: String(localized: "Mémoire")) {
+            if needsPro {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Que je t’écrive, c’est avec"), size: 28)
+                    GlassWord("SharpIt Pro.", size: 28) { isAskingPro = true }
+                }
+                .padding(.top, 14)
+            } else {
+                sentence.padding(.top, 14)
+                if isWritingOwn {
+                    TextField("Ta question", text: $draft.instruction, prompt: Text("Comment va mon dos ?").foregroundStyle(SteelColor.prompt), axis: .vertical)
+                        .font(SteelType.font(22)).lineLimit(1...6).focused($isWriting).padding(.top, 22)
+                        .onChange(of: draft.instruction) { _, text in if text.count > 280 { draft.instruction = String(text.prefix(280)) } }
+                }
+                if let refusal { Text(refusal).font(SteelType.label).opacity(0.86).padding(.top, 20) }
+                received.padding(.top, 44)
+            }
+        } action: {
+            Button("Garder", action: keep).buttonStyle(.steelTempered).disabled(isSending || needsPro || !draft.canSave)
+        }
+        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+    }
+
+    private var sentence: some View {
+        SteelWordFlow {
+            SteelSentence(String(localized: "Écris-moi sur"), size: 28).frame(minHeight: 44)
+            GlassMenu(subject, size: 28, choices: Self.subjects.map { subject in
+                SteelChoice(title: subject.name.capitalizedStart, effect: subject.asked, isChosen: draft.instruction == subject.asked) {
+                    (draft.instruction, isWritingOwn) = (subject.asked, false)
+                }
+            } + [SteelChoice(title: String(localized: "Autre chose"), isChosen: isWritingOwn) {
+                (draft.instruction, isWritingOwn, isWriting) = ("", true, true)
+            }])
+            GlassWord(days, size: 28) { isPickingDays = true }.steelPopover(isPresented: $isPickingDays, width: 300) { week }
+            GlassMenu(CoachCheckInReadout.moment(draft.moment) + ".", size: 28, choices: V1CoachCheckIn.Moment.allCases.map { moment in
+                SteelChoice(title: CoachCheckInReadout.moment(moment).capitalizedStart, isChosen: draft.moment == moment) { draft.moment = moment }
+            })
+        }
+    }
+
+    /// The shipped starting ideas, each under a name short enough for the sentence.
+    private static var subjects: [(name: String, asked: String)] {
+        zip([String(localized: "ma récupération"), String(localized: "mon sommeil"), String(localized: "ma course")], CoachCheckInReadout.ideas.map(\.text)).map { ($0, $1) }
+    }
+
+    private var subject: String {
+        Self.subjects.first { $0.asked == draft.instruction }?.name ?? (isWritingOwn ? String(localized: "autre chose") : String(localized: "quoi ?"))
+    }
+
+    private var days: String { draft.once ? String(localized: "une fois") : CoachCheckInReadout.days(draft.weekdays.sorted()).lowercasedFirst }
+
+    private var week: some View {
+        VStack(spacing: 0) {
+            ForEach(1...7, id: \.self) { day in
+                Toggle(isOn: Binding(get: { draft.weekdays.contains(day) }, set: { isOn in if isOn { draft.weekdays.insert(day) } else { draft.weekdays.remove(day) } })) {
+                    Text(CoachCheckInReadout.dayName(day).capitalizedStart).font(SteelType.row).tracking(-0.4)
+                }
+                .toggleStyle(.steel).frame(minHeight: 46)
+            }
+            Toggle(isOn: $draft.once) { Text("Une seule fois").font(SteelType.row).tracking(-0.4) }.toggleStyle(.steel).frame(minHeight: 46).padding(.top, 10)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 10)
+    }
+
+    /// What the iPhone will show: the server's own title, and what was asked.
+    @ViewBuilder
+    private var received: some View {
+        if draft.canSave {
+            SteelHead(title: String(localized: "Tu recevras"))
+            HStack(alignment: .top, spacing: 12) {
+                Image(.steelKnotMark).renderingMode(.template).resizable().frame(width: 34, height: 34).padding(5).glassEffect(.regular, in: .rect(cornerRadius: 12)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ton point de suivi").font(SteelType.font(17, weight: .medium))
+                    Text(draft.instruction).font(SteelType.note).opacity(0.8)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+            .padding(.top, 8)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func keep() {
+        guard draft.canSave, !isSending else { return }
+        (isSending, refusal) = (true, nil)
+        isWriting = false
+        Task {
+            refusal = await store.create(draft)
+            isSending = false
+            if refusal == nil { dismiss() }
+        }
+    }
+}

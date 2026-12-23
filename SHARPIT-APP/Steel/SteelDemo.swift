@@ -17,6 +17,8 @@ enum SteelDemo: String {
     case body, slept, recovered, strained, fresh, sore, hurting, aching, checking, weight, pulse, aged, blood, bleeding, shared
     /// The meals and the journal, and the pages opened from them.
     case fuel, meal, dish, serving, told, scan, aiming, diet, crafted, cooking, journal, effects, signals, morning
+    /// The coach: an empty thread, a thread for each thing an answer carries, and what it keeps.
+    case coach, talked, plated, logged, drawn, cards, asked, answering, barred, talks, kept, keeping, leaving, reminding, trips
     /// The movements' pictures, taken; the figures, live.
     case stills, figures
 
@@ -63,14 +65,14 @@ struct SteelDemoHost: View {
 
     init(state: SteelDemo) {
         self.state = state
-        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state))
+        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state) ?? SteelCoachDemo.page(state))
     }
 
     private var shell: some View {
         SteelShell(
             sharpit: state == .body ? SteelDemoBodyDay() as any SteelDayServing : SteelDemoDay(state: state), sessions: SteelDemoPlan(state: state), activities: SteelDemoActivities(state: state),
-            status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoTrips(),
-            goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services,
+            status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoMemory(),
+            goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services, coach: SteelCoachDemo.services(),
             tokenProvider: { "demo" }, modelContext: nil
         ) { tab in
             Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
@@ -398,17 +400,5 @@ struct SteelDemoWellness: WellnessServing {
     func wellnessCheckin(trainingDayId _: String, token _: String) async throws -> V1WellnessCheckin { V1WellnessCheckin(completed: false, entry: nil) }
     func wellnessCheckinStatus(token _: String) async throws -> V1WellnessCheckinStatus { V1WellnessCheckinStatus(localDate: "", completed: false) }
     func submitWellnessCheckin(_: V1WellnessEntry, trainingDayId _: String, token _: String) async throws -> V1WellnessSubmitResponse { throw SharpitAPIError.server }
-}
-
-private struct SteelDemoTrips: CoachMemoryServing {
-    func snapshot(token _: String) async throws -> CoachMemorySnapshot {
-        CoachMemorySnapshot(entries: [
-            CoachMemoryEntry(type: .travel, label: "Annecy", startDate: .now.addingTimeInterval(-86_400), endDate: .now.addingTimeInterval(86_400), trainingConstraint: .reduced),
-        ], activeId: nil, profileContext: "")
-    }
-    func saveProfileContext(_: String, token _: String) async throws {}
-    func createEntry(_: CreateCoachMemoryInput, token _: String) async throws -> CoachMemoryEntry { throw SharpitAPIError.server }
-    func updateEntry(id _: String, _: CreateCoachMemoryInput, token _: String) async throws -> CoachMemoryEntry { throw SharpitAPIError.server }
-    func deleteEntry(id _: String, token _: String) async throws {}
 }
 #endif

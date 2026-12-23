@@ -14,6 +14,10 @@ enum SteelOpening {
     case week, day
     case sources, status, race
     case coach, journal, zones
+    /// The week that holds a day.
+    case plan(Date)
+    /// What a message of the coach leads to, as its notification does.
+    case notification(NotificationDestination)
     /// The morning said whole.
     case morning
     case settings(SettingsRoute?)

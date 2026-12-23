@@ -9,7 +9,8 @@ struct SteelChoice: Identifiable {
     var children: [SteelChoice] = []
     var action: () -> Void = {}
 
-    var id: String { title }
+    /// Two sessions may bear the same name: what tells them apart is under it.
+    var id: String { "\(title)|\(effect ?? "")" }
 }
 
 /// The system's own menu, on a label of ours: it answers at the touch, slides under a held finger, and

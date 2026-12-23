@@ -87,6 +87,20 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - Not drawn, because the server does not send it: reading a food's label by the camera, a target that goes down toward a weight.
 - Demos: `fuel|meal|dish|serving|told|scan|aiming|diet|crafted|cooking`, `journal|effects|signals|morning`.
 
+**The coach (lot 7, 2026-12-23).** `Coach/` holds the conversation (`SteelCoachPage`), the past ones, what the coach keeps, the messages it sends when asked, and the days away (`SteelTripsPage`, from Semaine). It opens from the bar's bubble, from every « Coach » button and from links and notifications.
+
+- **`SteelCoachStore` lives in the shell**, over the shipped `CoachStore`, `CoachHistoryStore`, `CoachSubjectsStore`, `CoachMemoryStore` and `CoachCheckInsStore`: closing the page never cuts an answer. The stream, the proposals, the photo and its notice, the quota and the recovery of a cut answer are theirs, and so are the rules in `Features/Coach/CLAUDE.md` that do not speak of looks.
+- **An empty thread brings up one thing at most** (`SteelCoachReading.opening`): a pain gone down in the last two weeks, a short night before a session, today's session; else « Dis-moi tout. ». A line under it is a whole question and leaves at the touch; what the thread lacks to make one up is never invented.
+- **The first sentence of an answer is said large when it is short** (`SteelCoachReading.lead`). While it is written nothing shows until its size is known: words must not change size under the eyes.
+- **A change to the plan is drawn over the session it replaces**, on the longer one's time (`SteelOverLines`); it needs the session in the weeks read. Deleting is confirmed by the system's own dialog; the other choice names what is kept.
+- **A photographed meal is corrected in the thread** and added in one touch, through `FoodLogStore`; the shell puts the meals back on today first.
+- **« + » is a system menu**, its sessions read ahead. `SteelChoice` tells two choices of the same name apart by their second line.
+- **The thread is masked under its head**: blurred only, large words still crossed the conversation's name.
+- Only the reading of markdown (`SharpitMarkdown`), the fade of a streamed line and the dictation's dots are shared with the shipped page.
+- A pain is told to the body, which follows it: the memory lists it and leads there. A note is read by Apple Intelligence only after the shipped consent.
+- Not drawn, because the server does not send it: a search inside what was said (titles only), the words of a message to come (only its title is known), a message's hour, a sentence made of the notes.
+- Demos: `coach`, then `talked|plated|logged|drawn|cards|asked|answering|barred` a thread, `talks|kept|keeping|leaving|reminding|trips` one page each.
+
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 
 **Looking at it.** `-SharpitSteelGallery YES`, or Paramètres → « Nouveau design » in a Debug build. The pill at the bottom counts the frames the screen waited for; a tap starts it again.

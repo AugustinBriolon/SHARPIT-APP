@@ -15,7 +15,7 @@ struct SteelTimeBar: View {
     }
 
     let fold: SteelFold
-    /// What the body grows out of.
+    /// What the body and the coach grow out of.
     let doors: Namespace.ID
     let unread: Int
     let pick: (Time) -> Void
@@ -38,6 +38,7 @@ struct SteelTimeBar: View {
                 round(String(localized: "Coach"), action: openCoach) {
                     Image(systemName: "bubble").font(.system(size: 21))
                 }
+                .matchedTransitionSource(id: "coach", in: doors)
                 .overlay(alignment: .topTrailing) {
                     if unread > 0 {
                         Circle().fill(SteelInk.copper.color).frame(width: 11, height: 11).offset(x: -6, y: 6).accessibilityLabel("\(unread) messages")
