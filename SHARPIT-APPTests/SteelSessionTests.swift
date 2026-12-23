@@ -1,0 +1,285 @@
+import CoreGraphics
+import Foundation
+import Testing
+@testable import Sharpit
+
+/// A session's pages: what is read of it, what a change makes of it, what was done against what was asked.
+@Suite("Steel: the session")
+struct SteelSessionTests {
+    private let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 23)) ?? .now
+
+    /// 8 min, 2 × (20 s + 40 s), 22 min, 8 min.
+    private func tempo(minutes: Int = 40, isStructured: Bool = true) throws -> V1PlannedSessionItem {
+        let steps = try JSONDecoder().decode(JSONValue.self, from: Data(#"""
+        {"version":1,"sport":"RUN","blocks":[{"kind":"step","step":{"kind":"warmup","duration":{"type":"time","seconds":480},"target":{"metric":"none"}}},
+         {"kind":"repeat","iterations":2,"steps":[{"kind":"interval","duration":{"type":"time","seconds":20}},{"kind":"recovery","duration":{"type":"time","seconds":40}}]},
+         {"kind":"step","step":{"kind":"interval","duration":{"type":"time","seconds":1320},"target":{"metric":"pace","zone":3}}},
+         {"kind":"step","step":{"kind":"cooldown","duration":{"type":"time","seconds":480}}}]}
+        """#.utf8))
+        return V1PlannedSessionItem(
+            id: "tempo", date: day, startTime: "18:00", title: "Course · Tempo", type: "RUN", durationMin: minutes, intensity: "THRESHOLD", load: 35,
+            endurancePrescription: isStructured ? steps : nil,
+            breakdown: V1PlannedSessionBreakdown(steps: [
+                V1PlannedSessionStep(key: "0-0", label: "Échauffement", detail: "8 min", group: "0", kind: "warmup", seconds: 480, guideCeiling: "max 5:38/km", guideFeel: "RPE 2–4 · monte progressivement"),
+                V1PlannedSessionStep(key: "1-0", label: "Bloc", detail: "20 s", group: "1", repeatCount: 2, kind: "interval", seconds: 20),
+                V1PlannedSessionStep(key: "1-1", label: "Récup", detail: "40 s", group: "1", repeatCount: 2, kind: "recovery", seconds: 40),
+                V1PlannedSessionStep(key: "2-0", label: "Bloc", detail: "22 min", target: "5:20–5:38/km", group: "2", notes: "La même allure, du début à la fin", kind: "interval", seconds: 1_320),
+                V1PlannedSessionStep(key: "3-0", label: "Retour au calme", detail: "8 min", group: "3", kind: "cooldown", seconds: 480),
+            ], derived: !isStructured)
+        )
+    }
+
+    // MARK: - To come
+
+    @Test("Each step reads as a line, a set as one, and « Bloc » takes the session's name")
+    func theStepsAreRead() throws {
+        for isStructured in [true, false] {
+            let legs = SteelLegReading.legs(of: try tempo(isStructured: isStructured))
+            #expect(legs.map(\.name) == ["Échauffement", "Accélérations", "Tempo", "Retour au calme"])
+            #expect(legs.map(\.dose) == ["8 min", "2 × 20 s", "22 min", "8 min"])
+            #expect(legs[2].aim == "5:20 à 5:38")
+            #expect(legs[2].tip == "La même allure, du début à la fin.")
+            #expect(legs[0].tip == "Monte progressivement. Effort 2-4 sur 10. Max 5:38/km.")
+            #expect(legs[1].tip == "40 s tranquilles après chacun.")
+            #expect(legs.map(\.seconds) == [480, 120, 1_320, 480])
+            #expect(legs.allSatisfy { ($0.block != nil) == isStructured })
+        }
+    }
+
+    @Test("A target keeps its unit unless the sport says it")
+    func theAimIsShort() {
+        #expect(SteelLegReading.aim("5:20–5:38/km") == "5:20 à 5:38")
+        #expect(SteelLegReading.aim("1:46 – 1:51 /100 m") == "1:46 à 1:51")
+        #expect(SteelLegReading.aim("137–145 W") == "137 à 145 W")
+        #expect(SteelLegReading.aim("max 5:38/km") == "max 5:38")
+    }
+
+    @Test("Metres are drawn as long as the session's own time makes them, and never guessed without it")
+    func aSwimIsDrawnFromItsTime() {
+        func swim(minutes: Int?) -> V1PlannedSessionItem {
+            V1PlannedSessionItem(id: "s", date: day, type: "SWIM", durationMin: minutes, endurancePrescription: .object([
+                "version": .number(1), "sport": .string("SWIM"),
+                "blocks": .array([400.0, 1_200].map { metres in
+                    .object(["kind": .string("step"), "step": .object([
+                        "kind": .string("interval"), "duration": .object(["type": .string("distance"), "meters": .number(metres)]),
+                    ])])
+                }),
+            ]))
+        }
+        #expect(SteelLegReading.legs(of: swim(minutes: 40)).map(\.seconds) == [600, 1_800])
+        #expect(SteelLegReading.shape(of: SteelLegReading.legs(of: swim(minutes: nil))) == nil)
+    }
+
+    @Test("A step nudged moves the session's length, its load, and only what changed is sent")
+    func aNudgeIsSmall() throws {
+        let edit = SteelSessionEdit(item: try tempo())
+        #expect(!edit.isChanged)
+        #expect(edit.load == 35)
+        let main = try #require(edit.mainLeg)
+        #expect(main.name == "Tempo")
+        edit.nudge(main, by: -1)
+        #expect(edit.minutes == 39)
+        #expect(edit.legs[2].dose == "21 min")
+        #expect(edit.load.map { $0 < 35 && $0 > 32 } == true)
+        let sent = edit.draft.changes(from: edit.original).values
+        #expect(Set(sent.keys) == ["durationMin", "endurancePrescription"])
+        edit.nudge(edit.legs[1], by: 1)
+        #expect(edit.legs[1].dose == "3 × 20 s")
+        #expect(edit.minutes == 40)
+        edit.undo()
+        #expect(!edit.isChanged)
+    }
+
+    @Test("Shorter is a round figure taken out of the main stretch, and never a stub")
+    func shorterCutsTheMainStretch() throws {
+        let short = try #require(SteelSessionEdit(item: try tempo()).shorter())
+        #expect(short.minutes == 30)
+        #expect(short.effect == "Tempo : 12 min au lieu de 22 min")
+        #expect(SteelSessionEdit(item: try tempo(minutes: 20)).shorter() == nil)
+        // Without steps to cut, the length alone changes: the server writes the steps again.
+        let plain = try #require(SteelSessionEdit(item: try tempo(isStructured: false)).shorter())
+        #expect(plain.minutes == 30)
+        #expect(plain.effect == nil)
+    }
+
+    @Test("The plan read again never takes a change out of the athlete's hands")
+    func aReadDoesNotUndoAChange() throws {
+        let edit = SteelSessionEdit(item: try tempo())
+        edit.shift(by: 2)
+        #expect(edit.hour == 18.5)
+        edit.take(V1PlannedSessionItem(id: "tempo", date: day, type: "RUN", durationMin: 60))
+        #expect(edit.minutes == 40)
+        edit.undo()
+        edit.take(V1PlannedSessionItem(id: "tempo", date: day, type: "RUN", durationMin: 60))
+        #expect(edit.minutes == 60)
+        #expect(edit.hour == nil)
+        edit.shift(by: 1)
+        #expect(edit.hour == 18)
+    }
+
+    @Test("Once kept, the advice stays and the load is the one the change made, until the server speaks")
+    func aKeptChangeKeepsItsAdvice() throws {
+        let item = try tempo()
+        let edit = SteelSessionEdit(item: item)
+        edit.draft = try #require(edit.shorter()).draft
+        let load = try #require(edit.load)
+        let sent = item.applying(edit.draft)
+        edit.keep(sent)
+        #expect(!edit.isChanged)
+        #expect(edit.load == load && load < 30)
+        #expect(edit.legs[2].tip == "La même allure, du début à la fin.")
+        edit.take(sent)
+        #expect(edit.load == load)
+        edit.take(try tempo(minutes: 30))
+        #expect(edit.load == 35)
+    }
+
+    @Test("The last time is the last of the same name, whatever came since")
+    func theLastTimeHasTheSameName() {
+        func done(_ id: String, _ title: String, _ daysAgo: Double) -> V1ActivityListItem {
+            V1ActivityListItem(id: id, type: .run, date: day.addingTimeInterval(-daysAgo * 86_400), title: title, duration: 2_400, distanceM: 7_000)
+        }
+        let list = [done("a", "Course · Tempo", 20), done("b", "tempo", 9), done("c", "Endurance", 2), done("d", "Tempo", -1)]
+        #expect(SteelSessionDesk.last(like: "Tempo", sport: .run, before: day, in: list)?.id == "b")
+        #expect(SteelSessionDesk.last(like: "Tempo", sport: .bike, before: day, in: list) == nil)
+        #expect(SteelMeasureWords.pace(of: list[0]) == "5:43")
+    }
+
+    // MARK: - Done
+
+    private func recording(_ type: String = "RUN", metrics: String = #""distanceM":6000,"avgHr":150"#, watts: Bool = false, hasStream: Bool = true) throws -> SteelRecording {
+        let key = ["RUN": "runMetrics", "BIKE": "bikeMetrics", "HIKE": "hikeMetrics", "SWIM": "swimMetrics"][type] ?? "runMetrics"
+        let detail = try JSONDecoder().decode(V1ActivityDetail.self, from: Data(#"{"id":"r","type":"\#(type)","date":"2026-12-09T18:31:00Z","duration":1800,"load":40,"\#(key)":{\#(metrics)}}"#.utf8))
+        // Half an hour: ten minutes at 3 m/s, ten at 3.7, ten at 3.3.
+        var distance = 0.0
+        let samples = (0...360).map { index -> String in
+            let speed = index < 120 ? 3.0 : index < 240 ? 3.7 : 3.3
+            defer { distance += speed * 5 }
+            return #"{"t":\#(index * 5),"d":\#(distance),"alt":\#(40 + index % 3),"hr":\#(index < 120 ? 130 : 165),"speed":\#(speed)\#(watts ? #","watts":\#(100 + index % 50)"# : "")}"#
+        }
+        let stream = try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(#"""
+        {"available":true,"path":null,"samples":[\#(samples.joined(separator: ","))],"stats":null,"analysis":{"hr":{"zones":[
+         {"id":"1","label":"","shortLabel":"","seconds":600,"percent":33,"min":0,"max":136},{"id":"2","label":"","shortLabel":"","seconds":0,"percent":0,"min":136,"max":150},
+         {"id":"3","label":"","shortLabel":"","seconds":0,"percent":0,"min":150,"max":157},{"id":"4","label":"","shortLabel":"","seconds":1200,"percent":67,"min":157,"max":168},
+         {"id":"5","label":"","shortLabel":"","seconds":0,"percent":0,"min":168,"max":null}]}}}
+        """#.utf8))
+        return SteelRecording(detail: detail, stream: hasStream ? stream : nil)
+    }
+
+    @Test("A run opens on the heart, every line on the same points")
+    func aRunIsRead() throws {
+        let run = try recording()
+        #expect(run.opening == .heart)
+        #expect(run.measures.map(\.kind) == [.distance, .pace, .heart])
+        #expect(run.measures.allSatisfy { $0.rise.count == SteelMeasure.points + 1 && $0.hues.dark.count == $0.rise.count })
+        #expect(run.measures.flatMap(\.rise).allSatisfy { (0...1).contains($0) })
+        let heart = try #require(run.measures.first { $0.kind == .heart })
+        #expect(heart.total == "150")
+        #expect(heart.reading(at: 0.1) == "130")
+        #expect(heart.reading(at: 0.9) == "165")
+        // Above the fourth zone's floor it is warmer than under the second's.
+        #expect(heart.heat[20] < 0.46 && heart.heat[200] > 0.74)
+        let distance = try #require(run.measures.first { $0.kind == .distance })
+        #expect(distance.total == "6 km")
+        #expect(distance.splits.count == 6)
+        #expect(distance.splits.first?.pace == "5:33")
+    }
+
+    @Test("Typed by hand, a session keeps its figures and draws nothing")
+    func withoutARecordingNothingIsDrawn() throws {
+        let run = try recording(hasStream: false)
+        #expect(run.opening == nil)
+        #expect(run.measures.map(\.total) == ["6 km", "5:00", "150"])
+        #expect(run.measures.allSatisfy { !$0.isDrawn })
+        #expect(!run.hasRoute)
+        #expect(SteelMeasure(kind: .pace, total: "—", unit: "").reading(at: 0.5) == "—")
+    }
+
+    @Test("On a bike the power leads and the heart has its own line")
+    func aRideIsRead() throws {
+        let ride = try recording("BIKE", metrics: #""distanceM":15000,"elevationM":120,"avgPower":124,"avgHr":120"#, watts: true)
+        #expect(ride.opening == .power)
+        #expect(ride.measures.map(\.kind) == [.distance, .speed, .power, .climb, .heart])
+        #expect(ride.measures[1].total == "30")
+    }
+
+    @Test("A band is read from the server's own words")
+    func theBandIsRead() {
+        let pace = SteelComparison.band("5:20–5:38/km")
+        #expect(pace?.kind == .pace)
+        #expect(pace.map { abs($0.range.lowerBound - 1_000 / 338) < 0.001 && abs($0.range.upperBound - 1_000 / 320) < 0.001 } == true)
+        #expect(SteelComparison.band("137–145 W") == .init(kind: .power, range: 137...145))
+        #expect(SteelComparison.band("145–155 bpm")?.kind == .heart)
+        #expect(SteelComparison.band("1:46–1:51/100 m")?.kind == .swimPace)
+        #expect(SteelComparison.band("Bande légère") == nil)
+        #expect(SteelComparison.band(nil) == nil)
+    }
+
+    @Test("Against the plan: the time, the time in the band, the load")
+    func theSessionIsHeldAgainstItsPlan() throws {
+        let asked = V1PlannedSessionItem(id: "p", date: day, title: "Tempo", type: "RUN", durationMin: 40, intensity: "THRESHOLD", load: 50, breakdown: V1PlannedSessionBreakdown(steps: [
+            V1PlannedSessionStep(key: "0-0", label: "Échauffement", detail: "20 min", group: "0", kind: "warmup", seconds: 1_200),
+            // 3.7 m/s is 4:30.
+            V1PlannedSessionStep(key: "1-0", label: "Bloc", detail: "20 min", target: "4:25–4:35/km", group: "1", kind: "interval", seconds: 1_200),
+        ]))
+        let rows = SteelComparison.toPlan(try recording(), asked: asked)
+        #expect(rows.map(\.name) == ["Durée", "Dans la cible", "Charge"])
+        #expect(rows.map(\.done) == ["30", "10", "40"])
+        #expect(rows.map(\.reference) == ["40 min", "20 min", "50"])
+        #expect(rows.allSatisfy { $0.doneShare <= 1 && $0.referenceShare <= 1 && $0.doneShare < $0.referenceShare })
+    }
+
+    @Test("The words of an effort come back from the figure they were kept as")
+    func theEffortComesBack() {
+        for word in SteelEffortWord.allCases { #expect(SteelEffortWord(rpe: Double(word.rawValue)) == word) }
+        #expect(SteelEffortWord(rpe: 10) == .veryHard)
+        #expect(SteelEffortWord(rpe: 1) == .veryEasy)
+        #expect(SteelZones.heats(5) == [0.34, 0.52, 0.67, 0.80, 1])
+        #expect(SteelZones.heats(7).count == 7 && SteelZones.heats(7).last == 1)
+    }
+
+    @Test("The route fits the plate at both sizes, a straight line and a stopped watch included")
+    func theRouteFitsThePlate() {
+        for (width, height) in [(4_000.0, 2_000.0), (200, 9_000), (9_000, 10), (0, 0)] {
+            let framing = SteelEngraver.framing(width: width, height: height, for: .plate)
+            #expect(framing.unitsPerPoint > 0 && framing.zoom >= 1)
+            #expect(width / framing.unitsPerPoint <= SteelGround.pageSize.width && height / framing.unitsPerPoint <= SteelGround.pageSize.height)
+            #expect(framing.canvas.width >= SteelGround.pageSize.width && framing.canvas.height >= SteelGround.pageSize.height)
+        }
+    }
+
+    @Test("A swim's work leaves out a warm-up of the same length")
+    func theWarmUpIsNotWork() {
+        var start = 0.0
+        let lengths = [122.0, 108, 109, 111].flatMap { pace -> [V1SwimLength] in
+            let swum = (0..<8).map { _ -> V1SwimLength in
+                defer { start += pace / 2 }
+                return V1SwimLength(startSec: start, durationSec: pace / 2, distanceM: 50, active: true, strokes: 20, stroke: nil)
+            }
+            defer { start += 30 }
+            return swum + [V1SwimLength(startSec: start, durationSec: 30, distanceM: 0, active: false, strokes: nil, stroke: nil)]
+        }
+        #expect(SteelSwimReading.mainSets(SwimReadout.intervals(lengths))?.compactMap(\.paceSecPer100m).map { Int($0.rounded()) } == [108, 109, 111])
+        #expect(SteelSwimReading.mainSets([]) == nil)
+    }
+
+    // MARK: - The flight
+
+    @Test("A page takes its pieces from its own row, and gives them back")
+    func thePageTakesItsPieces() {
+        let flight = SteelFlight()
+        flight.reduceMotion = true
+        flight.note(CGRect(x: 0, y: 300, width: 80, height: 20), size: 21, of: .name, id: "a", in: .week)
+        flight.note(CGRect(x: 0, y: 500, width: 80, height: 20), size: 21, of: .name, id: "b", in: .week)
+        flight.note(CGRect(x: 0, y: -60, width: 80, height: 20), size: 15, of: .when, id: "a", in: .week)
+        flight.open(from: .week, id: "a", taking: [.name])
+        #expect(flight.homes[.name]?.frame.minY == 300)
+        // Scrolled away, a piece has nowhere to come from.
+        #expect(flight.homes[.when] == nil)
+        #expect(flight.hasTaken(.name, of: "a", in: .week))
+        #expect(!flight.hasTaken(.name, of: "b", in: .week))
+        #expect(!flight.hasTaken(.name, of: "a", in: .day))
+        flight.stay()
+        #expect(flight.progress == 1 && flight.homes.isEmpty)
+    }
+}

@@ -46,13 +46,29 @@ nonisolated enum SteelColor {
 
     /// How warm an effort is, from bare steel (0.34 and under) to blue (1).
     static func heat(_ effort: Double) -> Color {
-        let stops = heatStops
+        line(effort, isDark: false)
+    }
+
+    /// The heat of a fine line, lifted on dark steel so it stays readable. Resolved once per scheme: a
+    /// curve asks for hundreds of them.
+    static func line(_ effort: Double, isDark: Bool) -> Color {
+        let stops = isDark ? darkStops : heatStops
         guard effort > stops[0].at else { return Color(steel: stops[0].tint) }
         for (cool, warm) in zip(stops, stops.dropFirst()) where effort <= warm.at {
             return Color(steel: cool.tint).mix(with: Color(steel: warm.tint), by: (effort - cool.at) / (warm.at - cool.at))
         }
         return Color(steel: stops[stops.count - 1].tint)
     }
+
+    /// The heat poured in a metal lane: the lane stays dark in both appearances.
+    static func poured(_ effort: Double) -> Color {
+        line(effort, isDark: false).mix(with: line(effort, isDark: true), by: 0.4)
+    }
+
+    private static let darkStops: [(at: Double, tint: UInt32)] = [
+        (0.34, 0x7C848D), (0.46, 0xC9A358), (0.56, 0xE6B04A), (0.68, 0xE08350),
+        (0.79, 0xB9698F), (0.88, 0x8193F2), (1, 0x55A9DC),
+    ]
 
     private static let heatStops: [(at: Double, tint: UInt32)] = [
         (0.34, 0x8B939B), (0.46, 0xB28E3E), (0.56, 0xC08A1E), (0.68, 0xB4562C),

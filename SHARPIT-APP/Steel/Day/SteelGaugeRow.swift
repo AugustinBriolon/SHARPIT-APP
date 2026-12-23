@@ -35,37 +35,9 @@ struct SteelGaugeRow: View {
                 .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
                 .padding(.top, 1)
-            GaugeRule(ink: gauge.ink.color, place: gauge.place).frame(height: 18).padding(.top, 5)
+            SteelMarks(ink: gauge.ink.color, place: gauge.place, usual: SteelGauge.band, count: 18).frame(height: 18).padding(.top, 5)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
-    }
-}
-
-private struct GaugeRule: View {
-    let ink: Color
-    let place: Double?
-
-    var body: some View {
-        Canvas { context, size in
-            for index in 0...18 {
-                let share = Double(index) / 18
-                let isUsual = SteelGauge.band.contains(share)
-                mark(at: 1 + (size.width - 2) * share, tall: isUsual ? 11 : 6, in: context, size: size,
-                     with: isUsual ? ink : .primary.opacity(0.4), width: isUsual ? 1.7 : 1)
-            }
-            if let place {
-                mark(at: 1.5 + (size.width - 3) * place, tall: size.height - 2, in: context, size: size, with: .primary, width: 3.2)
-            }
-        }
-        .animation(.smooth, value: place)
-        .accessibilityHidden(true)
-    }
-
-    private func mark(at x: Double, tall: Double, in context: GraphicsContext, size: CGSize, with color: Color, width: Double) {
-        var path = Path()
-        path.move(to: CGPoint(x: x, y: size.height - 1))
-        path.addLine(to: CGPoint(x: x, y: size.height - tall))
-        context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
 }

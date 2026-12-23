@@ -246,6 +246,7 @@ private struct SteelWeekRow: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(when).font(SteelType.font(15, weight: isLarge ? .medium : .regular, relativeTo: .subheadline)).opacity(isLarge ? 1 : 0.78)
+                    .steelHome(.when, of: session.id, in: .week, size: 15)
                 if session.isKey, !isMissed {
                     Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).opacity(0.8)
                         .accessibilityLabel("séance clé")
@@ -253,15 +254,18 @@ private struct SteelWeekRow: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 SteelEngraving(mark: .symbol(session.sport.steelSymbol), ink: session.sport.steelInk, isLit: !isMissed, size: 26)
+                    .steelHome(.ball, of: session.id, in: .week, size: 26)
                     .frame(width: 30)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 6 }
                 Text(shownName).font(SteelType.font(isLarge ? 27 : 21, weight: .medium, relativeTo: .title3)).tracking(isLarge ? -1 : -0.4)
+                    .steelHome(.name, of: session.id, in: .week, size: isLarge ? 27 : 21)
                 Spacer(minLength: 8)
                 figures.layoutPriority(1)
             }
             if let line { Text(line).font(SteelType.note).opacity(0.8).padding(.leading, 40).padding(.top, 1) }
             if !isMissed, let shape = session.shape, change?.isKept != true {
-                SteelLine(shape: shape, height: isLarge ? 42 : 24).frame(maxWidth: lineWidth, alignment: .leading).padding(.leading, 40).padding(.top, 9)
+                SteelLine(shape: shape, height: isLarge ? 42 : 24).frame(maxWidth: lineWidth, alignment: .leading)
+                    .steelHome(.line, of: session.id, in: .week).padding(.leading, 40).padding(.top, 9)
             }
         }
         .multilineTextAlignment(.leading)
@@ -283,6 +287,7 @@ private struct SteelWeekRow: View {
             Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(isLarge ? 24 : 19)).tracking(-0.4)
         } else if let was, !isMissed {
             Text(was).font(SteelType.font(isLarge ? 24 : 19)).tracking(-0.4)
+                .steelHome(.length, of: session.id, in: .week, size: isLarge ? 24 : 19)
         }
     }
 

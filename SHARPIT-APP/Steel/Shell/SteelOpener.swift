@@ -1,9 +1,15 @@
 import Foundation
 
-/// What a steel page asks its shell to open. The pages know no other page: until its lot is built,
-/// each of these opens in the shipped look.
+/// What a steel page asks its shell to open. The pages know no other page: what has no steel page yet
+/// opens in the shipped look.
 enum SteelOpening {
     case session(String)
+    /// A session done, by its activity.
+    case activity(String)
+    /// The coach, with what was on screen.
+    case discuss(CoachDiscussContext)
+    /// An activity was linked to its session, or a session was added.
+    case sessionDone
     case gauge(SteelGauge.Kind)
     case week, day
     case sources, status, race

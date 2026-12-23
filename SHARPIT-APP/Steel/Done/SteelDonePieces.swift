@@ -1,0 +1,276 @@
+import SwiftUI
+
+/// What was done, as a warm line on a thin groove; the notch is what it is compared to.
+struct SteelVersusRow: View {
+    let versus: SteelVersus
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            Text(versus.name).font(SteelType.note).opacity(0.85).frame(width: typeSize.isAccessibilitySize ? nil : 122, alignment: .leading)
+            Groove(done: versus.doneShare, reference: versus.referenceShare, heat: versus.heat).frame(height: 20)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(versus.done).font(SteelType.font(17, weight: .medium))
+                Text(verbatim: " / \(versus.reference)").font(SteelType.caption).opacity(0.72)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(width: typeSize.isAccessibilitySize ? nil : 92, alignment: .trailing)
+        }
+        .frame(minHeight: 32)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(versus.name)
+        .accessibilityValue(String(localized: "\(versus.done) pour \(versus.reference)"))
+    }
+
+    private struct Groove: View, Animatable {
+        var done: Double
+        var reference: Double
+        let heat: Double
+        @Environment(\.colorScheme) private var colorScheme
+
+        var animatableData: AnimatablePair<Double, Double> {
+            get { .init(done, reference) }
+            set { (done, reference) = (newValue.first, newValue.second) }
+        }
+
+        var body: some View {
+            Canvas { context, size in
+                func x(_ share: Double) -> CGFloat { 2 + (size.width - 4) * share }
+                func line(_ from: CGPoint, _ to: CGPoint, _ color: Color, _ width: CGFloat) {
+                    context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
+                }
+                let y = size.height / 2
+                line(CGPoint(x: x(0), y: y), CGPoint(x: x(1), y: y), .primary.opacity(0.14), 2)
+                if done > 0.01 { line(CGPoint(x: x(0), y: y), CGPoint(x: x(done), y: y), SteelColor.line(heat, isDark: colorScheme == .dark), 4) }
+                line(CGPoint(x: x(reference), y: y - 8), CGPoint(x: x(reference), y: y + 8), .primary, 2.4)
+            }
+        }
+    }
+}
+
+/// The load against a usual day, and what the sport is best read by beside it.
+struct SteelDoneRules: View {
+    let recording: SteelRecording
+    let usualDay: Double?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 26) {
+            if let load = recording.detail.load, load > 0 {
+                if let usual, usual > 0 {
+                    SteelWideRule.load(load, usualDay: usual)
+                } else {
+                    SteelFigure(name: String(localized: "Charge"), value: "\(Int(load.rounded()))")
+                }
+            }
+            if let other { other }
+            // Alone, a rule keeps half the width it has beside another.
+            if (recording.detail.load ?? 0) <= 0 || other == nil { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+        }
+    }
+
+    /// The server compared the load to that day's own usual: the athlete has changed since.
+    private var usual: Double? {
+        recording.detail.loadImpact.flatMap { impact in recording.detail.load.flatMap { impact.ratio > 0 ? $0 / impact.ratio : nil } } ?? usualDay
+    }
+
+    private var other: SteelWideRule? {
+        if recording.detail.type == .swim { return regularity }
+        if recording.detail.type == .hike { return descent }
+        guard let drift = recording.stream?.analysis?.hr?.decouplingPct, drift.isFinite else { return nil }
+        let note = switch abs(drift) {
+        case ..<5: String(localized: "stable jusqu’au bout")
+        case ..<10: String(localized: "il monte un peu sur la fin")
+        default: String(localized: "il monte nettement sur la fin")
+        }
+        return SteelWideRule(
+            name: String(localized: "Dérive du cœur"), value: "\(Int(drift.rounded())) %", note: note,
+            place: min(0.98, max(0.02, drift / 15)), usual: 0...0.33, ink: .azure
+        )
+    }
+
+    /// Between the fastest and the slowest of the sets that were swum the same.
+    private var regularity: SteelWideRule? {
+        guard let sets = SteelSwimReading.mainSets(recording.swim), sets.count > 1 else { return nil }
+        let paces = sets.compactMap(\.paceSecPer100m)
+        guard let fast = paces.min(), let slow = paces.max() else { return nil }
+        return SteelWideRule(
+            name: String(localized: "Régularité"), value: "\(Int((slow - fast).rounded())) s", note: String(localized: "entre tes \(sets.count) blocs"),
+            place: min(0.98, max(0.02, (slow - fast) / 24)), usual: 0...0.33, ink: .azure
+        )
+    }
+
+    private var descent: SteelWideRule? {
+        guard let down = SteelDoneFacts.descent(of: recording), down > 50 else { return nil }
+        let isHard = down >= 800
+        return SteelWideRule(
+            name: String(localized: "Descente"), value: "\(Int(down.rounded())) m", note: isHard ? String(localized: "tes cuisses le sentiront") : String(localized: "sans abîmer tes cuisses"),
+            place: min(0.98, down / 1_450), usual: 0.14...0.5, ink: .gold
+        )
+    }
+}
+
+/// Time in each zone, poured in a straight length of the milled track. A zone touched stands out.
+struct SteelZones: View {
+    let recording: SteelRecording
+    @State private var chosen: String?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let zones = recording.zones
+        let heats = Self.heats(zones.count)
+        let most = zones.indices.max { zones[$0].seconds < zones[$1].seconds } ?? 0
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(
+                title: recording.zonesAreOfPower ? String(localized: "Zones de puissance") : String(localized: "Zones cardio"),
+                trailing: zones.first { $0.id == chosen }.map(range) ?? String(localized: "surtout en zone \(most + 1)")
+            )
+            SteelTrack(parts: zones.enumerated().map { index, zone in
+                .init(amount: zone.seconds, color: SteelColor.poured(heats[index]).opacity(chosen == nil || chosen == zone.id ? 1 : 0.22))
+            })
+            .padding(.top, 10)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 0, alignment: .leading)], alignment: .leading, spacing: 4) {
+                ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
+                    Button { withAnimation(.snappy) { chosen = chosen == zone.id ? nil : zone.id } } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(zone.seconds < 30 ? "0" : SteelWords.duration(max(1, Int((zone.seconds / 60).rounded())))).font(SteelType.font(17, weight: .medium)).tracking(-0.4)
+                            HStack(spacing: 5) {
+                                Circle().fill(SteelColor.line(heats[index], isDark: colorScheme == .dark)).frame(width: 7, height: 7)
+                                Text("Zone \(index + 1)").font(SteelType.font(12, relativeTo: .caption)).opacity(0.8)
+                            }
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .opacity(chosen == nil || chosen == zone.id ? 1 : 0.45)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(range(zone))
+                }
+            }
+            .padding(.top, 12)
+        }
+    }
+
+    private func range(_ zone: V1ActivityAnalysis.Zone) -> String {
+        let unit = recording.zonesAreOfPower ? "W" : String(localized: "battements")
+        guard let low = zone.min.map({ Int($0.rounded()) }) else { return zone.label }
+        guard let high = zone.max.map({ Int($0.rounded()) }) else { return String(localized: "dès \(low) \(unit)") }
+        return low <= 0 ? String(localized: "sous \(high) \(unit)") : String(localized: "\(low) à \(high) \(unit)")
+    }
+
+    /// From bare steel to blue, whether the athlete's zones are five or seven.
+    static func heats(_ count: Int) -> [Double] {
+        let five = [0.34, 0.52, 0.67, 0.80, 1]
+        guard count != 5, count > 1 else { return Array(five.prefix(max(count, 1))) }
+        return (0..<count).map { index in
+            let at = Double(index) / Double(count - 1) * 4
+            let low = Int(at)
+            return five[low] + (five[min(4, low + 1)] - five[low]) * (at - Double(low))
+        }
+    }
+}
+
+/// The pool seen from above: a lane a set, as long as it was swum, as deep a blue as it was fast.
+struct SteelSwimLanes: View {
+    let recording: SteelRecording
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let sets = recording.swim
+        let longest = max(sets.map(\.distanceM).max() ?? 1, 1)
+        let paces = sets.compactMap(\.paceSecPer100m)
+        let (fast, slow) = (paces.min() ?? 0, paces.max() ?? 1)
+        VStack(spacing: 8) {
+            ForEach(sets) { set in
+                let depth = set.paceSecPer100m.map { slow > fast ? (slow - $0) / (slow - fast) : 0.5 } ?? 0
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Text("\(Int(set.distanceM)) m").font(SteelType.font(17, weight: depth > 0.5 ? .medium : .regular))
+                        Spacer(minLength: 8)
+                        Text(set.paceSecPer100m.map(SteelMeasureWords.clock) ?? "—").font(SteelType.font(17, weight: .medium))
+                    }
+                    .tracking(-0.3)
+                    lane(share: set.distanceM / longest, depth: depth)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(Int(set.distanceM)) m")
+                .accessibilityValue(set.paceSecPer100m.map { String(localized: "\(SteelMeasureWords.clock($0)) aux 100 mètres") } ?? "")
+            }
+        }
+    }
+
+    private func lane(share: Double, depth: Double) -> some View {
+        let isDark = colorScheme == .dark
+        return GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: isDark ? [Color(steel: 0x0B0D10), Color(steel: 0x2A3037)] : [Color(steel: 0x9FA6AD), Color(steel: 0xD3D8DC)],
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                    .strokeBorder(LinearGradient(colors: [.black.opacity(0.45), .white.opacity(isDark ? 0.25 : 0.95)], startPoint: .top, endPoint: .bottom), lineWidth: 1.1)
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: [
+                            Color(steel: 0x8CCBEC).mix(with: Color(steel: 0x1C4FA8), by: depth), Color(steel: 0x5AAEDD).mix(with: Color(steel: 0x233A9E), by: depth),
+                        ], startPoint: .leading, endPoint: .trailing
+                    ))
+                    .padding(3)
+                    .frame(width: max(17, proxy.size.width * share))
+            }
+        }
+        .frame(height: 17)
+    }
+}
+
+nonisolated enum SteelSwimReading {
+    /// The sets that make the session: the distance swum most often in a row, at a pace of work.
+    static func mainSets(_ sets: [SwimInterval]) -> [SwimInterval]? {
+        let same = Dictionary(grouping: sets.filter { $0.distanceM >= 50 }) { Int($0.distanceM) }
+        // A warm-up of the same length is swum well slower: it says nothing of how even the work was.
+        let work = same.values.map { sets in
+            let fast = sets.compactMap(\.paceSecPer100m).min() ?? 0
+            return sets.filter { ($0.paceSecPer100m ?? .infinity) <= fast * 1.08 }
+        }
+        return work.filter { $0.count > 1 }.max { $0.reduce(0) { $0 + $1.distanceM } < $1.reduce(0) { $0 + $1.distanceM } }
+    }
+}
+
+/// « Tous les chiffres »: what the page has not already said.
+nonisolated enum SteelDoneFacts {
+    @MainActor
+    static func facts(of recording: SteelRecording) -> [(value: String, name: String)] {
+        let detail = recording.detail
+        let samples = recording.stream?.samples ?? []
+        let shown = Set(recording.measures.map(\.kind))
+        var facts: [(value: String, name: String)] = []
+        func add(_ value: Double?, _ name: String, _ words: (Double) -> String = { "\(Int($0.rounded()))" }) {
+            if let value, value.isFinite, value > 0 { facts.append((words(value), name)) }
+        }
+        add(detail.duration, String(localized: "durée exacte"), SteelMeasureWords.clock)
+        if !shown.contains(.power) { add(detail.avgPower, String(localized: "puissance")) { "\(Int($0.rounded())) W" } }
+        add(recording.stream?.analysis?.power?.normalized, String(localized: "puissance normalisée")) { "\(Int($0.rounded())) W" }
+        add(detail.avgCadence ?? detail.cadence, detail.type == .bike ? String(localized: "tours par minute") : String(localized: "pas par minute"))
+        add(samples.compactMap(\.hr).max(), String(localized: "battements max"))
+        if detail.type == .hike { add(descent(of: recording), String(localized: "de descente")) { "\(Int($0.rounded())) m" } }
+        if detail.type == .swim {
+            add(detail.swolf, "swolf")
+            add(Double(detail.swimLengths.filter(\.active).count), String(localized: "longueurs"))
+        }
+        if let rpe = detail.rpe { facts.append(("\(Int(rpe.rounded())) / 10", String(localized: "effort ressenti"))) }
+        add(detail.calories, String(localized: "dépensées")) { "\(Int($0.rounded())) kcal" }
+        add(detail.load, String(localized: "charge"))
+        if let temperature = V1ActivityWeather(rawValue: detail.weather).temperature { facts.append(("\(Int(temperature.rounded())) °C", String(localized: "dehors"))) }
+        return facts
+    }
+
+    /// Metres lost, small shakes of the altimeter left out.
+    static func descent(of recording: SteelRecording) -> Double? {
+        guard let heights = recording.measures.first(where: { $0.kind == .climb })?.values, heights.count > 1 else { return nil }
+        return zip(heights, heights.dropFirst()).reduce(0) { $0 + max(0, $1.0 - $1.1) }
+    }
+}

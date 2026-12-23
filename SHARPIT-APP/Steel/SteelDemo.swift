@@ -3,9 +3,14 @@ import ClerkKit
 import SwiftUI
 
 /// The steel pages on a made-up week, without an account, to lay them beside their mock-ups:
-/// `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done`.
+/// `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done`, and the sessions:
+/// `session|brick` to come, `ran|rode|swam|hiked` done.
 enum SteelDemo: String {
     case day, week, rest, sick, empty, offline, proposal, done
+    case session, brick, ran, rode, swam, hiked
+
+    /// The activity a session's page opens on.
+    var activityId: String? { [.ran, .rode, .swam, .hiked].contains(self) ? rawValue : nil }
 
     static var requested: SteelDemo? {
         UserDefaults.standard.string(forKey: "SharpitSteelDemo").flatMap(SteelDemo.init(rawValue:))
@@ -38,7 +43,12 @@ struct SteelDemoHost: View {
         .environment(toastCenter)
         .environment(Clerk.shared)
         .environment(\.locale, AppLanguage.locale)
-        .task { if state == .week { router.select(.plan) } }
+        .task {
+            if [.week, .session, .brick].contains(state) { router.select(.plan) }
+            // As a link or a notification would.
+            if state == .session { router.pendingPlannedSessionId = "tempo" }
+            if let id = state.activityId { router.openActivity(id: id) }
+        }
     }
 }
 
@@ -53,7 +63,13 @@ private struct SteelDemoDay: SteelDayServing {
         if state == .proposal {
             day.morningProposal = V1TodayMorningProposal(
                 decisionId: "d", sessionId: "tempo", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
-                why: String(localized: "Ta nuit a été courte."), from: .init(durationMin: 40), to: .init(durationMin: 30)
+                why: String(localized: "Ta nuit a été courte."), from: .init(durationMin: 40), to: .init(durationMin: 30), evidence: [
+                    V1BodySignal(label: String(localized: "Sommeil"), value: "6 h 36", reference: "8 h 09", status: .low),
+                    V1BodySignal(label: String(localized: "VFC"), value: "56 ms", reference: "69 ms", status: .low),
+                ], shapes: V1SessionShapes(
+                    from: [.init(seconds: 600, cost: 0.3, isWork: false), .init(seconds: 1_320, cost: 1, isWork: true), .init(seconds: 480, cost: 0.25, isWork: false)],
+                    to: [.init(seconds: 600, cost: 0.3, isWork: false), .init(seconds: 720, cost: 1, isWork: true), .init(seconds: 480, cost: 0.25, isWork: false)]
+                )
             )
         }
         return day
@@ -109,12 +125,8 @@ private actor SteelDemoPlan: SteelPlanServing {
 
     func updateSession(id: String, fields: PlannedSessionFields, token _: String) async throws -> V1PlannedSessionItem {
         guard let index = sessions.firstIndex(where: { $0.id == id }) else { throw SharpitAPIError.server }
-        var kept = sessions[index]
-        if case .string(let day)? = fields.values["date"], let date = TrainingDayId.date(String(day.prefix(10))) {
-            kept = await kept.moved(to: date)
-        }
-        sessions[index] = kept
-        return kept
+        sessions[index] = await sessions[index].taking(fields)
+        return sessions[index]
     }
 
     private static func week(_ state: SteelDemo) -> [V1PlannedSessionItem] {
@@ -122,11 +134,30 @@ private actor SteelDemoPlan: SteelPlanServing {
         let today = calendar.startOfDay(for: .now)
         func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today) ?? today }
         func step(_ kind: String, _ minutes: Double, _ label: String, _ target: String? = nil) -> V1PlannedSessionStep {
-            V1PlannedSessionStep(key: "\(kind)-\(label)", label: label, target: target, kind: kind, seconds: minutes * 60)
+            V1PlannedSessionStep(key: "\(kind)-\(label)", label: EnduranceStepDraft.Kind(rawValue: kind)?.label ?? String(localized: "Endurance"), detail: label, target: target, kind: kind, seconds: minutes * 60)
         }
         let tempo = V1PlannedSessionBreakdown(steps: [
             step("warmup", 10, "10 min"), step("interval", 22, "22 min", "5:20 à 5:38"), step("cooldown", 8, "8 min"),
         ])
+        let steps = try? JSONDecoder().decode(JSONValue.self, from: Data(#"""
+        {"version":1,"sport":"RUN","blocks":[{"kind":"step","step":{"kind":"warmup","duration":{"type":"time","seconds":480}}},
+         {"kind":"repeat","iterations":2,"steps":[{"kind":"interval","duration":{"type":"time","seconds":20}},{"kind":"recovery","duration":{"type":"time","seconds":40}}]},
+         {"kind":"step","step":{"kind":"interval","duration":{"type":"time","seconds":1320}}},{"kind":"step","step":{"kind":"cooldown","duration":{"type":"time","seconds":480}}}]}
+        """#.utf8))
+        let written = V1PlannedSessionBreakdown(steps: [
+            V1PlannedSessionStep(key: "0-0", label: String(localized: "Échauffement"), detail: "8 min", group: "0", kind: "warmup", seconds: 480, guideCeiling: "max 5:38/km", guideFeel: "RPE 2–4 · monte progressivement"),
+            V1PlannedSessionStep(key: "1-0", label: String(localized: "Bloc"), detail: "20 s", group: "1", repeatCount: 2, notes: "Vite et relâché, jamais à fond", kind: "interval", seconds: 20),
+            V1PlannedSessionStep(key: "1-1", label: String(localized: "Récup"), detail: "40 s", group: "1", repeatCount: 2, kind: "recovery", seconds: 40),
+            V1PlannedSessionStep(key: "2-0", label: String(localized: "Bloc"), detail: "22 min", target: "5:20–5:38/km", group: "2", notes: "La même allure, du début à la fin", kind: "interval", seconds: 1_320),
+            V1PlannedSessionStep(key: "3-0", label: String(localized: "Retour au calme"), detail: "8 min", group: "3", kind: "cooldown", seconds: 480, guideCeiling: "max 6:32/km", guideFeel: "RPE 1–2 · laisse redescendre le cardio"),
+        ], routines: V1SessionRoutines(
+            warmup: .init(moves: [.init(name: "Montées de genoux", dose: "45 s", cue: nil), .init(name: "Fentes latérales", dose: "2 × 8", cue: nil)], minutes: 5, source: "library"),
+            cooldown: .init(moves: [.init(name: "Étirement des mollets", dose: "2 × 45 s", cue: nil)], minutes: 4, source: "library", optional: true)
+        ))
+        let ride = V1PlannedSessionBreakdown(steps: [
+            step("warmup", 10, "10 min"), step("steady", 40, "40 min", "95–125 W"), step("interval", 10, "10 min", "130–145 W"),
+        ])
+        let off = V1PlannedSessionBreakdown(steps: [step("steady", 3, "3 min"), step("interval", 9, "9 min", "5:20–5:38/km"), step("cooldown", 3, "3 min")])
         let long = V1PlannedSessionBreakdown(steps: [
             step("warmup", 10, "10 min"), step("steady", 50, "50 min", "5:38 à 6:48"), step("cooldown", 5, "5 min"),
         ])
@@ -135,12 +166,22 @@ private actor SteelDemoPlan: SteelPlanServing {
             V1PlannedSessionItem(id: "long", date: day(1), startTime: "12:45", title: String(localized: "Sortie longue"), type: "RUN", durationMin: 65, intensity: "ENDURANCE", load: 60, breakdown: long, isKey: true),
             V1PlannedSessionItem(id: "swim", date: day(2), startTime: "18:00", title: String(localized: "Natation"), type: "SWIM", durationMin: 45, intensity: "THRESHOLD", load: 40),
         ]
-        if state != .rest, state != .done {
+        if state != .rest, state != .done, state != .ran, state != .brick {
             week.append(V1PlannedSessionItem(
                 id: "tempo", date: today, startTime: "18:30", title: String(localized: "Tempo"), type: "RUN", durationMin: 40,
-                intensity: "THRESHOLD", load: 55, breakdown: tempo, isKey: true
+                intensity: "THRESHOLD", load: 35, endurancePrescription: steps, breakdown: state == .week || state == .day ? tempo : written, isKey: true,
+                rationale: String(localized: "Un tempo par semaine garde ta vitesse pendant que tu construis ton fond."), garminWorkoutId: "w",
+                garminWorkoutScheduledDate: APIDate.dayString(today),
+                conditions: V1SessionConditions(advisories: [], weather: V1SessionWeather(minTemperatureC: 6, maxTemperatureC: 6, maxPrecipitationProbabilityPct: 10, maxWindMps: 3.3))
             ))
         }
+        if state == .brick {
+            week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, breakdown: ride, brickGroupId: "b", brickOrder: 0, isKey: true))
+            week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, breakdown: off, brickGroupId: "b", brickOrder: 1))
+        }
+        week.append(V1PlannedSessionItem(id: "asked", date: today, startTime: "07:00", title: "Course · Tempo", type: "RUN", durationMin: 45, intensity: "THRESHOLD", load: 40, completed: true, activityId: "ran", breakdown: V1PlannedSessionBreakdown(steps: [
+            step("warmup", 15, "15 min"), step("interval", 20, "20 min", "5:20–5:38/km"), step("cooldown", 10, "10 min"),
+        ])))
         for past in 1...7 {
             week.append(V1PlannedSessionItem(id: "p\(past)", date: day(-7 * past), type: "RUN", durationMin: 120 + past * 17, load: 90))
         }
@@ -149,10 +190,84 @@ private actor SteelDemoPlan: SteelPlanServing {
 }
 
 private extension V1PlannedSessionItem {
-    func moved(to day: Date) -> V1PlannedSessionItem {
+    /// What the server would keep of a change: enough of it to look at the page.
+    func taking(_ fields: PlannedSessionFields) -> V1PlannedSessionItem {
         var draft = PlannedSessionDraft(session: self)
-        draft.day = day
+        if case .string(let day)? = fields.values["date"], let date = TrainingDayId.date(String(day.prefix(10))) { draft.day = date }
+        if case .string(let hour)? = fields.values["startTime"] { draft.startTime = PlannedSessionClock.date(from: hour, on: draft.day) }
+        if case .number(let minutes)? = fields.values["durationMin"] { draft.durationMin = Int(minutes) }
+        if let steps = fields.values["endurancePrescription"], let read = EnduranceStepsDraft(json: steps, breakdown: breakdown?.steps ?? []) { draft.steps = read }
         return applying(draft)
+    }
+}
+
+/// Recordings made of waves: a loop that goes nowhere the athlete has been.
+private enum SteelDemoRecording {
+    static func detail(_ id: String) throws -> V1ActivityDetail {
+        let day = Calendar.current.date(byAdding: .day, value: id == "ran" ? 0 : -2, to: Calendar.current.startOfDay(for: .now)) ?? .now
+        let start = day.addingTimeInterval(id == "ran" ? 26_100 : 65_400).toAPI
+        let body = switch id {
+        case "rode": #"""
+        "type":"BIKE","title":"Vélo · Endurance","duration":5520,"load":59,"rpe":4,"bikeMetrics":{"distanceM":42100,"elevationM":163,"avgPower":101,"avgHr":103,"avgCadence":63,"calories":610},
+        "narrativeAnalysis":{"headline":"Une vraie sortie d’endurance","narrative":"Ton cœur est resté bas du début à la fin. Tu as gardé la même puissance sur les quarante derniers kilomètres, sans forcer dans les bosses. C’est exactement ce qui construit ton fond."}
+        """#
+        case "swam": #"""
+        "type":"SWIM","title":"Natation","duration":2700,"load":40,"rpe":3,"swimMetrics":{"distanceM":2200,"avgPaceSecPer100m":113,"avgHr":128,"swolf":87,"lengths":[\#(lengths)]},
+        "plannedSession":{"id":"swim","title":"Natation","analysis":{"complianceScore":95,"verdict":"AS_PLANNED","summary":"Trois blocs réguliers.","strengths":["3 blocs réguliers, entre 1:48 et 1:51"],"improvements":["200 m de plus que prévu"],"recommendation":"La prochaine fois, passe à 4 × 400 m."}}
+        """#
+        case "hiked": #"""
+        "type":"HIKE","title":"Du Chabournéou à la Chapelle","duration":10920,"load":64,"hikeMetrics":{"distanceM":11200,"elevationM":735,"avgHr":100}
+        """#
+        default: #"""
+        "type":"RUN","title":"Course","duration":2412,"load":47,"rpe":4,"runMetrics":{"distanceM":7410,"elevationM":25,"paceSecPerKm":326,"avgHr":151,"avgCadence":161,"avgPower":366},
+        "weather":"{\"avgTempC\":11}","loadImpact":{"ratio":1.6,"ctl":29,"band":"HIGH"},
+        "plannedSession":{"id":"asked","title":"Course · Tempo","analysis":{"complianceScore":75,"verdict":"LONGER","summary":"Le tempo a pris sur l’échauffement.","strengths":["Allure tenue 34 min, à 5:18","Cœur stable, sans dérive"],"improvements":["14 min de tempo en trop, prises sur l’échauffement et la fin"],"recommendation":"La prochaine fois, garde tes 15 min d’échauffement et coupe le tempo à 20."}}
+        """#
+        }
+        return try JSONDecoder().decode(V1ActivityDetail.self, from: Data(#"{"id":"\#(id)","date":"\#(start)",\#(body)}"#.utf8))
+    }
+
+    private static var lengths: String {
+        var start = 0.0
+        return [(400.0, 122.0), (400, 108), (400, 109), (400, 111), (600, 125)].map { distance, pace in
+            let swum = (0..<Int(distance / 50)).map { _ in
+                defer { start += pace / 2 }
+                return #"{"startSec":\#(start),"durationSec":\#(pace / 2),"distanceM":50,"active":true,"strokes":32,"stroke":"freestyle"}"#
+            }.joined(separator: ",")
+            defer { start += 30 }
+            return swum + #",{"startSec":\#(start),"durationSec":30,"distanceM":0,"active":false}"#
+        }.joined(separator: ",")
+    }
+
+    static func stream(_ id: String) throws -> V1ActivityStreamPayload {
+        let count = 400
+        let seconds = id == "rode" ? 5_520.0 : id == "hiked" ? 10_920 : id == "swam" ? 2_700 : 2_412
+        let metres = id == "rode" ? 42_100.0 : id == "hiked" ? 11_200 : 7_410
+        var samples: [String] = []
+        var path: [String] = []
+        for index in 0...count {
+            let u = Double(index) / Double(count)
+            let beats = id == "rode" ? 100 + 6 * sin(u * 40) + 4 * u : id == "swam" ? 126 + 14 * sin(u * 18) : 118 + 42 * (1 - exp(-u * 6)) + 4 * sin(u * 30)
+            let height = id == "hiked" ? 1_500 + 700 * pow(sin(min(1, u * 1.05) * .pi), 1.4) - 420 * u + 40 * sin(u * 21) : 40 + 6 * sin(u * 9)
+            let speed = metres / seconds * (1 + 0.1 * sin(u * 24) + 0.12 * (u - 0.5))
+            let watts = id == "rode" ? #","watts":\#(101 + 22 * sin(u * 55) + 14 * sin(u * 23))"# : ""
+            samples.append(#"{"t":\#(u * seconds),"d":\#(id == "swam" ? 0 : u * metres),"alt":\#(height),"hr":\#(beats),"speed":\#(id == "swam" ? 0 : speed)\#(watts)}"#)
+            let turn = u * 2 * .pi * 0.94
+            let reach = 1 + 0.22 * sin(turn * 3) + 0.08 * sin(turn * 7)
+            path.append("[\(48.8370 + 0.0082 * reach * cos(turn)),\(2.4330 + 0.0150 * reach * sin(turn))]")
+        }
+        func zones(_ bounds: [(Int, Int?)], _ shares: [Double]) -> String {
+            zip(bounds, shares).enumerated().map { index, zone in
+                #"{"id":"z\#(index + 1)","label":"Zone \#(index + 1)","shortLabel":"Z\#(index + 1)","seconds":\#(zone.1 * seconds),"percent":\#(zone.1 * 100),"min":\#(zone.0.0),"max":\#(zone.0.1.map(String.init) ?? "null")}"#
+            }.joined(separator: ",")
+        }
+        let heart = zones([(0, 136), (136, 150), (150, 157), (157, 168), (168, nil)], [0.08, 0.18, 0.45, 0.29, 0])
+        let power = id == "rode" ? #","power":{"normalized":108,"zones":[\#(zones([(0, 95), (95, 130), (130, 156), (156, 182), (182, 208), (208, nil)], [0.33, 0.65, 0.02, 0, 0, 0]))]}"# : ""
+        let hasPath = id == "ran" || id == "hiked"
+        return try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(#"""
+        {"available":true,"path":\#(hasPath ? "[" + path.joined(separator: ",") + "]" : "null"),"samples":[\#(samples.joined(separator: ","))],
+         "stats":{"totalDistance":\#(metres),"avgSpeed":null,"totalAscent":null},"analysis":{"hr":{"zones":[\#(heart)],"decouplingPct":0.4}\#(power)}}
+        """#.utf8))
     }
 }
 
@@ -167,12 +282,18 @@ private struct SteelDemoActivities: ActivityServing {
         if state == .done || state == .day {
             done.append(V1ActivityListItem(id: "easy", type: .bike, date: ago(0), title: String(localized: "Vélo"), duration: 1_500, load: 18, rpe: 2))
         }
+        if state == .ran || state == .done { done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0), title: String(localized: "Tempo"), duration: 2_412, load: 47, rpe: 4, distanceM: 7_410)) }
+        if state == .session {
+            done.append(V1ActivityListItem(id: "walk", type: .hike, date: ago(0), title: String(localized: "Marche"), duration: 1_440, distanceM: 1_900))
+            done.append(V1ActivityListItem(id: "jog", type: .run, date: ago(0), title: String(localized: "Course"), duration: 2_280, distanceM: 7_000))
+        }
+        done.append(V1ActivityListItem(id: "before", type: .run, date: ago(9), title: String(localized: "Tempo"), duration: 2_213, load: 41, rpe: 6, distanceM: 6_297))
         for past in 1...7 { done.append(V1ActivityListItem(id: "a\(past)", type: .run, date: ago(7 * past + 1), duration: 6_000, load: 70)) }
         return done
     }
 
-    func activity(id _: String, token _: String) async throws -> V1ActivityDetail { throw SharpitAPIError.server }
-    func activityStream(id _: String, token _: String) async throws -> V1ActivityStreamPayload { throw SharpitAPIError.server }
+    func activity(id: String, token _: String) async throws -> V1ActivityDetail { try await SteelDemoRecording.detail(id) }
+    func activityStream(id: String, token _: String) async throws -> V1ActivityStreamPayload { try await SteelDemoRecording.stream(id) }
     func generateNarrative(id _: String, token _: String) async throws -> V1ActivityDetail { throw SharpitAPIError.server }
     func updateSubjective(id _: String, rpe _: Double?, feeling _: String?, token _: String) async throws {}
 }

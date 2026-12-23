@@ -4,25 +4,29 @@ import SwiftUI
 struct SteelLine: View {
     let shape: [SteelSession.Stretch]
     var height: CGFloat = 42
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let profile = SteelProfile(shape)
+        let warmth = profile.warmth(isDark: colorScheme == .dark)
         ZStack {
-            ProfileShape(profile: profile, isClosed: true)
-                .fill(warmth(profile))
+            SteelProfileShape(profile: profile, isClosed: true)
+                .fill(warmth)
                 .opacity(0.26)
                 .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
-            ProfileShape(profile: profile)
-                .stroke(warmth(profile), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            SteelProfileShape(profile: profile)
+                .stroke(warmth, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         }
         .frame(height: height)
         .accessibilityHidden(true)
     }
+}
 
-    private func warmth(_ profile: SteelProfile) -> LinearGradient {
+nonisolated extension SteelProfile {
+    func warmth(isDark: Bool) -> LinearGradient {
         LinearGradient(
-            stops: profile.heat.enumerated().map { index, effort in
-                .init(color: SteelColor.heat(effort), location: Double(index) / Double(profile.heat.count - 1))
+            stops: heat.enumerated().map { index, effort in
+                .init(color: SteelColor.line(effort, isDark: isDark), location: Double(index) / Double(heat.count - 1))
             },
             startPoint: .leading, endPoint: .trailing
         )
@@ -75,7 +79,7 @@ nonisolated struct SteelProfile: Equatable, Sendable {
     }
 }
 
-private struct ProfileShape: Shape {
+struct SteelProfileShape: Shape {
     let profile: SteelProfile
     var isClosed = false
 

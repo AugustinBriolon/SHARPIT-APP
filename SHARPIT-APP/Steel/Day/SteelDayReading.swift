@@ -15,6 +15,9 @@ nonisolated struct SteelDaySentence: Equatable, Sendable {
     var word: String
     var why: String?
     var action: Action
+
+    /// The session it speaks of; empty when it speaks of something else.
+    var sessionId: String { if case .openSession(let id) = action { id } else { "" } }
 }
 
 /// Everything the sentence is read from.

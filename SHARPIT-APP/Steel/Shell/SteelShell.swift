@@ -11,8 +11,8 @@ enum SteelPreview {
 typealias SteelDayServing = TodayServing & SleepServing & RecoveryServing & EffortServing & NutritionServing
 typealias SteelPlanServing = PlannedSessionServing & PlannedSessionLinking & PlannedSessionMutating
 
-/// The steel app: Jour and Semaine on one track, the bar under them. What has no steel page yet opens
-/// in its shipped look, over the page that asked.
+/// The steel app: Jour and Semaine on one track, the bar under them, a session grown out of either. What
+/// has no steel page yet opens in its shipped look, over the page that asked.
 struct SteelShell<Shipped: View>: View {
     /// The shipped page of a tab.
     @ViewBuilder let shipped: (ShellTab) -> Shipped
@@ -29,6 +29,12 @@ struct SteelShell<Shipped: View>: View {
     @State private var sync: ProviderSyncStore?
     private let appleHealth: AppleHealthSource?
     @State private var fold = SteelFold()
+    @State private var desk: SteelSessionDesk
+    @State private var flight = SteelFlight()
+    /// The session open over the times, and those it was opened from.
+    @State private var opened: [Opened] = []
+    /// A shipped sheet asked for from a page that has to leave first.
+    @State private var next: Sheet?
     @State private var travels: [CoachMemoryEntry] = []
     @State private var page: ShippedPage?
     @State private var sheet: Sheet?
@@ -49,21 +55,42 @@ struct SteelShell<Shipped: View>: View {
     private enum ShippedPage: Identifiable, Hashable {
         case tab(ShellTab)
         case gauge(SteelGauge.Kind)
+        case newSession
 
         var id: Self { self }
+
+        /// A steel page brings its own way back.
+        var isShipped: Bool { self != .newSession }
+    }
+
+    private enum Opened: Equatable {
+        case planned(V1PlannedSessionItem)
+        case brick(PlanBrick)
+        case done(SteelDoneStore)
+
+        var id: String {
+            switch self {
+            case .planned(let item): "planned-\(item.id)"
+            case .brick(let brick): "brick-\(brick.id)"
+            case .done(let store): "done-\(store.id)"
+            }
+        }
+
+        static func == (left: Opened, right: Opened) -> Bool { left.id == right.id }
     }
 
     private enum Sheet: Identifiable {
         case session(PlanSelection)
         case activity(String)
-        case trips, newSession, adapter, generator, status
+        case trips, newStrength, pastStrength, adapter, generator, status
 
         var id: String {
             switch self {
             case .session(let selection): selection.id
             case .activity(let id): "activity-\(id)"
             case .trips: "trips"
-            case .newSession: "new"
+            case .newStrength: "new"
+            case .pastStrength: "past"
             case .adapter: "adapter"
             case .generator: "generator"
             case .status: "status"
@@ -89,7 +116,12 @@ struct SteelShell<Shipped: View>: View {
         linker = sessions
         let plan = PlanStore(client: sessions, activityClient: activities, tokenProvider: tokenProvider)
         _plan = State(initialValue: plan)
-        _editor = State(initialValue: PlanEditor(mutator: sessions, tokenProvider: tokenProvider, plan: plan))
+        let editor = PlanEditor(mutator: sessions, tokenProvider: tokenProvider, plan: plan)
+        _editor = State(initialValue: editor)
+        _desk = State(initialValue: SteelSessionDesk(editor: editor, sessions: sessions, activities: activities, tokenProvider: tokenProvider) {
+            guard let syncing else { return false }
+            return try await syncing.syncStatus(token: try await tokenProvider()).providers.contains { $0.key == DisconnectableSource.garmin.statusKey }
+        })
         _weeks = State(initialValue: SteelWeeksStore(sessions: sessions, activities: activities, tokenProvider: tokenProvider))
         _offer = State(initialValue: SteelWeekOffer(adjustment: PlanAdjustmentStore(tokenProvider: tokenProvider)))
         _generation = State(initialValue: PlanGenerationStore(tokenProvider: tokenProvider))
@@ -101,29 +133,38 @@ struct SteelShell<Shipped: View>: View {
 
     var body: some View {
         SteelFoldHost(fold: fold) {
-            SteelDayPage(store: day, plan: plan, fold: fold, open: open)
+            SteelDayPage(store: day, plan: plan, fold: fold, recordings: desk.recordings, open: open)
         } week: {
             SteelWeekPage(plan: plan, weeks: weeks, editor: editor, offer: offer, trips: travels, fold: fold, open: open)
         }
         .ignoresSafeArea()
+        .opacity(flight.ground)
+        .allowsHitTesting(opened.isEmpty)
+        .accessibilityHidden(!opened.isEmpty)
         .overlay(alignment: .bottom) {
             VStack(spacing: 10) {
                 resume
                 bar
             }
             .padding(.bottom, 4)
+            .opacity(1 - flight.words)
+            .allowsHitTesting(opened.isEmpty)
+            .accessibilityHidden(!opened.isEmpty)
         }
+        .overlay { if let top = opened.last { page(of: top).id(top.id).transition(opened.count > 1 ? .opacity : .identity) } }
+        .environment(flight)
         .steelPage()
         .fullScreenCover(item: $page, onDismiss: returned) { page in
             content(of: page)
-                .overlay(alignment: .topLeading) { closePage }
+                .overlay(alignment: .topLeading) { if page.isShipped { closePage } }
         }
         .sheet(item: $sheet) { content(of: $0) }
         .task { await start() }
         .onAppear(perform: connect)
-        .onChange(of: reduceMotion, initial: true) { _, isReduced in fold.reduceMotion = isReduced }
+        .onChange(of: reduceMotion, initial: true) { _, isReduced in (fold.reduceMotion, flight.reduceMotion) = (isReduced, isReduced) }
         .onChange(of: riders, initial: true) { _, riders in fold.riders = riders }
         .onChange(of: router.selectedTab, initial: true) { _, tab in follow(tab) }
+        .onChange(of: askedSession, initial: true) { _, id in if let id { followPlanned(id) } }
         .onChange(of: shippedRequest, initial: true) { _, tab in if let tab { page = .tab(tab) } }
         .onChange(of: router.calendarRevision) { Task { await readAgain() } }
         .onChange(of: router.checkInRevision) { Task { await day.load(force: true) } }
@@ -185,6 +226,9 @@ struct SteelShell<Shipped: View>: View {
     private func open(_ opening: SteelOpening) {
         switch opening {
         case .session(let id): openSession(id)
+        case .activity(let id): openActivity(id)
+        case .discuss(let context): discuss(context)
+        case .sessionDone: router.noteActivitiesChanged()
         case .gauge(let kind): page = .gauge(kind)
         case .day: fold.go(to: .day)
         case .week:
@@ -195,7 +239,7 @@ struct SteelShell<Shipped: View>: View {
         case .race, .goals:
             router.isShowingGoals = true
         case .trips: sheet = .trips
-        case .newSession: sheet = .newSession
+        case .newSession: page = .newSession
         case .generator: sheet = .generator
         case .review: router.isShowingWeeklyReview = true
         case .adapter(let focus):
@@ -209,18 +253,88 @@ struct SteelShell<Shipped: View>: View {
     }
 
     private func openSession(_ id: String) {
-        let known = SteelWeeksStore.offsets + [plan.selectedOffset, 2]
-        for offset in Set(known) {
-            guard case .loaded(let entries) = plan.phase(forOffset: offset), let entry = entries.first(where: { $0.id == id }) else { continue }
-            if let selection = entry.selection {
-                sheet = .session(selection)
-            } else if case .executed(let done) = entry {
-                sheet = .activity(done.activity.id)
+        guard let entry = entry(id) else { return }
+        switch entry {
+        case .planned(let item), .missed(let item):
+            // A strength session keeps its shipped page until its own lot.
+            if item.activityType == .strength || PlannedSessionPreview(session: item).canFollowOnPhone {
+                sheet = .session(.session(item))
+            } else {
+                grow(.planned(item), from: id)
             }
-            return
+        case .brick(let brick): grow(.brick(brick), from: id)
+        case .doneBrick(let brick): sheet = .session(.doneBrick(brick))
+        case .executed(let done):
+            if [.strength, .triathlon].contains(done.activity.type) { sheet = .activity(done.activity.id) } else { grow(.done(doneStore(done.activity.id)), from: id) }
         }
     }
 
+    /// An entry of the weeks read, by its own id.
+    private func entry(_ id: String) -> PlanEntry? {
+        let known = Set(SteelWeeksStore.offsets + [plan.selectedOffset, 2])
+        for offset in known {
+            if case .loaded(let entries) = plan.phase(forOffset: offset), let entry = entries.first(where: { $0.id == id }) { return entry }
+        }
+        return nil
+    }
+
+    private func grow(_ page: Opened, from id: String) {
+        guard opened.isEmpty else { return }
+        opened = [page]
+        let parts: Set<SteelFlight.Part> = if case .done = page { [.when, .ball, .map, .line] } else { [.when, .name, .length, .line, .ball] }
+        flight.open(from: fold.side == .week ? .week : .day, id: id, taking: parts)
+    }
+
+    /// Opened from another session's page, or from outside the times: it comes over it, and gives it back.
+    private func openActivity(_ id: String) {
+        withAnimation(.easeOut(duration: 0.28)) {
+            opened.append(.done(doneStore(id)))
+            flight.stay()
+        }
+    }
+
+    private func doneStore(_ id: String) -> SteelDoneStore {
+        let store = SteelDoneStore(id: id, desk: desk)
+        store.onChanged = { [router] in router.noteActivitiesChanged() }
+        return store
+    }
+
+    private func closeSession() {
+        guard opened.count > 1 else { return flight.close { opened = [] } }
+        withAnimation(.easeOut(duration: 0.24)) { _ = opened.removeLast() }
+    }
+
+    @ViewBuilder
+    private func page(of top: Opened) -> some View {
+        let back = opened.count > 1 ? String(localized: "La séance") : fold.side == .week ? String(localized: "Semaine") : String(localized: "Jour")
+        let usual = day.effort?.cardioLoad.map(\.ctl)
+        switch top {
+        case .planned(let item):
+            SteelPlannedPage(
+                desk: desk, item: planned(item.id) ?? item, taken: taken, usualDay: usual, back: back, flight: flight, close: closeSession, open: open
+            )
+        case .brick(let brick):
+            SteelBrickPage(desk: desk, brick: brick, usualDay: usual, back: back, flight: flight, close: closeSession, open: open)
+        case .done(let store):
+            SteelDonePage(store: store, usualDay: usual, back: back, flight: flight, close: closeSession, open: open)
+        }
+    }
+
+    /// The session as the plan now has it: it may have been moved, or read again, while its page is open.
+    private func planned(_ id: String) -> V1PlannedSessionItem? {
+        switch entry("planned-\(id)") ?? entry("missed-\(id)") {
+        case .planned(let item), .missed(let item): item
+        default: nil
+        }
+    }
+
+    /// The days ahead that already hold something.
+    private var taken: Set<Date> {
+        let weeks = [0, 1].flatMap { offset -> [PlanEntry] in
+            if case .loaded(let entries) = plan.phase(forOffset: offset) { entries } else { [] }
+        }
+        return Set(weeks.map { Calendar.current.startOfDay(for: $0.date) })
+    }
 
     private func show(_ tab: ShellTab) { page = .tab(tab) }
 
@@ -229,9 +343,38 @@ struct SteelShell<Shipped: View>: View {
         switch tab {
         case .today: if page == nil { fold.go(to: .day) }
         case .plan: if page == nil { fold.go(to: .week) }
-        case .coach, .activity, .body: show(tab)
+        case .activity:
+            guard let id = router.pendingActivityId else { return show(tab) }
+            // A notification speaks of one session: its page opens over the times.
+            router.pendingActivityId = nil
+            router.select(fold.side == .week ? .plan : .today)
+            Task { await openKnown(id) }
+        case .coach, .body: show(tab)
         }
     }
+
+    /// An activity known by its id alone: its sport says which page it has.
+    private func openKnown(_ id: String) async {
+        await desk.recordings.read(id)
+        if let type = desk.recordings.known[id]?.detail.type, [.strength, .triathlon].contains(type) {
+            sheet = .activity(id)
+        } else {
+            openActivity(id)
+        }
+    }
+
+    /// A session to come asked for by a link, when the weeks read hold it.
+    private func followPlanned(_ id: String) {
+        router.pendingPlannedSessionId = nil
+        openSession(id)
+    }
+
+    /// The row of the session a link asks for, once its week is read.
+    private var askedSession: String? {
+        router.pendingPlannedSessionId.flatMap { id in (entry("planned-\(id)") ?? entry("missed-\(id)"))?.id }
+    }
+
+    private var isReadingWeek: Bool { if case .loading = plan.phase(forOffset: 0) { true } else { false } }
 
     /// A page asked for that only the shipped tab knows how to open.
     private var shippedRequest: ShellTab? {
@@ -239,12 +382,14 @@ struct SteelShell<Shipped: View>: View {
         if let asked = router.pendingTodayPage, asked != .overview { return .today }
         let isForPlan = router.isShowingWeeklyReview || router.isShowingGoals || router.isShowingPlanGenerator
             || router.pendingAdaptFocus != nil || router.pendingCatchUp != nil || router.pendingTravelConflict != nil
-            || router.pendingPlannedSessionId != nil
+            || (router.pendingPlannedSessionId != nil && askedSession == nil && !isReadingWeek)
         return isForPlan ? .plan : nil
     }
 
     /// Back on the steel, on the time the athlete left.
     private func returned() {
+        sheet = next
+        next = nil
         router.isShowingWeeklyReview = false
         router.isShowingGoals = false
         router.isShowingPlanGenerator = false
@@ -267,6 +412,14 @@ struct SteelShell<Shipped: View>: View {
         let shownDay = TrainingDayId.date(day.today.dayId) ?? .now
         switch page {
         case .tab(let tab): shipped(tab)
+        case .newSession:
+            SteelNewSessionPage(
+                desk: desk, day: plan.isCurrentWeek ? .now : plan.weekStart, weekMinutes: { weeks.totals[plan.offset(forWeekContaining: $0)]?.totalMinutes },
+                onAdded: { router.noteActivitiesChanged() }
+            ) { isDone in
+                next = isDone ? .pastStrength : .newStrength
+                self.page = nil
+            }
         case .gauge(let kind):
             NavigationStack {
                 switch kind {
@@ -299,6 +452,7 @@ struct SteelShell<Shipped: View>: View {
         case .session(.doneBrick(let brick)):
             DoneBrickDrawer(brick: DoneBrickPreview(planned: brick), tokenProvider: tokenProvider)
         case .activity(let id):
+            // Strength and triathlons keep their shipped page until their lots.
             NavigationStack { ActivityDetailView(activity: id, client: activities, tokenProvider: tokenProvider) }
         case .trips:
             NavigationStack {
@@ -306,8 +460,12 @@ struct SteelShell<Shipped: View>: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("OK") { self.sheet = nil } } }
             }
             .onDisappear { Task { await loadTrips() } }
-        case .newSession:
+        case .newStrength:
             PlannedSessionCreateSheet(editor: editor, day: plan.isCurrentWeek ? .now : plan.weekStart)
+        case .pastStrength:
+            if let mutator = activities as? any ActivityMutating {
+                ActivityFormSheet(mode: .create, draft: .new(), client: mutator, tokenProvider: tokenProvider) { _ in router.noteActivitiesChanged() }
+            }
         case .adapter:
             PlanAdapterSheet(store: offer.adjustment) { router.noteCalendarChanged() }
         case .generator:
@@ -319,6 +477,8 @@ struct SteelShell<Shipped: View>: View {
 
     private func discuss(_ context: CoachDiscussContext) {
         sheet = nil
+        opened = []
+        flight.close {}
         router.discussWithCoach(about: context)
     }
 
@@ -348,6 +508,7 @@ struct SteelShell<Shipped: View>: View {
         _ = await (read, week)
         launchCurtain?.markReady()
         _ = await (nine, away)
+        await desk.readWatch()
         await pull()
     }
 

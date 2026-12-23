@@ -29,7 +29,8 @@ struct SteelDayRing<Heart: View>: View {
             ForEach(facts.sessions.filter { $0.hour != nil }) { session in
                 if let start = session.hour {
                     Button { open(session) } label: {
-                        SteelSeat(look: session.look).frame(width: 48, height: 48).contentShape(.circle)
+                        SteelSeat(look: session.look).steelHome(.ball, of: session.id, in: .day, size: SteelSeat.diameter)
+                            .frame(width: 48, height: 48).contentShape(.circle)
                     }
                     .buttonStyle(.plain)
                     .position(SteelTrackGeometry.ringPoint(at: facts.share(of: start), crown: crown))

@@ -51,7 +51,18 @@ extension View {
         _ choices: [SteelChoice], isOpen: Binding<Bool>, width: CGFloat = 300, from source: CGFloat = 0.5, drop: CGFloat = 54,
         opensUp: Bool = false
     ) -> some View {
-        overlay(alignment: opensUp ? .bottom : .top) {
+        steelPanel(isOpen: isOpen, width: width, from: source, drop: drop, opensUp: opensUp) {
+            SteelChoicePanel(choices: choices, width: width)
+        }
+    }
+
+    /// The same, for a panel that holds something else than answers.
+    func steelPanel<Panel: View>(
+        isOpen: Binding<Bool>, width: CGFloat = 340, from source: CGFloat = 0.5, drop: CGFloat = 54,
+        opensUp: Bool = false, @ViewBuilder panel: () -> Panel
+    ) -> some View {
+        // The innermost `zIndex` wins: in a stack of its own, a line may carry several panels.
+        ZStack { self }.overlay(alignment: opensUp ? .bottom : .top) {
             if isOpen.wrappedValue {
                 ZStack(alignment: opensUp ? .bottom : .top) {
                     Color.clear
@@ -60,7 +71,7 @@ extension View {
                         .onTapGesture { withAnimation(.snappy) { isOpen.wrappedValue = false } }
                         .accessibilityLabel("Fermer")
                         .accessibilityAddTraits(.isButton)
-                    SteelChoicePanel(choices: choices, width: width)
+                    panel()
                         .fixedSize(horizontal: false, vertical: true)
                         .offset(y: opensUp ? -2000 : 2000)
                 }

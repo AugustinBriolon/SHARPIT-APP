@@ -4,11 +4,13 @@ struct SteelDayPage: View {
     let store: SteelDayStore
     let plan: PlanStore
     let fold: SteelFold
+    let recordings: SteelRecordings
     let open: SteelOpener
 
     /// Where the finger holds the day; nil follows the clock.
     @State private var heldHour: Double?
     @State private var isAnswering = false
+    @Namespace private var doors
     @State private var isFeelingOpen = false
     @State private var isPickingDay = false
 
@@ -44,6 +46,11 @@ struct SteelDayPage: View {
         // The hour held under the finger is a look ahead: coming back to the app is now again.
         .onChange(of: fold.side) { heldHour = nil }
         .sheet(isPresented: $isPickingDay) { calendar }
+        .fullScreenCover(isPresented: $isAnswering) {
+            if let proposal = store.fold?.morningProposal {
+                SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer).navigationTransition(.zoom(sourceID: "proposal", in: doors))
+            }
+        }
     }
 
     // MARK: - Pieces
@@ -73,7 +80,7 @@ struct SteelDayPage: View {
         default:
             let sentence = SteelDayReading.sentence(for: facts, at: hour)
             heartText(sentence, isLive: true)
-                .steelChoices(proposalChoices, isOpen: $isAnswering, drop: 134)
+                .matchedTransitionSource(id: "proposal", in: doors)
                 .animation(.easeOut(duration: 0.2), value: "\(sentence.lead)\(sentence.word)")
         }
     }
@@ -81,9 +88,11 @@ struct SteelDayPage: View {
     private func heartText(_ sentence: SteelDaySentence, isLive: Bool) -> some View {
         VStack(spacing: 0) {
             Text(sentence.small).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.76).contentTransition(.numericText())
-            SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
+            SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6)
+                .steelHome(.name, of: sentence.sessionId, in: .day, size: 30).padding(.top, 5)
             if isLive {
-                GlassWord(sentence.word, size: 30) { act(on: sentence.action) }.padding(.top, 1)
+                GlassWord(sentence.word, size: 30) { act(on: sentence.action) }
+                    .steelHome(.length, of: sentence.sessionId, in: .day, size: 30).padding(.top, 1)
             } else {
                 SteelSentence(sentence.word, size: 30)
             }
@@ -103,13 +112,39 @@ struct SteelDayPage: View {
                 Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).opacity(0.82)
             } else {
                 ForEach(facts.sessions.filter { $0.state != .ahead || $0.hour == nil }) { session in
-                    SteelSessionLine(session: session, when: nil) { open(.session(session.id)) }
+                    done(session)
                 }
                 if let next = nextSession {
                     SteelSessionLine(session: next.session, when: next.when) { open(.session(next.session.id)) }
                 }
             }
         }
+    }
+
+    /// Once it is done, its engraved map and its line; without a recording, its two lines alone.
+    @ViewBuilder
+    private func done(_ session: SteelSession) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SteelSessionLine(session: session, when: nil) { open(.session(session.id)) }
+            if session.state == .done, let activity = session.activityId, let recording = recordings.known[activity], recording.hasRoute {
+                let shown = recording.measures.first { $0.kind == recording.opening }
+                Button { open(.session(session.id)) } label: {
+                    VStack(spacing: 0) {
+                        SteelRoutePlate(
+                            ground: SteelGrounds.shared.ground(of: activity, for: .plate), morph: SteelMorph(from: nil, to: shown), grown: 0, blend: 1,
+                            label: String(localized: "Ton parcours, \(recording.detail.distanceM.map(SteelMeasureWords.kilometres) ?? "")")
+                        )
+                        .steelHome(.map, of: session.id, in: .day)
+                        SteelTrace(morph: SteelMorph(from: nil, to: shown), grown: 0, blend: 1, share: 1, presence: 0)
+                            .steelHome(.line, of: session.id, in: .day)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .task { await SteelGrounds.shared.cut(activity, route: recording.route, for: .plate) }
+            }
+        }
+        .task { if session.state == .done, let id = session.activityId { await recordings.read(id) } }
     }
 
     private var feeling: some View {
@@ -165,21 +200,18 @@ struct SteelDayPage: View {
         return nil
     }
 
-    private var proposalChoices: [SteelChoice] {
-        guard let proposal = store.fold?.morningProposal else { return [] }
-        func answer(_ accept: Bool) {
-            withAnimation(.snappy) { isAnswering = false }
-            Task { if await store.today.respondToMorningProposal(accept: accept) { open(.planChanged) } }
-        }
-        return [
-            SteelChoice(title: proposal.direction == .down ? String(localized: "Oui, allège") : String(localized: "Oui, on pousse"), effect: proposal.changeSummary) { answer(true) },
-            SteelChoice(title: String(localized: "Garder le plan"), effect: proposal.from.durationMin.map(SteelWords.longDuration)) { answer(false) },
-        ]
+    private func proposedName(_ proposal: V1TodayMorningProposal) -> String {
+        sessions.first { $0.plannedId == proposal.sessionId }.map { [$0.name, $0.hour.map(SteelWords.clock)].compactMap(\.self).joined(separator: ", ") }
+            ?? String(localized: "Aujourd’hui")
+    }
+
+    private func answer(_ accept: Bool) {
+        Task { if await store.today.respondToMorningProposal(accept: accept) { open(.planChanged) } }
     }
 
     private func act(on action: SteelDaySentence.Action) {
         switch action {
-        case .answerProposal: withAnimation(.snappy) { isAnswering.toggle() }
+        case .answerProposal: isAnswering = true
         case .openSession(let id): open(.session(id))
         case .openWeek: open(.week)
         case .openSleep: open(.gauge(.sleep))
@@ -202,21 +234,27 @@ struct SteelSessionLine: View {
     let when: String?
     let open: () -> Void
 
+    /// Today's own balls stand on the ring: they leave from there.
+    private var isInRing: Bool { when == nil && session.hour != nil }
+
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 1) {
-                if let when { Text(when).font(SteelType.note).opacity(0.76) }
+                if let when { Text(when).font(SteelType.note).opacity(0.76).steelHome(.when, of: session.id, in: .day, size: 15) }
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     SteelEngraving(mark: .symbol(session.sport.steelSymbol), ink: session.sport.steelInk, isLit: session.state != .missed, size: 24)
+                        .steelHome(.ball, of: isInRing ? "" : session.id, in: .day, size: 24)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
                     Text(session.name).font(SteelType.font(24, relativeTo: .title3)).tracking(-0.9)
+                        .steelHome(.name, of: session.id, in: .day, size: 24)
                     Spacer(minLength: 8)
                     if let minutes = session.minutes {
                         Text(SteelWords.duration(minutes)).font(SteelType.font(24, relativeTo: .title3)).tracking(-0.9).layoutPriority(1)
+                            .steelHome(.length, of: session.id, in: .day, size: 24)
                     }
                 }
                 if let detail = session.detail { Text(detail).font(SteelType.note).opacity(0.76) }
-                if let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
+                if let shape = session.shape { SteelLine(shape: shape).steelHome(.line, of: session.id, in: .day).padding(.top, 8) }
             }
             .multilineTextAlignment(.leading)
             .contentShape(.rect)

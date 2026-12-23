@@ -1,0 +1,106 @@
+import Foundation
+import Observation
+
+/// A session done, as its pages read it.
+nonisolated struct SteelRecording: Equatable, Sendable {
+    var detail: V1ActivityDetail
+    var stream: V1ActivityStreamPayload?
+    var measures: [SteelMeasure]
+    var route: [V1ActivityCoordinate]
+    var swim: [SwimInterval]
+
+    init(detail: V1ActivityDetail, stream: V1ActivityStreamPayload?) {
+        self.detail = detail
+        self.stream = stream
+        measures = SteelMeasureReading.measures(of: detail, stream: stream)
+        let recorded = stream?.route ?? []
+        route = recorded.isEmpty ? detail.stream?.route ?? [] : recorded
+        swim = SwimReadout.intervals(detail.swimLengths)
+    }
+
+    var hasRoute: Bool { route.count > 8 && detail.type != .swim }
+    var zones: [V1ActivityAnalysis.Zone] {
+        let power = stream?.analysis?.power?.zones ?? []
+        let heart = stream?.analysis?.hr?.zones ?? []
+        return detail.type == .bike && power.contains { $0.seconds > 0 } ? power : heart
+    }
+    var zonesAreOfPower: Bool { detail.type == .bike && (stream?.analysis?.power?.zones ?? []).contains { $0.seconds > 0 } }
+
+    /// The line a session opens on: the one that says its effort.
+    var opening: SteelMeasure.Kind? {
+        let wanted: [SteelMeasure.Kind] = switch detail.type {
+        case .hike: [.climb, .heart, .pace]
+        case .bike: [.power, .heart, .speed]
+        case .swim: [.swimPace, .heart]
+        default: [.heart, .pace, .climb]
+        }
+        return wanted.first { kind in measures.contains { $0.kind == kind && $0.isDrawn } }
+    }
+}
+
+/// The recordings read so far, kept while the app runs: Jour, the week and a session's page share them.
+@Observable
+final class SteelRecordings {
+    private(set) var known: [String: SteelRecording] = [:]
+    private(set) var failures: [String: String] = [:]
+
+    private let activities: any ActivityServing
+    private let tokenProvider: () async throws -> String
+    @ObservationIgnored private var reading: [String: Task<Void, Never>] = [:]
+
+    init(activities: any ActivityServing, tokenProvider: @escaping () async throws -> String) {
+        self.activities = activities
+        self.tokenProvider = tokenProvider
+    }
+
+    /// What the iPhone kept is shown first; the server is asked behind, whatever its age.
+    func read(_ id: String, isFresh: Bool = false) async {
+        if known[id] == nil, let detail = activities.storedActivity(id: id) {
+            await take(detail, stream: activities.storedStream(id: id))
+        } else if known[id] != nil, !isFresh {
+            return
+        }
+        if let running = reading[id] { return await running.value }
+        let task = Task { await ask(id) }
+        reading[id] = task
+        await task.value
+        reading[id] = nil
+    }
+
+    private func ask(_ id: String) async {
+        do {
+            let token = try await tokenProvider()
+            async let recorded = try? activities.activityStream(id: id, token: token)
+            let detail = try await activities.freshActivity(id: id, token: token)
+            failures[id] = nil
+            if known[id] == nil { await take(detail, stream: nil) }
+            await take(detail, stream: await recorded ?? known[id]?.stream)
+        } catch is CancellationError {
+        } catch {
+            guard known[id] == nil else { return }
+            failures[id] = SharpitErrorGuidance.message(for: error, subject: String(localized: "Le détail de la séance"))
+        }
+    }
+
+    /// The athlete's own change, shown before the server has it.
+    func show(_ detail: V1ActivityDetail) {
+        guard var recording = known[detail.id] else { return }
+        if recording.detail.type == detail.type {
+            recording.detail = detail
+        } else {
+            recording = SteelRecording(detail: detail, stream: recording.stream)
+        }
+        known[detail.id] = recording
+    }
+
+    private func take(_ detail: V1ActivityDetail, stream: V1ActivityStreamPayload?) async {
+        let recording = await Self.reading(detail, stream)
+        if known[detail.id] != recording { known[detail.id] = recording }
+    }
+
+    /// Hundreds of samples and as many colours: off the main thread.
+    @concurrent
+    private nonisolated static func reading(_ detail: V1ActivityDetail, _ stream: V1ActivityStreamPayload?) async -> SteelRecording {
+        SteelRecording(detail: detail, stream: stream)
+    }
+}

@@ -28,6 +28,19 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **An offer is refused or accepted on its own row** (`SteelWeekOffer`, over `PlanAdjustmentStore`); a change with no row on screen is listed under them, so nothing is applied unseen.
 - `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done` shows the pages without an account.
 
+**The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map). Strength keeps its shipped page until lot 3, a triathlon until lot 4; a brick already done too.
+
+- **A session is not presented, it grows** (`Shell/SteelFlight`). A row says where its pieces stand (`steelHome`), the page takes them (`steelLands`, `SteelGrowth`, `SteelRise`) and gives them back on closing. A piece taken is hidden on its row at once, or it is seen twice. Pages opened *from* a session (steps, map, link) use the system's zoom and `SteelLeaf`.
+- **Nothing leaves before « Garder »**: `SteelSessionEdit` holds the change over the shipped `PlannedSessionDraft`; the server's advice and reasons (`told`) stay on screen while it goes there and back. A step carries a `block` only when the prescription can be rewritten; without one its length is not offered.
+- **A session of metres is drawn from its own time** (`SteelLegReading`); a step without a known length draws no line. A set's short stretches are drawn at least a minute wide: `shape` is what is drawn, `stretches` what is counted.
+- **Every line of a recording has the same 241 points** (`SteelMeasure`), shared by the route, the trace and the finger. The heart and the power are read on the athlete's own zones, on the scale a session is planned on, so what was done stands over what was asked.
+- **« Dans la cible »** is the time held in the main step's band (`SteelComparison.band`), read from the server's words. Nothing splits a recording into its planned steps: the watch sends no laps.
+- **The map** (`SteelEngraver`) is Apple's, asked in dark, cut by its light: the ground is left whole, streets are dug, names are masked. Kept in memory only. Whether Apple's terms allow it is still to be checked before release.
+- **« C’était facile »** is the effort (RPE 2, 4, 6, 8 or 9), not the feeling the shipped page also asks.
+- **« Tu cours où ? »** only shows or hides the forecast and is kept on the iPhone: the server has no such field.
+- The innermost `zIndex` wins in SwiftUI: a line that opens panels stands in a stack of its own (`steelPanel`).
+- Demos: `session|brick` to come, `ran|rode|swam|hiked` done.
+
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 
 **Looking at it.** `-SharpitSteelGallery YES`, or Paramètres → « Nouveau design » in a Debug build. The pill at the bottom counts the frames the screen waited for; a tap starts it again.

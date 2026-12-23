@@ -1,0 +1,319 @@
+import SwiftUI
+
+/// Adding a session is completing a sentence, whether it is to come or already done.
+struct SteelNewSessionPage: View {
+    let desk: SteelSessionDesk
+    /// What the week already asks, in minutes, by the week a day falls in; nil when it is not read.
+    let weekMinutes: (Date) -> Int?
+    let onAdded: () -> Void
+    /// The shipped forms, for what is not drawn in steel yet: the exercises of a strength session.
+    let openShipped: (_ isDone: Bool) -> Void
+
+    @State private var isDone: Bool
+    @State private var planned: PlannedSessionDraft
+    @State private var done: ActivityDraft
+    @State private var asking: Word?
+    @State private var note = ""
+    @State private var writesNote = false
+    @State private var isSending = false
+    @State private var failure: String?
+    @Environment(\.dismiss) private var dismiss
+
+    private enum Word { case sport, day, hour, length, intensity, distance, effort }
+
+    init(
+        desk: SteelSessionDesk, day: Date, isDone: Bool = false, weekMinutes: @escaping (Date) -> Int?,
+        onAdded: @escaping () -> Void, openShipped: @escaping (Bool) -> Void
+    ) {
+        self.desk = desk
+        self.weekMinutes = weekMinutes
+        self.onAdded = onAdded
+        self.openShipped = openShipped
+        _isDone = State(initialValue: isDone)
+        var draft = PlannedSessionDraft.new(on: max(day, Calendar.current.startOfDay(for: .now)))
+        draft.startTime = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: draft.day)
+        _planned = State(initialValue: draft)
+        // An hour ago, on a quarter: nobody remembers a minute.
+        let start = Date.now.addingTimeInterval(-3_600).timeIntervalSinceReferenceDate
+        _done = State(initialValue: ActivityDraft(date: Date(timeIntervalSinceReferenceDate: (start / 900).rounded(.down) * 900)))
+    }
+
+    var body: some View {
+        SteelLeaf(small: isDone ? String(localized: "Une séance déjà faite") : String(localized: "Ajouter une séance"), back: String(localized: "Semaine")) {
+            ZStack(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) { if isDone { pastSentence } else { plannedSentence } }
+                    .steelRule(String(localized: "Durée"), value: minutes, in: 5...300, isOpen: asking == .length, from: 0.4)
+            }
+                .padding(.top, 14)
+                .zIndex(3)
+            ZStack(alignment: .topLeading) { if isDone { pastFigures } else { plannedFigures } }
+                .stepsBack(behind: isAsking(.length))
+            if let failure { Text(failure).font(SteelType.label).opacity(0.85).padding(.top, 20) }
+        } action: {
+            Button(isDone ? String(localized: "Ajouter") : String(localized: "Garder"), action: send)
+                .buttonStyle(.steelTempered)
+                .disabled(isSending || done.missingRequirement != nil && isDone)
+        }
+    }
+
+    // MARK: - To come
+
+    private var plannedSentence: some View {
+        SteelWordFlow {
+            words(String(localized: "Je veux"))
+            glass(Self.verb(planned.sport), .sport)
+            glass(dayName(planned.day), .day)
+            words(String(localized: "à"))
+            glass(planned.startTime.flatMap(hour(of:)).map(SteelWords.clock) ?? "—", .hour)
+            words(String(localized: "pendant"))
+            glass(SteelWords.longDuration(planned.durationMin ?? 45) + ",", .length)
+            glass(Self.word(planned.intensity) + ".", .intensity)
+        }
+        .steelChoices(sports, isOpen: isAsking(.sport), width: 260, from: 0.4)
+        .steelChoices(days, isOpen: isAsking(.day), width: 260, from: 0.7)
+        .steelChoices(intensities, isOpen: isAsking(.intensity), width: 280, from: 0.5, drop: 150)
+        .steelPanel(isOpen: isAsking(.hour), width: 230, from: 0.2, drop: 100) { hourPanel }
+    }
+
+    @ViewBuilder
+    private var plannedFigures: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            let minutes = planned.durationMin ?? 45
+            if let start = planned.startTime.flatMap(hour(of:)) {
+                SteelLine(shape: Self.outline(minutes: minutes, effort: SteelSessionReading.effort(of: planned.intensity?.rawValue)), height: 80).padding(.top, 40)
+                HStack { Text(SteelWords.clock(start)); Spacer(); Text(SteelWords.clock(start + Double(minutes) / 60)) }
+                    .font(SteelType.caption).opacity(0.78).contentTransition(.numericText()).padding(.top, 8)
+            }
+            if let week = weekMinutes(planned.day) {
+                SteelItem(String(localized: "Ta semaine passe à"), SteelWords.duration(week + minutes)).padding(.top, 22)
+            }
+            Toggle(isOn: $planned.isKey) { Text("Séance clé").font(SteelType.row).tracking(-0.4) }.toggleStyle(.steel).frame(minHeight: 48)
+            SteelSoftButton(String(localized: "Je l’ai déjà faite"), symbol: "checkmark") {
+                done.sport = planned.sport
+                done.durationMin = planned.durationMin
+                withAnimation(.smooth(duration: 0.4)) { isDone = true; asking = nil }
+            }
+            .padding(.top, 20)
+        }
+    }
+
+    // MARK: - Done
+
+    private var pastSentence: some View {
+        SteelWordFlow {
+            words(String(localized: "J’ai"))
+            glass(Self.pastVerb(done.sport), .sport)
+            glass(dayName(done.date), .day)
+            words(String(localized: "à"))
+            glass(hour(of: done.date).map(SteelWords.clock) ?? "—", .hour)
+            words(String(localized: "pendant"))
+            glass(SteelWords.longDuration(done.durationMin ?? 45) + (done.measuresDistance ? "," : "."), .length)
+            if done.measuresDistance { glass(distance.map { $0 + "." } ?? String(localized: "combien ?"), .distance) }
+            words(String(localized: "C’était"))
+            glass(done.rpe.map { SteelEffortWord(rpe: Double($0)).name.lowercasedFirst + "." } ?? String(localized: "comment ?"), .effort)
+        }
+        .steelChoices(sports, isOpen: isAsking(.sport), width: 260, from: 0.4)
+        .steelChoices(days, isOpen: isAsking(.day), width: 260, from: 0.6)
+        .steelChoices(efforts, isOpen: isAsking(.effort), width: 230, from: 0.6, drop: 200)
+        .steelPanel(isOpen: isAsking(.hour), width: 230, from: 0.2, drop: 100) { hourPanel }
+        .steelPanel(isOpen: isAsking(.distance), width: 230, from: 0.6, drop: 150) {
+            SteelStepper(name: String(localized: "Distance"), value: distance ?? "—", step: stretch).frame(maxWidth: .infinity).padding(.vertical, 6)
+        }
+    }
+
+    @ViewBuilder
+    private var pastFigures: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let pace = done.paceSeconds {
+                SteelFacts(facts: [(SteelMeasureWords.clock(pace), done.sport == .swim ? String(localized: "aux 100 m") : String(localized: "au kilomètre"))]).padding(.top, 34)
+            } else if let speed = done.speedText {
+                SteelFacts(facts: [(speed, String(localized: "de moyenne"))]).padding(.top, 34)
+            }
+            if writesNote {
+                TextField("Ce que tu veux en garder", text: $note, axis: .vertical)
+                    .font(SteelType.label).lineLimit(3...8).padding(18).glassEffect(.regular, in: .rect(cornerRadius: 26)).padding(.top, 26)
+            } else {
+                SteelSoftButton(String(localized: "Note"), symbol: "plus") { withAnimation(.snappy) { writesNote = true } }.padding(.top, 26)
+            }
+            if let missing = done.missingRequirement { Text(missing).font(SteelType.label).opacity(0.82).padding(.top, 18) }
+        }
+    }
+
+    private var distance: String? {
+        guard let value = SteelMeasureWords.number(done.distanceText), value > 0 else { return nil }
+        return "\(done.distanceText) \(done.distanceUnit)"
+    }
+
+    /// A pool length in the water, a hundred metres on foot, a kilometre on a bike.
+    private func stretch(by direction: Int) {
+        let step = done.sport == .swim ? 50.0 : done.sport == .bike ? 1 : 0.1
+        let usual = done.sport == .swim ? 1_500.0 : done.sport == .bike ? 30 : 8
+        let now = SteelMeasureWords.number(done.distanceText)
+        let next = now.map { max(step, $0 + Double(direction) * step) } ?? usual
+        withAnimation(.snappy(duration: 0.16)) {
+            done.distanceText = next.formatted(.number.grouping(.never).precision(.fractionLength(done.sport == .swim ? 0...0 : 0...1)).locale(AppLanguage.locale))
+        }
+    }
+
+    // MARK: - Words
+
+    private func words(_ text: String) -> SteelSentence { SteelSentence(text, size: 30) }
+
+    private func glass(_ text: String, _ word: Word) -> GlassWord {
+        GlassWord(text, size: 30) { withAnimation(.snappy) { asking = asking == word ? nil : word } }
+    }
+
+    private func isAsking(_ word: Word) -> Binding<Bool> {
+        Binding(get: { asking == word }, set: { asking = $0 ? word : nil })
+    }
+
+    private func choice(_ title: String, isChosen: Bool, _ change: @escaping () -> Void) -> SteelChoice {
+        SteelChoice(title: title, isChosen: isChosen) {
+            withAnimation(.snappy) {
+                change()
+                asking = nil
+            }
+        }
+    }
+
+    private var minutes: Binding<Int> {
+        Binding(
+            get: { (isDone ? done.durationMin : planned.durationMin) ?? 45 },
+            set: { if isDone { done.durationMin = $0 } else { planned.durationMin = $0 } }
+        )
+    }
+
+    private var sports: [SteelChoice] {
+        PlannedSessionDraft.sports.map { sport in
+            choice(sport.label, isChosen: (isDone ? done.sport : planned.sport) == sport) {
+                // Its exercises are written in the shipped form until the strength lot.
+                if sport == .strength { return openShipped(isDone) }
+                if isDone { done.sport = sport; done.distanceText = "" } else { planned.changeSport(to: sport, from: nil) }
+            }
+        }
+    }
+
+    private var days: [SteelChoice] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: isDone ? -$0 : $0, to: today) }.map { day in
+            choice(dayName(day).capitalizedStart, isChosen: calendar.isDate(day, inSameDayAs: isDone ? done.date : planned.day)) {
+                if isDone { set(hour: hour(of: done.date) ?? 18, on: day) } else { planned.day = day }
+            }
+        }
+    }
+
+    private var intensities: [SteelChoice] {
+        PlannedSessionIntensity.allCases.map { intensity in
+            choice(Self.word(intensity).capitalizedStart, isChosen: planned.intensity == intensity) { planned.intensity = intensity }
+        }
+    }
+
+    private var efforts: [SteelChoice] {
+        SteelEffortWord.allCases.map { word in
+            choice(word.name, isChosen: done.rpe.map { SteelEffortWord(rpe: Double($0)) } == word) { done.rpe = word.rawValue }
+        }
+    }
+
+    private var hourPanel: some View {
+        let shown = isDone ? hour(of: done.date) : planned.startTime.flatMap(hour(of:))
+        return SteelPanel(width: 230) {
+            SteelStepper(name: String(localized: "l’heure"), value: shown.map(SteelWords.clock) ?? "—") { quarters in
+                let next = min(23.75, max(4, ((shown ?? 18) * 4).rounded() / 4 + Double(quarters) * 0.25))
+                withAnimation(.snappy(duration: 0.16)) { set(hour: next, on: isDone ? done.date : planned.day) }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }
+    }
+
+    private func hour(of date: Date) -> Double? {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return parts.hour.map { Double($0) + Double(parts.minute ?? 0) / 60 }
+    }
+
+    private func set(hour: Double, on day: Date) {
+        let minutes = Int((hour * 60).rounded())
+        guard let date = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day) else { return }
+        if isDone { done.date = min(date, .now) } else { planned.startTime = date }
+    }
+
+    private func dayName(_ day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return String(localized: "Aujourd’hui").lowercasedFirst }
+        if calendar.isDateInTomorrow(day) { return String(localized: "Demain").lowercasedFirst }
+        if calendar.isDateInYesterday(day) { return String(localized: "Hier").lowercasedFirst }
+        return day.formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale))
+    }
+
+    private static func verb(_ sport: V1ActivityType) -> String {
+        switch sport {
+        case .run: String(localized: "courir")
+        case .bike: String(localized: "rouler")
+        case .swim: String(localized: "nager")
+        case .hike: String(localized: "randonner")
+        default: String(localized: "bouger")
+        }
+    }
+
+    private static func pastVerb(_ sport: V1ActivityType) -> String {
+        switch sport {
+        case .run: String(localized: "couru")
+        case .bike: String(localized: "roulé")
+        case .swim: String(localized: "nagé")
+        case .hike: String(localized: "randonné")
+        default: String(localized: "bougé")
+        }
+    }
+
+    static func word(_ intensity: PlannedSessionIntensity?) -> String {
+        switch intensity {
+        case .recovery: String(localized: "tout doux")
+        case .endurance, nil: String(localized: "tranquille")
+        case .tempo: String(localized: "au tempo")
+        case .threshold: String(localized: "au seuil")
+        case .vo2max: String(localized: "très vite")
+        case .race: String(localized: "comme en course")
+        }
+    }
+
+    /// The way up, the session, the way down, as the coach lays out a session given by its length alone.
+    static func outline(minutes: Int, effort: Double) -> [SteelSession.Stretch] {
+        let edge = min(10, Double(minutes) * 0.2)
+        return [
+            .init(seconds: edge * 60, effort: 0.38), .init(seconds: (Double(minutes) - edge * 1.5) * 60, effort: effort),
+            .init(seconds: edge * 30, effort: 0.32),
+        ]
+    }
+
+    // MARK: - Sending
+
+    private func send() {
+        isSending = true
+        failure = nil
+        Task {
+            defer { isSending = false }
+            do {
+                if isDone {
+                    guard let mutator = desk.activities as? any ActivityMutating else { return }
+                    var draft = done
+                    draft.notes = note
+                    let fields = draft.creation()
+                    _ = try await SharpitRetry.run { try await mutator.createActivity(fields, token: try await desk.tokenProvider()) }
+                    await desk.activities.invalidateActivities()
+                } else {
+                    var draft = planned
+                    // The server asks for the session in words; from them and the intensity it writes the steps.
+                    draft.description = "\(SteelWords.longDuration(draft.durationMin ?? 45)), \(Self.word(draft.intensity))"
+                    try await desk.editor.create(draft)
+                }
+                onAdded()
+                dismiss()
+            } catch let SharpitAPIError.message(reason) {
+                failure = reason
+            } catch {
+                failure = SharpitErrorGuidance.message(for: error, subject: String(localized: "La séance"))
+            }
+        }
+    }
+}

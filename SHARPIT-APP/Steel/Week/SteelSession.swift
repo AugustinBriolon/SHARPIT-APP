@@ -143,19 +143,7 @@ enum SteelSessionReading {
     }
 
     private static func shape(of item: V1PlannedSessionItem) -> [SteelSession.Stretch]? {
-        guard let steps = item.breakdown?.steps, let segments = SessionShapeSegment.segments(from: steps),
-              !segments.isEmpty else { return nil }
-        let work = effort(of: item.intensity)
-        return segments.map { segment in
-            let effort = switch segment.kind {
-            case "interval": work
-            case "warmup": 0.38
-            case "cooldown", "recovery": 0.32
-            case "rest": 0.28
-            default: min(work, 0.56)
-            }
-            return SteelSession.Stretch(seconds: segment.seconds, effort: effort)
-        }
+        SteelLegReading.shape(of: SteelLegReading.legs(of: item))
     }
 
     static func weekday(_ date: Date, _ calendar: Calendar) -> Int {
@@ -183,9 +171,38 @@ nonisolated enum SteelWords {
         return m == 0 ? String(localized: "\(h) h") : String(localized: "\(h) h \(String(format: "%02d", m))")
     }
 
+    /// « Aujourd’hui, 18 h », « Samedi 26, 18 h ».
+    static func moment(_ day: Date, hour: Double?, now: Date = .now, calendar: Calendar = .current) -> String {
+        let name: String = if calendar.isDate(day, inSameDayAs: now) {
+            String(localized: "Aujourd’hui")
+        } else if calendar.date(byAdding: .day, value: 1, to: now).map({ calendar.isDate(day, inSameDayAs: $0) }) == true {
+            String(localized: "Demain")
+        } else {
+            date(day, now: now, calendar: calendar)
+        }
+        return [name, hour.map(clock)].compactMap(\.self).joined(separator: ", ")
+    }
+
+    /// « Mercredi 9 », with its month once it is further than a month away.
+    static func date(_ day: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+        let isNear = abs(day.timeIntervalSince(now)) < 20 * 86_400
+        let format = Date.FormatStyle.dateTime.weekday(.wide).day().locale(AppLanguage.locale)
+        return day.formatted(isNear ? format : Date.FormatStyle.dateTime.day().month(.wide).locale(AppLanguage.locale)).capitalizedStart
+    }
+
+    /// A day in the middle of a line: French writes « mercredi » small there, English never does.
+    static func inline(_ day: String) -> String {
+        AppLanguage.current == .french ? day.lowercasedFirst : day
+    }
+
     static func duration(_ minutes: Int) -> String { SharpitFigureFormat.duration(minutes: Double(minutes)) }
 
     static func longDuration(_ minutes: Int) -> String {
         minutes < 60 ? String(localized: "\(minutes) minutes") : duration(minutes)
     }
+}
+
+nonisolated extension String {
+    var capitalizedStart: String { prefix(1).uppercased() + dropFirst() }
+    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
 }
