@@ -28,7 +28,7 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **An offer is refused or accepted on its own row** (`SteelWeekOffer`, over `PlanAdjustmentStore`); a change with no row on screen is listed under them, so nothing is applied unseen.
 - `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done` shows the pages without an account.
 
-**The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map). Strength keeps its shipped page until lot 3, a triathlon until lot 4; a brick already done too.
+**The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map). A triathlon keeps its shipped page until lot 4, and a brick already done.
 
 - **A session is not presented, it grows** (`Shell/SteelFlight`). A row says where its pieces stand (`steelHome`), the page takes them (`steelLands`, `SteelGrowth`, `SteelRise`) and gives them back on closing. A piece taken is hidden on its row at once, or it is seen twice. Pages opened *from* a session (steps, map, link) use the system's zoom and `SteelLeaf`.
 - **Nothing leaves before « Garder »**: `SteelSessionEdit` holds the change over the shipped `PlannedSessionDraft`; the server's advice and reasons (`told`) stay on screen while it goes there and back. A step carries a `block` only when the prescription can be rewritten; without one its length is not offered.
@@ -40,6 +40,17 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **« Tu cours où ? »** only shows or hides the forecast and is kept on the iPhone: the server has no such field.
 - The innermost `zIndex` wins in SwiftUI: a line that opens panels stands in a stack of its own (`steelPanel`).
 - Demos: `session|brick` to come, `ran|rode|swam|hiked` done.
+
+**Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session, the session being done, and what was lifted. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan` where the line and the steps stand; done, it is `SteelDonePage` with `SteelWorkedBody` and `SteelLiftLines`.
+
+- **The figure is the shipped mannequin in another metal** (`MannequinPalette`, `SteelMill`): never a body of our own. What works is tempered (`SteelMuscles`: the catalog's target, corrected where it files a movement under a muscle that only helps).
+- **Live figures are drawn by `RealityRenderer` on a layer of ours** (`SteelFigureSurface`, `docs/adr/0086`): `RealityView` left every second scene blank when one page followed another. Only the last figure shown plays (`SteelFigureStage`).
+- **Lists show pictures taken ahead** (`SteelStill`, `scripts/steel-stills.sh <udid> <app>`, a minute): run it when a movement or the steel changes. They are decoded one at a time: a dozen at once blocked every thread.
+- **`SteelWorkout` is the session**: sets, rest, hold, pause, Lock Screen, saving. The pages only show it. `SteelWorkoutHost` mounts it over the app and puts it aside without unmounting; `GuidedWorkoutDock` still keeps it on disk after each set, as the shipped design does.
+- **A rest announces what comes next, then the page turns to it.** The way back from a rest leads to the sets while it runs on.
+- **A hold stopped short is written as long as it was held**, and does not shorten the sets after it.
+- **Only a session filed as strength has its exercises changed**: the server refuses them on any other sport, a mobility session included.
+- Demos: `lift|mobility` from the plan, `hosted` a session under way, `sets|pause|hold|ending|lifted|exercise|progress|muscles|order|picker|note|belt|lifts|adding` one page, `figures`, `stills`.
 
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 

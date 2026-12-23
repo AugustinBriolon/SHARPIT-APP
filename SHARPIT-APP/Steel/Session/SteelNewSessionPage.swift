@@ -6,8 +6,8 @@ struct SteelNewSessionPage: View {
     /// What the week already asks, in minutes, by the week a day falls in; nil when it is not read.
     let weekMinutes: (Date) -> Int?
     let onAdded: () -> Void
-    /// The shipped forms, for what is not drawn in steel yet: the exercises of a strength session.
-    let openShipped: (_ isDone: Bool) -> Void
+    /// Follows a strength session at once; nil where nothing can be written.
+    let start: ((GuidedStrengthSession) -> Void)?
 
     @State private var isDone: Bool
     @State private var planned: PlannedSessionDraft
@@ -17,18 +17,20 @@ struct SteelNewSessionPage: View {
     @State private var writesNote = false
     @State private var isSending = false
     @State private var failure: String?
+    @State private var isChoosing = false
+    @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
 
     private enum Word { case sport, day, hour, length, intensity, distance, effort }
 
     init(
         desk: SteelSessionDesk, day: Date, isDone: Bool = false, weekMinutes: @escaping (Date) -> Int?,
-        onAdded: @escaping () -> Void, openShipped: @escaping (Bool) -> Void
+        onAdded: @escaping () -> Void, start: ((GuidedStrengthSession) -> Void)?
     ) {
         self.desk = desk
         self.weekMinutes = weekMinutes
         self.onAdded = onAdded
-        self.openShipped = openShipped
+        self.start = start
         _isDone = State(initialValue: isDone)
         var draft = PlannedSessionDraft.new(on: max(day, Calendar.current.startOfDay(for: .now)))
         draft.startTime = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: draft.day)
@@ -52,7 +54,13 @@ struct SteelNewSessionPage: View {
         } action: {
             Button(isDone ? String(localized: "Ajouter") : String(localized: "Garder"), action: send)
                 .buttonStyle(.steelTempered)
-                .disabled(isSending || done.missingRequirement != nil && isDone)
+                .disabled(isSending || (isDone ? done.missingRequirement != nil : planned.isStrength && planned.missingRequirement() != nil))
+        }
+        .fullScreenCover(isPresented: $isChoosing) {
+            SteelLiftEditPage(exercises: exercises, small: String(localized: "Tes exercices"), back: String(localized: "La séance"), tokenProvider: desk.tokenProvider) { chosen in
+                if isDone { done.exercises = chosen } else { planned.exercises = chosen }
+            }
+            .navigationTransition(.zoom(sourceID: "exercises", in: doors))
         }
     }
 
@@ -63,11 +71,11 @@ struct SteelNewSessionPage: View {
             words(String(localized: "Je veux"))
             glass(Self.verb(planned.sport), .sport)
             glass(dayName(planned.day), .day)
-            words(String(localized: "à"))
+            words(SteelWords.at)
             glass(planned.startTime.flatMap(hour(of:)).map(SteelWords.clock) ?? "—", .hour)
             words(String(localized: "pendant"))
-            glass(SteelWords.longDuration(planned.durationMin ?? 45) + ",", .length)
-            glass(Self.word(planned.intensity) + ".", .intensity)
+            glass(SteelWords.longDuration(planned.durationMin ?? 45) + (planned.isStrength ? "." : ","), .length)
+            if !planned.isStrength { glass(Self.word(planned.intensity) + ".", .intensity) }
         }
         .steelChoices(sports, isOpen: isAsking(.sport), width: 260, from: 0.4)
         .steelChoices(days, isOpen: isAsking(.day), width: 260, from: 0.7)
@@ -79,7 +87,9 @@ struct SteelNewSessionPage: View {
     private var plannedFigures: some View {
         VStack(alignment: .leading, spacing: 0) {
             let minutes = planned.durationMin ?? 45
-            if let start = planned.startTime.flatMap(hour(of:)) {
+            if planned.isStrength {
+                chosen
+            } else if let start = planned.startTime.flatMap(hour(of:)) {
                 SteelLine(shape: Self.outline(minutes: minutes, effort: SteelSessionReading.effort(of: planned.intensity?.rawValue)), height: 80).padding(.top, 40)
                 HStack { Text(SteelWords.clock(start)); Spacer(); Text(SteelWords.clock(start + Double(minutes) / 60)) }
                     .font(SteelType.caption).opacity(0.78).contentTransition(.numericText()).padding(.top, 8)
@@ -91,6 +101,7 @@ struct SteelNewSessionPage: View {
             SteelSoftButton(String(localized: "Je l’ai déjà faite"), symbol: "checkmark") {
                 done.sport = planned.sport
                 done.durationMin = planned.durationMin
+                done.exercises = planned.exercises
                 withAnimation(.smooth(duration: 0.4)) { isDone = true; asking = nil }
             }
             .padding(.top, 20)
@@ -104,7 +115,7 @@ struct SteelNewSessionPage: View {
             words(String(localized: "J’ai"))
             glass(Self.pastVerb(done.sport), .sport)
             glass(dayName(done.date), .day)
-            words(String(localized: "à"))
+            words(SteelWords.at)
             glass(hour(of: done.date).map(SteelWords.clock) ?? "—", .hour)
             words(String(localized: "pendant"))
             glass(SteelWords.longDuration(done.durationMin ?? 45) + (done.measuresDistance ? "," : "."), .length)
@@ -124,7 +135,9 @@ struct SteelNewSessionPage: View {
     @ViewBuilder
     private var pastFigures: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let pace = done.paceSeconds {
+            if done.sport == .strength {
+                chosen
+            } else if let pace = done.paceSeconds {
                 SteelFacts(facts: [(SteelMeasureWords.clock(pace), done.sport == .swim ? String(localized: "aux 100 m") : String(localized: "au kilomètre"))]).padding(.top, 34)
             } else if let speed = done.speedText {
                 SteelFacts(facts: [(speed, String(localized: "de moyenne"))]).padding(.top, 34)
@@ -153,6 +166,32 @@ struct SteelNewSessionPage: View {
         withAnimation(.snappy(duration: 0.16)) {
             done.distanceText = next.formatted(.number.grouping(.never).precision(.fractionLength(done.sport == .swim ? 0...0 : 0...1)).locale(AppLanguage.locale))
         }
+    }
+
+    // MARK: - Strength
+
+    private var exercises: [StrengthExerciseDraft] { isDone ? done.exercises : planned.exercises }
+
+    /// The exercises picked, or the way to pick them; a session to come can also begin at once.
+    private var chosen: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(exercises.filter(\.isNamed)) { exercise in
+                SteelLiftRow(name: exercise.name, catalogId: exercise.exerciseCatalogId, note: SteelLiftWords.load(exercise)) { SteelItemValue(text: SteelLiftWords.dose(exercise)) }
+            }
+            HStack(spacing: 10) {
+                SteelSoftButton(exercises.isEmpty ? String(localized: "Choisir les exercices") : String(localized: "Les changer"), symbol: exercises.isEmpty ? "plus" : nil) { isChoosing = true }
+                    .matchedTransitionSource(id: "exercises", in: doors)
+                if !isDone, let start { SteelSoftButton(String(localized: "Commencer")) { start(session) } }
+            }
+            .padding(.top, 14)
+        }
+        .padding(.top, 26)
+    }
+
+    /// Empty, it opens on the choice of a first exercise.
+    private var session: GuidedStrengthSession {
+        GuidedStrengthSession.make(title: V1ActivityType.strength.label, plannedSessionId: nil, prescription: StrengthExerciseDraft.prescription(exercises))
+            ?? .logging(title: V1ActivityType.strength.label, exercises: [])
     }
 
     // MARK: - Words
@@ -186,8 +225,6 @@ struct SteelNewSessionPage: View {
     private var sports: [SteelChoice] {
         PlannedSessionDraft.sports.map { sport in
             choice(sport.label, isChosen: (isDone ? done.sport : planned.sport) == sport) {
-                // Its exercises are written in the shipped form until the strength lot.
-                if sport == .strength { return openShipped(isDone) }
                 if isDone { done.sport = sport; done.distanceText = "" } else { planned.changeSport(to: sport, from: nil) }
             }
         }
@@ -252,6 +289,7 @@ struct SteelNewSessionPage: View {
         case .bike: String(localized: "rouler")
         case .swim: String(localized: "nager")
         case .hike: String(localized: "randonner")
+        case .strength: String(localized: "faire du renfo")
         default: String(localized: "bouger")
         }
     }
@@ -262,6 +300,7 @@ struct SteelNewSessionPage: View {
         case .bike: String(localized: "roulé")
         case .swim: String(localized: "nagé")
         case .hike: String(localized: "randonné")
+        case .strength: String(localized: "fait du renfo")
         default: String(localized: "bougé")
         }
     }
@@ -304,7 +343,7 @@ struct SteelNewSessionPage: View {
                 } else {
                     var draft = planned
                     // The server asks for the session in words; from them and the intensity it writes the steps.
-                    draft.description = "\(SteelWords.longDuration(draft.durationMin ?? 45)), \(Self.word(draft.intensity))"
+                    if !draft.isStrength { draft.description = "\(SteelWords.longDuration(draft.durationMin ?? 45)), \(Self.word(draft.intensity))" }
                     try await desk.editor.create(draft)
                 }
                 onAdded()

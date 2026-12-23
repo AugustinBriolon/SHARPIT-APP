@@ -79,7 +79,7 @@ struct SettingsView: View {
                 // The steel design being built (docs/adr/0085), judged on the athlete's own iPhone.
                 Section {
                     Toggle(isOn: $showsSteel) {
-                        SharpitSettingsLabel(title: "Nouveau design", detail: "Jour, Semaine et la séance", symbol: "circle.hexagongrid")
+                        SharpitSettingsLabel(title: "Nouveau design", detail: "Jour, Semaine, les séances et le renfo", symbol: "circle.hexagongrid")
                     }
                     NavigationLink {
                         SteelGallery().navigationTitle(Text(verbatim: "Les pièces")).navigationBarTitleDisplayMode(.inline)

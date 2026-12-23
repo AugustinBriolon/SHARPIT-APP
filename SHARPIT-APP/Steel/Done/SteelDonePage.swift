@@ -177,7 +177,9 @@ struct SteelDonePage: View {
     @ViewBuilder
     private func drawing(_ recording: SteelRecording) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if showsLanes(recording) {
+            if recording.detail.type == .strength {
+                SteelWorkedBody(sets: recording.detail.strengthSets).opacity(flight.words)
+            } else if showsLanes(recording) {
                 SteelSwimLanes(recording: recording).opacity(flight.words)
             } else if recording.hasRoute, recording.detail.type != .hike {
                 Button { isMapOpen = true } label: {
@@ -192,8 +194,9 @@ struct SteelDonePage: View {
                 .modifier(SteelRise(home: flight.homes[.map]?.frame, progress: flight.progress, words: flight.words))
                 .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .plate) }
             }
-            figures(recording).padding(.top, 14).opacity(flight.words)
-            if measure(shown) != nil, !showsLanes(recording) {
+            // A lift's own figures stand under what was lifted: a strength session has no route and no pace.
+            if recording.detail.type != .strength { figures(recording).padding(.top, 14).opacity(flight.words) }
+            if measure(shown) != nil, !showsLanes(recording), recording.detail.type != .strength {
                 trace(recording).padding(.top, 4)
                 if recording.detail.type == .hike, recording.hasRoute {
                     SteelSoftButton(String(localized: "Voir la carte"), symbol: "map") { isMapOpen = true }
@@ -322,7 +325,12 @@ struct SteelDonePage: View {
     @ViewBuilder
     private func below(_ recording: SteelRecording) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let against { compared(recording, to: against).zIndex(3) }
+            if let against {
+                compared(recording, to: against).zIndex(3)
+            } else if recording.detail.type == .strength {
+                SteelLiftLines(report: SteelLiftReport(recording.detail.strengthSets), tokenProvider: store.desk.tokenProvider).padding(.top, 14)
+            }
+            if recording.detail.type == .strength { lifted(recording).padding(.top, 26) }
             SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, against == nil ? 10 : 38)
             if recording.measures.count > 4, let heart = recording.measures.first(where: { $0.kind == .heart }), heart.isDrawn {
                 SteelSentence(String(localized: "Et ton cœur, \(heart.total) battements."), size: 26).padding(.top, 34)
@@ -360,8 +368,27 @@ struct SteelDonePage: View {
                     .accessibilityLabel("Conformité, \(Int(score.rounded())) sur 100")
                 }
             }
-            VStack(spacing: 0) { ForEach(rows) { SteelVersusRow(versus: $0) } }
+            if recording.detail.type == .strength {
+                SteelLiftLines(
+                    report: SteelLiftReport(
+                        recording.detail.strengthSets, asked: against == .plan ? StrengthExerciseDraft.exercises(in: store.asked?.strengthPrescription) : [],
+                        last: against == .last ? store.lastRecording?.detail.strengthSets ?? [] : []
+                    ),
+                    tokenProvider: store.desk.tokenProvider
+                )
+            } else {
+                VStack(spacing: 0) { ForEach(rows) { SteelVersusRow(versus: $0) } }
+            }
         }
+    }
+
+    private func lifted(_ recording: SteelRecording) -> some View {
+        let report = SteelLiftReport(recording.detail.strengthSets)
+        var facts: [(value: String, name: String)] = []
+        if report.sets > 0 { facts.append(("\(report.sets)", String(localized: "séries"))) }
+        if report.kilograms > 0 { facts.append(("\(GuidedStrengthSetTarget.volumeFigure(report.kilograms)) kg", String(localized: "soulevés"))) }
+        if let heart = recording.detail.avgHr, heart > 0 { facts.append(("\(Int(heart.rounded()))", String(localized: "battements"))) }
+        return SteelFacts(facts: facts)
     }
 
     private func word(for against: SteelComparison.Against) -> String {

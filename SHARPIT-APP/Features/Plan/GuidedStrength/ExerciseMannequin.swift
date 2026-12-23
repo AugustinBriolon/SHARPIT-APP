@@ -300,9 +300,34 @@ enum ExerciseMotionLibrary {
     }
 }
 
-/// The entities of one mannequin: built once, posed every frame. One matte palette for the body
-/// and its equipment — light limbs, a grey trunk, dark shorts and frames — and one accent, the
-/// brand's lime, on what is lifted.
+/// What the mannequin and its equipment are made of.
+@MainActor
+struct MannequinPalette {
+    var limb: any RealityKit.Material
+    var trunk: any RealityKit.Material
+    var shorts: any RealityKit.Material
+    var frame: any RealityKit.Material
+    var pad: any RealityKit.Material
+    var mat: any RealityKit.Material
+    var load: any RealityKit.Material
+    /// Parts made of something else, by bone (« thighL »), by segment (« thigh »), « torso » or « hips ».
+    var parts: [String: any RealityKit.Material] = [:]
+
+    /// Light limbs, a grey trunk, dark shorts and frames, and one accent, the brand's lime, on what is
+    /// lifted.
+    static func matte(dark: Bool) -> MannequinPalette {
+        func tone(_ white: CGFloat) -> SimpleMaterial {
+            SimpleMaterial(color: UIColor(white: white, alpha: 1), roughness: 1, isMetallic: false)
+        }
+        return MannequinPalette(
+            limb: tone(dark ? 0.9 : 0.97), trunk: tone(dark ? 0.62 : 0.72), shorts: tone(dark ? 0.38 : 0.2),
+            frame: tone(dark ? 0.32 : 0.3), pad: tone(dark ? 0.24 : 0.42), mat: tone(dark ? 0.2 : 0.84),
+            load: SimpleMaterial(color: UIColor(SharpitColor.pillarRecovery), roughness: 0.9, isMetallic: false)
+        )
+    }
+}
+
+/// The entities of one mannequin: built once, posed every frame.
 @MainActor
 final class MannequinRig {
     let root = Entity()
@@ -315,26 +340,19 @@ final class MannequinRig {
     private var strapAnchors: [SIMD3<Float>] = []
     private let shadow: ModelEntity
 
-    private static func matte(_ white: CGFloat) -> SimpleMaterial {
-        SimpleMaterial(color: UIColor(white: white, alpha: 1), roughness: 1, isMetallic: false)
-    }
+    init(_ motion: ExerciseMotion, dark: Bool, palette: MannequinPalette? = nil) {
+        let palette = palette ?? .matte(dark: dark)
+        let (frame, pad, mat, load) = (palette.frame, palette.pad, palette.mat, palette.load)
 
-    init(_ motion: ExerciseMotion, dark: Bool) {
-        let limb = Self.matte(dark ? 0.9 : 0.97)
-        let trunkTone = Self.matte(dark ? 0.62 : 0.72)
-        let shorts = Self.matte(dark ? 0.38 : 0.2)
-        let frame = Self.matte(dark ? 0.32 : 0.3)
-        let pad = Self.matte(dark ? 0.24 : 0.42)
-        let mat = Self.matte(dark ? 0.2 : 0.84)
-        let load = SimpleMaterial(color: UIColor(SharpitColor.pillarRecovery), roughness: 0.9, isMetallic: false)
-
-        func material(_ segment: String) -> SimpleMaterial { segment == "thigh" ? shorts : limb }
+        func material(_ bone: Mannequin.Bone) -> any RealityKit.Material {
+            palette.parts[bone.name] ?? palette.parts[bone.segment] ?? (bone.segment == "thigh" ? palette.shorts : palette.limb)
+        }
         for bone in Mannequin.bones(motion, at: 0) {
             guard Mannequin.limbs.contains(bone.segment) else { continue }
             let r = Mannequin.limbRadius
-            let body = ModelEntity(mesh: .generateCylinder(height: 1, radius: r), materials: [material(bone.segment)])
-            let start = ModelEntity(mesh: .generateSphere(radius: r), materials: [material(bone.segment)])
-            let end = ModelEntity(mesh: .generateSphere(radius: r), materials: [material(bone.segment)])
+            let body = ModelEntity(mesh: .generateCylinder(height: 1, radius: r), materials: [material(bone)])
+            let start = ModelEntity(mesh: .generateSphere(radius: r), materials: [material(bone)])
+            let end = ModelEntity(mesh: .generateSphere(radius: r), materials: [material(bone)])
             for entity in [body, start, end] { root.addChild(entity) }
             limbs[bone.name] = body
             caps[bone.name] = (start, end)
@@ -342,13 +360,13 @@ final class MannequinRig {
         let torsoLength = Mannequin.length["torso"] ?? 0.5
         trunk = ModelEntity(
             mesh: .generateBox(size: [Mannequin.torsoDepth, torsoLength + 0.1, Mannequin.torsoWidth], cornerRadius: 0.09),
-            materials: [trunkTone]
+            materials: [palette.parts["torso"] ?? palette.trunk]
         )
         pelvis = ModelEntity(
             mesh: .generateBox(size: [Mannequin.torsoDepth + 0.01, 0.24, Mannequin.torsoWidth - 0.04], cornerRadius: 0.09),
-            materials: [shorts]
+            materials: [palette.parts["hips"] ?? palette.shorts]
         )
-        head = ModelEntity(mesh: .generateSphere(radius: Mannequin.headRadius), materials: [limb])
+        head = ModelEntity(mesh: .generateSphere(radius: Mannequin.headRadius), materials: [palette.limb])
         // A soft dark disc under the figure: it sits on the ground without a floor being drawn.
         // Light in the dark, where a deeper disc read as a hole.
         var shade = UnlitMaterial(color: .black)
@@ -507,7 +525,7 @@ final class MannequinRig {
         prop.grip == "bar" || prop.hand != nil ? 1 : 2
     }
 
-    private static func barbell(along lateral: SIMD3<Float>, frame: SimpleMaterial, load: SimpleMaterial) -> Entity {
+    private static func barbell(along lateral: SIMD3<Float>, frame: any RealityKit.Material, load: any RealityKit.Material) -> Entity {
         let holder = Entity()
         let across = simd_quatf(from: [0, 1, 0], to: lateral)
         let shaft = ModelEntity(mesh: .generateCylinder(height: 1.7, radius: 0.02), materials: [frame])
@@ -524,7 +542,7 @@ final class MannequinRig {
 
     /// A bar built along y from its pivot (the holder's origin), a plate on the end the hands hold;
     /// placed and stretched every frame.
-    private static func landmine(frame: SimpleMaterial, load: SimpleMaterial) -> Entity {
+    private static func landmine(frame: any RealityKit.Material, load: any RealityKit.Material) -> Entity {
         let holder = Entity()
         let shaft = ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.02), materials: [frame])
         shaft.name = "shaft"
@@ -535,7 +553,7 @@ final class MannequinRig {
         return holder
     }
 
-    private static func dumbbell(along lateral: SIMD3<Float>, frame: SimpleMaterial, load: SimpleMaterial) -> Entity {
+    private static func dumbbell(along lateral: SIMD3<Float>, frame: any RealityKit.Material, load: any RealityKit.Material) -> Entity {
         let holder = Entity()
         let across = simd_quatf(from: [0, 1, 0], to: lateral)
         let handle = ModelEntity(mesh: .generateCylinder(height: 0.26, radius: 0.02), materials: [frame])

@@ -5,6 +5,27 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
     let range: ClosedRange<Int>
     /// Points from one mark to the next.
     var step: CGFloat = 15
+    /// What a mark is worth, in words, when it is not the number itself: half kilos, five seconds.
+    var unit: Unit = .one
+
+    enum Unit: Equatable, Sendable { case one, halfKilogram, fiveSeconds }
+
+    func words(_ value: Int) -> String {
+        switch unit {
+        case .one: "\(value)"
+        case .halfKilogram: value.isMultiple(of: 2) ? "\(value / 2)" : (Double(value) / 2).formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale))
+        case .fiveSeconds: value < 12 ? "\(value * 5) s" : String(format: "%d:%02d", value / 12, value % 12 * 5)
+        }
+    }
+
+    /// Marks between two written ones: every 5 kg, every half minute.
+    var major: Int {
+        switch unit {
+        case .one: 5
+        case .halfKilogram: 5
+        case .fiveSeconds: 6
+        }
+    }
 
     /// The value under the needle once the rule has slid `offset` points from its first mark.
     func value(at offset: CGFloat) -> Int {
@@ -72,7 +93,7 @@ struct SteelRule: View {
         .onAppear { target = scale.clamped(value) }
         .accessibilityElement()
         .accessibilityLabel(name)
-        .accessibilityValue(Text(verbatim: "\(value)"))
+        .accessibilityValue(Text(verbatim: scale.words(value)))
         .accessibilityAdjustableAction { direction in
             value = scale.clamped(value + (direction == .increment ? 1 : -1))
             target = value
@@ -80,13 +101,13 @@ struct SteelRule: View {
     }
 
     private func mark(_ number: Int) -> some View {
-        let isMajor = number.isMultiple(of: 5)
+        let isMajor = number.isMultiple(of: scale.major)
         return VStack(spacing: 7) {
             Capsule()
                 .fill(.primary.opacity(isMajor ? 0.75 : 0.38))
                 .frame(width: isMajor ? 2 : 1.4, height: isMajor ? 34 : 20)
             if isMajor {
-                Text(verbatim: "\(number)")
+                Text(verbatim: scale.words(number))
                     .font(.custom(SteelType.family, fixedSize: 17).weight(number == value ? .semibold : .regular))
                     .fixedSize()
             }
@@ -103,6 +124,7 @@ extension View {
         _ name: String,
         value: Binding<Int>,
         in range: ClosedRange<Int>,
+        unit: SteelRuleScale.Unit = .one,
         isOpen: Bool,
         from source: CGFloat
     ) -> some View {
@@ -116,7 +138,7 @@ extension View {
                         .transition(.scale(scale: 0.3, anchor: UnitPoint(x: source, y: 0)).combined(with: .opacity))
                 }
                 if isOpen {
-                    SteelRule(name: name, value: value, scale: SteelRuleScale(range: range))
+                    SteelRule(name: name, value: value, scale: SteelRuleScale(range: range, unit: unit))
                         .transition(.opacity)
                 }
             }

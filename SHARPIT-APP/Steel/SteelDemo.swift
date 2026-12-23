@@ -8,9 +8,14 @@ import SwiftUI
 enum SteelDemo: String {
     case day, week, rest, sick, empty, offline, proposal, done
     case session, brick, ran, rode, swam, hiked
+    /// Strength: to come, its mobility sister, an exercise under way, a rest, a hold, the last word, done, and
+    /// the pages opened from them.
+    case lift, mobility, sets, pause, hold, ending, lifted, exercise, progress, muscles, order, picker, note, belt, lifts, hosted, adding
+    /// The movements' pictures, taken; the figures, live.
+    case stills, figures
 
     /// The activity a session's page opens on.
-    var activityId: String? { [.ran, .rode, .swam, .hiked].contains(self) ? rawValue : nil }
+    var activityId: String? { [.ran, .rode, .swam, .hiked, .lifted].contains(self) ? rawValue : nil }
 
     static var requested: SteelDemo? {
         UserDefaults.standard.string(forKey: "SharpitSteelDemo").flatMap(SteelDemo.init(rawValue:))
@@ -30,8 +35,32 @@ struct SteelDemoHost: View {
     let state: SteelDemo
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
+    @State private var dock = GuidedWorkoutDock(kept: GuidedSessionKeep(fileURL: .temporaryDirectory.appending(path: "demo-workout.json")))
 
     var body: some View {
+        if let page {
+            page.modifier(SteelWorkoutHost(dock: dock))
+                .task {
+                    guard state == .hosted else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                    let workout = SteelStrengthDemo.workout(at: .sets)
+                    dock.start(workout.session, finish: workout.finish)
+                }
+                .environment(router).environment(toastCenter).environment(dock).environment(\.locale, AppLanguage.locale)
+        } else {
+            shell
+        }
+    }
+
+    /// Made once: made again at each drawing, a session would start over under the finger.
+    @State private var page: AnyView?
+
+    init(state: SteelDemo) {
+        self.state = state
+        _page = State(initialValue: SteelStrengthDemo.page(state))
+    }
+
+    private var shell: some View {
         SteelShell(
             sharpit: SteelDemoDay(state: state), sessions: SteelDemoPlan(state: state), activities: SteelDemoActivities(state: state),
             status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoTrips(),
@@ -39,14 +68,16 @@ struct SteelDemoHost: View {
         ) { tab in
             Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
         }
+        .modifier(SteelWorkoutHost(dock: dock))
         .environment(router)
         .environment(toastCenter)
         .environment(Clerk.shared)
         .environment(\.locale, AppLanguage.locale)
         .task {
-            if [.week, .session, .brick].contains(state) { router.select(.plan) }
+            if [.week, .session, .brick, .lift, .mobility].contains(state) { router.select(.plan) }
             // As a link or a notification would.
             if state == .session { router.pendingPlannedSessionId = "tempo" }
+            if state == .lift || state == .mobility { router.pendingPlannedSessionId = state.rawValue }
             if let id = state.activityId { router.openActivity(id: id) }
         }
     }
@@ -108,7 +139,7 @@ private struct SteelDemoDay: SteelDayServing {
 
 /// A week around today: one session missed, one done, today's, and the ones ahead. An edit is kept,
 /// so a session moved stays where it was put.
-private actor SteelDemoPlan: SteelPlanServing {
+actor SteelDemoPlan: SteelPlanServing {
     private var sessions: [V1PlannedSessionItem]
 
     init(state: SteelDemo) {
@@ -162,7 +193,7 @@ private actor SteelDemoPlan: SteelPlanServing {
             step("warmup", 10, "10 min"), step("steady", 50, "50 min", "5:38 à 6:48"), step("cooldown", 5, "5 min"),
         ])
         var week = [
-            V1PlannedSessionItem(id: "mobility", date: day(-1), title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30),
+            V1PlannedSessionItem(id: "loose", date: day(-1), title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30),
             V1PlannedSessionItem(id: "long", date: day(1), startTime: "12:45", title: String(localized: "Sortie longue"), type: "RUN", durationMin: 65, intensity: "ENDURANCE", load: 60, breakdown: long, isKey: true),
             V1PlannedSessionItem(id: "swim", date: day(2), startTime: "18:00", title: String(localized: "Natation"), type: "SWIM", durationMin: 45, intensity: "THRESHOLD", load: 40),
         ]
@@ -175,6 +206,13 @@ private actor SteelDemoPlan: SteelPlanServing {
                 conditions: V1SessionConditions(advisories: [], weather: V1SessionWeather(minTemperatureC: 6, maxTemperatureC: 6, maxPrecipitationProbabilityPct: 10, maxWindMps: 3.3))
             ))
         }
+        week.append(V1PlannedSessionItem(
+            id: "lift", date: day(1), startTime: "17:00", title: String(localized: "Renfo"), type: "STRENGTH", durationMin: 45, intensity: "ENDURANCE", load: 30,
+            strengthPrescription: SteelStrengthDemo.prescription, rationale: String(localized: "Deux renfos par semaine protègent tes genoux.")
+        ))
+        week.append(V1PlannedSessionItem(
+            id: "mobility", date: day(2), startTime: "12:30", title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30, strengthPrescription: SteelStrengthDemo.stretches
+        ))
         if state == .brick {
             week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, breakdown: ride, brickGroupId: "b", brickOrder: 0, isKey: true))
             week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, breakdown: off, brickGroupId: "b", brickOrder: 1))
@@ -182,6 +220,10 @@ private actor SteelDemoPlan: SteelPlanServing {
         week.append(V1PlannedSessionItem(id: "asked", date: today, startTime: "07:00", title: "Course · Tempo", type: "RUN", durationMin: 45, intensity: "THRESHOLD", load: 40, completed: true, activityId: "ran", breakdown: V1PlannedSessionBreakdown(steps: [
             step("warmup", 15, "15 min"), step("interval", 20, "20 min", "5:20–5:38/km"), step("cooldown", 10, "10 min"),
         ])))
+        week.append(V1PlannedSessionItem(
+            id: "liftAsked", date: day(-2), title: String(localized: "Renfo"), type: "STRENGTH", durationMin: 45, load: 30,
+            strengthPrescription: SteelStrengthDemo.prescription, completed: true, activityId: "lifted"
+        ))
         for past in 1...7 {
             week.append(V1PlannedSessionItem(id: "p\(past)", date: day(-7 * past), type: "RUN", durationMin: 120 + past * 17, load: 90))
         }
@@ -214,6 +256,10 @@ private enum SteelDemoRecording {
         case "swam": #"""
         "type":"SWIM","title":"Natation","duration":2700,"load":40,"rpe":3,"swimMetrics":{"distanceM":2200,"avgPaceSecPer100m":113,"avgHr":128,"swolf":87,"lengths":[\#(lengths)]},
         "plannedSession":{"id":"swim","title":"Natation","analysis":{"complianceScore":95,"verdict":"AS_PLANNED","summary":"Trois blocs réguliers.","strengths":["3 blocs réguliers, entre 1:48 et 1:51"],"improvements":["200 m de plus que prévu"],"recommendation":"La prochaine fois, passe à 4 × 400 m."}}
+        """#
+        case "lifted": #"""
+        "type":"STRENGTH","title":"Renfo","duration":1812,"load":27,"rpe":6,"strengthSets":[\#(SteelStrengthDemo.sets)],
+        "plannedSession":{"id":"liftAsked","title":"Renfo","analysis":{"complianceScore":97,"verdict":"AS_PLANNED","summary":"Tout y est, une série de moins sur les anneaux.","strengths":["Toutes tes charges tenues"],"improvements":[],"recommendation":"Monte à 22,5 kg au squat la prochaine fois."}}
         """#
         case "hiked": #"""
         "type":"HIKE","title":"Du Chabournéou à la Chapelle","duration":10920,"load":64,"hikeMetrics":{"distanceM":11200,"elevationM":735,"avgHr":100}
@@ -271,7 +317,7 @@ private enum SteelDemoRecording {
     }
 }
 
-private struct SteelDemoActivities: ActivityServing {
+struct SteelDemoActivities: ActivityServing, ActivityMutating {
     let state: SteelDemo
 
     func activities(token _: String) async throws -> [V1ActivityListItem] {
@@ -295,6 +341,9 @@ private struct SteelDemoActivities: ActivityServing {
     func activity(id: String, token _: String) async throws -> V1ActivityDetail { try await SteelDemoRecording.detail(id) }
     func activityStream(id: String, token _: String) async throws -> V1ActivityStreamPayload { try await SteelDemoRecording.stream(id) }
     func generateNarrative(id _: String, token _: String) async throws -> V1ActivityDetail { throw SharpitAPIError.server }
+    func createActivity(_: [String: JSONValue], token _: String) async throws -> String { "lifted" }
+    func updateActivity(id _: String, fields _: [String: JSONValue], token _: String) async throws {}
+    func deleteActivity(id _: String, token _: String) async throws {}
     func updateSubjective(id _: String, rpe _: Double?, feeling _: String?, token _: String) async throws {}
 }
 

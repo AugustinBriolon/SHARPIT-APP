@@ -164,6 +164,9 @@ enum SteelSessionReading {
 }
 
 nonisolated enum SteelWords {
+    /// « à » before an hour or a load; alone in the catalog, it is the « à » of « de 5 à 6 ».
+    static var at: String { String(localized: "à \("")").trimmingCharacters(in: .whitespaces) }
+
     /// « 18 h », « 18 h 05 ».
     static func clock(_ hour: Double) -> String {
         let minutes = Int((hour * 60).rounded())

@@ -53,6 +53,9 @@ extension SteelLeafBar where Action == EmptyView {
 struct SteelLeaf<Content: View, Action: View>: View {
     let small: String
     let back: String
+    /// Nil for a page the system closes.
+    var close: (() -> Void)?
+    var openCoach: (() -> Void)?
     @ViewBuilder let content: Content
     @ViewBuilder let action: Action
     @Environment(\.dismiss) private var dismiss
@@ -69,14 +72,14 @@ struct SteelLeaf<Content: View, Action: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .steelScroll()
-        .overlay(alignment: .bottom) { SteelLeafBar(back: back, close: { dismiss() }) { action } }
+        .overlay(alignment: .bottom) { SteelLeafBar(back: back, close: close ?? { dismiss() }, openCoach: openCoach) { action } }
         .steelPage()
     }
 }
 
 extension SteelLeaf where Action == EmptyView {
-    init(small: String, back: String, @ViewBuilder content: () -> Content) {
-        self.init(small: small, back: back, content: content) { EmptyView() }
+    init(small: String, back: String, close: (() -> Void)? = nil, openCoach: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+        self.init(small: small, back: back, close: close, openCoach: openCoach, content: content) { EmptyView() }
     }
 }
 

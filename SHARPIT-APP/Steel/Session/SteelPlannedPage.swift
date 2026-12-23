@@ -12,10 +12,15 @@ struct SteelPlannedPage: View {
     let back: String
     let flight: SteelFlight
     let close: () -> Void
+    /// How a session followed here is written; nil when nothing can be.
+    let finish: () -> GuidedStrengthFinishContext?
     let open: SteelOpener
 
     @State private var edit: SteelSessionEdit
     @State private var picked: Int?
+    /// The exercise shown large, in a strength session.
+    @State private var lifted: UUID?
+    @State private var looked: StrengthExerciseDraft?
     @State private var asking: Question?
     @State private var inner: Inner?
     @State private var isDeleting = false
@@ -25,17 +30,18 @@ struct SteelPlannedPage: View {
     @State private var last: V1ActivityListItem?
     @Namespace private var doors
     @Environment(ProStore.self) private var pro: ProStore?
+    @Environment(GuidedWorkoutDock.self) private var workout: GuidedWorkoutDock?
 
     private enum Question { case length, menu, day, place }
 
     enum Inner: String, Identifiable {
-        case steps, link, routines
+        case steps, exercises, link, routines
         var id: String { rawValue }
     }
 
     init(
         desk: SteelSessionDesk, item: V1PlannedSessionItem, taken: Set<Date>, usualDay: Double?, back: String,
-        flight: SteelFlight, close: @escaping () -> Void, open: @escaping SteelOpener
+        flight: SteelFlight, close: @escaping () -> Void, finish: @escaping () -> GuidedStrengthFinishContext?, open: @escaping SteelOpener
     ) {
         self.desk = desk
         self.item = item
@@ -44,20 +50,29 @@ struct SteelPlannedPage: View {
         self.back = back
         self.flight = flight
         self.close = close
+        self.finish = finish
         self.open = open
         let edit = SteelSessionEdit(item: item)
         _edit = State(initialValue: edit)
         _picked = State(initialValue: edit.mainLeg?.id)
+        _lifted = State(initialValue: SteelLiftReading.main(of: edit.draft.exercises))
     }
+
+    /// Exercises to do, whatever the session is filed under: a mobility session has some too.
+    private var isLift: Bool { edit.draft.exercises.contains(where: \.isNamed) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 head.zIndex(3)
                 sentence.padding(.top, 8).zIndex(2)
-                line.padding(.top, 22)
+                if !isLift { line.padding(.top, 22) }
                 VStack(alignment: .leading, spacing: 0) {
-                    steps.padding(.top, 20)
+                    if isLift {
+                        SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed), picked: $lifted, doors: doors) { looked = $0 }
+                    } else {
+                        steps.padding(.top, 20)
+                    }
                     change
                     watch
                     routines
@@ -77,6 +92,10 @@ struct SteelPlannedPage: View {
         .onChange(of: item) { _, fresh in edit.take(fresh) }
         .task(id: item.id) { last = await desk.last(like: edit.name, sport: edit.sport, before: item.date) }
         .fullScreenCover(item: $inner) { inner in page(inner).navigationTransition(.zoom(sourceID: inner, in: doors)) }
+        .fullScreenCover(item: $looked) { exercise in
+            SteelExercisePage(name: exercise.name, catalogId: exercise.exerciseCatalogId, back: edit.name, next: exercise, tokenProvider: desk.tokenProvider)
+                .navigationTransition(.zoom(sourceID: exercise.id, in: doors))
+        }
         .sheet(isPresented: $isShowingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
         .alert("Supprimer cette séance ?", isPresented: $isDeleting) {
             Button("Supprimer la séance", role: .destructive) {
@@ -319,8 +338,12 @@ struct SteelPlannedPage: View {
 
     private var bar: some View {
         ZStack {
-            SteelLeafBar(back: back, close: close) {
-                open(.discuss(CoachDiscuss.describe(.plannedSession(sessionId: item.id), name: edit.name)))
+            Group {
+                if let start {
+                    SteelLeafBar(back: back, close: close, openCoach: discuss) { Button(workout?.active == nil ? "Commencer" : "Reprendre", action: start).buttonStyle(.steelTempered) }
+                } else {
+                    SteelLeafBar(back: back, close: close, openCoach: discuss)
+                }
             }
             .opacity(edit.isChanged ? 0 : 1)
             .allowsHitTesting(!edit.isChanged)
@@ -331,6 +354,19 @@ struct SteelPlannedPage: View {
                 .accessibilityHidden(!edit.isChanged)
         }
         .animation(.smooth(duration: 0.35), value: edit.isChanged)
+    }
+
+    private func discuss() { open(.discuss(CoachDiscuss.describe(.plannedSession(sessionId: item.id), name: edit.name))) }
+
+    /// Follows the session on the iPhone; nil when it has nothing to follow, or is already done.
+    private var start: (() -> Void)? {
+        guard isLift, item.completed != true, let workout, let finish = finish() else { return nil }
+        return {
+            guard let session = GuidedStrengthSession.make(
+                title: edit.name, plannedSessionId: item.id, prescription: StrengthExerciseDraft.prescription(edit.draft.exercises)
+            ) else { return }
+            workout.start(session, finish: finish)
+        }
     }
 
     // MARK: - Asking
@@ -353,12 +389,19 @@ struct SteelPlannedPage: View {
                 answered { edit.draft = edit.original }
             })
         }
-        if let short = edit.shorter() {
+        if isLift {
+            // Only a strength session's exercises can be written back.
+            for version in edit.sport == .strength ? SteelLiftReading.shorter(edit.original) : [] {
+                choices.append(SteelChoice(title: SteelWords.longDuration(version.minutes), effect: version.effect, isChosen: edit.draft.durationMin == version.minutes) {
+                    answered { edit.draft = version.draft }
+                })
+            }
+        } else if let short = edit.shorter() {
             choices.append(SteelChoice(title: SteelWords.longDuration(short.minutes), effect: short.effect, isChosen: edit.draft.durationMin == short.minutes) {
                 answered { edit.draft = short.draft }
             })
         }
-        if edit.sport != .strength {
+        if !isLift {
             choices.append(SteelChoice(title: String(localized: "Renfo à la place"), effect: String(localized: "Le coach te propose la suite")) {
                 answered {}
                 let day = edit.item.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppLanguage.locale))
@@ -371,7 +414,12 @@ struct SteelPlannedPage: View {
 
     private var menu: [SteelChoice] {
         var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure")) { ask(.day) }]
-        if edit.draft.steps != nil {
+        if edit.sport == .strength {
+            choices.append(SteelChoice(title: String(localized: "Changer les exercices"), effect: String(localized: "Leur ordre, leurs séries, leurs charges")) {
+                answered {}
+                inner = .exercises
+            })
+        } else if edit.draft.steps != nil {
             choices.append(SteelChoice(title: String(localized: "Changer les étapes"), effect: String(localized: "En ajouter, en retirer")) {
                 answered {}
                 inner = .steps
@@ -395,6 +443,13 @@ struct SteelPlannedPage: View {
             edit.change(steps)
             keep()
         }
+        case .exercises:
+            SteelLiftEditPage(
+                exercises: edit.draft.exercises, small: [edit.name, SteelWords.inline(when)].joined(separator: ", "), back: edit.name, tokenProvider: desk.tokenProvider
+            ) { exercises in
+                edit.draft.exercises = exercises
+                keep()
+            }
         case .link:
             SteelLinkPage(item: edit.item, desk: desk) {
                 self.inner = nil

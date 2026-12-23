@@ -55,7 +55,7 @@ struct SteelRoutinePage: View {
                 }
                 ForEach(routine.moves, id: \.self) { move in
                     HStack(spacing: 14) {
-                        SteelExercisePicture(name: move.name)
+                        SteelStill(name: move.name, size: 72)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(move.name).font(SteelType.row).tracking(-0.4)
                             if let cue = move.cue { Text(cue).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.78) }
@@ -92,32 +92,6 @@ private extension V1RoutineStatus {
         case .done: String(localized: "c’est fait")
         case .shortened: String(localized: "en plus court")
         case .skipped: String(localized: "sauté")
-        }
-    }
-}
-
-/// An exercise's own drawing, laid on the steel without a tile.
-struct SteelExercisePicture: View {
-    let name: String
-    var size: CGFloat = 72
-    @State private var image: UIImage?
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        let isDark = colorScheme == .dark
-        let key = ExerciseMotionLibrary.key(name: name)
-        Group {
-            if let shown = image ?? key.flatMap({ ExerciseThumbCache.shared.ready($0, dark: isDark) }) {
-                // shortcut: the shipped pictures, their tile lost in the steel and their lime greyed; the strength lot renders them in steel.
-                Image(uiImage: shown).resizable().scaledToFit().saturation(0).brightness(isDark ? -0.12 : 0.06).blendMode(isDark ? .screen : .multiply)
-            } else {
-                SteelEngraving(mark: .symbol("figure.flexibility"), size: size * 0.5)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-        .task(id: "\(key ?? "")-\(isDark)") {
-            if let key { image = await ExerciseThumbCache.shared.image(key, dark: isDark) }
         }
     }
 }
