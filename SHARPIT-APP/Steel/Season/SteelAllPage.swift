@@ -99,7 +99,7 @@ struct SteelAllPage: View {
     private var search: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).opacity(0.7)
-            TextField("Cherche une séance", text: $filter.query, prompt: Text("Cherche une séance").foregroundStyle(.primary.opacity(0.62))).font(SteelType.label).submitLabel(.search).autocorrectionDisabled()
+            TextField("Cherche une séance", text: $filter.query, prompt: Text("Cherche une séance").foregroundStyle(SteelColor.prompt)).font(SteelType.label).submitLabel(.search).autocorrectionDisabled()
             if !filter.query.isEmpty {
                 Button { filter.query = "" } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).frame(width: 44, height: 44).contentShape(.rect) }
                     .buttonStyle(.plain).accessibilityLabel("Effacer")

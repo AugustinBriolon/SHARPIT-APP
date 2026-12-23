@@ -57,12 +57,14 @@ struct SteelShell<Shipped: View>: View {
     private let activities: any ActivityServing
     private let linker: any PlannedSessionLinking
     private let reviews: any WeeklyReviewServing
+    private let wellness: any WellnessServing
 
     /// A shipped page over the steel: a whole tab, or the page of one measure.
     private enum ShippedPage: Identifiable, Hashable {
         case tab(ShellTab)
         case gauge(SteelGauge.Kind)
-        case newSession, review, body
+        case newSession, review, body, journal, zones, morning
+        case fuel(SteelFoodPage.Leaf?)
 
         var id: Self { self }
 
@@ -78,7 +80,7 @@ struct SteelShell<Shipped: View>: View {
         /// A steel page brings its own way back.
         var isShipped: Bool {
             switch self {
-            case .tab, .gauge(.fuel): true
+            case .tab: true
             default: false
             }
         }
@@ -126,6 +128,7 @@ struct SteelShell<Shipped: View>: View {
         _sync = State(initialValue: syncing.map { ProviderSyncStore(client: $0, tokenProvider: tokenProvider) })
         self.activities = activities
         self.reviews = reviews
+        self.wellness = wellness
         linker = sessions
         let plan = PlanStore(client: sessions, activityClient: activities, tokenProvider: tokenProvider)
         _plan = State(initialValue: plan)
@@ -149,7 +152,9 @@ struct SteelShell<Shipped: View>: View {
         )
         _day = State(initialValue: day)
         _bodily = State(initialValue: SteelBodyStore(
-            day: day, services: body ?? SteelBodyServices(recovery: sharpit, today: sharpit, adaptation: sharpit as? any AdaptationServing),
+            day: day, services: body ?? SteelBodyServices(
+                recovery: sharpit, today: sharpit, adaptation: sharpit as? any AdaptationServing, nutrition: sharpit, wellness: wellness, dataDays: sharpit as? any DataDaysServing
+            ),
             tokenProvider: tokenProvider, modelContext: modelContext
         ))
     }
@@ -194,9 +199,20 @@ struct SteelShell<Shipped: View>: View {
         .onChange(of: router.isShowingGoals, initial: true) { _, isAsked in if isAsked { showSeason() } }
         .onChange(of: router.isShowingWeeklyReview, initial: true) { _, isAsked in if isAsked { page = .review } }
         .onChange(of: router.pendingTodayPage, initial: true) { _, asked in
-            guard asked == .sleep else { return }
+            guard let asked, asked != .overview else { return }
             router.pendingTodayPage = nil
-            page = .gauge(.sleep)
+            let meal = FoodLogMeal.suggested(at: .now)
+            page = switch asked {
+            case .overview, .sleep: .gauge(.sleep)
+            case .nutrition: .fuel(nil)
+            case .foodScan: .fuel(BarcodeScannerView.isSupported ? .scan(meal) : .add(meal))
+            case .foodDescribe(let words): .fuel(.tell(meal, words))
+            }
+        }
+        .onChange(of: router.pendingJournal, initial: true) { _, isAsked in
+            guard isAsked else { return }
+            router.pendingJournal = false
+            page = .journal
         }
         .onChange(of: shippedRequest, initial: true) { _, tab in if let tab { page = .tab(tab) } }
         .onChange(of: router.calendarRevision) { Task { await readAgain() } }
@@ -262,8 +278,8 @@ struct SteelShell<Shipped: View>: View {
         case .discuss(let context): discuss(context)
         case .sessionDone: router.noteActivitiesChanged()
         case .gauge(let kind):
-            // Asked from the body, the meals come once it has left.
-            if page == .body { leave { page = .gauge(kind) } } else { page = .gauge(kind) }
+            if kind == .fuel { bodily.settle(.fuel) }
+            page = .gauge(kind)
         case .day: fold.go(to: .day)
         case .week:
             plan.goToToday()
@@ -272,10 +288,10 @@ struct SteelShell<Shipped: View>: View {
         case .settings(let route): leave { router.openSettings(on: route) }
         case .coach: leave { page = .tab(.coach) }
         case .journal:
-            leave {
-                router.pendingJournal = true
-                page = .tab(.today)
-            }
+            bodily.settle(.journal)
+            leave { page = .journal }
+        case .zones: leave { page = .zones }
+        case .morning: page = .morning
         case .status: sheet = .status
         case .race: showSeason(season.goals.nextRace.map { .goal($0.id) })
         case .goals: showSeason()
@@ -436,8 +452,6 @@ struct SteelShell<Shipped: View>: View {
 
     /// A page asked for that only the shipped tab knows how to open.
     private var shippedRequest: ShellTab? {
-        if router.pendingJournal { return .today }
-        if let asked = router.pendingTodayPage, asked != .overview, asked != .sleep { return .today }
         let isForPlan = router.isShowingPlanGenerator || router.pendingAdaptFocus != nil || router.pendingCatchUp != nil || router.pendingTravelConflict != nil
             || (router.pendingPlannedSessionId != nil && askedSession == nil && !isReadingWeek)
         return isForPlan ? .plan : nil
@@ -475,7 +489,6 @@ struct SteelShell<Shipped: View>: View {
 
     @ViewBuilder
     private func content(of page: ShippedPage) -> some View {
-        let shownDay = TrainingDayId.date(day.today.dayId) ?? .now
         switch page {
         case .tab(let tab): shipped(tab)
         case .newSession:
@@ -498,8 +511,13 @@ struct SteelShell<Shipped: View>: View {
             case .sleep: SteelBodyLeafPage(store: bodily, leaf: .sleep, back: back, open: open)
             case .recovery: SteelBodyLeafPage(store: bodily, leaf: .recovery, back: back, open: open)
             case .effort: SteelBodyLeafPage(store: bodily, leaf: .effort, back: back, open: open)
-            case .fuel: NavigationStack { NutritionView(client: sharpit, tokenProvider: tokenProvider, day: shownDay, modelContext: modelContext) }
+            case .fuel: SteelBodyLeafPage(store: bodily, leaf: .fuel, back: back, open: open)
             }
+        case .fuel(let start): SteelFoodPage(store: bodily.food, journal: bodily.journal, back: String(localized: "Jour"), open: open, start: start)
+        case .journal: SteelBodyLeafPage(store: bodily, leaf: .journal, back: String(localized: "Jour"), open: open)
+        case .zones: SteelBodyLeafPage(store: bodily, leaf: .zones, back: String(localized: "Jour"), open: open)
+        case .morning:
+            SteelMorningPage(store: MorningWellnessStore(client: wellness, tokenProvider: tokenProvider) { router.noteMorningCheckIn() }, back: String(localized: "Jour"), open: { next in leave { open(next) } }) { day.said() }
         }
     }
 

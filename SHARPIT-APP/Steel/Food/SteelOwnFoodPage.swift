@@ -1,0 +1,278 @@
+import SwiftUI
+
+/// A food of the athlete's own, told from its label: 100 g of it, and what they hold.
+struct SteelOwnFoodPage: View {
+    let store: SteelFoodStore
+    /// Nil for a new one.
+    let food: V1FoodProduct?
+    let meal: FoodLogMeal
+    let back: String
+    var onAdded: (String) -> Void = { _ in }
+
+    /// A label's figure, typed as it is printed.
+    private enum Field: Hashable, CaseIterable { case name, kcal, carbs, protein, fat, serving }
+
+    @State private var texts: [Field: String]
+    @State private var editing: Field?
+    @State private var failure: String?
+    @State private var isSaving = false
+    @State private var made: V1FoodProduct?
+    @Environment(\.dismiss) private var dismiss
+
+    init(store: SteelFoodStore, food: V1FoodProduct?, name: String, meal: FoodLogMeal, back: String, onAdded: @escaping (String) -> Void = { _ in }) {
+        (self.store, self.food, self.meal, self.back, self.onAdded) = (store, food, meal, back, onAdded)
+        _texts = State(initialValue: food.map { food in
+            [.name: food.name, .kcal: FoodPortion.editableFigure(food.kcalPer100g), .carbs: FoodPortion.editableFigure(food.carbsPer100g), .protein: FoodPortion.editableFigure(food.proteinPer100g),
+             .fat: FoodPortion.editableFigure(food.fatPer100g), .serving: food.servingGrams.map(FoodPortion.editableFigure) ?? ""]
+        } ?? [.name: name.trimmingCharacters(in: .whitespacesAndNewlines)])
+    }
+
+    var body: some View {
+        SteelLeaf(small: food == nil ? String(localized: "Créer un aliment") : String(localized: "Changer un aliment"), back: back) {
+            SteelWordFlow {
+                SteelSentence(String(localized: "100 g de"), size: 26)
+                word(.name, text(.name) ?? String(localized: "quoi ?"))
+                SteelSentence(String(localized: "font"), size: 26)
+                word(.kcal, text(.kcal).map { "\($0) kcal," } ?? String(localized: "combien de kcal ?"))
+                word(.carbs, (text(.carbs) ?? "0") + " g " + SteelMacros.Kind.carbs.of + ",")
+                word(.protein, (text(.protein) ?? "0") + " g " + SteelMacros.Kind.protein.of)
+                SteelSentence(String(localized: "et"), size: 26)
+                word(.fat, (text(.fat) ?? "0") + " g " + SteelMacros.Kind.fat.of + ".")
+            }
+            .padding(.top, 8)
+            SteelWordFlow {
+                SteelSentence(String(localized: "Une part fait"), size: 26)
+                word(.serving, text(.serving).map { "\($0) g." } ?? String(localized: "combien ?"))
+            }
+            .padding(.top, 18)
+            if let problem = failure ?? Self.problem(texts[.name] ?? "", figures) { Text(problem).font(SteelType.note).opacity(0.86).fixedSize(horizontal: false, vertical: true).padding(.top, 18) }
+            if let food { Text("Ce que tu as déjà noté avec « \(food.name) » ne change pas.").font(SteelType.note).opacity(0.78).padding(.top, 18) }
+        } action: {
+            Button("Garder") { save() }.buttonStyle(.steelTempered).disabled(draft == nil || isSaving)
+        }
+        .fullScreenCover(item: $made, onDismiss: { dismiss() }) { product in
+            SteelPortionPage(store: store, subject: .product(product), meal: meal, back: String(localized: "Ajouter"), onAdded: onAdded)
+        }
+    }
+
+    private func text(_ field: Field) -> String? { texts[field].flatMap { $0.isEmpty ? nil : $0 } }
+
+    private func word(_ field: Field, _ words: String) -> some View {
+        GlassWord(words) { editing = field }
+            .steelPopover(isPresented: Binding(get: { editing == field }, set: { if !$0, editing == field { editing = nil } }), width: field == .name ? 300 : 220) {
+                SteelTextPanel(prompt: prompt(field), text: Binding(get: { texts[field] ?? "" }, set: { texts[field] = String($0.prefix(120)) }), keyboard: field == .name ? .default : .decimalPad)
+            }
+    }
+
+    private func prompt(_ field: Field) -> String {
+        switch field {
+        case .name: String(localized: "Son nom")
+        case .kcal: "kcal"
+        default: "g"
+        }
+    }
+
+    private var figures: [Double?] {
+        [Field.kcal, .carbs, .protein, .fat].map { field in text(field).map { FoodLogForm.amount($0, in: 0...(field == .kcal ? 900 : 100)) } ?? (field == .kcal ? nil : 0) }
+    }
+
+    /// What no label could say, before it is kept.
+    static func problem(_ name: String, _ figures: [Double?]) -> String? {
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty, figures[0] != nil else { return nil }
+        if figures.contains(where: { $0 == nil }) { return String(localized: "Une valeur n’est pas possible pour 100 g.") }
+        if figures[1...].compactMap(\.self).reduce(0, +) > 100.5 { return String(localized: "Les trois parts dépassent 100 g : relis l’étiquette.") }
+        return nil
+    }
+
+    private var draft: FoodCustomDraft? {
+        guard let name = text(.name)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, Self.problem(name, figures) == nil, let kcal = figures[0] else { return nil }
+        return FoodCustomDraft(
+            name: name, brand: food?.brand, kcalPer100g: kcal, proteinPer100g: figures[2] ?? 0, carbsPer100g: figures[1] ?? 0, fatPer100g: figures[3] ?? 0,
+            // What this page does not show is sent back as it was, or it would be erased.
+            fiberPer100g: food?.fiberPer100g, sugarPer100g: food?.sugarPer100g, saltPer100g: food?.saltPer100g, saturatedFatPer100g: food?.saturatedFatPer100g,
+            servingGrams: text(.serving).flatMap(FoodLogForm.grams)
+        )
+    }
+
+    private func save() {
+        guard let draft else { return }
+        if let food {
+            store.log.productChanged(store.own.update(food, with: draft))
+            return dismiss()
+        }
+        (isSaving, failure) = (true, nil)
+        Task {
+            defer { isSaving = false }
+            do {
+                let product = try await SharpitRetry.run { try await store.log.client.createCustomFood(draft, token: try await store.log.tokenProvider()) }
+                store.own.add(product)
+                made = product
+            } catch {
+                failure = FoodLogStore.failureMessage(error, action: String(localized: "Aliment non créé"))
+            }
+        }
+    }
+}
+
+/// A dish made of other foods: its ingredients weighed raw, and how many it feeds.
+struct SteelRecipePage: View {
+    let store: SteelFoodStore
+    let recipe: V1FoodProduct?
+    let back: String
+
+    @State private var builder: FoodRecipeBuilder
+    @State private var isNaming = false
+    @State private var isServing = false
+    @State private var isCooking = false
+    @State private var isPicking = false
+    @State private var weighing: String?
+    @State private var grams = 100
+    @State private var servings = 4
+    @State private var cooked = 0
+    @State private var isSaving = false
+    @State private var failure: String?
+    @Namespace private var doors
+    @Environment(\.dismiss) private var dismiss
+
+    init(store: SteelFoodStore, recipe: V1FoodProduct?, back: String) {
+        (self.store, self.recipe, self.back) = (store, recipe, back)
+        var builder = FoodRecipeBuilder(recipe: recipe)
+        if builder.servingsText.isEmpty { builder.servingsText = "4" }
+        _builder = State(initialValue: builder)
+        _servings = State(initialValue: builder.servings ?? 4)
+    }
+
+    var body: some View {
+        let label = builder.label, part = label?.servingGrams ?? 100
+        SteelLeaf(small: String(localized: "Une recette"), back: back) {
+            HStack(spacing: 18) {
+                SteelDish(builder.name.isEmpty ? "—" : builder.name, side: 96)
+                VStack(alignment: .leading, spacing: 4) {
+                    GlassWord(builder.name.isEmpty ? String(localized: "Son nom ?") : builder.name, size: 22) { isNaming = true }
+                        .steelPopover(isPresented: $isNaming) { SteelTextPanel(prompt: String(localized: "Dhal de lentilles"), text: $builder.name) }
+                    if let label { Text("\(SteelFoodWords.kcal(label.kcalPer100g * part / 100)) kcal la part").font(SteelType.label).opacity(0.82) }
+                }
+            }
+            .padding(.top, 14)
+            if let label {
+                SteelMacroTrack(macros: SteelMacros(kcal: 0, carbs: label.carbsPer100g * part / 100, protein: label.proteinPer100g * part / 100, fat: label.fatPer100g * part / 100)).padding(.top, 22)
+            }
+            SteelWordFlow {
+                SteelSentence(String(localized: "Pour"), size: 26)
+                GlassWord(servings == 1 ? String(localized: "1 part,") : String(localized: "\(servings) parts,")) { isServing = true }
+                    .steelRule(String(localized: "Le nombre de parts"), value: $servings, in: 1...FoodRecipeBuilder.maximumServings, isPresented: $isServing)
+                GlassWord(builder.cookedGrams.map { String(localized: "\(SteelFoodWords.grams($0)) cuits.") } ?? String(localized: "poids cuit ?")) {
+                    cooked = Int((builder.cookedGrams ?? label?.totalGrams ?? 500).rounded()) / 10
+                    isCooking = true
+                }
+                .steelRule(String(localized: "Le poids du plat une fois cuit"), value: $cooked, in: 1...500, unit: .tens, isPresented: $isCooking)
+            }
+            .padding(.top, 26)
+            ingredients.padding(.top, 14)
+            if let failure { Text(failure).font(SteelType.note).opacity(0.86).padding(.top, 14) }
+        } action: {
+            Button("Garder") { save() }.buttonStyle(.steelTempered).disabled(builder.draft == nil || isSaving)
+        }
+        .onChange(of: servings) { _, count in builder.servingsText = "\(count)" }
+        .onChange(of: cooked) { _, tens in if isCooking { builder.cookedGramsText = "\(tens * 10)" } }
+        .fullScreenCover(isPresented: $isPicking) {
+            SteelIngredientPage(store: store, back: String(localized: "La recette")) { builder.add($0) }.navigationTransition(.zoom(sourceID: "ingredient", in: doors))
+        }
+    }
+
+    private var ingredients: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(builder.lines) { line in
+                let weight = Double(line.gramsText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                Button {
+                    grams = Int(weight.rounded())
+                    weighing = line.id
+                } label: { SteelFoodRow(line.ingredient.name, note: "\(line.gramsText) g", kcal: line.ingredient.kcalPer100g * weight / 100) }
+                    .buttonStyle(.plain)
+                    .steelPopover(isPresented: Binding(get: { weighing == line.id }, set: { if !$0, weighing == line.id { weighing = nil } }), width: 330) {
+                        VStack(spacing: 0) {
+                            SteelGramsPanel(grams: $grams)
+                            Button("Retirer", role: .destructive) {
+                                weighing = nil
+                                withAnimation(.smooth) { builder.remove(line.id) }
+                            }
+                            .font(SteelType.label).buttonStyle(.plain).foregroundStyle(.red).frame(maxWidth: .infinity, minHeight: 44).padding(.bottom, 8)
+                        }
+                        .onChange(of: grams) { _, value in if let index = builder.lines.firstIndex(where: { $0.id == line.id }) { builder.lines[index].gramsText = "\(value)" } }
+                    }
+            }
+            Button { isPicking = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).glassEffect(.regular.interactive(), in: .circle)
+                    Text("Un ingrédient").font(SteelType.row).tracking(-0.4)
+                }
+                .frame(minHeight: 60).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .matchedTransitionSource(id: "ingredient", in: doors)
+        }
+    }
+
+    private func save() {
+        guard let draft = builder.draft else { return }
+        (isSaving, failure) = (true, nil)
+        Task {
+            defer { isSaving = false }
+            do {
+                let stored = try await store.own.saveRecipe(id: recipe?.id, draft)
+                store.log.productChanged(stored)
+                dismiss()
+            } catch {
+                failure = FoodLogStore.failureMessage(error, action: String(localized: "Recette non gardée"))
+            }
+        }
+    }
+}
+
+/// A food picked for a recipe: a search, nothing else.
+struct SteelIngredientPage: View {
+    let store: SteelFoodStore
+    let back: String
+    let pick: (V1FoodProduct) -> Void
+
+    @State private var query = ""
+    @State private var search: FoodSearchStore
+    @FocusState private var isFocused: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    init(store: SteelFoodStore, back: String, pick: @escaping (V1FoodProduct) -> Void) {
+        (self.store, self.back, self.pick) = (store, back, pick)
+        // Its own search: the page under this one keeps its results.
+        _search = State(initialValue: FoodSearchStore(client: store.log.client, tokenProvider: store.log.tokenProvider, shelf: .shared))
+    }
+
+    var body: some View {
+        let results = search.results
+        let foods = results.map { $0.eaten.map(\.product) + $0.own + $0.generic + $0.products } ?? store.log.recent.map(\.product)
+        SteelLeaf(small: String(localized: "Un ingrédient"), back: back) {
+            HStack(spacing: 11) {
+                Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).accessibilityHidden(true)
+                TextField("Chercher un aliment", text: $query, prompt: Text("Lentilles, lait de coco").foregroundStyle(SteelColor.prompt))
+                    .font(SteelType.label).focused($isFocused).autocorrectionDisabled()
+            }
+            .padding(.horizontal, 18).frame(minHeight: 54)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.top, 14)
+            VStack(spacing: 4) {
+                // A recipe is made of foods, never of another recipe.
+                ForEach(foods.filter { !$0.isRecipe }) { product in
+                    Button {
+                        pick(product)
+                        dismiss()
+                    } label: { SteelFoodRow(name: product.name, note: "\(SteelFoodWords.kcal(product.kcalPer100g)) kcal, 100 g") { EmptyView() } }
+                        .buttonStyle(.plain)
+                }
+            }
+            .padding(.top, 16)
+            if let failure = search.failure { Text(failure).font(SteelType.label).opacity(0.86).padding(.top, 14) }
+            if let source = V1FoodProduct.attribution(for: foods) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).opacity(0.7).padding(.top, 14) }
+        }
+        .onChange(of: query) { _, text in search.setQuery(text) }
+        .onAppear { isFocused = true }
+    }
+}

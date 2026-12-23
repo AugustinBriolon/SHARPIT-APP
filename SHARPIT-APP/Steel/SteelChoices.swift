@@ -84,7 +84,7 @@ extension View {
     /// The head of a page: this line, and what else can be done at its right, on a row of their own. Laid
     /// over the title instead, it covered a long one.
     func steelHead(_ choices: [SteelChoice], shown: Double = 1) -> some View {
-        HStack(spacing: 10) {
+        HStack(alignment: .top, spacing: 10) {
             frame(maxWidth: .infinity, alignment: .leading)
             SteelMore(choices: choices).opacity(shown)
         }

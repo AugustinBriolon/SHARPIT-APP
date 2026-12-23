@@ -13,13 +13,19 @@ struct SteelBodyServices {
     var muscles: any MuscleFreshnessServing = MuscleFreshnessClient()
     var zones: any SensitiveZoneServing = PhysicalNoteClient()
     var blood: any BloodTestServing & BloodTestWriting & BloodTestReading = BloodTestClient()
+    var meals: any FoodLogServing = FoodLogClient()
+    /// Nil where the day's own client does not read them.
+    var nutrition: (any NutritionServing)?
+    var journal: any JournalServing = JournalClient()
+    var wellness: (any WellnessServing)?
+    var dataDays: (any DataDaysServing)?
     var weight: any BodyWeightWriting = BodyWeightClient()
     var healthWriter: (any HealthWriting)? = HealthKitWriter()
 }
 
 /// The page open over the body.
 enum SteelBodyLeaf: Hashable, Identifiable {
-    case sleep, recovery, effort, muscles, zones, hurt, age, blood, bloodImport, share
+    case fuel, journal, sleep, recovery, effort, muscles, zones, hurt, age, blood, bloodImport, share
     case zone(String)
     case marker(V1HealthMarker.Key)
 
@@ -34,6 +40,10 @@ final class SteelBodyStore {
     let muscles: MuscleFreshnessStore
     let zones: SensitiveZonesStore
     let blood: BloodTestsStore
+    let food: SteelFoodStore
+    let journal: JournalStore
+    /// Nil where the journal's client compares nothing.
+    let effects: JournalAnalysesStore?
     private(set) var adaptation: V1AdaptationResponse?
     private(set) var profile: V1AthleteProfile?
     /// A year of nights: the six months and the six weeks are cut in it.
@@ -56,6 +66,29 @@ final class SteelBodyStore {
         muscles = MuscleFreshnessStore(client: services.muscles, tokenProvider: tokenProvider, modelContext: modelContext)
         zones = SensitiveZonesStore(client: services.zones, profileClient: services.profile, tokenProvider: tokenProvider, modelContext: modelContext)
         blood = BloodTestsStore(client: services.blood, tokenProvider: tokenProvider, modelContext: modelContext)
+        food = SteelFoodStore(
+            client: services.meals, nutrition: services.nutrition ?? SharpitClient(), dayId: day.today.dayId, tokenProvider: tokenProvider,
+            healthWriter: services.healthWriter, modelContext: modelContext, shelf: services.healthWriter == nil ? nil : .shared
+        )
+        let wellness = services.wellness, dataDays = services.dataDays
+        journal = JournalStore(
+            client: services.journal, tokenProvider: tokenProvider, modelContext: modelContext,
+            journalDays: dataDays.map { client in { @Sendable from, to, token in try await client.dataDays(domain: .journal, from: from, to: to, token: token) } },
+            checkinMood: wellness.map { client in
+                { @Sendable dayId, token in
+                    try await client.wellnessCheckin(trainingDayId: dayId, token: token).entry.flatMap { WellnessScore(rawValue: $0.mood) }.map { WellnessDimension.mood.label(for: $0) }
+                }
+            }
+        )
+        effects = (services.journal as? any JournalAnalysesServing).map { JournalAnalysesStore(client: $0, tokenProvider: tokenProvider) }
+        food.onChanged = { [day, food] in if food.dayId == day.today.dayId { Task { await day.nutrition.load(trainingDayId: food.dayId) } } }
+    }
+
+    /// The meals and the journal can be turned to another day: opened again, they are back on Jour's.
+    func settle(_ leaf: SteelBodyLeaf) {
+        let shown = day.today.dayId
+        if leaf == .fuel { Task { await food.show(day: shown) } }
+        if leaf == .journal, journal.trainingDayId != shown, let date = TrainingDayId.date(shown) { Task { await journal.selectDate(date) } }
     }
 
     func load() async {
@@ -110,7 +143,9 @@ final class SteelBodyStore {
         case .recovery:
             return isLong ? SteelFactor(weeks: heart, last: 26, floor: 3.5) : SteelFactor(days: heart, last: 42, floor: 3.5)
         case .effort: return SteelFactor(named: day.effort?.weeklyTss.map { ($0.label, $0.tss) } ?? [], floor: 40)
-        case .fuel: return nil
+        case .fuel:
+            let days = food.history.compactMap { past in past.calories.flatMap { eaten in TrainingDayId.date(past.date).map { CorpsPoint(date: $0, value: eaten) } } }
+            return SteelFactor(days: days, last: 14, floor: 180)
         }
     }
 

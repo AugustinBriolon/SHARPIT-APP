@@ -12,7 +12,7 @@ enum SteelBodyDemo {
         let day = SteelDemoBodyDay()
         return SteelBodyServices(
             health: SteelDemoHealth(), profile: SteelDemoProfile(), recovery: day, today: day, adaptation: day, muscles: SteelDemoFreshness(),
-            zones: SteelDemoZones(), blood: SteelDemoBlood(), weight: SteelDemoWeight(), healthWriter: nil
+            zones: SteelDemoZones(), blood: SteelDemoBlood(), meals: SteelDemoMeals(), nutrition: SteelDemoTable(), journal: SteelDemoJournal(), weight: SteelDemoWeight(), healthWriter: nil
         )
     }
 

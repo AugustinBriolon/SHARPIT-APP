@@ -3,6 +3,8 @@ import SwiftUI
 /// What a laser can cut in the steel.
 enum SteelMark: Hashable {
     case symbol(String)
+    /// Two letters, where the thing is known by them.
+    case letters(String)
     case drawing(ImageResource)
 }
 
@@ -61,6 +63,8 @@ private struct LaserCut: View, Animatable {
         switch mark {
         case .symbol(let name):
             Image(systemName: name).font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(style)
+        case .letters(let text):
+            Text(verbatim: text).font(.custom(SteelType.family, fixedSize: size * 0.66).weight(.semibold)).tracking(-0.6).fixedSize().foregroundStyle(style)
         case .drawing(let image):
             Image(image).renderingMode(.template).resizable().scaledToFit().foregroundStyle(style)
         }

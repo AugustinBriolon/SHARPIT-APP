@@ -68,6 +68,9 @@ final class SteelDayStore {
         if let readFeeling { hasFeeling = readFeeling.completed }
     }
 
+    /// The morning was said whole, on its own page.
+    func said() { hasFeeling = true }
+
     /// Sends the one-word morning answer behind the page, as the shipped sheet does.
     func answer(_ feeling: SessionFeeling, onVerdict: @escaping () -> Void) {
         guard let athlete = UserDefaults.standard.string(forKey: LocalAccountData.ownerKey) else { return }

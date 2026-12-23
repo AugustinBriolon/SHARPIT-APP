@@ -39,6 +39,8 @@ nonisolated enum SteelColor {
     static let fill = Color(steel: 0x3F63B8)
     /// The needle of a rule, lifted on dark steel so it stays readable.
     static let needle = Color(steelLight: 0x3F63B8, dark: 0x86A0E4)
+    /// What an empty field asks for. A plain colour: a prompt draws `.primary` as its own pale grey.
+    static let prompt = Color(steelLight: 0x4B525A, dark: 0xB4BABF)
     /// What is engraved on a raised steel ball, in both appearances: the ball itself stays light.
     static let onBall = Color(steel: 0x1B1F24)
     /// A page's plain steel, under the picture and wherever the picture is not wanted.

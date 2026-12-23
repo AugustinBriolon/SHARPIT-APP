@@ -15,6 +15,8 @@ enum SteelDemo: String {
     case season, phase, race, awaited, goal, number, all, records, power, review, raced, chained
     /// The body, and the pages opened from it.
     case body, slept, recovered, strained, fresh, sore, hurting, aching, checking, weight, pulse, aged, blood, bleeding, shared
+    /// The meals and the journal, and the pages opened from them.
+    case fuel, meal, dish, serving, told, scan, aiming, diet, crafted, cooking, journal, effects, signals, morning
     /// The movements' pictures, taken; the figures, live.
     case stills, figures
 
@@ -61,7 +63,7 @@ struct SteelDemoHost: View {
 
     init(state: SteelDemo) {
         self.state = state
-        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state))
+        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state))
     }
 
     private var shell: some View {
@@ -393,7 +395,7 @@ struct SteelDemoStatus: ActivityStatusServing {
 }
 
 struct SteelDemoWellness: WellnessServing {
-    func wellnessCheckin(trainingDayId _: String, token _: String) async throws -> V1WellnessCheckin { throw SharpitAPIError.server }
+    func wellnessCheckin(trainingDayId _: String, token _: String) async throws -> V1WellnessCheckin { V1WellnessCheckin(completed: false, entry: nil) }
     func wellnessCheckinStatus(token _: String) async throws -> V1WellnessCheckinStatus { V1WellnessCheckinStatus(localDate: "", completed: false) }
     func submitWellnessCheckin(_: V1WellnessEntry, trainingDayId _: String, token _: String) async throws -> V1WellnessSubmitResponse { throw SharpitAPIError.server }
 }

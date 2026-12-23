@@ -1,0 +1,94 @@
+import Foundation
+import Testing
+import UIKit
+@testable import Sharpit
+
+struct SteelFoodTests {
+    private func entry(_ id: String, group: String? = nil, kcal: Double = 100) -> V1FoodLogEntry {
+        V1FoodLogEntry(id: id, meal: .lunch, name: id, grams: 100, kcal: kcal, protein: 10, carbs: 20, fat: 5, groupId: group, groupLabel: group.map { "Plat \($0)" })
+    }
+
+    @Test func aMealIsTheSumOfItsFoods() {
+        let macros = SteelMacros([entry("a"), entry("b", kcal: 50)])
+        #expect(macros == SteelMacros(kcal: 150, carbs: 40, protein: 20, fat: 10))
+    }
+
+    @Test func theFoodsOfADishStandTogetherWhereTheFirstOneIs() {
+        let groups = SteelMealPage.groups([entry("a"), entry("b", group: "1"), entry("c"), entry("d", group: "1"), entry("e")])
+        #expect(groups.map { $0.entries.map(\.id) } == [["a"], ["b", "d"], ["c", "e"]])
+        #expect(groups.map(\.label) == [nil, "Plat 1", nil])
+    }
+
+    @Test func aFoodIsReadInItsName() {
+        #expect(SteelFoodWords.sign("Pavé de saumon") == "🐟")
+        #expect(SteelFoodWords.sign("Pommes de terre, cuites") == "🥔")
+        #expect(SteelFoodWords.sign("Pomme") == "🍎")
+        #expect(SteelFoodWords.sign("Salade de lentilles") == "🥗")
+        #expect(SteelFoodWords.sign("Pain") == "🥖")
+        // Half a word is not a word: « riz » is not in « horizon ».
+        #expect(SteelFoodWords.sign("Horizon") == "🍽️")
+    }
+
+    @Test func anotherEnergyKeepsTheSameParts() {
+        let scaled = SteelFoodGoalPage.scaled(carbs: 300, protein: 150, fat: 67, to: 2_000)
+        let kcal = scaled.0 * 4 + scaled.1 * 4 + scaled.2 * 9
+        #expect(abs(kcal - 2_000) < 12)
+        #expect(scaled.0 == scaled.1 * 2)
+        #expect(SteelFoodGoalPage.scaled(carbs: 0, protein: 0, fat: 0, to: 2_000) == (0, 0, 0))
+    }
+
+    @Test func aLabelThatCannotBeIsSaid() {
+        #expect(SteelOwnFoodPage.problem("Granola", [450, 60, 10, 18]) == nil)
+        #expect(SteelOwnFoodPage.problem("Granola", [450, 60, 30, 18]) != nil)
+        #expect(SteelOwnFoodPage.problem("Granola", [450, nil, 10, 18]) != nil)
+        // Nothing is said of what is not written yet.
+        #expect(SteelOwnFoodPage.problem("", [nil, 0, 0, 0]) == nil)
+    }
+
+    @Test @MainActor func oneTouchPutsAFoodInItsMeal() async throws {
+        let store = SteelBodyDemo.store()
+        await store.food.load()
+        let before = store.food.eaten.kcal
+        await store.food.log.add(FoodLogDraft(trainingDayId: store.food.dayId, meal: .snacks, grams: 120, source: .product(SteelFoodDemo.bream)))
+        #expect(store.food.log.section(.snacks).entries.map(\.name) == ["Dorade rose, crue"])
+        #expect(abs(store.food.eaten.kcal - before - 122.4) < 0.2)
+    }
+
+    @Test @MainActor func theGoalCountsTheTraining() async {
+        let store = SteelBodyDemo.store()
+        await store.food.load()
+        #expect(store.food.goal == 2_610)
+        #expect(store.food.trained == 210)
+        #expect(store.factor(.fuel, isLong: true) != nil)
+    }
+
+    // MARK: - Journal
+
+    @Test func anAmountIsSaidInItsOwnUnit() {
+        #expect(SteelJournalWords.litres(1_500) == "1,5 l")
+        #expect(SteelJournalWords.litres(750) == "75 cl")
+        #expect(SteelRuleScale(range: 0...120, unit: .fiftyMillilitres).words(30) == "1,5 l")
+        #expect(SteelRuleScale(range: 0...64, unit: .quarterHours).words(5) == "1 h 15")
+        #expect(SteelJournalWords.caffeine(0) == "aucun café")
+    }
+
+    @Test func aChangeHasASizeWhateverItsUnit() {
+        #expect(SteelJournalWords.size("−52′") == 52)
+        #expect(SteelJournalWords.size("+8,5") == 8.5)
+    }
+
+    @Test @MainActor func everySignalHasItsOwnSign() {
+        let unknown = SteelSignals.mark("nothing").mark
+        #expect(JournalCatalogue.all.filter { SteelSignals.mark($0.id).mark == unknown }.map(\.id).isEmpty)
+        for item in JournalCatalogue.all {
+            if case .symbol(let name) = SteelSignals.mark(item.id).mark { #expect(UIImage(systemName: name) != nil, "\(name)") }
+        }
+    }
+
+    @Test @MainActor func notAnsweredIsNotNo() async {
+        let journal = SteelBodyDemo.store().journal
+        await journal.load()
+        #expect(journal.entry.state(of: "alcohol") == .unset)
+        #expect(journal.entry.state(of: "late_meal") == .no)
+    }
+}

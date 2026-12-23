@@ -62,7 +62,7 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - `GoalStore`, `RecordsStore`, `WeeklyReviewStore` and `BrickEvaluationStore` are the shipped ones; `SteelSeasonStore` adds the plan.
 - Demos: `season`, then one page each: `phase|race|awaited|goal|number|all|records|power|review`; `raced` a triathlon done, `chained` a week with a brick done.
 
-**The body (lot 5, 2026-12-23).** `Body/` holds the page behind the bar's knot (`SteelBodyPage`) and what opens from it: sleep, recovery, effort, muscles, sore areas, one marker over time, the age of the body, blood tests, sharing. A measure of Jour opens its page without passing by the body. Meals and the journal still open in their shipped look.
+**The body (lot 5, 2026-12-23).** `Body/` holds the page behind the bar's knot (`SteelBodyPage`) and what opens from it: sleep, recovery, effort, muscles, sore areas, one marker over time, the age of the body, blood tests, sharing. A measure of Jour opens its page without passing by the body. 
 
 - **`SteelBodyStore` reads through the shipped stores** (`SanteStore`, `CorpsStore`, `MuscleFreshnessStore`, `SensitiveZonesStore`, `BloodTestsStore`) and Jour's own `SteelDayStore`; its clients come in one `SteelBodyServices`, which the demo replaces whole.
 - **A curve only covers what the server keeps**: a year of heart and scale, a month of nights, eight weeks of load, nothing for meals. Only the heart is offered over six weeks or six months.
@@ -73,6 +73,19 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **A page over the steel leaves before another comes** (`SteelShell.leave`): the settings, the coach and the journal asked from the body open once it has closed.
 - Not drawn, because the server does not send it: when a muscle will be fresh, a slope of weight per week, what a pain changes to tonight's session. The mock-ups showed all three.
 - Demos: `body`, then `slept|recovered|strained|fresh|sore|hurting|aching|checking|weight|pulse|aged|blood|bleeding|shared`.
+
+**The meals and the journal (lot 6, 2026-12-23).** `Food/` holds the day's fuel (`SteelFoodPage`) and what opens from it: a meal, adding (searched, usual, photographed, scanned, told), a portion, the target, the diets, an own food, a recipe. `Journal/` holds the day told in a sentence, what the habits go with, the signals followed, and the morning said whole. Both open from Jour, from the body, and from every link and notification.
+
+- **`SteelFoodStore` is the shipped `FoodLogStore`, `FoodSearchStore`, `OwnFoodsStore`, `SavedMealsStore` and `MealPhotoAllowance`**: writes, offline shelf and photo count are theirs. The totals on screen come from the foods shown; the goal, training counted in, is the server's.
+- **What is usual is one touch**: a line's « + » adds the food as it was last eaten and the page stays open, the line itself opens its portion. It must never take more touches than the shipped sheet.
+- **A weight slides on the rule, comes from a usual portion, or is typed** (`SteelGramsPanel`). A label's or a lab's figure has no rule: it is typed as printed.
+- **A photo leaves the iPhone only through `photoPicking`**, which asks once first, and goes out once: a second try may be a second estimate paid for.
+- **Not answered is not « no »** in the journal: a switch never touched stays silent, « Le reste, non » answers what is left in one touch. The analyses only count real answers.
+- A food's picture (`SteelFoodWords.sign`) is read in its name by whole words; a plate when nothing is recognised. A signal's sign is cut in the steel (`SteelSignals`, tested: every one has its own).
+- What an own food holds and this page does not show (fibre, sugar, salt) is sent back as it was.
+- `SteelColor.prompt` colours every empty field: a prompt draws `.primary` as its own pale grey.
+- Not drawn, because the server does not send it: reading a food's label by the camera, a target that goes down toward a weight.
+- Demos: `fuel|meal|dish|serving|told|scan|aiming|diet|crafted|cooking`, `journal|effects|signals|morning`.
 
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 

@@ -1,0 +1,241 @@
+import SwiftUI
+
+/// A meal told or photographed, understood dish by dish, checked, then added whole.
+struct SteelTellPage: View {
+    let store: SteelFoodStore
+    let back: String
+    var onAdded: (String) -> Void = { _ in }
+
+    private enum Phase { case telling, reading, understood }
+
+    @State private var meal: FoodLogMeal
+    @State private var words: String
+    @State private var photo: Data?
+    /// Asked once the page is there: the camera opens over it.
+    @State private var request: PhotoSource?
+    @State private var phase = Phase.telling
+    @State private var dishes: [DescribedDish] = []
+    @State private var reading: [String] = []
+    @State private var failure: String?
+    @State private var isRefused = false
+    @State private var weighing: DescribedFoodLine.ID?
+    @State private var grams = 100
+    @State private var isAskingPro = false
+    @State private var dictation = CoachDictation()
+    @FocusState private var isWriting: Bool
+    private let source: PhotoSource?
+    @Environment(ProStore.self) private var pro: ProStore?
+    @Environment(\.dismiss) private var dismiss
+
+    init(store: SteelFoodStore, meal: FoodLogMeal, back: String, source: PhotoSource? = nil, words: String = "", onAdded: @escaping (String) -> Void = { _ in }) {
+        (self.store, self.back, self.source, self.onAdded) = (store, back, source, onAdded)
+        _meal = State(initialValue: meal)
+        _words = State(initialValue: words)
+    }
+
+    private var isPro: Bool { store.isPro ?? pro?.isPro ?? false }
+    private var said: String { words.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var total: DescribedMealTotal { DescribedMealTotal(dishes.flatMap(\.lines)) }
+
+    var body: some View {
+        SteelLeaf(small: SteelFoodWords.meal(meal), back: back) {
+            switch phase {
+            case .telling: telling
+            case .reading:
+                SteelSentence(photo == nil ? String(localized: "Je lis ce que tu as mangé") : String(localized: "Je regarde ton assiette"), size: 26).padding(.top, 8)
+                picture.padding(.top, 20)
+            case .understood: understood
+            }
+        } action: {
+            switch phase {
+            case .telling:
+                Button("Lire") { Task { await read() } }.buttonStyle(.steelTempered).disabled(photo == nil && (said.count < 3 || !isPro))
+            case .reading: Button("Lire") {}.buttonStyle(.steelTempered).disabled(true)
+            case .understood:
+                Button("Ajouter \(SteelFoodWords.kcal(total.kcal)) kcal") { add() }.buttonStyle(.steelTempered).disabled(ready.isEmpty)
+            }
+        }
+        .photoPicking($request) { image in Task { await take(image) } }
+        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .task {
+            guard let source, photo == nil, dishes.isEmpty else { return }
+            // A Free athlete's week of photos is known before a camera opens for nothing.
+            await store.allowance.load()
+            if !store.allowance.isSpent() { request = source }
+        }
+        .onDisappear { if dictation.isListening { dictation.stop() } }
+    }
+
+    // MARK: - Telling
+
+    @ViewBuilder
+    private var telling: some View {
+        SteelSentence(source == nil ? String(localized: "Raconte ce que tu as mangé.") : String(localized: "Montre-moi ton assiette."), size: 26).padding(.top, 8)
+        picture.padding(.top, 20)
+        if isPro {
+            HStack(alignment: .top, spacing: 8) {
+                TextField("Ton repas", text: $words, prompt: Text(photo == nil ? "Un filet de dorade, une salade de lentilles, un bout de gouda" : "Une précision ? La moitié, sans sauce").foregroundStyle(SteelColor.prompt), axis: .vertical)
+                    .font(SteelType.font(20)).lineLimit(3...10).focused($isWriting)
+                Button { if dictation.isListening { dictation.stop() } else { Task { await dictation.start(typed: words) { words = $0 } } } } label: {
+                    Image(systemName: dictation.isListening ? "stop.fill" : "mic").font(.system(size: 18, weight: .medium)).frame(width: 44, height: 44).contentShape(.circle)
+                }
+                .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel(dictation.isListening ? "Arrêter la dictée" : "Dicter")
+            }
+            .padding(.top, 18)
+            .onAppear { if source == nil { isWriting = true } }
+        } else if source == nil {
+            SteelWordFlow {
+                SteelSentence(String(localized: "Raconter un repas, c’est avec"), size: 22)
+                GlassWord("SharpIt Pro.", size: 22) { isAskingPro = true }
+            }
+            .padding(.top, 18)
+        }
+        if let failure { Text(failure).font(SteelType.label).opacity(0.86).fixedSize(horizontal: false, vertical: true).padding(.top, 16) }
+        if let quota = store.allowance.quota {
+            if store.allowance.isSpent(), quota.isFree {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(MealPhotoAllowanceReadout.capMessage(quota)).font(SteelType.label).lineSpacing(2).opacity(0.86).fixedSize(horizontal: false, vertical: true)
+                    GlassWord("SharpIt Pro", size: 17) { isAskingPro = true }
+                }
+                .padding(.top, 16)
+            } else {
+                HStack(spacing: 10) {
+                    SteelSoftButton(photo == nil ? String(localized: "Prendre une photo") : String(localized: "Une autre photo"), symbol: "camera") { request = .camera }
+                    SteelSoftButton(String(localized: "Mes photos"), symbol: "photo") { request = .library }
+                }
+                .padding(.top, 20)
+                if let left = MealPhotoAllowanceReadout.remainingLine(quota) { Text(left).font(SteelType.caption).opacity(0.78).padding(.top, 10) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var picture: some View {
+        if let image = photo.flatMap(UIImage.init(data:)) {
+            Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 220).clipShape(.rect(cornerRadius: 28)).accessibilityLabel("Ta photo")
+        }
+    }
+
+    private func take(_ image: UIImage?) async {
+        guard let image else { return }
+        let small = await Task.detached { CoachPhoto.prepared(image, longEdge: CoachPhoto.mealLongEdge) }.value
+        guard let small else {
+            failure = String(localized: "Cette photo n’a pas pu être lue.")
+            return
+        }
+        (photo, isRefused) = (small, false)
+        await read()
+    }
+
+    // MARK: - Reading
+
+    private func read() async {
+        guard phase != .reading else { return }
+        if dictation.isListening { dictation.stop() }
+        isWriting = false
+        let text = FoodDescribeFlow.sentWords(said, isPro: isPro), photo = photo
+        withAnimation(.smooth) { (phase, failure) = (.reading, nil) }
+        do {
+            let token = try await store.log.tokenProvider()
+            // A photo goes once: a second try may be a second estimate paid for.
+            let read = try await SharpitRetry.run(attempts: photo == nil ? 2 : 1, retryingOn: { ($0 as? SharpitAPIError) == .transport }) {
+                try await store.log.client.describeMeal(text, photo: photo, token: token)
+            }
+            store.allowance.update(read.photoQuota)
+            let name = text.isEmpty ? DescribedMealTotal.photoMealName : text
+            withAnimation(.smooth) {
+                dishes = read.asDishes.map { DescribedDish(from: $0, fallbackName: name, isPhotoEstimate: photo != nil) }
+                reading = photo == nil ? [] : read.reading?.sentences ?? []
+                phase = .understood
+            }
+        } catch SharpitAPIError.proRequired {
+            phase = .telling
+            isAskingPro = true
+        } catch {
+            store.allowance.update((error as? FoodDescribeRefusal)?.photoQuota)
+            isRefused = error is FoodDescribeRefusal
+            withAnimation(.smooth) {
+                failure = (error as? LocalizedError)?.errorDescription ?? String(localized: "Impossible de lire ce repas.")
+                phase = dishes.isEmpty ? .telling : .understood
+            }
+        }
+    }
+
+    // MARK: - Understood
+
+    @ViewBuilder
+    private var understood: some View {
+        let count = dishes.reduce(0) { $0 + $1.lines.count }
+        SteelAsk(lead: String(localized: "J’ai compris"), word: count == 1 ? String(localized: "1 aliment.") : String(localized: "\(count) aliments."), choices: [
+            SteelChoice(title: String(localized: "J’ai oublié quelque chose"), effect: said.isEmpty ? nil : String(said.prefix(60))) { withAnimation(.smooth) { phase = .telling } },
+            SteelChoice(title: String(localized: "Recommencer")) { withAnimation(.smooth) { (phase, dishes, words, photo) = (.telling, [], "", nil) } },
+        ])
+        .padding(.top, 8)
+        picture.padding(.top, 16)
+        SteelMacroTrack(macros: SteelMacros(total)).padding(.top, 20)
+        if let failure { Text(failure).font(SteelType.label).opacity(0.86).padding(.top, 14) }
+        ForEach($dishes) { $dish in
+            VStack(alignment: .leading, spacing: 4) {
+                if dishes.count > 1 || dish.lines.count > 1 { SteelHead(title: dish.name) }
+                ForEach($dish.lines) { $line in row($line, in: dish.id) }
+            }
+            .padding(.top, 22)
+        }
+        ForEach(reading, id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).opacity(0.82).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+        Text(DescribedMealTotal.sourcesCaption).font(SteelType.caption).opacity(0.7).padding(.top, 22)
+    }
+
+    private func row(_ line: Binding<DescribedFoodLine>, in dish: DescribedDish.ID) -> some View {
+        let food = line.wrappedValue
+        return Button {
+            grams = Int((food.gramsValue ?? 100).rounded())
+            weighing = food.id
+        } label: {
+            SteelFoodRow(food.name, note: "\(weighing == food.id ? "\(grams)" : food.gramsText) g", kcal: food.per100g.kcal * (food.gramsValue ?? 0) / 100, isToCheck: food.needsCheck)
+        }
+        .buttonStyle(.plain)
+        .steelPopover(isPresented: Binding(get: { weighing == food.id }, set: { if !$0, weighing == food.id { weighing = nil } }), width: 330) {
+            VStack(alignment: .leading, spacing: 0) {
+                SteelGramsPanel(grams: $grams)
+                ForEach(food.alternatives) { other in
+                    Button("Plutôt \(other.name)") {
+                        line.wrappedValue.choose(other)
+                        weighing = nil
+                    }
+                    .font(SteelType.label).buttonStyle(.plain).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                Button("Retirer", role: .destructive) {
+                    weighing = nil
+                    withAnimation(.smooth) { remove(food.id, from: dish) }
+                }
+                .font(SteelType.label).buttonStyle(.plain).foregroundStyle(.red).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .padding(.bottom, 8)
+            .onChange(of: grams) { _, value in line.wrappedValue.gramsText = "\(value)" }
+        }
+    }
+
+    private func remove(_ line: DescribedFoodLine.ID, from dish: DescribedDish.ID) {
+        guard let index = dishes.firstIndex(where: { $0.id == dish }) else { return }
+        dishes[index].lines.removeAll { $0.id == line }
+        if dishes[index].lines.isEmpty { dishes.remove(at: index) }
+    }
+
+    private var ready: [DescribedDishDrafts] {
+        let time = FoodEatenTime.initial(meal: meal, trainingDayId: store.dayId).sent
+        return dishes.compactMap { $0.drafts(trainingDayId: store.dayId, meal: meal) }.map { dish in
+            var dish = dish
+            for index in dish.drafts.indices { dish.drafts[index].eatenMinute = time }
+            return dish
+        }
+    }
+
+    /// One request a dish, in the order told: each is stored whole or not at all.
+    private func add() {
+        let dishes = ready
+        Task { for dish in dishes { await store.log.add(dish.drafts, groupLabel: dish.name) } }
+        dishes.compactMap(\.name).forEach(onAdded)
+        dismiss()
+    }
+}

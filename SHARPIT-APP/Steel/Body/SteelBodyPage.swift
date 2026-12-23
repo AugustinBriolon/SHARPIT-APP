@@ -28,6 +28,7 @@ struct SteelBodyPage: View {
         }
         .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
         .task { await store.load() }
+        .onChange(of: store.leaf) { _, leaf in if let leaf { store.settle(leaf) } }
     }
 
     // MARK: - This morning
@@ -96,7 +97,7 @@ struct SteelBodyPage: View {
             }, size: 17)
         case .sleep: Text("Tes 30 dernières nuits").font(SteelType.note).opacity(0.78)
         case .effort: Text("Ta charge, semaine par semaine").font(SteelType.note).opacity(0.78)
-        case .fuel: EmptyView()
+        case .fuel: Text("Tes deux dernières semaines").font(SteelType.note).opacity(0.78)
         }
     }
 
@@ -117,14 +118,15 @@ struct SteelBodyPage: View {
 
     private func leaf(of kind: SteelGauge.Kind) -> SteelBodyLeaf {
         switch kind {
-        case .recovery, .fuel: .recovery
+        case .recovery: .recovery
+        case .fuel: .fuel
         case .sleep: .sleep
         case .effort: .effort
         }
     }
 
     private func open(_ kind: SteelGauge.Kind) {
-        if kind == .fuel { open(.gauge(.fuel)) } else { store.leaf = leaf(of: kind) }
+        store.leaf = leaf(of: kind)
     }
 
     // MARK: - On the figure
@@ -140,7 +142,7 @@ struct SteelBodyPage: View {
             VStack(alignment: .leading, spacing: 22) {
                 door(.muscles, String(localized: "Muscles"), muscles.0, muscles.1)
                 door(.zones, String(localized: "Zones sensibles"), zones.0, zones.1)
-                Button { open(.journal) } label: { note(String(localized: "Journal"), String(localized: "Ta journée"), String(localized: "Ce que tu as noté")) }.buttonStyle(.plain)
+                door(.journal, String(localized: "Journal"), store.day.today.isToday && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir"), String(localized: "Ta journée"))
             }
         }
         .padding(.leading, typeSize.isAccessibilitySize ? 0 : -18)
@@ -271,6 +273,8 @@ struct SteelBodyLeafPage: View {
 
     var body: some View {
         switch leaf {
+        case .fuel: SteelFoodPage(store: store.food, journal: store.journal, back: back, open: open)
+        case .journal: SteelJournalPage(store: store.journal, effects: store.effects, back: back, open: open)
         case .sleep: SteelSleepPage(store: store, back: back, open: open)
         case .recovery: SteelRecoveryPage(store: store, back: back, open: open)
         case .effort: SteelStrainPage(store: store, back: back, open: open)

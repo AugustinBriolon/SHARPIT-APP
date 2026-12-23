@@ -8,13 +8,16 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
     /// What a mark is worth, in words, when it is not the number itself: half kilos, five seconds, a time.
     var unit: Unit = .one
 
-    enum Unit: Equatable, Sendable { case one, halfKilogram, tenth, fiveSeconds, minutes, fiveMinutes }
+    enum Unit: Equatable, Sendable { case one, halfKilogram, tenth, tens, fiftyMillilitres, quarterHours, fiveSeconds, minutes, fiveMinutes }
 
     func words(_ value: Int) -> String {
         switch unit {
         case .one: "\(value)"
         case .halfKilogram: value.isMultiple(of: 2) ? "\(value / 2)" : (Double(value) / 2).formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale))
         case .tenth: (Double(value) / 10).formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))
+        case .tens: (value * 10).formatted(.number.locale(AppLanguage.locale))
+        case .fiftyMillilitres: SteelJournalWords.litres(value * 50)
+        case .quarterHours: value == 0 ? "0" : SteelWords.duration(value * 15)
         case .fiveSeconds: value < 12 ? "\(value * 5) s" : String(format: "%d:%02d", value / 12, value % 12 * 5)
         case .minutes: SteelWords.duration(value)
         case .fiveMinutes: SteelWords.duration(value * 5)
@@ -26,7 +29,8 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
         switch unit {
         case .one: 5
         case .halfKilogram: 5
-        case .tenth: 10
+        case .tenth, .tens, .fiftyMillilitres: 10
+        case .quarterHours: 4
         case .fiveSeconds, .fiveMinutes: 6
         case .minutes: 5
         }

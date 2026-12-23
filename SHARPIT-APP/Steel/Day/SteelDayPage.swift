@@ -150,7 +150,7 @@ struct SteelDayPage: View {
             SteelSentence(String(localized: "Tu te sens"), size: 26)
             GlassMenu(String(localized: "comment ?"), choices: SessionFeeling.allCases.reversed().map { feeling in
                 SteelChoice(title: feeling.storedValue) { store.answer(feeling) { open(.feelingSaved) } }
-            })
+            } + [SteelChoice(title: String(localized: "Tout dire")) { open(.morning) }])
         }
     }
 
