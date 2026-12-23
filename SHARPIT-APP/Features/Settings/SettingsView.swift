@@ -72,6 +72,18 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                #if DEBUG
+                // The steel design being built (docs/adr/0085), judged on the athlete's own iPhone.
+                Section {
+                    NavigationLink {
+                        SteelGallery().navigationTitle(Text(verbatim: "Nouveau design")).navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        SharpitSettingsLabel(title: "Nouveau design", detail: "Les bases", symbol: "circle.hexagongrid")
+                    }
+                }
+                .sharpitListRows()
+                #endif
+
                 // Who the athlete is, as the system's own settings open: it opens « Ton profil ».
                 Section {
                     NavigationLink(value: SettingsRoute.account) {

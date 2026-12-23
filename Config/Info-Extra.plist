@@ -30,6 +30,10 @@
 	<string>$(SHARPIT_STAMPED_BUILD)</string>
 	<key>SharpitWebOrigin</key>
 	<string>$(SHARPIT_WEB_ORIGIN)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Geist.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
