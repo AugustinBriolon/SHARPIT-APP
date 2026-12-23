@@ -21,34 +21,47 @@ struct AuthGate<SignedIn: View>: View {
     /// Before sign-up the switch is the guest athlete's (`AppleHealthSource.guestUserId`).
     @State private var appleHealth = AppleHealthSource(reader: HealthKitReader(), client: SharpitClient())
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
+    #if DEBUG
+    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
+    #endif
     var signedIn: () -> SignedIn
+
+    #if DEBUG
+    /// The steel pages of someone signed out; nil leaves the shipped ones.
+    private var steelStart: AnyView? {
+        guard showsSteel, clerk.user == nil else { return nil }
+        if authSession.expiredNotice {
+            return AnyView(SteelStopPage(
+                title: String(localized: "Ta session a expiré."), note: String(localized: "Reconnecte-toi, tout est resté en place."),
+                action: String(localized: "Se connecter"), act: { signIn() }
+            ))
+        }
+        if let preAccountWizard {
+            return AnyView(SteelFirstPage(store: preAccountWizard, appleHealth: appleHealth, tokenProvider: { throw SharpitAPIError.unauthorized }, finished: {}))
+        }
+        return AnyView(SteelWelcomePage(start: { startWizard() }, signIn: { signIn() }))
+    }
+    #endif
+
+    @ViewBuilder
+    private var drawer: some View {
+        #if DEBUG
+        if showsSteel { SteelSignInPage(reason: authHeadline) } else { SharpitAuthDrawer(headline: authHeadline) }
+        #else
+        SharpitAuthDrawer(headline: authHeadline)
+        #endif
+    }
 
     var body: some View {
         Group {
-            if clerk.user != nil {
-                signedIn()
-            } else if authSession.expiredNotice {
-                SessionExpiredSignIn(onSignIn: { signIn() })
-                    .sharpitRegularColumn()
-            } else if let preAccountWizard {
-                OnboardingView(
-                    store: preAccountWizard,
-                    appleHealth: appleHealth,
-                    tokenProvider: { throw SharpitAPIError.unauthorized },
-                    onFinished: {}
-                )
-                .transition(OnboardingStepSlide(direction: { wizardEntryForward }))
-            } else {
-                SignInWelcome(
-                    onStart: { startWizard() },
-                    onSignIn: { signIn() }
-                )
-                .sharpitRegularColumn()
-                .transition(OnboardingStepSlide(direction: { wizardEntryForward }))
-            }
+            #if DEBUG
+            if let steelStart { steelStart.transition(.opacity) } else { shipped }
+            #else
+            shipped
+            #endif
         }
         .sheet(isPresented: $authIsPresented) {
-            SharpitAuthDrawer(headline: authHeadline)
+            drawer
         }
         .task {
             // Signed out: the welcome screen is drawn at once, and plays its own entrance.
@@ -76,6 +89,31 @@ struct AuthGate<SignedIn: View>: View {
                 LocalAccountData.erase(context: modelContext)
                 CrashReporting.identify(userId: nil)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var shipped: some View {
+        if clerk.user != nil {
+            signedIn()
+        } else if authSession.expiredNotice {
+            SessionExpiredSignIn(onSignIn: { signIn() })
+                .sharpitRegularColumn()
+        } else if let preAccountWizard {
+            OnboardingView(
+                store: preAccountWizard,
+                appleHealth: appleHealth,
+                tokenProvider: { throw SharpitAPIError.unauthorized },
+                onFinished: {}
+            )
+            .transition(OnboardingStepSlide(direction: { wizardEntryForward }))
+        } else {
+            SignInWelcome(
+                onStart: { startWizard() },
+                onSignIn: { signIn() }
+            )
+            .sharpitRegularColumn()
+            .transition(OnboardingStepSlide(direction: { wizardEntryForward }))
         }
     }
 

@@ -37,7 +37,7 @@ struct SteelReviewPage: View {
             .buttonStyle(.steelTempered)
         }
         .task { await store.load() }
-        .sheet(isPresented: $showsPaywall) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $showsPaywall) { if let pro { SteelProPage(store: pro) } }
     }
 
     private func ask(_ lead: String, _ word: String, action: @escaping () -> Void) -> some View {

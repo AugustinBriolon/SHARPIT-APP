@@ -12,6 +12,7 @@ struct SteelDayPage: View {
     @State private var heldHour: Double?
     @State private var isAnswering = false
     @Namespace private var own
+    @Environment(\.features) private var features
     @State private var isPickingDay = false
 
     var body: some View {
@@ -34,7 +35,7 @@ struct SteelDayPage: View {
                     heart(facts: facts, hour: hour.wrappedValue)
                 }
                 .padding(.horizontal, -24)
-                SteelGaugeRow(gauges: store.gauges, doors: doors) { open(.gauge($0)) }.padding(.top, 6)
+                SteelGaugeRow(gauges: store.gauges.followed(features), doors: doors) { open(.gauge($0)) }.padding(.top, 6)
                 below(facts: facts, hour: hour.wrappedValue).padding(.top, 34)
             }
             .steelColumn()

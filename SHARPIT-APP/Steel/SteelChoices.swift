@@ -106,10 +106,10 @@ extension View {
 
     /// A rule out of the word that asked for it.
     func steelRule(
-        _ name: String, value: Binding<Int>, in range: ClosedRange<Int>, unit: SteelRuleScale.Unit = .one, isPresented: Binding<Bool>
+        _ name: String, value: Binding<Int>, in range: ClosedRange<Int>, unit: SteelRuleScale.Unit = .one, step: CGFloat = 15, isPresented: Binding<Bool>
     ) -> some View {
         steelPopover(isPresented: isPresented, width: 330) {
-            SteelRule(name: name, value: value, scale: SteelRuleScale(range: range, unit: unit))
+            SteelRule(name: name, value: value, scale: SteelRuleScale(range: range, step: step, unit: unit))
         }
     }
 }

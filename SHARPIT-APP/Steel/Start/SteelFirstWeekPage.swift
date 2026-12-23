@@ -1,0 +1,146 @@
+import SwiftUI
+
+/// The first week, its sessions taking their seats as the coach writes them.
+struct SteelFirstWeekPage: View {
+    let store: OnboardingStore
+    @State private var opened: V1GeneratedSession?
+    @Namespace private var doors
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch store.firstWeek {
+            case .idle, .generating:
+                SteelQuestion(title: String(localized: "J’écris ta semaine."))
+                rail(store.firstWeekDrafts).padding(.top, 34)
+                rows(store.firstWeekDrafts).padding(.top, 20)
+                if store.firstWeekDrafts.isEmpty { SteelReading(since: store.firstWeekStartedAt).padding(.top, 8) }
+            case .ready(let summary, let sessions):
+                SteelQuestion(title: SteelFirstWords.week(sessions) + "\n" + String(localized: "ça te va ?"))
+                rail(sessions).padding(.top, 34)
+                rows(sessions).padding(.top, 20)
+                if !summary.isEmpty { Text(summary).steelProse().padding(.top, 18) }
+                aside
+            case .unavailable:
+                SteelQuestion(title: String(localized: "Pas de semaine sans le coach IA"), note: String(localized: "Active-le dans Paramètres › Confidentialité, puis demande ta semaine depuis le Plan."))
+            case .failed(let message):
+                SteelQuestion(title: String(localized: "Semaine non prête"), note: message)
+                SteelSoftButton(String(localized: "Réessayer"), symbol: "arrow.clockwise") { store.startFirstWeek() }.padding(.top, 24)
+            }
+        }
+        .animation(.spring(duration: 0.5, bounce: 0.2), value: store.firstWeekDrafts.count)
+        .fullScreenCover(item: $opened) { session in
+            SteelWrittenPage(session: session).navigationTransition(.zoom(sourceID: session.id, in: doors))
+        }
+    }
+
+    /// The seven days that begin tomorrow.
+    private var first: String { TrainingDayId.today(now: Calendar.current.date(byAdding: .day, value: 1, to: store.firstWeekStartedAt ?? .now) ?? .now) }
+
+    private func rail(_ sessions: [V1GeneratedSession]) -> some View {
+        // A week written another day keeps its own first day.
+        let start = min(first, sessions.map(\.date).min() ?? first)
+        let begins = TrainingDayId.date(start) ?? .now
+        let names = (0..<7).map { offset in
+            (Calendar.current.date(byAdding: .day, value: offset, to: begins) ?? begins)
+                .formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: "")
+        }
+        return SteelSevenSeats(labels: names) { place in
+            let here = sessions.filter { SteelFirstWords.day(of: $0, from: start) == place }
+            ZStack {
+                ForEach(Array(here.enumerated()), id: \.element.id) { index, session in
+                    SteelKnob(symbol: session.type.steelSymbol, diameter: 42)
+                        .offset(x: here.count > 1 ? CGFloat(index) * 16 - 8 : 0)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func rows(_ sessions: [V1GeneratedSession]) -> some View {
+        VStack(spacing: 2) {
+            ForEach(sessions) { session in
+                Button { opened = session } label: {
+                    SteelItem(
+                        SteelSessionReading.titled(session.title, sport: session.type).name, SteelWords.duration(Int(session.durationMin.rounded())),
+                        note: SteelWrittenPage.day(session), mark: .init(mark: .symbol(session.type.steelSymbol), ink: session.type.steelInk, isLit: true, size: 26), isStrong: session.isKey
+                    )
+                }
+                .buttonStyle(.plain)
+                .matchedTransitionSource(id: session.id, in: doors)
+                .transition(.opacity)
+            }
+        }
+    }
+
+    /// What the safety check refused: never offered, always said.
+    @ViewBuilder
+    private var aside: some View {
+        if !store.firstWeekSetAside.isEmpty {
+            SteelHead(title: String(localized: "Écartées")).padding(.top, 26)
+            ForEach(Array(store.firstWeekSetAside.enumerated()), id: \.offset) { _, entry in
+                SteelItem(entry.session.title, note: entry.reason ?? String(localized: "Écartée par le contrôle de sécurité."))
+            }
+        }
+    }
+}
+
+/// What the coach reads before it writes, lit one after the other.
+private struct SteelReading: View {
+    let since: Date?
+    @State private var reached = 0
+    private static let pace = 0.62
+    private static let lines: [(symbol: String, ink: SteelInk, name: String)] = [
+        ("flag.checkered", .indigo, String(localized: "Ton objectif")), ("calendar", .copper, String(localized: "Ta semaine type")),
+        ("figure.stand", .rose, String(localized: "Ton corps")), ("checkmark.shield.fill", .moss, String(localized: "Séances écrites et vérifiées")),
+    ]
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(Array(Self.lines.enumerated()), id: \.offset) { index, line in
+                SteelItem(line.name, mark: .init(mark: .symbol(line.symbol), ink: line.ink, isLit: index < reached, size: 28)).opacity(index <= reached ? 1 : 0.55)
+            }
+        }
+        .animation(.smooth, value: reached)
+        .task {
+            // Left and come back to, it resumes where the wait stands.
+            if let since { reached = min(Self.lines.count - 1, max(0, Int(Date.now.timeIntervalSince(since) / Self.pace))) }
+            while reached < Self.lines.count - 1 {
+                try? await Task.sleep(for: .seconds(Self.pace))
+                guard !Task.isCancelled else { return }
+                reached += 1
+            }
+        }
+    }
+}
+
+/// A session the coach has just written: its line, its steps, and why.
+struct SteelWrittenPage: View {
+    let session: V1GeneratedSession
+
+    static func day(_ session: V1GeneratedSession) -> String {
+        let day = TrainingDayId.date(session.date).map { $0.formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale)).capitalizedStart } ?? session.date
+        return [day, SteelSessionReading.clock(session.startTime).map(SteelWords.clock)].compactMap(\.self).joined(separator: ", ")
+    }
+
+    var body: some View {
+        let steps = session.breakdown?.steps ?? []
+        let item = V1PlannedSessionItem(id: session.id, date: TrainingDayId.date(session.date) ?? .now, title: session.title, type: session.type.rawValue, durationMin: Int(session.durationMin), intensity: session.intensity, breakdown: session.breakdown)
+        SteelLeaf(small: Self.day(session), back: String(localized: "Ta semaine")) {
+            SteelTitle(sport: session.type) { SteelSentence(SteelSessionReading.titled(session.title, sport: session.type).name, size: 30) }.padding(.top, 10)
+            SteelSentence(SteelWords.longDuration(Int(session.durationMin.rounded())), size: 40).padding(.top, 14)
+            if let shape = SteelLegReading.shape(of: SteelLegReading.legs(of: item)) { SteelLine(shape: shape, height: 96).padding(.top, 18) }
+            if !session.description.isEmpty { Text(session.description).steelProse().padding(.top, 20) }
+            VStack(spacing: 2) {
+                ForEach(steps, id: \.key) { step in
+                    SteelItem((step.repeatCount > 1 ? "\(step.repeatCount) × " : "") + step.label, step.target ?? "", note: step.detail)
+                }
+            }
+            .padding(.top, 18)
+            if let why = session.rationale, !why.isEmpty {
+                SteelHead(title: String(localized: "Pourquoi")).padding(.top, 26)
+                Text(why).steelProse().padding(.top, 4)
+            }
+        }
+    }
+}

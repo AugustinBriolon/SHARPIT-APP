@@ -71,7 +71,7 @@ struct RootView: View {
                 router.open(.adapt(focus: focus))
             }
         }
-        .sheet(isPresented: $router.isShowingSettings) {
+        .sheet(isPresented: settingsSheet) {
             SettingsView(
                 appleHealth: appleHealth,
                 appleCalendar: appleCalendar,
@@ -237,6 +237,14 @@ struct RootView: View {
         .modifier(LiquidTabBarModifier())
     }
 
+    /// Paramètres, unless the steel design is on: its shell has its own page for them.
+    private var settingsSheet: Binding<Bool> {
+        #if DEBUG
+        if showsSteel { return .constant(false) }
+        #endif
+        return Bindable(router).isShowingSettings
+    }
+
     /// The app's own shape: five tabs, or the steel design while it is being built (`docs/adr/0085`).
     @ViewBuilder
     private var shell: some View {
@@ -245,6 +253,7 @@ struct RootView: View {
             SteelShell(
                 sharpit: sharpitClient, sessions: plannedSessionClient, activities: ActivityClient(),
                 status: activityStatusClient, wellness: wellnessClient, trips: CoachMemoryClient(),
+                me: SteelMeServices(appleHealth: appleHealth, appleCalendar: appleCalendar, displayMode: displayMode, features: features),
                 syncing: sharpitClient, appleHealth: appleHealth,
                 tokenProvider: liveToken, modelContext: modelContext, shipped: page(of:)
             )

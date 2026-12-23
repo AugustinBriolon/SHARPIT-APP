@@ -56,7 +56,7 @@ struct SteelTellPage: View {
             }
         }
         .photoPicking($request) { image in Task { await take(image) } }
-        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task {
             guard let source, photo == nil, dishes.isEmpty else { return }
             // A Free athlete's week of photos is known before a camera opens for nothing.

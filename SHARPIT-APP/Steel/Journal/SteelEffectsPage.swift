@@ -150,7 +150,7 @@ struct SteelSignalsPage: View {
         } message: { _ in
             Text("Tu ne le verras plus dans ton journal.")
         }
-        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
     }
 
     private func matches(_ trackable: JournalTrackable) -> Bool {

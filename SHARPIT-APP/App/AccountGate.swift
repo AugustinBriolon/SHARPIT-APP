@@ -209,57 +209,42 @@ struct AccountGate<Content: View>: View {
         return token
     })
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
+    #if DEBUG
+    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
+    #endif
     @ViewBuilder var content: () -> Content
+
+    #if DEBUG
+    /// The steel pages where the app is not open yet; nil leaves the shipped ones.
+    private var steelStop: AnyView? {
+        guard showsSteel else { return nil }
+        switch model.status {
+        case .checking, .ready: return nil
+        case .consent(let reason):
+            return AnyView(SteelConsentPage(reason: reason, initial: model.consents, client: PrivacyConsentClient(), tokenProvider: liveToken) { consents in
+                await model.consentAccepted(consents, tokenProvider: liveToken)
+            })
+        case .onboarding:
+            guard let store = model.onboardingStore else { return nil }
+            return AnyView(SteelFirstPage(store: store, appleHealth: appleHealth, appleCalendar: appleCalendar, tokenProvider: liveToken) { model.onboardingFinished() })
+        case .unreachable(let message):
+            return AnyView(SteelStopPage(
+                title: String(localized: "Je n’arrive pas à ouvrir ton compte."), note: message, action: String(localized: "Réessayer"),
+                act: { Task { await model.retry(tokenProvider: liveToken) } },
+                other: (String(localized: "Se déconnecter"), { Task { try? await clerk.auth.signOut() } })
+            ))
+        }
+    }
+    #endif
 
     var body: some View {
         ZStack {
             SharpitCanvasBackground()
-            switch model.status {
-            case .checking:
-                // A neutral mark, never a screen's skeleton: where the athlete lands is not
-                // known yet. The splash itself, so the curtain lifting at its ceiling shows the
-                // same mark at the same place rather than a smaller one under the safe area.
-                SharpitLaunchSplash()
-                    .transition(.opacity)
-            case .consent(let reason):
-                PrivacyConsentWallView(
-                    reason: reason,
-                    initial: model.consents,
-                    client: PrivacyConsentClient(),
-                    tokenProvider: liveToken
-                ) { consents in
-                    await model.consentAccepted(consents, tokenProvider: liveToken)
-                }
-                .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 1.02))))
-            case .onboarding:
-                if let store = model.onboardingStore {
-                    OnboardingView(
-                        store: store,
-                        appleHealth: appleHealth,
-                        appleCalendar: appleCalendar,
-                        tokenProvider: liveToken
-                    ) {
-                        model.onboardingFinished()
-                    }
-                    .transition(.opacity)
-                }
-            case .unreachable(let message):
-                SharpitStateMessage.failed(message) {
-                    Task { await model.retry(tokenProvider: liveToken) }
-                }
-                .safeAreaInset(edge: .bottom) {
-                    Button("Se déconnecter") {
-                        Task { try? await clerk.auth.signOut() }
-                    }
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .padding(.bottom, SharpitSpacing.lg)
-                }
-                .transition(.opacity)
-            case .ready:
-                content()
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
-            }
+            #if DEBUG
+            if let steelStop { steelStop.transition(.opacity) } else { shipped }
+            #else
+            shipped
+            #endif
         }
         // The wall, the wizard or a failure is the screen: the splash may go. Ready waits on Résumé.
         .onChange(of: model.status, initial: true) { _, status in
@@ -285,6 +270,56 @@ struct AccountGate<Content: View>: View {
         .environment(\.locale, AppLanguage.locale)
         // Every switch from the consent wall on, the tabs and their sheets included, is lime.
         .toggleStyle(.sharpitSwitch)
+    }
+
+    @ViewBuilder
+    private var shipped: some View {
+        switch model.status {
+        case .checking:
+            // A neutral mark, never a screen's skeleton: where the athlete lands is not
+            // known yet. The splash itself, so the curtain lifting at its ceiling shows the
+            // same mark at the same place rather than a smaller one under the safe area.
+            SharpitLaunchSplash()
+                .transition(.opacity)
+        case .consent(let reason):
+            PrivacyConsentWallView(
+                reason: reason,
+                initial: model.consents,
+                client: PrivacyConsentClient(),
+                tokenProvider: liveToken
+            ) { consents in
+                await model.consentAccepted(consents, tokenProvider: liveToken)
+            }
+            .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 1.02))))
+        case .onboarding:
+            if let store = model.onboardingStore {
+                OnboardingView(
+                    store: store,
+                    appleHealth: appleHealth,
+                    appleCalendar: appleCalendar,
+                    tokenProvider: liveToken
+                ) {
+                    model.onboardingFinished()
+                }
+                .transition(.opacity)
+            }
+        case .unreachable(let message):
+            SharpitStateMessage.failed(message) {
+                Task { await model.retry(tokenProvider: liveToken) }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button("Se déconnecter") {
+                    Task { try? await clerk.auth.signOut() }
+                }
+                .font(SharpitTypography.meta)
+                .foregroundStyle(SharpitColor.slate)
+                .padding(.bottom, SharpitSpacing.lg)
+            }
+            .transition(.opacity)
+        case .ready:
+            content()
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        }
     }
 
     /// The wizard on the live services. Its token comes from Clerk's shared instance, as the

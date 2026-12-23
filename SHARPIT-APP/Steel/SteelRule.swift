@@ -8,7 +8,15 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
     /// What a mark is worth, in words, when it is not the number itself: half kilos, five seconds, a time.
     var unit: Unit = .one
 
-    enum Unit: Equatable, Sendable { case one, halfKilogram, tenth, tens, fiftyMillilitres, quarterHours, fiveSeconds, minutes, fiveMinutes }
+    enum Unit: Equatable, Sendable {
+        case one, halfKilogram, tenth, tens, fiftyMillilitres, quarterHours, fiveSeconds, minutes, fiveMinutes
+        /// Steps the server only knows by name, each written under its mark.
+        case named([String])
+        /// The time of a day, counted in steps of so many minutes.
+        case clock(Int)
+        /// Seconds, read as a pace.
+        case pace
+    }
 
     func words(_ value: Int) -> String {
         switch unit {
@@ -21,6 +29,9 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
         case .fiveSeconds: value < 12 ? "\(value * 5) s" : String(format: "%d:%02d", value / 12, value % 12 * 5)
         case .minutes: SteelWords.duration(value)
         case .fiveMinutes: SteelWords.duration(value * 5)
+        case .named(let names): names.indices.contains(value) ? names[value] : ""
+        case .clock(let step): SteelWords.clock(Double(value * step) / 60)
+        case .pace: String(format: "%d:%02d", value / 60, value % 60)
         }
     }
 
@@ -33,6 +44,9 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
         case .quarterHours: 4
         case .fiveSeconds, .fiveMinutes: 6
         case .minutes: 5
+        case .named: 1
+        case .clock(let step): 60 / step
+        case .pace: 5
         }
     }
 

@@ -1,0 +1,145 @@
+#if DEBUG
+import SwiftUI
+
+/// « Toi » on a made-up athlete who answers back: what is changed stays changed until the app closes.
+enum SteelMeDemo {
+    static func services() -> SteelMeServices {
+        let profile = SteelDemoProfile()
+        return SteelMeServices(
+            appleHealth: AppleHealthSource(reader: HealthKitReader(), client: SharpitClient()), appleCalendar: AppleCalendarSource(client: SharpitClient()),
+            displayMode: DisplayModeStore(client: profile), features: FeatureStore(client: profile, snapshotDirectory: nil),
+            profile: profile, sync: SteelDemoLinks(), prefs: SteelDemoLinks(), googleCalendars: SteelDemoLinks(), tests: SteelDemoTests(), consents: SteelDemoConsents(), assistants: SteelDemoAssistants()
+        )
+    }
+
+    static func page(_ state: SteelDemo) -> AnyView? {
+        let routes: [SteelDemo: SettingsRoute] = [
+            .profile: .account, .thresholds: .thresholds, .kit: .equipment, .free: .availability, .sources: .sources, .notices: .notifications,
+            .followed: .features, .mine: .privacy, .opinion: .feedback,
+        ]
+        guard state == .me || state == .tested || routes[state] != nil else { return nil }
+        return AnyView(SteelMeDemoPage(route: routes[state], isTest: state == .tested))
+    }
+}
+
+private struct SteelMeDemoPage: View {
+    let route: SettingsRoute?
+    let isTest: Bool
+    @State private var store = SteelMeStore(services: SteelMeDemo.services(), tokenProvider: { "demo" }, modelContext: nil)
+
+    var body: some View {
+        if isTest {
+            SteelTestPage(store: store, result: SteelDemoTests.swim, back: String(localized: "Seuils"))
+        } else if let route {
+            SteelMeLeafPage(store: store, route: route, back: String(localized: "Toi"), open: { _ in })
+        } else {
+            SteelMePage(store: store, back: String(localized: "Corps"), open: { _ in })
+        }
+    }
+}
+
+private actor SteelDemoProfile: AthleteProfileServing, ThresholdEstimating {
+    private var profile: V1AthleteProfile?
+
+    private func current() async throws -> V1AthleteProfile {
+        if let profile { return profile }
+        let read = try JSONDecoder().decode(V1AthleteProfile.self, from: Data(#"""
+        { "sex": "male", "heightCm": 185, "birthDate": "2001-05-04T00:00:00.000Z", "runThresholdPaceSecPerKm": 296, "runEasyPaceSecPerKm": 340, "ftpW": 170,
+          "swimCssSecPer100m": 104, "maxHr": 194, "lthr": 169, "defaultPoolLengthM": 25, "vo2maxRunning": 52,
+          "practicedSports": { "version": 1, "sports": ["run", "bike", "swim", "strength"] },
+          "equipment": { "version": 1, "strengthVenue": "both", "owned": ["strength_dumbbells", "strength_bands", "strength_rings", "bike_home_trainer", "bike_outdoor", "swim_pull_buoy"] },
+          "trainingAvailability": { "version": 1, "targetSessionsPerWeek": 5, "availableWeekdays": [1, 2, 3, 4, 6, 0], "earliestStart": "07:00", "latestEnd": "20:00", "minHoursBetweenSessions": 4,
+            "days": { "1": { "slots": [{ "start": "12:00", "end": "14:00" }] }, "2": { "slots": [{ "start": "18:00", "end": "20:00" }] }, "3": { "slots": [{ "start": "17:00", "end": "20:00" }, { "start": "12:00", "end": "13:00" }] },
+                      "4": { "slots": [{ "start": "12:00", "end": "13:30" }] }, "6": { "slots": [{ "start": "08:00", "end": "13:00" }], "length": "long", "sports": ["BIKE"] } } } }
+        """#.utf8))
+        profile = read
+        return read
+    }
+
+    func athleteProfile(token _: String) async throws -> V1AthleteProfile { try await current() }
+
+    func patchAthleteProfile(_ patch: AthleteProfilePatch, token _: String) async throws -> V1AthleteProfile {
+        let next = try await current().applying(patch)
+        profile = next
+        return next
+    }
+
+    func thresholdHistory(token _: String) async throws -> [V1ThresholdSnapshot] {
+        try [(312, "2026-03-02"), (306, "2026-05-11"), (300, "2026-07-06"), (303, "2026-08-24"), (296, "2026-10-10")].enumerated().map { index, mark in
+            try JSONDecoder().decode(V1ThresholdSnapshot.self, from: Data(#"{ "id": "\#(index)", "createdAt": "\#(mark.1)T08:00:00.000Z", "runThresholdPaceSecPerKm": \#(mark.0) }"#.utf8))
+        }
+    }
+
+    func thresholdPreview(token _: String) async throws -> V1ThresholdApplyPreview {
+        V1ThresholdApplyPreview(changes: [V1ThresholdChange(field: .runThresholdPaceSecPerKm, label: String(localized: "Allure seuil"), from: "4:56", to: "4:50", direction: .up)])
+    }
+
+    func applyThresholdEstimates(fields _: [V1ThresholdField], token _: String) async throws {}
+}
+
+private struct SteelDemoLinks: SyncServing, SourcePrefsServing, GoogleCalendarsServing {
+    private static let keys = ["garmin", "strava", "withings", "google"]
+
+    func syncStatus(token _: String) async throws -> V1SyncStatus {
+        try JSONDecoder().decode(V1SyncStatus.self, from: Data(#"{ "apiVersion": 1, "lastSyncAt": null, "providers": [\#(Self.keys.map { "{ \"key\": \"\($0)\", \"label\": \"\($0)\", \"lastSyncAt\": null }" }.joined(separator: ","))], "needsReconnect": ["withings"] }"#.utf8))
+    }
+
+    func sync(token: String) async throws -> V1SyncStatus { try await syncStatus(token: token) }
+
+    func sourcePrefs(token _: String) async throws -> V1SourcePrefsResponse {
+        func kind(_ id: String, _ label: String, _ providers: [(String, String)]) -> V1SourceClass { V1SourceClass(id: id, label: label, description: "", providers: providers.map { .init(id: $0.0, name: $0.1) }) }
+        return V1SourcePrefsResponse(
+            prefs: V1SourcePrefs(classes: [
+                "sleep": .init(primary: "garmin", enabled: ["garmin"]), "weight": .init(primary: "withings", enabled: ["withings"]),
+                "activity": .init(primary: "garmin", enabled: ["garmin", "strava"]), "calendar": .init(primary: "google", enabled: ["google"]),
+            ]),
+            connected: Self.keys,
+            classes: [
+                kind("activity", String(localized: "Séances"), [("garmin", "Garmin"), ("strava", "Strava")]), kind("sleep", String(localized: "Sommeil"), [("garmin", "Garmin")]),
+                kind("weight", String(localized: "Poids"), [("withings", "Withings")]), kind("calendar", String(localized: "Calendrier"), [("google", "Google Agenda")]),
+            ]
+        )
+    }
+
+    func updateSourcePrefs(_: SourcePrefsAction, dataClass _: String, provider _: String, token: String) async throws -> V1SourcePrefs { try await sourcePrefs(token: token).prefs }
+
+    func googleCalendars(token _: String) async throws -> [V1GoogleCalendar] {
+        [V1GoogleCalendar(id: "a", summary: "SharpIt", primary: false, isTarget: true), V1GoogleCalendar(id: "b", summary: String(localized: "Perso"), primary: true, isTarget: false)]
+    }
+
+    func selectGoogleCalendar(calendarId _: String, calendarName _: String?, token _: String) async throws {}
+}
+
+private struct SteelDemoTests: ThresholdTestServing {
+    static let swim = V1ThresholdTestStatus.Result(
+        sessionId: "swim", testId: "swim-css-400-200", date: TrainingDayId.today(now: SteelSeasonDemo.day(-1)), measured: nil, current: .init(swimCssSecPer100m: 104), needsSwimTimes: true
+    )
+
+    func status(token _: String) async throws -> V1ThresholdTestStatus {
+        V1ThresholdTestStatus(due: [.init(sport: "BIKE", testId: "bike-ftp-20", title: "", summary: String(localized: "20 minutes à fond, après un bon échauffement."))], scheduled: [], results: [Self.swim])
+    }
+
+    func schedule(testId _: String, date _: String, token _: String) async throws {}
+    func apply(sessionId _: String, seconds400 _: Int?, seconds200 _: Int?, token _: String) async throws {}
+}
+
+private struct SteelDemoConsents: PrivacyConsentServing {
+    func consents(token _: String) async throws -> V1PrivacyConsents {
+        V1PrivacyConsents(termsAcceptedAt: .now, privacyAcceptedAt: .now, privacyVersion: "demo", healthDataConsentAt: .now, aiProcessingConsentAt: .now, currentPrivacyVersion: "demo")
+    }
+
+    func updateConsents(_ update: PrivacyConsentUpdate, token: String) async throws -> V1PrivacyConsents {
+        var saved = try await consents(token: token)
+        if update.aiProcessingConsent == false { saved.aiProcessingConsentAt = nil }
+        return saved
+    }
+}
+
+private struct SteelDemoAssistants: ConnectedAssistantServing {
+    func assistants(token _: String) async throws -> [V1ConnectedAssistant] {
+        [V1ConnectedAssistant(id: "c", name: "Claude", clientHost: "claude.ai", firstUsedAt: .now, lastUsedAt: .now)]
+    }
+
+    func revoke(id _: String, token _: String) async throws {}
+}
+#endif

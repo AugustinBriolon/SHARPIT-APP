@@ -6,11 +6,22 @@ struct SteelBodyPage: View {
     @Bindable var store: SteelBodyStore
     let open: SteelOpener
 
+    /// « Toi » and its thresholds, opened over this page.
+    let me: SteelMeStore
+
+    /// The two rows that lead to « Toi », each its own door.
+    private enum Door: Hashable, Identifiable {
+        case thresholds, me
+        var id: Self { self }
+    }
+
+    @State private var door: Door?
     @State private var picked = SteelGauge.Kind.recovery
     @State private var isLong = true
     @State private var isAskingPro = false
     @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.features) private var features
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProStore.self) private var pro: ProStore?
 
@@ -26,7 +37,7 @@ struct SteelBodyPage: View {
         .fullScreenCover(item: $store.leaf) { leaf in
             SteelBodyLeafPage(store: store, leaf: leaf, back: String(localized: "Corps"), open: open).navigationTransition(.zoom(sourceID: leaf, in: doors))
         }
-        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task { await store.load() }
         .onChange(of: store.leaf) { _, leaf in if let leaf { store.settle(leaf) } }
     }
@@ -44,7 +55,7 @@ struct SteelBodyPage: View {
     private var measures: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: typeSize.isAccessibilitySize ? 2 : 4)
         return LazyVGrid(columns: columns, spacing: 18) {
-            ForEach(store.day.gauges) { gauge in
+            ForEach(store.day.gauges.followed(features)) { gauge in
                 Button { withAnimation(.smooth(duration: 0.3)) { picked = gauge.kind } } label: {
                     VStack(spacing: 2) {
                         SteelDial(gauge: gauge)
@@ -142,7 +153,7 @@ struct SteelBodyPage: View {
             VStack(alignment: .leading, spacing: 22) {
                 door(.muscles, String(localized: "Muscles"), muscles.0, muscles.1)
                 door(.zones, String(localized: "Zones sensibles"), zones.0, zones.1)
-                door(.journal, String(localized: "Journal"), store.day.today.isToday && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir"), String(localized: "Ta journée"))
+                if features.isOn(.journal) { door(.journal, String(localized: "Journal"), store.day.today.isToday && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir"), String(localized: "Ta journée")) }
             }
         }
         .padding(.leading, typeSize.isAccessibilitySize ? 0 : -18)
@@ -249,13 +260,28 @@ struct SteelBodyPage: View {
                 store.leaf = tests.isEmpty ? .bloodImport : .blood
             }
             .matchedTransitionSource(id: tests.isEmpty ? SteelBodyLeaf.bloodImport : .blood, in: doors)
-            row(String(localized: "Tes seuils"), store.profile?.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "", "gauge.with.needle") { open(.settings(.thresholds)) }
-            row(String(localized: "Toi et les réglages"), "", "person.fill") { open(.settings(nil)) }
+            row(String(localized: "Tes seuils"), store.profile?.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "", "gauge.with.needle") { door = .thresholds }.matchedTransitionSource(id: Door.thresholds, in: doors)
+            row(String(localized: "Toi et les réglages"), "", "person.fill") { door = .me }.matchedTransitionSource(id: Door.me, in: doors)
             if store.overview.map({ $0.synthesis.normed > 0 }) == true {
                 SteelSoftButton(String(localized: "Partager ton bilan"), symbol: "square.and.arrow.up") { store.leaf = .share }
                     .matchedTransitionSource(id: SteelBodyLeaf.share, in: doors)
                     .padding(.top, 14)
             }
+        }
+        .fullScreenCover(item: $door) { door in
+            let back = String(localized: "Corps")
+            // What « Toi » leads to elsewhere waits for both pages to leave.
+            let away: SteelOpener = { opening in
+                self.door = nil
+                open(opening)
+            }
+            Group {
+                switch door {
+                case .thresholds: SteelMeLeafPage(store: me, route: .thresholds, back: back, open: away)
+                case .me: SteelMePage(store: me, back: back, open: away)
+                }
+            }
+            .navigationTransition(.zoom(sourceID: door, in: doors))
         }
     }
 

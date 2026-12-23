@@ -19,6 +19,10 @@ enum SteelDemo: String {
     case fuel, meal, dish, serving, told, scan, aiming, diet, crafted, cooking, journal, effects, signals, morning
     /// The coach: an empty thread, a thread for each thing an answer carries, and what it keeps.
     case coach, talked, plated, logged, drawn, cards, asked, answering, barred, talks, kept, keeping, leaving, reminding, trips
+    /// The first opening, page by page, what may stop it, and Pro.
+    case welcome, signin, coded, secret, asking, level, aim, you, days, spared, agreed, linked, written, consent, stopped, offer, standing
+    /// « Toi », and the pages opened from it.
+    case me, profile, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
     /// The movements' pictures, taken; the figures, live.
     case stills, figures
 
@@ -54,7 +58,7 @@ struct SteelDemoHost: View {
                     let workout = SteelStrengthDemo.workout(at: .sets)
                     dock.start(workout.session, finish: workout.finish)
                 }
-                .environment(router).environment(toastCenter).environment(dock).environment(\.locale, AppLanguage.locale)
+                .environment(router).environment(toastCenter).environment(dock).environment(Clerk.shared).environment(\.locale, AppLanguage.locale)
         } else {
             shell
         }
@@ -65,14 +69,14 @@ struct SteelDemoHost: View {
 
     init(state: SteelDemo) {
         self.state = state
-        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state) ?? SteelCoachDemo.page(state))
+        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state) ?? SteelCoachDemo.page(state) ?? SteelStartDemo.page(state) ?? SteelMeDemo.page(state))
     }
 
     private var shell: some View {
         SteelShell(
             sharpit: state == .body ? SteelDemoBodyDay() as any SteelDayServing : SteelDemoDay(state: state), sessions: SteelDemoPlan(state: state), activities: SteelDemoActivities(state: state),
             status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoMemory(),
-            goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services, coach: SteelCoachDemo.services(),
+            goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services, coach: SteelCoachDemo.services(), me: SteelMeDemo.services(),
             tokenProvider: { "demo" }, modelContext: nil
         ) { tab in
             Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)

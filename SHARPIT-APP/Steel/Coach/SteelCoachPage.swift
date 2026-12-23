@@ -54,7 +54,7 @@ struct SteelCoachPage: View {
                 }
                 .navigationTransition(.zoom(sourceID: leaf, in: doors))
             }
-            .sheet(isPresented: $isAskingPro, onDismiss: { Task { await talk.refreshQuota(force: true) } }) { if let pro { SharpitProPaywallSheet(store: pro) } }
+            .sheet(isPresented: $isAskingPro, onDismiss: { Task { await talk.refreshQuota(force: true) } }) { if let pro { SteelProPage(store: pro) } }
             .task { await store.readAhead() }
             .task(id: router.pendingCoachContext) { takeSubject() }
             .task(id: inbox?.unreadCount) { await openInbox() }

@@ -29,7 +29,7 @@ struct SteelTalksPage: View {
             Button("Supprimer", role: .destructive) { Task { await store.history.delete(talk) } }
             Button("Annuler", role: .cancel) {}
         } message: { Text($0.title) }
-        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task { await store.history.load() }
         .task { await store.talk.refreshQuota(force: true) }
     }

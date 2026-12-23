@@ -27,6 +27,7 @@ struct SteelShell<Shipped: View>: View {
     @State private var season: SteelSeasonStore
     @State private var bodily: SteelBodyStore
     @State private var coach: SteelCoachStore
+    @State private var me: SteelMeStore
     /// What waits for the page to leave before it opens.
     @State private var afterwards: (() -> Void)?
     @Namespace private var doors
@@ -46,6 +47,7 @@ struct SteelShell<Shipped: View>: View {
 
     @Environment(ShellRouter.self) private var router
     @Environment(CoachInboxStore.self) private var inbox: CoachInboxStore?
+    @Environment(SharpitToastCenter.self) private var toasts: SharpitToastCenter?
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
     @Environment(GuidedWorkoutDock.self) private var workout: GuidedWorkoutDock?
     @Environment(\.scenePhase) private var scenePhase
@@ -63,7 +65,8 @@ struct SteelShell<Shipped: View>: View {
     private enum ShippedPage: Identifiable, Hashable {
         case tab(ShellTab)
         case gauge(SteelGauge.Kind)
-        case newSession, review, body, journal, zones, morning, coach, trips
+        case newSession, review, body, journal, zones, morning, coach, trips, memory
+        case me(SettingsRoute?)
         case fuel(SteelFoodPage.Leaf?)
 
         var id: Self { self }
@@ -116,7 +119,7 @@ struct SteelShell<Shipped: View>: View {
         status: any ActivityStatusServing, wellness: any WellnessServing, trips: any CoachMemoryServing,
         goals: any GoalServing = GoalClient(), trainingPlans: any TrainingPlanServing = TrainingPlanClient(),
         records: any RecordsServing = RecordsClient(), reviews: any WeeklyReviewServing = WeeklyReviewClient(),
-        body: SteelBodyServices? = nil, coach: SteelCoachServices = SteelCoachServices(), syncing: (any SyncServing)? = nil, appleHealth: AppleHealthSource? = nil,
+        body: SteelBodyServices? = nil, coach: SteelCoachServices = SteelCoachServices(), me: SteelMeServices, syncing: (any SyncServing)? = nil, appleHealth: AppleHealthSource? = nil,
         tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?,
         @ViewBuilder shipped: @escaping (ShellTab) -> Shipped
     ) {
@@ -146,6 +149,7 @@ struct SteelShell<Shipped: View>: View {
         _coach = State(initialValue: SteelCoachStore(
             services: coach, memory: trips, sessions: sessions, activities: activities, tokenProvider: tokenProvider, modelContext: modelContext
         ))
+        _me = State(initialValue: SteelMeStore(services: me, tokenProvider: tokenProvider, modelContext: modelContext))
         _weeks = State(initialValue: SteelWeeksStore(sessions: sessions, activities: activities, tokenProvider: tokenProvider))
         _offer = State(initialValue: SteelWeekOffer(adjustment: PlanAdjustmentStore(tokenProvider: tokenProvider)))
         _generation = State(initialValue: PlanGenerationStore(tokenProvider: tokenProvider))
@@ -191,6 +195,9 @@ struct SteelShell<Shipped: View>: View {
             content(of: page)
                 .navigationTransition(.zoom(sourceID: page.door, in: doors))
                 .overlay(alignment: .topLeading) { if page.isShipped { closePage } }
+                // A write refused for good is said over the page too, not under it.
+                .overlay(alignment: .top) { if let toasts { SharpitToastHost(center: toasts) } }
+                .environment(\.steelRacePlace, racePlace)
         }
         .sheet(item: $sheet) { content(of: $0) }
         .task { await start() }
@@ -200,6 +207,11 @@ struct SteelShell<Shipped: View>: View {
         .onChange(of: router.selectedTab, initial: true) { _, tab in follow(tab) }
         .onChange(of: askedSession, initial: true) { _, id in if let id { followPlanned(id) } }
         .onChange(of: router.isShowingGoals, initial: true) { _, isAsked in if isAsked { showSeason() } }
+        .onChange(of: router.isShowingSettings, initial: true) { _, isAsked in
+            guard isAsked else { return }
+            router.isShowingSettings = false
+            open(.settings(router.settingsRoute))
+        }
         .onChange(of: router.isShowingWeeklyReview, initial: true) { _, isAsked in if isAsked { page = .review } }
         .onChange(of: router.pendingTodayPage, initial: true) { _, asked in
             guard let asked, asked != .overview else { return }
@@ -293,8 +305,18 @@ struct SteelShell<Shipped: View>: View {
         case .week:
             plan.goToToday()
             fold.go(to: .week)
-        case .sources: router.openSettings(on: .sources)
-        case .settings(let route): leave { router.openSettings(on: route) }
+        case .sources: leave { page = .me(.sources) }
+        case .settings(let route):
+            switch route {
+            case .goals: leave { showSeason() }
+            case .coachMemory: open(.memory)
+            case .ownFoods: open(.ownFoods)
+            // Answered on « Toi » itself.
+            case .density, .language: leave { page = .me(nil) }
+            default: leave { page = .me(route) }
+            }
+        case .memory: leave { page = .memory }
+        case .ownFoods: leave { page = .fuel(.add(FoodLogMeal.suggested(at: .now))) }
         case .coach: leave { openCoach() }
         case .plan(let day):
             leave {
@@ -309,7 +331,7 @@ struct SteelShell<Shipped: View>: View {
         case .morning: page = .morning
         case .status: sheet = .status
         case .race: showSeason(season.goals.nextRace.map { .goal($0.id) })
-        case .goals: showSeason()
+        case .goals: leave { showSeason() }
         case .trips: leave { page = .trips }
         case .newSession: page = .newSession
         case .generator: sheet = .generator
@@ -438,6 +460,11 @@ struct SteelShell<Shipped: View>: View {
         )
     }
 
+    /// The next race's town, for the page that sells Pro.
+    private var racePlace: String? {
+        season.goals.nextRace?.location.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     private var usualDay: Double? { day.effort?.cardioLoad.map(\.ctl) }
 
     /// The tab the rest of the app knows the time shown by.
@@ -542,11 +569,15 @@ struct SteelShell<Shipped: View>: View {
             )
         case .review:
             SteelReviewPage(store: WeeklyReviewStore(client: reviews, tokenProvider: tokenProvider), activities: season.goals.activities) { sheet = .generator }
-        case .body: SteelBodyPage(store: bodily, open: open)
+        case .body: SteelBodyPage(store: bodily, open: open, me: me)
         case .coach:
             SteelCoachPage(
                 store: coach, facts: coachFacts, food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], back: SteelTimeBar.Time.allCases[fold.side.rawValue].name, open: open
             )
+        case .memory: SteelMemoryPage(store: coach, pains: bodily.zones.zones?.openPains ?? [], openZones: { open(.zones) })
+        case .me(let route):
+            let back = SteelTimeBar.Time.allCases[fold.side.rawValue].name
+            if let route { SteelMeLeafPage(store: me, route: route, back: back, open: open) } else { SteelMePage(store: me, back: back, open: open) }
         case .trips: SteelTripsPage(memory: coach.memory, back: String(localized: "Semaine"))
         case .gauge(let kind):
             let back = String(localized: "Jour")

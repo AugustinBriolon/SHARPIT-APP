@@ -101,6 +101,21 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - Not drawn, because the server does not send it: a search inside what was said (titles only), the words of a message to come (only its title is known), a message's hour, a sentence made of the notes.
 - Demos: `coach`, then `talked|plated|logged|drawn|cards|asked|answering|barred` a thread, `talks|kept|keeping|leaving|reminding|trips` one page each.
 
+**The first opening, Pro and « Toi » (lot 8, 2026-12-23).** `Start/` holds what stands before the app (`SteelWelcomePage`, `SteelSignInPage`, the first questions, the consents owed again, an account that will not open), `Pro/` what is sold and where the athlete stands with it, `Me/` everything Paramètres held (`SteelMePage`).
+
+- **`AuthGate` and `AccountGate` show the steel pages when `SteelPreview` is on** (Debug only); the shipped ones stay under them untouched. `SteelSignInFlow` repeats `SharpitAuthDrawer`'s calls until that drawer goes with the Clinique screens: a fix in one goes in both.
+- **`OnboardingStore` is the shipped one, step for step.** Two of its steps may be one page (`SteelFirstStage`): the goal and its detail (`SteelAimSteps`), who and measures. « Garder la forme » has no detail step: the kind is only left standing on `.goal`.
+- **An age is said on the rule and kept as a birth date** in the middle of that year (`SteelAge`); the exact day is given in « Toi ». A height or a weight not touched stays pale and is not sent.
+- **What is agreed to is worded as shipped**, letter for letter: consents, the medical disclaimer, the renewal terms beside the button (App Review 3.1.2), what an assistant will read before its address is copied (5.1.2). Apple's and Google's buttons are drawn by their owners.
+- **The price written large is the one that renews**; the first month's price is its note. Prices only come from StoreKit.
+- **`SteelMeStore.slide` shows a value as it moves and sends it once it rests**; `settle()` sends what waits, and every page that slides calls it on leaving.
+- **The ring of « Tes disponibilités » holds a day's first slot**, from 6 to 22 h; the others are kept, listed under it, and let go one by one.
+- **`SteelLinks` links and unlinks for the first questions and « Tes sources »** alike. A provider whose permission ran out reads « Relier », not on.
+- **What is turned off in « Ce que tu suis » leaves the steel pages too** (`[SteelGauge].followed`, the body's Journal door). Santé and Régularité only govern their widgets here.
+- « Toi » opens over the body, or over the times when a link asks for it: `router.isShowingSettings` is taken by the shell, and `RootView` keeps its sheet for the shipped design.
+- A rule may name its steps (`SteelRuleScale.Unit.named`), read a clock or a pace.
+- Demos: `welcome|signin|coded|secret`, `asking` (walks through) `|level|aim|you|days|spared|agreed|linked|written`, `consent|stopped`, `offer|standing`, `me`, then `profile|thresholds|tested|kit|free|sources|notices|followed|mine|opinion`.
+
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 
 **Looking at it.** `-SharpitSteelGallery YES`, or Paramètres → « Nouveau design » in a Debug build. The pill at the bottom counts the frames the screen waited for; a tap starts it again.

@@ -88,7 +88,7 @@ struct SteelDonePage: View {
                 .sharpitSheet()
             }
         }
-        .sheet(isPresented: Bindable(store).needsPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: Bindable(store).needsPro) { if let pro { SteelProPage(store: pro) } }
         .alert("Supprimer cette séance ?", isPresented: $isDeleting) {
             Button("Supprimer", role: .destructive) { Task { if await store.delete() { close() } } }
             Button("Annuler", role: .cancel) {}

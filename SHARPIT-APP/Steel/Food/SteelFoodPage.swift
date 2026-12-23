@@ -41,7 +41,7 @@ struct SteelFoodPage: View {
             behind.padding(.top, 34)
         }
         .fullScreenCover(item: $leaf) { page($0).navigationTransition(.zoom(sourceID: source($0), in: doors)) }
-        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task {
             await store.load()
             if let start, leaf == nil { leaf = start }

@@ -137,7 +137,7 @@ struct SteelGoalFormPage: View {
     }
 
     /// « un triathlon M », « 1,5 km à la nage ».
-    private static func name(_ format: RaceFormatEntry) -> String {
+    static func name(_ format: RaceFormatEntry) -> String {
         switch format.key {
         case "RUN_CUSTOM": String(localized: "une course à pied")
         case "BIKE_CUSTOM": String(localized: "une cyclosportive")
@@ -146,7 +146,7 @@ struct SteelGoalFormPage: View {
         }
     }
 
-    private static func facts(_ distances: RaceDistances) -> [(value: String, name: String)] {
+    static func facts(_ distances: RaceDistances) -> [(value: String, name: String)] {
         [
             distances.swimM.map { (SteelSeasonWords.kilometres($0), V1ActivityType.swim.label.lowercasedFirst) },
             distances.bikeM.map { (SteelSeasonWords.kilometres($0), V1ActivityType.bike.label.lowercasedFirst) },

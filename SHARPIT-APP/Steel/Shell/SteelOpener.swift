@@ -21,6 +21,8 @@ enum SteelOpening {
     /// The morning said whole.
     case morning
     case settings(SettingsRoute?)
+    /// What the coach keeps, and the athlete's own foods.
+    case memory, ownFoods
     case trips, newSession, generator, review, goals
     /// The adapter, with what changed already said.
     case adapter(String)

@@ -92,7 +92,7 @@ struct SteelPlannedPage: View {
             SteelExercisePage(name: exercise.name, catalogId: exercise.exerciseCatalogId, back: edit.name, next: exercise, tokenProvider: desk.tokenProvider)
                 .navigationTransition(.zoom(sourceID: exercise.id, in: doors))
         }
-        .sheet(isPresented: $isShowingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $isShowingPro) { if let pro { SteelProPage(store: pro) } }
         .alert("Supprimer cette séance ?", isPresented: $isDeleting) {
             Button("Supprimer la séance", role: .destructive) {
                 desk.editor.delete(edit.item)

@@ -44,6 +44,12 @@ struct SteelGaugeRow: View {
     }
 }
 
+extension [SteelGauge] {
+    /// Without the measures of what the athlete stopped following.
+    @MainActor
+    func followed(_ features: FeatureStore?) -> [SteelGauge] { features.isOn(.nutrition) ? self : filter { $0.kind != .fuel } }
+}
+
 /// What a page of the shell grows out of; nothing where the row stands alone.
 private struct SteelOptionalDoor: ViewModifier {
     let id: String

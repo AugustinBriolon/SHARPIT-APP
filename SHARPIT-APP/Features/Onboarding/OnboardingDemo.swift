@@ -14,26 +14,31 @@ enum OnboardingDemo {
 struct OnboardingDemoHost: View {
     @State private var finished = false
     // Held, not built in `body`: a redraw handed the view a fresh store stuck on loading.
-    @State private var store = OnboardingStore(
-        services: OnboardingServices(
-            profile: DemoProfileClient(),
-            goals: DemoGoalClient(),
-            onboarding: DemoOnboardingClient(),
-            consents: DemoConsentClient(),
-            plan: DemoPlanClient(),
-            physicalNotes: DemoPhysicalNoteClient(),
-            healthGrounds: DemoHealthGroundClient(),
-            bodyWeight: DemoBodyWeightClient(),
-            guest: DemoGuestClient(),
-            sync: DemoSyncClient(),
-            saveFirstName: { _ in await demoLatency() }
-        ),
-        consentsOwed: true,
-        firstName: String(localized: "Zoé"),
-        // `-SharpitOnboardingGuest YES` walks the pages as before sign-up, on a guest athlete.
-        hasAccount: !UserDefaults.standard.bool(forKey: "SharpitOnboardingGuest"),
-        tokenProvider: { "demo" }
-    )
+    @State private var store = OnboardingDemoHost.store()
+
+    /// The wizard's store on made-up services, for either design.
+    static func store() -> OnboardingStore {
+        OnboardingStore(
+            services: OnboardingServices(
+                profile: DemoProfileClient(),
+                goals: DemoGoalClient(),
+                onboarding: DemoOnboardingClient(),
+                consents: DemoConsentClient(),
+                plan: DemoPlanClient(),
+                physicalNotes: DemoPhysicalNoteClient(),
+                healthGrounds: DemoHealthGroundClient(),
+                bodyWeight: DemoBodyWeightClient(),
+                guest: DemoGuestClient(),
+                sync: DemoSyncClient(),
+                saveFirstName: { _ in await demoLatency() }
+            ),
+            consentsOwed: true,
+            firstName: String(localized: "Zoé"),
+            // `-SharpitOnboardingGuest YES` walks the pages as before sign-up, on a guest athlete.
+            hasAccount: !UserDefaults.standard.bool(forKey: "SharpitOnboardingGuest"),
+            tokenProvider: { "demo" }
+        )
+    }
 
     var body: some View {
         if finished {

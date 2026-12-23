@@ -293,7 +293,7 @@ struct SteelReminderPage: View {
         } action: {
             Button("Garder", action: keep).buttonStyle(.steelTempered).disabled(isSending || needsPro || !draft.canSave)
         }
-        .sheet(isPresented: $isAskingPro) { if let pro { SharpitProPaywallSheet(store: pro) } }
+        .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
     }
 
     private var sentence: some View {
