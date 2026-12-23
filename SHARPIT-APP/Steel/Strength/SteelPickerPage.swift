@@ -12,15 +12,12 @@ struct SteelPickerPage: View {
 
     @State private var query = ""
     @State private var zone: Zone?
-    @State private var asking: Question?
     @State private var ticked: [ExercisePick] = []
     @State private var shown = Results()
     @State private var looked: ExercisePick?
     @FocusState private var isSearching: Bool
     @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
-
-    private enum Question { case zone, own }
 
     private struct Results {
         var own: [ExercisePick] = []
@@ -32,11 +29,9 @@ struct SteelPickerPage: View {
         SteelLeaf(small: isReplacing ? String(localized: "Un autre exercice à la place") : String(localized: "Ajouter à ta séance"), back: String(localized: "La séance")) {
             field.padding(.top, 14)
             SteelAsk(
-                lead: String(localized: "Pour"), word: (zone?.name.lowercasedFirst ?? String(localized: "tout le corps")) + ".", choices: zones,
-                isOpen: Binding(get: { asking == .zone }, set: { asking = $0 ? .zone : nil }), width: 240
+                lead: String(localized: "Pour"), word: (zone?.name.lowercasedFirst ?? String(localized: "tout le corps")) + ".", choices: zones
             )
             .padding(.top, 16)
-            .zIndex(3)
             VStack(alignment: .leading, spacing: 0) {
                 creating
                 if !shown.own.isEmpty {
@@ -134,20 +129,17 @@ struct SteelPickerPage: View {
     @ViewBuilder
     private var creating: some View {
         if let name = shown.creatable {
-            SteelSoftButton(String(localized: "Créer « \(name) »"), symbol: "plus") {
-                isSearching = false
-                withAnimation(.snappy) { asking = .own }
-            }
-            .steelChoices(ExercisePickerReadout.zones.map { zone in
+            SteelMenu(choices: ExercisePickerReadout.zones.map { zone in
                 SteelChoice(title: zone) {
-                    withAnimation(.snappy) { asking = nil }
                     let pick = ExercisePick(name: name, note: ExercisePickerReadout.zoneNote(zone))
                     query = ""
+                    isSearching = false
                     if !ticked.contains(pick) { tick(pick) }
                 }
-            }, isOpen: Binding(get: { asking == .own }, set: { asking = $0 ? .own : nil }), width: 260, from: 0.3)
+            }) {
+                SteelSoftLabel(title: String(localized: "Créer « \(name) »"), symbol: "plus").glassEffect(.regular.interactive(), in: .capsule)
+            }
             .padding(.top, 18)
-            .zIndex(2)
         }
         ForEach(ticked.filter { pick in pick.catalogId == nil && pick.history == nil }, id: \.self) { pick in
             SteelItem(name: pick.name, note: pick.note) {
@@ -177,7 +169,7 @@ struct SteelPickerPage: View {
 
     private var zones: [SteelChoice] {
         func choice(_ title: String, _ value: Zone?) -> SteelChoice {
-            SteelChoice(title: title, isChosen: zone == value) { withAnimation(.snappy) { zone = value; asking = nil } }
+            SteelChoice(title: title, isChosen: zone == value) { withAnimation(.snappy) { zone = value } }
         }
         return [choice(String(localized: "Tout le corps"), nil)] + Zone.allCases.map { choice($0.name, $0) }
     }

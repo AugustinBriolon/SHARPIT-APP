@@ -188,7 +188,6 @@ struct SteelStrengthTests {
         #expect(versions[0].draft.exercises.map(\.sets) == [3, 3, 4, 3])
         #expect(versions[1].draft.exercises.map(\.name) == ["Squat gobelet", "Rowing"])
         #expect(versions.allSatisfy { $0.minutes < 45 && $0.minutes.isMultiple(of: 5) })
-        #expect(SteelLiftReading.main(of: draft.exercises) == draft.exercises[1].id)
         draft.durationMin = 15
         #expect(SteelLiftReading.shorter(draft).isEmpty)
     }

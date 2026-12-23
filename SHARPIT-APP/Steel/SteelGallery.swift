@@ -31,12 +31,10 @@ struct SteelGallery: View {
                     tracks
                     engravings
                 }
-                .stepsBack(behind: $isAgeOpen)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
         }
-        .scrollDisabled(isAgeOpen)
         .safeAreaInset(edge: .bottom) { frames }
         .steelPage()
         .onAppear { meter.start() }
@@ -57,10 +55,9 @@ struct SteelGallery: View {
     private var sentence: some View {
         HStack(spacing: 6) {
             SteelSentence("J’ai", size: 26)
-            GlassWord("\(age) ans.") { withAnimation(.spring(duration: 0.36, bounce: 0.14)) { isAgeOpen.toggle() } }
+            GlassWord("\(age) ans.") { isAgeOpen = true }.steelRule("Ton âge", value: $age, in: 16...90, isPresented: $isAgeOpen)
             Spacer(minLength: 0)
         }
-        .steelRule("Ton âge", value: $age, in: 16...90, isOpen: isAgeOpen, from: 0.3)
     }
 
     private var slider: some View {

@@ -7,7 +7,7 @@ struct SteelSetPage: View {
     let openCoach: (() -> Void)?
     let close: () -> Void
 
-    @State private var asking: Question?
+    @State private var ruling: Figure?
     @State private var inner: Inner?
     @State private var isGivingUp = false
     @State private var removing: String?
@@ -15,7 +15,8 @@ struct SteelSetPage: View {
     @Namespace private var doors
     @Environment(GuidedWorkoutDock.self) private var dock: GuidedWorkoutDock?
 
-    private enum Question: Equatable { case menu, kind, reps, load, length }
+    /// The figure of the set being slid on its rule.
+    private enum Figure { case reps, load, length }
 
     enum Inner: Identifiable, Hashable {
         case exercise(String), order, add, replace, heart
@@ -51,12 +52,11 @@ struct SteelSetPage: View {
     private var leaf: some View {
         SteelLeaf(small: place(at: now), back: String(localized: "La séance"), close: close, openCoach: openCoach) {
             if let group = workout.shown {
-                name(group).padding(.top, 8).zIndex(4)
-                figure(group).stepsBack(behind: isRuling)
-                // In stacks of their own: a line that opens a panel sets how high it stands, and the innermost wins.
-                ZStack { balls }.zIndex(asking == .kind ? 5 : 1).padding(.top, 2)
-                ZStack(alignment: .topLeading) { sentence(group) }.padding(.top, 16).zIndex(2)
-                foot(group).padding(.top, 20).stepsBack(behind: isRuling)
+                name(group).padding(.top, 8)
+                figure(group)
+                balls.padding(.top, 2)
+                sentence(group).padding(.top, 16)
+                foot(group).padding(.top, 20)
             } else {
                 SteelWordFlow {
                     SteelSentence(String(localized: "Ta séance est vide,"), size: 30)
@@ -96,16 +96,7 @@ struct SteelSetPage: View {
             .matchedTransitionSource(id: "name", in: doors)
             .accessibilityHint("Comment faire, ton évolution, les muscles")
             Spacer(minLength: 0)
-            Button { ask(.menu) } label: {
-                Image(systemName: "ellipsis").font(.system(size: 19, weight: .semibold)).frame(width: 48, height: 48).contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .matchedTransitionSource(id: "menu", in: doors)
-            .accessibilityLabel("Plus d’actions")
-        }
-        .overlay(alignment: .topTrailing) {
-            Color.clear.frame(width: 300, height: 1).steelChoices(menu(group), isOpen: isAsking(.menu), width: 300, from: 0.9, drop: 56)
+            SteelMore(choices: menu(group)).matchedTransitionSource(id: "menu", in: doors)
         }
     }
 
@@ -134,8 +125,8 @@ struct SteelSetPage: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
                     ForEach(sets) { set in
-                        SteelSetBall(set: set, isInHand: set.id == inHand) {
-                            if set.id == inHand { ask(.kind) } else { withAnimation(.snappy) { asking = nil; workout.pick(set.id) } }
+                        SteelSetBall(set: set, isInHand: set.id == inHand, kinds: set.id == inHand ? kinds : []) {
+                            withAnimation(.snappy) { workout.pick(set.id) }
                         }
                         .containerRelativeFrame(.horizontal) { width, _ in max(74, width / Double(min(5, max(sets.count, 4)))) }
                         .id(set.id)
@@ -149,13 +140,12 @@ struct SteelSetPage: View {
             .onChange(of: inHand, initial: true) { _, id in if let id { withAnimation(.smooth) { reader.scrollTo(id, anchor: .center) } } }
         }
         .padding(.horizontal, -8)
-        .steelChoices(kinds, isOpen: isAsking(.kind), width: 300, from: 0.5, drop: 104, opensUp: true)
     }
 
     private var kinds: [SteelChoice] {
         guard let set = workout.inHand else { return [] }
         func choice(_ title: String, _ effect: String? = nil, isChosen: Bool = false, _ act: @escaping () -> Void) -> SteelChoice {
-            SteelChoice(title: title, effect: effect, isChosen: isChosen) { withAnimation(.snappy) { asking = nil; act() } }
+            SteelChoice(title: title, effect: effect, isChosen: isChosen) { withAnimation(.snappy) { act() } }
         }
         var choices = StrengthSetKind.allCases.map { kind in
             choice(kind.label, Self.effect(of: kind), isChosen: set.kind == kind) { workout.set(kind: kind, of: set.id) }
@@ -181,40 +171,39 @@ struct SteelSetPage: View {
             SteelWordFlow {
                 SteelSentence(String(localized: "Série \(set.setNumber) :"), size: 26).contentTransition(.numericText())
                 if set.isHold {
-                    GlassWord(PlannedSessionFormat.durationSeconds(set.loggedDurationSec ?? 30) + (set.perSide ? "" : ".")) { rule(.length) }
+                    GlassWord(PlannedSessionFormat.durationSeconds(set.loggedDurationSec ?? 30) + (set.perSide ? "" : ".")) { ruling = .length }
+                        .steelRule(String(localized: "Durée"), value: seconds(of: set), in: 1...120, unit: .fiveSeconds, isPresented: isRuling(.length))
                     if set.perSide { SteelSentence(String(localized: "par côté."), size: 26) }
                 } else {
-                    GlassWord(String(localized: "\(set.loggedReps) fois")) { rule(.reps) }
+                    GlassWord(String(localized: "\(set.loggedReps) fois")) { ruling = .reps }
+                        .steelRule(String(localized: "Répétitions"), value: reps(of: set), in: 1...100, isPresented: isRuling(.reps))
                     if set.perSide { SteelSentence(String(localized: "par côté"), size: 26) }
-                    if let kilograms = set.loggedWeightKg, kilograms > 0 {
-                        SteelSentence(SteelWords.at, size: 26)
-                        GlassWord(GuidedStrengthSetTarget.kilograms(kilograms) + ".") { rule(.load) }
-                    } else {
-                        GlassWord(String(localized: "sans charge.")) { rule(.load) }
-                    }
+                    let kilograms = set.loggedWeightKg ?? 0
+                    if kilograms > 0 { SteelSentence(SteelWords.at, size: 26) }
+                    // One word whatever the load: its rule stays open as it leaves zero.
+                    GlassWord(kilograms > 0 ? GuidedStrengthSetTarget.kilograms(kilograms) + "." : String(localized: "sans charge.")) { ruling = .load }
+                        .steelRule(String(localized: "Charge"), value: load(of: set), in: 0...600, unit: .halfKilogram, isPresented: isRuling(.load))
                 }
             }
-            .steelRule(
-                String(localized: "Répétitions"), value: Binding(get: { set.loggedReps }, set: { workout.set(reps: $0, of: set.id) }),
-                in: 1...100, isOpen: asking == .reps, from: 0.45
-            )
-            .steelRule(
-                String(localized: "Charge"), value: Binding(get: { Int(((set.loggedWeightKg ?? 0) * 2).rounded()) }, set: { workout.set(kilograms: Double($0) / 2, of: set.id) }),
-                in: 0...600, unit: .halfKilogram, isOpen: asking == .load, from: 0.8
-            )
-            .steelRule(
-                String(localized: "Durée"), value: Binding(get: { Int((Double(set.loggedDurationSec ?? 30) / 5).rounded()) }, set: { workout.set(seconds: $0 * 5, of: set.id) }),
-                in: 1...120, unit: .fiveSeconds, isOpen: asking == .length, from: 0.5
-            )
         } else {
             SteelSentence(GuidedStrengthReadout.setsLine(done: group.doneCount(in: workout.session.targets), total: group.indices.count).capitalizedStart + ".", size: 26)
         }
     }
 
-    private func rule(_ question: Question) { withAnimation(.spring(duration: 0.4, bounce: 0.14)) { asking = asking == question ? nil : question } }
+    private func isRuling(_ figure: Figure) -> Binding<Bool> {
+        Binding(get: { ruling == figure }, set: { if !$0, ruling == figure { ruling = nil } })
+    }
 
-    private var isRuling: Binding<Bool> {
-        Binding(get: { [.reps, .load, .length].contains(asking) }, set: { if !$0 { asking = nil } })
+    private func reps(of set: GuidedStrengthSetTarget) -> Binding<Int> {
+        Binding(get: { set.loggedReps }, set: { workout.set(reps: $0, of: set.id) })
+    }
+
+    private func load(of set: GuidedStrengthSetTarget) -> Binding<Int> {
+        Binding(get: { Int(((set.loggedWeightKg ?? 0) * 2).rounded()) }, set: { workout.set(kilograms: Double($0) / 2, of: set.id) })
+    }
+
+    private func seconds(of set: GuidedStrengthSetTarget) -> Binding<Int> {
+        Binding(get: { Int((Double(set.loggedDurationSec ?? 30) / 5).rounded()) }, set: { workout.set(seconds: $0 * 5, of: set.id) })
     }
 
     // MARK: - Foot
@@ -262,7 +251,7 @@ struct SteelSetPage: View {
             if set.isDone {
                 Button("Pas encore faite") { withAnimation(.snappy) { workout.undo(set.id) } }.buttonStyle(.steelCold)
             } else {
-                Button(set.isHold ? "Commencer" : "Série faite") { withAnimation(.spring(duration: 0.5, bounce: 0.2)) { asking = nil; workout.act() } }.buttonStyle(.steelTempered)
+                Button(set.isHold ? "Commencer" : "Série faite") { withAnimation(.spring(duration: 0.5, bounce: 0.2)) { workout.act() } }.buttonStyle(.steelTempered)
             }
         } else if let next = workout.next {
             Button("Exercice suivant") { withAnimation(.smooth(duration: 0.35)) { workout.go(to: next.name) } }.buttonStyle(.steelTempered)
@@ -271,20 +260,11 @@ struct SteelSetPage: View {
         }
     }
 
-    // MARK: - Asking
-
-    private func ask(_ question: Question) { withAnimation(.snappy) { asking = asking == question ? nil : question } }
-
-    private func isAsking(_ question: Question) -> Binding<Bool> {
-        Binding(get: { asking == question }, set: { asking = $0 ? question : nil })
-    }
+    // MARK: - More
 
     private func menu(_ group: GuidedStrengthExerciseGroup) -> [SteelChoice] {
         func choice(_ title: String, _ effect: String? = nil, _ act: @escaping () -> Void) -> SteelChoice {
-            SteelChoice(title: title, effect: effect) {
-                withAnimation(.snappy) { asking = nil }
-                act()
-            }
+            SteelChoice(title: title, effect: effect, action: act)
         }
         return [
             choice(String(localized: "Une série de plus")) { withAnimation(.snappy) { workout.addSet() } },
@@ -292,7 +272,7 @@ struct SteelSetPage: View {
             choice(String(localized: "Retirer cet exercice")) { removing = group.name },
             choice(String(localized: "Tous les exercices"), String(localized: "En ajouter, changer l’ordre")) { inner = .order },
             choice(workout.session.isPaused ? String(localized: "Reprendre") : String(localized: "Mettre en pause")) { withAnimation(.smooth) { workout.togglePause() } },
-            choice(String(localized: "Arrêter la séance")) { isGivingUp = true },
+            SteelChoice(title: String(localized: "Arrêter la séance"), isDestructive: true) { isGivingUp = true },
         ]
     }
 
@@ -333,10 +313,22 @@ struct SteelSetPage: View {
 private struct SteelSetBall: View {
     let set: GuidedStrengthSetTarget
     let isInHand: Bool
+    /// What the set in hand can become; the others are only taken in hand.
+    let kinds: [SteelChoice]
     let touch: () -> Void
 
     var body: some View {
-        Button(action: touch) {
+        Group {
+            if isInHand { SteelMenu(choices: kinds) { ball } } else { Button(action: touch) { ball }.buttonStyle(.plain) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Série \(set.setNumber), \(set.readoutLine)")
+        .accessibilityValue(set.isDone ? String(localized: "faite") : isInHand ? String(localized: "en cours") : "")
+        .accessibilityHint(isInHand ? String(localized: "Change ce que cette série était") : "")
+        .accessibilityAddTraits(isInHand ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var ball: some View {
             VStack(spacing: 1) {
                 SteelBall(heat: set.isDone ? 0.7 : nil)
                     .frame(width: 78, height: 78)
@@ -351,13 +343,6 @@ private struct SteelSetBall: View {
                     .lineLimit(1).minimumScaleFactor(0.7).contentTransition(.numericText())
             }
             .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Série \(set.setNumber), \(set.readoutLine)")
-        .accessibilityValue(set.isDone ? String(localized: "faite") : isInHand ? String(localized: "en cours") : "")
-        .accessibilityHint(isInHand ? String(localized: "Change ce que cette série était") : "")
-        .accessibilityAddTraits(isInHand ? [.isButton, .isSelected] : .isButton)
     }
 
     private var caption: String {

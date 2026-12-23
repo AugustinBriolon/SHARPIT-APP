@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// What was touched grows into its page: each piece the two share leaves its place on the row and lands
-/// at its place on the page, and folds back into it on closing.
+/// at its place on the page, and folds back into it on closing. Only what is drawn the same on both
+/// flies: a word that became a button, or bold, or shorter, jumped as it landed.
 @Observable
 final class SteelFlight {
     enum Place: Hashable { case day, week }
-    enum Part: Hashable { case when, name, length, line, ball, map }
+    enum Part: Hashable { case when, sign, name, line, map }
 
     /// Where a piece stood, and the size of its type.
     struct Home: Equatable {
@@ -45,7 +46,8 @@ final class SteelFlight {
     func open(from place: Place, id: String, taking parts: Set<Part>) {
         source = (place, id)
         find()
-        taken = parts
+        // A piece with nowhere to leave from is not taken: its row would show a hole.
+        taken = parts.intersection(homes.keys)
         guard !reduceMotion else {
             progress = 1
             withAnimation(.easeOut(duration: 0.25)) { (words, ground) = (1, 0) }
@@ -54,18 +56,18 @@ final class SteelFlight {
         Task {
             // One frame to lay the page on its row before it leaves.
             try? await Task.sleep(for: .milliseconds(20))
-            withAnimation(.spring(duration: 0.55, bounce: 0.12)) { progress = 1 }
-            withAnimation(.easeOut(duration: 0.16)) { ground = 0 }
-            withAnimation(.easeOut(duration: 0.32).delay(0.22)) { words = 1 }
+            withAnimation(.spring(duration: 0.4, bounce: 0)) { progress = 1 }
+            withAnimation(.easeOut(duration: 0.14)) { ground = 0 }
+            withAnimation(.easeOut(duration: 0.22).delay(0.14)) { words = 1 }
         }
     }
 
     /// The row may have moved while its page was open: it is looked for again.
     func close(then gone: @escaping () -> Void) {
         find()
-        withAnimation(.easeOut(duration: reduceMotion ? 0.25 : 0.14)) { words = 0 }
-        withAnimation(.easeOut(duration: 0.2).delay(reduceMotion ? 0 : 0.24)) { ground = 1 }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .spring(duration: 0.46, bounce: 0.04)) {
+        withAnimation(.easeOut(duration: reduceMotion ? 0.25 : 0.12)) { words = 0 }
+        withAnimation(.easeOut(duration: 0.2).delay(reduceMotion ? 0 : 0.12)) { ground = 1 }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .spring(duration: 0.36, bounce: 0)) {
             progress = reduceMotion ? 0.999 : 0
         } completion: {
             (self.progress, self.taken) = (0, [])
@@ -84,6 +86,8 @@ final class SteelFlight {
         homes = seats.reduce(into: [:]) { found, seat in
             // A row scrolled away has nowhere to be flown to.
             guard seat.key.place == source.place, seat.key.id == source.id, seat.value.frame.maxY > 0 else { return }
+            // A name over two lines does not break where the page breaks it: it fades instead.
+            guard seat.key.part != .name || seat.value.frame.height < seat.value.size * 1.9 else { return }
             found[seat.key.part] = seat.value
         }
     }
@@ -185,7 +189,8 @@ private struct SteelPath: ViewModifier, Animatable {
 /// One shape all the way, from the row's own frame to the page's full width.
 struct SteelGrowth: ViewModifier, Animatable {
     let home: CGRect?
-    let full: CGSize
+    /// Its place on the page.
+    let full: CGRect
     var progress: Double
 
     var animatableData: Double {
@@ -194,7 +199,7 @@ struct SteelGrowth: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        let from = home ?? CGRect(origin: .zero, size: full)
+        let from = home ?? full
         let away = home == nil ? 0 : 1 - progress
         let size = CGSize(
             width: max(8, full.width + (from.width - full.width) * away),
@@ -202,9 +207,8 @@ struct SteelGrowth: ViewModifier, Animatable {
         )
         return content
             .frame(width: size.width, height: size.height)
-            .visualEffect { content, proxy in
-                let here = proxy.frame(in: .global)
-                return content.offset(x: (from.minX - here.minX) * away, y: (from.minY - here.minY) * away)
-            }
+            // From the page's own place, not from a `visualEffect`: resized at each frame, it was moved a
+            // second time by the same animation and ran ahead of the title.
+            .offset(x: (from.minX - full.minX) * away, y: (from.minY - full.minY) * away)
     }
 }

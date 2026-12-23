@@ -15,7 +15,7 @@ struct SteelDonePage: View {
     @State private var blend = 1.0
     @State private var finger: Double?
     @State private var against: SteelComparison.Against?
-    @State private var asking: Question?
+    @State private var isTellingWhy = false
     @State private var showsAll = false
     @State private var showsWords = false
     @State private var isMapOpen = false
@@ -28,7 +28,6 @@ struct SteelDonePage: View {
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private enum Question { case effort, menu, sport, against, why }
 
     var body: some View {
         ScrollView {
@@ -100,10 +99,10 @@ struct SteelDonePage: View {
     private var head: some View {
         Text(store.recording.map(moment) ?? " ")
             .font(SteelType.note).opacity(0.76)
-            .steelLands(.when, size: 15)
+            .opacity(flight.words)
             .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
             .padding(.trailing, 60)
-            .overlay(alignment: .topTrailing) { ball }
+            .overlay(alignment: .topTrailing) { SteelMore(choices: menu).opacity(flight.words).offset(y: -6) }
     }
 
     /// « Tempo, mercredi 9 à 18 h 31 ».
@@ -115,40 +114,23 @@ struct SteelDonePage: View {
         return String(localized: "\(name), \(SteelWords.inline(SteelWords.date(detail.date))) à \(clock)")
     }
 
-    private var ball: some View {
-        let detail = store.recording?.detail
-        return Button { ask(.menu) } label: {
-            SteelKnob(symbol: (detail?.type ?? .other).steelSymbol, heat: detail?.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62, diameter: 36)
-                .frame(width: 54, height: 54).contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .steelLands(.ball, size: 36)
-        .accessibilityLabel(detail?.type.label ?? String(localized: "Séance"))
-        .accessibilityHint("Corriger ou supprimer cette séance")
-        .offset(x: 10, y: -14)
-        .overlay(alignment: .topTrailing) {
-            Color.clear.frame(width: 286, height: 1)
-                .steelChoices(menu, isOpen: isAsking(.menu), width: 286, from: 0.9, drop: 46)
-                .steelChoices(sports, isOpen: isAsking(.sport), width: 240, from: 0.9, drop: 46)
-        }
-    }
-
     /// « 40 min, c’était facile. »
     private func sentence(_ recording: SteelRecording) -> some View {
         let length = recording.detail.duration.map { SteelWords.duration(Int(($0 / 60).rounded())) }
-        return SteelAsk(
-            lead: length.map { String(localized: "\($0), c’était") } ?? String(localized: "C’était"),
-            word: recording.detail.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst + "." } ?? String(localized: "comment ?"),
-            choices: SteelEffortWord.allCases.map { word in
-                SteelChoice(title: word.name, isChosen: recording.detail.rpe.map { SteelEffortWord(rpe: $0) } == word) {
-                    withAnimation(.snappy) {
-                        asking = nil
-                        store.answer(word)
+        return SteelTitle(sport: recording.detail.type) {
+            Group {
+                SteelSentence(length.map { String(localized: "\($0), c’était") } ?? String(localized: "C’était"), size: 26)
+                GlassMenu(
+                    recording.detail.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst + "." } ?? String(localized: "comment ?"),
+                    choices: SteelEffortWord.allCases.map { word in
+                        SteelChoice(title: word.name, isChosen: recording.detail.rpe.map { SteelEffortWord(rpe: $0) } == word) {
+                            withAnimation(.snappy) { store.answer(word) }
+                        }
                     }
-                }
-            },
-            isOpen: isAsking(.effort), width: 230
-        ) { $0.opacity(flight.words) } word: { $0.opacity(flight.words) }
+                )
+            }
+            .opacity(flight.words)
+        }
     }
 
     @ViewBuilder
@@ -353,10 +335,9 @@ struct SteelDonePage: View {
                 SteelAsk(
                     lead: String(localized: "Comparée"), word: word(for: against), choices: comparisons.map { option in
                         SteelChoice(title: word(for: option).trimmingCharacters(in: ["."]).capitalizedStart, isChosen: option == against) {
-                            withAnimation(.snappy) { asking = nil }
                             withAnimation(.smooth(duration: 0.6)) { self.against = option }
                         }
-                    }, isOpen: isAsking(.against), opensUp: true
+                    }
                 )
                 if against == .plan, let score = recording.detail.plannedSession?.analysis?.complianceScore {
                     VStack(alignment: .trailing, spacing: -1) {
@@ -408,9 +389,8 @@ struct SteelDonePage: View {
             VStack(alignment: .leading, spacing: 4) {
                 SteelWordFlow {
                     SteelSentence(verdict.lead, size: 26)
-                    GlassWord(verdict.word) { ask(.why) }
+                    GlassWord(verdict.word) { isTellingWhy = true }.steelPopover(isPresented: $isTellingWhy, width: 340) { findings }
                 }
-                .steelPanel(isOpen: isAsking(.why), width: 340, from: 0.7, opensUp: true) { findings }
                 if let next = analysis.recommendation ?? analysis.summary {
                     Text(next).font(SteelType.label).lineSpacing(2).opacity(0.8).fixedSize(horizontal: false, vertical: true)
                 }
@@ -483,12 +463,6 @@ struct SteelDonePage: View {
 
     // MARK: - Asking
 
-    private func ask(_ question: Question) { withAnimation(.snappy) { asking = asking == question ? nil : question } }
-
-    private func isAsking(_ question: Question) -> Binding<Bool> {
-        Binding(get: { asking == question }, set: { asking = $0 ? question : nil })
-    }
-
     private func discuss() {
         guard let detail = store.recording?.detail else { return }
         open(.discuss(CoachDiscuss.describe(.activity(activityId: detail.id), name: detail.title ?? detail.type.label)))
@@ -497,14 +471,11 @@ struct SteelDonePage: View {
     private var menu: [SteelChoice] {
         guard let detail = store.recording?.detail else { return [] }
         func choice(_ title: String, _ effect: String? = nil, _ act: @escaping () -> Void) -> SteelChoice {
-            SteelChoice(title: title, effect: effect) {
-                withAnimation(.snappy) { asking = nil }
-                act()
-            }
+            SteelChoice(title: title, effect: effect, action: act)
         }
         var choices: [SteelChoice] = []
         if store.mutator != nil {
-            choices.append(SteelChoice(title: String(localized: "Changer de sport"), effect: String(localized: "Pour l’instant : \(detail.type.label.lowercasedFirst)")) { ask(.sport) })
+            choices.append(SteelChoice(title: String(localized: "Changer de sport"), effect: String(localized: "Pour l’instant : \(detail.type.label.lowercasedFirst)"), children: sports))
         }
         if let planned = detail.plannedSession, planned.id != nil {
             choices.append(choice(String(localized: "La détacher du plan"), planned.title.map { String(localized: "Ce n’était pas « \($0) »") }) { withAnimation(.smooth) { store.detach() } })
@@ -514,7 +485,7 @@ struct SteelDonePage: View {
             choices.append(detail.goal == nil
                 ? choice(String(localized: "C’était une course"), String(localized: "La relier à un objectif")) { isPickingGoal = true }
                 : choice(String(localized: "Ce n’était pas une course"), detail.goal?.title) { store.link(goal: nil) })
-            choices.append(choice(String(localized: "Supprimer")) { isDeleting = true })
+            choices.append(SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true })
         }
         return choices
     }
@@ -522,7 +493,6 @@ struct SteelDonePage: View {
     private var sports: [SteelChoice] {
         ActivityDraft.sports.map { sport in
             SteelChoice(title: sport.label, isChosen: store.recording?.detail.type == sport) {
-                withAnimation(.snappy) { asking = nil }
                 store.change(sport: sport)
             }
         }
@@ -561,7 +531,7 @@ private struct SteelFindings: View {
     }
 
     var body: some View {
-        SteelPanel {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Image(systemName: line.symbol).font(.system(size: line.symbol == "circle.fill" ? 6 : 14, weight: .semibold)).frame(width: 18).opacity(0.8)

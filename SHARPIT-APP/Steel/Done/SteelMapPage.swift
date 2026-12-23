@@ -7,7 +7,6 @@ struct SteelMapPage: View {
     @State private var kind: SteelMeasure.Kind?
     @State private var before: SteelMeasure.Kind?
     @State private var blend = 1.0
-    @State private var isAsking = false
     /// Where the replay, or the finger, stands; nil rests at the end.
     @State private var place: Double?
     @State private var run: Task<Void, Never>?
@@ -22,7 +21,7 @@ struct SteelMapPage: View {
 
     var body: some View {
         SteelLeaf(small: small, back: String(localized: "Séance")) {
-            SteelAsk(lead: String(localized: "Colorée par"), word: Self.word(kind) + ".", choices: choices, isOpen: $isAsking).padding(.top, 8).zIndex(1)
+            SteelAsk(lead: String(localized: "Colorée par"), word: Self.word(kind) + ".", choices: choices).padding(.top, 8)
             SteelRoutePlate(
                 ground: SteelGrounds.shared.ground(of: recording.detail.id, for: .map),
                 morph: SteelMorph(from: measure(before), to: measure(kind)), grown: 1, blend: blend, finger: place, size: SteelGround.mapSize,
@@ -68,7 +67,6 @@ struct SteelMapPage: View {
                 before = kind
                 kind = option
                 blend = 0
-                withAnimation(.snappy) { isAsking = false }
                 withAnimation(.smooth(duration: 0.55)) { blend = 1 }
             }
         }

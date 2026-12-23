@@ -8,16 +8,11 @@ struct SteelStepsPage: View {
 
     @State private var steps: EnduranceStepsDraft
     @State private var picked: UUID?
-    @State private var asking: Asking?
+    /// The step whose length is being set.
+    @State private var measuring: UUID?
     @State private var held: UUID?
     @State private var pull: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
-
-    private struct Asking: Equatable {
-        enum Word { case kind, length }
-        var step: UUID
-        var word: Word
-    }
 
     private static let rowHeight: CGFloat = 48
 
@@ -72,7 +67,7 @@ struct SteelStepsPage: View {
         let isPicked = picked == block.id
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
-                Button { withAnimation(.snappy(duration: 0.32)) { picked = isPicked ? nil : block.id; asking = nil } } label: {
+                Button { withAnimation(.snappy(duration: 0.32)) { picked = isPicked ? nil : block.id } } label: {
                     SteelItem(name, dose(of: block), isStrong: isPicked)
                 }
                 .buttonStyle(.plain)
@@ -118,29 +113,18 @@ struct SteelStepsPage: View {
     /// « Tempo pendant 22 min entre 5:20 et 5:38. »
     private func sentence(of step: EnduranceStepDraft, name: String? = nil) -> some View {
         SteelWordFlow {
-            GlassWord(name ?? step.displayName, size: 24) { ask(step, .kind) }
+            GlassMenu(name ?? step.displayName, size: 24, choices: kinds(for: step))
             SteelSentence(String(localized: "pendant"), size: 24)
-            GlassWord(step.lengthText, size: 24) { ask(step, .length) }
+            GlassWord(step.lengthText, size: 24) { measuring = step.id }
+                .steelPopover(isPresented: Binding(get: { measuring == step.id }, set: { if !$0 { measuring = nil } }), width: 300) { lengths(for: step) }
             if let target = step.targetText.map(Self.said) { SteelSentence(target, size: 24) }
         }
-        .steelChoices(kinds(for: step), isOpen: isAsking(step, .kind), width: 250, from: 0.2)
-        .steelPanel(isOpen: isAsking(step, .length), width: 300, from: 0.5) { lengths(for: step) }
     }
 
     /// « entre 5:20 et 5:38 ».
     private static func said(_ target: String) -> String {
         let ends = SteelLegReading.aim(target).components(separatedBy: String(localized: " à "))
         return ends.count == 2 ? String(localized: "entre \(ends[0]) et \(ends[1])") : String(localized: "à \(target)")
-    }
-
-    private func ask(_ step: EnduranceStepDraft, _ word: Asking.Word) {
-        let wanted = Asking(step: step.id, word: word)
-        withAnimation(.snappy) { asking = asking == wanted ? nil : wanted }
-    }
-
-    private func isAsking(_ step: EnduranceStepDraft, _ word: Asking.Word) -> Binding<Bool> {
-        let wanted = Asking(step: step.id, word: word)
-        return Binding(get: { asking == wanted }, set: { asking = $0 ? wanted : nil })
     }
 
     private func kinds(for step: EnduranceStepDraft) -> [SteelChoice] {
@@ -150,7 +134,6 @@ struct SteelStepsPage: View {
                 if next.kind != kind { next.name = nil }
                 next.kind = kind
                 change { $0.update(next) }
-                withAnimation(.snappy) { asking = nil }
             }
         }
     }
@@ -161,7 +144,7 @@ struct SteelStepsPage: View {
             next.length = length
             change { $0.update(next) }
         }
-        return SteelPanel(width: 300) {
+        return VStack(alignment: .leading, spacing: 0) {
             if step.length != .lap {
                 SteelStepper(name: step.displayName, value: step.lengthText) { set(EnduranceStepFormat.stepped(step.length, by: $0)) }
                     .frame(maxWidth: .infinity)
@@ -224,7 +207,7 @@ struct SteelStepsPage: View {
             .onChanged { touch in
                 if held == nil {
                     SharpitHaptics.prepare()
-                    withAnimation(.snappy(duration: 0.2)) { held = id; picked = nil; asking = nil }
+                    withAnimation(.snappy(duration: 0.2)) { held = id; picked = nil }
                 }
                 guard let index = steps.blocks.firstIndex(where: { $0.id == id }), let start = startIndex(touch, now: index) else { return }
                 let wanted = min(steps.blocks.count - 1, max(0, start + Int((touch.translation.height / Self.rowHeight).rounded())))

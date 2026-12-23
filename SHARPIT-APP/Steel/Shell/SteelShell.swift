@@ -274,7 +274,7 @@ struct SteelShell<Shipped: View>: View {
     private func grow(_ page: Opened, from id: String) {
         guard opened.isEmpty else { return }
         opened = [page]
-        let parts: Set<SteelFlight.Part> = if case .done = page { [.when, .ball, .map, .line] } else { [.when, .name, .length, .line, .ball] }
+        let parts: Set<SteelFlight.Part> = if case .done = page { [.sign, .map, .line] } else { [.when, .sign, .name, .line] }
         flight.open(from: fold.side == .week ? .week : .day, id: id, taking: parts)
     }
 

@@ -87,9 +87,6 @@ struct SteelWorkoutEndPage: View {
     let workout: SteelWorkout
     let save: () -> Void
     let goBack: () -> Void
-    @State private var asking: String?
-
-    private static let whole = "·"
 
     var body: some View {
         let recap = workout.recap
@@ -97,24 +94,23 @@ struct SteelWorkoutEndPage: View {
             SteelAsk(
                 lead: String(localized: "\(recap.duration), c’était"), word: workout.rpe.map { $0.name.lowercasedFirst + "." } ?? String(localized: "comment ?"),
                 choices: SteelEffortWord.allCases.map { word in
-                    SteelChoice(title: word.name, isChosen: workout.rpe == word) { withAnimation(.snappy) { workout.rpe = word; asking = nil } }
-                }, isOpen: isAsking(Self.whole), width: 230
+                    SteelChoice(title: word.name, isChosen: workout.rpe == word) { withAnimation(.snappy) { workout.rpe = word } }
+                }
             )
             .padding(.top, 8)
-            .zIndex(3)
             SteelFacts(facts: facts(recap)).padding(.top, 24)
             VStack(spacing: 2) {
-                ForEach(Array(recap.exercises.enumerated()), id: \.element.id) { index, exercise in
+                ForEach(recap.exercises) { exercise in
                     SteelLiftRow(name: exercise.name, catalogId: exercise.catalogId, note: SteelLiftWords.done(workout.session.targets.filter { $0.exerciseName == exercise.name && $0.isDone })) {
-                        GlassWord(workout.efforts[exercise.name]?.label.lowercasedFirst ?? String(localized: "comment ?"), size: 17) {
-                            withAnimation(.snappy) { asking = asking == exercise.name ? nil : exercise.name }
-                        }
+                        GlassMenu(
+                            workout.efforts[exercise.name]?.label.lowercasedFirst ?? String(localized: "comment ?"), size: 17,
+                            choices: StrengthSetEffort.allCases.map { effort in
+                                SteelChoice(title: effort.label, effect: effort.hint, isChosen: workout.efforts[exercise.name] == effort) {
+                                    withAnimation(.snappy) { workout.rate(exercise.name, effort) }
+                                }
+                            }
+                        )
                     }
-                    .steelChoices(StrengthSetEffort.allCases.map { effort in
-                        SteelChoice(title: effort.label, isChosen: workout.efforts[exercise.name] == effort) {
-                            withAnimation(.snappy) { workout.rate(exercise.name, effort); asking = nil }
-                        }
-                    }, isOpen: isAsking(exercise.name), width: 230, from: 0.9, drop: 78, opensUp: index > 2)
                 }
             }
             .padding(.top, 20)
@@ -139,6 +135,4 @@ struct SteelWorkoutEndPage: View {
         if recap.volumeKg > 0 { facts.append(("\(GuidedStrengthSetTarget.volumeFigure(recap.volumeKg)) kg", String(localized: "soulevés"))) }
         return facts
     }
-
-    private func isAsking(_ name: String) -> Binding<Bool> { Binding(get: { asking == name }, set: { asking = $0 ? name : nil }) }
 }

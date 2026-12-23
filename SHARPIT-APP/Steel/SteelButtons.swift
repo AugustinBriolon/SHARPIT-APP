@@ -80,26 +80,39 @@ private struct TemperedMetal: View, Animatable {
 /// The one word of a sentence that answers to a touch.
 struct GlassWord: View {
     let text: String
+    let size: CGFloat
     let action: () -> Void
-    @ScaledMetric private var size: CGFloat
 
     init(_ text: String, size: CGFloat = 26, action: @escaping () -> Void) {
         self.text = text
+        self.size = size
         self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) { GlassLabel(text: text, size: size) }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
+    }
+}
+
+/// The word itself, as large as the sentence around it.
+struct GlassLabel: View {
+    let text: String
+    @ScaledMetric private var size: CGFloat
+
+    init(text: String, size: CGFloat) {
+        self.text = text
         _size = ScaledMetric(wrappedValue: size, relativeTo: .title)
     }
 
     var body: some View {
-        Button(action: action) {
-            Text(text)
-                .font(.custom(SteelType.family, fixedSize: size))
-                .tracking(-size * 0.043)
-                .contentTransition(.numericText())
-                .padding(.horizontal, 13)
-                .frame(minHeight: max(44, size * 1.46))
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        Text(text)
+            .font(.custom(SteelType.family, fixedSize: size))
+            .tracking(-size * 0.043)
+            .contentTransition(.numericText())
+            .padding(.horizontal, 13)
+            .frame(minHeight: max(44, size * 1.46))
+            .contentShape(.capsule)
     }
 }

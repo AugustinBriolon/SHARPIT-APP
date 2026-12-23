@@ -92,70 +92,34 @@ enum SteelLiftReading {
     private static func weight(_ exercise: StrengthExerciseDraft) -> Double {
         (exercise.weightKg ?? 0) * 10 + (exercise.reps > 1 ? 10 : 0) + Double(exercise.sets)
     }
-
-    /// The exercise the page opens on.
-    static func main(of exercises: [StrengthExerciseDraft]) -> UUID? {
-        exercises.filter(\.isNamed).enumerated().max { (weight($0.element), -$0.offset) < (weight($1.element), -$1.offset) }?.element.id
-    }
 }
 
-/// The exercises of a session to come: one large, repeating its movement, the others in a list. A row
-/// touched takes its place.
+/// The exercises of a session to come, in the order they are done. Each opens its own page.
 struct SteelLiftPlan: View {
     let exercises: [StrengthExerciseDraft]
-    @Binding var picked: UUID?
     let doors: Namespace.ID
     let open: (StrengthExerciseDraft) -> Void
 
-    private var shown: StrengthExerciseDraft? { exercises.first { $0.id == picked } ?? exercises.first }
-
     var body: some View {
-        if let shown {
-            VStack(alignment: .leading, spacing: 0) {
-                if let key = ExerciseMotionLibrary.key(catalogId: shown.exerciseCatalogId, name: shown.name) {
-                    SteelExerciseFigure(key: key).frame(height: 290)
-                        .padding(.horizontal, -24)
-                }
-                Button { open(shown) } label: { title(shown) }
-                    .buttonStyle(.plain)
-                    .matchedTransitionSource(id: shown.id, in: doors)
-                    .accessibilityHint("Comment faire, ton évolution, les muscles")
-                    .padding(.top, 6)
-                VStack(spacing: 2) {
-                    ForEach(exercises.filter { $0.id != shown.id }) { exercise in
-                        Button { withAnimation(.smooth(duration: 0.4)) { picked = exercise.id } } label: {
-                            SteelLiftRow(name: exercise.name, catalogId: exercise.exerciseCatalogId, note: SteelLiftWords.load(exercise)) {
-                                SteelItemValue(text: SteelLiftWords.dose(exercise))
-                            }
-                        }
-                        .buttonStyle(.plain)
+        VStack(spacing: 2) {
+            ForEach(exercises) { exercise in
+                Button { open(exercise) } label: {
+                    SteelLiftRow(name: exercise.name, catalogId: exercise.exerciseCatalogId, note: note(exercise)) {
+                        SteelItemValue(text: SteelLiftWords.dose(exercise))
                     }
                 }
-                .padding(.top, 20)
+                .buttonStyle(.plain)
+                .matchedTransitionSource(id: exercise.id, in: doors)
+                .accessibilityHint("Comment faire, ton évolution, les muscles")
             }
         }
     }
 
-    private func title(_ exercise: StrengthExerciseDraft) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(SteelLiftWords.name(exercise.name)).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.9).fixedSize(horizontal: false, vertical: true)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.6)
-                Spacer(minLength: 8)
-                Text(SteelLiftWords.dose(exercise)).font(SteelType.font(26, relativeTo: .title2)).tracking(-0.9).fixedSize()
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                if let cue = exercise.notes { Text(cue).fixedSize(horizontal: false, vertical: true) }
-                Spacer(minLength: 0)
-                if let load = SteelLiftWords.load(exercise) { Text(load).fixedSize() }
-            }
-            .font(SteelType.note)
-            .opacity(0.8)
-        }
-        .multilineTextAlignment(.leading)
-        .contentShape(.rect)
-        .contentTransition(.opacity)
-        .accessibilityElement(children: .combine)
+    /// « 22,5 kg, descends en 3 secondes. »
+    private func note(_ exercise: StrengthExerciseDraft) -> String? {
+        let load = SteelLiftWords.load(exercise)
+        let words = [load, load == nil ? exercise.notes : exercise.notes?.lowercasedFirst].compactMap(\.self).filter { !$0.isEmpty }
+        return words.isEmpty ? nil : words.joined(separator: ", ")
     }
 }
 

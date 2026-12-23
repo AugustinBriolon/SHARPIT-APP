@@ -10,7 +10,6 @@ struct SteelWeekPage: View {
     let open: SteelOpener
 
     @State private var chosenDay: Int?
-    @State private var isAsking = false
     /// The last move, said once and undone from here.
     @State private var moved: Move?
 
@@ -49,9 +48,10 @@ struct SteelWeekPage: View {
         let reading = shownSentence
         return SteelWordFlow {
             SteelSentence(reading.lead, size: 26)
-            if let word = reading.word { GlassWord(word) { press(reading.ask) } }
+            if let word = reading.word {
+                if reading.ask == .isItRight { GlassMenu(word, choices: choices) } else { GlassWord(word) { press(reading.ask) } }
+            }
         }
-        .steelChoices(choices, isOpen: $isAsking, from: 0.6)
     }
 
     private var shownSentence: SteelWeekSentence {
@@ -164,7 +164,7 @@ struct SteelWeekPage: View {
 
     private func press(_ ask: SteelWeekSentence.Ask?) {
         switch ask {
-        case .isItRight: withAnimation(.snappy) { isAsking.toggle() }
+        case .isItRight: break
         case .review: open(.review)
         case .fill: open(.generator)
         case nil:
@@ -174,10 +174,7 @@ struct SteelWeekPage: View {
 
     private var choices: [SteelChoice] {
         func choice(_ title: String, _ action: @escaping () -> Void = {}) -> SteelChoice {
-            SteelChoice(title: title) {
-                withAnimation(.snappy) { isAsking = false }
-                action()
-            }
+            SteelChoice(title: title, action: action)
         }
         return [
             choice(String(localized: "Oui, ça me va")),
@@ -245,7 +242,7 @@ private struct SteelWeekRow: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(when).font(SteelType.font(15, weight: isLarge ? .medium : .regular, relativeTo: .subheadline)).opacity(isLarge ? 1 : 0.78)
+                Text(when).font(SteelType.note).opacity(0.78)
                     .steelHome(.when, of: session.id, in: .week, size: 15)
                 if session.isKey, !isMissed {
                     Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).opacity(0.8)
@@ -254,10 +251,10 @@ private struct SteelWeekRow: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 SteelEngraving(mark: .symbol(session.sport.steelSymbol), ink: session.sport.steelInk, isLit: !isMissed, size: 26)
-                    .steelHome(.ball, of: session.id, in: .week, size: 26)
+                    .steelHome(.sign, of: session.id, in: .week, size: 26)
                     .frame(width: 30)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 6 }
-                Text(shownName).font(SteelType.font(isLarge ? 27 : 21, weight: .medium, relativeTo: .title3)).tracking(isLarge ? -1 : -0.4)
+                SteelSentence(shownName, size: isLarge ? 27 : 21)
                     .steelHome(.name, of: session.id, in: .week, size: isLarge ? 27 : 21)
                 Spacer(minLength: 8)
                 figures.layoutPriority(1)
@@ -287,7 +284,6 @@ private struct SteelWeekRow: View {
             Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(isLarge ? 24 : 19)).tracking(-0.4)
         } else if let was, !isMissed {
             Text(was).font(SteelType.font(isLarge ? 24 : 19)).tracking(-0.4)
-                .steelHome(.length, of: session.id, in: .week, size: isLarge ? 24 : 19)
         }
     }
 

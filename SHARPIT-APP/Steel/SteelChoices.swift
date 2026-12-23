@@ -1,85 +1,104 @@
 import SwiftUI
 
-/// The answers a glass word opens, in one glass panel growing out of it.
+/// One answer to a question, or one thing to do. With `children`, it opens them.
 struct SteelChoice: Identifiable {
     var title: String
     var effect: String?
     var isChosen = false
-    var action: () -> Void
+    var isDestructive = false
+    var children: [SteelChoice] = []
+    var action: () -> Void = {}
 
     var id: String { title }
 }
 
-struct SteelChoicePanel: View {
+/// The system's own menu, on a label of ours: it answers at the touch, slides under a held finger, and
+/// VoiceOver knows it.
+struct SteelMenu<Label: View>: View {
     let choices: [SteelChoice]
-    var width: CGFloat = 300
+    @ViewBuilder let label: Label
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(choices) { choice in
-                Button(action: choice.action) {
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(choice.title).font(SteelType.font(18, weight: .medium))
-                            if let effect = choice.effect {
-                                Text(effect).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.8)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        if choice.isChosen { Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)) }
-                    }
-                    .multilineTextAlignment(.leading)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: choice.effect == nil ? 50 : 62)
-                    .contentShape(.rect)
+        Menu { SteelMenuItems(choices: choices) } label: { label }
+            .menuOrder(.fixed)
+            .buttonStyle(.plain)
+    }
+}
+
+private struct SteelMenuItems: View {
+    let choices: [SteelChoice]
+
+    var body: some View {
+        ForEach(choices) { choice in
+            if !choice.children.isEmpty {
+                Menu { SteelMenuItems(choices: choice.children) } label: { words(choice) }
+            } else {
+                // Not a `Toggle`: given a second line, it splits into as many rows as it has pieces.
+                Button(role: choice.isDestructive ? .destructive : nil, action: choice.action) {
+                    words(choice)
+                    if choice.isChosen { Image(systemName: "checkmark") }
                 }
-                .buttonStyle(.plain)
                 .accessibilityAddTraits(choice.isChosen ? .isSelected : [])
             }
         }
-        .padding(.vertical, 8)
-        .frame(width: width)
-        .glassEffect(.regular, in: .rect(cornerRadius: 30))
+    }
+
+    @ViewBuilder
+    private func words(_ choice: SteelChoice) -> some View {
+        Text(choice.title)
+        if let effect = choice.effect { Text(effect) }
+    }
+}
+
+/// The glass word of a sentence that opens its answers.
+struct GlassMenu: View {
+    let text: String
+    let choices: [SteelChoice]
+    var size: CGFloat = 26
+
+    init(_ text: String, size: CGFloat = 26, choices: [SteelChoice]) {
+        self.text = text
+        self.size = size
+        self.choices = choices
+    }
+
+    var body: some View {
+        SteelMenu(choices: choices) { GlassLabel(text: text, size: size).glassEffect(.regular.interactive(), in: .capsule) }
+    }
+}
+
+/// What else can be done with a page, at its top right.
+struct SteelMore: View {
+    let choices: [SteelChoice]
+
+    var body: some View {
+        SteelMenu(choices: choices) {
+            Image(systemName: "ellipsis").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle)
+                .glassEffect(.regular.interactive(), in: .circle)
+        }
+        .accessibilityLabel("Plus d’actions")
     }
 }
 
 extension View {
-    /// Opens `choices` under this line, out of the word at `source` (0 to 1 across the line). A touch
-    /// anywhere else closes them. `opensUp` for a word near the foot of the screen.
-    func steelChoices(
-        _ choices: [SteelChoice], isOpen: Binding<Bool>, width: CGFloat = 300, from source: CGFloat = 0.5, drop: CGFloat = 54,
-        opensUp: Bool = false
-    ) -> some View {
-        steelPanel(isOpen: isOpen, width: width, from: source, drop: drop, opensUp: opensUp) {
-            SteelChoicePanel(choices: choices, width: width)
+    /// The system's popover out of this word, for what a menu cannot hold: days, an hour, a rule.
+    func steelPopover<Panel: View>(isPresented: Binding<Bool>, width: CGFloat = 320, @ViewBuilder panel: @escaping () -> Panel) -> some View {
+        popover(isPresented: isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            panel()
+                .frame(width: width)
+                .fixedSize(horizontal: false, vertical: true)
+                .fontDesign(.default)
+                .foregroundStyle(.primary)
+                .presentationCompactAdaptation(.popover)
         }
     }
 
-    /// The same, for a panel that holds something else than answers.
-    func steelPanel<Panel: View>(
-        isOpen: Binding<Bool>, width: CGFloat = 340, from source: CGFloat = 0.5, drop: CGFloat = 54,
-        opensUp: Bool = false, @ViewBuilder panel: () -> Panel
+    /// A rule out of the word that asked for it.
+    func steelRule(
+        _ name: String, value: Binding<Int>, in range: ClosedRange<Int>, unit: SteelRuleScale.Unit = .one, isPresented: Binding<Bool>
     ) -> some View {
-        // The innermost `zIndex` wins: in a stack of its own, a line may carry several panels.
-        ZStack { self }.overlay(alignment: opensUp ? .bottom : .top) {
-            if isOpen.wrappedValue {
-                ZStack(alignment: opensUp ? .bottom : .top) {
-                    Color.clear
-                        .contentShape(.rect)
-                        .frame(width: 2000, height: 4000)
-                        .onTapGesture { withAnimation(.snappy) { isOpen.wrappedValue = false } }
-                        .accessibilityLabel("Fermer")
-                        .accessibilityAddTraits(.isButton)
-                    panel()
-                        .fixedSize(horizontal: false, vertical: true)
-                        .offset(y: opensUp ? -2000 : 2000)
-                }
-                .frame(width: width, height: 0, alignment: opensUp ? .bottom : .top)
-                .offset(y: opensUp ? 2000 - drop : drop - 2000)
-                .transition(.scale(scale: 0.5, anchor: UnitPoint(x: source, y: opensUp ? 1 : 0)).combined(with: .opacity))
-            }
+        steelPopover(isPresented: isPresented, width: 330) {
+            SteelRule(name: name, value: value, scale: SteelRuleScale(range: range, unit: unit))
         }
-        .zIndex(isOpen.wrappedValue ? 1 : 0)
     }
 }

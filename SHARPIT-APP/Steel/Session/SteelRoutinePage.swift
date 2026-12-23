@@ -10,7 +10,6 @@ struct SteelRoutinePage: View {
     let record: ((V1RoutinePart, V1RoutineStatus?) -> Void)?
 
     @State private var said: [V1RoutinePart: V1RoutineStatus]
-    @State private var asking: V1RoutinePart?
 
     init(
         routines: V1SessionRoutines, small: String, back: String, sport: V1ActivityType,
@@ -49,8 +48,7 @@ struct SteelRoutinePage: View {
                     SteelSentence("\(lead) \(length).", size: 26)
                 } else {
                     SteelAsk(
-                        lead: lead, word: said[part].map { $0.said + "." } ?? length + ".", choices: answers(part, length: length),
-                        isOpen: Binding(get: { asking == part }, set: { asking = $0 ? part : nil }), width: 250, opensUp: part == .cooldown
+                        lead: lead, word: said[part].map { $0.said + "." } ?? length + ".", choices: answers(part, length: length)
                     )
                 }
                 ForEach(routine.moves, id: \.self) { move in
@@ -68,7 +66,6 @@ struct SteelRoutinePage: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .zIndex(asking == part ? 1 : 0)
         }
     }
 
@@ -76,10 +73,7 @@ struct SteelRoutinePage: View {
         V1RoutineStatus.allCases.map { status in
             SteelChoice(title: status.said.capitalizedStart, effect: status == .done ? length : nil, isChosen: said[part] == status) {
                 let next = said[part] == status ? nil : status
-                withAnimation(.snappy) {
-                    said[part] = next
-                    asking = nil
-                }
+                withAnimation(.snappy) { said[part] = next }
                 record?(part, next)
             }
         }

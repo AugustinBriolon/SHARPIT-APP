@@ -18,8 +18,6 @@ struct SteelPlannedPage: View {
 
     @State private var edit: SteelSessionEdit
     @State private var picked: Int?
-    /// The exercise shown large, in a strength session.
-    @State private var lifted: UUID?
     @State private var looked: StrengthExerciseDraft?
     @State private var asking: Question?
     @State private var inner: Inner?
@@ -32,7 +30,7 @@ struct SteelPlannedPage: View {
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(GuidedWorkoutDock.self) private var workout: GuidedWorkoutDock?
 
-    private enum Question { case length, menu, day, place }
+    private enum Question { case day }
 
     enum Inner: String, Identifiable {
         case steps, exercises, link, routines
@@ -55,7 +53,6 @@ struct SteelPlannedPage: View {
         let edit = SteelSessionEdit(item: item)
         _edit = State(initialValue: edit)
         _picked = State(initialValue: edit.mainLeg?.id)
-        _lifted = State(initialValue: SteelLiftReading.main(of: edit.draft.exercises))
     }
 
     /// Exercises to do, whatever the session is filed under: a mobility session has some too.
@@ -69,7 +66,7 @@ struct SteelPlannedPage: View {
                 if !isLift { line.padding(.top, 22) }
                 VStack(alignment: .leading, spacing: 0) {
                     if isLift {
-                        SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed), picked: $lifted, doors: doors) { looked = $0 }
+                        SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed), doors: doors) { looked = $0 }.padding(.top, 16)
                     } else {
                         steps.padding(.top, 20)
                     }
@@ -112,8 +109,9 @@ struct SteelPlannedPage: View {
 
     private var head: some View {
         HStack(spacing: 8) {
-            Text(when).font(SteelType.font(15, weight: .medium, relativeTo: .subheadline)).contentTransition(.numericText())
+            Text(when).font(SteelType.note).opacity(0.78).contentTransition(.numericText())
                 .steelLands(.when, size: 15)
+                .steelPopover(isPresented: Binding(get: { asking == .day }, set: { asking = $0 ? .day : nil }), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
             if item.isKey {
                 Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).opacity(0.8 * flight.words)
                     .accessibilityLabel("séance clé")
@@ -121,38 +119,14 @@ struct SteelPlannedPage: View {
         }
         .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
         .padding(.trailing, 60)
-        .overlay(alignment: .topTrailing) { ball }
-        // In an overlay of its own: a panel sets how high its line stands, and the head must stay on top.
-        .overlay(alignment: .top) {
-            Color.clear.frame(height: 1)
-                .steelPanel(isOpen: isAsking(.day), width: 340, from: 0.9, drop: 78) { SteelDayPicker(edit: edit, taken: taken) }
-        }
+        .overlay(alignment: .topTrailing) { SteelMore(choices: menu).opacity(flight.words).offset(y: -6) }
     }
 
-    /// The steel button is the session itself: what is rare about it lives in there.
-    private var ball: some View {
-        Button { ask(.menu) } label: {
-            SteelKnob(symbol: edit.sport.steelSymbol, diameter: 36).frame(width: 54, height: 54).contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .steelLands(.ball, size: 36)
-        .accessibilityLabel(edit.name)
-        .accessibilityHint("Déplacer, relier ou supprimer cette séance")
-        .offset(x: 10, y: -14)
-        .overlay(alignment: .topTrailing) {
-            Color.clear.frame(width: 286, height: 1)
-                .steelChoices(menu, isOpen: isAsking(.menu), width: 286, from: 0.9, drop: 46)
-        }
-    }
-
+    /// The session's own sign and name, as its row has them; its length answers to a touch.
     private var sentence: some View {
-        SteelAsk(
-            lead: edit.minutes == nil ? edit.name : edit.name + ",", word: edit.minutes.map { SteelWords.longDuration($0) + "." } ?? String(localized: "combien ?"),
-            choices: lengths, isOpen: isAsking(.length)
-        ) {
-            $0.steelLands(.name, size: 26)
-        } word: {
-            $0.steelLands(.length, size: 26, edge: 1)
+        SteelTitle(sport: edit.sport) {
+            SteelSentence(edit.name, size: 26).steelLands(.name, size: 26)
+            GlassMenu(edit.minutes.map(SteelWords.longDuration) ?? String(localized: "combien ?"), choices: lengths).opacity(flight.words)
         }
     }
 
@@ -162,7 +136,7 @@ struct SteelPlannedPage: View {
             let span = max(edit.legs.reduce(0) { $0 + $1.width }, SteelLegReading.legs(of: edit.item).reduce(0) { $0 + $1.width })
             GeometryReader { proxy in
                 SteelEffortLine(legs: edit.legs, picked: picked, span: span, height: nil, isolation: flight.words)
-                    .modifier(SteelGrowth(home: flight.homes[.line]?.frame, full: CGSize(width: proxy.size.width, height: 112), progress: flight.progress))
+                    .modifier(SteelGrowth(home: flight.homes[.line]?.frame, full: proxy.frame(in: .global), progress: flight.progress))
                     .contentShape(.rect)
                     .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { touch in
                         guard flight.words > 0.9,
@@ -311,7 +285,7 @@ struct SteelPlannedPage: View {
     @ViewBuilder
     private var ground: some View {
         if let weather = edit.item.conditions?.weather, !weather.isEmpty, PlannedSessionPreview.isAhead(edit.item), let place = SteelGroundChoice(sport: edit.sport) {
-            SteelGroundQuestion(choice: place, weather: weather, advisories: item.conditions?.advisories ?? [], hour: edit.hour, isOpen: isAsking(.place))
+            SteelGroundQuestion(choice: place, weather: weather, advisories: item.conditions?.advisories ?? [], hour: edit.hour)
         }
     }
 
@@ -348,7 +322,7 @@ struct SteelPlannedPage: View {
             .opacity(edit.isChanged ? 0 : 1)
             .allowsHitTesting(!edit.isChanged)
             .accessibilityHidden(edit.isChanged)
-            SteelKeepBar(cancel: { withAnimation(.smooth(duration: 0.45)) { edit.undo(); asking = nil } }, keep: keep)
+            SteelKeepBar(cancel: { withAnimation(.smooth(duration: 0.45)) { edit.undo() } }, keep: keep)
                 .opacity(edit.isChanged ? 1 : 0)
                 .allowsHitTesting(edit.isChanged)
                 .accessibilityHidden(!edit.isChanged)
@@ -371,16 +345,7 @@ struct SteelPlannedPage: View {
 
     // MARK: - Asking
 
-    private func ask(_ question: Question) { withAnimation(.snappy) { asking = asking == question ? nil : question } }
-
-    private func isAsking(_ question: Question) -> Binding<Bool> {
-        Binding(get: { asking == question }, set: { isOpen in asking = isOpen ? question : nil })
-    }
-
-    private func answered(_ change: () -> Void) {
-        withAnimation(.snappy) { asking = nil }
-        withAnimation(.smooth(duration: 0.5), change)
-    }
+    private func answered(_ change: () -> Void) { withAnimation(.smooth(duration: 0.4), change) }
 
     private var lengths: [SteelChoice] {
         var choices: [SteelChoice] = []
@@ -403,36 +368,29 @@ struct SteelPlannedPage: View {
         }
         if !isLift {
             choices.append(SteelChoice(title: String(localized: "Renfo à la place"), effect: String(localized: "Le coach te propose la suite")) {
-                answered {}
                 let day = edit.item.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppLanguage.locale))
                 open(.adapter(String(localized: "Je préfère faire du renfo à la place de « \(edit.name) », \(day).")))
             })
         }
-        choices.append(SteelChoice(title: String(localized: "Un autre jour")) { ask(.day) })
+        choices.append(SteelChoice(title: String(localized: "Un autre jour")) { asking = .day })
         return choices
     }
 
     private var menu: [SteelChoice] {
-        var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure")) { ask(.day) }]
+        var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure")) { asking = .day }]
         if edit.sport == .strength {
             choices.append(SteelChoice(title: String(localized: "Changer les exercices"), effect: String(localized: "Leur ordre, leurs séries, leurs charges")) {
-                answered {}
                 inner = .exercises
             })
         } else if edit.draft.steps != nil {
             choices.append(SteelChoice(title: String(localized: "Changer les étapes"), effect: String(localized: "En ajouter, en retirer")) {
-                answered {}
                 inner = .steps
             })
         }
         choices.append(SteelChoice(title: String(localized: "Déjà faite"), effect: String(localized: "La relier à ton activité")) {
-            answered {}
             inner = .link
         })
-        choices.append(SteelChoice(title: String(localized: "Supprimer")) {
-            answered {}
-            isDeleting = true
-        })
+        choices.append(SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true })
         return choices
     }
 
@@ -472,7 +430,6 @@ struct SteelPlannedPage: View {
     private func keep() {
         let edited = desk.editor.save(edit.draft, from: edit.original, of: edit.item)
         withAnimation(.smooth(duration: 0.4)) {
-            asking = nil
             edit.keep(edited)
         }
     }
@@ -515,7 +472,7 @@ private struct SteelDayPicker: View {
     var body: some View {
         let today = Calendar.current.startOfDay(for: .now)
         let days = (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: today) }
-        SteelPanel {
+        VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(days, id: \.self) { day in
                     let isChosen = Calendar.current.isDate(day, inSameDayAs: edit.draft.day)
@@ -549,6 +506,7 @@ private struct SteelDayPicker: View {
             .padding(.horizontal, 20)
             .frame(minHeight: 62)
         }
+        .padding(.vertical, 12)
     }
 }
 
@@ -571,21 +529,19 @@ private struct SteelGroundQuestion: View {
     let weather: V1SessionWeather
     let advisories: [V1SessionAdvisory]
     let hour: Double?
-    @Binding var isOpen: Bool
     @AppStorage private var place: String
 
-    init(choice: SteelGroundChoice, weather: V1SessionWeather, advisories: [V1SessionAdvisory], hour: Double?, isOpen: Binding<Bool>) {
+    init(choice: SteelGroundChoice, weather: V1SessionWeather, advisories: [V1SessionAdvisory], hour: Double?) {
         self.choice = choice
         self.weather = weather
         self.advisories = advisories
         self.hour = hour
-        _isOpen = isOpen
         _place = AppStorage(wrappedValue: "", choice.key)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SteelAsk(lead: choice.lead, word: word, choices: answers, isOpen: $isOpen, width: 270, opensUp: true)
+            SteelAsk(lead: choice.lead, word: word, choices: answers)
             if place == "outside" {
                 SteelFacts(facts: facts).padding(.top, 12)
                 if let first = advisories.first {
@@ -605,7 +561,7 @@ private struct SteelGroundQuestion: View {
 
     private var answers: [SteelChoice] {
         func answer(_ title: String, _ value: String, _ effect: String? = nil) -> SteelChoice {
-            SteelChoice(title: title, effect: effect, isChosen: place == value) { withAnimation(.snappy) { place = value; isOpen = false } }
+            SteelChoice(title: title, effect: effect, isChosen: place == value) { withAnimation(.snappy) { place = value } }
         }
         return [answer(String(localized: "Dehors"), "outside", String(localized: "Avec la météo prévue")), answer(choice.inside, "inside")]
     }

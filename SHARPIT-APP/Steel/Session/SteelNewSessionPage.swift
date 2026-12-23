@@ -21,7 +21,8 @@ struct SteelNewSessionPage: View {
     @Namespace private var doors
     @Environment(\.dismiss) private var dismiss
 
-    private enum Word { case sport, day, hour, length, intensity, distance, effort }
+    /// The words answered on a rule or a stepper; the others open a menu.
+    private enum Word { case hour, length, distance }
 
     init(
         desk: SteelSessionDesk, day: Date, isDone: Bool = false, weekMinutes: @escaping (Date) -> Int?,
@@ -42,14 +43,8 @@ struct SteelNewSessionPage: View {
 
     var body: some View {
         SteelLeaf(small: isDone ? String(localized: "Une séance déjà faite") : String(localized: "Ajouter une séance"), back: String(localized: "Semaine")) {
-            ZStack(alignment: .topLeading) {
-                ZStack(alignment: .topLeading) { if isDone { pastSentence } else { plannedSentence } }
-                    .steelRule(String(localized: "Durée"), value: minutes, in: 5...300, isOpen: asking == .length, from: 0.4)
-            }
-                .padding(.top, 14)
-                .zIndex(3)
-            ZStack(alignment: .topLeading) { if isDone { pastFigures } else { plannedFigures } }
-                .stepsBack(behind: isAsking(.length))
+            Group { if isDone { pastSentence } else { plannedSentence } }.padding(.top, 14)
+            if isDone { pastFigures } else { plannedFigures }
             if let failure { Text(failure).font(SteelType.label).opacity(0.85).padding(.top, 20) }
         } action: {
             Button(isDone ? String(localized: "Ajouter") : String(localized: "Garder"), action: send)
@@ -69,18 +64,14 @@ struct SteelNewSessionPage: View {
     private var plannedSentence: some View {
         SteelWordFlow {
             words(String(localized: "Je veux"))
-            glass(Self.verb(planned.sport), .sport)
-            glass(dayName(planned.day), .day)
+            menu(Self.verb(planned.sport), sports)
+            menu(dayName(planned.day), days)
             words(SteelWords.at)
             glass(planned.startTime.flatMap(hour(of:)).map(SteelWords.clock) ?? "—", .hour)
             words(String(localized: "pendant"))
             glass(SteelWords.longDuration(planned.durationMin ?? 45) + (planned.isStrength ? "." : ","), .length)
-            if !planned.isStrength { glass(Self.word(planned.intensity) + ".", .intensity) }
+            if !planned.isStrength { menu(Self.word(planned.intensity) + ".", intensities) }
         }
-        .steelChoices(sports, isOpen: isAsking(.sport), width: 260, from: 0.4)
-        .steelChoices(days, isOpen: isAsking(.day), width: 260, from: 0.7)
-        .steelChoices(intensities, isOpen: isAsking(.intensity), width: 280, from: 0.5, drop: 150)
-        .steelPanel(isOpen: isAsking(.hour), width: 230, from: 0.2, drop: 100) { hourPanel }
     }
 
     @ViewBuilder
@@ -102,7 +93,7 @@ struct SteelNewSessionPage: View {
                 done.sport = planned.sport
                 done.durationMin = planned.durationMin
                 done.exercises = planned.exercises
-                withAnimation(.smooth(duration: 0.4)) { isDone = true; asking = nil }
+                withAnimation(.smooth(duration: 0.4)) { isDone = true }
             }
             .padding(.top, 20)
         }
@@ -113,22 +104,15 @@ struct SteelNewSessionPage: View {
     private var pastSentence: some View {
         SteelWordFlow {
             words(String(localized: "J’ai"))
-            glass(Self.pastVerb(done.sport), .sport)
-            glass(dayName(done.date), .day)
+            menu(Self.pastVerb(done.sport), sports)
+            menu(dayName(done.date), days)
             words(SteelWords.at)
             glass(hour(of: done.date).map(SteelWords.clock) ?? "—", .hour)
             words(String(localized: "pendant"))
             glass(SteelWords.longDuration(done.durationMin ?? 45) + (done.measuresDistance ? "," : "."), .length)
             if done.measuresDistance { glass(distance.map { $0 + "." } ?? String(localized: "combien ?"), .distance) }
             words(String(localized: "C’était"))
-            glass(done.rpe.map { SteelEffortWord(rpe: Double($0)).name.lowercasedFirst + "." } ?? String(localized: "comment ?"), .effort)
-        }
-        .steelChoices(sports, isOpen: isAsking(.sport), width: 260, from: 0.4)
-        .steelChoices(days, isOpen: isAsking(.day), width: 260, from: 0.6)
-        .steelChoices(efforts, isOpen: isAsking(.effort), width: 230, from: 0.6, drop: 200)
-        .steelPanel(isOpen: isAsking(.hour), width: 230, from: 0.2, drop: 100) { hourPanel }
-        .steelPanel(isOpen: isAsking(.distance), width: 230, from: 0.6, drop: 150) {
-            SteelStepper(name: String(localized: "Distance"), value: distance ?? "—", step: stretch).frame(maxWidth: .infinity).padding(.vertical, 6)
+            menu(done.rpe.map { SteelEffortWord(rpe: Double($0)).name.lowercasedFirst + "." } ?? String(localized: "comment ?"), efforts)
         }
     }
 
@@ -198,19 +182,26 @@ struct SteelNewSessionPage: View {
 
     private func words(_ text: String) -> SteelSentence { SteelSentence(text, size: 30) }
 
-    private func glass(_ text: String, _ word: Word) -> GlassWord {
-        GlassWord(text, size: 30) { withAnimation(.snappy) { asking = asking == word ? nil : word } }
-    }
+    private func menu(_ text: String, _ choices: [SteelChoice]) -> GlassMenu { GlassMenu(text, size: 30, choices: choices) }
 
-    private func isAsking(_ word: Word) -> Binding<Bool> {
-        Binding(get: { asking == word }, set: { asking = $0 ? word : nil })
+    @ViewBuilder
+    private func glass(_ text: String, _ word: Word) -> some View {
+        let isAsked = Binding(get: { asking == word }, set: { if !$0, asking == word { asking = nil } })
+        let glass = GlassWord(text, size: 30) { asking = word }
+        switch word {
+        case .length: glass.steelRule(String(localized: "Durée"), value: minutes, in: 5...300, isPresented: isAsked)
+        case .hour: glass.steelPopover(isPresented: isAsked, width: 230) { hourPanel }
+        case .distance:
+            glass.steelPopover(isPresented: isAsked, width: 230) {
+                SteelStepper(name: String(localized: "Distance"), value: distance ?? "—", step: stretch).frame(maxWidth: .infinity).padding(.vertical, 14)
+            }
+        }
     }
 
     private func choice(_ title: String, isChosen: Bool, _ change: @escaping () -> Void) -> SteelChoice {
         SteelChoice(title: title, isChosen: isChosen) {
             withAnimation(.snappy) {
                 change()
-                asking = nil
             }
         }
     }
@@ -254,13 +245,13 @@ struct SteelNewSessionPage: View {
 
     private var hourPanel: some View {
         let shown = isDone ? hour(of: done.date) : planned.startTime.flatMap(hour(of:))
-        return SteelPanel(width: 230) {
+        return Group {
             SteelStepper(name: String(localized: "l’heure"), value: shown.map(SteelWords.clock) ?? "—") { quarters in
                 let next = min(23.75, max(4, ((shown ?? 18) * 4).rounded() / 4 + Double(quarters) * 0.25))
                 withAnimation(.snappy(duration: 0.16)) { set(hour: next, on: isDone ? done.date : planned.day) }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
+            .padding(.vertical, 14)
         }
     }
 

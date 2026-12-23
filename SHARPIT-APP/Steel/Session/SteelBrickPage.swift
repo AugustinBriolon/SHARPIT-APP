@@ -11,20 +11,17 @@ struct SteelBrickPage: View {
     let close: () -> Void
     let open: SteelOpener
 
-    @State private var isAsking = false
     @State private var linking: V1PlannedSessionItem?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 head.zIndex(2)
-                SteelWordFlow {
-                    SteelSentence(chain + (brick.totalDurationMin == nil ? "." : ","), size: 26).steelLands(.name, size: 26)
-                    if let minutes = brick.totalDurationMin {
-                        SteelSentence(SteelWords.longDuration(minutes) + ".", size: 26).steelLands(.length, size: 26, edge: 1)
-                    }
+                SteelTitle(sport: .triathlon) {
+                    SteelSentence(brick.chain, size: 26).steelLands(.name, size: 26)
+                    if let minutes = brick.totalDurationMin { SteelSentence(SteelWords.longDuration(minutes), size: 26).opacity(0.78 * flight.words) }
                 }
-                .padding(.top, 14)
+                .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 0) {
                     lines.padding(.top, 26)
                     ForEach(Array(brick.legs.enumerated()), id: \.element.id) { index, leg in
@@ -67,7 +64,7 @@ struct SteelBrickPage: View {
     private var head: some View {
         HStack(spacing: 8) {
             Text(SteelWords.moment(brick.date, hour: SteelSessionReading.clock(brick.legs[0].startTime)))
-                .font(SteelType.font(15, weight: .medium, relativeTo: .subheadline)).steelLands(.when, size: 15)
+                .font(SteelType.note).opacity(0.78).steelLands(.when, size: 15)
             if brick.isKey {
                 Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).opacity(0.8 * flight.words)
                     .accessibilityLabel("séance clé")
@@ -76,24 +73,13 @@ struct SteelBrickPage: View {
         .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
         .padding(.trailing, 60)
         .overlay(alignment: .topTrailing) {
-            Button { withAnimation(.snappy) { isAsking.toggle() } } label: {
-                SteelKnob(symbol: brick.legs[0].activityType.steelSymbol, diameter: 36).frame(width: 54, height: 54).contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .steelLands(.ball, size: 36)
-            .accessibilityLabel(chain)
-            .accessibilityHint("Relier chaque sport à ton activité")
-            .offset(x: 10, y: -14)
-            .overlay(alignment: .topTrailing) {
-                Color.clear.frame(width: 286, height: 1).steelChoices(links, isOpen: $isAsking, width: 286, from: 0.9, drop: 46)
-            }
+            SteelMore(choices: links).opacity(flight.words).offset(y: -6)
         }
     }
 
     private var links: [SteelChoice] {
         brick.legs.map { leg in
             SteelChoice(title: String(localized: "\(leg.displayType) déjà fait"), effect: String(localized: "Relier à ton activité")) {
-                withAnimation(.snappy) { isAsking = false }
                 linking = leg
             }
         }

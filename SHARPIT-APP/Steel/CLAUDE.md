@@ -8,7 +8,8 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 
 - **Engraved is read, glass is touched.** Steel carries what is known; a sentence is answered by its one glass word (`GlassWord`).
 - **`SteelTemperedButtonStyle` commits the body or the plan**: one a screen at most, often none. Everything else is `SteelColdButtonStyle`.
-- **A number is never picked from a list**: its glass word opens a `SteelRule`. What waits behind it `stepsBack`.
+- **A number is never picked from a list**: its glass word opens a `SteelRule`.
+- **Every menu is the system's** (`SteelMenu`, `GlassMenu`, `SteelMore`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`): the panels drawn by hand were slow under the finger (the athlete, 2026-12-23).
 - **A personal value is never coloured as good or bad**: rails fill in `SteelColor.fill`, whatever the value.
 - **Engravings** (`SteelEngraving`) stand at the head of a line. Colour means on, done or a sport; bare metal means off or a plain door. A table of numbers has none. Provider logos are the owners' official files, plain, never engraved.
 - **Switches** are metal in both states (`.toggleStyle(.steel)`), never a tint.
@@ -30,7 +31,7 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 
 **The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map). A triathlon keeps its shipped page until lot 4, and a brick already done.
 
-- **A session is not presented, it grows** (`Shell/SteelFlight`). A row says where its pieces stand (`steelHome`), the page takes them (`steelLands`, `SteelGrowth`, `SteelRise`) and gives them back on closing. A piece taken is hidden on its row at once, or it is seen twice. Pages opened *from* a session (steps, map, link) use the system's zoom and `SteelLeaf`.
+- **A session is not presented, it grows** (`Shell/SteelFlight`). A row says where its pieces stand (`steelHome`), the page takes them (`steelLands`, `SteelGrowth`, `SteelRise`) and gives them back on closing. **Only what is drawn the same on both flies** — the sport's sign, the name, the day, the line: a length that became a button, or a sign that turned to metal, jumped as it landed. A piece taken is hidden on its row at once, or it is seen twice. Pages opened *from* a session (steps, map, link) use the system's zoom and `SteelLeaf`.
 - **Nothing leaves before « Garder »**: `SteelSessionEdit` holds the change over the shipped `PlannedSessionDraft`; the server's advice and reasons (`told`) stay on screen while it goes there and back. A step carries a `block` only when the prescription can be rewritten; without one its length is not offered.
 - **A session of metres is drawn from its own time** (`SteelLegReading`); a step without a known length draws no line. A set's short stretches are drawn at least a minute wide: `shape` is what is drawn, `stretches` what is counted.
 - **Every line of a recording has the same 241 points** (`SteelMeasure`), shared by the route, the trace and the finger. The heart and the power are read on the athlete's own zones, on the scale a session is planned on, so what was done stands over what was asked.
@@ -38,10 +39,9 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **The map** (`SteelEngraver`) is Apple's, asked in dark, cut by its light: the ground is left whole, streets are dug, names are masked. Kept in memory only. Whether Apple's terms allow it is still to be checked before release.
 - **« C’était facile »** is the effort (RPE 2, 4, 6, 8 or 9), not the feeling the shipped page also asks.
 - **« Tu cours où ? »** only shows or hides the forecast and is kept on the iPhone: the server has no such field.
-- The innermost `zIndex` wins in SwiftUI: a line that opens panels stands in a stack of its own (`steelPanel`).
 - Demos: `session|brick` to come, `ran|rode|swam|hiked` done.
 
-**Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session, the session being done, and what was lifted. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan` where the line and the steps stand; done, it is `SteelDonePage` with `SteelWorkedBody` and `SteelLiftLines`.
+**Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session, the session being done, and what was lifted. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan`, its exercises in the order they are done, each opening its own page, where the line and the steps stand; done, it is `SteelDonePage` with `SteelWorkedBody` and `SteelLiftLines`.
 
 - **The figure is the shipped mannequin in another metal** (`MannequinPalette`, `SteelMill`): never a body of our own. What works is tempered (`SteelMuscles`: the catalog's target, corrected where it files a movement under a muscle that only helps).
 - **Live figures are drawn by `RealityRenderer` on a layer of ours** (`SteelFigureSurface`, `docs/adr/0086`): `RealityView` left every second scene blank when one page followed another. Only the last figure shown plays (`SteelFigureStage`).

@@ -11,7 +11,6 @@ struct SteelDayPage: View {
     @State private var heldHour: Double?
     @State private var isAnswering = false
     @Namespace private var doors
-    @State private var isFeelingOpen = false
     @State private var isPickingDay = false
 
     var body: some View {
@@ -88,11 +87,9 @@ struct SteelDayPage: View {
     private func heartText(_ sentence: SteelDaySentence, isLive: Bool) -> some View {
         VStack(spacing: 0) {
             Text(sentence.small).font(SteelType.font(14, relativeTo: .subheadline)).opacity(0.76).contentTransition(.numericText())
-            SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6)
-                .steelHome(.name, of: sentence.sessionId, in: .day, size: 30).padding(.top, 5)
+            SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
             if isLive {
-                GlassWord(sentence.word, size: 30) { act(on: sentence.action) }
-                    .steelHome(.length, of: sentence.sessionId, in: .day, size: 30).padding(.top, 1)
+                GlassWord(sentence.word, size: 30) { act(on: sentence.action) }.padding(.top, 1)
             } else {
                 SteelSentence(sentence.word, size: 30)
             }
@@ -150,17 +147,10 @@ struct SteelDayPage: View {
     private var feeling: some View {
         SteelWordFlow {
             SteelSentence(String(localized: "Tu te sens"), size: 26)
-            GlassWord(String(localized: "comment ?")) { withAnimation(.snappy) { isFeelingOpen.toggle() } }
+            GlassMenu(String(localized: "comment ?"), choices: SessionFeeling.allCases.reversed().map { feeling in
+                SteelChoice(title: feeling.storedValue) { store.answer(feeling) { open(.feelingSaved) } }
+            })
         }
-        .steelChoices(
-            SessionFeeling.allCases.reversed().map { feeling in
-                SteelChoice(title: feeling.storedValue) {
-                    withAnimation(.snappy) { isFeelingOpen = false }
-                    store.answer(feeling) { open(.feelingSaved) }
-                }
-            },
-            isOpen: $isFeelingOpen, width: 230, from: 0.6, opensUp: true
-        )
     }
 
     private var calendar: some View {
@@ -234,23 +224,19 @@ struct SteelSessionLine: View {
     let when: String?
     let open: () -> Void
 
-    /// Today's own balls stand on the ring: they leave from there.
-    private var isInRing: Bool { when == nil && session.hour != nil }
-
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 1) {
-                if let when { Text(when).font(SteelType.note).opacity(0.76).steelHome(.when, of: session.id, in: .day, size: 15) }
+                if let when { Text(when).font(SteelType.note).opacity(0.78).steelHome(.when, of: session.id, in: .day, size: 15) }
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     SteelEngraving(mark: .symbol(session.sport.steelSymbol), ink: session.sport.steelInk, isLit: session.state != .missed, size: 24)
-                        .steelHome(.ball, of: isInRing ? "" : session.id, in: .day, size: 24)
+                        .steelHome(.sign, of: session.id, in: .day, size: 24)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
-                    Text(session.name).font(SteelType.font(24, relativeTo: .title3)).tracking(-0.9)
+                    SteelSentence(session.name, size: 24)
                         .steelHome(.name, of: session.id, in: .day, size: 24)
                     Spacer(minLength: 8)
                     if let minutes = session.minutes {
                         Text(SteelWords.duration(minutes)).font(SteelType.font(24, relativeTo: .title3)).tracking(-0.9).layoutPriority(1)
-                            .steelHome(.length, of: session.id, in: .day, size: 24)
                     }
                 }
                 if let detail = session.detail { Text(detail).font(SteelType.note).opacity(0.76) }

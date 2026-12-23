@@ -10,7 +10,6 @@ struct SteelExercisePage: View {
     let tokenProvider: () async throws -> String
 
     @State private var view: Face
-    @State private var isAsking = false
     @State private var isWriting = false
     @State private var days: [V1ExerciseSession]?
     @State private var failure: String?
@@ -46,10 +45,9 @@ struct SteelExercisePage: View {
     var body: some View {
         SteelLeaf(small: SteelLiftWords.name(name), back: back) {
             SteelAsk(lead: String(localized: "Voir"), word: view.name.lowercasedFirst + ".", choices: Face.allCases.map { face in
-                SteelChoice(title: face.name, isChosen: view == face) { withAnimation(.smooth(duration: 0.35)) { view = face; isAsking = false } }
-            }, isOpen: $isAsking, width: 240)
+                SteelChoice(title: face.name, isChosen: view == face) { withAnimation(.smooth(duration: 0.35)) { view = face } }
+            })
             .padding(.top, 8)
-            .zIndex(2)
             switch view {
             case .how: how
             case .progress: progress

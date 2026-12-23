@@ -83,49 +83,34 @@ extension SteelLeaf where Action == EmptyView {
     }
 }
 
-/// A sentence whose glass word opens its answers.
-struct SteelAsk<Lead: View, Word: View>: View {
-    let lead: String
-    let word: String
-    let choices: [SteelChoice]
-    @Binding var isOpen: Bool
-    var size: CGFloat = 26
-    var width: CGFloat = 300
-    var opensUp = false
-    /// What the page adds to the two halves: where they fly in from.
-    @ViewBuilder let dressLead: (SteelSentence) -> Lead
-    @ViewBuilder let dressWord: (GlassWord) -> Word
-
-    init(
-        lead: String, word: String, choices: [SteelChoice], isOpen: Binding<Bool>, size: CGFloat = 26, width: CGFloat = 300,
-        opensUp: Bool = false, @ViewBuilder lead dressLead: @escaping (SteelSentence) -> Lead,
-        @ViewBuilder word dressWord: @escaping (GlassWord) -> Word
-    ) {
-        self.lead = lead
-        self.word = word
-        self.choices = choices
-        _isOpen = isOpen
-        self.size = size
-        self.width = width
-        self.opensUp = opensUp
-        self.dressLead = dressLead
-        self.dressWord = dressWord
-    }
+/// A session's title: its sport's sign before its words, as on its row.
+struct SteelTitle<Words: View>: View {
+    let sport: V1ActivityType
+    @ViewBuilder let words: Words
 
     var body: some View {
-        SteelWordFlow {
-            if !lead.isEmpty { dressLead(SteelSentence(lead, size: size)) }
-            dressWord(GlassWord(word, size: size) { withAnimation(.snappy) { isOpen.toggle() } })
+        HStack(alignment: .top, spacing: 10) {
+            SteelEngraving(mark: .symbol(sport.steelSymbol), ink: sport.steelInk, isLit: true, size: 26)
+                .steelLands(.sign, size: 26)
+                .frame(width: 30, height: 44)
+                .accessibilityLabel(sport.label)
+            SteelWordFlow { words }
         }
-        .steelChoices(choices, isOpen: $isOpen, width: width, from: 0.4, opensUp: opensUp)
     }
 }
 
-extension SteelAsk where Lead == SteelSentence, Word == GlassWord {
-    init(
-        lead: String, word: String, choices: [SteelChoice], isOpen: Binding<Bool>, size: CGFloat = 26, width: CGFloat = 300, opensUp: Bool = false
-    ) {
-        self.init(lead: lead, word: word, choices: choices, isOpen: isOpen, size: size, width: width, opensUp: opensUp) { $0 } word: { $0 }
+/// A sentence whose glass word opens its answers.
+struct SteelAsk: View {
+    let lead: String
+    let word: String
+    let choices: [SteelChoice]
+    var size: CGFloat = 26
+
+    var body: some View {
+        SteelWordFlow {
+            if !lead.isEmpty { SteelSentence(lead, size: size) }
+            GlassMenu(word, size: size, choices: choices)
+        }
     }
 }
 
@@ -343,30 +328,24 @@ struct SteelSoftButton: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 9) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)) }
-                Text(title).font(SteelType.font(17, weight: .medium))
-            }
-            .padding(.horizontal, 20)
-            .frame(minHeight: 48)
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        Button(action: action) { SteelSoftLabel(title: title, symbol: symbol) }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
 
-/// What a panel of glass holds when it is not a list of answers.
-struct SteelPanel<Content: View>: View {
-    var width: CGFloat = 340
-    @ViewBuilder let content: Content
+struct SteelSoftLabel: View {
+    let title: String
+    var symbol: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) { content }
-            .padding(.vertical, 8)
-            .frame(width: width)
-            .glassEffect(.regular, in: .rect(cornerRadius: 30))
+        HStack(spacing: 9) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)) }
+            Text(title).font(SteelType.font(17, weight: .medium))
+        }
+        .padding(.horizontal, 20)
+        .frame(minHeight: 48)
+        .contentShape(.capsule)
     }
 }
 
