@@ -78893,7 +78893,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ au kilomètre, %2$@"
+            "value" : "%@ au kilomètre, %@"
           }
         }
       }
@@ -78989,7 +78989,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ en %2$@"
+            "value" : "%@ en %@"
           }
         }
       }
@@ -79117,7 +79117,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld séances, %2$lld h cette année"
+            "value" : "%lld séances, %lld h cette année"
           }
         }
       }
@@ -80925,7 +80925,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "semaine %1$lld sur %2$lld."
+            "value" : "semaine %lld sur %lld."
           }
         }
       }
