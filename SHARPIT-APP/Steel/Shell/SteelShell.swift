@@ -5,6 +5,8 @@ import SwiftUI
 /// (`docs/adr/0085`).
 enum SteelPreview {
     static let key = "sharpit.steelPreview"
+    /// On until turned off: a Debug build is there to judge the steel design.
+    static let isOnAtFirst = true
 }
 
 /// What the shell reads a day from.

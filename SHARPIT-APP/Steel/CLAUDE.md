@@ -19,7 +19,7 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 
 **Building blocks.** A page ends on `.steelPage()`, which lays it on `SteelPlate` and undoes the root's rounded font. Type is Geist through `SteelType` and `SteelSentence`, which follow the athlete's text size. `SteelTrack` is a milled length holding amounts, `SteelSlider` a value set by a knob on it, `SteelBall` and `SteelKnob` the turned balls, `SteelKnot` the brand's mark, whose trace runs once.
 
-**Jour and Semaine (lot 1, 2026-12-23).** `SteelShell` replaces the tab bar when Paramètres → « Nouveau design » is on (`SteelPreview`, Debug only); `RootView` keeps everything under it. Pages never open each other: they hand a `SteelOpening` to the shell, which shows the steel page or, until its lot, the shipped one. A link or a notification still speaks in `ShellTab`s; the shell follows them.
+**Jour and Semaine (lot 1, 2026-12-23).** `SteelShell` replaces the tab bar when Paramètres → « Nouveau design » is on (`SteelPreview`, Debug only, on at first; `-sharpit.steelPreview NO` for the shipped look); `RootView` keeps everything under it. Pages never open each other: they hand a `SteelOpening` to the shell, which shows the steel page or, until its lot, the shipped one. A link or a notification still speaks in `ShellTab`s; the shell follows them.
 
 - **What is said is read apart from what is drawn.** `SteelDayReading`, `SteelWeekReading` and `SteelSessionReading` are pure and tested. The day's sentence comes from the day's own data for the hour under the finger; a session whose hour has passed is asked about, never assumed done. A shape not known is not drawn.
 - **The ring covers the day the athlete lives**, from this morning's wake-up to tonight's bedtime.

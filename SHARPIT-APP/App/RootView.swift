@@ -45,7 +45,7 @@ struct RootView: View {
     @Environment(IncomingLinkInbox.self) private var linkInbox: IncomingLinkInbox?
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
     #if DEBUG
-    @AppStorage(SteelPreview.key) private var showsSteel = false
+    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
     #endif
 
     var body: some View {

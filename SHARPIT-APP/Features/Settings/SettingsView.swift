@@ -24,7 +24,7 @@ struct SettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     #if DEBUG
-    @AppStorage(SteelPreview.key) private var showsSteel = false
+    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
     #endif
     @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .system
     @State private var profile: AthleteProfileStore
@@ -79,7 +79,7 @@ struct SettingsView: View {
                 // The steel design being built (docs/adr/0085), judged on the athlete's own iPhone.
                 Section {
                     Toggle(isOn: $showsSteel) {
-                        SharpitSettingsLabel(title: "Nouveau design", detail: "Jour et Semaine", symbol: "circle.hexagongrid")
+                        SharpitSettingsLabel(title: "Nouveau design", detail: "Jour, Semaine et la séance", symbol: "circle.hexagongrid")
                     }
                     NavigationLink {
                         SteelGallery().navigationTitle(Text(verbatim: "Les pièces")).navigationBarTitleDisplayMode(.inline)

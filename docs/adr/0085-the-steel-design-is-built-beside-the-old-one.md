@@ -21,7 +21,7 @@ Three facts shape how it can enter the app:
 We will build the new design in `SHARPIT-APP/Steel/`, over the existing stores, clients and links, and leave the Clinique screens untouched until the last lot deletes them.
 
 - A steel page uses only steel components, and no Clinique screen uses one. There is no bridge.
-- Until it is released, the steel design is reachable in Debug builds only: Paramètres → « Nouveau design », or `-SharpitSteelGallery YES` for the gallery of foundations. TestFlight and the App Store never show it.
+- Until it is released, the steel design is reachable in Debug builds only, where it is on at first: Paramètres → « Nouveau design », or `-SharpitSteelGallery YES` for the gallery of foundations. TestFlight and the App Store never show it.
 - The app asks for iOS 26. iPhones that cannot run it, the XS and XR among them, keep the last version they have.
 - Components are native first: the switch is a `ToggleStyle`, the rule is a `ScrollView`, the buttons are `ButtonStyle`s, so VoiceOver, momentum and Dynamic Type come from the system.
 - The font is Geist, bundled with its SIL Open Font License. The brushed steel is a picture, since it never moves.
