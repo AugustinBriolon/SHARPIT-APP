@@ -11,11 +11,13 @@ enum SteelDemo: String {
     /// Strength: to come, its mobility sister, an exercise under way, a rest, a hold, the last word, done, and
     /// the pages opened from them.
     case lift, mobility, sets, pause, hold, ending, lifted, exercise, progress, muscles, order, picker, note, belt, lifts, hosted, adding
+    /// The season: its year, and the pages opened from it; a race run, a chain done.
+    case season, phase, race, awaited, goal, number, all, records, power, review, raced, chained
     /// The movements' pictures, taken; the figures, live.
     case stills, figures
 
     /// The activity a session's page opens on.
-    var activityId: String? { [.ran, .rode, .swam, .hiked, .lifted].contains(self) ? rawValue : nil }
+    var activityId: String? { [.ran, .rode, .swam, .hiked, .lifted, .raced].contains(self) ? rawValue : nil }
 
     static var requested: SteelDemo? {
         UserDefaults.standard.string(forKey: "SharpitSteelDemo").flatMap(SteelDemo.init(rawValue:))
@@ -57,13 +59,14 @@ struct SteelDemoHost: View {
 
     init(state: SteelDemo) {
         self.state = state
-        _page = State(initialValue: SteelStrengthDemo.page(state))
+        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state))
     }
 
     private var shell: some View {
         SteelShell(
             sharpit: SteelDemoDay(state: state), sessions: SteelDemoPlan(state: state), activities: SteelDemoActivities(state: state),
             status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoTrips(),
+            goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(),
             tokenProvider: { "demo" }, modelContext: nil
         ) { tab in
             Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
@@ -74,7 +77,8 @@ struct SteelDemoHost: View {
         .environment(Clerk.shared)
         .environment(\.locale, AppLanguage.locale)
         .task {
-            if [.week, .session, .brick, .lift, .mobility].contains(state) { router.select(.plan) }
+            if [.week, .session, .brick, .lift, .mobility, .chained].contains(state) { router.select(.plan) }
+            if state == .season { router.select(.activity) }
             // As a link or a notification would.
             if state == .session { router.pendingPlannedSessionId = "tempo" }
             if state == .lift || state == .mobility { router.pendingPlannedSessionId = state.rawValue }
@@ -224,6 +228,10 @@ actor SteelDemoPlan: SteelPlanServing {
             id: "liftAsked", date: day(-2), title: String(localized: "Renfo"), type: "STRENGTH", durationMin: 45, load: 30,
             strengthPrescription: SteelStrengthDemo.prescription, completed: true, activityId: "lifted"
         ))
+        if state == .chained {
+            week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, completed: true, activityId: "rode", breakdown: ride, brickGroupId: "b", brickOrder: 0))
+            week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, completed: true, activityId: "ran", breakdown: off, brickGroupId: "b", brickOrder: 1))
+        }
         for past in 1...7 {
             week.append(V1PlannedSessionItem(id: "p\(past)", date: day(-7 * past), type: "RUN", durationMin: 120 + past * 17, load: 90))
         }
@@ -260,6 +268,15 @@ private enum SteelDemoRecording {
         case "lifted": #"""
         "type":"STRENGTH","title":"Renfo","duration":1812,"load":27,"rpe":6,"strengthSets":[\#(SteelStrengthDemo.sets)],
         "plannedSession":{"id":"liftAsked","title":"Renfo","analysis":{"complianceScore":97,"verdict":"AS_PLANNED","summary":"Tout y est, une série de moins sur les anneaux.","strengths":["Toutes tes charges tenues"],"improvements":[],"recommendation":"Monte à 22,5 kg au squat la prochaine fois."}}
+        """#
+        case "raced": #"""
+        "type":"TRIATHLON","title":"Triathlon de Versailles","duration":20400,"load":310,"rpe":9,
+        "raceAnalysis":{"target":{"label":"Sub 6h","seconds":21600},"total":{"seconds":20400,"deltaSec":-1200},"runHrDriftPct":4.1,"legs":[
+         {"kind":"swim","label":"Natation","durationSec":2110,"distanceM":1900,"avgHr":148,"pacing":{"unit":"sec_per_100m","firstHalf":109,"secondHalf":113,"changePct":3.6}},
+         {"kind":"transition","label":"T1","durationSec":262},
+         {"kind":"bike","label":"Vélo","durationSec":11400,"distanceM":90000,"avgHr":139,"sourceActivityId":"rode","pacing":{"unit":"kmh","firstHalf":28.9,"secondHalf":27.8,"changePct":3.8}},
+         {"kind":"transition","label":"T2","durationSec":198},
+         {"kind":"run","label":"Course","durationSec":6430,"distanceM":21100,"avgHr":156,"sourceActivityId":"ran","pacing":{"unit":"sec_per_km","firstHalf":298,"secondHalf":311,"changePct":4.4}}]}
         """#
         case "hiked": #"""
         "type":"HIKE","title":"Du Chabournéou à la Chapelle","duration":10920,"load":64,"hikeMetrics":{"distanceM":11200,"elevationM":735,"avgHr":100}
@@ -309,7 +326,7 @@ private enum SteelDemoRecording {
         }
         let heart = zones([(0, 136), (136, 150), (150, 157), (157, 168), (168, nil)], [0.08, 0.18, 0.45, 0.29, 0])
         let power = id == "rode" ? #","power":{"normalized":108,"zones":[\#(zones([(0, 95), (95, 130), (130, 156), (156, 182), (182, 208), (208, nil)], [0.33, 0.65, 0.02, 0, 0, 0]))]}"# : ""
-        let hasPath = id == "ran" || id == "hiked"
+        let hasPath = ["ran", "hiked", "raced"].contains(id)
         return try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(#"""
         {"available":true,"path":\#(hasPath ? "[" + path.joined(separator: ",") + "]" : "null"),"samples":[\#(samples.joined(separator: ","))],
          "stats":{"totalDistance":\#(metres),"avgSpeed":null,"totalAscent":null},"analysis":{"hr":{"zones":[\#(heart)],"decouplingPct":0.4}\#(power)}}
@@ -329,6 +346,16 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
             done.append(V1ActivityListItem(id: "easy", type: .bike, date: ago(0), title: String(localized: "Vélo"), duration: 1_500, load: 18, rpe: 2))
         }
         if state == .ran || state == .done { done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0), title: String(localized: "Tempo"), duration: 2_412, load: 47, rpe: 4, distanceM: 7_410)) }
+        if state == .chained {
+            done.append(V1ActivityListItem(id: "rode", type: .bike, date: ago(0), title: String(localized: "Vélo"), duration: 3_600, rpe: 4, distanceM: 28_000))
+            done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0).addingTimeInterval(3_724), title: String(localized: "Course"), duration: 900, rpe: 6, distanceM: 2_800))
+        }
+        if state == .season {
+            done.append(V1ActivityListItem(id: "raced", type: .triathlon, date: ago(73), title: "Triathlon de Versailles", duration: 20_400, load: 310, rpe: 9))
+            done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(2), title: "Foulées de Noël", duration: 2_781, load: 60, rpe: 8, distanceM: 10_000))
+            done.append(V1ActivityListItem(id: "swam", type: .swim, date: ago(8), title: String(localized: "Natation"), duration: 2_700, rpe: 5, distanceM: 2_200))
+            done.append(V1ActivityListItem(id: "lifted", type: .strength, date: ago(7), title: String(localized: "Renfo"), duration: 1_812, rpe: 6))
+        }
         if state == .session {
             done.append(V1ActivityListItem(id: "walk", type: .hike, date: ago(0), title: String(localized: "Marche"), duration: 1_440, distanceM: 1_900))
             done.append(V1ActivityListItem(id: "jog", type: .run, date: ago(0), title: String(localized: "Course"), duration: 2_280, distanceM: 7_000))

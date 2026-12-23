@@ -77,9 +77,42 @@ nonisolated struct SteelFoldSpring: Equatable, Sendable {
     }
 
     /// Past an end the track resists more the further it is pulled.
-    static func resisted(_ wanted: Double) -> Double {
+    static func resisted(_ wanted: Double, last: Double = 1) -> Double {
         func soft(_ over: Double) -> Double { over * 0.16 * 0.55 / (0.16 + 0.55 * over) }
         if wanted < 0 { return -soft(-wanted) }
-        return wanted > 1 ? 1 + soft(wanted - 1) : wanted
+        return wanted > last ? last + soft(wanted - last) : wanted
+    }
+}
+
+/// How a time is reached: by the track bending, by two pages crossing, or straight past the middle one.
+nonisolated enum SteelWay: Equatable, Sendable {
+    case bend, turn, leap
+
+    init(from position: Double, to target: Double) {
+        if max(position, target) <= 1 {
+            self = .bend
+        } else {
+            self = min(position, target) >= 1 ? .turn : .leap
+        }
+    }
+
+    /// How much of a page is there. Two pages are never read one over the other.
+    func presence(of side: SteelFold.Side, at position: Double) -> Double {
+        switch (self, side) {
+        case (.bend, .day): 1 - Self.ramp(position, from: 0, to: 0.24)
+        case (.bend, .week): Self.ramp(position, from: 0.86, to: 1)
+        case (.bend, .season): 0
+        case (.turn, .day): 0
+        case (.turn, .week): 1 - Self.ramp(position, from: 1, to: 1.42)
+        case (.turn, .season): Self.ramp(position, from: 1.4, to: 1.85)
+        case (.leap, .day): 1 - Self.ramp(position, from: 0, to: 0.9)
+        case (.leap, .week): 0
+        case (.leap, .season): Self.ramp(position, from: 0.9, to: 1.9)
+        }
+    }
+
+    static func ramp(_ value: Double, from start: Double, to end: Double) -> Double {
+        let share = min(1, max(0, (value - start) / (end - start)))
+        return share * share * (3 - 2 * share)
     }
 }

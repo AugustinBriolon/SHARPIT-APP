@@ -1,0 +1,109 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// What the season is read from: the goals, the plan drawn toward them, and the best marks.
+@Observable
+final class SteelSeasonStore {
+    let goals: GoalStore
+    let records: RecordsStore
+    let desk: SteelSessionDesk
+    private(set) var plan: V1TrainingPlan?
+    /// A plan is being drawn, or put away.
+    private(set) var isPlanning = false
+    /// Why the plan could not be drawn, in the server's words when it has some.
+    private(set) var notice: String?
+    /// The page open over the year.
+    var leaf: SteelSeasonLeaf?
+
+    private let plans: any TrainingPlanServing
+    private let modelContext: ModelContext?
+
+    init(goals: GoalStore, records: RecordsStore, plans: any TrainingPlanServing, desk: SteelSessionDesk, modelContext: ModelContext?) {
+        self.goals = goals
+        self.records = records
+        self.plans = plans
+        self.desk = desk
+        self.modelContext = modelContext
+    }
+
+    func load() async {
+        async let records: Void = records.load()
+        async let plan: Void = readPlan()
+        await goals.load(keptIn: modelContext)
+        _ = await (records, plan)
+    }
+
+    private func readPlan() async {
+        // A read that failed keeps the plan already shown.
+        guard let token = try? await desk.tokenProvider(), let read = try? await plans.fetchActivePlan(token: token) else { return }
+        plan = read
+    }
+
+    // MARK: - What the year says
+
+    var year: SteelYear? { SteelYear(plan: plan, goals: goals.goals) }
+    var phases: [SteelPhase] { plan.map { SteelPhase.all(of: $0) } ?? [] }
+
+    /// The goals still to come, dated ones first.
+    var ahead: [V1Goal] { goals.activeGoalsOrdered.filter { $0.raceStatus != .awaitingResult } }
+
+    /// Races run, the last first.
+    var behind: [V1Goal] {
+        goals.completedGoals.sorted { ($0.targetDate ?? .distantPast) > ($1.targetDate ?? .distantPast) }
+    }
+
+    /// What was done since the first of January.
+    var thisYear: (sessions: Int, seconds: Double) {
+        let start = Calendar.current.dateInterval(of: .year, for: .now)?.start ?? .now
+        let done = goals.activities.filter { $0.date >= start }
+        return (done.count, done.reduce(0) { $0 + ($1.duration ?? 0) })
+    }
+
+    /// What was really done in a week of the plan, in seconds.
+    func done(in week: V1PlanWeek) -> Double {
+        let end = Calendar.current.date(byAdding: .day, value: 7, to: week.weekStart) ?? week.weekStart
+        return goals.activities.filter { $0.date >= week.weekStart && $0.date < end }.reduce(0) { $0 + ($1.duration ?? 0) }
+    }
+
+    // MARK: - The plan
+
+    /// Drawn again from today; the sessions already in the calendar stay.
+    func draw(for goalId: String) async {
+        await planning {
+            self.plan = try await self.plans.generatePlan(goalId: goalId, token: try await self.desk.tokenProvider())
+        }
+    }
+
+    func stop() async -> Bool {
+        guard let plan else { return true }
+        return await planning {
+            try await self.plans.archivePlan(id: plan.id, token: try await self.desk.tokenProvider())
+            self.plan = nil
+        }
+    }
+
+    @discardableResult
+    private func planning(_ work: () async throws -> Void) async -> Bool {
+        guard !isPlanning else { return false }
+        (isPlanning, notice) = (true, nil)
+        defer { isPlanning = false }
+        do {
+            try await work()
+            return true
+        } catch let error as TrainingPlanError {
+            notice = error.localizedDescription
+        } catch {
+            notice = SharpitErrorGuidance.message(for: error, subject: String(localized: "Ton plan"))
+        }
+        return false
+    }
+}
+
+enum SteelSeasonLeaf: Identifiable, Hashable {
+    case phase(V1PlanPhase)
+    case goal(String)
+    case newGoal, all, records
+
+    var id: Self { self }
+}

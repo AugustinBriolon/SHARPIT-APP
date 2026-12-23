@@ -1,0 +1,298 @@
+import SwiftUI
+
+/// One goal. A race says where it would finish, against its aim, leg by leg; a figure says what is left
+/// to win.
+struct SteelGoalPage: View {
+    let store: SteelSeasonStore
+    let id: String
+    let usualDay: Double?
+    let open: SteelOpener
+
+    @State private var isToday = false
+    @State private var isEditing = false
+    @State private var isDeleting = false
+    @State private var isNoting = false
+    @State private var note = ""
+    @State private var linked: [V1GoalLinkedActivity] = []
+    @State private var done: SteelDoneOpening?
+    @Namespace private var doors
+    @Environment(\.dismiss) private var dismiss
+
+    private var goal: V1Goal? { store.goals.goal(id: id) }
+
+    var body: some View {
+        SteelLeaf(small: "", back: String(localized: "Saison"), openCoach: discuss) {
+            if let goal {
+                Text(small(goal)).font(SteelType.note).opacity(0.78).steelHead(choices(goal)).padding(.top, -20)
+                if goal.raceStatus == .awaitingResult {
+                    result(goal)
+                } else if goal.kind == .race {
+                    race(goal)
+                } else {
+                    figure(goal)
+                }
+                raced
+                season(goal)
+                notes(goal).padding(.top, 14)
+            }
+        }
+        .onChange(of: goal == nil) { _, isGone in if isGone { dismiss() } }
+        .task { linked = await store.goals.linkedActivities(goalId: id) }
+        .fullScreenCover(isPresented: $isEditing) { SteelGoalFormPage(store: store, goal: goal).navigationTransition(.zoom(sourceID: "edit", in: doors)) }
+        .steelDone($done, desk: store.desk, usualDay: usualDay, back: goal?.title ?? String(localized: "Saison"), doors: doors, open: open)
+        .alert("Supprimer cet objectif ?", isPresented: $isDeleting) {
+            Button("Supprimer", role: .destructive) {
+                dismiss()
+                Task { await store.goals.delete(id: id) }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Tes séances restent. Le plan qui y menait s’arrête.")
+        }
+    }
+
+    /// « Triathlon L, Versailles, 25 avril ».
+    private func small(_ goal: V1Goal) -> String {
+        let place = goal.location.flatMap { goal.title.localizedCaseInsensitiveContains($0) ? nil : $0 }
+        let format = goal.raceFormat.flatMap { goal.title.localizedCaseInsensitiveContains($0) ? nil : $0 }
+        return [format, place, goal.targetDate.map { SteelSeasonWords.day($0) }].compactMap(\.self).joined(separator: ", ")
+    }
+
+    private func choices(_ goal: V1Goal) -> [SteelChoice] {
+        [
+            SteelChoice(title: String(localized: "Modifier")) { isEditing = true },
+            SteelChoice(title: goal.achieved ? String(localized: "Pas encore atteint") : String(localized: "C’est atteint")) {
+                Task { await store.goals.toggleAchieved(goal) }
+            },
+            SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true },
+        ]
+    }
+
+    private func discuss() {
+        open(.discuss(CoachDiscussContext(target: .planning(horizonDays: 14), label: goal?.title ?? String(localized: "Ta saison"), symbol: "flag.checkered")))
+    }
+
+    // MARK: - A race ahead
+
+    @ViewBuilder
+    private func race(_ goal: V1Goal) -> some View {
+        SteelSentence(goal.title + (goal.daysRemaining.map { ", " + SteelSeasonWords.countdown($0) } ?? "") + ".", size: 30).padding(.top, 8)
+        if let projection = goal.projection {
+            let finish = isToday ? projection.todaySec ?? projection.finishSec : projection.finishSec
+            forecast(projection, finish: finish).padding(.top, 14)
+            aim(goal, finish: finish).padding(.top, 24)
+            SteelTimeScale(low: projection.lowSec, high: projection.highSec, finish: finish, aim: projection.targetSec).padding(.top, 14)
+            SteelLegsTrack(legs: Self.legs(projection)).padding(.top, 32)
+            trajectory(projection)
+            missing(projection)
+        } else {
+            aim(goal, finish: nil).padding(.top, 24)
+            Text("Encore quelques séances, et je pourrai te dire ton temps d’arrivée.").font(SteelType.label).opacity(0.82).padding(.top, 18)
+        }
+    }
+
+    private func forecast(_ projection: V1RaceProjection, finish: Double) -> some View {
+        let day = SteelSeasonWords.time(projection.finishSec)
+        var choices = [SteelChoice(title: String(localized: "\(day) le jour de la course"), effect: String(localized: "En suivant ton plan"), isChosen: !isToday) { withAnimation(.smooth) { isToday = false } }]
+        if let today = projection.todaySec {
+            choices.append(SteelChoice(title: String(localized: "\(SteelSeasonWords.time(today)) aujourd’hui"), effect: String(localized: "Avec ta forme du moment"), isChosen: isToday) { withAnimation(.smooth) { isToday = true } })
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            SteelAsk(lead: isToday ? String(localized: "Aujourd’hui, tu finirais en") : String(localized: "Tu finirais en"), word: SteelSeasonWords.time(finish) + ".", choices: choices)
+            if let trust = RaceProjectionReadout(projection).confidenceLabel { Text(trust.capitalizedFirst).font(SteelType.note).opacity(0.78) }
+        }
+    }
+
+    @ViewBuilder
+    private func aim(_ goal: V1Goal, finish: Double?) -> some View {
+        if let target = goal.projection?.targetSec ?? RaceTime.targetSeconds(from: goal.targetPerformance) {
+            HStack(alignment: .top, spacing: 16) {
+                SteelFigure(name: String(localized: "Ton objectif"), value: SteelSeasonWords.time(target))
+                if let finish {
+                    SteelFigure(
+                        name: finish > target ? String(localized: "Encore à gagner") : String(localized: "D’avance"), value: SteelSeasonWords.gap(finish - target)
+                    )
+                }
+            }
+        } else {
+            GlassWord(String(localized: "Vise un temps"), size: 20) { isEditing = true }.matchedTransitionSource(id: "edit", in: doors)
+        }
+    }
+
+    static func legs(_ projection: V1RaceProjection) -> [SteelLegsTrack.Leg] {
+        RaceProjectionReadout(projection).legs.map { leg in
+            SteelLegsTrack.Leg(id: leg.id, sport: leg.segment.sport, name: leg.segment.sport?.label ?? String(localized: "Transition"), seconds: leg.segment.durationSec)
+        }
+    }
+
+    @ViewBuilder
+    private func trajectory(_ projection: V1RaceProjection) -> some View {
+        let points = RaceProjectionReadout(projection).trajectory
+        if points.count > 1, let first = points.first {
+            VStack(alignment: .leading, spacing: 6) {
+                SteelHead(title: String(localized: "Ta prévision, semaine après semaine"))
+                SteelCurve(values: points.map(\.finishSec), ink: .copper, aim: projection.targetSec).frame(height: 110)
+                HStack {
+                    Text("\(SteelSeasonWords.day(first.date)), \(SteelSeasonWords.time(first.finishSec))")
+                    Spacer()
+                    Text(String(localized: "Aujourd’hui").lowercasedFirst)
+                }
+                .font(SteelType.caption).opacity(0.78)
+            }
+            .padding(.top, 34)
+        }
+    }
+
+    @ViewBuilder
+    private func missing(_ projection: V1RaceProjection) -> some View {
+        let missing = RaceProjectionReadout(projection).missing
+        if !missing.isEmpty {
+            SteelFoldedItem(name: String(localized: "Pour une prévision plus sûre")) {
+                VStack(alignment: .leading, spacing: 8) { ForEach(missing, id: \.self) { Text($0) } }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.top, 22)
+        }
+    }
+
+    // MARK: - A race run, its session still to be found
+
+    @ViewBuilder
+    private func result(_ goal: V1Goal) -> some View {
+        let found = store.goals.raceDayActivities(for: goal)
+        SteelWordFlow {
+            SteelSentence(String(localized: "\(goal.title) est passée,"), size: 30)
+            if found.isEmpty {
+                GlassWord(String(localized: "c’est fait."), size: 30) { Task { await store.goals.toggleAchieved(goal) } }
+            } else {
+                GlassMenu(String(localized: "quelle séance ?"), size: 30, choices: found.map { activity in
+                    let time = activity.duration.map(SteelSeasonWords.time)
+                    return SteelChoice(title: activity.title ?? activity.type.label, effect: [activity.type.label, time].compactMap(\.self).joined(separator: ", ")) {
+                        Task { await store.goals.linkResult(activity, to: goal) }
+                    }
+                })
+            }
+        }
+        .padding(.top, 8)
+        Text(found.isEmpty ? String(localized: "Aucune séance ce jour-là. Elle arrivera à la prochaine synchronisation.") : String(localized: "Ton temps et tes étapes viendront d’elle."))
+            .font(SteelType.label).opacity(0.82).padding(.top, 10)
+    }
+
+    // MARK: - A figure
+
+    @ViewBuilder
+    private func figure(_ goal: V1Goal) -> some View {
+        SteelSentence(goal.title + ".", size: 30).padding(.top, 8)
+        let facts = facts(of: goal)
+        if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, 26) }
+        if let share = goal.progressFraction, goal.targetValue != nil {
+            SteelTrack(parts: [.init(amount: max(0.02, share), color: SteelColor.fill)], total: 1).padding(.top, 26)
+                .accessibilityElement().accessibilityLabel("Chemin parcouru").accessibilityValue("\(Int((share * 100).rounded())) %")
+        }
+    }
+
+    private func facts(of goal: V1Goal) -> [(value: String, name: String)] {
+        [
+            goal.currentValue.map { (SteelFigureGoal.words($0, unit: goal.unit), String(localized: "Aujourd’hui").lowercasedFirst) },
+            goal.currentValue.flatMap { now in goal.targetValue.map { (SteelFigureGoal.words(abs($0 - now), unit: goal.unit), String(localized: "à gagner")) } },
+            goal.daysRemaining.flatMap { $0 > 0 ? (String(localized: "\($0) jours"), String(localized: "devant toi")) : nil },
+        ].compactMap(\.self)
+    }
+
+    // MARK: - Around it
+
+    @ViewBuilder
+    private var raced: some View {
+        if !linked.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                SteelHead(title: String(localized: "Courues pour lui")).padding(.bottom, 4)
+                ForEach(linked) { activity in
+                    Button { done = SteelDoneOpening(id: activity.id) } label: {
+                        SteelItem(activity.title ?? activity.type.label, activity.duration.map(SteelSeasonWords.time) ?? "", note: SteelSeasonWords.day(activity.date), mark: SteelEngraving(mark: .symbol(activity.type.steelSymbol), ink: activity.type.steelInk, isLit: true))
+                    }
+                    .buttonStyle(.plain)
+                    .matchedTransitionSource(id: AnyHashable(activity.id), in: doors)
+                }
+            }
+            .padding(.top, 30)
+        }
+    }
+
+    @ViewBuilder
+    private func season(_ goal: V1Goal) -> some View {
+        let volume = store.goals.volumeStats(for: goal)
+        VStack(alignment: .leading, spacing: 4) {
+            if let role = goal.role, !goal.isReached, goal.raceStatus != .awaitingResult {
+                SteelAsk(lead: String(localized: "C’est"), word: SteelGoalWords.role(role), choices: SteelGoalWords.roles(chosen: role) { picked in
+                    withAnimation(.smooth) { store.goals.setPriority(picked.priority, of: goal) }
+                })
+                if let consequence = goal.roleConsequence { Text(consequence).font(SteelType.label).opacity(0.82).fixedSize(horizontal: false, vertical: true) }
+            }
+            if volume.sessionsDone > 0 {
+                SteelItem(String(localized: "Déjà fait pour elle"), "\(volume.sessionsDone) séances", note: SteelWords.duration(Int((volume.durationSeconds / 60).rounded()))).padding(.top, 8)
+            }
+        }
+        .padding(.top, 34)
+    }
+
+    private func notes(_ goal: V1Goal) -> some View {
+        SteelWordFlow {
+            if let written = goal.notes, !written.isEmpty { SteelSentence(String(localized: "Note :"), size: 20) }
+            GlassWord(goal.notes.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Ajouter une note"), size: 20) {
+                note = goal.notes ?? ""
+                isNoting = true
+            }
+            .steelPopover(isPresented: $isNoting) { SteelTextPanel(prompt: String(localized: "Ce que tu veux retenir"), text: $note, isLong: true) }
+        }
+        .onChange(of: isNoting) { _, isOpen in
+            guard !isOpen else { return }
+            let original = GoalDraft(goal: goal)
+            var draft = original
+            draft.notes = note
+            store.goals.update(goal, with: draft, from: original)
+        }
+    }
+}
+
+/// One line to write, out of the word that asked for it.
+struct SteelTextPanel: View {
+    let prompt: String
+    @Binding var text: String
+    var isLong = false
+    var keyboard: UIKeyboardType = .default
+    @FocusState private var isWriting: Bool
+
+    var body: some View {
+        TextField(prompt, text: $text, axis: isLong ? .vertical : .horizontal)
+            .lineLimit(isLong ? 3...8 : 1...1)
+            .keyboardType(keyboard)
+            .font(SteelType.row)
+            .focused($isWriting)
+            .padding(18)
+            .onAppear { isWriting = true }
+    }
+}
+
+enum SteelGoalWords {
+    static func role(_ role: GoalRole) -> String {
+        switch role {
+        case .primary: String(localized: "ton grand objectif.")
+        case .step: String(localized: "une course étape.")
+        case .training: String(localized: "un entraînement.")
+        }
+    }
+
+    static func roles(chosen: GoalRole, pick: @escaping (GoalRole) -> Void) -> [SteelChoice] {
+        GoalRole.allCases.map { option in
+            SteelChoice(title: role(option).trimmingCharacters(in: ["."]).capitalizedStart, effect: option.consequence, isChosen: option == chosen) { pick(option) }
+        }
+    }
+}
+
+/// A figure goal's value as the athlete says it: minutes read as a time.
+nonisolated enum SteelFigureGoal {
+    static func words(_ value: Double, unit: String?) -> String {
+        guard unit != "min" else { return RaceTime.clock(value * 60) }
+        let figure = value.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))
+        return [figure, unit].compactMap(\.self).joined(separator: " ")
+    }
+}

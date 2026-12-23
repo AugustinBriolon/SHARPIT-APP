@@ -5,16 +5,18 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
     let range: ClosedRange<Int>
     /// Points from one mark to the next.
     var step: CGFloat = 15
-    /// What a mark is worth, in words, when it is not the number itself: half kilos, five seconds.
+    /// What a mark is worth, in words, when it is not the number itself: half kilos, five seconds, a time.
     var unit: Unit = .one
 
-    enum Unit: Equatable, Sendable { case one, halfKilogram, fiveSeconds }
+    enum Unit: Equatable, Sendable { case one, halfKilogram, fiveSeconds, minutes, fiveMinutes }
 
     func words(_ value: Int) -> String {
         switch unit {
         case .one: "\(value)"
         case .halfKilogram: value.isMultiple(of: 2) ? "\(value / 2)" : (Double(value) / 2).formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale))
         case .fiveSeconds: value < 12 ? "\(value * 5) s" : String(format: "%d:%02d", value / 12, value % 12 * 5)
+        case .minutes: SteelWords.duration(value)
+        case .fiveMinutes: SteelWords.duration(value * 5)
         }
     }
 
@@ -23,7 +25,8 @@ nonisolated struct SteelRuleScale: Equatable, Sendable {
         switch unit {
         case .one: 5
         case .halfKilogram: 5
-        case .fiveSeconds: 6
+        case .fiveSeconds, .fiveMinutes: 6
+        case .minutes: 5
         }
     }
 

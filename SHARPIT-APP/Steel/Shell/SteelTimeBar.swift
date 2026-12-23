@@ -56,7 +56,7 @@ struct SteelTimeBar: View {
     private var times: some View {
         HStack(spacing: 0) {
             ForEach(Time.allCases, id: \.self) { time in
-                let isShown = time == (fold.side == .day ? .day : .week)
+                let isShown = time == Time.allCases[fold.side.rawValue]
                 Button { pick(time) } label: {
                     Text(time.name)
                         .font(SteelType.font(15, weight: .medium, relativeTo: .subheadline))

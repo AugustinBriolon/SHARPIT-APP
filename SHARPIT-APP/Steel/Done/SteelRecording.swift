@@ -9,12 +9,14 @@ nonisolated struct SteelRecording: Equatable, Sendable {
     var route: [V1ActivityCoordinate]
     var swim: [SwimInterval]
 
-    init(detail: V1ActivityDetail, stream: V1ActivityStreamPayload?) {
+    /// `legRoute` is a triathlon's course put together from its legs, when the race itself has none.
+    init(detail: V1ActivityDetail, stream: V1ActivityStreamPayload?, legRoute: [V1ActivityCoordinate] = []) {
         self.detail = detail
         self.stream = stream
         measures = SteelMeasureReading.measures(of: detail, stream: stream)
         let recorded = stream?.route ?? []
-        route = recorded.isEmpty ? detail.stream?.route ?? [] : recorded
+        let kept = recorded.isEmpty ? detail.stream?.route ?? [] : recorded
+        route = kept.isEmpty ? legRoute : kept
         swim = SwimReadout.intervals(detail.swimLengths)
     }
 
@@ -74,12 +76,20 @@ final class SteelRecordings {
             let detail = try await activities.freshActivity(id: id, token: token)
             failures[id] = nil
             if known[id] == nil { await take(detail, stream: nil) }
-            await take(detail, stream: await recorded ?? known[id]?.stream)
+            let stream = await recorded ?? known[id]?.stream
+            await take(detail, stream: stream)
+            if detail.type == .triathlon, known[id]?.route.isEmpty == true { await readLegs(of: detail, stream: stream, token: token) }
         } catch is CancellationError {
         } catch {
             guard known[id] == nil else { return }
             failures[id] = SharpitErrorGuidance.message(for: error, subject: String(localized: "Le détail de la séance"))
         }
+    }
+
+    private func readLegs(of detail: V1ActivityDetail, stream: V1ActivityStreamPayload?, token: String) async {
+        guard let legs = try? await activities.multisportStreams(id: detail.id, token: token) else { return }
+        let route = TriathlonCourse.tracks(legs: detail.multisportLegs, parent: stream, legStreams: legs).flatMap(\.route)
+        if !route.isEmpty { known[detail.id] = SteelRecording(detail: detail, stream: stream, legRoute: route) }
     }
 
     /// The athlete's own change, shown before the server has it.

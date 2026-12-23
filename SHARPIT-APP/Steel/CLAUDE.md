@@ -29,7 +29,7 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **An offer is refused or accepted on its own row** (`SteelWeekOffer`, over `PlanAdjustmentStore`); a change with no row on screen is listed under them, so nothing is applied unseen.
 - `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done` shows the pages without an account.
 
-**The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map). A triathlon keeps its shipped page until lot 4, and a brick already done.
+**The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map).
 
 - **A session is not presented, it grows** (`Shell/SteelFlight`). A row says where its pieces stand (`steelHome`), the page takes them (`steelLands`, `SteelGrowth`, `SteelRise`) and gives them back on closing. **Only what is drawn the same on both flies** — the sport's sign, the name, the day, the line: a length that became a button, or a sign that turned to metal, jumped as it landed. A piece taken is hidden on its row at once, or it is seen twice. Pages opened *from* a session (steps, map, link) use the system's zoom and `SteelLeaf`.
 - **Nothing leaves before « Garder »**: `SteelSessionEdit` holds the change over the shipped `PlannedSessionDraft`; the server's advice and reasons (`told`) stay on screen while it goes there and back. A step carries a `block` only when the prescription can be rewritten; without one its length is not offered.
@@ -51,6 +51,16 @@ The new design, built beside the Clinique screens (`docs/adr/0085`). Loaded when
 - **A hold stopped short is written as long as it was held**, and does not shorten the sets after it.
 - **Only a session filed as strength has its exercises changed**: the server refuses them on any other sport, a mobility session included.
 - Demos: `lift|mobility` from the plan, `hosted` a session under way, `sets|pause|hold|ending|lifted|exercise|progress|muscles|order|picker|note|belt|lifts|adding` one page, `figures`, `stills`.
+
+**The season (lot 4, 2026-12-23).** `Season/` holds the third time (`SteelSeasonPage`: the year running down the page) and what opens from it: a phase of the plan, a goal, a goal to write, every session, the records. The weekly review (`SteelReviewPage`) opens from Semaine. A triathlon done is `SteelDonePage` with `SteelRacedLegs`; a brick done is `SteelBrickDonePage`.
+
+- **Three times, one number** (`SteelFold.spring`, 0 to 2). `SteelWay` says how a time is reached: Jour and Semaine share the track, which bends; Saison crosses with either, never two pages read one over the other. `isFlying` is only true while the track is in the air.
+- **The year shows what the server planned, nothing else**: past the plan's last week, or without a plan, the line rests (`SteelYear.rest`). Two close dates never share a line (`SteelYear.places`): the name moves, its lead shows its true date.
+- **From Saison, pages grow by the system's zoom** (`matchedTransitionSource`), and a session done opens over them with `steelDone`: `SteelFlight` stays Jour's and Semaine's. A page in a cover must be given its own flight (`SteelDoneCover`), or its title's sign stays hidden.
+- **Not drawn, because the server does not say it**: what each leg of a race could still gain, a leg's heart against the usual one, and a week's longest ride and run in a phase to come. The mock-ups showed all three.
+- **A figure goal is sent with its starting mark** (`startValue`): without it, a time to beat reads as already reached.
+- `GoalStore`, `RecordsStore`, `WeeklyReviewStore` and `BrickEvaluationStore` are the shipped ones; `SteelSeasonStore` adds the plan.
+- Demos: `season`, then one page each: `phase|race|awaited|goal|number|all|records|power|review`; `raced` a triathlon done, `chained` a week with a brick done.
 
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 

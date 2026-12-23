@@ -23,12 +23,12 @@ struct SteelLine: View {
 }
 
 nonisolated extension SteelProfile {
-    func warmth(isDark: Bool) -> LinearGradient {
+    func warmth(isDark: Bool, startPoint: UnitPoint = .leading, endPoint: UnitPoint = .trailing) -> LinearGradient {
         LinearGradient(
             stops: heat.enumerated().map { index, effort in
                 .init(color: SteelColor.line(effort, isDark: isDark), location: Double(index) / Double(heat.count - 1))
             },
-            startPoint: .leading, endPoint: .trailing
+            startPoint: startPoint, endPoint: endPoint
         )
     }
 }

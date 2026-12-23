@@ -36,6 +36,9 @@ struct SteelDonePage: View {
                 if let recording = store.recording {
                     sentence(recording).padding(.top, 10)
                     record
+                    if SteelRace.legs(of: recording.detail).count > 1 {
+                        SteelRacedLegs(detail: recording.detail, doors: doors) { open(.activity($0)) }.padding(.top, 20).padding(.bottom, 14).opacity(flight.words)
+                    }
                     drawing(recording).padding(.top, 14)
                     below(recording).padding(.top, 16).opacity(flight.words)
                 } else if let failure = store.failure {
@@ -114,7 +117,7 @@ struct SteelDonePage: View {
 
     /// « 40 min, c’était facile. »
     private func sentence(_ recording: SteelRecording) -> some View {
-        let length = recording.detail.duration.map { SteelWords.duration(Int(($0 / 60).rounded())) }
+        let length = SteelRace.length(of: recording.detail)
         return SteelTitle(sport: recording.detail.type) {
             Group {
                 SteelSentence(length.map { String(localized: "\($0), c’était") } ?? String(localized: "C’était"), size: 26)
@@ -215,7 +218,7 @@ struct SteelDonePage: View {
                 .buttonStyle(.plain)
                 .allowsHitTesting(measure.isDrawn && !showsLanes(recording))
                 .background {
-                    if measure.kind == shown, measure.isDrawn, !showsLanes(recording) {
+                    if measure.kind == shown, measure.isDrawn, !showsLanes(recording), first.count > 1 {
                         Color.clear.glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20)).matchedGeometryEffect(id: "on", in: figure)
                     }
                 }

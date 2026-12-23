@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// The fold between Jour and Semaine. SwiftUI hears of it twice, when it leaves and when it lands;
-/// in between one number moves, on the screen's own clock.
+/// The way between the three times. SwiftUI hears of it twice, when it leaves and when it lands; in
+/// between one number moves, on the screen's own clock: 0 is Jour, 1 is Semaine, 2 is Saison. Jour and
+/// Semaine share the track, which bends from one to the other; Saison holds its own line, and crosses.
 @Observable
 final class SteelFold {
-    enum Side: Hashable, Sendable { case day, week }
+    nonisolated enum Side: Int, CaseIterable, Sendable {
+        case day, week, season
+        var place: Double { Double(rawValue) }
+    }
 
     /// A ball carried by the track while it bends.
     struct Rider: Equatable {
@@ -18,7 +22,9 @@ final class SteelFold {
     }
 
     private(set) var side: Side = .day
+    /// The track is in the air: the pages leave theirs to it.
     private(set) var isFlying = false
+    @ObservationIgnored private(set) var way = SteelWay.bend
 
     @ObservationIgnored private(set) var spring = SteelFoldSpring()
     @ObservationIgnored weak var stage: SteelFoldStage?
@@ -54,9 +60,10 @@ final class SteelFold {
         guard !reduceMotion else { return }
         let start = heldFrom ?? spring.position
         heldFrom = start
-        spring.position = SteelFoldSpring.resisted(start + share)
+        spring.position = SteelFoldSpring.resisted(start + share, last: Side.season.place)
         spring.velocity = 0
-        isFlying = true
+        way = SteelWay(from: spring.position, to: spring.position)
+        if isFlying != (way == .bend) { isFlying = way == .bend }
         stage?.hold()
     }
 
@@ -67,13 +74,15 @@ final class SteelFold {
         spring.velocity = min(14, max(-14, velocity))
         spring.response = 0.42
         spring.damping = 0.86
-        land(on: spring.position + spring.velocity * 0.2 > 0.5 ? .week : .day)
+        let heading = min(Side.season.place, max(0, spring.position + spring.velocity * 0.2))
+        land(on: Side(rawValue: Int(heading.rounded())) ?? side)
     }
 
     /// Puts the track on a side at once, for a link or a first frame.
     func rest(on side: Side) {
         self.side = side
-        spring = SteelFoldSpring(position: side == .week ? 1 : 0, target: side == .week ? 1 : 0)
+        spring = SteelFoldSpring(position: side.place, target: side.place)
+        way = SteelWay(from: side.place, to: side.place)
         isFlying = false
         stage?.show(withViews: true)
     }
@@ -91,7 +100,8 @@ final class SteelFold {
 
     private func land(on side: Side) {
         self.side = side
-        spring.target = side == .week ? 1 : 0
+        spring.target = side.place
+        way = SteelWay(from: spring.position, to: side.place)
         guard let stage else { return rest(on: side) }
         if reduceMotion {
             spring.position = spring.target
@@ -99,17 +109,18 @@ final class SteelFold {
             isFlying = false
             stage.cross()
         } else {
-            isFlying = true
+            isFlying = way == .bend
             stage.fly()
         }
     }
 }
 
-/// Two hosted pages and one track above them, all of it one function of the fold.
+/// Three hosted pages and one track above them, all of it one function of the fold.
 final class SteelFoldStage: UIViewController {
     private let fold: SteelFold
     private let day = UIHostingController(rootView: AnyView(EmptyView()))
     private let week = UIHostingController(rootView: AnyView(EmptyView()))
+    private let season = UIHostingController(rootView: AnyView(EmptyView()))
     private let track = SteelTrackLayerView()
     private var link: CADisplayLink?
     private var previous: CFTimeInterval?
@@ -126,15 +137,16 @@ final class SteelFoldStage: UIViewController {
     @available(*, unavailable)
     required init?(coder _: NSCoder) { nil }
 
-    func take(day: AnyView, week: AnyView) {
+    func take(day: AnyView, week: AnyView, season: AnyView) {
         self.day.rootView = day
         self.week.rootView = week
+        self.season.rootView = season
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
-        for page in [week, day] {
+        for page in [season, week, day] {
             addChild(page)
             page.view.backgroundColor = .clear
             page.view.frame = view.bounds
@@ -168,8 +180,9 @@ final class SteelFoldStage: UIViewController {
     /// Everything on screen, for where the fold stands.
     func show(withViews: Bool) {
         let position = fold.spring.position
-        dress(day.view, 1 - Self.ramp(position, from: 0, to: 0.24))
-        dress(week.view, Self.ramp(position, from: 0.86, to: 1))
+        dress(day.view, fold.way.presence(of: .day, at: position))
+        dress(week.view, fold.way.presence(of: .week, at: position))
+        dress(season.view, fold.way.presence(of: .season, at: position))
         fold.pip?.transform = CGAffineTransform(translationX: SteelTimeBar.step * position, y: 0)
         track.isHidden = !fold.isFlying
         guard fold.isFlying else { return }
@@ -177,7 +190,7 @@ final class SteelFoldStage: UIViewController {
             let seat = (SteelTrackGeometry.seat(ofDay: rider.day, contentWidth: fold.contentWidth)
                 + rider.aside - SteelTrackGeometry.thickness / 2) / fold.railLength
             let share = rider.share.map { $0 + (seat - $0) * position } ?? seat
-            let presence = rider.share == nil ? Self.ramp(position, from: 0.5, to: 0.92) : 1
+            let presence = rider.share == nil ? SteelWay.ramp(position, from: 0.5, to: 0.92) : 1
             return [Float(share), Float(index), Float(presence), 0]
         }
         let within = min(1, max(0, position))
@@ -232,17 +245,14 @@ final class SteelFoldStage: UIViewController {
         page.accessibilityElementsHidden = !isLive
     }
 
-    private static func ramp(_ value: Double, from start: Double, to end: Double) -> Double {
-        let share = min(1, max(0, (value - start) / (end - start)))
-        return share * share * (3 - 2 * share)
-    }
 }
 
-/// The two pages in SwiftUI, folded into each other.
-struct SteelFoldHost<Day: View, Week: View>: UIViewControllerRepresentable {
+/// The three pages in SwiftUI, one way between them.
+struct SteelFoldHost<Day: View, Week: View, Season: View>: UIViewControllerRepresentable {
     let fold: SteelFold
     @ViewBuilder let day: Day
     @ViewBuilder let week: Week
+    @ViewBuilder let season: Season
 
     func makeUIViewController(context _: Context) -> SteelFoldStage { SteelFoldStage(fold: fold) }
 
@@ -250,7 +260,8 @@ struct SteelFoldHost<Day: View, Week: View>: UIViewControllerRepresentable {
     func updateUIViewController(_ stage: SteelFoldStage, context: Context) {
         stage.take(
             day: AnyView(day.environment(\.self, context.environment)),
-            week: AnyView(week.environment(\.self, context.environment))
+            week: AnyView(week.environment(\.self, context.environment)),
+            season: AnyView(season.environment(\.self, context.environment))
         )
     }
 }
