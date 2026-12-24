@@ -21,6 +21,8 @@ struct SteelBodyServices {
     var dataDays: (any DataDaysServing)?
     var weight: any BodyWeightWriting = BodyWeightClient()
     var healthWriter: (any HealthWriting)? = HealthKitWriter()
+    /// The sessions a load is added up from.
+    var activities: (any ActivityServing)?
 }
 
 /// The page open over the body.
@@ -48,9 +50,13 @@ final class SteelBodyStore {
     private(set) var profile: V1AthleteProfile?
     /// A year of nights: the six months and the six weeks are cut in it.
     private(set) var heart: [CorpsPoint] = []
+    /// A year of each measure a graph is drawn from.
+    private(set) var tracks: [Track: [CorpsPoint]] = [:]
     /// The nights' courses read, by the morning they end on.
     private(set) var courses: [String: SteelNightCourse] = [:]
     var leaf: SteelBodyLeaf?
+
+    enum Track: CaseIterable { case sleep, heart, pulse, stress, load, age }
 
     private let services: SteelBodyServices
     let tokenProvider: () async throws -> String
@@ -86,8 +92,8 @@ final class SteelBodyStore {
     }
 
     /// The meals and the journal can be turned to another day: opened again, they are back on Jour's.
-    func settle(_ leaf: SteelBodyLeaf) {
-        let shown = day.today.dayId
+    func settle(_ leaf: SteelBodyLeaf, on asked: String? = nil) {
+        let shown = asked ?? day.today.dayId
         if leaf == .fuel { Task { await food.show(day: shown) } }
         if leaf == .journal, journal.trainingDayId != shown, let date = TrainingDayId.date(shown) { Task { await journal.selectDate(date) } }
     }
@@ -98,10 +104,12 @@ final class SteelBodyStore {
         async let fresh: Void = muscles.load()
         async let sore: Void = zones.load()
         async let tests: Void = blood.load()
-        async let nights: Void = readHeart()
+        async let nights: Void = readTracks()
         async let who: Void = readProfile()
         async let answer: Void = readAdaptation()
         _ = await (overview, metrics, fresh, sore, tests, nights, who, answer)
+        // The server keeps no past of it: the iPhone writes it down, one value a day.
+        if let age = self.overview?.synthesis.biologicalAge { tracks[.age] = SteelAgeLog.keep(age.years) }
     }
 
     func refresh() async {
@@ -110,9 +118,51 @@ final class SteelBodyStore {
         _ = await (body, today)
     }
 
-    private func readHeart() async {
-        guard let token = try? await tokenProvider(), let read = try? await services.health.bodySeries(metric: .hrv, range: .year, token: token) else { return }
-        heart = CorpsReadout.points(from: read)
+    private func readTracks() async {
+        guard let token = try? await tokenProvider() else { return }
+        async let heart = try? services.health.bodySeries(metric: .hrv, range: .year, token: token)
+        async let pulse = try? services.health.bodySeries(metric: .restingHr, range: .year, token: token)
+        async let sleep = series("sleepMin", token: token)
+        async let stress = series("stress", token: token)
+        async let load = readLoad(token: token)
+        let (readHeart, readPulse, readSleep, readStress, readLoad) = await (heart, pulse, sleep, stress, load)
+        if let readHeart {
+            self.heart = CorpsReadout.points(from: readHeart)
+            tracks[.heart] = self.heart
+        }
+        if let readPulse { tracks[.pulse] = CorpsReadout.points(from: readPulse) }
+        if let readSleep { tracks[.sleep] = readSleep }
+        if let readStress { tracks[.stress] = readStress }
+        if let readLoad { tracks[.load] = readLoad }
+    }
+
+    private func series(_ metric: String, token: String) async -> [CorpsPoint]? {
+        guard let client = services.health as? any DaySeriesServing else { return nil }
+        return (try? await client.daySeries(metric, range: .year, token: token)).map(CorpsReadout.points(from:))
+    }
+
+    /// What was trained, day by day over a year; a day of rest counts for nothing, and is drawn so.
+    private func readLoad(token: String) async -> [CorpsPoint]? {
+        let calendar = Calendar.current, today = calendar.startOfDay(for: .now)
+        guard let from = calendar.date(byAdding: .day, value: -364, to: today), let to = calendar.date(byAdding: .day, value: 1, to: today),
+              let done = try? await services.activities?.activities(from: from, to: to, token: token), let first = done.map(\.date).min() else { return nil }
+        let loads = Dictionary(grouping: done) { calendar.startOfDay(for: $0.date) }.mapValues { $0.compactMap(\.load).reduce(0, +) }
+        let start = max(from, calendar.startOfDay(for: first))
+        return (0...(calendar.dateComponents([.day], from: start, to: today).day ?? 0)).compactMap { step in
+            calendar.date(byAdding: .day, value: step, to: start).map { CorpsPoint(date: $0, value: loads[$0] ?? 0) }
+        }
+    }
+
+    /// A year when the server gives it, else the month the day itself carries.
+    func track(_ track: Track, on day: String) -> [CorpsPoint] {
+        if let known = tracks[track], !known.isEmpty { return known }
+        switch track {
+        case .sleep:
+            return (self.day.reads[day]?.sleep?.history ?? []).compactMap { night in night.minutes.flatMap { minutes in TrainingDayId.date(night.date).map { CorpsPoint(date: $0, value: minutes) } } }
+        case .pulse: return marker(.restingHr)?.series ?? []
+        case .heart: return marker(.hrv)?.series ?? []
+        case .stress, .load, .age: return []
+        }
     }
 
     private func readProfile() async {
@@ -231,4 +281,18 @@ final class SteelBodyStore {
 
     func importStore() -> BloodTestImportStore { BloodTestImportStore(client: services.blood, tokenProvider: tokenProvider) }
     func readingStore() -> BloodTestReadingStore { BloodTestReadingStore(client: services.blood, tokenProvider: tokenProvider) }
+}
+
+/// The age of the body, written down on the iPhone the days it is read.
+enum SteelAgeLog {
+    static let key = "sharpit.bodyAge.log"
+
+    /// Erased with the account's other local data when another athlete signs in.
+    static func keep(_ years: Double, on day: String = TrainingDayId.today(), in defaults: UserDefaults = .standard) -> [CorpsPoint] {
+        let owner = defaults.string(forKey: LocalAccountData.ownerKey) ?? ""
+        var kept = (defaults.dictionary(forKey: key) as? [String: [String: Double]])?[owner] ?? [:]
+        kept[day] = years
+        defaults.set([owner: kept], forKey: key)
+        return kept.compactMap { day, years in TrainingDayId.date(day).map { CorpsPoint(date: $0, value: years) } }.sorted { $0.date < $1.date }
+    }
 }

@@ -63,6 +63,7 @@ enum LocalAccountData {
         SpotlightIndex.eraseAll()
         defaults.removeObject(forKey: OnDeviceSuggestionsPreference.storageKey)
         defaults.removeObject(forKey: PhotoSendingPreference.storageKey)
+        defaults.removeObject(forKey: SteelAgeLog.key)
         defaults.removeObject(forKey: ownerKey)
         WidgetSnapshotPublisher.erase()
         WidgetCenter.shared.reloadAllTimelines()

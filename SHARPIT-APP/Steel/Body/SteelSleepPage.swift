@@ -6,7 +6,7 @@ struct SteelSleepPage: View {
     let open: SteelOpener
 
     /// The night turned to; nil stays on Jour's day.
-    @State private var turned: String?
+    @State var turned: String?
     @State private var isAiming = false
     @State private var isSettingBed = false
     @State private var bed = Date.now
@@ -19,7 +19,7 @@ struct SteelSleepPage: View {
         SteelDayLeaf(
             day: shown, name: Self.name, marker: store.day.marker(.sleep),
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: Self.name(shown), symbol: "moon.zzz"))) },
-            refresh: { await store.day.read(shown) }, select: { turned = $0 }
+            refresh: { await store.day.read(shown) }, turns: false, select: { turned = $0 }
         ) { page($0) }
         .task { if store.profile == nil { await store.load() } }
         .task(id: shown) {
@@ -34,10 +34,10 @@ struct SteelSleepPage: View {
         let sleep = store.day.reads[day]?.sleep
         if let sleep, let minutes = sleep.durationMin {
             SteelWhy(lead: SteelBodyWords.minutes(minutes) + ",", word: SteelBodyWords.night(sleep) ?? "", reasons: reasons(sleep)).padding(.top, 8)
-            night(sleep).padding(.top, 20)
+            past(sleep).padding(.top, 18)
+            night(sleep).padding(.top, 34)
             tonight(sleep).padding(.top, 34)
             habits(sleep).padding(.top, 26)
-            nights(sleep).padding(.top, 36)
         } else {
             if sleep == nil {
                 SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta nuit")) { Task { await store.day.read(day) } }
@@ -46,7 +46,7 @@ struct SteelSleepPage: View {
             }
             if let sleep {
                 tonight(sleep).padding(.top, 34)
-                nights(sleep).padding(.top, 36)
+                past(sleep).padding(.top, 34)
             }
         }
         goal(sleep).padding(.top, 26)
@@ -143,25 +143,13 @@ struct SteelSleepPage: View {
         }
     }
 
-    // MARK: - Two weeks
+    // MARK: - Through time
 
-    @ViewBuilder
-    private func nights(_ sleep: V1SleepResponse) -> some View {
-        let last = Array(sleep.history.suffix(14))
-        if last.count > 2 {
-            VStack(alignment: .leading, spacing: 14) {
-                SteelHead(title: String(localized: "Tes \(last.count) dernières nuits"), trailing: String(localized: "objectif \(SteelBodyWords.minutes(sleep.targetMin))"))
-                SteelBars(
-                    values: last.map(\.minutes),
-                    names: last.enumerated().map { index, night in
-                        (last.count - 1 - index).isMultiple(of: 3) ? TrainingDayId.date(night.date).map { String(Calendar.current.component(.day, from: $0)) } ?? "" : ""
-                    },
-                    ink: .sky, shown: last.firstIndex { $0.date == sleep.trainingDayId }, aim: sleep.targetMin, choose: { turned = last[$0].date }
-                )
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(last.compactMap(\.minutes).isEmpty ? "" : String(localized: "\(SteelBodyWords.minutes(last.compactMap(\.minutes).reduce(0, +) / Double(max(1, last.compactMap(\.minutes).count)))) en moyenne"))
-        }
+    private func past(_ sleep: V1SleepResponse) -> some View {
+        SteelTimeline(
+            points: store.track(.sleep, on: shown), ink: .sky, look: .bars, aim: sleep.targetMin, says: SteelBodyWords.minutes,
+            chosen: Binding(get: { shown }, set: { turned = $0 })
+        )
     }
 
     @ViewBuilder

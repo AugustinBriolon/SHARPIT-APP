@@ -6,14 +6,14 @@ struct SteelStrainPage: View {
     let open: SteelOpener
 
     /// The day turned to; nil stays on Jour's.
-    @State private var turned: String?
+    @State var turned: String?
     private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
         SteelDayLeaf(
             day: shown, marker: store.day.marker(.effort),
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ton effort"), symbol: "flame"))) },
-            refresh: { await store.day.read(shown) }, select: { turned = $0 }
+            refresh: { await store.day.read(shown) }, turns: false, select: { turned = $0 }
         ) { page($0) }
         .task { if store.adaptation == nil { await store.load() } }
         .task(id: shown) { await store.turn(to: shown) }
@@ -26,15 +26,9 @@ struct SteelStrainPage: View {
             SteelWhy(lead: day == TrainingDayId.today() ? String(localized: "Aujourd’hui,") : String(localized: "Ce jour-là,"), word: word(effort), reasons: reasons(effort)).padding(.top, 8)
             figure(effort).padding(.top, 16)
             fatigue(effort)
+            past.padding(.top, 34)
             week(effort).padding(.top, 34)
             fitness(effort).padding(.top, 38)
-            if let weeks = SteelFactor(named: effort.weeklyTss.map { ($0.label, $0.tss) }, floor: 40) {
-                VStack(alignment: .leading, spacing: 10) {
-                    SteelHead(title: String(localized: "Ta charge, semaine par semaine"))
-                    SteelLane(factor: weeks, ink: .indigo, height: 110)
-                }
-                .padding(.top, 34)
-            }
             ahead(effort, day).padding(.top, 34)
         } else {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ton effort")) { Task { await store.day.read(day) } }
@@ -78,6 +72,18 @@ struct SteelStrainPage: View {
                 reasons: read.map { ($0.label, [$0.intensity, $0.score.map { String(localized: "\(Int($0.rounded())) sur 100") }].compactMap(\.self).joined(separator: ", ")) }, size: 22
             )
             .padding(.top, 34)
+        }
+    }
+
+    /// What was trained, as far back as asked.
+    @ViewBuilder
+    private var past: some View {
+        let loads = store.track(.load, on: shown)
+        if !loads.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SteelHead(title: String(localized: "Ta charge"))
+                SteelTimeline(points: loads, ink: .indigo, look: .bars, says: { "\(Int($0.rounded()))" }, chosen: Binding(get: { shown }, set: { turned = $0 }))
+            }
         }
     }
 

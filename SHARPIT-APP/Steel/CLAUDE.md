@@ -28,15 +28,19 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **Turning days and weeks (2026-12-24, the athlete missed it).**
 
-- **Every page of a day turns sideways** (`steelDays`, `SteelDayLeaf` in `SteelDays.swift`, over the shipped `DaySwipe`): Jour, Corps, sleep, recovery, effort, meals, journal; Semaine turns by weeks (`steelTurns`). Its date opens the month, its tab touched again comes back to now. A new page about a day uses `SteelDayLeaf`.
+- **Every page of a day turns sideways** (`steelDays`, `SteelDayLeaf` in `SteelDays.swift`, over the shipped `DaySwipe`): Jour, meals, journal; Semaine turns by weeks (`steelTurns`). Its date opens the month, its tab touched again comes back to now. A new page about a day uses `SteelDayLeaf`.
 - **Its content is a function of the day**, never of « the day shown »: it is drawn for the days beside too, from what the store keeps of each (`SteelDayStore.reads`, `SteelFoodStore.on`, `JournalStore.knownDay`).
 - **The page beside is stilled inside its scroll view, never around it**: around, it jumped to its place while the other still slid.
-- Sleep, recovery and effort turn on their own and leave Jour where it was; Corps follows Jour. A bar of the fourteen nights or of the week opens its day.
+- **Santé is now, never another day** (the athlete's call, 2026-12-24): the page does not turn. Sleep, recovery, effort, the age and each marker carry a `SteelTimeline` instead: 7 days to a year, read under the finger, and a day touched on it opens below. The nights and the stress over a year come from `/api/v1/body/series` (SHARPIT ADR-221); against an older server the month the day carries is drawn. No past of the body's age is kept by the server: `SteelAgeLog` writes it on the iPhone.
 - A day gone by is told (`SteelDayFacts.isPast`), never asked.
 
-**The ring's colours are the day's heart** (`SteelDayHeat`, 2026-12-24): Apple Health's heart rate by ten minutes, read on the iPhone and never sent, each session done laid over it with its own recording, on the training zones' colours, the low end stretched so that a walk or a tense hour shows. An hour nothing was read of is grey; no heart at all keeps the brand's green. The server holds no stress by the hour: the page never says « stress ». Slid away from now, the ring offers « Maintenant » in its own opening, and the grip falls back when close. A day over says « Journée finie » and what it held, never an hour.
+**The ring's colours are the day's heart** (`SteelDayHeat`, 2026-12-24): Apple Health's heart rate by ten minutes, read on the iPhone and never sent, each session done laid over it with its own recording, on the training zones' colours, the low end stretched so that a walk or a tense hour shows. An hour nothing was read of shows the bare track; no heart at all keeps the brand's green. The server holds no stress by the hour: the page never says « stress ». Slid away from now, the ring offers « Maintenant » in its own opening, and the grip falls back when close. A day over says « Journée finie » and what it held, never an hour.
 
 **Corps is one list** (`SteelBodyPage`, redone 2026-12-24): a sentence, the figure with the least fresh muscles and the sore places beside it, then one `SteelBodyLine` a measure (sign, name, what it is read against, where it went, where it is). What is rare is in « … », what the athlete says in « + ».
+
+**What is felt is answered with a face** (`SteelFaceRule`, `GlassFaces`): the rule's own gesture, its marks turned into faces, nothing answered until it is touched. What is measured stays on `SteelRule`, which slides mark by mark when a value is set from elsewhere (a glass of water).
+
+**The muscles are the shipped figure** (`SteelMuscleFigure`, over `MuscleFigure`), front and back; the blocky rig stays for movements and for touching a sore place only.
 
 **Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Jour: journal, feeling, status; Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
 

@@ -163,6 +163,11 @@ nonisolated protocol BodyServing: Sendable {
     func bodySeries(metric: CorpsMetricKey, range: CorpsRange, token: String) async throws -> V1BodySeries
 }
 
+/// A measure each day holds, by its name on the server (`sleepMin`, `stress`, `steps`; SHARPIT ADR-221).
+nonisolated protocol DaySeriesServing: Sendable {
+    func daySeries(_ metric: String, range: CorpsRange, token: String) async throws -> V1BodySeries
+}
+
 /// `/api/v1/health/overview` — Santé's check-up (SHARPIT ADR-053).
 nonisolated protocol HealthOverviewServing: Sendable {
     /// The answer as sent, so the page can keep it whole and paint it offline.
@@ -170,7 +175,7 @@ nonisolated protocol HealthOverviewServing: Sendable {
 }
 
 /// `/api/v1/body/*` and `/api/v1/health/overview` — Santé's native projections.
-actor BodyClient: BodyServing, HealthOverviewServing {
+actor BodyClient: BodyServing, HealthOverviewServing, DaySeriesServing {
     private let session: URLSession
     private let baseURL: URL
 
@@ -184,11 +189,15 @@ actor BodyClient: BodyServing, HealthOverviewServing {
     }
 
     func bodySeries(metric: CorpsMetricKey, range: CorpsRange, token: String) async throws -> V1BodySeries {
+        try await daySeries(metric.rawValue, range: range, token: token)
+    }
+
+    func daySeries(_ metric: String, range: CorpsRange, token: String) async throws -> V1BodySeries {
         try await get(
             V1BodySeries.self,
             path: "/api/v1/body/series",
             query: [
-                URLQueryItem(name: "metric", value: metric.rawValue),
+                URLQueryItem(name: "metric", value: metric),
                 URLQueryItem(name: "range", value: range.apiValue),
             ],
             token: token

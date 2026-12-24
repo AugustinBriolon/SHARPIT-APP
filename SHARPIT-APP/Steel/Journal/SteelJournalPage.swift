@@ -110,10 +110,10 @@ struct SteelJournalPage: View {
                 }
                 if hasMood {
                     SteelSentence(String(localized: "Humeur :"), size: 26)
-                    GlassMenu(day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?"), choices: WellnessScore.allCases.reversed().map { score in
-                        let label = WellnessDimension.mood.label(for: score)
-                        return SteelChoice(title: label, isChosen: day.moodLabel == label) { store.applyMoodLabel(label) }
-                    })
+                    GlassFaces(
+                        name: String(localized: "Ton humeur"), text: day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?"), faces: .scale(of: .mood),
+                        chosen: [SteelFace].scale(of: .mood).firstIndex { $0.name == day.moodLabel }
+                    ) { store.applyMoodLabel([SteelFace].scale(of: .mood)[$0].name) }
                 }
             }
             .onChange(of: amount) { before, _ in if before == .driving { store.setDriving(value * 15) } }
@@ -196,21 +196,27 @@ private struct SteelAmountPanel: View {
     let scale: SteelRuleScale
     let portions: [(name: String, amount: String, step: Int)]
     let keep: (Int) -> Void
-    /// A portion added moves the rule, which opens again where it stands.
-    @State private var rule = 0
+    /// The portion just added, for its sign to answer.
+    @State private var added: String?
+    @State private var adds = 0
 
     var body: some View {
         VStack(spacing: 6) {
-            SteelRule(name: name, value: $value, scale: scale).id(rule)
+            Text(verbatim: scale.words(value)).font(SteelType.font(34, weight: .semibold, relativeTo: .largeTitle)).tracking(-0.8).monospacedDigit()
+                .contentTransition(.numericText(value: Double(value))).padding(.top, 18).accessibilityHidden(true)
+            SteelRule(name: name, value: $value, scale: scale)
             ForEach(portions, id: \.name) { portion in
                 Button {
-                    value = scale.clamped(value + portion.step)
-                    rule += 1
+                    added = portion.name
+                    adds += 1
+                    withAnimation(SharpitMotion.gated(.spring(duration: 0.6, bounce: 0.18))) { value = scale.clamped(value + portion.step) }
                 } label: {
                     HStack {
                         Text(portion.name)
                         Spacer()
                         Text(portion.amount).foregroundStyle(SharpitColor.slate)
+                        Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(SteelInk.sky.color)
+                            .symbolEffect(.bounce, value: added == portion.name ? adds : 0)
                     }
                     .font(SteelType.label).frame(minHeight: 40).contentShape(.rect)
                 }

@@ -140,7 +140,7 @@ struct SteelShell<Shipped: View>: View {
         _day = State(initialValue: day)
         _bodily = State(initialValue: SteelBodyStore(
             day: day, services: body ?? SteelBodyServices(
-                recovery: sharpit, today: sharpit, adaptation: sharpit as? any AdaptationServing, nutrition: sharpit, wellness: wellness, dataDays: sharpit as? any DataDaysServing
+                recovery: sharpit, today: sharpit, adaptation: sharpit as? any AdaptationServing, nutrition: sharpit, wellness: wellness, dataDays: sharpit as? any DataDaysServing, activities: activities
             ),
             tokenProvider: tokenProvider, modelContext: modelContext
         ))
@@ -163,7 +163,7 @@ struct SteelShell<Shipped: View>: View {
             }
             // Turned off in « Ce que tu suis », the tab goes: left there, touching it did nothing.
             if features?.isOn(.health) ?? true {
-                Tab("Corps", systemImage: ShellDestination.body.systemImage, value: ShellTab.body) {
+                Tab("Santé", systemImage: ShellDestination.body.systemImage, value: ShellTab.body) {
                     stack(.body) { SteelBodyPage(store: bodily, open: open, me: me) }
                 }
             }

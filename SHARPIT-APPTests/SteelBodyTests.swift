@@ -158,4 +158,30 @@ struct SteelBodyTests {
         #expect(store.tired.map(\.muscle).first == "calves")
         #expect(store.factor(.recovery, isLong: true) != nil && store.factor(.fuel, isLong: true) == nil)
     }
+
+    @Test func aHistoryIsCut() throws {
+        let calendar = Calendar.current, now = try #require(TrainingDayId.date("2026-12-24"))
+        func day(_ back: Int) -> Date { calendar.date(byAdding: .day, value: -back, to: now) ?? now }
+        let points = [CorpsPoint(date: day(0), value: 60), CorpsPoint(date: day(2), value: 40), CorpsPoint(date: day(200), value: 10)]
+        let week = SteelTimelineCut(points, span: .week, now: now)
+        #expect(week.slots.count == 7 && week.slots.last?.value == 60 && week.slots[5].value == nil)
+        #expect(week.mean == 50)
+        let year = SteelTimelineCut(points, span: .year, now: now)
+        #expect(year.slots.count == 52 && year.slots.last?.value == 50)
+        // A span is offered once the one before it no longer holds everything.
+        #expect(SteelSpan.offered(since: day(10), now: now) == [.week, .month])
+        #expect(SteelSpan.offered(since: day(200), now: now) == SteelSpan.allCases)
+    }
+
+    /// Once a day, for one athlete.
+    @Test func theAgeIsLogged() throws {
+        let name = "steel-age-\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("a", forKey: LocalAccountData.ownerKey)
+        _ = SteelAgeLog.keep(24, on: "2026-12-23", in: defaults)
+        _ = SteelAgeLog.keep(25, on: "2026-12-24", in: defaults)
+        #expect(SteelAgeLog.keep(23, on: "2026-12-24", in: defaults).map(\.value) == [24, 23])
+        defaults.set("b", forKey: LocalAccountData.ownerKey)
+        #expect(SteelAgeLog.keep(30, on: "2026-12-24", in: defaults).count == 1)
+    }
 }

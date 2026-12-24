@@ -23,36 +23,51 @@ struct SteelMePage: View {
         let athlete = store.athlete
         let sports = PracticedSportCatalog.ordered(athlete.practicedSports?.sports ?? [])
         SteelLeaf(small: String(localized: "Toi")) {
-            SteelWordFlow {
-                GlassWord((SteelMeWords.body(birth: athlete.birthDate, height: athlete.heightCm) ?? String(localized: "Ton profil")) + (sports.isEmpty ? "." : ","), size: 26) { leaf = .account }
-                if let words = SteelMeWords.sports(sports) { GlassWord(words + ".", size: 26) { leaf = .equipment } }
-            }
-            .padding(.top, 10)
+            head(athlete, sports).padding(.top, 10)
             VStack(spacing: 0) {
-                door(.account, String(localized: "Ton profil"), clerk.user?.firstName ?? "", "person.fill")
                 if !PracticedSportCatalog.isStrengthOnly(sports) {
-                    door(.thresholds, String(localized: "Tes seuils"), athlete.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "", "gauge.with.needle")
+                    door(.thresholds, String(localized: "Tes seuils"), "gauge.with.needle", .copper) {
+                        SteelItemValue(text: athlete.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "")
+                    }
                 }
-                door(.availability, String(localized: "Tes disponibilités"), days(athlete), "calendar")
-                door(.equipment, String(localized: "Tes sports et ton matériel"), kit(athlete), "dumbbell.fill")
-                away(String(localized: "Tes objectifs"), "flag.checkered") { open(.goals) }
-                away(String(localized: "Ce que je retiens"), "brain") { open(.memory) }
-                if store.features.isOn(.nutrition) { away(String(localized: "Tes aliments"), "fork.knife") { open(.ownFoods) } }
+                door(.availability, String(localized: "Tes disponibilités"), "calendar", .azure, says: days(athlete)) {
+                    SteelWeekDots(isFree: V1TrainingAvailability.weekdaysMondayFirst.map { athlete.trainingAvailability?.availableWeekdays.contains($0) == true })
+                }
+                door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: kit(athlete)) {
+                    SteelStack(ids: athlete.equipment?.owned ?? [], most: 3) { id in
+                        SteelToolSign(id: id)
+                    }
+                }
+                away(String(localized: "Tes objectifs"), "flag.checkered", .indigo) { open(.goals) }
+                away(String(localized: "Ce que je retiens"), "brain.fill", .rose) { open(.memory) }
+                if store.features.isOn(.nutrition) { away(String(localized: "Tes aliments"), "fork.knife", .flame) { open(.ownFoods) } }
             }
-            .padding(.top, 22)
-            SteelHead(title: String(localized: "L’app")).padding(.top, 26)
+            .padding(.top, 26)
+            SteelHead(title: String(localized: "L’app")).padding(.top, 28)
             VStack(spacing: 0) {
-                door(.sources, String(localized: "Tes sources"), linked, "link")
-                door(.notifications, String(localized: "Je te préviens"), notified, "bell.fill")
-                door(.features, String(localized: "Ce que tu suis"), followed, "eye.fill")
+                door(.sources, String(localized: "Tes sources"), "link", .sky, says: linked) {
+                    SteelStack(ids: sources.map(\.rawValue)) { id in
+                        if let source = ManagedSource(rawValue: id) { ProviderLogo(provider: source.logo).scaleEffect(0.62).frame(maxWidth: .infinity, maxHeight: .infinity).background(SharpitColor.tile) }
+                    }
+                }
+                door(.notifications, String(localized: "Je te préviens"), "bell.fill", .gold) { SteelItemValue(text: notified) }
+                door(.features, String(localized: "Ce que tu suis"), "eye.fill", .moss, says: followed) {
+                    SteelStack(ids: SharpitFeature.allCases.filter { store.features.isOn($0) }.map(\.rawValue)) { id in
+                        if let feature = SharpitFeature(rawValue: id) {
+                            let sign = Self.sign(feature)
+                            Image(systemName: sign.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity).background(sign.ink.color)
+                        }
+                    }
+                }
             }
             look.padding(.top, 24)
             SteelHead(title: String(localized: "Ton compte")).padding(.top, 28)
             VStack(spacing: 0) {
-                door(.pro, "SharpIt Pro", pro?.isPro == true ? String(localized: "actif") : "", "sparkles")
-                door(.privacy, String(localized: "Tes données"), "", "hand.raised.fill")
-                door(.feedback, String(localized: "Donner un avis"), "", "square.and.pencil")
-                away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right") { isLeaving = true }
+                door(.pro, "SharpIt Pro", "sparkles", .indigo) { SteelItemValue(text: pro?.isPro == true ? String(localized: "actif") : "") }
+                door(.privacy, String(localized: "Tes données"), "hand.raised.fill", .azure) { EmptyView() }
+                door(.feedback, String(localized: "Donner un avis"), "square.and.pencil", .moss) { EmptyView() }
+                away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right", .slate) { isLeaving = true }
             }
             #if DEBUG
             pieces
@@ -76,14 +91,55 @@ struct SteelMePage: View {
 
     // MARK: - Doors
 
-    private func door(_ route: SettingsRoute, _ name: String, _ value: String, _ symbol: String) -> some View {
-        Button { leaf = route } label: { SteelItem(name, value, mark: .init(mark: .symbol(symbol), size: 26)) }
+    /// Who: the face, the name, the sports. Touched, it is corrected.
+    private func head(_ athlete: V1AthleteProfile, _ sports: [String]) -> some View {
+        Button { leaf = .account } label: {
+            HStack(spacing: 16) {
+                AccountAvatar(size: 84)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(clerk.user?.firstName ?? String(localized: "Ton profil")).font(SteelType.font(26, weight: .semibold, relativeTo: .title)).tracking(-0.5).lineLimit(1).minimumScaleFactor(0.7)
+                        if pro?.isPro == true {
+                            Text(verbatim: "Pro").font(SteelType.fixed(12, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3).background(SteelInk.indigo.color, in: .capsule)
+                        }
+                    }
+                    if let body = SteelMeWords.body(birth: athlete.birthDate, height: athlete.heightCm) { Text(body).font(SteelType.label).foregroundStyle(SharpitColor.slate) }
+                    if !sports.isEmpty { SteelStack(ids: sports, most: 5, side: 28) { SteelSportSign(sport: $0) }.padding(.top, 4) }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(16)
+            .steelGlass(in: .rect(cornerRadius: 28))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(SteelMeWords.sports(sports) ?? "")
+        .accessibilityHint("Ouvre ton profil")
+    }
+
+    private func door(_ route: SettingsRoute, _ name: String, _ symbol: String, _ ink: SteelInk, says: String = "", @ViewBuilder value: () -> some View) -> some View {
+        Button { leaf = route } label: { SteelItem(name: name, mark: .init(mark: .symbol(symbol), ink: ink, isLit: true, size: 26), trailing: value) }
             .buttonStyle(.plain)
+            .accessibilityValue(says)
     }
 
     /// What lives elsewhere in the app: this page leaves for it.
-    private func away(_ name: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { SteelItem(name, mark: .init(mark: .symbol(symbol), size: 26)) }.buttonStyle(.plain)
+    private func away(_ name: String, _ symbol: String, _ ink: SteelInk, action: @escaping () -> Void) -> some View {
+        Button(action: action) { SteelItem(name, mark: .init(mark: .symbol(symbol), ink: ink, isLit: true, size: 26)) }.buttonStyle(.plain)
+    }
+
+    private var sources: [ManagedSource] { ManagedSource.allCases.filter(store.links.isLinked) }
+
+    private static func sign(_ feature: SharpitFeature) -> (symbol: String, ink: SteelInk) {
+        switch feature {
+        case .journal: ("book.closed.fill", .gold)
+        case .nutrition: ("fork.knife", .flame)
+        case .health: ("heart.fill", .rose)
+        case .regularity: ("calendar", .azure)
+        }
     }
 
     private func days(_ athlete: V1AthleteProfile) -> String {

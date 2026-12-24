@@ -12,7 +12,7 @@ enum SteelBodyDemo {
         let day = SteelDemoBodyDay()
         return SteelBodyServices(
             health: SteelDemoHealth(), profile: SteelDemoProfile(), recovery: day, today: day, adaptation: day, muscles: SteelDemoFreshness(),
-            zones: SteelDemoZones(), blood: SteelDemoBlood(), meals: SteelDemoMeals(), nutrition: SteelDemoTable(), journal: SteelDemoJournal(), weight: SteelDemoWeight(), healthWriter: nil
+            zones: SteelDemoZones(), blood: SteelDemoBlood(), meals: SteelDemoMeals(), nutrition: SteelDemoTable(), journal: SteelDemoJournal(), weight: SteelDemoWeight(), healthWriter: nil, activities: SteelDemoActivities(state: .season)
         )
     }
 
@@ -131,13 +131,23 @@ struct SteelDemoBodyDay: SteelDayServing, AdaptationServing {
     }
 }
 
-private struct SteelDemoHealth: BodyServing, HealthOverviewServing {
+private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesServing {
     func bodyOverview(token _: String) async throws -> V1BodyOverview {
         func metric(_ key: CorpsMetricKey, _ value: Double) -> V1BodyMetric { V1BodyMetric(key: key, value: value, measuredAt: SteelSeasonDemo.day(-22), source: "withings") }
         return V1BodyOverview(metrics: [
             metric(.weight, 82.2), metric(.bodyFatPct, 10.7), metric(.musclePct, 85), metric(.waterPct, 58.6), metric(.boneKg, 3.5), metric(.bmr, 2_162),
             V1BodyMetric(key: .restingHr, value: 48, measuredAt: SteelSeasonDemo.day(0), source: "garmin"),
         ])
+    }
+
+    func daySeries(_ metric: String, range: CorpsRange, token _: String) async throws -> V1BodySeries {
+        let count = min(range.days ?? 365, 365)
+        let points = (0..<count).compactMap { index -> V1BodySeries.Point? in
+            guard index % 11 != 4 else { return nil }
+            let value = metric == "sleepMin" ? 440 + SteelBodyDemo.wave(index, 80) : 31 + SteelBodyDemo.wave(index, 14)
+            return V1BodySeries.Point(date: APIDate.dayString(SteelSeasonDemo.day(index - count + 1)), value: value.rounded())
+        }
+        return V1BodySeries(metric: metric, range: range.apiValue, points: points, baseline: nil)
     }
 
     func bodySeries(metric: CorpsMetricKey, range: CorpsRange, token _: String) async throws -> V1BodySeries {

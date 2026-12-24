@@ -163,12 +163,12 @@ struct SteelFeelingAsk: View {
     let answer: (SessionFeeling) -> Void
 
     var body: some View {
-        SteelAsk(
-            lead: String(localized: "Tu t’es senti"), word: feeling?.storedValue.lowercasedFirst.appending(".") ?? String(localized: "comment ?"),
-            choices: SessionFeeling.allCases.map { option in
-                SteelChoice(title: option.storedValue, isChosen: feeling == option) { withAnimation(.snappy) { answer(option) } }
-            },
-            size: size
-        )
+        SteelWordFlow {
+            SteelSentence(String(localized: "Tu t’es senti"), size: size)
+            GlassFaces(
+                name: String(localized: "Ton ressenti"), text: feeling?.storedValue.lowercasedFirst.appending(".") ?? String(localized: "comment ?"), faces: .feelings,
+                chosen: feeling.flatMap { SessionFeeling.allCases.firstIndex(of: $0) }, size: size
+            ) { place in withAnimation(.snappy) { answer(SessionFeeling.allCases[place]) } }
+        }
     }
 }

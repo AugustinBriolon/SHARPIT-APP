@@ -27,6 +27,7 @@ struct SteelDayRing<Heart: View>: View {
         GeometryReader { proxy in
             let crown = CGPoint(x: proxy.size.width / 2, y: Self.top)
             SteelFilledRing(filled: isFilled ? facts.share(of: hour) : 0, crown: crown, isHeld: isHeld, hasGrip: isFilled, heat: heat)
+            hours(crown: crown)
             if let home {
                 Circle().fill(SharpitColor.foreground).frame(width: 7, height: 7).position(SteelTrackGeometry.ringPoint(at: facts.share(of: home.hour), crown: crown)).allowsHitTesting(false).accessibilityHidden(true)
             }
@@ -55,6 +56,24 @@ struct SteelDayRing<Heart: View>: View {
         .onChange(of: isSeen && !facts.isWaitingForData, initial: true) { _, isReady in
             withAnimation(isReady && !reduceMotion ? .smooth(duration: Self.fill) : nil) { isFilled = isReady }
         }
+    }
+
+    /// The hours inside the ring, the quarters of the day written.
+    private func hours(crown: CGPoint) -> some View {
+        let center = CGPoint(x: crown.x, y: crown.y + SteelTrackGeometry.ringDiameter / 2)
+        func inside(_ hour: Double, by depth: CGFloat) -> CGPoint {
+            let point = SteelTrackGeometry.ringPoint(at: facts.share(of: hour), crown: crown), reach = 1 - depth / (SteelTrackGeometry.ringDiameter / 2)
+            return CGPoint(x: center.x + (point.x - center.x) * reach, y: center.y + (point.y - center.y) * reach)
+        }
+        return ForEach(Int(facts.hours.lowerBound.rounded(.up))...Int(facts.hours.upperBound.rounded(.down)), id: \.self) { hour in
+            if hour.isMultiple(of: 3) {
+                Text(verbatim: "\(hour % 24)").font(SteelType.fixed(11, weight: .medium)).foregroundStyle(SharpitColor.slate).position(inside(Double(hour), by: 24))
+            } else {
+                Circle().fill(SharpitColor.slate.opacity(0.35)).frame(width: 2.5, height: 2.5).position(inside(Double(hour), by: 22))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func seat(_ session: SteelSession, at start: Double, crown: CGPoint) -> some View {

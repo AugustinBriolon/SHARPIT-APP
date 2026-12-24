@@ -71,6 +71,9 @@ struct SteelRule: View {
     @State private var target: Int?
     /// Before the first touch the rule is still finding its place, so what it passes is not an answer.
     @State private var isTouched = false
+    /// The value the finger last left: another one was set from elsewhere, and the rule slides to it.
+    @State private var passed: Int?
+    @State private var sliding: Task<Void, Never>?
 
     static let height: CGFloat = 100
 
@@ -87,7 +90,9 @@ struct SteelRule: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $target, anchor: .center)
             .onScrollPhaseChange { _, phase in
+                if phase == .idle || phase == .animating { isTouched = false }
                 guard phase == .interacting else { return }
+                sliding?.cancel()
                 isTouched = true
                 SharpitHaptics.prepare()
             }
@@ -96,6 +101,7 @@ struct SteelRule: View {
                 scale.value(at: geometry.contentOffset.x + geometry.contentInsets.leading)
             } action: { _, passed in
                 guard isTouched, passed != value else { return }
+                self.passed = passed
                 withAnimation(.snappy(duration: 0.16)) { value = passed }
                 SharpitHaptics.play(.notch(major: passed.isMultiple(of: 10)))
             }
@@ -114,12 +120,33 @@ struct SteelRule: View {
         }
         .frame(height: Self.height)
         .onAppear { target = scale.clamped(value) }
+        .onChange(of: value) { _, next in
+            guard next != passed else { return }
+            passed = next
+            slide(to: scale.clamped(next))
+        }
         .accessibilityElement()
         .accessibilityLabel(name)
         .accessibilityValue(Text(verbatim: scale.words(value)))
         .accessibilityAdjustableAction { direction in
             value = scale.clamped(value + (direction == .increment ? 1 : -1))
             target = value
+        }
+    }
+
+    /// Mark by mark, slowing down: asked for in one go, the system jumps over the marks not drawn yet.
+    private func slide(to end: Int) {
+        sliding?.cancel()
+        let start = target ?? end
+        guard start != end, !SharpitMotion.reduceMotion else { return target = end }
+        sliding = Task {
+            let frames = min(36, 14 + abs(end - start))
+            for frame in 1...frames {
+                let left = 1 - Double(frame) / Double(frames), place = end + Int((Double(start - end) * left * left * left).rounded())
+                if place != target { withAnimation(.linear(duration: 0.03)) { target = place } }
+                try? await Task.sleep(for: .milliseconds(18))
+                guard !Task.isCancelled else { return }
+            }
         }
     }
 

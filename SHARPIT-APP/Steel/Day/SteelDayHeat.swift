@@ -71,7 +71,7 @@ nonisolated struct SteelDayHeat: Equatable, Sendable {
         beats = heart
         self.levels = levels.indices.map { index in
             guard levels[index] != nil else { return nil }
-            let near = levels[max(0, index - 1)...min(Self.steps - 1, index + 1)].compactMap(\.self)
+            let near = levels[max(0, index - 2)...min(Self.steps - 1, index + 2)].compactMap(\.self)
             return near.reduce(0, +) / Double(near.count)
         }
     }
@@ -103,9 +103,10 @@ nonisolated struct SteelDayHeat: Equatable, Sendable {
         return 0.94
     }
 
-    /// The ring's colours, one a slot. With nothing read at all, the brand's own green.
+    /// The ring's colours, one a slot; where nothing was read, the bare track shows. With nothing read at
+    /// all, the brand's own green.
     func tints(isDark: Bool) -> [SIMD4<Float>] {
-        let silent: SIMD4<Float> = beats.contains { $0 != nil } ? (isDark ? [0.36, 0.37, 0.42, 1] : [0.76, 0.78, 0.85, 1]) : SteelColor.rgb(0.52, isDark: isDark)
+        let silent: SIMD4<Float> = beats.contains { $0 != nil } ? SteelColor.rgb(0.34, isDark: isDark) * [1, 1, 1, 0] : SteelColor.rgb(0.52, isDark: isDark)
         return levels.map { $0.map { SteelColor.rgb($0, isDark: isDark) } ?? silent }
     }
 }

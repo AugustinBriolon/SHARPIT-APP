@@ -184,13 +184,14 @@ struct SteelMorningPage: View {
 
     var body: some View {
         SteelLeaf(small: TrainingDayId.displayName(TrainingDayId.today())) {
-            VStack(alignment: .leading, spacing: 8) {
-                line(String(localized: "Moral :"), .mood)
-                line(String(localized: "Énergie :"), .energy)
-                line(String(localized: "Courbatures :"), .soreness)
-                line(String(localized: "Stress :"), .stress)
+            SteelSentence(String(localized: "Comment tu vas ce matin ?"), size: 26).padding(.top, 8)
+            VStack(spacing: 26) {
+                line(String(localized: "Ton moral"), .mood)
+                line(String(localized: "Ton énergie"), .energy)
+                line(String(localized: "Tes courbatures"), .soreness)
+                line(String(localized: "Ton stress"), .stress)
             }
-            .padding(.top, 8)
+            .padding(.top, 20)
             GlassWord(store.notes.isEmpty ? String(localized: "Autre chose à dire ?") : store.notes, size: 17) { isWriting = true }
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que ton coach doit savoir"), text: $store.notes, isLong: true) }
                 .padding(.top, 26)
@@ -216,17 +217,13 @@ struct SteelMorningPage: View {
         open(opening)
     }
 
-    private func line(_ lead: String, _ dimension: WellnessDimension) -> some View {
-        SteelWordFlow {
-            SteelSentence(lead)
-            word(dimension)
+    private func line(_ name: String, _ dimension: WellnessDimension) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(SteelType.note).foregroundStyle(SharpitColor.slate)
+            SteelFaceRule(name: name, faces: .scale(of: dimension), value: Binding(
+                get: { store.picks[dimension].flatMap { WellnessScore.allCases.firstIndex(of: $0) } },
+                set: { place in if let place { store.pick(WellnessScore.allCases[place], for: dimension) } }
+            ))
         }
-    }
-
-    private func word(_ dimension: WellnessDimension) -> some View {
-        let picked = store.picks[dimension]
-        return GlassMenu(picked.map { dimension.label(for: $0).lowercasedFirst + "." } ?? String(localized: "à dire"), size: 30, choices: WellnessScore.allCases.map { score in
-            SteelChoice(title: dimension.label(for: score), isChosen: score == picked) { withAnimation(.snappy) { store.pick(score, for: dimension) } }
-        })
     }
 }

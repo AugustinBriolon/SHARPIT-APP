@@ -14,6 +14,7 @@ struct SteelAgePage: View {
                 Text("\(years)").font(SteelType.font(84, weight: .semibold, relativeTo: .largeTitle)).tracking(-3).frame(maxWidth: .infinity).padding(.top, 6)
                     .dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
                 if let civil = age.chronologicalYears { rule(age, civil: civil) }
+                past.padding(.top, 34)
                 movers(age).padding(.top, 34)
                 surer(age).padding(.top, 26)
                 Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 26)
@@ -34,6 +35,16 @@ struct SteelAgePage: View {
             case let less where less > 0: String(localized: "\(less) de moins que toi")
             case let more: String(localized: "\(-more) de plus que toi")
             }
+        }
+    }
+
+    @ViewBuilder
+    private var past: some View {
+        let ages = store.track(.age, on: TrainingDayId.today())
+        if ages.count > 1 {
+            SteelTimeline(points: ages, ink: .moss, says: { String(localized: "\(Int($0.rounded())) ans") })
+        } else {
+            Text("Je note ton âge du corps chaque jour à partir d’aujourd’hui. Sa courbe se dessinera ici.").font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -6,7 +6,6 @@ struct SteelMarkerPage: View {
     let store: SteelBodyStore
     let key: V1HealthMarker.Key
 
-    @State private var range = CorpsRange.ninetyDays
     @State private var points: [CorpsPoint] = []
     @State private var isAiming = false
     @State private var aim = 0
@@ -29,9 +28,9 @@ struct SteelMarkerPage: View {
                 SteelSentence(String(localized: "Pas encore mesuré."), size: 26).padding(.top, 8)
             }
         }
-        .task(id: range) {
+        .task {
             if points.isEmpty { points = marker?.series ?? [] }
-            let read = await store.series(of: key, range: range)
+            let read = await store.series(of: key, range: .year)
             withAnimation(.smooth) { points = read }
         }
     }
@@ -81,7 +80,7 @@ struct SteelMarkerPage: View {
             SteelRule(name: String(localized: "Ton poids"), value: $weighed, scale: SteelRuleScale(range: 300...2_000, unit: .tenth))
             Button("Garder cette pesée") {
                 isWeighing = false
-                Task { if await store.weighed(Double(weighed) / 10) { points = await store.series(of: key, range: range) } }
+                Task { if await store.weighed(Double(weighed) / 10) { points = await store.series(of: key, range: .year) } }
             }
             .buttonStyle(.steelCold)
             .padding(.horizontal, 16)
@@ -91,30 +90,13 @@ struct SteelMarkerPage: View {
 
     // MARK: - Through time
 
-    @ViewBuilder
     private func curve(_ marker: V1HealthMarker) -> some View {
-        if points.count > 1, let first = points.first, let last = points.last {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelCurve(values: points.map(\.value), ink: SteelMarkerWords.ink(key), aim: key == .weight ? store.profile?.targetWeightKg ?? marker.target : nil).frame(height: 190)
-                SteelEnds(from: SteelBodyWords.shortDay(first.date), to: SteelBodyWords.shortDay(last.date)).padding(.top, 4)
-            }
-            .padding(.top, 24)
-        }
-        if SanteReadout.corpsKey(key) != nil {
-            SteelAsk(lead: String(localized: "Sur"), word: Self.name(range), choices: CorpsRange.allCases.map { option in
-                SteelChoice(title: Self.name(option), isChosen: option == range) { range = option }
-            }, size: 17)
-            .padding(.top, 8)
-        }
-    }
-
-    private static func name(_ range: CorpsRange) -> String {
-        switch range {
-        case .thirtyDays: String(localized: "30 jours")
-        case .ninetyDays: String(localized: "3 mois")
-        case .year: String(localized: "1 an")
-        case .all: String(localized: "tout")
-        }
+        SteelTimeline(
+            points: points, ink: SteelMarkerWords.ink(key), look: key == .steps || key == .sleep ? .bars : .line,
+            aim: key == .weight ? store.profile?.targetWeightKg ?? marker.target : nil, floor: SteelMarkerWords.floor(key),
+            says: { [SanteReadout.reading($0, of: key).text, SteelMarkerWords.unit(key)].compactMap(\.self).joined(separator: " ") }
+        )
+        .padding(.top, 24)
     }
 
     @ViewBuilder

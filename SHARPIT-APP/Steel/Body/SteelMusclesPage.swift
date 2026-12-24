@@ -4,20 +4,23 @@ import SwiftUI
 struct SteelMusclesPage: View {
     let store: SteelBodyStore
 
-    @State private var isTurned = false
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let tired = store.tired
         SteelLeaf(small: String(localized: "Tes muscles")) {
             sentence(tired).padding(.top, 8)
-            VStack(spacing: 0) {
-                SteelBodyFigure(heat: .levels(SteelMuscles.heat(of: tired)), turned: { if !isTurned { withAnimation(.easeOut(duration: 0.25)) { isTurned = true } } })
-                    .overlay { if !typeSize.isAccessibilitySize { callouts(tired).opacity(isTurned ? 0 : 1) } }
-                    .frame(height: 440)
-                Text("Tourne-le du doigt").font(SteelType.note).foregroundStyle(SharpitColor.slate)
+            HStack(spacing: 20) {
+                ForEach([true, false], id: \.self) { front in
+                    VStack(spacing: 6) {
+                        SteelMuscleFigure(muscles: store.muscles.reading?.muscles ?? [], isFront: front).frame(maxHeight: 340)
+                        Text(front ? "Face" : "Dos").font(SteelType.note).foregroundStyle(SharpitColor.slate)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
-            .padding(.top, 6)
+            .padding(.top, 20)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Fraîcheur de tes muscles, de face et de dos")
             list.padding(.top, 22)
         }
         .toolbar {
@@ -50,62 +53,6 @@ struct SteelMusclesPage: View {
         } else {
             SteelSentence(String(localized: "Après ta prochaine séance, chaque muscle aura son état ici."), size: 26)
         }
-    }
-
-    // MARK: - Beside the figure
-
-    private struct Callout: Identifiable {
-        let id: SteelMuscles.Part
-        let name: String
-        let percent: Int
-    }
-
-    /// The most tired muscle of each part, three parts at most.
-    private static func callouts(_ tired: [V1MuscleFreshnessEntry]) -> [Callout] {
-        tired.reduce(into: [Callout]()) { said, entry in
-            guard said.count < 3, let muscle = Muscle(rawValue: entry.muscle), let part = SteelMuscles.parts(of: muscle).last, !said.contains(where: { $0.id == part }) else { return }
-            said.append(Callout(id: part, name: MuscleFreshnessReadout.name(entry), percent: entry.freshnessPct))
-        }
-    }
-
-    /// One a side, each on a line that ends on its muscle.
-    private func callouts(_ tired: [V1MuscleFreshnessEntry]) -> some View {
-        GeometryReader { proxy in
-            let size = proxy.size, lens = SteelBodyFigure.lens(size)
-            let seats: [(callout: Callout, place: CGPoint, isRight: Bool)] = Self.callouts(tired).map { callout in
-                let places = ["LEFT", "RIGHT"].map { side in lens.place(Self.seat(callout.id, side: side), turned: 0, in: size) }.sorted { $0.x < $1.x }
-                let isRight = callout.id != .thigh
-                return (callout, isRight ? places[1] : places[0], isRight)
-            }
-            ForEach(seats, id: \.callout.id) { seat in
-                let edge = seat.isRight ? size.width - 92 : 92
-                Path { path in
-                    path.move(to: seat.place)
-                    path.addLine(to: CGPoint(x: edge, y: seat.place.y))
-                }
-                .stroke(SharpitColor.foreground.opacity(0.45), lineWidth: 1)
-                VStack(alignment: seat.isRight ? .leading : .trailing, spacing: 0) {
-                    Text("\(seat.callout.percent) %").font(SteelType.font(22, weight: .medium)).tracking(-0.6)
-                    Text(seat.callout.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                .frame(width: 84, alignment: seat.isRight ? .leading : .trailing)
-                .position(x: seat.isRight ? size.width - 42 : 42, y: seat.place.y + 8)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private static func seat(_ part: SteelMuscles.Part, side: String) -> SIMD3<Float> {
-        let name = switch part {
-        case .torso: "Pectoraux"
-        case .hips: "Hanche"
-        case .thigh: "Cuisse"
-        case .shin: "Tibia"
-        case .upperArm: "Bras"
-        case .forearm: "Poignet"
-        }
-        return SteelBodySpot(part: name, side: side).position(on: SteelExerciseFigure.standing)
     }
 
     // MARK: - All of them

@@ -113,14 +113,10 @@ struct SteelDonePage: View {
         return SteelTitle(sport: recording.detail.type) {
             Group {
                 SteelSentence(length.map { String(localized: "\($0), c’était") } ?? String(localized: "C’était"), size: 26)
-                GlassMenu(
-                    recording.detail.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst + "." } ?? String(localized: "comment ?"),
-                    choices: SteelEffortWord.allCases.map { word in
-                        SteelChoice(title: word.name, isChosen: recording.detail.rpe.map { SteelEffortWord(rpe: $0) } == word) {
-                            withAnimation(.snappy) { store.answer(word) }
-                        }
-                    }
-                )
+                GlassFaces(
+                    name: String(localized: "Ton effort"), text: recording.detail.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst + "." } ?? String(localized: "comment ?"), faces: .efforts,
+                    chosen: recording.detail.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: $0)) }
+                ) { place in withAnimation(.snappy) { store.answer(SteelEffortWord.allCases[place]) } }
             }
         }
     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The body as it stands: one sentence, the figure with what to spare on it, then one line a measure, today's
+/// The body as it stands now, never another day: one sentence, the figure with what to spare on it, then one line a measure, today's
 /// first and the slow ones after. Every line reads the same way and opens its own page.
 struct SteelBodyPage: View {
     @Bindable var store: SteelBodyStore
@@ -22,10 +22,8 @@ struct SteelBodyPage: View {
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
-        SteelDayLeaf(
-            day: store.day.today.dayId, marker: store.day.marker(.recovery), refresh: { await store.refresh() },
-            select: { day in if let date = TrainingDayId.date(day) { Task { await store.day.select(day: date) } } }
-        ) { day in
+        let day = TrainingDayId.today()
+        SteelLeaf(small: String(localized: "Santé")) {
             sentence(day).padding(.top, 8)
             figure.padding(.top, 14)
             watched
@@ -33,6 +31,7 @@ struct SteelBodyPage: View {
             slow
             beside.padding(.top, 34)
         }
+        .refreshable { await store.refresh() }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
             ToolbarItem(placement: .topBarTrailing) {
@@ -41,7 +40,7 @@ struct SteelBodyPage: View {
             }
         }
         .steelPush(item: $store.leaf.only { !$0.isWritten }) { leaf in
-            SteelBodyLeafPage(store: store, leaf: leaf, open: open)
+            SteelBodyLeafPage(store: store, leaf: leaf, open: open, day: TrainingDayId.today())
         }
         .steelSheet(item: $store.leaf.only(\.isWritten)) { leaf in
             SteelBodyLeafPage(store: store, leaf: leaf, open: open)
@@ -55,8 +54,12 @@ struct SteelBodyPage: View {
             }
         }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
-        .task { await store.load() }
-        .onChange(of: store.leaf) { _, leaf in if let leaf { store.settle(leaf) } }
+        .task {
+            async let now: Void = store.day.read(day)
+            async let rest: Void = store.load()
+            _ = await (now, rest)
+        }
+        .onChange(of: store.leaf) { _, leaf in if let leaf { store.settle(leaf, on: day) } }
     }
 
     // MARK: - The bar
@@ -92,7 +95,7 @@ struct SteelBodyPage: View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
             Button { store.leaf = .muscles } label: {
-                SteelBodyFigure(heat: .levels(SteelMuscles.heat(of: store.tired))).frame(width: 176, height: 330).contentShape(.rect)
+                SteelMuscleFigure(muscles: store.muscles.reading?.muscles ?? []).frame(width: 156, height: 312).padding(.leading, 6).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Tes muscles")
@@ -101,7 +104,6 @@ struct SteelBodyPage: View {
                 block(String(localized: "Zones sensibles"), store.sore.prefix(2).map { ($0.title, $0.severity.map { "\($0)/10" } ?? "") }, more: store.sore.count - 2, none: String(localized: "Rien à suivre")) { store.leaf = .zones }
             }
         }
-        .padding(.leading, typeSize.isAccessibilitySize ? 0 : -18)
     }
 
     private func block(_ title: String, _ lines: [(name: String, value: String)], more: Int, none: String, action: @escaping () -> Void) -> some View {
@@ -145,7 +147,7 @@ struct SteelBodyPage: View {
         let order: [SteelGauge.Kind] = [.recovery, .sleep, .effort, .fuel]
         let gauges = store.day.gauges(on: day).followed(features).sorted { (order.firstIndex(of: $0.kind) ?? 9) < (order.firstIndex(of: $1.kind) ?? 9) }
         return VStack(alignment: .leading, spacing: 0) {
-            SteelHead(title: day == TrainingDayId.today() ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), trailing: String(localized: "tes deux semaines")).padding(.bottom, 2)
+            SteelHead(title: String(localized: "Aujourd’hui"), trailing: String(localized: "tes deux semaines")).padding(.bottom, 2)
             ForEach(gauges) { gauge in
                 SteelBodyLine(
                     name: gauge.name, note: why(gauge.kind, day), symbol: Self.symbol(gauge.kind), ink: gauge.ink,
@@ -252,11 +254,26 @@ struct SteelBodyPage: View {
         return VStack(alignment: .leading, spacing: 0) {
             SteelHead(title: String(localized: "Ce que tu notes")).padding(.bottom, 2)
             if features.isOn(.journal) {
-                SteelBodyLine(name: String(localized: "Journal"), symbol: "book.closed.fill", ink: .gold, value: store.day.today.isToday && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir")) { store.leaf = .journal }
+                SteelBodyLine(name: String(localized: "Journal"), symbol: "book.closed.fill", ink: .gold, value: store.journal.trainingDayId == TrainingDayId.today() && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir")) { store.leaf = .journal }
             }
             SteelBodyLine(name: String(localized: "Analyses de sang"), symbol: "drop.fill", ink: .rose, value: tests.first.map { SteelSeasonWords.day($0.sampledAt) } ?? String(localized: "à importer")) {
                 store.leaf = tests.isEmpty ? .bloodImport : .blood
             }
+        }
+    }
+}
+
+/// The body muscle by muscle, front and back on one card turned by a touch: warm where it still has to
+/// recover, grey where it is fresh or not read yet.
+struct SteelMuscleFigure: View {
+    let muscles: [V1MuscleFreshnessEntry]
+    var isFront = true
+
+    var body: some View {
+        let levels = Dictionary(muscles.filter { $0.state != .calibrating }.map { ($0.muscle, $0) }, uniquingKeysWith: { $1 })
+        MuscleFigure(front: isFront) { muscle, _ in
+            guard let entry = levels[muscle.rawValue], entry.state != .recovered else { return nil }
+            return SteelColor.heat(0.5 + 0.45 * Double(100 - entry.freshnessPct) / 100)
         }
     }
 }
@@ -318,14 +335,16 @@ struct SteelBodyLeafPage: View {
     let store: SteelBodyStore
     let leaf: SteelBodyLeaf
     let open: SteelOpener
+    /// The day it opens on; nil follows Jour's.
+    var day: String?
 
     var body: some View {
         switch leaf {
         case .fuel: SteelFoodPage(store: store.food, journal: store.journal, marker: store.day.marker(.nutrition), open: open)
         case .journal: SteelJournalPage(store: store.journal, effects: store.effects, marker: store.day.marker(.journal), open: open)
-        case .sleep: SteelSleepPage(store: store, open: open)
-        case .recovery: SteelRecoveryPage(store: store, open: open)
-        case .effort: SteelStrainPage(store: store, open: open)
+        case .sleep: SteelSleepPage(store: store, open: open, turned: day)
+        case .recovery: SteelRecoveryPage(store: store, open: open, turned: day)
+        case .effort: SteelStrainPage(store: store, open: open, turned: day)
         case .muscles: SteelMusclesPage(store: store)
         case .zones: SteelZonesPage(store: store)
         case .zone(let id): SteelZonePage(store: store, id: id)

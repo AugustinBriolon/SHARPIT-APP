@@ -6,15 +6,16 @@ struct SteelRecoveryPage: View {
     let open: SteelOpener
 
     /// The morning turned to; nil stays on Jour's day.
-    @State private var turned: String?
-    @State private var isLong = false
+    @State var turned: String?
+    /// What the graph draws.
+    @State private var track = SteelBodyStore.Track.heart
     private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
         SteelDayLeaf(
             day: shown, marker: store.day.marker(.recovery),
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ta récupération"), symbol: "heart"))) },
-            refresh: { await store.day.read(shown) }, select: { turned = $0 }
+            refresh: { await store.day.read(shown) }, turns: false, select: { turned = $0 }
         ) { page($0) }
         .task { if store.heart.isEmpty { await store.load() } }
         .task(id: shown) { await store.turn(to: shown) }
@@ -26,6 +27,7 @@ struct SteelRecoveryPage: View {
         if let recovery, let score = recovery.readinessScore {
             SteelWhy(lead: String(localized: "Ton corps est à"), word: String(localized: "\(Int(score.rounded())) sur 100."), reasons: reasons(recovery)).padding(.top, 8)
             if let why = recovery.rationale.first { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
+            past.padding(.top, 22)
             if !recovery.dimensions.isEmpty { parts(recovery, day).padding(.top, 26) }
         } else if recovery == nil {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta récupération")) { Task { await store.day.read(day) } }
@@ -34,7 +36,6 @@ struct SteelRecoveryPage: View {
         }
         if let recovery { signs(recovery) }
         if day == TrainingDayId.today(), store.day.hasFeeling == false { feeling.padding(.top, 34) }
-        heart(recovery, day)
     }
 
     private func reasons(_ recovery: V1RecoveryResponse) -> [(name: String, detail: String)] {
@@ -87,34 +88,36 @@ struct SteelRecoveryPage: View {
     }
 
     private var feeling: some View {
-        SteelAsk(lead: String(localized: "Tu te sens"), word: String(localized: "comment ?"), choices: SessionFeeling.allCases.reversed().map { feeling in
-            SteelChoice(title: feeling.storedValue) { withAnimation(.smooth) { store.day.answer(feeling) { open(.feelingSaved) } } }
-        })
+        SteelWordFlow {
+            SteelSentence(String(localized: "Tu te sens"), size: 26)
+            GlassFaces(name: String(localized: "Ton ressenti"), text: String(localized: "comment ?"), faces: .feelings, chosen: nil) { place in
+                withAnimation(.smooth) { store.day.answer(SessionFeeling.allCases[place]) { open(.feelingSaved) } }
+            }
+        }
     }
 
-    // MARK: - The heart
+    // MARK: - Through time
 
-    @ViewBuilder
-    private func heart(_ recovery: V1RecoveryResponse?, _ day: String) -> some View {
-        if let nights = store.factor(.recovery, isLong: isLong, until: day) {
-            VStack(alignment: .leading, spacing: 10) {
-                SteelHead(title: String(localized: "Variabilité du cœur"), trailing: recovery?.today.hrv.map { "\(Int($0.rounded())) ms" })
-                SteelLane(factor: nights, ink: .moss, height: 110)
-                SteelAsk(lead: String(localized: "Sur"), word: isLong ? String(localized: "6 mois") : String(localized: "6 semaines"), choices: [true, false].map { long in
-                    SteelChoice(title: long ? String(localized: "6 mois") : String(localized: "6 semaines"), isChosen: long == isLong) { withAnimation(.smooth) { isLong = long } }
-                }, size: 17)
-            }
-            .padding(.top, 34)
+    private static let tracks: [SteelBodyStore.Track] = [.heart, .pulse, .stress]
+
+    private static func name(_ track: SteelBodyStore.Track) -> String {
+        switch track {
+        case .pulse: String(localized: "Pouls au repos")
+        case .stress: String(localized: "Stress")
+        default: String(localized: "Variabilité du cœur")
         }
-        let last = TrainingDayId.date(day) ?? .now
-        let beats = (store.marker(.restingHr)?.series ?? []).filter { Calendar.current.startOfDay(for: $0.date) <= last }
-        if beats.count > 2, let first = beats.first, let last = beats.last {
-            VStack(alignment: .leading, spacing: 10) {
-                SteelHead(title: String(localized: "Pouls au repos"), trailing: "\(Int(last.value.rounded()))")
-                SteelCurve(values: beats.map(\.value), ink: .rose).frame(height: 96)
-                SteelEnds(from: SteelBodyWords.shortDay(first.date), to: SteelBodyWords.shortDay(last.date))
-            }
-            .padding(.top, 28)
+    }
+
+    private var past: some View {
+        let known = Self.tracks.filter { !store.track($0, on: shown).isEmpty }
+        return VStack(alignment: .leading, spacing: 12) {
+            GlassMenu(Self.name(track), size: 17, choices: known.map { option in
+                SteelChoice(title: Self.name(option), isChosen: option == track) { withAnimation(.smooth) { track = option } }
+            })
+            SteelTimeline(
+                points: store.track(track, on: shown), ink: track == .heart ? .moss : track == .pulse ? .rose : .flame, floor: track == .heart ? 3.5 : track == .pulse ? 1.5 : 4,
+                says: { track == .heart ? "\(Int($0.rounded())) ms" : "\(Int($0.rounded()))" }, chosen: Binding(get: { shown }, set: { turned = $0 })
+            )
         }
     }
 }

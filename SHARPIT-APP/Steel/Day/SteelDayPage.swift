@@ -37,7 +37,8 @@ struct SteelDayPage: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { SteelDayTitle(day: shown, marker: store.marker(.effort), select: turn) }
                 ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
-                ToolbarItem(placement: .topBarTrailing) { Button("Toi et les réglages", systemImage: "person") { open(.settings(nil)) } }
+                ToolbarItem(placement: .topBarTrailing) { AccountAvatarButton(size: 38) { open(.settings(nil)) } }
+                    .sharedBackgroundVisibility(.hidden)
             }
             .steelPage()
             .steelSheet(isPresented: $isAnswering) {
@@ -212,9 +213,10 @@ struct SteelDayPage: View {
     private var feeling: some View {
         SteelWordFlow {
             SteelSentence(String(localized: "Tu te sens"), size: 26)
-            GlassMenu(String(localized: "comment ?"), choices: SessionFeeling.allCases.reversed().map { feeling in
-                SteelChoice(title: feeling.storedValue) { store.answer(feeling) { open(.feelingSaved) } }
-            } + [SteelChoice(title: String(localized: "Tout dire"), symbol: "text.bubble") { open(.morning) }])
+            GlassFaces(name: String(localized: "Ton ressenti"), text: String(localized: "comment ?"), faces: .feelings, chosen: nil) { place in
+                store.answer(SessionFeeling.allCases[place]) { open(.feelingSaved) }
+            }
+            GlassWord(String(localized: "Tout dire"), size: 17) { open(.morning) }
         }
     }
 
