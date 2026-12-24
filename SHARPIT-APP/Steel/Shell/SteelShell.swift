@@ -27,6 +27,7 @@ struct SteelShell<Shipped: View>: View {
     @State private var season: SteelSeasonStore
     @State private var bodily: SteelBodyStore
     @State private var coach: SteelCoachStore
+    @State private var spin = SteelCoachSpin()
     @State private var me: SteelMeStore
     @State private var editor: PlanEditor
     @State private var offer: SteelWeekOffer
@@ -135,7 +136,7 @@ struct SteelShell<Shipped: View>: View {
         _generation = State(initialValue: PlanGenerationStore(tokenProvider: tokenProvider))
         let day = SteelDayStore(
             today: sharpit, signals: sharpit, nutrition: sharpit, status: status, wellness: wellness,
-            tokenProvider: tokenProvider, modelContext: modelContext
+            pulse: BodyClient(), tokenProvider: tokenProvider, modelContext: modelContext
         )
         _day = State(initialValue: day)
         _bodily = State(initialValue: SteelBodyStore(
@@ -167,10 +168,12 @@ struct SteelShell<Shipped: View>: View {
                     stack(.body) { SteelBodyPage(store: bodily, open: open, me: me) }
                 }
             }
-            Tab("Coach", systemImage: SteelKnot.symbol, value: ShellTab.coach, role: Self.apart) {
+            Tab(value: ShellTab.coach, role: Self.apart) {
                 stack(.coach) {
                     SteelCoachPage(store: coach, facts: coachFacts, food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], open: open)
                 }
+            } label: {
+                SteelCoachSign(spin: spin)
             }
             .badge(inbox?.unreadCount ?? 0)
         }
@@ -268,6 +271,7 @@ struct SteelShell<Shipped: View>: View {
 
     /// Its tab touched again at its own page, Jour and Semaine come back to now.
     private func selected(_ tab: ShellTab) {
+        if tab == .coach { spin.turn() }
         if tab == router.selectedTab, paths[tab]?.isEmpty ?? true {
             if tab == .today, !day.today.isToday { Task { await day.select(day: .now) } }
             if tab == .plan { plan.goToToday() }

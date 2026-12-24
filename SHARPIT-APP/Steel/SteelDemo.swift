@@ -104,6 +104,15 @@ struct SteelDemoDay: SteelDayServing, SteelHeartReading {
         }
     }
 
+    /// The way to work, a walk at noon, errands in the evening.
+    func moves(on day: Date) async -> [SteelMove] {
+        let end = Calendar.current.isDateInToday(day) ? Date.now.timeIntervalSince(Calendar.current.startOfDay(for: .now)) / 3_600 : 23.5
+        return stride(from: 6.5, to: end, by: 1.0 / 6).map { hour in
+            let walked: Double = (8.4...8.9).contains(hour) ? 820 : (12.2...13).contains(hour) ? 1_050 : (17...18.2).contains(hour) ? 540 : 35 + 30 * sin(hour * 5)
+            return SteelMove(hour: hour, steps: max(0, walked))
+        }
+    }
+
     func today(trainingDayId: String, token: String) async throws -> V1TodayResponse {
         if state == .offline { throw SharpitAPIError.transport }
         var day = try await FixtureTodayClient().today(trainingDayId: trainingDayId, token: token)

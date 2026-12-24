@@ -31,7 +31,7 @@ extension View {
                     }
                 }
                 if let openCoach {
-                    ToolbarItem(placement: .topBarTrailing) { Button("En parler au coach", systemImage: SteelKnot.symbol, action: openCoach) }
+                    ToolbarItem(placement: .topBarTrailing) { Button("En parler au coach", systemImage: SteelKnot.symbol, action: openCoach).tint(Color(red: 0.05, green: 0.70, blue: 0.36)) }
                 }
                 if !choices.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { SteelMore(choices: choices) }

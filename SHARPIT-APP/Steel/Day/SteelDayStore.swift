@@ -23,6 +23,7 @@ final class SteelDayStore {
         var food: V1NutritionDay?
         /// The heart through the day, from Apple Health.
         var beats: [SteelBeat] = []
+        var moves: [SteelMove] = []
         /// The server answered, or could not.
         var isAsked = false
     }
@@ -36,6 +37,8 @@ final class SteelDayStore {
     private var fedDay: String?
     private let meals: any NutritionServing
     private let heart: any SteelHeartReading
+    /// The watch's own, by the server; nil for a demo, whose heart is made up.
+    private let pulse: (any DayHeartServing)?
     private let signals: any SleepServing & RecoveryServing & EffortServing
     private let wellness: any WellnessServing
     private let tokenProvider: () async throws -> String
@@ -46,9 +49,11 @@ final class SteelDayStore {
         nutrition: any NutritionServing,
         status: any ActivityStatusServing,
         wellness: any WellnessServing,
+        pulse: (any DayHeartServing)? = nil,
         tokenProvider: @escaping () async throws -> String,
         modelContext: ModelContext?
     ) {
+        self.pulse = pulse
         self.today = TodayStore(client: today, tokenProvider: tokenProvider, modelContext: modelContext)
         self.nutrition = NutritionTodayStore(client: nutrition, tokenProvider: tokenProvider, modelContext: modelContext)
         self.status = ActivityStatusStore(client: status, tokenProvider: tokenProvider)
@@ -92,10 +97,17 @@ final class SteelDayStore {
         known.effort = known.effort ?? DayReadCache.shared.lastKnown(V1EffortResponse.self, day: day)
         reads[day] = known
         if let date = TrainingDayId.date(day) {
-            let beats = await heart.beats(on: date)
-            if !beats.isEmpty { reads[day, default: Read()].beats = beats }
+            async let beaten = heart.beats(on: date)
+            async let moved = heart.moves(on: date)
+            let (beats, moves) = await (beaten, moved)
+            if !beats.isEmpty { reads[day, default: Read()].beats = SteelBeat.merged(reads[day]?.beats ?? [], beats) }
+            if !moves.isEmpty { reads[day, default: Read()].moves = moves }
         }
         guard let token = try? await tokenProvider() else { return }
+        // Garmin reaches Apple Health late and little: its day comes by the server, which it tells at once.
+        if let watched = try? await pulse?.dayHeart(day, token: token) {
+            reads[day, default: Read()].beats = SteelBeat.merged(SteelBeat.read(watched), reads[day]?.beats ?? [])
+        }
         async let night = try? signals.sleep(trainingDayId: day, token: token)
         async let body = try? signals.recovery(trainingDayId: day, token: token)
         async let strain = try? signals.effort(trainingDayId: day, token: token)

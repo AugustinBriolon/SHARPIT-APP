@@ -173,6 +173,16 @@ struct SteelTimeTests {
         // Yet the ring never shows a hole: an hour not read is a calm one, whatever stands beside it.
         let run = SteelDayHeat(bouts: [.init(start: 8, hours: 1, beats: [151, 152], effort: 0.6)], hours: 6...22, rest: 50, top: 194).tints(isDark: false)
         #expect(run.last == SteelColor.rgb(SteelDayHeat.calm, isDark: false) && run.first == run.last && run[15] != run.last)
+        // With no pulse at all, moving still shows: a walk, then a ride known by its energy alone.
+        let moved = SteelDayHeat(moves: stride(from: 9.0, to: 10, by: 1.0 / 6).map { SteelMove(hour: $0, steps: 1_000) } + stride(from: 14.0, to: 15, by: 1.0 / 6).map { SteelMove(hour: $0, kcal: 90) }, hours: 6...22)
+        #expect(try #require(moved.levels[20]) > 0.55 && (try #require(moved.levels[50])) > 0.6)
+        #expect(moved.tints(isDark: false)[80] == SteelColor.rgb(SteelDayHeat.calm, isDark: false))
+        #expect(moved.steps(around: 9.5) == 6_000 && moved.steps(around: 14.5) == nil)
+        #expect(SteelDayHeat.level(of: SteelMove(hour: 9, steps: 30)) == SteelDayHeat.calm)
+        // The watch's day by the server, silences left to what the iPhone read.
+        let watched = SteelBeat.read(V1DayHeart(slotMinutes: 10, bpm: [54, nil, 60]))
+        #expect(watched.count == 2 && abs(watched[1].hour - 25.0 / 60) < 0.001)
+        #expect(SteelBeat.merged(watched, [SteelBeat(hour: 0.1, bpm: 99), SteelBeat(hour: 0.25, bpm: 58)]).map(\.bpm) == [54, 58, 60])
         // An easy run is far from red.
         #expect((0.55...0.68).contains(SteelDayHeat.level(bpm: 151, rest: 50, top: 194)))
         // With no heart at all, an effort still warms its hour.

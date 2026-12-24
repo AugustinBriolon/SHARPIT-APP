@@ -94,7 +94,7 @@ struct SteelDayPage: View {
                     home: held == nil ? nil : clock == nil ? (home, String(localized: "Fin de journée"), "moon.stars") : (home, String(localized: "Maintenant"), "arrow.counterclockwise"),
                     isOver: clock.map { $0 >= facts.hours.upperBound } ?? facts.isPast, open: { open(.session($0.id)) }, comeBack: { withAnimation(SharpitMotion.gated(.smooth(duration: 0.6))) { heldHour = nil } }
                 ) {
-                    heart(facts: facts, hour: hour.wrappedValue, now: clock, bpm: held.flatMap(heat.bpm(at:)), isShown: day == shown)
+                    heart(facts: facts, hour: hour.wrappedValue, now: clock, done: held.flatMap { Self.done(heat, at: $0) }, isShown: day == shown)
                 }
                 .padding(.horizontal, -24)
                 // Folds away under the bar as the day is read.
@@ -115,7 +115,7 @@ struct SteelDayPage: View {
     private func heat(of sessions: [SteelSession], on day: String, hours: ClosedRange<Double>) -> SteelDayHeat {
         let read = store.reads[day]
         return SteelDayHeat(
-            beats: read?.beats ?? [],
+            beats: read?.beats ?? [], moves: read?.moves ?? [],
             bouts: sessions.filter { $0.state == .done }.compactMap { session in
                 guard let start = session.hour, let minutes = session.minutes else { return nil }
                 let beats = session.activityId.flatMap { recordings.known[$0]?.measures.first { $0.kind == .heart }?.values } ?? []
@@ -128,7 +128,7 @@ struct SteelDayPage: View {
     // MARK: - Pieces
 
     @ViewBuilder
-    private func heart(facts: SteelDayFacts, hour: Double, now: Double?, bpm: Int?, isShown: Bool) -> some View {
+    private func heart(facts: SteelDayFacts, hour: Double, now: Double?, done: String?, isShown: Bool) -> some View {
         switch store.today.phase {
         case .loading where isShown && !store.today.showsWholeDay:
             heartText(.init(small: "", lead: String(localized: "Je lis"), word: String(localized: "ta nuit"), why: nil, action: .openSleep), isLive: false)
@@ -142,19 +142,19 @@ struct SteelDayPage: View {
             heartText(.init(small: "", lead: String(localized: "Ta session"), word: String(localized: "a expiré."), why: nil, action: .openSources), isLive: false)
         default:
             let sentence = SteelDayReading.sentence(for: facts, at: hour, now: now)
-            heartText(sentence, bpm: sentence.symbol == nil ? bpm : nil, isLive: true)
+            heartText(sentence, done: sentence.symbol == nil ? done : nil, isLive: true)
                 .id("\(sentence.lead)\(sentence.word)")
                 .transition(.blurReplace)
                 .animation(SharpitMotion.gated(.smooth(duration: 0.28)), value: "\(sentence.lead)\(sentence.word)")
         }
     }
 
-    private func heartText(_ sentence: SteelDaySentence, bpm: Int? = nil, isLive: Bool) -> some View {
+    private func heartText(_ sentence: SteelDaySentence, done: String? = nil, isLive: Bool) -> some View {
         VStack(spacing: 0) {
             if let symbol = sentence.symbol {
                 Image(systemName: symbol).font(.system(size: 22, weight: .medium)).foregroundStyle(SteelInk.sky.color).padding(.bottom, 6).accessibilityHidden(true)
             }
-            Text(bpm.map { String(localized: "\(sentence.small), \($0) battements") } ?? sentence.small).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
+            Text([sentence.small, done].compactMap(\.self).joined(separator: ", ")).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
             SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
             if isLive {
                 GlassWord(sentence.word, size: 30) { act(on: sentence.action) }.padding(.top, 1)
@@ -201,6 +201,13 @@ struct SteelDayPage: View {
             }
         }
         .task { if session.state == .done, let id = session.activityId { await recordings.read(id) } }
+    }
+
+    /// What gave the hour under the finger its colour: « 84 battements », else « 1 240 pas ». The pulse first:
+    /// the iPhone only counts the steps it was carried for.
+    private static func done(_ heat: SteelDayHeat, at hour: Double) -> String? {
+        if let bpm = heat.bpm(at: hour) { return String(localized: "\(bpm) battements") }
+        return heat.steps(around: hour).map { String(localized: "\($0.formatted(.number.locale(AppLanguage.locale))) pas") }
     }
 
     private var feeling: some View {

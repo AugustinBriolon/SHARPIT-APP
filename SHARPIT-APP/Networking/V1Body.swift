@@ -168,6 +168,17 @@ nonisolated protocol DaySeriesServing: Sendable {
     func daySeries(_ metric: String, range: CorpsRange, token: String) async throws -> V1BodySeries
 }
 
+/// The heart through one day as the watch sent it to the server, a mean a slot from midnight; nil where it
+/// read nothing (SHARPIT ADR-223).
+nonisolated struct V1DayHeart: Decodable, Sendable, Equatable {
+    let slotMinutes: Int
+    let bpm: [Int?]
+}
+
+nonisolated protocol DayHeartServing: Sendable {
+    func dayHeart(_ trainingDayId: String, token: String) async throws -> V1DayHeart
+}
+
 /// `/api/v1/health/overview` — Santé's check-up (SHARPIT ADR-053).
 nonisolated protocol HealthOverviewServing: Sendable {
     /// The answer as sent, so the page can keep it whole and paint it offline.
@@ -175,7 +186,7 @@ nonisolated protocol HealthOverviewServing: Sendable {
 }
 
 /// `/api/v1/body/*` and `/api/v1/health/overview` — Santé's native projections.
-actor BodyClient: BodyServing, HealthOverviewServing, DaySeriesServing {
+actor BodyClient: BodyServing, HealthOverviewServing, DaySeriesServing, DayHeartServing {
     private let session: URLSession
     private let baseURL: URL
 
@@ -202,6 +213,10 @@ actor BodyClient: BodyServing, HealthOverviewServing, DaySeriesServing {
             ],
             token: token
         )
+    }
+
+    func dayHeart(_ trainingDayId: String, token: String) async throws -> V1DayHeart {
+        try await get(V1DayHeart.self, path: "/api/v1/body/heart", query: [URLQueryItem(name: "trainingDayId", value: trainingDayId)], token: token)
     }
 
     func healthOverviewData(token: String) async throws -> Data {
