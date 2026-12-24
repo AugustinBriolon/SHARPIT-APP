@@ -150,7 +150,7 @@ struct SteelShell<Shipped: View>: View {
         TabView(selection: Binding(get: { router.selectedTab }, set: { selected($0) })) {
             Tab("Jour", systemImage: "house", value: ShellTab.today) {
                 stack(.today) {
-                    SteelDayPage(store: day, plan: plan, recordings: desk.recordings, open: open)
+                    SteelDayPage(store: day, plan: plan, recordings: desk.recordings, topHeart: me.profile.profile.maxHr.map(Double.init), open: open)
                 }
             }
             Tab("Semaine", systemImage: ShellDestination.plan.systemImage, value: ShellTab.plan) {
@@ -551,7 +551,9 @@ struct SteelShell<Shipped: View>: View {
         _ = await (read, week)
         launchCurtain?.markReady()
         _ = await (nine, away)
+        async let athlete: Void = me.profile.load()
         await season.load()
+        await athlete
         await desk.readWatch()
         await pull()
     }

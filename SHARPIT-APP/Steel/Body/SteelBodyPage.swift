@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The body: what weighs on it this morning, its four measures through time, the muscles and the sore
-/// places on one figure, then what moves over months. Everything opens from what names it.
+/// The body as it stands: one sentence, the figure with what to spare on it, then one line a measure, today's
+/// first and the slow ones after. Every line reads the same way and opens its own page.
 struct SteelBodyPage: View {
     @Bindable var store: SteelBodyStore
     let open: SteelOpener
@@ -9,17 +9,14 @@ struct SteelBodyPage: View {
     /// « Toi » and its thresholds, opened over this page.
     let me: SteelMeStore
 
-    /// The two rows that lead to « Toi », each its own door.
+    /// What leads to « Toi », each its own door.
     private enum Door: Hashable, Identifiable {
         case thresholds, me
         var id: Self { self }
     }
 
     @State private var door: Door?
-    @State private var picked = SteelGauge.Kind.recovery
-    @State private var isLong = true
     @State private var isAskingPro = false
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.features) private var features
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProStore.self) private var pro: ProStore?
@@ -30,12 +27,18 @@ struct SteelBodyPage: View {
             select: { day in if let date = TrainingDayId.date(day) { Task { await store.day.select(day: date) } } }
         ) { day in
             sentence(day).padding(.top, 8)
-            measures(day).padding(.top, 26)
-            factor(day).padding(.top, 24)
+            figure.padding(.top, 14)
             watched
-            figure.padding(.top, 34)
-            slow.padding(.top, 34)
-            doorsOut.padding(.top, 24)
+            today(day).padding(.top, 34)
+            slow
+            beside.padding(.top, 34)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
+            ToolbarItem(placement: .topBarTrailing) {
+                SteelMenu(choices: notes) { Image(systemName: "plus").font(.system(size: 17, weight: .semibold)).frame(width: 36, height: 36).contentShape(.circle) }
+                    .accessibilityLabel("Noter quelque chose")
+            }
         }
         .steelPush(item: $store.leaf.only { !$0.isWritten }) { leaf in
             SteelBodyLeafPage(store: store, leaf: leaf, open: open)
@@ -43,92 +46,141 @@ struct SteelBodyPage: View {
         .steelSheet(item: $store.leaf.only(\.isWritten)) { leaf in
             SteelBodyLeafPage(store: store, leaf: leaf, open: open)
         }
+        .steelPush(item: $door) { door in
+            Group {
+                switch door {
+                case .thresholds: SteelMeLeafPage(store: me, route: .thresholds, open: open)
+                case .me: SteelMePage(store: me, open: open)
+                }
+            }
+        }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task { await store.load() }
         .onChange(of: store.leaf) { _, leaf in if let leaf { store.settle(leaf) } }
     }
 
-    // MARK: - This morning
+    // MARK: - The bar
+
+    private var ways: [SteelChoice] {
+        (store.overview.map { $0.synthesis.normed > 0 } == true ? [SteelChoice(title: String(localized: "Partager ton bilan"), symbol: "square.and.arrow.up") { store.leaf = .share }] : []) + [
+            SteelChoice(title: String(localized: "Tes seuils"), effect: store.profile?.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") }, symbol: "gauge.with.needle") { door = .thresholds },
+            SteelChoice(title: String(localized: "Toi et les réglages"), symbol: "person") { door = .me },
+        ]
+    }
+
+    /// What only the athlete can say.
+    private var notes: [SteelChoice] {
+        [
+            SteelChoice(title: String(localized: "J’ai mal quelque part"), symbol: "bandage") { store.leaf = .hurt },
+            SteelChoice(title: String(localized: "Mon poids"), symbol: "scalemass") { store.leaf = .marker(.weight) },
+        ] + (features.isOn(.journal) ? [SteelChoice(title: String(localized: "Mon journal"), symbol: "book.closed") { store.leaf = .journal }] : []) + [
+            SteelChoice(title: String(localized: "Une analyse de sang"), symbol: "drop") { store.leaf = .bloodImport },
+        ]
+    }
+
+    // MARK: - The figure
 
     private func sentence(_ day: String) -> some View {
         let said = SteelBodySentence(store.day.reads[day]?.recovery)
         return SteelWordFlow {
-            SteelSentence(said.lead)
-            GlassWord(said.word, size: 30) { store.leaf = .recovery }
+            SteelSentence(said.lead, size: 26)
+            GlassWord(said.word) { store.leaf = .recovery }
         }
     }
 
-    private func measures(_ day: String) -> some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: typeSize.isAccessibilitySize ? 2 : 4)
-        return LazyVGrid(columns: columns, spacing: 18) {
-            ForEach(store.day.gauges(on: day).followed(features)) { gauge in
-                Button { withAnimation(.smooth(duration: 0.3)) { picked = gauge.kind } } label: {
-                    VStack(spacing: 2) {
-                        SteelDial(gauge: gauge)
-                        Text(gauge.name).font(SteelType.font(12, relativeTo: .caption)).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .opacity(gauge.kind == picked ? 1 : 0.5)
-                    .contentShape(.rect)
+    private var figure: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Button { store.leaf = .muscles } label: {
+                SteelBodyFigure(heat: .levels(SteelMuscles.heat(of: store.tired))).frame(width: 176, height: 330).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Tes muscles")
+            VStack(alignment: .leading, spacing: 26) {
+                block(String(localized: "Fraîcheur des muscles"), store.tired.prefix(3).map { (MuscleFreshnessReadout.name($0), "\($0.freshnessPct) %") }, more: store.tired.count - 3, none: store.hasMuscles ? String(localized: "Rien, tu es frais") : String(localized: "Après ta prochaine séance")) { store.leaf = .muscles }
+                block(String(localized: "Zones sensibles"), store.sore.prefix(2).map { ($0.title, $0.severity.map { "\($0)/10" } ?? "") }, more: store.sore.count - 2, none: String(localized: "Rien à suivre")) { store.leaf = .zones }
+            }
+        }
+        .padding(.leading, typeSize.isAccessibilitySize ? 0 : -18)
+    }
+
+    private func block(_ title: String, _ lines: [(name: String, value: String)], more: Int, none: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 4) {
+                    Text(title).font(SteelType.caption)
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                 }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(gauge.name)
-                .accessibilityValue(gauge.says)
-                .accessibilityAddTraits(gauge.kind == picked ? [.isButton, .isSelected] : .isButton)
+                .foregroundStyle(SharpitColor.slate)
+                if lines.isEmpty { Text(none).font(SteelType.font(16, weight: .medium)).tracking(-0.3) }
+                ForEach(lines, id: \.name) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(line.name).font(SteelType.font(16, weight: .medium)).tracking(-0.3).lineLimit(2)
+                        Spacer(minLength: 4)
+                        Text(line.value).font(SteelType.font(14, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(SharpitColor.slate).fixedSize()
+                    }
+                }
+                if more > 0 { Text(more == 1 ? String(localized: "et 1 autre") : String(localized: "et \(more) autres")).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// What the server says to keep an eye on; the sore places already stand beside the figure.
+    @ViewBuilder
+    private var watched: some View {
+        let watch = (store.overview?.watch ?? []).filter { $0.key != "zone" }
+        if let first = watch.first {
+            SteelWhy(lead: String(localized: "À surveiller :"), word: first.title.lowercasedFirst + ".", reasons: watch.map { ($0.title, $0.detail) }, size: 20).padding(.top, 26)
+        }
+    }
+
+    // MARK: - Today
+
+    private func today(_ day: String) -> some View {
+        let order: [SteelGauge.Kind] = [.recovery, .sleep, .effort, .fuel]
+        let gauges = store.day.gauges(on: day).followed(features).sorted { (order.firstIndex(of: $0.kind) ?? 9) < (order.firstIndex(of: $1.kind) ?? 9) }
+        return VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: day == TrainingDayId.today() ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), trailing: String(localized: "tes deux semaines")).padding(.bottom, 2)
+            ForEach(gauges) { gauge in
+                SteelBodyLine(
+                    name: gauge.name, note: why(gauge.kind, day), symbol: Self.symbol(gauge.kind), ink: gauge.ink,
+                    values: Array(past(gauge.kind, day).suffix(14)), value: gauge.says
+                ) { store.leaf = leaf(of: gauge.kind) }
             }
         }
     }
 
-    @ViewBuilder
-    private func factor(_ day: String) -> some View {
-        if let gauge = store.day.gauges(on: day).first(where: { $0.kind == picked }) {
-            let through = store.factor(picked, isLong: isLong)
-            VStack(alignment: .leading, spacing: 0) {
-                Button { open(picked) } label: {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(gauge.name).font(SteelType.font(22, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
-                            Spacer(minLength: 8)
-                            Text(gauge.says).font(SteelType.font(22, weight: .medium, relativeTo: .title3)).tracking(-0.4)
-                        }
-                        if let why = why(day) { Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.leading) }
-                        if let through { SteelLane(factor: through, ink: gauge.ink).padding(.top, 8) }
-                    }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                if through != nil { span.padding(.top, 6) }
-            }
+    /// Day by day: the effort's own curve is kept by the week.
+    private func past(_ kind: SteelGauge.Kind, _ day: String) -> [Double?] {
+        kind == .effort ? (store.day.reads[day]?.effort?.strainPerformance?.history ?? []).map(\.strain) : store.factor(kind, isLong: false, until: day)?.values ?? []
+    }
+
+    private static func symbol(_ kind: SteelGauge.Kind) -> String {
+        switch kind {
+        case .recovery: "bolt.fill"
+        case .sleep: "moon.fill"
+        case .effort: "figure.run"
+        case .fuel: "flame.fill"
         }
     }
 
-    /// Only the heart has a year behind it: the others say what they show.
-    @ViewBuilder
-    private var span: some View {
-        switch picked {
-        case .recovery:
-            SteelAsk(lead: String(localized: "Sur"), word: isLong ? String(localized: "6 mois") : String(localized: "6 semaines"), choices: [true, false].map { long in
-                SteelChoice(title: long ? String(localized: "6 mois") : String(localized: "6 semaines"), isChosen: long == isLong) { withAnimation(.smooth) { isLong = long } }
-            }, size: 17)
-        case .sleep: Text("Tes 30 dernières nuits").font(SteelType.note).foregroundStyle(SharpitColor.slate)
-        case .effort: Text("Ta charge, semaine par semaine").font(SteelType.note).foregroundStyle(SharpitColor.slate)
-        case .fuel: Text("Tes deux dernières semaines").font(SteelType.note).foregroundStyle(SharpitColor.slate)
-        }
-    }
-
-    private func why(_ dayId: String) -> String? {
+    private func why(_ kind: SteelGauge.Kind, _ dayId: String) -> String? {
         let day = store.day.reads[dayId]
-        switch picked {
+        switch kind {
         case .sleep:
-            return day?.sleep?.stages.awakeMin.flatMap { $0 >= 20 ? String(localized: "\(SteelBodyWords.minutes($0)) éveillé cette nuit.") : nil }
+            return day?.sleep.map { String(localized: "\(SteelBodyWords.minutes($0.targetMin)) visées") }
         case .recovery:
             guard let today = day?.recovery?.today, let low = today.hrvBaselineLow, let high = today.hrvBaselineHigh else { return nil }
-            return String(localized: "\(Int(low.rounded())) à \(Int(high.rounded())) d’habitude.")
-        case .fuel: return store.day.gauges(on: dayId).first { $0.kind == .fuel }?.place == nil ? String(localized: "Rien de noté aujourd’hui.") : nil
+            return String(localized: "\(Int(low.rounded())) à \(Int(high.rounded())) d’habitude")
+        case .fuel: return nil
         case .effort:
             guard let band = day?.effort?.targetBand else { return nil }
-            return String(localized: "Ta zone du jour : \(SteelBodyWords.number(band.low)) à \(SteelBodyWords.number(band.high)).")
+            return String(localized: "\(SteelBodyWords.number(band.low)) à \(SteelBodyWords.number(band.high)) conseillé")
         }
     }
 
@@ -141,76 +193,6 @@ struct SteelBodyPage: View {
         }
     }
 
-    private func open(_ kind: SteelGauge.Kind) {
-        store.leaf = leaf(of: kind)
-    }
-
-    /// What the server says to keep an eye on; the sore places have their own door on the figure.
-    @ViewBuilder
-    private var watched: some View {
-        let watch = (store.overview?.watch ?? []).filter { $0.key != "zone" }
-        if !watch.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelHead(title: String(localized: "À surveiller")).padding(.bottom, 2)
-                ForEach(watch) { item in
-                    let key = V1HealthMarker.Key(rawValue: item.key)
-                    Button { if let key { store.leaf = .marker(key) } } label: { SteelItem(item.title, note: item.detail) }.buttonStyle(.plain).disabled(key == nil)
-                }
-            }
-            .padding(.top, 34)
-        }
-    }
-
-    // MARK: - On the figure
-
-    private var figure: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(spacing: 4))
-        return layout {
-            Button { store.leaf = .muscles } label: {
-                SteelBodyFigure(heat: .levels(SteelMuscles.heat(of: store.tired))).frame(width: 164, height: 300).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Tes muscles")
-            VStack(alignment: .leading, spacing: 22) {
-                door(.muscles, String(localized: "Muscles"), muscles.0, muscles.1)
-                door(.zones, String(localized: "Zones sensibles"), zones.0, zones.1)
-                if features.isOn(.journal) { door(.journal, String(localized: "Journal"), store.day.today.isToday && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir"), String(localized: "Ta journée")) }
-            }
-        }
-        .padding(.leading, typeSize.isAccessibilitySize ? 0 : -18)
-    }
-
-    private var muscles: (String, String) {
-        guard store.hasMuscles else { return (String(localized: "Pas encore lus"), String(localized: "Après ta prochaine séance")) }
-        guard let first = store.tired.first else { return (String(localized: "Tous frais"), String(localized: "Tu peux charger")) }
-        let others = store.tired.count - 1
-        return (String(localized: "\(MuscleFreshnessReadout.name(first)) à ménager"), others == 0 ? String(localized: "Le reste est frais") : String(localized: "et \(others) autres"))
-    }
-
-    private var zones: (String, String) {
-        let sore = store.sore
-        guard let first = sore.first else { return (String(localized: "Rien à suivre"), String(localized: "Dis-le si ça change")) }
-        let name = first.severity.map { String(localized: "\(first.title), \($0) sur 10") } ?? first.title
-        return (name, sore.count == 1 ? first.strategyLabel : String(localized: "\(sore.count - 1) autres suivies"))
-    }
-
-    private func door(_ leaf: SteelBodyLeaf, _ name: String, _ says: String, _ more: String) -> some View {
-        Button { store.leaf = leaf } label: { note(name, says, more) }.buttonStyle(.plain)
-    }
-
-    private func note(_ name: String, _ says: String, _ more: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-            Text(says).font(SteelType.font(16, weight: .medium)).tracking(-0.5)
-            Text(more).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-        }
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-    }
-
     // MARK: - Over months
 
     private static let slowKeys: [V1HealthMarker.Key] = [.weight, .restingHr, .vo2max, .bodyFatPct, .steps, .respiration, .visceralFat]
@@ -219,16 +201,17 @@ struct SteelBodyPage: View {
     private var slow: some View {
         let markers = Self.slowKeys.compactMap(store.marker)
         if !markers.isEmpty || store.overview?.synthesis.biologicalAge != nil {
-            VStack(alignment: .leading, spacing: 18) {
-                SteelHead(title: String(localized: "Dans le temps long"))
-                SteelPairs {
-                    ForEach(markers) { marker in
-                        Button { store.leaf = .marker(marker.key) } label: { SteelMarkerRule(marker: marker) }
-                            .buttonStyle(.plain)
-                    }
-                    age
+            VStack(alignment: .leading, spacing: 0) {
+                SteelHead(title: String(localized: "Dans le temps long"), trailing: String(localized: "ton mois")).padding(.bottom, 2)
+                age
+                ForEach(markers) { marker in
+                    SteelBodyLine(
+                        name: SteelMarkerWords.name(marker.key), note: SteelMarkerWords.note(marker), symbol: Self.symbol(marker.key), ink: SteelMarkerWords.ink(marker.key),
+                        values: marker.series.map(\.value), value: SteelMarkerWords.says(marker)
+                    ) { store.leaf = .marker(marker.key) }
                 }
             }
+            .padding(.top, 34)
         } else if case .failed(let message) = store.health.phase {
             VStack(alignment: .leading, spacing: 6) {
                 SteelWordFlow {
@@ -237,67 +220,91 @@ struct SteelBodyPage: View {
                 }
                 Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }
+            .padding(.top, 34)
+        }
+    }
+
+    private static func symbol(_ key: V1HealthMarker.Key) -> String {
+        switch key {
+        case .weight: "scalemass.fill"
+        case .restingHr, .hrv: "heart.fill"
+        case .vo2max: "lungs.fill"
+        case .steps: "shoeprints.fill"
+        case .respiration: "wind"
+        case .sleep: "moon.fill"
+        case .bodyFatPct, .visceralFat, .musclePct: "percent"
         }
     }
 
     @ViewBuilder
     private var age: some View {
         if let age = store.overview?.synthesis.biologicalAge {
-            Button { store.leaf = .age } label: {
-                let gap = SteelAgePage.gap(age)
-                VStack(alignment: .leading, spacing: 0) {
-                    SteelFigure(name: String(localized: "Âge du corps"), value: String(localized: "\(Int(age.years.rounded())) ans"))
-                    if let civil = age.chronologicalYears {
-                        SteelMarks(
-                            ink: SteelInk.moss.color, place: SteelAgePage.share(age.years, civil: civil),
-                            usual: min(0.5, SteelAgePage.share(age.years, civil: civil))...max(0.5, SteelAgePage.share(age.years, civil: civil))
-                        )
-                        .frame(height: 20).padding(.top, 6)
-                    }
-                    if let gap { Text(gap).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+            SteelBodyLine(name: String(localized: "Âge du corps"), note: SteelAgePage.gap(age), symbol: "figure.stand", ink: .moss, value: String(localized: "\(Int(age.years.rounded())) ans")) { store.leaf = .age }
         } else if store.overview?.synthesis.biologicalAgeRequiresPro == true {
-            Button { isAskingPro = true } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    SteelFigure(name: String(localized: "Âge du corps"), value: "Pro")
-                    Text("Avec SharpIt Pro").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+            SteelBodyLine(name: String(localized: "Âge du corps"), note: String(localized: "Avec SharpIt Pro"), symbol: "figure.stand", ink: .moss, value: "Pro") { isAskingPro = true }
         }
     }
 
-    // MARK: - Doors
+    // MARK: - What the athlete keeps
 
-    private var doorsOut: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            let tests = store.blood.tests
-            row(String(localized: "Analyses de sang"), tests.first.map { SteelSeasonWords.day($0.sampledAt) } ?? String(localized: "à importer"), "drop.fill") {
+    private var beside: some View {
+        let tests = store.blood.tests
+        return VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "Ce que tu notes")).padding(.bottom, 2)
+            if features.isOn(.journal) {
+                SteelBodyLine(name: String(localized: "Journal"), symbol: "book.closed.fill", ink: .gold, value: store.day.today.isToday && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir")) { store.leaf = .journal }
+            }
+            SteelBodyLine(name: String(localized: "Analyses de sang"), symbol: "drop.fill", ink: .rose, value: tests.first.map { SteelSeasonWords.day($0.sampledAt) } ?? String(localized: "à importer")) {
                 store.leaf = tests.isEmpty ? .bloodImport : .blood
             }
-            row(String(localized: "Tes seuils"), store.profile?.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "", "gauge.with.needle") { door = .thresholds }
-            row(String(localized: "Toi et les réglages"), "", "person.fill") { door = .me }
-            if store.overview.map({ $0.synthesis.normed > 0 }) == true {
-                SteelSoftButton(String(localized: "Partager ton bilan"), symbol: "square.and.arrow.up") { store.leaf = .share }
-                    .padding(.top, 14)
-            }
         }
-        .steelPush(item: $door) { door in
-            Group {
-                switch door {
-                case .thresholds: SteelMeLeafPage(store: me, route: .thresholds, open: open)
-                case .me: SteelMePage(store: me, open: open)
+    }
+}
+
+/// One measure on one line: its sign, its name and what it is read against, where it went, where it is.
+struct SteelBodyLine: View {
+    let name: String
+    var note: String?
+    let symbol: String
+    let ink: SteelInk
+    var values: [Double?] = []
+    let value: String
+    let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Button(action: action) {
+            SteelItem(name: name, note: note, mark: SteelEngraving(mark: .symbol(symbol), ink: ink, isLit: true)) {
+                HStack(spacing: 14) {
+                    if !typeSize.isAccessibilitySize, values.compactMap(\.self).count > 2 { SteelSpark(values: values, ink: ink).frame(width: 60, height: 26) }
+                    SteelItemValue(text: value).lineLimit(1).frame(minWidth: 62, alignment: .trailing)
                 }
             }
         }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityElement(children: .combine)
     }
+}
 
-    private func row(_ name: String, _ value: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { SteelItem(name, value, mark: SteelEngraving(mark: .symbol(symbol))) }.buttonStyle(.plain)
+/// Where a measure went, small enough for a line: no scale, no date, its last value a bead.
+private struct SteelSpark: View {
+    let values: [Double?]
+    let ink: SteelInk
+
+    var body: some View {
+        Canvas { context, size in
+            let known = values.compactMap(\.self)
+            guard values.count > 1, let low = known.min(), let high = known.max() else { return }
+            let room = max(high - low, .ulpOfOne)
+            func point(_ index: Int, _ value: Double) -> CGPoint {
+                CGPoint(x: 4 + (size.width - 9) * CGFloat(index) / CGFloat(values.count - 1), y: high == low ? size.height / 2 : 4 + (size.height - 8) * CGFloat(1 - (value - low) / room))
+            }
+            let points = values.enumerated().compactMap { index, value in value.map { point(index, $0) } }
+            context.stroke(SteelBend.path(points), with: .color(ink.color.opacity(0.75)), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            if let last = points.last { context.fill(Path(ellipseIn: CGRect(x: last.x - 3.5, y: last.y - 3.5, width: 7, height: 7)), with: .color(ink.color)) }
+        }
+        .steelTraced(duration: 0.6)
+        .accessibilityHidden(true)
     }
 }
 
@@ -332,29 +339,12 @@ struct SteelBodyLeafPage: View {
     }
 }
 
-/// A marker over months, against where the athlete usually stands.
-struct SteelMarkerRule: View {
-    let marker: V1HealthMarker
-
-    var body: some View {
-        let value = SanteReadout.value(marker), name = SteelMarkerWords.name(marker.key)
-        let says = [marker.key == .steps ? Int(marker.value.rounded()).formatted(.number.locale(AppLanguage.locale)) : value.text, SteelMarkerWords.unit(marker.key)].compactMap(\.self).joined(separator: " ")
-        Group {
-            if let usual = SteelUsual.range(marker.series.map(\.value), floor: SteelMarkerWords.floor(marker.key)) {
-                SteelWideRule(name: name, value: says, note: SteelMarkerWords.note(marker), place: SteelGauge.place(marker.value, in: usual), usual: SteelGauge.band, ink: SteelMarkerWords.ink(marker.key))
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    SteelFigure(name: name, value: says)
-                    Text(SteelMarkerWords.note(marker)).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-                }
-            }
-        }
-        .multilineTextAlignment(.leading)
-        .contentShape(.rect)
-    }
-}
-
 enum SteelMarkerWords {
+    /// « 62,4 kg ».
+    static func says(_ marker: V1HealthMarker) -> String {
+        [marker.key == .steps ? Int(marker.value.rounded()).formatted(.number.locale(AppLanguage.locale)) : SanteReadout.value(marker).text, unit(marker.key)].compactMap(\.self).joined(separator: " ")
+    }
+
     static func name(_ key: V1HealthMarker.Key) -> String {
         key == .restingHr ? String(localized: "Pouls au repos") : SanteReadout.title(key)
     }

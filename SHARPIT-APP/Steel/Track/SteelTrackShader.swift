@@ -20,7 +20,8 @@ nonisolated enum SteelTrackShader {
         var isDark: Float = 0
         /// How present the white bead is at the end of what is filled.
         var bead: Float = 0
-        var riders: Float = 0
+        /// How many colours run along what is filled; none leaves it plain.
+        var tints: Float = 0
         var rail: Float = 331
         /// Rounds the struct to the shader's own stride.
         var padding: Float = 0
@@ -29,7 +30,7 @@ nonisolated enum SteelTrackShader {
     static let source = """
     #include <metal_stdlib>
     using namespace metal;
-    struct U { float2 mid; float2 size; float scale, theta, len, m, now, dark, bead, riders, rail; };
+    struct U { float2 mid; float2 size; float scale, theta, len, m, now, dark, bead, tints, rail; };
     struct V { float4 at [[position]]; };
     vertex V trackV(uint i [[vertex_id]]) { float2 p = float2((i << 1) & 2, i & 2); V o; o.at = float4(p * float2(2, -2) + float2(-1, 1), 0, 1); return o; }
     // Where a point falls: how far along the track (0 to 1), how far from its middle line, and the nearest point of that line.
@@ -38,13 +39,15 @@ nonisolated enum SteelTrackShader {
     static F fall(constant U &c, float2 p, float hi) { float s; if (abs(c.theta) < 2e-3) s = (p.x - c.mid.x) / c.len; else { float R = c.len / c.theta; float2 v = p - float2(c.mid.x, c.mid.y + R); s = atan2(v.x, R > 0 ? -v.y : v.y) / abs(c.theta); }
       s = clamp(s, -0.5, hi - 0.5); float2 q = onto(c, s), e = p - q; float d = length(e); return { s + 0.5, d, d > 1e-4 ? e / d : float2(0, -1) }; }
     static void over(thread float4 &b, float3 c, float a) { b = float4(c * a + b.rgb * (1 - a), a + b.a * (1 - a)); }
-    fragment float4 trackF(V in [[stage_in]], constant U &c [[buffer(0)]]) {
+    fragment float4 trackF(V in [[stage_in]], constant U &c [[buffer(0)]], constant float4 *tint [[buffer(1)]]) {
       float2 p = in.at.xy / c.scale; float k = c.scale;
       F f = fall(c, p, 1); if (f.d > 48) return float4(0);
       #define COV(x) saturate(0.5 - (x) * k)
       float4 o = float4(0); bool dark = c.dark > 0.5;
       over(o, (dark ? float3(44, 44, 48) : float3(233, 234, 240)) / 255, COV(f.d - 5));
-      if (c.now > 0) { F g = fall(c, p, c.now); over(o, (dark ? float3(180, 219, 42) : float3(141, 182, 0)) / 255, COV(g.d - 5)); }
+      if (c.now > 0) { F g = fall(c, p, c.now); float3 fill = (dark ? float3(180, 219, 42) : float3(141, 182, 0)) / 255;
+        if (c.tints > 1) { float x = saturate(g.u) * (c.tints - 1); int i = int(x), j = min(i + 1, int(c.tints) - 1); fill = mix(tint[i].rgb, tint[j].rgb, fract(x)); }
+        over(o, fill, COV(g.d - 5)); }
       float b = distance(p, onto(c, c.now - 0.5)); over(o, float3(0), 0.12 * c.bead * saturate(1 - (b - 9) / 5)); over(o, float3(1), c.bead * COV(b - 10)); over(o, (dark ? float3(180, 219, 42) : float3(141, 182, 0)) / 255, c.bead * COV(b - 6));
       return o;
     }

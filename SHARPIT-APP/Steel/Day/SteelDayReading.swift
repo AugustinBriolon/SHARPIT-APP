@@ -15,6 +15,8 @@ nonisolated struct SteelDaySentence: Equatable, Sendable {
     var word: String
     var why: String?
     var action: Action
+    /// Stands where the hour does, once there is no hour to say.
+    var symbol: String?
 
     /// The session it speaks of; empty when it speaks of something else.
     var sessionId: String { if case .openSession(let id) = action { id } else { "" } }
@@ -37,6 +39,8 @@ nonisolated struct SteelDayFacts: Equatable, Sendable {
     var isWaitingForData = false
     /// The day is over: it is told, nothing in it is asked for.
     var isPast = false
+    var strain: Double?
+    var eaten: Int?
 
     struct Proposal: Equatable, Sendable {
         var isEasier: Bool
@@ -60,13 +64,21 @@ nonisolated struct SteelDayFacts: Equatable, Sendable {
 }
 
 nonisolated enum SteelDayReading {
-    static func sentence(for facts: SteelDayFacts, at hour: Double) -> SteelDaySentence {
+    /// `now` is the clock's hour, nil on another day than today.
+    static func sentence(for facts: SteelDayFacts, at hour: Double, now: Double? = nil) -> SteelDaySentence {
         let small = SteelWords.clock(hour)
         if facts.isWaitingForData {
             return .init(
                 small: String(localized: "Bienvenue"), lead: String(localized: "Je t’attends,"),
                 word: String(localized: "relie ta montre."), why: String(localized: "Une nuit suffit pour commencer."),
                 action: .openSources
+            )
+        }
+        if hour >= facts.hours.upperBound, now.map({ $0 >= facts.hours.upperBound }) ?? facts.isPast { return closed(facts, at: hour) }
+        if let now, now < facts.hours.lowerBound, hour <= facts.hours.lowerBound, facts.wake == nil {
+            return .init(
+                small: String(localized: "C’est la nuit"), lead: String(localized: "Dors encore,"), word: String(localized: "je veille."),
+                why: nil, action: .openSleep, symbol: "moon.stars.fill"
             )
         }
         if facts.isPast { return told(facts, small: small, at: hour) }
@@ -87,6 +99,24 @@ nonisolated enum SteelDayReading {
             )
         }
         return settled(facts, small: small, at: hour)
+    }
+
+    /// The day is over: what it held, in place of the hour it stopped at.
+    private static func closed(_ facts: SteelDayFacts, at hour: Double) -> SteelDaySentence {
+        let done = facts.sessions.filter { $0.state == .done }
+        var said = told(facts, small: "", at: hour)
+        if done.count > 1 {
+            said = .init(small: "", lead: String(localized: "\(done.count) séances,"), word: "", why: nil, action: .openWeek)
+        }
+        let minutes = done.compactMap(\.minutes).reduce(0, +)
+        if minutes > 0 { said.word = SteelWords.longDuration(minutes) + "." } else if done.count > 1 { said.word = String(localized: "c’est fait.") }
+        let rest = [
+            facts.strain.map { String(localized: "Effort \($0.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)))") },
+            facts.eaten.map { String(localized: "\($0.formatted(.number.locale(AppLanguage.locale))) kcal mangées") },
+        ].compactMap(\.self)
+        said.why = rest.isEmpty ? nil : rest.joined(separator: ", ")
+        (said.small, said.symbol) = (String(localized: "Journée finie"), "moon.stars.fill")
+        return said
     }
 
     /// A day gone by: the session of the hour held, or that there was none.

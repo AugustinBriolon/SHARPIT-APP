@@ -4,6 +4,8 @@ struct SteelDayPage: View {
     let store: SteelDayStore
     let plan: PlanStore
     let recordings: SteelRecordings
+    /// The athlete's own highest heart rate, once given.
+    var topHeart: Double?
     let open: SteelOpener
 
     /// Where the finger holds the day; nil follows the clock.
@@ -75,15 +77,23 @@ struct SteelDayPage: View {
     /// The page of a day: the one shown, or one beside it while a finger turns it.
     private func column(_ day: String, now: Date) -> some View {
         let sessions = sessions(on: date(of: day)), facts = store.facts(sessions: sessions, on: day)
-        let isToday = day == TrainingDayId.today()
+        let clock: Double? = day == TrainingDayId.today() ? Self.hour(of: now) : nil
+        let held = day == shown ? heldHour : nil
+        let home = min(facts.hours.upperBound, max(facts.hours.lowerBound, clock ?? facts.hours.upperBound))
         let hour = Binding(
-            get: { min(facts.hours.upperBound, max(facts.hours.lowerBound, (day == shown ? heldHour : nil) ?? (isToday ? Self.hour(of: now) : 24))) },
-            set: { heldHour = $0 }
+            get: { held.map { min(facts.hours.upperBound, max(facts.hours.lowerBound, $0)) } ?? home },
+            // Close to where it left from, the grip falls back into place.
+            set: { heldHour = abs($0 - home) < 0.2 ? nil : $0 }
         )
+        let heat = heat(of: sessions, on: day, hours: facts.hours)
         return
             VStack(alignment: .leading, spacing: 0) {
-                SteelDayRing(facts: facts, hour: hour, open: { open(.session($0.id)) }) {
-                    heart(facts: facts, hour: hour.wrappedValue, isShown: day == shown)
+                SteelDayRing(
+                    facts: facts, hour: hour, heat: heat,
+                    home: held == nil ? nil : clock == nil ? (home, String(localized: "Fin de journée"), "moon.stars") : (home, String(localized: "Maintenant"), "arrow.counterclockwise"),
+                    open: { open(.session($0.id)) }, comeBack: { withAnimation(SharpitMotion.gated(.smooth(duration: 0.6))) { heldHour = nil } }
+                ) {
+                    heart(facts: facts, hour: hour.wrappedValue, now: clock, bpm: held.flatMap(heat.bpm(at:)), isShown: day == shown)
                 }
                 .padding(.horizontal, -24)
                 // Folds away under the bar as the day is read.
@@ -100,10 +110,24 @@ struct SteelDayPage: View {
             .padding(.bottom, 32)
     }
 
+    /// The day's heart, each session done laid over it with its own recording.
+    private func heat(of sessions: [SteelSession], on day: String, hours: ClosedRange<Double>) -> SteelDayHeat {
+        let read = store.reads[day]
+        return SteelDayHeat(
+            beats: read?.beats ?? [],
+            bouts: sessions.filter { $0.state == .done }.compactMap { session in
+                guard let start = session.hour, let minutes = session.minutes else { return nil }
+                let beats = session.activityId.flatMap { recordings.known[$0]?.measures.first { $0.kind == .heart }?.values } ?? []
+                return .init(start: start, hours: Double(minutes) / 60, beats: beats, effort: session.effort)
+            },
+            hours: hours, rest: read?.recovery?.today.restingHr ?? 55, top: topHeart ?? 188
+        )
+    }
+
     // MARK: - Pieces
 
     @ViewBuilder
-    private func heart(facts: SteelDayFacts, hour: Double, isShown: Bool) -> some View {
+    private func heart(facts: SteelDayFacts, hour: Double, now: Double?, bpm: Int?, isShown: Bool) -> some View {
         switch store.today.phase {
         case .loading where isShown && !store.today.showsWholeDay:
             heartText(.init(small: "", lead: String(localized: "Je lis"), word: String(localized: "ta nuit"), why: nil, action: .openSleep), isLive: false)
@@ -116,17 +140,20 @@ struct SteelDayPage: View {
         case .unauthorized where isShown:
             heartText(.init(small: "", lead: String(localized: "Ta session"), word: String(localized: "a expiré."), why: nil, action: .openSources), isLive: false)
         default:
-            let sentence = SteelDayReading.sentence(for: facts, at: hour)
-            heartText(sentence, isLive: true)
+            let sentence = SteelDayReading.sentence(for: facts, at: hour, now: now)
+            heartText(sentence, bpm: sentence.symbol == nil ? bpm : nil, isLive: true)
                 .id("\(sentence.lead)\(sentence.word)")
                 .transition(.blurReplace)
                 .animation(SharpitMotion.gated(.smooth(duration: 0.28)), value: "\(sentence.lead)\(sentence.word)")
         }
     }
 
-    private func heartText(_ sentence: SteelDaySentence, isLive: Bool) -> some View {
+    private func heartText(_ sentence: SteelDaySentence, bpm: Int? = nil, isLive: Bool) -> some View {
         VStack(spacing: 0) {
-            Text(sentence.small).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
+            if let symbol = sentence.symbol {
+                Image(systemName: symbol).font(.system(size: 22, weight: .medium)).foregroundStyle(SteelInk.sky.color).padding(.bottom, 6).accessibilityHidden(true)
+            }
+            Text(bpm.map { String(localized: "\(sentence.small), \($0) battements") } ?? sentence.small).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
             SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
             if isLive {
                 GlassWord(sentence.word, size: 30) { act(on: sentence.action) }.padding(.top, 1)

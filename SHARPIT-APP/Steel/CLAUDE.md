@@ -34,6 +34,10 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - Sleep, recovery and effort turn on their own and leave Jour where it was; Corps follows Jour. A bar of the fourteen nights or of the week opens its day.
 - A day gone by is told (`SteelDayFacts.isPast`), never asked.
 
+**The ring's colours are the day's heart** (`SteelDayHeat`, 2026-12-24): Apple Health's heart rate by ten minutes, read on the iPhone and never sent, each session done laid over it with its own recording, on the training zones' colours, the low end stretched so that a walk or a tense hour shows. An hour nothing was read of is grey; no heart at all keeps the brand's green. The server holds no stress by the hour: the page never says « stress ». Slid away from now, the ring offers « Maintenant » in its own opening, and the grip falls back when close. A day over says « Journée finie » and what it held, never an hour.
+
+**Corps is one list** (`SteelBodyPage`, redone 2026-12-24): a sentence, the figure with the least fresh muscles and the sore places beside it, then one `SteelBodyLine` a measure (sign, name, what it is read against, where it went, where it is). What is rare is in « … », what the athlete says in « + ».
+
 **Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Jour: journal, feeling, status; Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
 
 **Jour and Semaine.**

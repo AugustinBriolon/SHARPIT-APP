@@ -119,7 +119,7 @@ struct SteelTimeTests {
     @Test("A day gone by is told, and asks for nothing")
     func aPastDayIsTold() {
         let facts = SteelDayFacts(sessions: [session(state: .done)], bedtime: 22.5, wake: 6.8, isPast: true)
-        #expect(SteelDayReading.sentence(for: facts, at: 24).word == "c’est fait.")
+        #expect(SteelDayReading.sentence(for: facts, at: 20).word == "c’est fait.")
         #expect(SteelDayReading.sentence(for: SteelDayFacts(sessions: [session(state: .missed)], isPast: true), at: 24).word == "pas faite.")
         #expect(SteelDayReading.sentence(for: SteelDayFacts(bedtime: 22.5, isPast: true), at: 24).lead == "Jour de repos,")
     }
@@ -137,6 +137,43 @@ struct SteelTimeTests {
         #expect(store.reads[today]?.sleep != nil)
         #expect(store.facts(sessions: []).isPast)
         #expect(!store.facts(sessions: [], on: today).isPast)
+    }
+
+    @Test("A day over is summed up, never left at an hour")
+    func aDayOverIsClosed() {
+        var ride = session("ride", state: .done)
+        ride.minutes = 60
+        var facts = SteelDayFacts(sessions: [session(state: .done), ride], bedtime: 22.5, wake: 6.8, strain: 14.2)
+        let night = SteelDayReading.sentence(for: facts, at: 22.5, now: 23)
+        #expect(night.small == "Journée finie" && night.symbol != nil)
+        #expect(night.lead == "2 séances," && night.why == "Effort 14,2")
+        // Looked at from noon, the evening is still ahead.
+        #expect(SteelDayReading.sentence(for: facts, at: 22.5, now: 12).symbol == nil)
+        facts.isPast = true
+        #expect(SteelDayReading.sentence(for: facts, at: 22.5).symbol != nil)
+        #expect(SteelDayReading.sentence(for: facts, at: 12).symbol == nil)
+        // Before the first night is read, the small hours are the night's.
+        #expect(SteelDayReading.sentence(for: SteelDayFacts(), at: 7, now: 2).lead == "Dors encore,")
+    }
+
+    @Test("The ring's colours come from the heart, a session's own first, and silence stays silent")
+    func theDayHasItsHeat() throws {
+        let calm = stride(from: 6.0, to: 12, by: 1.0 / 6).map { SteelBeat(hour: $0, bpm: 58) }
+        let heat = SteelDayHeat(beats: calm, bouts: [.init(start: 8, hours: 1, beats: [170, 175, 172], effort: 0.5)], hours: 6...22, rest: 50, top: 190)
+        #expect(heat.levels.count == SteelDayHeat.steps)
+        #expect(try #require(heat.levels[2]) < 0.4)
+        #expect(try #require(heat.levels[15]) > 0.85)
+        #expect(heat.bpm(at: 8.5) == 175 && heat.bpm(at: 20) == nil)
+        #expect(heat.levels[SteelDayHeat.steps - 1] == nil)
+        // A short gap is crossed, not a long one.
+        let holed = SteelDayHeat(beats: calm.filter { !(9...9.5).contains($0.hour) }, hours: 6...22)
+        #expect(holed.bpm(at: 9.3) != nil)
+        let left = SteelDayHeat(beats: calm.filter { !(7...10).contains($0.hour) }, hours: 6...22)
+        #expect(left.bpm(at: 8.5) == nil)
+        // With no heart at all, an effort still warms its hour.
+        let bare = SteelDayHeat(bouts: [.init(start: 8, hours: 1, effort: 0.8)], hours: 6...22)
+        #expect(bare.levels.compactMap(\.self).count == 6)
+        #expect(SteelDayHeat.level(bpm: 40, rest: 50, top: 190) == 0.34 && SteelDayHeat.level(bpm: 210, rest: 50, top: 190) == 0.94)
     }
 
     // MARK: - Semaine

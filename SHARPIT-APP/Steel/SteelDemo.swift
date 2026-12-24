@@ -92,8 +92,17 @@ struct SteelDemoHost: View {
     }
 }
 
-struct SteelDemoDay: SteelDayServing {
+struct SteelDemoDay: SteelDayServing, SteelHeartReading {
     let state: SteelDemo
+
+    /// A quiet morning, a walk at noon, a tense hour, and the watch left aside for a while.
+    func beats(on day: Date) async -> [SteelBeat] {
+        let end = Calendar.current.isDateInToday(day) ? Date.now.timeIntervalSince(Calendar.current.startOfDay(for: .now)) / 3_600 : 23.5
+        return stride(from: 6.5, to: end, by: 1.0 / 6).filter { !(9.2...10.6).contains($0) }.map { hour in
+            let walk = (12.2...13).contains(hour) ? 42.0 : 0, tense = 34 * exp(-pow((hour - 15.3) / 0.6, 2)), evening = 22 * exp(-pow((hour - 19) / 0.8, 2))
+            return SteelBeat(hour: hour, bpm: 61 + 5 * sin(hour * 3) + walk + tense + evening)
+        }
+    }
 
     func today(trainingDayId: String, token: String) async throws -> V1TodayResponse {
         if state == .offline { throw SharpitAPIError.transport }

@@ -28,6 +28,13 @@ struct SteelStrainPage: View {
             fatigue(effort)
             week(effort).padding(.top, 34)
             fitness(effort).padding(.top, 38)
+            if let weeks = SteelFactor(named: effort.weeklyTss.map { ($0.label, $0.tss) }, floor: 40) {
+                VStack(alignment: .leading, spacing: 10) {
+                    SteelHead(title: String(localized: "Ta charge, semaine par semaine"))
+                    SteelLane(factor: weeks, ink: .indigo, height: 110)
+                }
+                .padding(.top, 34)
+            }
             ahead(effort, day).padding(.top, 34)
         } else {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ton effort")) { Task { await store.day.read(day) } }

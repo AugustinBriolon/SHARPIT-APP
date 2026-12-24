@@ -39,9 +39,12 @@ final class SteelTrackLayerView: UIView {
         var filled: Double
         var bead: Double
         var isDark: Bool
+        /// The colours along what is filled, evenly spread over the whole track.
+        var tints: [SIMD4<Float>] = []
     }
 
     private var uniforms = SteelTrackShader.Uniforms()
+    private var tints: [SIMD4<Float>] = []
     private var isStale = true
     private let pass = MTLRenderPassDescriptor()
     private var metalLayer: CAMetalLayer? { layer as? CAMetalLayer }
@@ -94,8 +97,9 @@ final class SteelTrackLayerView: UIView {
         next.bead = Float(pose.bead)
         next.isDark = pose.isDark ? 1 : 0
         next.rail = Float(pose.railLength)
-        if next != uniforms {
-            uniforms = next
+        next.tints = Float(pose.tints.count)
+        if next != uniforms || pose.tints != tints {
+            (uniforms, tints) = (next, pose.tints)
             isStale = true
         }
     }
@@ -116,6 +120,8 @@ final class SteelTrackLayerView: UIView {
         else { return }
         encoder.setRenderPipelineState(forge.pipeline)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SteelTrackShader.Uniforms>.stride, index: 0)
+        let colours = tints.isEmpty ? [.zero] : tints
+        encoder.setFragmentBytes(colours, length: MemoryLayout<SIMD4<Float>>.stride * colours.count, index: 1)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
         if withViews {

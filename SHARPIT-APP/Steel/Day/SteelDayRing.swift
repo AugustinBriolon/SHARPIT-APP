@@ -5,7 +5,11 @@ import SwiftUI
 struct SteelDayRing<Heart: View>: View {
     let facts: SteelDayFacts
     @Binding var hour: Double
+    let heat: SteelDayHeat
+    /// Where the finger left from: now, or the end of a day gone by. Nil while it stands there.
+    var home: (hour: Double, name: String, symbol: String)?
     let open: (SteelSession) -> Void
+    let comeBack: () -> Void
     @ViewBuilder let heart: Heart
 
     @State private var isFilled = false
@@ -22,7 +26,10 @@ struct SteelDayRing<Heart: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let crown = CGPoint(x: proxy.size.width / 2, y: Self.top)
-            SteelFilledRing(filled: isFilled ? facts.share(of: hour) : 0, crown: crown, isHeld: isHeld, hasGrip: isFilled)
+            SteelFilledRing(filled: isFilled ? facts.share(of: hour) : 0, crown: crown, isHeld: isHeld, hasGrip: isFilled, heat: heat)
+            if let home {
+                Circle().fill(SharpitColor.foreground).frame(width: 7, height: 7).position(SteelTrackGeometry.ringPoint(at: facts.share(of: home.hour), crown: crown)).allowsHitTesting(false).accessibilityHidden(true)
+            }
             handle(crown: crown)
             ForEach(facts.sessions.filter { $0.hour != nil }) { session in
                 if let start = session.hour { seat(session, at: start, crown: crown) }
@@ -30,7 +37,19 @@ struct SteelDayRing<Heart: View>: View {
             heart
                 .frame(width: 252)
                 .position(x: proxy.size.width / 2, y: Self.top + SteelTrackGeometry.ringDiameter / 2 - 2)
+            // In the opening of the ring, where the finger already is.
+            if let home, !isHeld {
+                Button(action: comeBack) {
+                    Label(home.name, systemImage: home.symbol).font(SteelType.font(14, weight: .semibold)).lineLimit(1)
+                        .padding(.horizontal, 14).frame(minHeight: 34).steelGlass(in: .capsule).contentShape(.capsule.inset(by: -6))
+                }
+                .buttonStyle(.plain)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .position(x: proxy.size.width / 2, y: Self.top + SteelTrackGeometry.ringDiameter - 12)
+                .transition(.scale(scale: 0.7).combined(with: .opacity))
+            }
         }
+        .animation(SharpitMotion.gated(.snappy(duration: 0.28)), value: home == nil || isHeld)
         .frame(height: Self.height)
         .steelSeen { isSeen = true }
         .onChange(of: isSeen && !facts.isWaitingForData, initial: true) { _, isReady in
@@ -91,6 +110,7 @@ private struct SteelFilledRing: View, Animatable {
     let crown: CGPoint
     let isHeld: Bool
     let hasGrip: Bool
+    let heat: SteelDayHeat
     @Environment(\.colorScheme) private var colorScheme
 
     var animatableData: Double {
@@ -99,7 +119,7 @@ private struct SteelFilledRing: View, Animatable {
     }
 
     var body: some View {
-        SteelTrackSurface(pose: .init(fold: 0, crown: crown, rail: .zero, railLength: 331, filled: filled, bead: 0, isDark: colorScheme == .dark))
+        SteelTrackSurface(pose: .init(fold: 0, crown: crown, rail: .zero, railLength: 331, filled: filled, bead: 0, isDark: colorScheme == .dark, tints: heat.tints(isDark: colorScheme == .dark)))
         SteelGrip(isHeld: isHeld).opacity(hasGrip ? 1 : 0).position(SteelTrackGeometry.ringPoint(at: filled, crown: crown))
     }
 }

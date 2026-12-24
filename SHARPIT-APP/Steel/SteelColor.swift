@@ -1,3 +1,4 @@
+import simd
 import SwiftUI
 
 /// The hues of the app's own design tokens, by subject: a sport, a pillar, a lit glyph. A hue never
@@ -60,6 +61,17 @@ nonisolated enum SteelColor {
             return Color(steel: cool.tint).mix(with: Color(steel: warm.tint), by: (effort - cool.at) / (warm.at - cool.at))
         }
         return Color(steel: stops[stops.count - 1].tint)
+    }
+
+    /// The same, for the GPU.
+    static func rgb(_ effort: Double, isDark: Bool) -> SIMD4<Float> {
+        func parts(_ hex: UInt32) -> SIMD4<Float> { [Float(hex >> 16 & 255) / 255, Float(hex >> 8 & 255) / 255, Float(hex & 255) / 255, 1] }
+        let stops = isDark ? darkStops : heatStops
+        guard effort > stops[0].at else { return parts(stops[0].tint) }
+        for (cool, warm) in zip(stops, stops.dropFirst()) where effort <= warm.at {
+            return simd_mix(parts(cool.tint), parts(warm.tint), SIMD4(repeating: Float((effort - cool.at) / (warm.at - cool.at))))
+        }
+        return parts(stops[stops.count - 1].tint)
     }
 
     // `SharpitColor.zone1` … `zone5`.

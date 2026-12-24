@@ -21,6 +21,8 @@ final class SteelDayStore {
         var effort: V1EffortResponse?
         /// The day's meals; nil until they are read, or when nothing was written down.
         var food: V1NutritionDay?
+        /// The heart through the day, from Apple Health.
+        var beats: [SteelBeat] = []
         /// The server answered, or could not.
         var isAsked = false
     }
@@ -33,6 +35,7 @@ final class SteelDayStore {
     /// The day the meals' own store stands on: before it answers, its figures are another day's.
     private var fedDay: String?
     private let meals: any NutritionServing
+    private let heart: any SteelHeartReading
     private let signals: any SleepServing & RecoveryServing & EffortServing
     private let wellness: any WellnessServing
     private let tokenProvider: () async throws -> String
@@ -51,6 +54,7 @@ final class SteelDayStore {
         self.status = ActivityStatusStore(client: status, tokenProvider: tokenProvider)
         self.signals = signals
         meals = nutrition
+        heart = signals as? any SteelHeartReading ?? SteelHealthHeart()
         self.wellness = wellness
         self.tokenProvider = tokenProvider
     }
@@ -87,6 +91,10 @@ final class SteelDayStore {
         known.recovery = known.recovery ?? DayReadCache.shared.lastKnown(V1RecoveryResponse.self, day: day)
         known.effort = known.effort ?? DayReadCache.shared.lastKnown(V1EffortResponse.self, day: day)
         reads[day] = known
+        if let date = TrainingDayId.date(day) {
+            let beats = await heart.beats(on: date)
+            if !beats.isEmpty { reads[day, default: Read()].beats = beats }
+        }
         guard let token = try? await tokenProvider() else { return }
         async let night = try? signals.sleep(trainingDayId: day, token: token)
         async let body = try? signals.recovery(trainingDayId: day, token: token)
@@ -189,7 +197,9 @@ final class SteelDayStore {
             },
             wake: sleep?.wakeMin.map { $0 / 60 },
             isWaitingForData: isWaiting(on: day),
-            isPast: day < TrainingDayId.today()
+            isPast: day < TrainingDayId.today(),
+            strain: reads[day]?.effort?.strain.score,
+            eaten: food(on: day).flatMap { $0.calories > 0 ? Int($0.calories.rounded()) : nil }
         )
     }
 

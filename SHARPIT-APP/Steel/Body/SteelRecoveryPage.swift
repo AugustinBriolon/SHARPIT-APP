@@ -7,6 +7,7 @@ struct SteelRecoveryPage: View {
 
     /// The morning turned to; nil stays on Jour's day.
     @State private var turned: String?
+    @State private var isLong = false
     private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
@@ -95,10 +96,13 @@ struct SteelRecoveryPage: View {
 
     @ViewBuilder
     private func heart(_ recovery: V1RecoveryResponse?, _ day: String) -> some View {
-        if let nights = store.factor(.recovery, isLong: false, until: day) {
+        if let nights = store.factor(.recovery, isLong: isLong, until: day) {
             VStack(alignment: .leading, spacing: 10) {
                 SteelHead(title: String(localized: "Variabilité du cœur"), trailing: recovery?.today.hrv.map { "\(Int($0.rounded())) ms" })
                 SteelLane(factor: nights, ink: .moss, height: 110)
+                SteelAsk(lead: String(localized: "Sur"), word: isLong ? String(localized: "6 mois") : String(localized: "6 semaines"), choices: [true, false].map { long in
+                    SteelChoice(title: long ? String(localized: "6 mois") : String(localized: "6 semaines"), isChosen: long == isLong) { withAnimation(.smooth) { isLong = long } }
+                }, size: 17)
             }
             .padding(.top, 34)
         }
