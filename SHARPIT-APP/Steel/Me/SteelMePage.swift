@@ -23,7 +23,7 @@ struct SteelMePage: View {
         let athlete = store.athlete
         let sports = PracticedSportCatalog.ordered(athlete.practicedSports?.sports ?? [])
         SteelLeaf(small: String(localized: "Toi")) {
-            head(athlete, sports).padding(.top, 10)
+            head(athlete).padding(.top, 10)
             VStack(spacing: 0) {
                 if !PracticedSportCatalog.isStrengthOnly(sports) {
                     door(.thresholds, String(localized: "Tes seuils"), "gauge.with.needle", .copper) {
@@ -31,12 +31,10 @@ struct SteelMePage: View {
                     }
                 }
                 door(.availability, String(localized: "Tes disponibilités"), "calendar", .azure, says: days(athlete)) {
-                    SteelWeekDots(isFree: V1TrainingAvailability.weekdaysMondayFirst.map { athlete.trainingAvailability?.availableWeekdays.contains($0) == true })
+                    SteelWeekDots(isFree: V1TrainingAvailability.weekdaysMondayFirst.map { athlete.trainingAvailability?.openWeekdays.contains($0) == true })
                 }
-                door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: kit(athlete)) {
-                    SteelStack(ids: athlete.equipment?.owned ?? [], most: 3) { id in
-                        SteelToolSign(id: id)
-                    }
+                door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: SteelMeWords.sports(sports) ?? "") {
+                    SteelStack(ids: sports, most: 3) { SteelSportSign(sport: $0) }
                 }
                 away(String(localized: "Tes objectifs"), "flag.checkered", .indigo) { open(.goals) }
                 away(String(localized: "Ce que je retiens"), "brain.fill", .rose) { open(.memory) }
@@ -91,8 +89,9 @@ struct SteelMePage: View {
 
     // MARK: - Doors
 
-    /// Who: the face, the name, the sports. Touched, it is corrected.
-    private func head(_ athlete: V1AthleteProfile, _ sports: [String]) -> some View {
+    /// Who: the face, the name, the age and the height. Touched, those are corrected: the card never shows
+    /// what the page behind it does not hold.
+    private func head(_ athlete: V1AthleteProfile) -> some View {
         Button { leaf = .account } label: {
             HStack(spacing: 16) {
                 AccountAvatar(size: 84)
@@ -104,7 +103,6 @@ struct SteelMePage: View {
                         }
                     }
                     if let body = SteelMeWords.body(birth: athlete.birthDate, height: athlete.heightCm) { Text(body).font(SteelType.label).foregroundStyle(SharpitColor.slate) }
-                    if !sports.isEmpty { SteelStack(ids: sports, most: 5, side: 28) { SteelSportSign(sport: $0) }.padding(.top, 4) }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate)
@@ -116,7 +114,6 @@ struct SteelMePage: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(SteelMeWords.sports(sports) ?? "")
         .accessibilityHint("Ouvre ton profil")
     }
 
@@ -143,13 +140,8 @@ struct SteelMePage: View {
     }
 
     private func days(_ athlete: V1AthleteProfile) -> String {
-        let count = athlete.trainingAvailability?.availableWeekdays.count ?? 0
+        let count = athlete.trainingAvailability?.openWeekdays.count ?? 0
         return count == 0 ? "" : count == 1 ? String(localized: "1 jour") : String(localized: "\(count) jours")
-    }
-
-    private func kit(_ athlete: V1AthleteProfile) -> String {
-        let count = athlete.equipment?.owned.count ?? 0
-        return count == 0 ? "" : count == 1 ? String(localized: "1 objet") : String(localized: "\(count) objets")
     }
 
     private var linked: String {

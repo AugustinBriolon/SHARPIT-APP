@@ -103,10 +103,18 @@ nonisolated struct SteelDayHeat: Equatable, Sendable {
         return 0.94
     }
 
-    /// The ring's colours, one a slot; where nothing was read, the bare track shows. With nothing read at
-    /// all, the brand's own green.
+    /// The ring's colours, one a slot, never missing: a ring with holes read as one that wipes itself out
+    /// (the athlete, 2026-12-24). A silence passes from the colour before it to the one after; with no
+    /// heart read at all, it is the brand's own green. The heart itself is only said where it was read.
     func tints(isDark: Bool) -> [SIMD4<Float>] {
-        let silent: SIMD4<Float> = beats.contains { $0 != nil } ? SteelColor.rgb(0.34, isDark: isDark) * [1, 1, 1, 0] : SteelColor.rgb(0.52, isDark: isDark)
-        return levels.map { $0.map { SteelColor.rgb($0, isDark: isDark) } ?? silent }
+        let known = levels.indices.filter { levels[$0] != nil }
+        guard beats.contains(where: { $0 != nil }), let first = known.first, let last = known.last else {
+            return levels.map { SteelColor.rgb($0 ?? 0.52, isDark: isDark) }
+        }
+        return levels.indices.map { index in
+            let before = known.last { $0 <= index } ?? first, after = known.first { $0 >= index } ?? last
+            let low = levels[before] ?? 0, high = levels[after] ?? 0
+            return SteelColor.rgb(before == after ? low : low + (high - low) * Double(index - before) / Double(after - before), isDark: isDark)
+        }
     }
 }

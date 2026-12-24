@@ -48,7 +48,7 @@ nonisolated enum SteelTrackShader {
       float4 o = float4(0); bool dark = c.dark > 0.5;
       bool lit = c.tints > 1; float half_ = lit ? 8.5 : 5;
       if (lit && c.now > 0) { F g = fall(c, p, c.now); float4 t = shade(tint, c.tints, g.u); over(o, t.rgb, t.a * (dark ? 0.34 : 0.26) * exp(-max(g.d - 8, 0.0) / 6.5)); }
-      over(o, (dark ? float3(44, 44, 48) : float3(233, 234, 240)) / 255, COV(f.d - (lit ? 3.0 : 5.0)));
+      over(o, (dark ? float3(44, 44, 48) : float3(233, 234, 240)) / 255, COV(f.d - (lit ? 8.5 : 5.0)));
       if (c.now > 0) { F g = fall(c, p, c.now); float3 fill = (dark ? float3(180, 219, 42) : float3(141, 182, 0)) / 255;
         if (lit) { float4 t = shade(tint, c.tints, g.u); fill = mix(t.rgb, float3(1), 0.16 * saturate(1 - g.d / half_)); over(o, fill, t.a * COV(g.d - half_)); } else over(o, fill, COV(g.d - 5)); }
       float b = distance(p, onto(c, c.now - 0.5)); over(o, float3(0), 0.12 * c.bead * saturate(1 - (b - 9) / 5)); over(o, float3(1), c.bead * COV(b - 10)); over(o, (dark ? float3(180, 219, 42) : float3(141, 182, 0)) / 255, c.bead * COV(b - 6));

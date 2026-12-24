@@ -1,0 +1,326 @@
+import Metal
+import QuartzCore
+import SwiftUI
+import UIKit
+import simd
+
+/// A real body in three dimensions, each muscle on the colour of its freshness: a finger across it turns
+/// it round, two bring it closer, a touch says which muscle is under it.
+///
+/// Both shapes come from BodyParts3D's skin (© The Database Center for Life Science, CC Attribution 4.0):
+/// `scripts/steel-human.py` makes it a plain mannequin, cuts it into the catalog's muscles, and draws the
+/// woman out of it, the only body published being a man's.
+struct SteelHuman: View {
+    let muscles: [V1MuscleFreshnessEntry]
+    let shape: SteelHumanShape
+    var turntable: SteelTurntable
+    /// The one muscle in full colour, the others stepping back.
+    var chosen: String?
+    var canZoom = false
+    let touched: (String?) -> Void
+
+    @State private var size = CGSize.zero
+    @State private var zoom = SteelHumanZoom()
+    @State private var pinched: SteelHumanZoom?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        SteelHumanSurface(mesh: SteelHumanMesh.of(shape), look: look, turntable: turntable)
+            .contentShape(.rect)
+            // Across only: a finger going down is reading the page.
+            .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged(turntable.pull).onEnded(turntable.release))
+            .simultaneousGesture(MagnifyGesture().onChanged { pinch in
+                let from = pinched ?? zoom
+                pinched = from
+                zoom = from.pinched(by: pinch.magnification, at: pinch.startAnchor)
+            }.onEnded { _ in pinched = nil }, including: canZoom ? .all : .none)
+            .simultaneousGesture(SpatialTapGesture().onEnded { touch in
+                touched(SteelHumanMesh.of(shape)?.muscle(at: touch.location, in: size, turned: turntable.angle, zoom: zoom))
+            })
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .accessibilityElement()
+            .accessibilityLabel("Ton corps, muscle par muscle")
+            .accessibilityHint("Fais glisser pour tourner autour")
+    }
+
+    private var look: SteelHumanLook {
+        let isDark = colorScheme == .dark
+        let body: SIMD4<Float> = isDark ? [0.40, 0.41, 0.46, 1] : [0.86, 0.865, 0.89, 1]
+        let read = Dictionary(muscles.filter { $0.state != .calibrating }.map { ($0.muscle, $0.freshnessPct) }, uniquingKeysWith: { $1 })
+        return SteelHumanLook(
+            tints: [body] + SteelHumanMesh.muscles.map { name in
+                guard let percent = read[name] else { return body }
+                let tint = SteelColor.rgb(SteelFreshness.heat(percent), isDark: isDark)
+                return chosen == nil || chosen == name ? tint : simd_mix(body, tint, SIMD4(repeating: 0.25))
+            },
+            zoom: zoom
+        )
+    }
+}
+
+nonisolated enum SteelHumanShape: String, Sendable, CaseIterable {
+    case man = "SteelMan", woman = "SteelWoman"
+
+    /// The athlete's own; one who is neither chooses (`SteelBodyPage`).
+    init(_ sex: AthleteSex?, chosen: SteelHumanShape) {
+        self = switch sex {
+        case .female: .woman
+        case .male: .man
+        case .other, nil: chosen
+        }
+    }
+
+    static let key = "sharpit.steelHuman"
+}
+
+/// A muscle's freshness as a colour: green once recovered, yellow, orange, then red for one that is spent.
+nonisolated enum SteelFreshness {
+    static func heat(_ percent: Int) -> Double { 0.52 + 0.42 * min(1, Double(100 - percent) / 65) }
+}
+
+/// How close the body is seen, and what part of it.
+nonisolated struct SteelHumanZoom: Equatable, Sendable {
+    var scale: Double = 1
+    /// Where the picture's middle went, in halves of the frame.
+    var shift = SIMD2<Double>(0, 0)
+
+    /// The point between the two fingers stays under them.
+    func pinched(by magnification: Double, at anchor: UnitPoint) -> SteelHumanZoom {
+        let next = min(3.2, max(1, scale * magnification)), change = next / scale
+        let point = SIMD2(anchor.x * 2 - 1, 1 - anchor.y * 2)
+        let moved = point - (point - shift) * change, room = next - 1
+        return SteelHumanZoom(scale: next, shift: simd_clamp(moved, SIMD2(repeating: -room), SIMD2(repeating: room)))
+    }
+}
+
+nonisolated struct SteelHumanLook: Equatable, Sendable {
+    /// The bare body's colour, then one a muscle.
+    var tints: [SIMD4<Float>] = []
+    var zoom = SteelHumanZoom()
+}
+
+/// The body's shape, read once and kept on the GPU.
+final class SteelHumanMesh {
+    private static let man = SteelHumanMesh(.man)
+    private static let woman = SteelHumanMesh(.woman)
+
+    static func of(_ shape: SteelHumanShape) -> SteelHumanMesh? { shape == .man ? man : woman }
+
+    /// The catalog's names, in the order the file numbers them from 1.
+    nonisolated static let muscles = [
+        "abs", "pectorals", "biceps", "glutes", "delts", "triceps", "lats", "calves", "quads", "forearms", "hamstrings", "spine", "traps",
+        "adductors", "abductors", "upper back",
+    ]
+
+    /// A vertex of the file: twelve bytes, laid out as the shader reads them.
+    nonisolated static let stride = 12
+    /// From the file's steps to metres.
+    nonisolated static let step: Float = 0.00003
+
+    let points: any MTLBuffer
+    let faces: any MTLBuffer
+    let count: Int
+    let faceCount: Int
+    let pipeline: any MTLRenderPipelineState
+    let depth: any MTLDepthStencilState
+    let queue: any MTLCommandQueue
+
+    /// Nil without a GPU or without its file: the page then shows its list alone.
+    private init?(_ shape: SteelHumanShape) {
+        guard let forge = SteelForge.shared, let url = Bundle.main.url(forResource: shape.rawValue, withExtension: "bin"), let data = try? Data(contentsOf: url), data.count > 8 else { return nil }
+        let head = data.withUnsafeBytes { ($0.loadUnaligned(as: UInt32.self), $0.loadUnaligned(fromByteOffset: 4, as: UInt32.self)) }
+        (count, faceCount) = (Int(head.0), Int(head.1))
+        let length = count * Self.stride
+        guard data.count == 8 + length + faceCount * 2 else { return nil }
+        let made = data.withUnsafeBytes { bytes -> (any MTLBuffer, any MTLBuffer)? in
+            guard let base = bytes.baseAddress, let points = forge.device.makeBuffer(bytes: base + 8, length: length),
+                  let faces = forge.device.makeBuffer(bytes: base + 8 + length, length: bytes.count - 8 - length) else { return nil }
+            return (points, faces)
+        }
+        let descriptor = MTLRenderPipelineDescriptor(), depth = MTLDepthStencilDescriptor()
+        guard let made, let library = try? forge.device.makeLibrary(source: Self.source, options: nil) else { return nil }
+        descriptor.vertexFunction = library.makeFunction(name: "humanV")
+        descriptor.fragmentFunction = library.makeFunction(name: "humanF")
+        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        descriptor.depthAttachmentPixelFormat = .depth32Float
+        descriptor.rasterSampleCount = 4
+        (depth.depthCompareFunction, depth.isDepthWriteEnabled) = (.less, true)
+        guard let pipeline = try? forge.device.makeRenderPipelineState(descriptor: descriptor), let state = forge.device.makeDepthStencilState(descriptor: depth) else { return nil }
+        (points, faces, self.pipeline, self.depth, queue) = (made.0, made.1, pipeline, state, forge.queue)
+    }
+
+    struct Uniforms {
+        var turn: SIMD2<Float>
+        var scale: SIMD2<Float>
+        var shift: SIMD2<Float>
+        var padding = SIMD2<Float>.zero
+    }
+
+    /// The whole body fits, turned any way.
+    nonisolated static func uniforms(turned angle: Float, zoom: SteelHumanZoom, size: CGSize) -> Uniforms {
+        let wide = Float(size.width / max(1, size.height)), fit = min(1.06, wide * 2.62) * Float(zoom.scale)
+        return Uniforms(turn: [cos(angle), sin(angle)], scale: [fit / max(0.01, wide), fit], shift: SIMD2<Float>(zoom.shift))
+    }
+
+    /// The muscle seen at a point of the picture: the nearest vertex to the eye among those under the finger.
+    func muscle(at touch: CGPoint, in size: CGSize, turned angle: Float, zoom: SteelHumanZoom) -> String? {
+        let uniforms = Self.uniforms(turned: angle, zoom: zoom, size: size)
+        let aim = SIMD2<Float>(Float(touch.x / size.width) * 2 - 1, 1 - Float(touch.y / size.height) * 2), half = SIMD2<Float>(Float(size.width), Float(size.height)) / 2
+        let raw = UnsafeRawPointer(points.contents())
+        var best: (near: Float, muscle: UInt8) = (-.infinity, 0)
+        for index in 0..<count {
+            let at = raw + index * Self.stride
+            let p = SIMD3<Float>(Float(at.load(as: Int16.self)), Float(at.load(fromByteOffset: 2, as: Int16.self)), Float(at.load(fromByteOffset: 4, as: Int16.self))) * Self.step
+            let near = p.z * uniforms.turn.x - p.x * uniforms.turn.y
+            guard near > best.near else { continue }
+            let across = p.x * uniforms.turn.x + p.z * uniforms.turn.y, w = 1 - near / Self.eye
+            let place = SIMD2(across, p.y) * uniforms.scale / w + uniforms.shift
+            guard simd_length((place - aim) * half) < 9 else { continue }
+            best = (near, at.load(fromByteOffset: 7, as: UInt8.self) > 60 ? at.load(fromByteOffset: 6, as: UInt8.self) : 0)
+        }
+        return best.muscle == 0 ? nil : Self.muscles[Int(best.muscle) - 1]
+    }
+
+    /// How far the eye stands, in metres.
+    nonisolated static let eye: Float = 5
+
+    private static let source = """
+    #include <metal_stdlib>
+    using namespace metal;
+    struct P { packed_short3 at; uchar muscle, weight; packed_char3 normal; char rest; };
+    struct U { float2 turn, scale, shift, padding; };
+    struct V { float4 at [[position]]; float3 normal; float3 tint; float weight; };
+    static float3 spin(float3 p, float2 t) { return float3(p.x * t.x + p.z * t.y, p.y, p.z * t.x - p.x * t.y); }
+    vertex V humanV(uint i [[vertex_id]], const device P *points [[buffer(0)]], constant U &u [[buffer(1)]], constant float4 *tints [[buffer(2)]]) {
+      P q = points[i]; float3 p = spin(float3(short3(q.at)) * 0.00003, u.turn); float w = 1 - p.z / 5.0; V o;
+      o.at = float4(p.xy * u.scale + u.shift * w, (0.5 - p.z * 0.45) * w, w);
+      o.normal = spin(float3(char3(q.normal)) / 127, u.turn); o.weight = q.weight / 255.0;
+      o.tint = mix(tints[0].rgb, tints[q.muscle].rgb, o.weight); return o; }
+    // A studio's light: one lamp high on the left, one weak on the right, and the edge catching the room.
+    fragment float4 humanF(V in [[stage_in]]) {
+      float3 n = normalize(in.normal); float key = saturate(dot(n, normalize(float3(-0.45, 0.62, 0.72)))), fill = saturate(dot(n, normalize(float3(0.8, 0.05, 0.45))));
+      float3 h = normalize(float3(-0.45, 0.62, 0.72) + float3(0, 0, 1)); float shine = pow(saturate(dot(n, h)), 26.0) * 0.16, rim = pow(1 - saturate(n.z), 3.0) * 0.22;
+      return float4(saturate(in.tint * (0.46 + 0.56 * key + 0.17 * fill) + shine + rim * (0.35 + 0.65 * in.tint)), 1); }
+    """
+}
+
+private struct SteelHumanSurface: UIViewRepresentable {
+    let mesh: SteelHumanMesh?
+    let look: SteelHumanLook
+    let turntable: SteelTurntable
+
+    func makeUIView(context _: Context) -> SteelHumanLayerView { SteelHumanLayerView() }
+
+    func updateUIView(_ view: SteelHumanLayerView, context _: Context) {
+        view.turntable = turntable
+        view.mesh = mesh
+        view.look = look
+    }
+
+    static func dismantleUIView(_ view: SteelHumanLayerView, coordinator _: ()) { view.stop() }
+}
+
+/// Drawn when it turned or changed, never otherwise.
+private final class SteelHumanLayerView: UIView {
+    override class var layerClass: AnyClass { CAMetalLayer.self }
+
+    var turntable: SteelTurntable?
+    var mesh: SteelHumanMesh? { didSet { if mesh !== oldValue { isStale = true } } }
+    var look = SteelHumanLook() { didSet { if look != oldValue { isStale = true } } }
+
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval = 0
+    private var isStale = true
+    private var color: (any MTLTexture)?
+    private var depth: (any MTLTexture)?
+    private var metalLayer: CAMetalLayer? { layer as? CAMetalLayer }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        (isOpaque, isUserInteractionEnabled, backgroundColor) = (false, false, .clear)
+        metalLayer?.device = SteelForge.shared?.device
+        metalLayer?.pixelFormat = .bgra8Unorm
+        metalLayer?.isOpaque = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let scale = traitCollection.displayScale, size = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        guard let metalLayer, metalLayer.drawableSize != size, size.width >= 1, size.height >= 1 else { return }
+        metalLayer.contentsScale = scale
+        metalLayer.drawableSize = size
+        color = texture(.bgra8Unorm, size)
+        depth = texture(.depth32Float, size)
+        isStale = true
+    }
+
+    private func texture(_ format: MTLPixelFormat, _ size: CGSize) -> (any MTLTexture)? {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: Int(size.width), height: Int(size.height), mipmapped: false)
+        (descriptor.textureType, descriptor.sampleCount, descriptor.usage) = (.type2DMultisample, 4, .renderTarget)
+        #if targetEnvironment(simulator)
+        descriptor.storageMode = .private
+        #else
+        descriptor.storageMode = .memoryless
+        #endif
+        return SteelForge.shared?.device.makeTexture(descriptor: descriptor)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        window == nil ? stop() : start()
+    }
+
+    private func start() {
+        guard link == nil else { return }
+        (last, isStale) = (0, true)
+        let link = CADisplayLink(target: SteelHumanTick(self), selector: #selector(SteelHumanTick.tick))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    fileprivate func step(at time: CFTimeInterval) {
+        let passed = last == 0 ? 1 / 60 : min(0.1, time - last)
+        last = time
+        if turntable?.advance(by: passed) != nil { isStale = true }
+        guard isStale else { return }
+        draw()
+    }
+
+    private func draw() {
+        guard let mesh, let color, let depth, look.tints.count == SteelHumanMesh.muscles.count + 1,
+              let drawable = metalLayer?.nextDrawable(), let commands = mesh.queue.makeCommandBuffer() else { return }
+        let pass = MTLRenderPassDescriptor()
+        (pass.colorAttachments[0].texture, pass.colorAttachments[0].resolveTexture) = (color, drawable.texture)
+        (pass.colorAttachments[0].loadAction, pass.colorAttachments[0].storeAction) = (.clear, .multisampleResolve)
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        (pass.depthAttachment.texture, pass.depthAttachment.loadAction, pass.depthAttachment.storeAction, pass.depthAttachment.clearDepth) = (depth, .clear, .dontCare, 1)
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
+        var uniforms = SteelHumanMesh.uniforms(turned: turntable?.angle ?? 0, zoom: look.zoom, size: bounds.size)
+        encoder.setRenderPipelineState(mesh.pipeline)
+        encoder.setDepthStencilState(mesh.depth)
+        encoder.setVertexBuffer(mesh.points, offset: 0, index: 0)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<SteelHumanMesh.Uniforms>.stride, index: 1)
+        encoder.setVertexBytes(look.tints, length: MemoryLayout<SIMD4<Float>>.stride * look.tints.count, index: 2)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.faceCount, indexType: .uint16, indexBuffer: mesh.faces, indexBufferOffset: 0)
+        encoder.endEncoding()
+        commands.present(drawable)
+        commands.commit()
+        isStale = false
+    }
+}
+
+/// The display link keeps its target: this one lets the view go.
+private final class SteelHumanTick {
+    private weak var view: SteelHumanLayerView?
+    init(_ view: SteelHumanLayerView) { self.view = view }
+    @objc func tick(_ link: CADisplayLink) { view == nil ? link.invalidate() : view?.step(at: link.targetTimestamp) }
+}

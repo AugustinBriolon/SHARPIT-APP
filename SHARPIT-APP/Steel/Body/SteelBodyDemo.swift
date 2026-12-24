@@ -185,7 +185,7 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
 }
 
 private actor SteelDemoProfile: AthleteProfileServing, BodyCompositionServing {
-    private var profile = try? JSONDecoder().decode(V1AthleteProfile.self, from: Data(#"{"targetWeightKg":78,"sleepTargetMinutes":480,"runThresholdPaceSecPerKm":296}"#.utf8))
+    private var profile = try? JSONDecoder().decode(V1AthleteProfile.self, from: Data(#"{"sex":"\#(UserDefaults.standard.string(forKey: "SharpitSex") ?? "male")","targetWeightKg":78,"sleepTargetMinutes":480,"runThresholdPaceSecPerKm":296}"#.utf8))
 
     func athleteProfile(token _: String) async throws -> V1AthleteProfile {
         guard let profile else { throw SharpitAPIError.server }

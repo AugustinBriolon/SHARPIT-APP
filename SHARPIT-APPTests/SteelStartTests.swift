@@ -57,8 +57,8 @@ struct SteelStartTests {
 
     @Test("A height is read as it is said")
     func heights() {
-        #expect(SteelMeasures.words(height: 185) == "1 m 85")
-        #expect(SteelMeasures.words(height: 203) == "2 m 03")
+        #expect(SteelMeasures.words(height: 185) == "1\u{A0}m\u{A0}85")
+        #expect(SteelMeasures.words(height: 203) == "2\u{A0}m\u{A0}03")
     }
 
     @Test("Every sport of the catalogue has its own sign")
@@ -106,6 +106,30 @@ struct SteelStartTests {
         #expect(window.ending(at: 6) == SteelWindow(start: 12, end: 12.5))
     }
 
+    @Test("A week whose days were never named is open every day, whatever its slots")
+    func openDays() {
+        var week = V1TrainingAvailability()
+        week.setDayPlan(V1DayPlan(slots: [V1TimeWindow(start: "12:00", end: "14:00")]), for: 1)
+        #expect(week.openWeekdays == [1, 2, 3, 4, 5, 6, 0])
+        week.open(3, false)
+        #expect(week.availableWeekdays == [1, 2, 4, 5, 6, 0] && week.dayPlan(1)?.slots?.count == 1)
+        // The last day stays: none left would read as all of them.
+        for day in [1, 2, 4, 5, 6, 0] { week.open(day, false) }
+        #expect(week.availableWeekdays == [0])
+    }
+
+    @Test("Two slots of a day never overlap, and a new one lands where there is room")
+    func slots() {
+        let day = [SteelWindow(start: 12, end: 14), SteelWindow(start: 18, end: 20)]
+        #expect(SteelWindow.pulling(.end, of: 0, in: day, to: 19)[0].end == 18)
+        #expect(SteelWindow.pulling(.start, of: 1, in: day, to: 9)[1].start == 14)
+        #expect(SteelWindow.pulling(.whole, of: 0, in: day, to: 17) == [SteelWindow(start: 16, end: 18), day[1]])
+        #expect(SteelWindow.pulling(.whole, of: 1, in: day, to: 30)[1] == SteelWindow(start: 20, end: 22))
+        #expect(SteelWindow.room(in: []) == SteelWindow(start: 18, end: 20))
+        #expect(SteelWindow.room(in: day) == SteelWindow(start: 7, end: 9))
+        #expect(SteelWindow.room(in: [SteelWindow(start: 6, end: 22)]) == nil)
+    }
+
     @Test("The ring gives back the hour it shows", arguments: Array(stride(from: 6.0, through: 22, by: 0.5)))
     func ringHours(_ hour: Double) {
         #expect(SteelWindow.hour(at: SteelWindow.share(hour)) == hour)
@@ -130,11 +154,10 @@ struct SteelStartTests {
 
     // MARK: - What is owned and linked
 
-    @Test("Every piece of equipment has its drawing cut in the steel")
+    @Test("Every piece of equipment has its drawing")
     func everyToolIsDrawn() {
         for item in EquipmentCatalog.all {
-            #expect(UIImage(named: "Tools/\(item.id)-cut") != nil, "\(item.id)")
-            #expect(UIImage(named: "Tools/\(item.id)-accent") != nil, "\(item.id)")
+            #expect(UIImage(named: item.imageName) != nil, "\(item.id)")
         }
     }
 

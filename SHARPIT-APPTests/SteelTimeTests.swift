@@ -170,6 +170,8 @@ struct SteelTimeTests {
         #expect(holed.bpm(at: 9.3) != nil)
         let left = SteelDayHeat(beats: calm.filter { !(7...10).contains($0.hour) }, hours: 6...22)
         #expect(left.bpm(at: 8.5) == nil)
+        // Yet the ring never shows a hole: a silence is coloured from what surrounds it.
+        #expect(left.tints(isDark: false).allSatisfy { $0.w == 1 })
         // With no heart at all, an effort still warms its hour.
         let bare = SteelDayHeat(bouts: [.init(start: 8, hours: 1, effort: 0.8)], hours: 6...22)
         #expect(bare.levels.compactMap(\.self).count == 6)

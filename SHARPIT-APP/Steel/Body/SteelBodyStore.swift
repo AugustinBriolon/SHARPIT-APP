@@ -48,6 +48,9 @@ final class SteelBodyStore {
     let effects: JournalAnalysesStore?
     private(set) var adaptation: V1AdaptationResponse?
     private(set) var profile: V1AthleteProfile?
+    /// Known from the last opening: the right body stands there from the first frame.
+    private let keptSex: AthleteSex?
+    var sex: AthleteSex? { profile?.sex ?? keptSex }
     /// A year of nights: the six months and the six weeks are cut in it.
     private(set) var heart: [CorpsPoint] = []
     /// A year of each measure a graph is drawn from.
@@ -70,6 +73,7 @@ final class SteelBodyStore {
             overviewClient: services.health, profileClient: services.profile, bodyClient: services.profile, recoveryClient: services.recovery,
             tokenProvider: tokenProvider, healthWriter: services.healthWriter
         )
+        keptSex = ResponseCache.read(V1AthleteProfile.self, key: ResponseCacheKey.athleteProfile, context: modelContext)?.sex
         muscles = MuscleFreshnessStore(client: services.muscles, tokenProvider: tokenProvider, modelContext: modelContext)
         zones = SensitiveZonesStore(client: services.zones, profileClient: services.profile, tokenProvider: tokenProvider, modelContext: modelContext)
         blood = BloodTestsStore(client: services.blood, tokenProvider: tokenProvider, modelContext: modelContext)
@@ -225,6 +229,8 @@ final class SteelBodyStore {
 
     /// The muscles that carry a reading, most tired first.
     var tired: [V1MuscleFreshnessEntry] { MuscleFreshnessReadout.ranked(muscles.reading?.muscles ?? []).filter { $0.state == .fatigued || $0.state == .exhausted } }
+    /// Those that still carry something, however little, most tired first.
+    var loaded: [V1MuscleFreshnessEntry] { MuscleFreshnessReadout.ranked(muscles.reading?.muscles ?? []).filter { $0.state != .calibrating && $0.freshnessPct < 95 } }
     var hasMuscles: Bool { muscles.reading?.muscles.contains { $0.state != .calibrating } == true }
 
     /// The open zones, the sorest first.

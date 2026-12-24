@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import RealityKit
+import SwiftUI
 import Testing
 @testable import Sharpit
 
@@ -125,11 +126,30 @@ struct SteelBodyTests {
         #expect(SteelBodySpot.marks(part: "Mâchoire", side: "LEFT", level: 0.5).isEmpty)
     }
 
-    @Test func onlyTiredMusclesWarmTheFigure() {
-        func entry(_ muscle: String, _ percent: Int, _ state: V1MuscleFreshnessEntry.State) -> V1MuscleFreshnessEntry { .init(muscle: muscle, freshnessPct: percent, state: state, lastLoadedAt: nil) }
-        let heat = SteelMuscles.heat(of: [entry("calves", 42, .exhausted), entry("quads", 74, .fatigued), entry("hamstrings", 60, .fatigued), entry("delts", 96, .recovered), entry("abs", 100, .calibrating)])
-        #expect(Set(heat.keys) == [.shin, .thigh])
-        #expect(heat[.thigh] == 0.42 + 0.58 * 0.4)
+    @Test func aMuscleGoesFromGreenToRedAsItTires() {
+        #expect(SteelFreshness.heat(100) == 0.52)
+        #expect(SteelFreshness.heat(72) > SteelFreshness.heat(88))
+        #expect(SteelFreshness.heat(20) == 0.94 && SteelFreshness.heat(0) == 0.94)
+    }
+
+    @Test(arguments: SteelHumanShape.allCases) func bothBodiesAreWholeAndAnswerTheFinger(_ shape: SteelHumanShape) throws {
+        let mesh = try #require(SteelHumanMesh.of(shape)), size = CGSize(width: 390, height: 480)
+        // Seen from the front, then from behind: what is at mid-thigh, on the calves and on the seat.
+        func touched(_ x: Double, _ y: Double, _ angle: Float) -> String? { mesh.muscle(at: CGPoint(x: size.width * x, y: size.height * y), in: size, turned: angle, zoom: SteelHumanZoom()) }
+        #expect(touched(0.43, 0.6, 0) == "quads" && touched(0.57, 0.6, 0) == "quads")
+        #expect(touched(0.43, 0.6, .pi) == "hamstrings" && touched(0.44, 0.78, .pi) == "calves" && touched(0.45, 0.5, .pi) == "glutes")
+        #expect(touched(0.5, 0.06, 0) == nil && touched(0.02, 0.5, 0) == nil)
+    }
+
+    @Test func theBodyShownIsTheAthletesOwn() {
+        #expect(SteelHumanShape(.female, chosen: .man) == .woman && SteelHumanShape(.male, chosen: .woman) == .man)
+        #expect(SteelHumanShape(.other, chosen: .woman) == .woman && SteelHumanShape(nil, chosen: .man) == .man)
+    }
+
+    @Test func pinchingKeepsThePointUnderTheFingers() {
+        let near = SteelHumanZoom().pinched(by: 2, at: UnitPoint(x: 0.75, y: 0.25))
+        #expect(near.scale == 2 && near.shift == SIMD2(-0.5, -0.5))
+        #expect(near.pinched(by: 0.1, at: .center) == SteelHumanZoom())
     }
 
     // MARK: - Blood, rule

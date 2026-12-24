@@ -1,27 +1,33 @@
 import SwiftUI
 
-/// Which muscles still have to recover: warm on the figure, named beside it, then all of them.
+/// How fresh each muscle is: the body in colours, turned by a finger, then every muscle by its name.
 struct SteelMusclesPage: View {
     let store: SteelBodyStore
 
+    @State private var turntable = SteelTurntable(facing: 0.35)
+    @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
+    /// The muscle touched on the body.
+    @State private var chosen: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var muscles: [V1MuscleFreshnessEntry] { store.muscles.reading?.muscles ?? [] }
 
     var body: some View {
-        let tired = store.tired
         SteelLeaf(small: String(localized: "Tes muscles")) {
-            sentence(tired).padding(.top, 8)
-            HStack(spacing: 20) {
-                ForEach([true, false], id: \.self) { front in
-                    VStack(spacing: 6) {
-                        SteelMuscleFigure(muscles: store.muscles.reading?.muscles ?? [], isFront: front).frame(maxHeight: 340)
-                        Text(front ? "Face" : "Dos").font(SteelType.note).foregroundStyle(SharpitColor.slate)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+            sentence.frame(minHeight: 44).padding(.top, 8)
+            SteelHuman(muscles: muscles, shape: SteelHumanShape(store.sex, chosen: shape), turntable: turntable, chosen: chosen, canZoom: true) { muscle in
+                withAnimation(.snappy) { chosen = muscle == chosen ? nil : muscle }
             }
-            .padding(.top, 20)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Fraîcheur de tes muscles, de face et de dos")
-            list.padding(.top, 22)
+            .frame(height: 480)
+            .background(alignment: .bottom) { SteelFloor() }
+            .overlay(alignment: .topTrailing) { turn }
+            .padding(.horizontal, -24)
+            .padding(.top, 10)
+            scale.padding(.top, 18)
+            VStack(alignment: .leading, spacing: 0) { list }.padding(.top, 26)
+            // Asked by the licence, with what was changed.
+            Text("Corps : BodyParts3D, © The Database Center for Life Science, licence CC Attribution 4.0 International, modifié.")
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 26)
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -31,13 +37,40 @@ struct SteelMusclesPage: View {
             }
         }
         .task { await store.muscles.load() }
-        // Corps and the coach speak of the muscles as they are now.
+        // Santé and the coach speak of the muscles as they are now.
         .onDisappear { Task { await store.muscles.show(day: TrainingDayId.today()) } }
     }
 
+    private var turn: some View {
+        Button {
+            turntable.face(cos(turntable.angle) > 0 ? .pi - 0.35 : 0.35, atOnce: reduceMotion)
+        } label: {
+            Label("Retourner", systemImage: "arrow.triangle.2.circlepath").font(SteelType.font(14, weight: .semibold))
+                .padding(.horizontal, 14).frame(minHeight: 40).steelGlass(in: .capsule).contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 24)
+    }
+
+    /// What the colours say.
+    private var scale: some View {
+        HStack(spacing: 10) {
+            Text("Fatigué")
+            Capsule().fill(LinearGradient(colors: stride(from: 35, through: 100, by: 13).map { SteelColor.heat(SteelFreshness.heat($0)) }, startPoint: .leading, endPoint: .trailing)).frame(height: 6)
+            Text("Frais")
+        }
+        .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+        .accessibilityHidden(true)
+    }
+
     @ViewBuilder
-    private func sentence(_ tired: [V1MuscleFreshnessEntry]) -> some View {
-        if let first = tired.first, let muscle = Muscle(rawValue: first.muscle) {
+    private var sentence: some View {
+        if let entry = muscles.first(where: { $0.muscle == chosen }) {
+            SteelWordFlow {
+                SteelSentence(entry.state == .calibrating ? MuscleFreshnessReadout.name(entry) + "," : "\(MuscleFreshnessReadout.name(entry)), \(entry.freshnessPct) %.", size: 26)
+                GlassMenu(entry.state == .calibrating ? String(localized: "pas encore lu") : String(localized: "D’accord ?"), choices: feelings(entry))
+            }
+        } else if let first = store.tired.first, let muscle = Muscle(rawValue: first.muscle) {
             SteelWordFlow {
                 SteelSentence(String(localized: "Ménage"), size: 26)
                 GlassMenu(SteelMuscles.said(muscle) + ".", choices: feelings(first))
@@ -45,11 +78,13 @@ struct SteelMusclesPage: View {
         } else if store.hasMuscles {
             SteelSentence(String(localized: "Tous tes muscles sont frais."), size: 26)
         } else if case .failed(let message) = store.muscles.phase {
-            SteelWordFlow {
-                SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
-                GlassWord(String(localized: "réessayer ?")) { Task { await store.muscles.load() } }
+            VStack(alignment: .leading, spacing: 10) {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
+                    GlassWord(String(localized: "réessayer ?")) { Task { await store.muscles.load() } }
+                }
+                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate)
             }
-            Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
         } else {
             SteelSentence(String(localized: "Après ta prochaine séance, chaque muscle aura son état ici."), size: 26)
         }
@@ -59,12 +94,17 @@ struct SteelMusclesPage: View {
 
     @ViewBuilder
     private var list: some View {
-        let known = MuscleFreshnessReadout.ranked(store.muscles.reading?.muscles ?? []).filter { $0.state != .calibrating }
+        let known = MuscleFreshnessReadout.ranked(muscles).filter { $0.state != .calibrating }
         if !known.isEmpty {
             Text("Touche un muscle pour dire comment tu le sens").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.bottom, 4)
             ForEach(known) { entry in
                 SteelMenu(choices: feelings(entry)) {
-                    SteelItem(MuscleFreshnessReadout.name(entry), "\(entry.freshnessPct) %", note: entry.overriddenAt == nil ? nil : String(localized: "selon toi"))
+                    SteelItem(name: MuscleFreshnessReadout.name(entry), note: entry.overriddenAt == nil ? nil : String(localized: "selon toi")) {
+                        HStack(spacing: 14) {
+                            SteelFreshBar(percent: entry.freshnessPct).frame(width: 84)
+                            SteelItemValue(text: "\(entry.freshnessPct) %").frame(minWidth: 54, alignment: .trailing)
+                        }
+                    }
                 }
             }
         }
@@ -78,5 +118,26 @@ struct SteelMusclesPage: View {
 
     private func say(_ entry: V1MuscleFreshnessEntry, _ percent: Int?) {
         Task { await store.muscles.adjust(muscle: entry.muscle, to: percent) }
+    }
+}
+
+/// A muscle's freshness as a length, on its colour.
+struct SteelFreshBar: View {
+    let percent: Int
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule().fill(SharpitColor.tile)
+            Capsule().fill(SteelColor.heat(SteelFreshness.heat(percent))).frame(width: max(6, proxy.size.width * Double(percent) / 100))
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The shadow the body stands on.
+struct SteelFloor: View {
+    var body: some View {
+        Ellipse().fill(.black.opacity(0.16)).frame(width: 130, height: 14).blur(radius: 8).accessibilityHidden(true)
     }
 }

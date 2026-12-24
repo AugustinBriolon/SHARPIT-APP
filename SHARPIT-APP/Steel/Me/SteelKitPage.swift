@@ -28,7 +28,7 @@ struct SteelKitPage: View {
                     let items = EquipmentCatalog.items(for: sport, venue: venue)
                     if !items.isEmpty {
                         SteelHead(title: sport.label).padding(.top, 26).padding(.bottom, 4)
-                        ForEach(items) { item in tool(item, ink: Self.ink(sport)) }
+                        ForEach(items, content: tool)
                     }
                 }
             }
@@ -37,17 +37,11 @@ struct SteelKitPage: View {
         .task { if !store.isRead { await store.profile.load() } }
     }
 
-    private func tool(_ item: EquipmentCatalogItem, ink: SteelInk) -> some View {
-        let isOn = owned.contains(item.id)
-        return Toggle(isOn: Binding(get: { isOn }, set: { on in keep(venue: venue, owned: on ? owned.union([item.id]) : owned.subtracting([item.id])) })) {
-            HStack(spacing: 14) {
-                SteelToolMark(id: item.id, ink: ink, isOn: isOn).frame(width: 60, height: 60)
-                Text(item.label).font(SteelType.row).tracking(-0.4).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .toggleStyle(.steel)
-        .frame(minHeight: 66)
-        .accessibilityHint(item.impact)
+    /// The shipped line, with its drawing and what the thing changes for the plan.
+    private func tool(_ item: EquipmentCatalogItem) -> some View {
+        EquipmentChoiceRow(item: item, isOwned: owned.contains(item.id)) { keep(venue: venue, owned: owned.symmetricDifference([item.id])) }
+            .toggleStyle(.steel)
+            .overlay(alignment: .bottom) { CliniqueDivider() }
     }
 
     private func touch(_ sport: String) {
@@ -68,30 +62,6 @@ struct SteelKitPage: View {
         case .home: String(localized: "à la maison")
         case .gym: String(localized: "en salle")
         case .bodyweight: String(localized: "sans matériel")
-        }
-    }
-
-    private static func ink(_ sport: EquipmentSport) -> SteelInk {
-        switch sport {
-        case .run: .copper
-        case .bike: .gold
-        case .swim: .azure
-        case .strength: .plum
-        case .mobility: .moss
-        }
-    }
-}
-
-/// A piece of equipment cut in the steel, its accent lit once owned.
-struct SteelToolMark: View {
-    let id: String
-    let ink: SteelInk
-    let isOn: Bool
-
-    var body: some View {
-        ZStack {
-            SteelEngraving(mark: .drawing(ImageResource(name: "Tools/\(id)-cut", bundle: .main)), size: 56)
-            SteelEngraving(mark: .drawing(ImageResource(name: "Tools/\(id)-accent", bundle: .main)), ink: ink, isLit: isOn, size: 56)
         }
     }
 }

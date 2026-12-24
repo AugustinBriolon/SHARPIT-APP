@@ -1,42 +1,169 @@
 import SwiftUI
 
-/// When the athlete can train: a day picked on the week's rail, its hours held open on the day's ring.
+/// When the athlete can train: the week as it stands, a line a day, each opening its day.
 struct SteelFreePage: View {
     let store: SteelMeStore
 
-    @State private var day = SteelDaysRail.order[SteelSessionReading.weekday(.now, .current)]
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var opened: SteelWeekday?
 
     private var week: V1TrainingAvailability { store.athlete.trainingAvailability ?? V1TrainingAvailability() }
-    private var plan: V1DayPlan { week.dayPlan(day) ?? V1DayPlan() }
-    private var isFree: Bool { week.availableWeekdays.contains(day) }
-    private var window: SteelWindow? { isFree ? plan.slots?.first.flatMap(SteelWindow.init) : nil }
 
     var body: some View {
         SteelLeaf(small: String(localized: "Tes disponibilités")) {
-            SteelSentence(sentence, size: 26).contentTransition(.numericText()).frame(minHeight: 44).padding(.top, 8)
-            rail.padding(.top, 14)
-            ring.padding(.top, 10)
-            SteelButtonFlow {
-                SteelSoftButton(isFree ? String(localized: "Pas ce jour-là") : String(localized: "Libérer ce jour")) { change { free(&$0, isFree: !isFree) } }
-                if isFree { SteelSoftButton(window == nil ? String(localized: "Choisir l’heure") : String(localized: "Toute la journée")) { change { hold(&$0, window == nil ? SteelWindow(start: 18, end: 20) : nil) } } }
-                if isFree { SteelSoftButton(String(localized: "Pareil toute la semaine")) { change { spread(&$0) } } }
-            }
-            others
-            if isFree { habits.padding(.top, 26) }
-            rules.padding(.top, 26)
+            SteelSentence(sentence, size: 26).contentTransition(.numericText()).padding(.top, 8)
+            VStack(spacing: 0) { ForEach(V1TrainingAvailability.weekdaysMondayFirst, id: \.self, content: line) }.padding(.top, 18)
+            rules.padding(.top, 30)
         }
         .disabled(!store.isRead)
+        .steelSheet(item: $opened) { SteelFreeDay(store: store, day: $0.id) }
         .onDisappear { store.settle() }
         .task { if !store.isRead { await store.profile.load() } }
     }
 
     private var sentence: String {
-        let name = OnboardingWeekday.label(day)
-        guard isFree else { return String(localized: "\(name), rien.") }
-        guard let window else { return String(localized: "\(name), quand tu veux.") }
-        return String(localized: "\(name), tu as \(SteelWords.duration(Int((window.end - window.start) * 60))).")
+        switch week.openWeekdays.count {
+        case 7: String(localized: "Tu peux t’entraîner tous les jours.")
+        case 1: String(localized: "Tu peux t’entraîner un jour par semaine.")
+        case let count: String(localized: "Tu peux t’entraîner \(count) jours par semaine.")
+        }
     }
+
+    // MARK: - A day
+
+    private func line(_ day: Int) -> some View {
+        let isOpen = week.openWeekdays.contains(day), plan = week.dayPlan(day) ?? V1DayPlan()
+        return Button { opened = SteelWeekday(id: day) } label: {
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    Text(OnboardingWeekday.label(day)).font(SteelType.font(17, weight: .medium)).foregroundStyle(isOpen ? SharpitColor.foreground : SharpitColor.slate)
+                    if isOpen {
+                        ForEach((plan.sports ?? []).compactMap(AllowedDiscipline.init(rawValue:))) { sport in
+                            Image(systemName: sport.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(sport.steelInk.color)
+                        }
+                        if let length = plan.length { Text(SteelFreeWords.length(length)).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                    }
+                    Spacer(minLength: 8)
+                    Text(SteelFreeWords.hours(plan, isOpen: isOpen)).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.trailing)
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
+                }
+                SteelSlotStrip(windows: isOpen ? week.windows(on: day) : [], isExact: plan.slots?.isEmpty == false)
+            }
+            .padding(.vertical, 13)
+            .overlay(alignment: .bottom) { CliniqueDivider() }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.sharpitPressable)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Changer ce jour")
+    }
+
+    // MARK: - Every day
+
+    private var rules: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "Tous les jours"))
+            SteelItem(name: String(localized: "Pas de séance avant")) { SteelClockWord(name: String(localized: "Pas de séance avant"), hour: clock(\.earliestStart), resting: 7) }
+            SteelItem(name: String(localized: "Pas de séance après")) { SteelClockWord(name: String(localized: "Pas de séance après"), hour: clock(\.latestEnd), resting: 20) }
+            SteelItem(name: String(localized: "Entre deux séances"), note: AvailabilityReadout.gapDetail(week.minHoursBetweenSessions)) {
+                GlassMenu(gap(week.minHoursBetweenSessions ?? 0), size: 17, choices: AvailabilityReadout.gapChoices.map { hours in
+                    SteelChoice(title: gap(hours).capitalizedStart, isChosen: hours == week.minHoursBetweenSessions ?? 0) { change { $0.minHoursBetweenSessions = hours > 0 ? hours : nil } }
+                })
+            }
+        }
+    }
+
+    private func gap(_ hours: Int) -> String { hours == 0 ? String(localized: "rien à attendre") : String(localized: "\(hours) h au moins") }
+
+    private func change(_ edit: (inout V1TrainingAvailability) -> Void) {
+        var next = week
+        edit(&next)
+        withAnimation(.snappy) { store.slide { $0.setTrainingAvailability(next) } }
+    }
+
+    private func clock(_ key: WritableKeyPath<V1TrainingAvailability, String?>) -> Binding<Double?> {
+        Binding(get: { SteelSessionReading.clock(week[keyPath: key]) }, set: { hour in change { $0[keyPath: key] = hour.map(SteelWindow.wire) } })
+    }
+}
+
+/// One day of the week: open or not, its slots pulled with a finger, what is done in it.
+private struct SteelFreeDay: View {
+    let store: SteelMeStore
+    let day: Int
+
+    private var week: V1TrainingAvailability { store.athlete.trainingAvailability ?? V1TrainingAvailability() }
+    private var plan: V1DayPlan { week.dayPlan(day) ?? V1DayPlan() }
+    private var isOpen: Bool { week.openWeekdays.contains(day) }
+    private var slots: [SteelWindow] { plan.windows }
+
+    var body: some View {
+        SteelLeaf(small: OnboardingWeekday.label(day)) {
+            Toggle(isOn: Binding(get: { isOpen }, set: { isOn in change { $0.open(day, isOn) } })) {
+                Text("Je peux m’entraîner").font(SteelType.row).tracking(-0.4)
+            }
+            .toggleStyle(.steel)
+            .frame(minHeight: 56)
+            // The last day open stays: a week with none reads as a week never described.
+            .disabled(week.openWeekdays == [day])
+            if isOpen {
+                times.padding(.top, 24)
+                question(String(localized: "Quelles séances ?")) {
+                    SharpitSegmentedChoice(options: Kind.allCases, label: \.label, selection: Binding(get: { Kind(plan.length) }, set: { kind in edit { $0.length = kind?.length } }))
+                }
+                question(String(localized: "Plutôt quel sport ?")) {
+                    TripSportGrid(sports: Binding(
+                        get: { Set((plan.sports ?? []).compactMap(AllowedDiscipline.init(rawValue:))) },
+                        set: { picked in edit { $0.sports = AllowedDiscipline.allCases.filter(picked.contains).map(\.rawValue) } }
+                    ))
+                }
+                SteelMenu(choices: [
+                    SteelChoice(title: String(localized: "Du lundi au vendredi"), symbol: "briefcase") { copy(to: Array(1...5)) },
+                    SteelChoice(title: String(localized: "Tous les jours"), symbol: "calendar") { copy(to: V1TrainingAvailability.weekdaysMondayFirst) },
+                ]) { SteelSoftLabel(title: String(localized: "Copier ce jour"), symbol: "square.on.square").steelGlass() }
+                .padding(.top, 34)
+            }
+        }
+        .onDisappear { store.settle() }
+    }
+
+    private func question(_ title: String, @ViewBuilder answer: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SteelHead(title: title)
+            answer()
+        }
+        .padding(.top, 32)
+    }
+
+    // MARK: - Its hours
+
+    private var times: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "À quelle heure ?"))
+            if slots.isEmpty {
+                Text("Quand tu veux.").font(SteelType.font(17)).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+            } else {
+                SteelSlotEditor(slots: slots, keep: keep).padding(.top, 18)
+                ForEach(slots.indices, id: \.self) { index in
+                    SteelItem(name: SteelFreeWords.window(slots[index]), note: slots[index].partOfDay) {
+                        Button { keep(slots.enumerated().filter { $0.offset != index }.map(\.element)) } label: {
+                            Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate).frame(width: 44, height: 44).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Retirer ce créneau")
+                    }
+                }
+                .padding(.top, 4)
+            }
+            // Four at most, as the server keeps them.
+            if slots.count < 4, let room = SteelWindow.room(in: slots) {
+                SteelSoftButton(slots.isEmpty ? String(localized: "Choisir l’heure") : String(localized: "Ajouter un créneau"), symbol: slots.isEmpty ? "clock" : "plus") {
+                    keep((slots + [room]).sorted { $0.start < $1.start })
+                }
+                .padding(.top, 16)
+            }
+        }
+    }
+
+    private func keep(_ slots: [SteelWindow]) { edit { $0.slots = slots.isEmpty ? nil : slots.map(\.slot) } }
 
     // MARK: - Changing
 
@@ -46,179 +173,187 @@ struct SteelFreePage: View {
         withAnimation(.snappy) { store.slide { $0.setTrainingAvailability(next) } }
     }
 
-    private func free(_ week: inout V1TrainingAvailability, isFree: Bool) {
-        week.availableWeekdays = V1TrainingAvailability.ordered(isFree ? week.availableWeekdays + [day] : week.availableWeekdays.filter { $0 != day })
+    private func edit(_ write: (inout V1DayPlan) -> Void) {
+        var next = plan
+        write(&next)
+        change { $0.setDayPlan(next, for: day) }
     }
 
-    /// The first slot is the one the ring holds; the others stay as they are.
-    private func hold(_ week: inout V1TrainingAvailability, _ window: SteelWindow?) {
-        var plan = week.dayPlan(day) ?? V1DayPlan()
-        plan.slots = (window.map { [$0.slot] } ?? []) + (plan.slots ?? []).dropFirst()
-        if plan.slots?.isEmpty == true { plan.slots = nil }
-        week.setDayPlan(plan, for: day)
-    }
-
-    private func spread(_ week: inout V1TrainingAvailability) {
-        let slots = plan.slots
-        for other in 1...5 {
-            var plan = week.dayPlan(other) ?? V1DayPlan()
-            plan.slots = slots
-            week.setDayPlan(plan, for: other)
-        }
-        week.availableWeekdays = V1TrainingAvailability.ordered(week.availableWeekdays + Array(1...5))
-    }
-
-    // MARK: - The week
-
-    private var rail: some View {
-        SteelSevenSeats(labels: SteelDaysRail.order.map { OnboardingWeekday.shortLabels[$0].lowercased() }) { place in
-            let here = SteelDaysRail.order[place], isHere = here == day, isFree = week.availableWeekdays.contains(here)
-            Button { withAnimation(.snappy) { day = here } } label: {
-                ZStack {
-                    if isFree {
-                        SteelBall(tint: isHere ? SharpitColor.foreground : nil).padding(-SteelBall.margin).frame(width: 42, height: 42)
-                        if let window = week.dayPlan(here)?.slots?.first.flatMap(SteelWindow.init) {
-                            Text(Self.short(window)).font(SteelType.fixed(13, weight: .bold)).foregroundStyle(isHere ? SharpitColor.primaryForeground : SharpitColor.foreground)
-                        }
-                    } else if isHere {
-                        Circle().strokeBorder(SharpitColor.foreground.opacity(0.9), lineWidth: 2).frame(width: 34, height: 34)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
+    private func copy(to days: [Int]) {
+        let plan = plan
+        change { week in
+            for other in days {
+                week.open(other, true)
+                week.setDayPlan(plan, for: other)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(OnboardingWeekday.label(here))
-            .accessibilityValue(isFree ? week.dayPlan(here)?.slots?.first.flatMap(SteelWindow.init).map(Self.words) ?? String(localized: "quand tu veux") : String(localized: "rien"))
-            .accessibilityAddTraits(isHere ? .isSelected : [])
         }
     }
 
-    /// « 2h », « 1h30 »: it stands on a ball.
-    private static func short(_ window: SteelWindow) -> String {
-        let minutes = Int((window.end - window.start) * 60)
-        return minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h\(minutes % 60)"
+    private enum Kind: CaseIterable, Hashable {
+        case any, short, long
+
+        init(_ length: V1DayPlan.Length?) {
+            self = switch length {
+            case nil: .any
+            case .short: .short
+            case .long: .long
+            }
+        }
+
+        var length: V1DayPlan.Length? {
+            switch self {
+            case .any: nil
+            case .short: .short
+            case .long: .long
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .any: String(localized: "Toutes")
+            case .short: String(localized: "Courtes")
+            case .long: String(localized: "Longues")
+            }
+        }
+    }
+}
+
+/// A day of the week by the server's number, 0 for Sunday.
+private struct SteelWeekday: Identifiable, Hashable {
+    let id: Int
+}
+
+/// The words of a day held open.
+enum SteelFreeWords {
+    static func window(_ window: SteelWindow) -> String { String(localized: "\(SteelWords.clock(window.start)) à \(SteelWords.clock(window.end))") }
+
+    static func hours(_ plan: V1DayPlan, isOpen: Bool) -> String {
+        guard isOpen else { return String(localized: "repos") }
+        let windows = plan.windows
+        return windows.isEmpty ? String(localized: "quand tu veux") : windows.map(window).joined(separator: "\n")
     }
 
-    private static func words(_ window: SteelWindow) -> String { String(localized: "\(SteelWords.clock(window.start)) à \(SteelWords.clock(window.end))") }
+    static func length(_ length: V1DayPlan.Length) -> String {
+        switch length {
+        case .short: String(localized: "courte")
+        case .long: String(localized: "longue")
+        }
+    }
+}
 
-    // MARK: - The day
+extension AllowedDiscipline {
+    var steelInk: SteelInk { SteelSports.ink(rawValue.lowercased()) }
+}
 
-    private var ring: some View {
+nonisolated extension V1TrainingAvailability {
+    /// The days open to training. A week whose days were never named is open every day: that is how the
+    /// server reads it, whatever hours its days hold.
+    var openWeekdays: [Int] { availableWeekdays.isEmpty ? Self.weekdaysMondayFirst : availableWeekdays }
+
+    /// The last open day stays: none left would read as all of them.
+    mutating func open(_ day: Int, _ isOpen: Bool) {
+        let next = isOpen ? openWeekdays + [day] : openWeekdays.filter { $0 != day }
+        guard !next.isEmpty else { return }
+        availableWeekdays = Self.ordered(next)
+    }
+
+    /// What a day holds open: its slots, else all the hours the athlete trains in.
+    func windows(on day: Int) -> [SteelWindow] {
+        if let slots = dayPlan(day)?.windows, !slots.isEmpty { return slots }
+        let start = earliestStart.flatMap(SteelWindow.hours) ?? SteelWindow.day.lowerBound, end = latestEnd.flatMap(SteelWindow.hours) ?? SteelWindow.day.upperBound
+        return end > start ? [SteelWindow(start: start, end: end)] : []
+    }
+}
+
+nonisolated extension V1DayPlan {
+    /// Its slots, the first of the day first.
+    var windows: [SteelWindow] { (slots ?? []).compactMap(SteelWindow.init).sorted { $0.start < $1.start } }
+}
+
+/// A day from 6 to 22 h on one line, what is open filled; paler where no hour was chosen.
+struct SteelSlotStrip: View {
+    let windows: [SteelWindow]
+    let isExact: Bool
+
+    var body: some View {
         GeometryReader { proxy in
-            let crown = CGPoint(x: proxy.size.width / 2, y: 37)
-            SteelTrackSurface(pose: .init(fold: 0, crown: crown, rail: .zero, railLength: 331, filled: -0.03, bead: 0, isDark: colorScheme == .dark)).accessibilityHidden(true)
-            VStack(spacing: 2) {
-                SteelSentence(window.map(Self.words) ?? (isFree ? String(localized: "Quand tu veux") : String(localized: "Repos")), size: 32).multilineTextAlignment(.center).contentTransition(.numericText())
-                if let window { Text(window.partOfDay).font(SteelType.label).foregroundStyle(SharpitColor.slate) }
+            Capsule().fill(SharpitColor.tile)
+            ForEach(windows.indices, id: \.self) { index in
+                let from = SteelWindow.share(windows[index].start), to = SteelWindow.share(windows[index].end)
+                Capsule().fill(SteelInk.azure.color.opacity(isExact ? 1 : 0.28)).frame(width: max(8, proxy.size.width * (to - from))).offset(x: proxy.size.width * from)
             }
-            .frame(width: 230).position(x: crown.x, y: crown.y + SteelTrackGeometry.ringDiameter / 2)
-            if let window {
-                SteelHeldArc(from: window.share(window.start), to: window.share(window.end), crown: crown)
-                    .stroke(SteelColor.fill, style: StrokeStyle(lineWidth: 11, lineCap: .round))
-                    .allowsHitTesting(false)
-                grip(window.start, crown: crown, name: String(localized: "Début")) { window.starting(at: $0) }
-                grip(window.end, crown: crown, name: String(localized: "Fin")) { window.ending(at: $0) }
-            }
-            Text(SteelWords.clock(SteelWindow.day.lowerBound)).font(SteelType.caption).foregroundStyle(SharpitColor.slate).position(x: crown.x - 62, y: 336)
-            Text(SteelWords.clock(SteelWindow.day.upperBound)).font(SteelType.caption).foregroundStyle(SharpitColor.slate).position(x: crown.x + 62, y: 336)
         }
-        .frame(height: 350)
-        .coordinateSpace(.named("ring"))
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(height: 8)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The same line, large: a slot is moved by its middle and stretched by its ends.
+struct SteelSlotEditor: View {
+    let slots: [SteelWindow]
+    let keep: ([SteelWindow]) -> Void
+
+    /// The slot held, and where its start stood when it was taken.
+    @State private var held: (index: Int, from: Double)?
+    @State private var width: CGFloat = 0
+
+    private static let height: CGFloat = 60
+    private static let grip: CGFloat = 26
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(SharpitColor.tile)
+                ForEach([9, 12, 15, 18], id: \.self) { hour in
+                    Rectangle().fill(SharpitColor.divider).frame(width: 1, height: Self.height - 24).offset(x: x(Double(hour)))
+                }
+                ForEach(slots.indices, id: \.self, content: block)
+            }
+            .frame(height: Self.height)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .coordinateSpace(.named("day"))
+            ZStack(alignment: .topLeading) {
+                ForEach([6, 9, 12, 15, 18, 22], id: \.self) { hour in
+                    Text(verbatim: "\(hour)").font(SteelType.fixed(12)).foregroundStyle(SharpitColor.slate).fixedSize().frame(width: 24).offset(x: min(width - 20, max(-4, x(Double(hour)) - 12)))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+        }
     }
 
-    private func grip(_ hour: Double, crown: CGPoint, name: String, move: @escaping (Double) -> SteelWindow) -> some View {
-        func set(_ wanted: Double) {
-            let next = move(wanted)
-            guard next != window else { return }
-            SharpitHaptics.play(.notch(major: false))
-            change { hold(&$0, next) }
-        }
-        return SteelBall().padding(-SteelBall.margin).frame(width: 44, height: 44)
-            .contentShape(.circle.inset(by: -8))
-            .position(SteelTrackGeometry.ringPoint(at: SteelWindow.share(hour), crown: crown))
-            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("ring")).onChanged { touch in
-                set(SteelWindow.hour(at: SteelTrackGeometry.ringShare(at: touch.location, crown: crown)))
-            })
+    private func x(_ hour: Double) -> CGFloat { width * SteelWindow.share(hour) }
+
+    private func block(_ index: Int) -> some View {
+        let slot = slots[index], from = x(slot.start), wide = max(20, x(slot.end) - from)
+        return RoundedRectangle(cornerRadius: 14, style: .continuous).fill(SteelInk.azure.color)
+            .frame(width: wide, height: Self.height - 10)
+            .contentShape(.rect)
+            .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .named("day")).onChanged { touch in
+                if held?.index != index { held = (index, slot.start) }
+                pull(.whole, index, to: (held?.from ?? slot.start) + touch.translation.width / max(1, width) * (SteelWindow.day.upperBound - SteelWindow.day.lowerBound))
+            }.onEnded { _ in held = nil })
+            .overlay(alignment: .leading) { end(.start, index, name: String(localized: "Début"), hour: slot.start).offset(x: -Self.grip / 2 + 5) }
+            .overlay(alignment: .trailing) { end(.end, index, name: String(localized: "Fin"), hour: slot.end).offset(x: Self.grip / 2 - 5) }
+            .offset(x: from)
+    }
+
+    private func end(_ edge: SteelWindow.Edge, _ index: Int, name: String, hour: Double) -> some View {
+        Capsule().fill(.white).frame(width: 4, height: 22)
+            .frame(width: Self.grip, height: Self.height)
+            .contentShape(.rect)
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("day")).onChanged { pull(edge, index, to: SteelWindow.hour(at: $0.location.x / max(1, width))) })
             .accessibilityElement()
             .accessibilityLabel(name)
             .accessibilityValue(SteelWords.clock(hour))
-            .accessibilityAdjustableAction { set(hour + ($0 == .increment ? 0.5 : -0.5)) }
+            .accessibilityAdjustableAction { pull(edge, index, to: hour + ($0 == .increment ? 0.5 : -0.5)) }
     }
 
-    /// The slots past the first, written elsewhere: kept, shown, and let go one by one.
-    @ViewBuilder
-    private var others: some View {
-        let more = Array((plan.slots ?? []).dropFirst().enumerated())
-        if isFree, !more.isEmpty {
-            SteelHead(title: String(localized: "Et aussi")).padding(.top, 20)
-            ForEach(more, id: \.offset) { index, slot in
-                SteelMenu(choices: [SteelChoice(title: String(localized: "Retirer ce créneau"), isDestructive: true) {
-                    change { week in
-                        var plan = plan
-                        plan.slots?.remove(at: index + 1)
-                        week.setDayPlan(plan, for: day)
-                    }
-                }]) { SteelItem(SteelWindow(slot).map(Self.words) ?? "\(slot.start), \(slot.end)") }
-            }
-        }
-    }
-
-    private var habits: some View {
-        let sports = (plan.sports ?? []).compactMap(AllowedDiscipline.init(rawValue:))
-        return SteelWordFlow {
-            SteelSentence(String(localized: "Ce jour-là,"), size: 22)
-            GlassMenu(Self.words(plan.length) + ",", size: 22, choices: [nil, V1DayPlan.Length.short, .long].map { length in
-                SteelChoice(title: Self.words(length).capitalizedStart, isChosen: length == plan.length) {
-                    change { week in
-                        var plan = plan
-                        plan.length = length
-                        week.setDayPlan(plan, for: day)
-                    }
-                }
-            })
-            GlassMenu((sports.isEmpty ? String(localized: "n’importe quel sport") : sports.map { SteelWords.inline($0.label) }.joined(separator: ", ")) + ".", size: 22, choices: AllowedDiscipline.allCases.map { sport in
-                SteelChoice(title: sport.label, isChosen: sports.contains(sport)) {
-                    change { week in
-                        var plan = plan
-                        let next = Set(sports).symmetricDifference([sport])
-                        plan.sports = AllowedDiscipline.allCases.filter(next.contains).map(\.rawValue)
-                        week.setDayPlan(plan, for: day)
-                    }
-                }
-            })
-        }
-    }
-
-    private static func words(_ length: V1DayPlan.Length?) -> String {
-        switch length {
-        case nil: String(localized: "séance courte ou longue")
-        case .short: String(localized: "une séance courte")
-        case .long: String(localized: "une séance longue")
-        }
-    }
-
-    // MARK: - Every day
-
-    private var rules: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SteelHead(title: String(localized: "Tous les jours"))
-            SteelWordFlow {
-                SteelSentence(String(localized: "Jamais avant"), size: 22)
-                SteelClockWord(name: String(localized: "Jamais avant"), hour: clock(\.earliestStart), resting: 7, end: ",")
-                SteelSentence(String(localized: "jamais après"), size: 22)
-                SteelClockWord(name: String(localized: "Jamais après"), hour: clock(\.latestEnd), resting: 20, end: ".")
-            }
-            SteelAsk(lead: String(localized: "Entre deux séances,"), word: gap(week.minHoursBetweenSessions ?? 0) + ".", choices: AvailabilityReadout.gapChoices.map { hours in
-                SteelChoice(title: gap(hours).capitalizedStart, effect: AvailabilityReadout.gapDetail(hours), isChosen: hours == week.minHoursBetweenSessions ?? 0) { change { $0.minHoursBetweenSessions = hours > 0 ? hours : nil } }
-            }, size: 22)
-        }
-    }
-
-    private func gap(_ hours: Int) -> String { hours == 0 ? String(localized: "rien à attendre") : String(localized: "\(hours) h au moins") }
-
-    private func clock(_ key: WritableKeyPath<V1TrainingAvailability, String?>) -> Binding<Double?> {
-        Binding(get: { SteelSessionReading.clock(week[keyPath: key]) }, set: { hour in change { $0[keyPath: key] = hour.map(SteelWindow.wire) } })
+    private func pull(_ edge: SteelWindow.Edge, _ index: Int, to hour: Double) {
+        let next = SteelWindow.pulling(edge, of: index, in: slots, to: hour)
+        guard next != slots else { return }
+        SharpitHaptics.play(.notch(major: false))
+        keep(next)
     }
 }
 
@@ -227,11 +362,10 @@ struct SteelClockWord: View {
     let name: String
     @Binding var hour: Double?
     let resting: Double
-    var end = ""
     @State private var isOpen = false
 
     var body: some View {
-        GlassWord((hour.map(SteelWords.clock) ?? String(localized: "aucune heure")) + end, size: 22) {
+        GlassWord(hour.map(SteelWords.clock) ?? String(localized: "aucune heure"), size: 17) {
             if hour == nil { hour = resting }
             isOpen = true
         }
@@ -248,7 +382,7 @@ struct SteelClockWord: View {
     }
 }
 
-/// A slot of a day, in hours, on a ring that goes from 6 to 22.
+/// A slot of a day, in hours, on a line that goes from 6 to 22.
 nonisolated struct SteelWindow: Equatable, Sendable {
     var start: Double
     var end: Double
@@ -276,7 +410,6 @@ nonisolated struct SteelWindow: Equatable, Sendable {
     }
 
     static func share(_ hour: Double) -> Double { min(1, max(0, (hour - day.lowerBound) / (day.upperBound - day.lowerBound))) }
-    func share(_ hour: Double) -> Double { Self.share(hour) }
 
     /// Half hours, as a finger can hold them.
     static func hour(at share: Double) -> Double { ((day.lowerBound + share * (day.upperBound - day.lowerBound)) * 2).rounded() / 2 }
@@ -285,29 +418,34 @@ nonisolated struct SteelWindow: Equatable, Sendable {
     func starting(at hour: Double) -> SteelWindow { SteelWindow(start: min(hour, end - 0.5), end: end) }
     func ending(at hour: Double) -> SteelWindow { SteelWindow(start: start, end: max(hour, start + 0.5)) }
 
+    /// What a finger holds of a slot.
+    enum Edge: Sendable { case start, end, whole }
+
+    /// The slots once one is pulled to an hour, by half hours: it stops at the ones beside it and at the
+    /// ends of the day.
+    static func pulling(_ edge: Edge, of index: Int, in slots: [SteelWindow], to wanted: Double) -> [SteelWindow] {
+        var slots = slots
+        let slot = slots[index], hour = (wanted * 2).rounded() / 2
+        let floor = index > 0 ? slots[index - 1].end : day.lowerBound, roof = index + 1 < slots.count ? slots[index + 1].start : day.upperBound
+        switch edge {
+        case .start: slots[index] = slot.starting(at: max(floor, hour))
+        case .end: slots[index] = slot.ending(at: min(roof, hour))
+        case .whole:
+            let length = slot.end - slot.start, start = max(floor, min(roof - length, hour))
+            slots[index] = SteelWindow(start: start, end: start + length)
+        }
+        return slots
+    }
+
+    /// Where a new slot goes: after work, at noon, early, else the first hour free.
+    static func room(in slots: [SteelWindow]) -> SteelWindow? {
+        let usual = [(18.0, 20.0), (12, 14), (7, 9)] + stride(from: day.lowerBound, to: day.upperBound, by: 1).map { ($0, $0 + 1) }
+        return usual.map(SteelWindow.init).first { new in slots.allSatisfy { new.end <= $0.start || new.start >= $0.end } }
+    }
+
     var partOfDay: String {
         if start >= 17 { return String(localized: "le soir") }
         if start >= 11, end <= 15 { return String(localized: "à midi") }
         return end <= 13 ? String(localized: "le matin") : String(localized: "dans la journée")
-    }
-}
-
-/// The part of the day's ring held open.
-nonisolated struct SteelHeldArc: Shape {
-    var from: Double
-    var to: Double
-    let crown: CGPoint
-
-    var animatableData: AnimatablePair<Double, Double> {
-        get { .init(from, to) }
-        set { (from, to) = (newValue.first, newValue.second) }
-    }
-
-    func path(in _: CGRect) -> Path {
-        let radius = SteelTrackGeometry.ringDiameter / 2
-        func angle(_ share: Double) -> Angle { .radians(SteelTrackGeometry.ringAngle * (share - 0.5) - .pi / 2) }
-        var path = Path()
-        path.addArc(center: CGPoint(x: crown.x, y: crown.y + radius), radius: radius, startAngle: angle(from), endAngle: angle(to), clockwise: false)
-        return path
     }
 }

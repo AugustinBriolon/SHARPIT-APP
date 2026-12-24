@@ -33,22 +33,6 @@ struct SteelSportSign: View {
     }
 }
 
-/// A piece of equipment, on its sport's hue.
-struct SteelToolSign: View {
-    /// « bike_home_trainer »: the sport comes first.
-    let id: String
-
-    var body: some View {
-        ZStack {
-            Image("Tools/\(id)-cut").renderingMode(.template).resizable().scaledToFit()
-            Image("Tools/\(id)-accent").renderingMode(.template).resizable().scaledToFit()
-        }
-        .foregroundStyle(.white).padding(5)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SteelSports.ink(id.split(separator: "_").first.map(String.init) ?? "").color)
-    }
-}
-
 /// Seven days, the ones kept for training filled.
 struct SteelWeekDots: View {
     /// Monday first.

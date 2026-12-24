@@ -170,14 +170,3 @@ struct SteelBodyFigure: View {
         }
     }
 }
-
-extension SteelMuscles {
-    /// Heat where muscles still have to recover; what is fresh stays bare metal.
-    nonisolated static func heat(of muscles: [V1MuscleFreshnessEntry]) -> [Part: Double] {
-        muscles.filter { $0.state == .fatigued || $0.state == .exhausted }.reduce(into: [:]) { heat, entry in
-            guard let muscle = Muscle(rawValue: entry.muscle) else { return }
-            let level = 0.42 + 0.58 * Double(100 - entry.freshnessPct) / 100
-            for part in parts(of: muscle) { heat[part] = max(heat[part] ?? 0, level) }
-        }
-    }
-}

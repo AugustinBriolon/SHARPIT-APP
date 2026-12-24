@@ -17,6 +17,9 @@ struct SteelBodyPage: View {
 
     @State private var door: Door?
     @State private var isAskingPro = false
+    @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
+    @State private var turntable = SteelTurntable(facing: 0.35)
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.features) private var features
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProStore.self) private var pro: ProStore?
@@ -59,6 +62,8 @@ struct SteelBodyPage: View {
             async let rest: Void = store.load()
             _ = await (now, rest)
         }
+        // A session may have come in while the app was away.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await store.muscles.load() } } }
         .onChange(of: store.leaf) { _, leaf in if let leaf { store.settle(leaf, on: day) } }
     }
 
@@ -68,7 +73,10 @@ struct SteelBodyPage: View {
         (store.overview.map { $0.synthesis.normed > 0 } == true ? [SteelChoice(title: String(localized: "Partager ton bilan"), symbol: "square.and.arrow.up") { store.leaf = .share }] : []) + [
             SteelChoice(title: String(localized: "Tes seuils"), effect: store.profile?.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") }, symbol: "gauge.with.needle") { door = .thresholds },
             SteelChoice(title: String(localized: "Toi et les réglages"), symbol: "person") { door = .me },
-        ]
+        ] + (store.sex == .male || store.sex == .female ? [] : [
+            // Neither said: the body shown is theirs to choose.
+            SteelChoice(title: shape == .man ? String(localized: "Montrer un corps de femme") : String(localized: "Montrer un corps d’homme"), symbol: "figure.stand") { shape = shape == .man ? .woman : .man },
+        ])
     }
 
     /// What only the athlete can say.
@@ -94,13 +102,12 @@ struct SteelBodyPage: View {
     private var figure: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            Button { store.leaf = .muscles } label: {
-                SteelMuscleFigure(muscles: store.muscles.reading?.muscles ?? []).frame(width: 156, height: 312).padding(.leading, 6).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Tes muscles")
+            SteelHuman(muscles: store.muscles.reading?.muscles ?? [], shape: SteelHumanShape(store.sex, chosen: shape), turntable: turntable) { _ in store.leaf = .muscles }
+                .frame(width: 168, height: 350)
+                .background(alignment: .bottom) { SteelFloor() }
+                .accessibilityAddTraits(.isButton)
             VStack(alignment: .leading, spacing: 26) {
-                block(String(localized: "Fraîcheur des muscles"), store.tired.prefix(3).map { (MuscleFreshnessReadout.name($0), "\($0.freshnessPct) %") }, more: store.tired.count - 3, none: store.hasMuscles ? String(localized: "Rien, tu es frais") : String(localized: "Après ta prochaine séance")) { store.leaf = .muscles }
+                block(String(localized: "Fraîcheur des muscles"), store.loaded.prefix(3).map { (MuscleFreshnessReadout.name($0), "\($0.freshnessPct) %") }, more: store.loaded.count - 3, none: store.hasMuscles ? String(localized: "Rien, tu es frais") : String(localized: "Après ta prochaine séance")) { store.leaf = .muscles }
                 block(String(localized: "Zones sensibles"), store.sore.prefix(2).map { ($0.title, $0.severity.map { "\($0)/10" } ?? "") }, more: store.sore.count - 2, none: String(localized: "Rien à suivre")) { store.leaf = .zones }
             }
         }
@@ -259,21 +266,6 @@ struct SteelBodyPage: View {
             SteelBodyLine(name: String(localized: "Analyses de sang"), symbol: "drop.fill", ink: .rose, value: tests.first.map { SteelSeasonWords.day($0.sampledAt) } ?? String(localized: "à importer")) {
                 store.leaf = tests.isEmpty ? .bloodImport : .blood
             }
-        }
-    }
-}
-
-/// The body muscle by muscle, front and back on one card turned by a touch: warm where it still has to
-/// recover, grey where it is fresh or not read yet.
-struct SteelMuscleFigure: View {
-    let muscles: [V1MuscleFreshnessEntry]
-    var isFront = true
-
-    var body: some View {
-        let levels = Dictionary(muscles.filter { $0.state != .calibrating }.map { ($0.muscle, $0) }, uniquingKeysWith: { $1 })
-        MuscleFigure(front: isFront) { muscle, _ in
-            guard let entry = levels[muscle.rawValue], entry.state != .recovered else { return nil }
-            return SteelColor.heat(0.5 + 0.45 * Double(100 - entry.freshnessPct) / 100)
         }
     }
 }

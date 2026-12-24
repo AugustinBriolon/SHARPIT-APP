@@ -49,7 +49,8 @@ nonisolated enum SteelMeasures {
     static let weight = 40...130
 
     /// « 1 m 85 ».
-    static func words(height centimetres: Int) -> String { "\(centimetres / 100) m \(String(format: "%02d", centimetres % 100))" }
+    /// Never broken over two lines.
+    static func words(height centimetres: Int) -> String { "\(centimetres / 100)\u{A0}m\u{A0}\(String(format: "%02d", centimetres % 100))" }
 }
 
 nonisolated enum SteelSports {

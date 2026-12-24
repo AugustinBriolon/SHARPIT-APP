@@ -5,7 +5,6 @@ enum SteelMark: Hashable {
     case symbol(String)
     /// Two letters, where the thing is known by them.
     case letters(String)
-    case drawing(ImageResource)
 }
 
 /// A glyph on its round tile: in its own hue once on, done, or naming a sport; slate on the neutral
@@ -33,7 +32,6 @@ struct SteelEngraving: View {
         switch mark {
         case .symbol(let name): Image(systemName: name).font(.system(size: size * 0.58, weight: .medium))
         case .letters(let text): Text(verbatim: text).font(SteelType.fixed(size * 0.5, weight: .semibold)).fixedSize()
-        case .drawing(let image): Image(image).renderingMode(.template).resizable().scaledToFit().frame(width: size * 0.8, height: size * 0.8)
         }
     }
 }

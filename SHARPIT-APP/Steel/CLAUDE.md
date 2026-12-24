@@ -14,7 +14,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`).
 - **A personal value is never coloured as good or bad.** An effort takes the five zones' colours (`SteelColor.heat`), a sport its own hue.
 - **The strength session is the shipped one** (`GuidedWorkoutDockHost`): its sheet over the tabs, its line in their bar. The pages here only start it.
-- **No coloured bar in the margin of a row, 24 pt at the sides. Never sculpt or draw a human body**: the figure is the shipped mannequin.
+- **No coloured bar in the margin of a row, 24 pt at the sides. Never sculpt or draw a human body**: what is shown is a scan (`docs/adr/0088`) or the shipped mannequin.
 
 **Motion** (`SteelMotion`, 2026-12-24, asked for by the athlete: « gros changements »).
 
@@ -34,13 +34,13 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **Santé is now, never another day** (the athlete's call, 2026-12-24): the page does not turn. Sleep, recovery, effort, the age and each marker carry a `SteelTimeline` instead: 7 days to a year, read under the finger, and a day touched on it opens below. The nights and the stress over a year come from `/api/v1/body/series` (SHARPIT ADR-221); against an older server the month the day carries is drawn. No past of the body's age is kept by the server: `SteelAgeLog` writes it on the iPhone.
 - A day gone by is told (`SteelDayFacts.isPast`), never asked.
 
-**The ring's colours are the day's heart** (`SteelDayHeat`, 2026-12-24): Apple Health's heart rate by ten minutes, read on the iPhone and never sent, each session done laid over it with its own recording, on the training zones' colours, the low end stretched so that a walk or a tense hour shows. An hour nothing was read of shows the bare track; no heart at all keeps the brand's green. The server holds no stress by the hour: the page never says « stress ». Slid away from now, the ring offers « Maintenant » in its own opening, and the grip falls back when close. A day over says « Journée finie » and what it held, never an hour.
+**The ring's colours are the day's heart** (`SteelDayHeat`, 2026-12-24): Apple Health's heart rate by ten minutes, read on the iPhone and never sent, each session done laid over it with its own recording, on the training zones' colours, the low end stretched so that a walk or a tense hour shows. An hour nothing was read of takes its colour from what surrounds it, and is never said: a ring with holes read as one that wipes itself out (the athlete, 2026-12-24). What is to come is the bare track, as thick as the rest. No heart at all keeps the brand's green. The server holds no stress by the hour: the page never says « stress ». Slid away from now, the ring offers « Maintenant » in its own opening, and the grip falls back when close. A day over says « Journée finie » and what it held, never an hour.
 
 **Corps is one list** (`SteelBodyPage`, redone 2026-12-24): a sentence, the figure with the least fresh muscles and the sore places beside it, then one `SteelBodyLine` a measure (sign, name, what it is read against, where it went, where it is). What is rare is in « … », what the athlete says in « + ».
 
 **What is felt is answered with a face** (`SteelFaceRule`, `GlassFaces`): the rule's own gesture, its marks turned into faces, nothing answered until it is touched. What is measured stays on `SteelRule`, which slides mark by mark when a value is set from elsewhere (a glass of water).
 
-**The muscles are the shipped figure** (`SteelMuscleFigure`, over `MuscleFigure`), front and back; the blocky rig stays for movements and for touching a sore place only.
+**The muscles are on a real body in three dimensions** (`SteelHuman`, `docs/adr/0088`), a man's or a woman's after the profile, turned, pinched and touched. Every muscle read is coloured, green when fresh to red when spent (`SteelFreshness`), as the athlete asked: the one personal value with such colours. The blocky rig stays for movements and for touching a sore place only.
 
 **Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Jour: journal, feeling, status; Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
 
@@ -122,7 +122,8 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **What is agreed to is worded as shipped**, letter for letter: consents, the medical disclaimer, the renewal terms beside the button (App Review 3.1.2), what an assistant will read before its address is copied (5.1.2). Apple's and Google's buttons are drawn by their owners.
 - **The price written large is the one that renews**; the first month's price is its note. Prices only come from StoreKit.
 - **`SteelMeStore.slide` shows a value as it moves and sends it once it rests**; `settle()` sends what waits, and every page that slides calls it on leaving.
-- **The ring of « Tes disponibilités » holds a day's first slot**, from 6 to 22 h; the others are kept, listed under it, and let go one by one.
+- **« Tes disponibilités » is the week, a line a day** (`SteelFreePage`), each opening its day: its slots pulled on one line from 6 to 22 h (`SteelSlotEditor`), up to four. **A week whose days were never named is open every day** (`openWeekdays`), as the server reads it: read as no day at all, the athlete's own slots vanished.
+- **A card or a row never shows what the page behind it does not hold**: the sports stand on « Tes sports et ton matériel », not on the profile's card.
 - **`SteelLinks` links and unlinks for the first questions and « Tes sources »** alike. A provider whose permission ran out reads « Relier », not on.
 - **What is turned off in « Ce que tu suis » leaves the steel pages too** (`[SteelGauge].followed`, the body's Journal door). Santé and Régularité only govern their widgets here.
 - A rule may name its steps (`SteelRuleScale.Unit.named`), read a clock or a pace.
