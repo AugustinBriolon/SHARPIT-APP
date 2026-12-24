@@ -13,10 +13,44 @@ enum SteelPreview {
 typealias SteelDayServing = TodayServing & SleepServing & RecoveryServing & EffortServing & NutritionServing
 typealias SteelPlanServing = PlannedSessionServing & PlannedSessionLinking & PlannedSessionMutating
 
+/// Makes the pages below once. The root view is read again at every change of tab, and each time it made
+/// every store anew, reading the database on the way, only to throw them away.
+struct SteelShell<Shipped: View>: View {
+    private let make: () -> SteelPages<Shipped>
+
+    init(
+        sharpit: any SteelDayServing, sessions: any SteelPlanServing, activities: any ActivityServing,
+        status: any ActivityStatusServing, wellness: any WellnessServing, trips: any CoachMemoryServing,
+        goals: any GoalServing = GoalClient(), trainingPlans: any TrainingPlanServing = TrainingPlanClient(),
+        records: any RecordsServing = RecordsClient(), reviews: any WeeklyReviewServing = WeeklyReviewClient(),
+        body: SteelBodyServices? = nil, coach: SteelCoachServices = SteelCoachServices(), me: SteelMeServices, syncing: (any SyncServing)? = nil, appleHealth: AppleHealthSource? = nil,
+        tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?,
+        @ViewBuilder shipped: @escaping (ShellTab) -> Shipped
+    ) {
+        make = {
+            SteelPages(
+                sharpit: sharpit, sessions: sessions, activities: activities, status: status, wellness: wellness, trips: trips,
+                goals: goals, trainingPlans: trainingPlans, records: records, reviews: reviews, body: body, coach: coach,
+                me: me, syncing: syncing, appleHealth: appleHealth, tokenProvider: tokenProvider, modelContext: modelContext, shipped: shipped
+            )
+        }
+    }
+
+    var body: some View { SteelOnce(make: make).equatable() }
+}
+
+private struct SteelOnce<Page: View>: View, Equatable {
+    let make: () -> Page
+
+    var body: some View { make() }
+
+    nonisolated static func == (_: Self, _: Self) -> Bool { true }
+}
+
 /// The app: the system's own bar, which stays under every page. Jour, Semaine and Saison are the three
 /// times, the body stands beside them, and the coach on a round button of its own. A page read is pushed in its tab, what is
 /// written comes in a sheet.
-struct SteelShell<Shipped: View>: View {
+private struct SteelPages<Shipped: View>: View {
     /// The shipped page of a tab.
     @ViewBuilder let shipped: (ShellTab) -> Shipped
     let tokenProvider: () async throws -> String
@@ -184,6 +218,7 @@ struct SteelShell<Shipped: View>: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .modifier(SteelVeil(tab: router.selectedTab))
         .modifier(SteelWorkoutDock(dock: workout))
         .environment(\.steelRacePlace, racePlace)
         .sheet(item: $sheet, onDismiss: settled) { content(of: $0) }
@@ -192,6 +227,8 @@ struct SteelShell<Shipped: View>: View {
             isWarming = false
         }
         .task { await start() }
+        // The launch picture goes as soon as the day stands, whatever is still being read.
+        .onChange(of: !isWarming && day.today.showsWholeDay && !isReadingWeek, initial: true) { _, stands in if stands { launchCurtain?.markReady() } }
         .onAppear(perform: connect)
         .onChange(of: router.selectedTab, initial: true) { last, tab in
             if tab == .coach, last != .coach { cameFrom = last }
@@ -583,6 +620,7 @@ struct SteelShell<Shipped: View>: View {
         // The coach opens on them: read later, its first sentence changed under the eyes.
         async let sore: Void = bodily.zones.load()
         _ = await (nine, away, sore)
+        SteelHumanMesh.warm()
         async let athlete: Void = me.profile.load()
         await season.load()
         await athlete

@@ -96,18 +96,30 @@ final class SteelDayStore {
         known.recovery = known.recovery ?? DayReadCache.shared.lastKnown(V1RecoveryResponse.self, day: day)
         known.effort = known.effort ?? DayReadCache.shared.lastKnown(V1EffortResponse.self, day: day)
         reads[day] = known
-        if let date = TrainingDayId.date(day) {
-            async let beaten = heart.beats(on: date)
-            async let moved = heart.moves(on: date)
-            let (beats, moves) = await (beaten, moved)
-            if !beats.isEmpty { reads[day, default: Read()].beats = SteelBeat.merged(reads[day]?.beats ?? [], beats) }
-            if !moves.isEmpty { reads[day, default: Read()].moves = moves }
-        }
+        // Side by side: one after the other, the rings waited for Apple Health, then for the heart.
+        async let own: Void = readPhone(day)
+        async let served: Void = readServer(day)
+        _ = await (own, served)
+    }
+
+    private func readPhone(_ day: String) async {
+        guard let date = TrainingDayId.date(day) else { return }
+        async let beaten = heart.beats(on: date)
+        async let moved = heart.moves(on: date)
+        let (beats, moves) = await (beaten, moved)
+        if !beats.isEmpty { reads[day, default: Read()].beats = SteelBeat.merged(reads[day]?.beats ?? [], beats) }
+        if !moves.isEmpty { reads[day, default: Read()].moves = moves }
+    }
+
+    /// Garmin reaches Apple Health late and little: its day comes by the server, which it tells at once.
+    private func readHeart(_ day: String, token: String) async {
+        guard let watched = try? await pulse?.dayHeart(day, token: token) else { return }
+        reads[day, default: Read()].beats = SteelBeat.merged(SteelBeat.read(watched), reads[day]?.beats ?? [])
+    }
+
+    private func readServer(_ day: String) async {
         guard let token = try? await tokenProvider() else { return }
-        // Garmin reaches Apple Health late and little: its day comes by the server, which it tells at once.
-        if let watched = try? await pulse?.dayHeart(day, token: token) {
-            reads[day, default: Read()].beats = SteelBeat.merged(SteelBeat.read(watched), reads[day]?.beats ?? [])
-        }
+        async let beaten: Void = readHeart(day, token: token)
         async let night = try? signals.sleep(trainingDayId: day, token: token)
         async let body = try? signals.recovery(trainingDayId: day, token: token)
         async let strain = try? signals.effort(trainingDayId: day, token: token)
@@ -117,6 +129,7 @@ final class SteelDayStore {
         if let readBody { reads[day, default: Read()].recovery = readBody }
         if let readStrain { reads[day, default: Read()].effort = readStrain }
         reads[day, default: Read()].isAsked = true
+        await beaten
     }
 
     /// The days on either side, read ahead: a swipe brings in a page already filled.

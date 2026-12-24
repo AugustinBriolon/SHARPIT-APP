@@ -254,6 +254,8 @@ final class SteelTurntable {
     /// Where the finger came down: a drag the page's scroll took over never says it ended.
     private var start: CGPoint?
     var isHeld: Bool { grabbed != nil }
+    /// Said at each touch, for a figure whose clock has stopped.
+    var onTouch: (() -> Void)?
 
     /// A full turn takes about a screen and a half.
     private static let reach: Float = 0.0105
@@ -267,11 +269,13 @@ final class SteelTurntable {
         if grabbed == nil { grabbed = angle - Float(touch.translation.width) * Self.reach }
         angle = (grabbed ?? 0) + Float(touch.translation.width) * Self.reach
         speed = 0
+        onTouch?()
     }
 
     func release(_ touch: DragGesture.Value) {
         if isAcross == true { speed = min(9, max(-9, Float(touch.velocity.width) * Self.reach)) }
         (grabbed, isAcross, start) = (nil, nil, nil)
+        onTouch?()
     }
 
     /// Another figure is shown from the front.

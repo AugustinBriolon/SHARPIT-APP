@@ -152,13 +152,13 @@ private struct DaySwipeModifier<Neighbor: View>: ViewModifier {
             // swipe brings the next one in with no blank canvas between them.
             if offset != 0 {
                 if let previous = turn(.previous, day) {
-                    neighbor(previous)
+                    DayBeside(date: previous, page: neighbor).equatable()
                         .offset(x: offset - width)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
                 if let next = turn(.next, day) {
-                    neighbor(next)
+                    DayBeside(date: next, page: neighbor).equatable()
                         .offset(x: offset + width)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -249,6 +249,17 @@ private struct DaySwipeModifier<Neighbor: View>: ViewModifier {
         pickNudge = DaySwipe.entrySign(step) * DaySwipe.pickTravel
         picks += 1
     }
+}
+
+/// A page beside, laid out once for its day: made in the pager itself, both were built again at every
+/// move of the finger.
+private struct DayBeside<Page: View>: View, Equatable {
+    let date: Date
+    let page: (Date) -> Page
+
+    var body: some View { page(date) }
+
+    nonisolated static func == (left: Self, right: Self) -> Bool { left.date == right.date }
 }
 
 extension View {

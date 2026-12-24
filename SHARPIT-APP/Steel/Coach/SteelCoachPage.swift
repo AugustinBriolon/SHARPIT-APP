@@ -29,6 +29,8 @@ struct SteelCoachPage: View {
     /// Counts the times the page has come to rest: what it reads waits for that, or it would redraw as it moves.
     @State private var visits = 0
     @State private var barIsGone = false
+    /// On the way back the bar opens out first, the words still there: gone with it, the page stood blank.
+    @State private var unfolds = false
     /// The coach's own button, at the foot of the screen, where the page comes from.
     @State private var button = CGPoint(x: 350, y: 822)
     @State private var dictation = CoachDictation()
@@ -46,7 +48,7 @@ struct SteelCoachPage: View {
                 VStack(spacing: 10) {
                     // While the athlete writes, the thread's end is under the words anyway.
                     if showsEnd, !talk.isEmpty, !isWriting { toEnd }
-                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true }, wayBack: wayBack.map { way in SteelWayBack(tab: way.tab, tabs: way.tabs) { fold(then: way.go) } }, isHere: isHere)
+                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true }, wayBack: wayBack.map { way in SteelWayBack(tab: way.tab, tabs: way.tabs) { fold(then: way.go) } }, isHere: isHere && !unfolds)
                         // The system takes its bar away one picture late: both at once, there were two.
                         .opacity(barIsGone || isHere ? 1 : 0)
                 }
@@ -91,6 +93,7 @@ struct SteelCoachPage: View {
     /// The mark leaves the button it was touched on and lands at the head of the page, the field opens out of
     /// the same corner, and the words follow.
     private func arrive(on tab: ShellTab) {
+        unfolds = false
         guard tab == .coach else { return isHere = false }
         guard !reduceMotion else {
             isHere = true
@@ -110,9 +113,9 @@ struct SteelCoachPage: View {
     private func fold(then go: @escaping () -> Void) {
         isWriting = false
         guard !reduceMotion else { return go() }
-        withAnimation(.smooth(duration: 0.24)) { isHere = false }
+        withAnimation(.smooth(duration: 0.2)) { unfolds = true }
         Task {
-            try? await Task.sleep(for: .milliseconds(220))
+            try? await Task.sleep(for: .milliseconds(180))
             go()
         }
     }
@@ -271,7 +274,7 @@ private struct SteelComesIn: ViewModifier {
         content
             .offset(y: isHere ? 0 : 22)
             .opacity(isHere ? 1 : 0)
-            .animation(SharpitMotion.gated(isHere ? .spring(duration: 0.4, bounce: 0).delay(0.05 + 0.03 * Double(order)) : .easeOut(duration: 0.12)), value: isHere)
+            .animation(SharpitMotion.gated(isHere ? .spring(duration: 0.4, bounce: 0).delay(0.16 + 0.035 * Double(order)) : .easeOut(duration: 0.12)), value: isHere)
     }
 }
 

@@ -109,12 +109,18 @@ nonisolated extension SteelHumanLook {
     }
 }
 
-/// The body's shape, read once and kept on the GPU.
-final class SteelHumanMesh {
+/// The body's shape, read once and kept on the GPU. Never written after it is made, so read from anywhere.
+nonisolated final class SteelHumanMesh: @unchecked Sendable {
     private static let man = SteelHumanMesh(.man)
     private static let woman = SteelHumanMesh(.woman)
 
     static func of(_ shape: SteelHumanShape) -> SteelHumanMesh? { shape == .man ? man : woman }
+
+    /// Made ahead and away from the screen: its shader is compiled then, not at the touch that opens Santé.
+    static func warm() {
+        let shape = UserDefaults.standard.string(forKey: SteelHumanShape.key).flatMap(SteelHumanShape.init(rawValue:)) ?? .man
+        Task.detached(priority: .utility) { _ = of(shape) }
+    }
 
     /// The catalog's names, in the order the file numbers them from 1.
     nonisolated static let muscles = [
@@ -281,13 +287,15 @@ private struct SteelHumanSurface: UIViewRepresentable {
 private final class SteelHumanLayerView: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
 
-    var turntable: SteelTurntable?
-    var mesh: SteelHumanMesh? { didSet { if mesh !== oldValue { isStale = true } } }
-    var look = SteelHumanLook() { didSet { if look != oldValue { isStale = true } } }
+    var turntable: SteelTurntable? { didSet { turntable?.onTouch = { [weak self] in self?.wake() } } }
+    var mesh: SteelHumanMesh? { didSet { if mesh !== oldValue { wake(isStale: true) } } }
+    var look = SteelHumanLook() { didSet { if look != oldValue { wake(isStale: true) } } }
 
     private var link: CADisplayLink?
     private var last: CFTimeInterval = 0
     private var isStale = true
+    /// Frames since anything moved: the clock stops after a few, or it wakes the phone 120 times a second for nothing.
+    private var idle = 0
     private var color: (any MTLTexture)?
     private var depth: (any MTLTexture)?
     private var metalLayer: CAMetalLayer? { layer as? CAMetalLayer }
@@ -311,7 +319,7 @@ private final class SteelHumanLayerView: UIView {
         metalLayer.drawableSize = size
         color = SteelHumanMesh.texture(.bgra8Unorm, size)
         depth = SteelHumanMesh.texture(.depth32Float, size)
-        isStale = true
+        wake(isStale: true)
     }
 
     override func didMoveToWindow() {
@@ -328,6 +336,14 @@ private final class SteelHumanLayerView: UIView {
         self.link = link
     }
 
+    private func wake(isStale: Bool = false) {
+        if isStale { self.isStale = true }
+        idle = 0
+        guard let link, link.isPaused else { return }
+        last = 0
+        link.isPaused = false
+    }
+
     func stop() {
         link?.invalidate()
         link = nil
@@ -337,7 +353,12 @@ private final class SteelHumanLayerView: UIView {
         let passed = last == 0 ? 1 / 60 : min(0.1, time - last)
         last = time
         if turntable?.advance(by: passed) != nil { isStale = true }
-        guard isStale else { return }
+        guard isStale else {
+            idle += 1
+            if idle > 10, turntable?.isHeld != true { link?.isPaused = true }
+            return
+        }
+        idle = 0
         draw()
     }
 

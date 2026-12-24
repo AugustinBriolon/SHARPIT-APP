@@ -22,6 +22,7 @@ struct SteelCoachBar: View {
     var isHere = true
 
     @Environment(\.features) private var features
+    @Environment(\.colorScheme) private var colorScheme
     @State private var photo: PhotoSource?
     /// Joined once a photo is asked for: it opens the whole photo library, which held the page back as it came.
     @State private var picksPhotos = false
@@ -48,6 +49,12 @@ struct SteelCoachBar: View {
                 // Writing takes the whole line.
                 if let wayBack, isFolded { back(wayBack).transition(.scale(scale: 0.4).combined(with: .opacity)) }
                 Group { if talk.needsPro { locked } else { field } }
+                    .overlay(alignment: .trailing) {
+                        if wayBack != nil {
+                            Image(uiImage: SteelCoachSpin.frames(isDark: colorScheme == .dark)[0]).frame(width: 60, height: 60)
+                                .modifier(SteelOnGlass(isShown: !isHere)).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if isFolded { fieldWidth = $0 } }
             }
         }

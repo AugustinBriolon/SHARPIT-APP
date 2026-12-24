@@ -58,16 +58,22 @@ final class SteelRecordings {
 
     /// What the iPhone kept is shown first; the server is asked behind, whatever its age.
     func read(_ id: String, isFresh: Bool = false) async {
-        if known[id] == nil, let detail = activities.storedActivity(id: id) {
-            await take(detail, stream: activities.storedStream(id: id))
-        } else if known[id] != nil, !isFresh {
-            return
+        if known[id] != nil {
+            if !isFresh { return }
+        } else if let (detail, stream) = await Self.kept(id, by: activities), known[id] == nil {
+            await take(detail, stream: stream)
         }
         if let running = reading[id] { return await running.value }
         let task = Task { await ask(id) }
         reading[id] = task
         await task.value
         reading[id] = nil
+    }
+
+    /// Read and decoded away from the screen.
+    @concurrent
+    private nonisolated static func kept(_ id: String, by activities: any ActivityServing) async -> (V1ActivityDetail, V1ActivityStreamPayload?)? {
+        activities.storedActivity(id: id).map { ($0, activities.storedStream(id: id)) }
     }
 
     private func ask(_ id: String) async {

@@ -110,7 +110,8 @@ actor PlannedSessionClient: PlannedSessionServing, PlannedSessionLinking, Planne
         do {
             let sessions = try JSONDecoder().decode([V1PlannedSessionItem].self, from: data)
             disk?.write(data, .listRead, id: Self.storedKey(from: from, to: to))
-            Self.keepEach(data, in: disk)
+            // A season is two years of sessions: a file each, at every read, for ones nobody opens offline.
+            if to.timeIntervalSince(from) < 100 * 86_400 { Self.keepEach(data, in: disk) }
             return sessions
         } catch {
             throw PlannedSessionClientError.decoding(String(describing: error))

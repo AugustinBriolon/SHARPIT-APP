@@ -2,7 +2,7 @@ import Metal
 import SwiftUI
 
 /// The GPU's side of the track, made once.
-final class SteelForge {
+nonisolated final class SteelForge: @unchecked Sendable {
     static let shared = SteelForge()
 
     let device: any MTLDevice

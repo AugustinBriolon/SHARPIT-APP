@@ -33,7 +33,6 @@ struct SteelWeekRail: View {
             .frame(height: Self.seatHeight)
             .steelSeen { isFilled = true }
             .animation(SharpitMotion.gated(.smooth(duration: 0.8)), value: isFilled)
-            .animation(SharpitMotion.gated(.smooth(duration: 0.5)), value: filled)
             labels
         }
     }
