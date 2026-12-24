@@ -162,7 +162,7 @@ struct SteelTimeTests {
         let heat = SteelDayHeat(beats: calm, bouts: [.init(start: 8, hours: 1, beats: [170, 175, 172], effort: 0.5)], hours: 6...22, rest: 50, top: 190)
         #expect(heat.levels.count == SteelDayHeat.steps)
         #expect(try #require(heat.levels[2]) < 0.4)
-        #expect(try #require(heat.levels[15]) > 0.85)
+        #expect(try #require(heat.levels[15]) > 0.75)
         #expect(heat.bpm(at: 8.5) == 175 && heat.bpm(at: 20) == nil)
         #expect(heat.levels[SteelDayHeat.steps - 1] == nil)
         // A short gap is crossed, not a long one.
@@ -170,8 +170,11 @@ struct SteelTimeTests {
         #expect(holed.bpm(at: 9.3) != nil)
         let left = SteelDayHeat(beats: calm.filter { !(7...10).contains($0.hour) }, hours: 6...22)
         #expect(left.bpm(at: 8.5) == nil)
-        // Yet the ring never shows a hole: a silence is coloured from what surrounds it.
-        #expect(left.tints(isDark: false).allSatisfy { $0.w == 1 })
+        // Yet the ring never shows a hole: an hour not read is a calm one, whatever stands beside it.
+        let run = SteelDayHeat(bouts: [.init(start: 8, hours: 1, beats: [151, 152], effort: 0.6)], hours: 6...22, rest: 50, top: 194).tints(isDark: false)
+        #expect(run.last == SteelColor.rgb(SteelDayHeat.calm, isDark: false) && run.first == run.last && run[15] != run.last)
+        // An easy run is far from red.
+        #expect((0.55...0.68).contains(SteelDayHeat.level(bpm: 151, rest: 50, top: 194)))
         // With no heart at all, an effort still warms its hour.
         let bare = SteelDayHeat(bouts: [.init(start: 8, hours: 1, effort: 0.8)], hours: 6...22)
         #expect(bare.levels.compactMap(\.self).count == 6)

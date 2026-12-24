@@ -108,7 +108,7 @@ struct SteelCard: View {
     }
 }
 
-/// A session drawn as its line, over the one it replaces when there is one, both on the longer one's time.
+/// A session drawn as its blocks, over the one it replaces when there is one, both on the longer one's time.
 struct SteelOverLines: View {
     let shape: [SteelSession.Stretch]
     var before: [SteelSession.Stretch]?
@@ -119,7 +119,7 @@ struct SteelOverLines: View {
         let whole = max(now, was, 1)
         GeometryReader { proxy in
             ZStack(alignment: .bottomLeading) {
-                if let before { SteelProfileShape(profile: SteelProfile(before), isClosed: true).fill(SharpitColor.foreground.opacity(0.10)).frame(width: proxy.size.width * was / whole) }
+                if let before { SteelBlocks(stretches: before.map { ($0.seconds, $0.effort, 0.12) }, isDark: false, ink: SharpitColor.foreground).frame(width: proxy.size.width * was / whole) }
                 SteelLine(shape: shape, height: height).frame(width: proxy.size.width * now / whole)
             }
         }

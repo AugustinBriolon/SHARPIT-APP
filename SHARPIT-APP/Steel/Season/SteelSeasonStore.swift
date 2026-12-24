@@ -42,7 +42,9 @@ final class SteelSeasonStore {
 
     // MARK: - What the year says
 
-    var year: SteelYear? { SteelYear(plan: plan, goals: goals.goals) }
+    var year: SteelYear? { SteelYear(season: weeks, goals: goals.goals) }
+    /// What was done and what is asked, a week at a time.
+    var weeks: SteelSeasonWeeks { SteelSeasonWeeks(plan: plan, goals: goals.goals, activities: goals.activities) }
     var phases: [SteelPhase] { plan.map { SteelPhase.all(of: $0) } ?? [] }
 
     /// The goals still to come, dated ones first.

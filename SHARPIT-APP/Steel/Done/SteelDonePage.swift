@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A session done. The engraved map grows out of the day and climbs to the top, the line under it comes
-/// along; a figure touched changes what both say, a finger on the line reads the moment.
+/// A session done, one named part after the other: what it was, where, its figures, the line of the one
+/// touched, how it felt, what the coach says, then what it is compared to.
 struct SteelDonePage: View {
     let store: SteelDoneStore
     let usualDay: Double?
@@ -32,16 +32,15 @@ struct SteelDonePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let recording = store.recording {
-                    sentence(recording).padding(.top, 10)
-                    SteelMomentLine(detail: recording.detail)
-                    SteelFeelingAsk(feeling: SessionFeeling(stored: recording.detail.feeling), size: 20) { store.answer($0) }
+                    head(recording).padding(.top, 10)
                     record
                     reached(recording)
+                    drawing(recording).padding(.top, 18)
                     if SteelRace.legs(of: recording.detail).count > 1 {
-                        SteelRacedLegs(detail: recording.detail) { open(.activity($0)) }.padding(.top, 20).padding(.bottom, 14)
+                        SteelRacedLegs(detail: recording.detail) { open(.activity($0)) }.padding(.top, 34)
                     }
-                    drawing(recording).padding(.top, 14)
-                    below(recording).padding(.top, 16)
+                    felt(recording).padding(.top, Self.gap)
+                    below(recording)
                 } else if let failure = store.failure {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Je n’arrive pas à la lire,"), size: 26)
@@ -50,9 +49,10 @@ struct SteelDonePage: View {
                     .padding(.top, 8)
                     Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
                 } else {
-                    SteelSentence(String(localized: "Je lis ta séance"), size: 26).padding(.top, 8)
+                    SteelDonePending().padding(.top, 10)
                 }
             }
+            .animation(SharpitMotion.gated(.smooth(duration: 0.3)), value: store.recording == nil)
             .steelColumn()
             .padding(.top, 2)
             .padding(.bottom, 32)
@@ -107,16 +107,38 @@ struct SteelDonePage: View {
         return String(localized: "\(name), \(SteelWords.inline(SteelWords.date(detail.date))) à \(SteelMomentLine.hour(of: detail.date))")
     }
 
-    /// « 40 min, c’était facile. »
-    private func sentence(_ recording: SteelRecording) -> some View {
-        let length = SteelRace.length(of: recording.detail)
-        return SteelTitle(sport: recording.detail.type) {
-            Group {
-                SteelSentence(length.map { String(localized: "\($0), c’était") } ?? String(localized: "C’était"), size: 26)
+    /// Between two parts of the page.
+    private static let gap: CGFloat = 40
+
+    /// What it was and when: its name, never a question.
+    private func head(_ recording: SteelRecording) -> some View {
+        let detail = recording.detail
+        return HStack(alignment: .center, spacing: 14) {
+            CliniqueSportTile(symbol: detail.type.symbolName, isDimmed: false, sport: detail.type)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(SteelSessionReading.titled(detail.plannedSession?.title ?? detail.title, sport: detail.type).name)
+                    .font(SteelType.font(24, weight: .semibold, relativeTo: .title2)).tracking(-0.4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                SteelMomentLine(detail: detail).padding(.vertical, -8)
+            }
+        }
+    }
+
+    /// The two answers only the athlete has.
+    private func felt(_ recording: SteelRecording) -> some View {
+        let detail = recording.detail, feeling = SessionFeeling(stored: detail.feeling)
+        return VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "Ton ressenti")).padding(.bottom, 4)
+            SteelItem(name: String(localized: "L’effort")) {
                 GlassFaces(
-                    name: String(localized: "Ton effort"), text: recording.detail.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst + "." } ?? String(localized: "comment ?"), faces: .efforts,
-                    chosen: recording.detail.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: $0)) }
+                    name: String(localized: "Ton effort"), text: detail.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst } ?? String(localized: "comment ?"), faces: .efforts,
+                    chosen: detail.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: $0)) }, size: 16
                 ) { place in withAnimation(.snappy) { store.answer(SteelEffortWord.allCases[place]) } }
+            }
+            SteelItem(name: String(localized: "Tes sensations")) {
+                GlassFaces(
+                    name: String(localized: "Ton ressenti"), text: feeling?.storedValue.lowercasedFirst ?? String(localized: "comment ?"), faces: .feelings,
+                    chosen: feeling.flatMap { SessionFeeling.allCases.firstIndex(of: $0) }, size: 16
+                ) { place in withAnimation(.snappy) { store.answer(SessionFeeling.allCases[place]) } }
             }
         }
     }
@@ -181,9 +203,14 @@ struct SteelDonePage: View {
             // A lift's own figures stand under what was lifted: a strength session has no route and no pace.
             if recording.detail.type != .strength { figures(recording).padding(.top, 14) }
             if measure(shown) != nil, !showsLanes(recording), recording.detail.type != .strength {
-                trace(recording).padding(.top, 4)
+                // Named: without it, nobody knew whether the line was a pulse or a relief.
+                SteelHead(title: Self.title(of: measure(shown)?.kind)).contentTransition(.opacity).padding(.top, 28)
                 if let summary = measure(shown)?.summary {
-                    Text(summary).font(SteelType.note).foregroundStyle(SharpitColor.slate).monospacedDigit().contentTransition(.opacity).padding(.top, 8)
+                    Text(summary).font(SteelType.note).foregroundStyle(SharpitColor.slate).monospacedDigit().contentTransition(.opacity).padding(.top, 2)
+                }
+                trace(recording).padding(.top, 2)
+                if ghost(for: recording) != nil {
+                    Text(against == .plan ? "En fond, ce qui était prévu" : "En fond, la fois d’avant").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 8)
                 }
                 if recording.detail.type == .hike, recording.hasRoute {
                     SteelSoftButton(String(localized: "Voir la carte"), symbol: "map") { isMapOpen = true }
@@ -205,19 +232,12 @@ struct SteelDonePage: View {
 
     private func figures(_ recording: SteelRecording) -> some View {
         let first = SteelMeasureReading.heartStandsApart(recording.measures) ? recording.measures.filter { $0.kind != .heart } : recording.measures
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: typeSize.isAccessibilitySize ? 2 : first.count > 4 ? 3 : max(1, first.count))
-        return LazyVGrid(columns: columns, spacing: 6) {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: typeSize.isAccessibilitySize ? 2 : 3)
+        return LazyVGrid(columns: columns, spacing: 10) {
+            if let length = SteelRace.length(of: recording.detail) { figure(length, String(localized: "durée")) }
             ForEach(first) { measure in
                 Button { show(measure) } label: {
-                    VStack(spacing: 0) {
-                        Text(finger.map(measure.reading) ?? measure.total).font(SteelType.font(21, weight: .medium, relativeTo: .title3)).tracking(-0.4)
-                            .monospacedDigit().contentTransition(.numericText())
-                        Text(finger == nil ? measure.unit : unit(of: measure, in: recording)).font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .contentShape(.rect)
+                    figure(finger.map(measure.reading) ?? measure.total, finger == nil ? measure.unit : unit(of: measure, in: recording))
                 }
                 .buttonStyle(.plain)
                 .allowsHitTesting(measure.isDrawn && !showsLanes(recording))
@@ -233,11 +253,34 @@ struct SteelDonePage: View {
         .animation(.snappy, value: shown)
     }
 
+    private func figure(_ value: String, _ name: String) -> some View {
+        VStack(spacing: 1) {
+            Text(value).font(SteelType.font(22, weight: .semibold, relativeTo: .title3)).tracking(-0.4).monospacedDigit().contentTransition(.numericText())
+            Text(name).font(SteelType.font(13, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, minHeight: 58)
+        .contentShape(.rect)
+    }
+
     private func unit(of measure: SteelMeasure, in recording: SteelRecording) -> String {
         switch measure.kind {
         case .distance: String(localized: "à \(Int((finger ?? 0) * (recording.detail.duration ?? 0) / 60)) min")
         case .climb: String(localized: "d’altitude")
         default: measure.unit
+        }
+    }
+
+    private static func title(of kind: SteelMeasure.Kind?) -> String {
+        switch kind {
+        case .heart: String(localized: "Ton cœur, minute par minute")
+        case .pace, .swimPace: String(localized: "Ton allure, minute par minute")
+        case .speed: String(localized: "Ta vitesse, minute par minute")
+        case .power: String(localized: "Ta puissance, minute par minute")
+        case .climb: String(localized: "Le relief")
+        case .cadence: String(localized: "Ta cadence, minute par minute")
+        case .distance, nil: String(localized: "Ta séance, minute par minute")
         }
     }
 
@@ -312,20 +355,20 @@ struct SteelDonePage: View {
     @ViewBuilder
     private func below(_ recording: SteelRecording) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            reading(recording).padding(.top, Self.gap).zIndex(2)
             if let against {
-                compared(recording, to: against).zIndex(3)
+                compared(recording, to: against).padding(.top, Self.gap).zIndex(3)
             } else if recording.detail.type == .strength {
-                SteelLiftLines(report: SteelLiftReport(recording.detail.strengthSets), sets: recording.detail.strengthSets, tokenProvider: store.desk.tokenProvider).padding(.top, 14)
+                SteelLiftLines(report: SteelLiftReport(recording.detail.strengthSets), sets: recording.detail.strengthSets, tokenProvider: store.desk.tokenProvider).padding(.top, Self.gap)
             }
             if recording.detail.type == .strength { lifted(recording).padding(.top, 26) }
-            SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, against == nil ? 10 : 38)
+            if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, Self.gap) }
             if SteelMeasureReading.heartStandsApart(recording.measures), let heart = recording.measures.first(where: { $0.kind == .heart }), heart.isDrawn {
-                SteelSentence(String(localized: "Et ton cœur, \(heart.total) battements."), size: 26).padding(.top, 34)
+                SteelHead(title: String(localized: "Ton cœur"), trailing: String(localized: "\(heart.total) battements")).padding(.top, Self.gap)
                 SteelRanLine(measure: heart.alone, ink: .rose).frame(height: 90).padding(.top, 8)
             }
-            if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, 40) }
+            SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, Self.gap)
             SteelDoneDoors(store: store, recording: recording, small: moment(recording))
-            reading(recording).padding(.top, 40).zIndex(2)
             pains
             all(recording).padding(.top, 34)
         }
@@ -337,23 +380,15 @@ struct SteelDonePage: View {
         case .last: store.lastRecording.map { SteelComparison.toLast(recording, last: $0) } ?? []
         }
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 6) {
-                SteelAsk(
-                    lead: String(localized: "Comparée"), word: word(for: against), choices: comparisons.map { option in
-                        SteelChoice(title: word(for: option).trimmingCharacters(in: ["."]).capitalizedStart, isChosen: option == against) {
-                            withAnimation(.smooth(duration: 0.6)) { self.against = option }
-                        }
+            HStack(alignment: .center, spacing: 8) {
+                SteelHead(title: String(localized: "Comparée")).fixedSize()
+                GlassMenu(word(for: against), size: 17, choices: comparisons.map { option in
+                    SteelChoice(title: word(for: option).trimmingCharacters(in: ["."]).capitalizedStart, isChosen: option == against) {
+                        withAnimation(.smooth(duration: 0.6)) { self.against = option }
                     }
-                )
-                if against == .plan, let score = recording.detail.plannedSession?.analysis?.complianceScore {
-                    VStack(alignment: .trailing, spacing: -1) {
-                        Text(verbatim: "\(Int(score.rounded()))").font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-1)
-                        Text("conformité").font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
-                    }
-                    .fixedSize()
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Conformité, \(Int(score.rounded())) sur 100")
-                }
+                })
+                Spacer(minLength: 0)
+                if against == .plan, let score = recording.detail.plannedSession?.analysis?.complianceScore { SteelScore(score: Int(score.rounded())) }
             }
             if recording.detail.type == .strength {
                 SteelLiftLines(
@@ -391,13 +426,14 @@ struct SteelDonePage: View {
         let detail = recording.detail
         if let analysis = detail.plannedSession?.analysis {
             let verdict = SteelComparison.verdict(analysis)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
+                SteelHead(title: String(localized: "L’avis du coach"))
                 SteelWordFlow {
-                    SteelSentence(verdict.lead, size: 26)
-                    GlassWord(verdict.word) { findings = analysis }
+                    SteelSentence(verdict.lead, size: 20)
+                    GlassWord(verdict.word, size: 17) { findings = analysis }
                 }
                 if let next = analysis.recommendation ?? analysis.summary {
-                    Text(next).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                    Text(next).font(SteelType.font(16)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 }
                 if let asking = store.isAsking ? String(localized: "Ton coach lit ta séance.") : store.notice {
                     Text(asking).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
@@ -405,9 +441,10 @@ struct SteelDonePage: View {
             }
             .steelPush(item: $findings) { SteelFindingsPage(analysis: $0, small: moment(recording)) }
         } else if let narrative = detail.narrativeAnalysis {
-            VStack(alignment: .leading, spacing: 10) {
-                SteelSentence(narrative.headline, size: 24)
-                Text(narrative.narrative).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).lineLimit(showsWords ? nil : 3)
+            VStack(alignment: .leading, spacing: 8) {
+                SteelHead(title: String(localized: "L’avis du coach"))
+                Text(narrative.headline).font(SteelType.font(17, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(narrative.narrative).font(SteelType.font(16)).lineSpacing(3).lineLimit(showsWords ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
                 if !showsWords { GlassWord(String(localized: "Lire la suite"), size: 17) { withAnimation(.smooth) { showsWords = true } } }
             }

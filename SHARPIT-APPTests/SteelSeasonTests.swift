@@ -23,29 +23,26 @@ struct SteelSeasonTests {
 
     // MARK: - The year
 
-    @Test("The year opens on today's phase, then holds each phase and each race at its date")
+    private func year(_ plan: V1TrainingPlan?, _ goals: [V1Goal]) -> SteelYear? {
+        SteelYear(season: SteelSeasonWeeks(plan: plan, goals: goals, activities: [], today: now), goals: goals, now: now)
+    }
+
+    @Test("The season begins before today, and holds what was run as well as what comes")
     func theYearHoldsItsStops() throws {
-        let year = try #require(SteelYear(plan: plan([.base, .base, .build, .taper, .race]), goals: [race("a", in: 33), race("old", in: -20), race("done", in: 5, achieved: true)], now: now))
-        #expect(year.stops.map(\.id) == ["now", "phase-w2", "phase-w3", "a"])
-        #expect(year.stops[0].kind == .now(.base))
+        let year = try #require(year(plan([.base, .base, .base, .build, .taper, .race], from: -16), [race("a", in: 33), race("old", in: -20), race("done", in: -70, achieved: true)]))
+        #expect(year.stops.map(\.name) == ["done", V1PlanPhase.base.label, String(localized: "Aujourd’hui"), V1PlanPhase.build.label, V1PlanPhase.taper.label, "a"])
+        #expect(year.stops[2].kind == .now(.base) && year.stops[0].kind == .goal(isRun: true))
         #expect(year.stops.map(\.share) == year.stops.map(\.share).sorted())
-        #expect(year.stops.last?.share == 1)
+        #expect((0.4...0.8).contains(year.stops[2].share))
         #expect(year.stops.last?.note.hasSuffix("5 h 15") == true)
     }
 
-    @Test("Nothing ahead draws no year; a race without a plan draws a resting line")
+    @Test("Nothing ahead draws no season; a race without a plan has its history all the same")
     func theYearNeedsSomethingAhead() throws {
-        #expect(SteelYear(plan: nil, goals: [race("old", in: -3)], now: now) == nil)
-        let year = try #require(SteelYear(plan: nil, goals: [race("a", in: 60)], now: now))
-        #expect(year.stops.map(\.kind) == [.now(nil), .goal])
-        #expect(year.shape.allSatisfy { $0.effort == SteelYear.rest })
-    }
-
-    @Test("Past the plan the line rests until the last race, and is as long as the way there")
-    func theLineRestsPastThePlan() throws {
-        let year = try #require(SteelYear(plan: plan([.base, .base]), goals: [race("b", in: 100)], now: now))
-        #expect(year.shape.last?.effort == SteelYear.rest)
-        #expect(abs(year.shape.reduce(0) { $0 + $1.seconds } - day(100).timeIntervalSince(day(0))) < 2 * 3_600)
+        #expect(year(nil, [race("old", in: -3)]) == nil)
+        let year = try #require(year(nil, [race("a", in: 60)]))
+        #expect(year.stops.map(\.kind) == [.now(nil), .goal(isRun: false)])
+        #expect(year.season.now == SteelSeasonWeeks.before)
     }
 
     @Test("Two close dates never share a line, and the last one stays on the page")
@@ -55,6 +52,22 @@ struct SteelSeasonTests {
         #expect(places.last == 520)
         #expect(places.first == 0)
         #expect(SteelYear.places(of: [0, 0.5, 1], height: 520, gap: 38) == [0, 260, 520])
+    }
+
+    @Test("The season sets what was done against what is asked, a week at a time")
+    func theSeasonCountsItsWeeks() throws {
+        func done(_ id: String, _ offset: Int, load: Double?, rpe: Double? = nil) -> V1ActivityListItem { V1ActivityListItem(id: id, type: .run, date: day(offset).addingTimeInterval(9 * 3_600), duration: 3_600, load: load, rpe: rpe) }
+        let acts = [done("a", -14, load: 80), done("b", -7, load: nil, rpe: 6), done("c", 0, load: 40), done("old", -200, load: 500)]
+        let season = SteelSeasonWeeks(plan: plan([.base, .base, .base, .build], from: -16), goals: [race("a", in: 60)], activities: acts, today: now)
+        let here = try #require(season.now)
+        #expect(here == SteelSeasonWeeks.before)
+        // The run without a load is read from how hard it felt.
+        #expect(season.weeks[here - 2].done == 80 && season.weeks[here - 1].done == 60 && season.weeks[here].done == 40)
+        #expect(season.weeks[here + 1].done == nil && season.weeks[here - 3].asked == nil)
+        #expect(season.weeks.last.map { $0.start <= day(60) && day(60) < $0.start.addingTimeInterval(7.1 * 86_400) } == true)
+        #expect(season.spans.map(\.phase) == [.base, .build] && season.spans[0].weeks.count == 3)
+        #expect(season.kept.sessions == 3)
+        #expect(abs((season.kept.share ?? 0) - 140 / 210) < 0.001)
     }
 
     // MARK: - The plan

@@ -127,7 +127,7 @@ struct SteelFreshBar: View {
 
     var body: some View {
         GeometryReader { proxy in
-            Capsule().fill(SharpitColor.tile)
+            Capsule().fill(SharpitColor.divider)
             Capsule().fill(SteelColor.heat(SteelFreshness.heat(percent))).frame(width: max(6, proxy.size.width * Double(percent) / 100))
         }
         .frame(height: 6)

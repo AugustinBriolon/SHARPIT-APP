@@ -51,7 +51,7 @@ struct SteelProposalPage: View {
         let whole = max(was, now, 1)
         return GeometryReader { proxy in
             ZStack(alignment: .bottomLeading) {
-                SteelProfileShape(profile: SteelProfile(stretches(shapes.from)), isClosed: true).fill(SharpitColor.foreground.opacity(0.10))
+                SteelBlocks(stretches: stretches(shapes.from).map { ($0.seconds, $0.effort, 0.12) }, isDark: false, ink: SharpitColor.foreground)
                     .frame(width: proxy.size.width * was / whole)
                 SteelLine(shape: stretches(shapes.to), height: 120).frame(width: proxy.size.width * now / whole)
             }

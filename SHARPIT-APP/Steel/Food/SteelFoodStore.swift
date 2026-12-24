@@ -247,6 +247,15 @@ nonisolated enum SteelFoodWords {
 
     static func meal(_ meal: FoodLogMeal) -> String { meal == .snacks ? String(localized: "En-cas") : meal.label }
 
+    static func symbol(of meal: FoodLogMeal) -> String {
+        switch meal {
+        case .breakfast: "sunrise"
+        case .lunch: "sun.max"
+        case .dinner: "moon.stars"
+        case .snacks: "carrot"
+        }
+    }
+
     /// « Au dîner, »
     static func at(_ meal: FoodLogMeal) -> String {
         switch meal {

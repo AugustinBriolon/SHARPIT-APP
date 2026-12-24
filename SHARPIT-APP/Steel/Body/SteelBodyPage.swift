@@ -106,37 +106,58 @@ struct SteelBodyPage: View {
                 .frame(width: 168, height: 350)
                 .background(alignment: .bottom) { SteelFloor() }
                 .accessibilityAddTraits(.isButton)
-            VStack(alignment: .leading, spacing: 26) {
-                block(String(localized: "Fraîcheur des muscles"), store.loaded.prefix(3).map { (MuscleFreshnessReadout.name($0), "\($0.freshnessPct) %") }, more: store.loaded.count - 3, none: store.hasMuscles ? String(localized: "Rien, tu es frais") : String(localized: "Après ta prochaine séance")) { store.leaf = .muscles }
-                block(String(localized: "Zones sensibles"), store.sore.prefix(2).map { ($0.title, $0.severity.map { "\($0)/10" } ?? "") }, more: store.sore.count - 2, none: String(localized: "Rien à suivre")) { store.leaf = .zones }
+            VStack(spacing: 10) {
+                panel(String(localized: "Muscles"), "figure.strengthtraining.functional", .moss) { store.leaf = .muscles } content: {
+                    let loaded = store.loaded
+                    if loaded.isEmpty { said(store.hasMuscles ? String(localized: "Tous frais") : String(localized: "Après ta prochaine séance")) }
+                    ForEach(loaded.prefix(3)) { entry in
+                        gauge(MuscleFreshnessReadout.name(entry), "\(entry.freshnessPct) %") { SteelFreshBar(percent: entry.freshnessPct) }
+                    }
+                }
+                panel(String(localized: "Zones sensibles"), "bandage.fill", .rose) { store.leaf = .zones } content: {
+                    let sore = store.sore
+                    if sore.isEmpty { said(String(localized: "Rien à suivre")) }
+                    ForEach(sore.prefix(2)) { zone in
+                        gauge(zone.title, zone.severity.map { "\($0)/10" } ?? "") { SteelPainDots(severity: zone.severity ?? 0) }
+                    }
+                }
             }
         }
     }
 
-    private func block(_ title: String, _ lines: [(name: String, value: String)], more: Int, none: String, action: @escaping () -> Void) -> some View {
+    /// One tile beside the body: its sign, its name, and what it holds; whole, it opens its page.
+    private func panel(_ title: String, _ symbol: String, _ ink: SteelInk, action: @escaping () -> Void, @ViewBuilder content: () -> some View) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 4) {
-                    Text(title).font(SteelType.caption)
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 7) {
+                    Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(ink.color).frame(width: 18)
+                    Text(title).font(SteelType.font(14, weight: .semibold, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(SharpitColor.slate)
                 }
-                .foregroundStyle(SharpitColor.slate)
-                if lines.isEmpty { Text(none).font(SteelType.font(16, weight: .medium)).tracking(-0.3) }
-                ForEach(lines, id: \.name) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(line.name).font(SteelType.font(16, weight: .medium)).tracking(-0.3).lineLimit(2)
-                        Spacer(minLength: 4)
-                        Text(line.value).font(SteelType.font(14, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(SharpitColor.slate).fixedSize()
-                    }
-                }
-                if more > 0 { Text(more == 1 ? String(localized: "et 1 autre") : String(localized: "et \(more) autres")).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
+                content()
             }
             .multilineTextAlignment(.leading)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
+            .background(SharpitColor.tile, in: .rect(cornerRadius: 22, style: .continuous))
+            .contentShape(.rect(cornerRadius: 22))
         }
         .buttonStyle(.sharpitPressable)
         .accessibilityElement(children: .combine)
+    }
+
+    private func said(_ words: String) -> some View { Text(words).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
+
+    private func gauge(_ name: String, _ value: String, @ViewBuilder bar: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(name).font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 2)
+                Text(value).font(SteelType.font(13, relativeTo: .footnote)).monospacedDigit().foregroundStyle(SharpitColor.slate).fixedSize()
+            }
+            bar()
+        }
     }
 
     /// What the server says to keep an eye on; the sore places already stand beside the figure.
@@ -267,6 +288,18 @@ struct SteelBodyPage: View {
                 store.leaf = tests.isEmpty ? .bloodImport : .blood
             }
         }
+    }
+}
+
+/// How much it hurts, from none to ten, on ten small beads.
+struct SteelPainDots: View {
+    let severity: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(1...10, id: \.self) { Capsule().fill($0 <= severity ? SteelInk.rose.color : SharpitColor.divider).frame(height: 5) }
+        }
+        .accessibilityHidden(true)
     }
 }
 

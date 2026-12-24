@@ -8,7 +8,6 @@ struct SteelWeekPage: View {
     let trips: [CoachMemoryEntry]
     let open: SteelOpener
 
-    @State private var chosenDay: Int?
     @State private var isPicking = false
     /// What was said yes to, kept so that the week does not ask twice.
     @AppStorage("sharpit.week.agreed") private var agreedSessions = ""
@@ -51,7 +50,7 @@ struct SteelWeekPage: View {
         }
         .sheet(isPresented: $isPicking) { PlanCalendarSheet(store: plan) }
         .onChange(of: plan.selectedOffset) { _, _ in
-            (moved, chosenDay) = (nil, nil)
+            moved = nil
             offer.cancel()
         }
         .task(id: plan.selectedOffset) { await weeks.show(plan.selectedOffset, weekStart: plan.weekStart(forOffset:)) }
@@ -65,7 +64,7 @@ struct SteelWeekPage: View {
             sentence(offset).padding(.top, 8)
             if isShown, let moved { undoLine(moved) }
             SteelWeekRail(
-                sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, chosenDay: $chosenDay, move: move
+                sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, open: { open(.session($0.id)) }, move: move
             )
             .padding(.top, 20)
             ForEach(trips, id: \.label) { trip in SteelTripLine(days: trip.days, today: today, label: trip.label) { open(.trips) } }
@@ -134,7 +133,6 @@ struct SteelWeekPage: View {
             GlassWord(String(localized: "Annuler"), size: 17) {
                 withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
                     editor.move(move.session, to: move.from)
-                    chosenDay = nil
                     moved = nil
                 }
             }
@@ -144,11 +142,11 @@ struct SteelWeekPage: View {
     }
 
     private func rows(_ offset: Int) -> some View {
-        let sessions = sessions(offset), today = today(offset), isShown = offset == plan.selectedOffset
+        let sessions = sessions(offset), isShown = offset == plan.selectedOffset
         return VStack(alignment: .leading, spacing: 14) {
             ForEach(sessions.sorted { ($0.day, $0.hour ?? 24) < ($1.day, $1.hour ?? 24) }) { session in
                 SteelWeekRow(
-                    session: session, when: when(session, offset), isLarge: session.day == (chosenDay ?? today),
+                    session: session, when: when(session, offset),
                     change: session.plannedId.flatMap(offer.change(for:)),
                     open: { open(.session(session.id)) },
                     act: { act(on: session) }
@@ -295,7 +293,6 @@ struct SteelWeekPage: View {
             let shown = editor.move(item, to: date)
             let name = date.formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale))
             moved = Move(line: String(localized: "\(session.name) passe à \(name)."), session: shown, from: item.date)
-            chosenDay = plan.weekDays.firstIndex(of: date)
         }
     }
 
@@ -309,19 +306,22 @@ struct SteelWeekPage: View {
     }
 }
 
-/// One session of the week. Today's is large; what the coach would change stands beside what it was.
+/// One session of the week, every one the same size: a title that grew broke its line. What the coach would change stands beside what it was.
 private struct SteelWeekRow: View {
     let session: SteelSession
     let when: String
-    let isLarge: Bool
     let change: SteelWeekOffer.Change?
     let open: () -> Void
     let act: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: open) { content }.buttonStyle(.sharpitPressable).accessibilityElement(children: .combine)
-            if let word { GlassWord(word, size: 15, action: act).padding(.leading, 56).padding(.top, 6) }
+            HStack(spacing: 10) {
+                Button(action: open) { content }.buttonStyle(.sharpitPressable).accessibilityElement(children: .combine)
+                // A missed session has no length to show: what catches it up stands there.
+                if isMissed, change == nil, let word { GlassWord(word, size: 15, action: act).fixedSize() }
+            }
+            if change != nil, let word { GlassWord(word, size: 15, action: act).padding(.leading, 56).padding(.top, 6) }
         }
         .padding(.bottom, 14)
         .overlay(alignment: .bottom) { CliniqueDivider().padding(.leading, 56) }
@@ -346,13 +346,13 @@ private struct SteelWeekRow: View {
                     }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(shownName).font(SteelType.font(isLarge ? 20 : 16, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                    Text(shownName).font(SteelType.font(17, weight: .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     figures.layoutPriority(1)
                 }
                 if let line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
-                if !isMissed, let shape = session.shape, change?.isKept != true {
-                    SteelLine(shape: shape, height: isLarge ? 42 : 24).frame(maxWidth: lineWidth, alignment: .leading).padding(.top, 8)
+                if session.state == .ahead, let shape = session.shape, change?.isKept != true {
+                    SteelLine(shape: shape, height: 26).frame(maxWidth: lineWidth, alignment: .leading).padding(.top, 8)
                 }
             }
         }
@@ -364,7 +364,7 @@ private struct SteelWeekRow: View {
 
     private var line: String? {
         if let change { return change.reason }
-        return isLarge || session.state == .done ? session.detail : nil
+        return session.detail
     }
 
     @ViewBuilder
@@ -372,9 +372,9 @@ private struct SteelWeekRow: View {
         let was = session.minutes.map(SteelWords.duration)
         if let change, change.isKept {
             if let was { Text(was).font(SteelType.note).strikethrough().opacity(0.66) }
-            Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(isLarge ? 20 : 16, weight: .semibold)).tracking(-0.4)
+            Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(17, weight: .semibold)).tracking(-0.4)
         } else if let was, !isMissed {
-            Text(was).font(SteelType.font(isLarge ? 20 : 16, weight: .semibold)).tracking(-0.4)
+            Text(was).font(SteelType.font(17, weight: .semibold)).tracking(-0.4)
         }
     }
 

@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// The day as a loop, from waking up to going to bed. It fills to now once, as the page is first seen; a
-/// finger then moves the hour, the sessions swelling as it passes, and the sentence at the heart says it.
+/// finger then moves the hour, and the sentence at the heart says it.
 struct SteelDayRing<Heart: View>: View {
     let facts: SteelDayFacts
     @Binding var hour: Double
     let heat: SteelDayHeat
     /// Where the finger left from: now, or the end of a day gone by. Nil while it stands there.
     var home: (hour: Double, name: String, symbol: String)?
+    /// The day is over: nothing is left to go through, the ring rests closed.
+    var isOver = false
     let open: (SteelSession) -> Void
     let comeBack: () -> Void
     @ViewBuilder let heart: Heart
@@ -26,7 +28,7 @@ struct SteelDayRing<Heart: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let crown = CGPoint(x: proxy.size.width / 2, y: Self.top)
-            SteelFilledRing(filled: isFilled ? facts.share(of: hour) : 0, crown: crown, isHeld: isHeld, hasGrip: isFilled, heat: heat)
+            SteelFilledRing(filled: isFilled ? facts.share(of: hour) : 0, crown: crown, isHeld: isHeld, hasGrip: isFilled && (!isOver || isHeld || home != nil), heat: heat)
             hours(crown: crown)
             if let home {
                 Circle().fill(SharpitColor.foreground).frame(width: 7, height: 7).position(SteelTrackGeometry.ringPoint(at: facts.share(of: home.hour), crown: crown)).allowsHitTesting(false).accessibilityHidden(true)
@@ -38,6 +40,9 @@ struct SteelDayRing<Heart: View>: View {
             heart
                 .frame(width: 252)
                 .position(x: proxy.size.width / 2, y: Self.top + SteelTrackGeometry.ringDiameter / 2 - 2)
+            if home == nil || isHeld {
+                SteelHeatKey().position(x: proxy.size.width / 2, y: Self.top + SteelTrackGeometry.ringDiameter - 12).transition(.opacity).opacity(isFilled ? 1 : 0)
+            }
             // In the opening of the ring, where the finger already is.
             if let home, !isHeld {
                 Button(action: comeBack) {
@@ -78,14 +83,10 @@ struct SteelDayRing<Heart: View>: View {
 
     private func seat(_ session: SteelSession, at start: Double, crown: CGPoint) -> some View {
         let share = facts.share(of: start)
-        // Under the finger, a session comes forward as its hour nears.
-        let near = isHeld ? max(0, 1 - abs(hour - start) / 0.8) : 0
         return Button { open(session) } label: {
             SteelSeat(look: session.look).frame(width: 48, height: 48).contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .scaleEffect(1 + 0.32 * near)
-        .animation(.snappy(duration: 0.22), value: near)
         .scaleEffect(isFilled ? 1 : 0.2)
         .opacity(isFilled ? 1 : 0)
         // Each lands as the ring reaches it.

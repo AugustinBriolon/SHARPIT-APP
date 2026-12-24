@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The session as one line, grown from its row. The stretch under the finger keeps its colour, the
+/// The session as blocks. The stretch under the finger keeps its colour, the
 /// others step back; a length changed slides instead of jumping.
 struct SteelEffortLine: View {
     let legs: [SteelLeg]
@@ -62,34 +62,21 @@ private struct LineBody: View, Animatable {
     }
 
     var body: some View {
-        let shape = shape
-        let total = max(1, shape.reduce(0) { $0 + $1.seconds })
-        let profile = SteelProfile(shape)
-        let warmth = profile.warmth(isDark: colorScheme == .dark)
-        let pen = StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round)
+        let total = max(1, lengths.values.reduce(0, +))
         GeometryReader { proxy in
-            let width = proxy.size.width * min(1, total / span)
-            let window = Rectangle()
-                .frame(width: max(1, width * (to - from) / total), height: proxy.size.height + 20)
-                .position(x: width * (from + to) / 2 / total, y: proxy.size.height / 2)
-            ZStack {
-                SteelProfileShape(profile: profile, isClosed: true).fill(warmth).opacity(0.26 * (1 - 0.75 * isolation))
-                    .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
-                SteelProfileShape(profile: profile, isClosed: true).fill(warmth).opacity(0.34 * isolation)
-                    .mask { LinearGradient(colors: [.black, .black.opacity(0.1)], startPoint: .top, endPoint: .bottom) }
-                    .mask { window }
-                SteelProfileShape(profile: profile).stroke(warmth, style: pen).opacity(1 - 0.62 * isolation)
-                SteelProfileShape(profile: profile).stroke(warmth, style: pen).mask { window }.opacity(isolation)
-            }
-            .frame(width: width, height: proxy.size.height)
+            SteelBlocks(stretches: stretches, isDark: colorScheme == .dark).frame(width: proxy.size.width * min(1, total / span), height: proxy.size.height)
         }
     }
 
-    /// Each leg stretched to the length it has reached on its way.
-    private var shape: [SteelSession.Stretch] {
-        zip(legs, lengths.values).flatMap { leg, seconds -> [SteelSession.Stretch] in
+    /// Each leg stretched to the length it has reached on its way; those not read step back.
+    private var stretches: [(seconds: Double, effort: Double, presence: Double)] {
+        var start = 0.0
+        return zip(legs, lengths.values).flatMap { leg, seconds -> [(seconds: Double, effort: Double, presence: Double)] in
             guard leg.width > 0 else { return [] }
-            return leg.shape.map { .init(seconds: max(0.01, $0.seconds * seconds / leg.width), effort: $0.effort) }
+            let middle = start + seconds / 2
+            start += seconds
+            let presence = from...max(from, to) ~= middle ? 1 : 1 - 0.68 * isolation
+            return leg.shape.map { (max(0.01, $0.seconds * seconds / leg.width), $0.effort, presence) }
         }
     }
 }

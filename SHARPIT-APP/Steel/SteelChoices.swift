@@ -35,6 +35,10 @@ private struct SteelMenuItems: View {
         ForEach(choices) { choice in
             if !choice.children.isEmpty {
                 Menu { SteelMenuItems(choices: choice.children) } label: { words(choice) }
+            } else if choice.isChosen, let symbol = choice.symbol, choice.effect == nil {
+                // Beside a sign, only the system's own mark keeps its place. The app's own switch would
+                // split into as many rows as it has pieces.
+                Toggle(isOn: Binding(get: { true }, set: { _ in choice.action() })) { Label(choice.title, systemImage: symbol) }.toggleStyle(.automatic)
             } else {
                 // Not a `Toggle`: given a second line, it splits into as many rows as it has pieces.
                 Button(role: choice.isDestructive ? .destructive : nil, action: choice.action) {

@@ -34,15 +34,15 @@ enum SteelMuscles {
         return Work(target: ExerciseMediaCatalog.details(catalogId: catalogId, name: name)?.target)
     }
 
-    /// How much heat each part takes, from what a whole session asked of it.
-    static func heat(of works: [(work: Work, sets: Int)]) -> [Part: Double] {
-        var effort: [Part: Double] = [:]
+    /// How much each muscle was asked for, 1 for the one asked the most.
+    static func shares(of works: [(work: Work, sets: Int)]) -> [Muscle: Double] {
+        var effort: [Muscle: Double] = [:]
         for (work, sets) in works {
-            for part in Set(work.target.map(parts) ?? []) { effort[part, default: 0] += Double(sets) }
-            for part in Set(work.others.flatMap(parts)).subtracting(work.target.map(parts) ?? []) { effort[part, default: 0] += Double(sets) * 0.4 }
+            if let target = work.target { effort[target, default: 0] += Double(sets) }
+            for other in work.others { effort[other, default: 0] += Double(sets) * 0.4 }
         }
         guard let most = effort.values.max(), most > 0 else { return [:] }
-        return effort.mapValues { 0.42 + 0.46 * $0 / most }
+        return effort.mapValues { $0 / most }
     }
 
     /// « Tu as fait travailler ton dos, tes fessiers et tes cuisses. », hardest first.

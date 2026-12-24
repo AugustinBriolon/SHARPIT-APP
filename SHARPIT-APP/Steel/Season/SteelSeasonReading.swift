@@ -1,73 +1,65 @@
 import Foundation
 
-/// The year ahead as one line running down the page: what each week asks, and what stands on the way,
-/// each at its true date.
+/// The season as its line shows it: what each week held or asks, and what stands on the way, each at its
+/// true date, behind as well as ahead.
 struct SteelYear: Equatable, Sendable {
     struct Stop: Identifiable, Equatable, Sendable {
         enum Kind: Equatable, Sendable {
             /// Today, in the phase it falls in; nil without a plan.
             case now(V1PlanPhase?)
             case phase(V1PlanPhase)
-            case goal
+            case goal(isRun: Bool)
         }
 
         var id: String
         var kind: Kind
         var name: String
         var note: String
-        /// From 0, today, to 1, the foot of the page.
+        /// From 0, the season's first week, to 1, the end of its last.
         var share: Double
     }
 
+    var season: SteelSeasonWeeks
     var stops: [Stop]
-    /// Week by week. Past the plan nothing is asked yet: the line rests.
-    var shape: [SteelSession.Stretch]
 
-    /// What a week without a plan weighs on the line.
-    static let rest = 0.3
+    /// Nil when nothing stands ahead: a season is on its way somewhere.
+    init?(season: SteelSeasonWeeks, goals: [V1Goal], now: Date = .now, calendar: Calendar = .current) {
+        guard let first = season.weeks.first?.start, let last = season.weeks.last, let here = season.now else { return nil }
+        let today = calendar.startOfDay(for: now), end = calendar.date(byAdding: .day, value: 7, to: last.start) ?? last.start
+        func share(_ date: Date) -> Double { min(1, max(0, date.timeIntervalSince(first) / max(1, end.timeIntervalSince(first)))) }
+        let dated = goals.compactMap { goal in goal.targetDate.map { (goal: goal, day: $0) } }.filter { $0.day >= first && $0.day < end }
+        let ahead = dated.filter { !$0.goal.isReached && $0.day >= today }, behind = dated.filter { $0.goal.isReached }
+        guard !ahead.isEmpty || season.weeks[here...].contains(where: { $0.asked != nil }) else { return nil }
 
-    init?(plan: V1TrainingPlan?, goals: [V1Goal], now: Date = .now, calendar: Calendar = .current) {
-        let today = calendar.startOfDay(for: now)
-        let ahead = GoalOrdering.active(goals.filter { goal in !goal.isReached && (goal.targetDate.map { $0 >= today } ?? false) })
-        let weeks = (plan?.weeks ?? []).sorted { $0.weekStart < $1.weekStart }.filter { Self.end(of: $0, calendar) > today }
-        guard let last = [ahead.last?.targetDate, weeks.last.map { Self.end(of: $0, calendar) }].compactMap(\.self).max() else { return nil }
-        let length = max(7 * 86_400, last.timeIntervalSince(today))
-        func share(_ date: Date) -> Double { min(1, max(0, date.timeIntervalSince(today) / length)) }
-
-        let current = weeks.first.flatMap { $0.weekStart <= now ? $0.phase : nil }
-        var stops = [Stop(
-            id: "now", kind: .now(current), name: current?.label ?? String(localized: "Aujourd’hui"),
-            note: current == nil ? "" : String(localized: "Aujourd’hui").lowercasedFirst, share: 0
-        )]
-        var phase = current
-        for week in weeks where week.phase != phase {
-            phase = week.phase
-            // The race itself is its own stop.
-            guard week.phase != .race else { continue }
-            stops.append(Stop(id: "phase-\(week.id)", kind: .phase(week.phase), name: week.phase.label, note: SteelSeasonWords.day(week.weekStart, now: now), share: share(week.weekStart)))
+        var stops = season.spans.filter { $0.phase != .race }.map { span in
+            Stop(id: "phase-\(span.weeks.lowerBound)", kind: .phase(span.phase), name: span.phase.label, note: SteelSeasonWords.day(season.weeks[span.weeks.lowerBound].start, now: now), share: share(season.weeks[span.weeks.lowerBound].start))
         }
-        for goal in ahead {
-            let day = goal.targetDate ?? today
+        stops.append(Stop(id: "now", kind: .now(season.weeks[here].phase), name: String(localized: "Aujourd’hui"), note: Self.short(season.weeks[here]), share: share(now)))
+        for (goal, day) in behind {
+            stops.append(Stop(id: goal.id, kind: .goal(isRun: true), name: goal.title, note: [SteelSeasonWords.day(day, now: now), goal.result?.durationSec.map(SteelSeasonWords.time)].compactMap(\.self).joined(separator: ", "), share: share(day)))
+        }
+        for (goal, day) in ahead {
             let aim = RaceTime.targetSeconds(from: goal.targetPerformance).map(SteelSeasonWords.time)
-            stops.append(Stop(id: goal.id, kind: .goal, name: goal.title, note: [SteelSeasonWords.day(day, now: now), aim].compactMap(\.self).joined(separator: ", "), share: share(day)))
+            stops.append(Stop(id: goal.id, kind: .goal(isRun: false), name: goal.title, note: [SteelSeasonWords.day(day, now: now), aim].compactMap(\.self).joined(separator: ", "), share: share(day)))
         }
+        self.season = season
         self.stops = stops.enumerated().sorted { ($0.element.share, $0.offset) < ($1.element.share, $1.offset) }.map(\.element)
-
-        let top = weeks.map(\.targetLoad).max() ?? 0
-        var shape: [SteelSession.Stretch] = []
-        var reached = today
-        for week in weeks where top > 0 {
-            if week.weekStart > reached { shape.append(.init(seconds: week.weekStart.timeIntervalSince(reached), effort: Self.rest)) }
-            let end = Self.end(of: week, calendar)
-            shape.append(.init(seconds: end.timeIntervalSince(max(reached, week.weekStart)), effort: Self.rest + week.targetLoad / top * (1 - Self.rest)))
-            reached = end
-        }
-        if last > reached { shape.append(.init(seconds: last.timeIntervalSince(reached), effort: Self.rest)) }
-        self.shape = shape
     }
 
-    private static func end(of week: V1PlanWeek, _ calendar: Calendar) -> Date {
-        calendar.date(byAdding: .day, value: 7, to: week.weekStart) ?? week.weekStart
+    /// « 122 faits sur 295 », « 306 prévus »; nil for a week that held and asks nothing.
+    static func load(of week: SteelSeasonWeeks.Week) -> String? {
+        switch (week.done.map { Int($0.rounded()) }, week.asked.map { Int($0.rounded()) }) {
+        case (let done?, let asked?): String(localized: "\(done) sur \(asked) de charge")
+        case (let done?, nil): done > 0 ? String(localized: "\(done) de charge") : nil
+        case (nil, let asked?): String(localized: "\(asked) de charge prévue")
+        case (nil, nil): nil
+        }
+    }
+
+    /// « 122 sur 295 »: beside « Aujourd’hui » there is room for no more.
+    private static func short(_ week: SteelSeasonWeeks.Week) -> String {
+        let done = Int((week.done ?? 0).rounded())
+        return week.asked.map { String(localized: "\(done) sur \(Int($0.rounded()))") } ?? "\(done)"
     }
 
     /// Where each name stands, so that two close dates are never written one over the other: as near its
@@ -79,6 +71,17 @@ struct SteelYear: Equatable, Sendable {
         places[places.count - 1] = height
         for index in places.indices.dropLast().reversed() { places[index] = min(places[index], places[index + 1] - gap) }
         return places
+    }
+}
+
+extension SteelYear.Stop {
+    /// What it opens; nil where there is no plan to open yet.
+    var leaf: SteelSeasonLeaf? {
+        switch kind {
+        case .now(let phase): phase.map(SteelSeasonLeaf.phase)
+        case .phase(let phase): .phase(phase)
+        case .goal: .goal(id)
+        }
     }
 }
 

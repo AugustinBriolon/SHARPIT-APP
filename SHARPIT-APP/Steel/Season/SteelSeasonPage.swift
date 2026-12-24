@@ -1,8 +1,8 @@
 import StoreKit
 import SwiftUI
 
-/// The third time: the year ahead running down the page, what it has already added up to, and the races
-/// behind. Everything opens from the word that names it.
+/// The third time: the season running down the page, what was done above today and what comes under it,
+/// then what was kept of the plan and the races behind. Everything opens from the word that names it.
 struct SteelSeasonPage: View {
     @Bindable var store: SteelSeasonStore
     let usualDay: Double?
@@ -20,11 +20,13 @@ struct SteelSeasonPage: View {
                 asks
                 if let year = store.year {
                     SteelYearLine(year: year) { stop in
-                        stop.kind == .goal ? store.goals.goal(id: stop.id).map(actions) ?? [] : []
+                        if case .goal = stop.kind { store.goals.goal(id: stop.id).map(actions) ?? [] } else { [] }
                     } open: { stop in
                         if let leaf = stop.leaf { store.leaf = leaf }
                     }
                     .padding(.top, 10)
+                    key.padding(.top, 6)
+                    kept(year.season).padding(.top, 30)
                 }
                 if store.plan == nil { plan }
                 undated
@@ -123,7 +125,43 @@ struct SteelSeasonPage: View {
         }
     }
 
-    // MARK: - Below the year
+    // MARK: - Below the line
+
+    /// What the plan has already held, from its first week to now.
+    @ViewBuilder
+    private func kept(_ weeks: SteelSeasonWeeks) -> some View {
+        let kept = weeks.kept
+        if store.plan != nil, kept.sessions > 0 {
+            VStack(alignment: .leading, spacing: 10) {
+                SteelHead(title: String(localized: "Depuis le début du plan"))
+                HStack(alignment: .top, spacing: 12) {
+                    SteelFact(value: "\(kept.sessions)", name: String(localized: "séances"))
+                    SteelFact(value: String(localized: "\(Int((kept.seconds / 3_600).rounded())) h"), name: String(localized: "d’entraînement"))
+                    if let share = kept.share { SteelFact(value: "\(Int((share * 100).rounded())) %", name: String(localized: "de la charge prévue")) }
+                }
+            }
+        }
+    }
+
+    /// What the line is made of.
+    private var key: some View {
+        HStack(spacing: 16) {
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 3).fill(SteelColor.fill.opacity(0.72)).frame(width: 14, height: 10)
+                Text("fait")
+            }
+            HStack(spacing: 6) {
+                Path { $0.move(to: CGPoint(x: 0, y: 5)); $0.addLine(to: CGPoint(x: 16, y: 5)) }.stroke(SharpitColor.foreground.opacity(0.5), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [2, 4])).frame(width: 16, height: 10)
+                Text("prévu")
+            }
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 3).fill(SteelColor.fill.opacity(0.24)).frame(width: 14, height: 10)
+                Text("à venir")
+            }
+        }
+        .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+        .accessibilityHidden(true)
+    }
 
     /// A race ahead and no plan toward it: the year has a date and no line.
     @ViewBuilder

@@ -74,6 +74,7 @@ final class SteelBodyStore {
             tokenProvider: tokenProvider, healthWriter: services.healthWriter
         )
         keptSex = ResponseCache.read(V1AthleteProfile.self, key: ResponseCacheKey.athleteProfile, context: modelContext)?.sex
+        SteelHumanShape.keep(keptSex)
         muscles = MuscleFreshnessStore(client: services.muscles, tokenProvider: tokenProvider, modelContext: modelContext)
         zones = SensitiveZonesStore(client: services.zones, profileClient: services.profile, tokenProvider: tokenProvider, modelContext: modelContext)
         blood = BloodTestsStore(client: services.blood, tokenProvider: tokenProvider, modelContext: modelContext)
@@ -172,6 +173,7 @@ final class SteelBodyStore {
     private func readProfile() async {
         guard let token = try? await tokenProvider(), let read = try? await services.profile.athleteProfile(token: token) else { return }
         profile = read
+        SteelHumanShape.keep(read.sex)
     }
 
     private func readAdaptation() async {

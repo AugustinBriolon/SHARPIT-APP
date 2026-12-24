@@ -33,17 +33,7 @@ struct SteelScanPage: View {
                 if isAllowed == true {
                     SteelSoftButton(isLit ? String(localized: "Éteindre") : String(localized: "Lampe"), symbol: isLit ? "flashlight.off.fill" : "flashlight.on.fill") { if BarcodeScannerView.setTorch(!isLit) { isLit.toggle() } }
                 }
-                SteelSoftButton(String(localized: "Taper le code")) { isTyping = true }
-                    .steelPopover(isPresented: $isTyping) {
-                        VStack(spacing: 0) {
-                            SteelTextPanel(prompt: String(localized: "Les chiffres sous les barres"), text: $code, keyboard: .numberPad)
-                            Button("Chercher") {
-                                isTyping = false
-                                if let typed = FoodBarcode.normalized(code) { Task { await look(typed) } } else { said = String(localized: "Ce code n’a pas le bon nombre de chiffres.") }
-                            }
-                            .buttonStyle(.steelCold).padding([.horizontal, .bottom], 16)
-                        }
-                    }
+                SteelSoftButton(String(localized: "Taper le code"), symbol: "keyboard") { isTyping = true }
             }
             .padding(.top, 20)
         }
@@ -54,6 +44,14 @@ struct SteelScanPage: View {
                 case .create: SteelOwnFoodPage(store: store, food: nil, name: "", meal: meal, onAdded: onAdded)
                 }
             }
+        }
+        // A sheet stands on the keyboard: a popover from the foot of the page was hidden under it.
+        .sheet(isPresented: $isTyping) {
+            SteelCodeEntry(code: $code) {
+                isTyping = false
+                if let typed = FoodBarcode.normalized(code) { Task { await look(typed) } } else { said = String(localized: "Ce code n’a pas le bon nombre de chiffres.") }
+            }
+            .presentationDetents([.height(210)]).presentationDragIndicator(.visible).presentationBackground(SharpitColor.card)
         }
         .task { isAllowed = BarcodeScannerView.isSupported ? await AVCaptureDevice.requestAccess(for: .video) : false }
     }
@@ -120,5 +118,25 @@ struct SteelScanPage: View {
             case .failed(let message): (found, said) = (nil, message)
             }
         }
+    }
+}
+
+/// The digits under the bars, large over the keyboard. A view of its own: the page's focus does not
+/// reach into a sheet.
+private struct SteelCodeEntry: View {
+    @Binding var code: String
+    let search: () -> Void
+    @FocusState private var isWriting: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TextField("Le code", text: $code, prompt: Text(verbatim: "3017620422003").foregroundStyle(SharpitColor.slate.opacity(0.45)))
+                .font(SteelType.fixed(32, weight: .semibold)).monospacedDigit().keyboardType(.numberPad).focused($isWriting).lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 18).frame(minHeight: 64).steelTile(in: .rect(cornerRadius: 18))
+            Button("Chercher", action: search).buttonStyle(.steelTempered).disabled(code.isEmpty)
+        }
+        .padding(.horizontal, 24).padding(.top, 28)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .onAppear { isWriting = true }
     }
 }

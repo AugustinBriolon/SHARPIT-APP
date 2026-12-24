@@ -10,7 +10,7 @@ struct SteelWeekRail: View {
     let today: Int
     /// Changes when the athlete says yes to the week.
     var cheer = 0
-    @Binding var chosenDay: Int?
+    let open: (SteelSession) -> Void
     let move: (SteelSession, Int) -> Void
 
     @State private var held: String?
@@ -69,7 +69,7 @@ struct SteelWeekRail: View {
             .position(x: place + (isHeld ? pull : 0), y: Self.seatHeight / 2)
             .zIndex(isHeld ? 2 : 1)
             .gesture(grip(on: session, width: width), isEnabled: session.canMove && today < 7)
-            .onTapGesture { withAnimation(.snappy) { chosenDay = session.day } }
+            .onTapGesture { open(session) }
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("\(name(of: session.day)), \(session.name)")
@@ -113,7 +113,8 @@ struct SteelWeekRail: View {
     private var labels: some View {
         HStack(spacing: 0) {
             ForEach(Array(days.enumerated()), id: \.offset) { index, date in
-                Button { withAnimation(.snappy) { chosenDay = index } } label: {
+                // The day opens what it holds first.
+                Button { if let first = sessions.filter({ $0.day == index }).min(by: { ($0.hour ?? 24) < ($1.hour ?? 24) }) { open(first) } } label: {
                     VStack(spacing: 0) {
                         Text(date.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: ""))
                             .font(SteelType.font(12, relativeTo: .caption))

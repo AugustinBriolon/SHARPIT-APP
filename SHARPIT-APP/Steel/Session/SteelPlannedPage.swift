@@ -161,16 +161,17 @@ struct SteelPlannedPage: View {
         if edit.legs.isEmpty {
             if let words = edit.item.description ?? edit.item.notes { Text(words).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate) }
         } else {
-            VStack(spacing: 0) { ForEach(edit.legs) { leg in row(leg) } }
+            VStack(alignment: .leading, spacing: 0) {
+                SteelHead(title: String(localized: "Le déroulé")).padding(.bottom, 4)
+                ForEach(edit.legs) { leg in row(leg) }
+            }
         }
     }
 
     private func row(_ leg: SteelLeg) -> some View {
         let isPicked = picked == leg.id
         return VStack(alignment: .leading, spacing: 0) {
-            Button { withAnimation(.snappy(duration: 0.32)) { picked = isPicked ? nil : leg.id } } label: {
-                SteelItem(leg.name, isPicked ? leg.aim ?? (leg.block == nil ? leg.dose : "") : leg.dose, isStrong: isPicked)
-            }
+            Button { withAnimation(.snappy(duration: 0.32)) { picked = isPicked ? nil : leg.id } } label: { SteelStepRow(leg: leg) }
             .buttonStyle(.plain)
             .accessibilityValue([leg.dose, leg.aim].compactMap(\.self).joined(separator: ", "))
             if isPicked, leg.tip != nil || leg.block != nil {
@@ -183,10 +184,12 @@ struct SteelPlannedPage: View {
                         }
                     }
                 }
+                .padding(.leading, 28)
                 .padding(.bottom, 14)
                 .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
+        .overlay(alignment: .bottom) { CliniqueDivider().padding(.leading, 28) }
     }
 
     /// What the morning changed in it, said once.
@@ -433,6 +436,32 @@ struct SteelPlannedPage: View {
     }
 
     private var when: String { SteelWords.moment(edit.draft.day, hour: edit.hour) }
+}
+
+/// A step of the session: how hard by its colour, as on the blocks above, what to hold, how long.
+struct SteelStepRow: View {
+    let leg: SteelLeg
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        HStack(spacing: 14) {
+            Circle().fill(SteelColor.line(leg.stretches.map(\.effort).max() ?? 0.34, isDark: colorScheme == .dark)).frame(width: 14, height: 14)
+            layout {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(leg.name).font(SteelType.font(17, weight: .semibold))
+                    if let aim = leg.target ?? leg.aim { Text(aim).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).monospacedDigit() }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(leg.dose).font(SteelType.font(17, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).layoutPriority(1)
+            }
+        }
+        .padding(.vertical, 12)
+        .frame(minHeight: 60)
+        .contentShape(.rect)
+    }
 }
 
 /// « Annuler » and the one tempered button of the page.

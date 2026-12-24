@@ -46,9 +46,7 @@ struct SteelAddFoodPage: View {
         SteelLeaf(small: TrainingDayId.displayName(store.dayId)) {
             SteelWordFlow {
                 SteelSentence(String(localized: "Qu’as-tu mangé"), size: 26)
-                GlassMenu(SteelFoodWords.within(meal) + " ?", choices: FoodLogMeal.allCases.map { option in
-                    SteelChoice(title: SteelFoodWords.meal(option), isChosen: option == meal) { withAnimation(.snappy) { meal = option } }
-                })
+                GlassMenu(SteelFoodWords.within(meal) + " ?", choices: mealChoices)
             }
             .padding(.top, 8)
             field.padding(.top, 12)
@@ -88,6 +86,12 @@ struct SteelAddFoodPage: View {
             async let kept: Void = store.kept.load()
             async let photos: Void = store.allowance.load()
             _ = await (own, kept, photos)
+        }
+    }
+
+    private var mealChoices: [SteelChoice] {
+        FoodLogMeal.allCases.map { option in
+            SteelChoice(title: SteelFoodWords.meal(option), symbol: SteelFoodWords.symbol(of: option), isChosen: option == meal) { withAnimation(.snappy) { meal = option } }
         }
     }
 

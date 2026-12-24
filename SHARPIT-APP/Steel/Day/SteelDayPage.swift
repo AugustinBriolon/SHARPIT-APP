@@ -65,9 +65,9 @@ struct SteelDayPage: View {
         Task { await store.select(day: date) }
     }
 
-    /// The weeks that hold the day, the ones beside it and what comes next.
+    /// The weeks that hold the day and the ones beside it.
     private func readWeeks() async {
-        for step in [0, -1, 1, 7] {
+        for step in [0, -1, 1] {
             guard let date = Calendar.current.date(byAdding: .day, value: step, to: date(of: shown)) else { continue }
             await plan.load(offset: plan.offset(forWeekContaining: date))
         }
@@ -92,7 +92,7 @@ struct SteelDayPage: View {
                 SteelDayRing(
                     facts: facts, hour: hour, heat: heat,
                     home: held == nil ? nil : clock == nil ? (home, String(localized: "Fin de journée"), "moon.stars") : (home, String(localized: "Maintenant"), "arrow.counterclockwise"),
-                    open: { open(.session($0.id)) }, comeBack: { withAnimation(SharpitMotion.gated(.smooth(duration: 0.6))) { heldHour = nil } }
+                    isOver: clock.map { $0 >= facts.hours.upperBound } ?? facts.isPast, open: { open(.session($0.id)) }, comeBack: { withAnimation(SharpitMotion.gated(.smooth(duration: 0.6))) { heldHour = nil } }
                 ) {
                     heart(facts: facts, hour: hour.wrappedValue, now: clock, bpm: held.flatMap(heat.bpm(at:)), isShown: day == shown)
                 }
@@ -176,31 +176,24 @@ struct SteelDayPage: View {
             if facts.status != .active {
                 Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             } else {
-                ForEach(facts.sessions.filter { $0.state != .ahead || $0.hour == nil }) { session in
-                    done(session).steelRises()
-                }
-                if day == TrainingDayId.today(), let next = nextSession(after: day) {
-                    SteelSessionLine(session: next.session, when: next.when) { open(.session(next.session.id)) }.steelRises()
-                }
+                // This day's own, and no other: what comes tomorrow is on Semaine.
+                ForEach(facts.sessions) { session in done(session).steelRises() }
             }
         }
     }
 
-    /// Once it is done, its engraved map and its line; without a recording, its two lines alone.
+    /// Once it is done, its map; without a recording, its two lines alone.
     @ViewBuilder
     private func done(_ session: SteelSession) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            SteelSessionLine(session: session, when: nil) { open(.session(session.id)) }
+            SteelSessionLine(session: session, when: session.state == .ahead ? session.hour.map(SteelWords.clock) : nil) { open(.session(session.id)) }
             if session.state == .done, let activity = session.activityId, let recording = recordings.known[activity], recording.hasRoute {
                 let shown = recording.measures.first { $0.kind == recording.opening }
                 Button { open(.session(session.id)) } label: {
-                    VStack(spacing: 0) {
-                        SteelRoutePlate(
-                            ground: SteelGrounds.shared.ground(of: activity, for: .plate), morph: SteelMorph(from: nil, to: shown), grown: 0, blend: 1,
-                            label: String(localized: "Ton parcours, \(recording.detail.distanceM.map(SteelMeasureWords.kilometres) ?? "")")
-                        )
-                        SteelTrace(morph: SteelMorph(from: nil, to: shown), grown: 0, blend: 1, share: 1, presence: 0)
-                    }
+                    SteelRoutePlate(
+                        ground: SteelGrounds.shared.ground(of: activity, for: .plate), morph: SteelMorph(from: nil, to: shown), grown: 0, blend: 1,
+                        label: String(localized: "Ton parcours, \(recording.detail.distanceM.map(SteelMeasureWords.kilometres) ?? "")")
+                    )
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -228,19 +221,6 @@ struct SteelDayPage: View {
     }
 
     private var sessions: [SteelSession] { sessions(on: date(of: shown)) }
-
-    /// The first session of the days after this one, two weeks ahead at most.
-    private func nextSession(after day: String) -> (session: SteelSession, when: String)? {
-        for step in 1...13 {
-            guard let date = Calendar.current.date(byAdding: .day, value: step, to: self.date(of: day)) else { continue }
-            guard let session = sessions(on: date).first(where: { $0.state == .ahead }) else { continue }
-            let name = step == 1 && day == TrainingDayId.today()
-                ? String(localized: "Demain")
-                : date.formatted(.dateTime.weekday(.wide).day().locale(AppLanguage.locale)).capitalizedFirst
-            return (session, [name, session.hour.map(SteelWords.clock)].compactMap(\.self).joined(separator: ", "))
-        }
-        return nil
-    }
 
     private func proposedName(_ proposal: V1TodayMorningProposal) -> String {
         sessions.first { $0.plannedId == proposal.sessionId }.map { [$0.name, $0.hour.map(SteelWords.clock)].compactMap(\.self).joined(separator: ", ") }
@@ -288,7 +268,7 @@ struct SteelSessionLine: View {
                         if let minutes = session.minutes { Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold)).layoutPriority(1) }
                     }
                     if let detail = session.detail { Text(detail).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
-                    if let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
+                    if session.state == .ahead, let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
                 }
                 .frame(minHeight: 44, alignment: .leading)
             }

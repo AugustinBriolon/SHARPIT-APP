@@ -1,0 +1,60 @@
+import SwiftUI
+
+/// A session on its way: the page's own places, empty, so that nothing moves once it is read.
+struct SteelDonePending: View {
+    @State private var isPale = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 14) {
+                Circle().frame(width: 44, height: 44)
+                VStack(alignment: .leading, spacing: 8) {
+                    line(150, 20)
+                    line(70, 12)
+                }
+            }
+            .frame(minHeight: 74)
+            RoundedRectangle(cornerRadius: 20, style: .continuous).frame(height: SteelGround.pageSize.height).padding(.top, 18)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 3), spacing: 10) {
+                ForEach(0..<6, id: \.self) { _ in
+                    VStack(spacing: 8) {
+                        line(62, 18)
+                        line(46, 11)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 58)
+                }
+            }
+            .padding(.top, 14)
+            line(210, 18).padding(.top, 34)
+            RoundedRectangle(cornerRadius: 14, style: .continuous).frame(height: SteelTrace.large).padding(.top, 16)
+        }
+        .foregroundStyle(SharpitColor.tile)
+        .opacity(isPale ? 0.55 : 1)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(), value: isPale)
+        .onAppear { isPale = true }
+        .accessibilityElement()
+        .accessibilityLabel("Lecture de ta séance")
+    }
+
+    private func line(_ width: CGFloat, _ height: CGFloat) -> some View { Capsule().frame(width: width, height: height) }
+}
+
+/// How close to the plan it was, on a small ring.
+struct SteelScore: View {
+    let score: Int
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Text("Conformité").font(SteelType.note).foregroundStyle(SharpitColor.slate)
+            ZStack {
+                Circle().stroke(SharpitColor.divider, lineWidth: 4)
+                Circle().trim(from: 0, to: Double(score) / 100).stroke(SteelColor.fill, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+                Text(verbatim: "\(score)").font(SteelType.fixed(15, weight: .semibold))
+            }
+            .frame(width: 44, height: 44)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Conformité, \(score) sur 100")
+    }
+}

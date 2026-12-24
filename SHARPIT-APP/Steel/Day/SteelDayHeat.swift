@@ -1,6 +1,6 @@
-import Foundation
 import HealthKit
 import simd
+import SwiftUI
 
 /// The heart at one moment of the day, in hours after midnight.
 nonisolated struct SteelBeat: Equatable, Sendable {
@@ -91,30 +91,36 @@ nonisolated struct SteelDayHeat: Equatable, Sendable {
         }
     }
 
-    /// The share of the heart's own room, stretched where a day is lived: sitting is blue, walking or a
-    /// tense hour green, and only training reaches the last zones.
+    /// The share of the heart's own room, on the training zones: a day lived sitting is blue, walking tends
+    /// to green, an easy run is yellow at most, and only hard training turns red.
     static func level(bpm: Double, rest: Double, top: Double) -> Double {
         let room = (bpm - rest) / max(40, top - rest)
-        let stops: [(at: Double, level: Double)] = [(0.08, 0.34), (0.24, 0.52), (0.42, 0.68), (0.6, 0.8), (0.8, 0.94)]
-        guard room > stops[0].at else { return stops[0].level }
+        let stops: [(at: Double, level: Double)] = [(0.15, calm), (0.4, 0.46), (0.6, 0.54), (0.7, 0.62), (0.8, 0.72), (0.9, 0.84), (1, 0.94)]
+        guard room > stops[0].at else { return calm }
         for (low, high) in zip(stops, stops.dropFirst()) where room <= high.at {
             return low.level + (high.level - low.level) * (room - low.at) / (high.at - low.at)
         }
         return 0.94
     }
 
-    /// The ring's colours, one a slot, never missing: a ring with holes read as one that wipes itself out
-    /// (the athlete, 2026-12-24). A silence passes from the colour before it to the one after; with no
-    /// heart read at all, it is the brand's own green. The heart itself is only said where it was read.
-    func tints(isDark: Bool) -> [SIMD4<Float>] {
-        let known = levels.indices.filter { levels[$0] != nil }
-        guard beats.contains(where: { $0 != nil }), let first = known.first, let last = known.last else {
-            return levels.map { SteelColor.rgb($0 ?? 0.52, isDark: isDark) }
+    /// An hour at rest.
+    static let calm = 0.34
+
+    /// The ring's colours, one a slot, never missing. An hour nothing was read of is a calm one: coloured
+    /// from what surrounds it, one run turned the whole day red (the athlete, 2026-12-24). The heart itself
+    /// is only said where it was read.
+    func tints(isDark: Bool) -> [SIMD4<Float>] { levels.map { SteelColor.rgb($0 ?? Self.calm, isDark: isDark) } }
+}
+
+/// What the ring's colours say.
+struct SteelHeatKey: View {
+    var body: some View {
+        HStack(spacing: 7) {
+            Text("Calme")
+            Capsule().fill(LinearGradient(colors: stride(from: SteelDayHeat.calm, through: 0.94, by: 0.12).map { SteelColor.heat($0) }, startPoint: .leading, endPoint: .trailing)).frame(width: 52, height: 5)
+            Text("Intense")
         }
-        return levels.indices.map { index in
-            let before = known.last { $0 <= index } ?? first, after = known.first { $0 >= index } ?? last
-            let low = levels[before] ?? 0, high = levels[after] ?? 0
-            return SteelColor.rgb(before == after ? low : low + (high - low) * Double(index - before) / Double(after - before), isDark: isDark)
-        }
+        .font(SteelType.fixed(12)).foregroundStyle(SharpitColor.slate)
+        .accessibilityHidden(true)
     }
 }

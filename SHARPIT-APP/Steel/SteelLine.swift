@@ -1,37 +1,41 @@
 import SwiftUI
 
-/// A session as one fine line that warms with the effort, over a veil of the same heat fading down.
+/// A session as blocks: as wide as they last, as high and as warm as they ask.
 struct SteelLine: View {
     let shape: [SteelSession.Stretch]
     var height: CGFloat = 42
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let profile = SteelProfile(shape)
-        let warmth = profile.warmth(isDark: colorScheme == .dark)
-        ZStack {
-            SteelProfileShape(profile: profile, isClosed: true)
-                .fill(warmth)
-                .opacity(0.16)
-                .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
-            SteelProfileShape(profile: profile)
-                .stroke(warmth, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-        }
-        .frame(height: height)
-        .steelTraced()
-        .accessibilityHidden(true)
+        SteelBlocks(stretches: shape.map { ($0.seconds, $0.effort, 1) }, isDark: colorScheme == .dark)
+            .frame(height: height)
+            .steelTraced()
+            .accessibilityHidden(true)
     }
 }
 
-nonisolated extension SteelProfile {
-    func warmth(isDark: Bool, startPoint: UnitPoint = .leading, endPoint: UnitPoint = .trailing) -> LinearGradient {
-        LinearGradient(
-            stops: heat.enumerated().map { index, effort in
-                .init(color: SteelColor.line(effort, isDark: isDark), location: Double(index) / Double(heat.count - 1))
-            },
-            startPoint: startPoint, endPoint: endPoint
-        )
+/// The blocks of a session on one foot. A line through them read as a relief or a pulse; steps read as steps.
+struct SteelBlocks: View {
+    let stretches: [(seconds: Double, effort: Double, presence: Double)]
+    let isDark: Bool
+    /// One colour for them all: what is no longer.
+    var ink: Color?
+
+    var body: some View {
+        Canvas { context, size in
+            let total = max(1, stretches.reduce(0) { $0 + $1.seconds }), gap: CGFloat = stretches.count > 24 ? 1 : 2
+            var x: CGFloat = 0
+            for stretch in stretches {
+                let wide = size.width * stretch.seconds / total, tall = size.height * Self.rise(stretch.effort)
+                let block = CGRect(x: x, y: size.height - tall, width: max(1.5, wide - gap), height: tall), corner = min(5, block.width / 2, tall / 2)
+                context.fill(Path(roundedRect: block, cornerRadius: corner, style: .continuous), with: .color((ink ?? SteelColor.line(stretch.effort, isDark: isDark)).opacity(stretch.presence)))
+                x += wide
+            }
+        }
     }
+
+    /// An easy stretch keeps a third of the height: it is still a block.
+    nonisolated static func rise(_ effort: Double) -> Double { 0.28 + 0.72 * min(1, max(0, (effort - 0.3) / 0.65)) }
 }
 
 /// The outline of a session, sampled once. Its steps are rounded so that the metal bends rather
@@ -77,25 +81,5 @@ nonisolated struct SteelProfile: Equatable, Sendable {
             if share <= passed { return stretch.effort }
         }
         return shape.last?.effort ?? 0
-    }
-}
-
-struct SteelProfileShape: Shape {
-    let profile: SteelProfile
-    var isClosed = false
-
-    nonisolated func path(in rect: CGRect) -> Path {
-        var path = Path()
-        for (index, rise) in profile.rise.enumerated() {
-            let x = rect.minX + rect.width * Double(index) / Double(max(1, profile.rise.count - 1))
-            let point = CGPoint(x: x, y: rect.maxY - rect.height * pow(rise, 1.4))
-            index == 0 ? path.move(to: point) : path.addLine(to: point)
-        }
-        if isClosed {
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-            path.closeSubpath()
-        }
-        return path
     }
 }

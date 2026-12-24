@@ -43,19 +43,7 @@ struct SteelHuman: View {
             .accessibilityHint("Fais glisser pour tourner autour")
     }
 
-    private var look: SteelHumanLook {
-        let isDark = colorScheme == .dark
-        let body: SIMD4<Float> = isDark ? [0.40, 0.41, 0.46, 1] : [0.86, 0.865, 0.89, 1]
-        let read = Dictionary(muscles.filter { $0.state != .calibrating }.map { ($0.muscle, $0.freshnessPct) }, uniquingKeysWith: { $1 })
-        return SteelHumanLook(
-            tints: [body] + SteelHumanMesh.muscles.map { name in
-                guard let percent = read[name] else { return body }
-                let tint = SteelColor.rgb(SteelFreshness.heat(percent), isDark: isDark)
-                return chosen == nil || chosen == name ? tint : simd_mix(body, tint, SIMD4(repeating: 0.25))
-            },
-            zoom: zoom
-        )
-    }
+    private var look: SteelHumanLook { SteelHumanLook(muscles, chosen: chosen, isDark: colorScheme == .dark, zoom: zoom) }
 }
 
 nonisolated enum SteelHumanShape: String, Sendable, CaseIterable {
@@ -71,6 +59,12 @@ nonisolated enum SteelHumanShape: String, Sendable, CaseIterable {
     }
 
     static let key = "sharpit.steelHuman"
+
+    /// The athlete's own body, for the pages that do not read the profile.
+    static func keep(_ sex: AthleteSex?) {
+        guard sex == .female || sex == .male else { return }
+        UserDefaults.standard.set(SteelHumanShape(sex, chosen: .man).rawValue, forKey: key)
+    }
 }
 
 /// A muscle's freshness as a colour: green once recovered, yellow, orange, then red for one that is spent.
@@ -97,6 +91,19 @@ nonisolated struct SteelHumanLook: Equatable, Sendable {
     /// The bare body's colour, then one a muscle.
     var tints: [SIMD4<Float>] = []
     var zoom = SteelHumanZoom()
+}
+
+nonisolated extension SteelHumanLook {
+    init(_ muscles: [V1MuscleFreshnessEntry], chosen: String? = nil, isDark: Bool, zoom: SteelHumanZoom = .init()) {
+        let body: SIMD4<Float> = isDark ? [0.40, 0.41, 0.46, 1] : [0.86, 0.865, 0.89, 1]
+        let read = Dictionary(muscles.filter { $0.state != .calibrating }.map { ($0.muscle, $0.freshnessPct) }, uniquingKeysWith: { $1 })
+        tints = [body] + SteelHumanMesh.muscles.map { name in
+            guard let percent = read[name] else { return body }
+            let tint = SteelColor.rgb(SteelFreshness.heat(percent), isDark: isDark)
+            return chosen == nil || chosen == name ? tint : simd_mix(body, tint, SIMD4(repeating: 0.25))
+        }
+        self.zoom = zoom
+    }
 }
 
 /// The body's shape, read once and kept on the GPU.
@@ -181,6 +188,53 @@ final class SteelHumanMesh {
         return best.muscle == 0 ? nil : Self.muscles[Int(best.muscle) - 1]
     }
 
+    /// What a frame is drawn on before its edges are smoothed; it never leaves the GPU.
+    static func texture(_ format: MTLPixelFormat, _ size: CGSize) -> (any MTLTexture)? {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: Int(size.width), height: Int(size.height), mipmapped: false)
+        (descriptor.textureType, descriptor.sampleCount, descriptor.usage) = (.type2DMultisample, 4, .renderTarget)
+        #if targetEnvironment(simulator)
+        descriptor.storageMode = .private
+        #else
+        descriptor.storageMode = .memoryless
+        #endif
+        return SteelForge.shared?.device.makeTexture(descriptor: descriptor)
+    }
+
+    func draw(_ look: SteelHumanLook, turned angle: Float, size: CGSize, on target: (color: any MTLTexture, shown: any MTLTexture, depth: any MTLTexture), in commands: any MTLCommandBuffer) {
+        guard look.tints.count == Self.muscles.count + 1 else { return }
+        let pass = MTLRenderPassDescriptor()
+        (pass.colorAttachments[0].texture, pass.colorAttachments[0].resolveTexture) = (target.color, target.shown)
+        (pass.colorAttachments[0].loadAction, pass.colorAttachments[0].storeAction) = (.clear, .multisampleResolve)
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        (pass.depthAttachment.texture, pass.depthAttachment.loadAction, pass.depthAttachment.storeAction, pass.depthAttachment.clearDepth) = (target.depth, .clear, .dontCare, 1)
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
+        var uniforms = Self.uniforms(turned: angle, zoom: look.zoom, size: size)
+        encoder.setRenderPipelineState(pipeline)
+        encoder.setDepthStencilState(depth)
+        encoder.setVertexBuffer(points, offset: 0, index: 0)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+        encoder.setVertexBytes(look.tints, length: MemoryLayout<SIMD4<Float>>.stride * look.tints.count, index: 2)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: faceCount, indexType: .uint16, indexBuffer: faces, indexBufferOffset: 0)
+        encoder.endEncoding()
+    }
+
+    /// The body as a picture, for what leaves the app: a layer of the GPU does not show in one.
+    func picture(_ look: SteelHumanLook, turned angle: Float, size: CGSize, scale: CGFloat) -> UIImage? {
+        let pixels = CGSize(width: size.width * scale, height: size.height * scale), width = Int(pixels.width), height = Int(pixels.height)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        (descriptor.usage, descriptor.storageMode) = (.renderTarget, .shared)
+        guard let shown = queue.device.makeTexture(descriptor: descriptor), let color = Self.texture(.bgra8Unorm, pixels), let depth = Self.texture(.depth32Float, pixels), let commands = queue.makeCommandBuffer() else { return nil }
+        draw(look, turned: angle, size: size, on: (color, shown, depth), in: commands)
+        commands.commit()
+        commands.waitUntilCompleted()
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        shown.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        let layout = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue).union(.byteOrder32Little)
+        return bytes.withUnsafeMutableBytes { raw in
+            CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: layout.rawValue)?.makeImage()
+        }.map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
+    }
+
     /// How far the eye stands, in metres.
     nonisolated static let eye: Float = 5
 
@@ -252,20 +306,9 @@ private final class SteelHumanLayerView: UIView {
         guard let metalLayer, metalLayer.drawableSize != size, size.width >= 1, size.height >= 1 else { return }
         metalLayer.contentsScale = scale
         metalLayer.drawableSize = size
-        color = texture(.bgra8Unorm, size)
-        depth = texture(.depth32Float, size)
+        color = SteelHumanMesh.texture(.bgra8Unorm, size)
+        depth = SteelHumanMesh.texture(.depth32Float, size)
         isStale = true
-    }
-
-    private func texture(_ format: MTLPixelFormat, _ size: CGSize) -> (any MTLTexture)? {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: Int(size.width), height: Int(size.height), mipmapped: false)
-        (descriptor.textureType, descriptor.sampleCount, descriptor.usage) = (.type2DMultisample, 4, .renderTarget)
-        #if targetEnvironment(simulator)
-        descriptor.storageMode = .private
-        #else
-        descriptor.storageMode = .memoryless
-        #endif
-        return SteelForge.shared?.device.makeTexture(descriptor: descriptor)
     }
 
     override func didMoveToWindow() {
@@ -296,22 +339,8 @@ private final class SteelHumanLayerView: UIView {
     }
 
     private func draw() {
-        guard let mesh, let color, let depth, look.tints.count == SteelHumanMesh.muscles.count + 1,
-              let drawable = metalLayer?.nextDrawable(), let commands = mesh.queue.makeCommandBuffer() else { return }
-        let pass = MTLRenderPassDescriptor()
-        (pass.colorAttachments[0].texture, pass.colorAttachments[0].resolveTexture) = (color, drawable.texture)
-        (pass.colorAttachments[0].loadAction, pass.colorAttachments[0].storeAction) = (.clear, .multisampleResolve)
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        (pass.depthAttachment.texture, pass.depthAttachment.loadAction, pass.depthAttachment.storeAction, pass.depthAttachment.clearDepth) = (depth, .clear, .dontCare, 1)
-        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
-        var uniforms = SteelHumanMesh.uniforms(turned: turntable?.angle ?? 0, zoom: look.zoom, size: bounds.size)
-        encoder.setRenderPipelineState(mesh.pipeline)
-        encoder.setDepthStencilState(mesh.depth)
-        encoder.setVertexBuffer(mesh.points, offset: 0, index: 0)
-        encoder.setVertexBytes(&uniforms, length: MemoryLayout<SteelHumanMesh.Uniforms>.stride, index: 1)
-        encoder.setVertexBytes(look.tints, length: MemoryLayout<SIMD4<Float>>.stride * look.tints.count, index: 2)
-        encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.faceCount, indexType: .uint16, indexBuffer: mesh.faces, indexBufferOffset: 0)
-        encoder.endEncoding()
+        guard let mesh, let color, let depth, let drawable = metalLayer?.nextDrawable(), let commands = mesh.queue.makeCommandBuffer() else { return }
+        mesh.draw(look, turned: turntable?.angle ?? 0, size: bounds.size, on: (color, drawable.texture, depth), in: commands)
         commands.present(drawable)
         commands.commit()
         isStale = false
