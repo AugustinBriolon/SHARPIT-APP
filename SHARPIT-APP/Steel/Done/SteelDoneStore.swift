@@ -9,6 +9,8 @@ final class SteelDoneStore {
     let desk: SteelSessionDesk
     /// The prescription it was done from.
     private(set) var asked: V1PlannedSessionItem?
+    /// What went around it, and what was said of each part.
+    private(set) var routines: V1SessionRoutines?
     private(set) var last: V1ActivityListItem?
     private(set) var records: [ActivityRecordWin] = []
     /// Pains owed a word after a session of the last week.
@@ -26,6 +28,8 @@ final class SteelDoneStore {
     private let postSession: any PostSessionCheckInServing
     private let goals: any GoalServing
     private var answers: ActivitySubjectiveStore?
+    /// The answers the server has: what a failed one goes back to.
+    @ObservationIgnored private var kept: (rpe: Double?, feeling: String?) = (nil, nil)
 
     init(
         id: String, desk: SteelSessionDesk, postSession: any PostSessionCheckInServing = PostSessionCheckInClient(),
@@ -59,6 +63,7 @@ final class SteelDoneStore {
         guard let from = Calendar.current.date(byAdding: .day, value: -7, to: day), let to = Calendar.current.date(byAdding: .day, value: 7, to: day),
               let sessions = try? await desk.sessions.plannedSessions(from: from, to: to, token: token) else { return }
         asked = sessions.first { $0.id == id }
+        routines = asked?.breakdown?.routines
     }
 
     private func readLast(of detail: V1ActivityDetail) async {
@@ -93,21 +98,48 @@ final class SteelDoneStore {
 
     func answer(_ effort: SteelEffortWord) {
         guard let detail = recording?.detail else { return }
-        desk.recordings.show(detail.withSubjective(rpe: Double(effort.rawValue), feeling: detail.feeling))
+        write(detail.withSubjective(rpe: Double(effort.rawValue), feeling: detail.feeling), over: detail) { $0.setRPE(effort.rawValue) }
+    }
+
+    func answer(_ feeling: SessionFeeling) {
+        guard let detail = recording?.detail else { return }
+        write(detail.withSubjective(rpe: detail.rpe, feeling: feeling.storedValue), over: detail) { $0.setFeeling(feeling) }
+    }
+
+    /// Both answers go through one store: each write sends the two.
+    private func write(_ answered: V1ActivityDetail, over detail: V1ActivityDetail, _ set: (ActivitySubjectiveStore) -> Void) {
+        desk.recordings.show(answered)
+        if answers == nil { kept = (detail.rpe, detail.feeling) }
         let answers = answers ?? ActivitySubjectiveStore(
             activityId: id, rpe: detail.rpe, feeling: detail.feeling, client: desk.activities, tokenProvider: desk.tokenProvider,
-            onSaved: { [weak self] _, _ in
+            onSaved: { [weak self] rpe, feeling in
                 guard let self, let detail = recording?.detail else { return }
+                kept = (rpe, feeling)
                 onChanged()
                 Task { await self.readBody(of: detail) }
             }
         )
         self.answers = answers
-        answers.setRPE(effort.rawValue)
+        set(answers)
         Task {
             await answers.flush()
-            if case .failed = answers.status { SharpitWriteFailures.shared.report(String(localized: "Ta réponse n’est pas passée. Réessaie dans un instant.")) }
+            guard case .failed = answers.status else { return }
+            // Forgotten, or the next answer would send this one along.
+            self.answers = nil
+            if let shown = recording?.detail { desk.recordings.show(shown.withSubjective(rpe: kept.rpe, feeling: kept.feeling)) }
+            SharpitWriteFailures.shared.report(String(localized: "Ta réponse n’est pas passée. Réessaie dans un instant."))
         }
+    }
+
+    func mark(_ part: V1RoutinePart, as status: V1RoutineStatus?) {
+        guard let asked, let routines else { return }
+        var (warmup, cooldown) = (routines.warmup, routines.cooldown)
+        switch part {
+        case .warmup: warmup.status = status?.rawValue
+        case .cooldown: cooldown.status = status?.rawValue
+        }
+        self.routines = V1SessionRoutines(warmup: warmup, cooldown: cooldown)
+        desk.editor.markRoutine(part, of: asked, as: status)
     }
 
     func checkin(_ pain: PainReassessment, _ draft: ZoneCheckinDraft) async -> Bool {
@@ -124,6 +156,7 @@ final class SteelDoneStore {
     func askCoach() async {
         guard !isAsking, let detail = recording?.detail else { return }
         isAsking = true
+        notice = nil
         defer { isAsking = false }
         do {
             if let planned = detail.plannedSession?.id {
@@ -159,9 +192,9 @@ final class SteelDoneStore {
     /// Shown on the tap, sent behind, read again either way.
     func detach() {
         guard let detail = recording?.detail, let planned = detail.plannedSession?.id else { return }
-        desk.recordings.show(detail.withoutPlannedSession())
         asked = nil
-        write(failure: String(localized: "L’activité n’a pas pu être déliée. Réessaie dans un instant.")) { [sessions = desk.sessions] token in
+        routines = nil
+        write(showing: detail.withoutPlannedSession(), failure: String(localized: "L’activité n’a pas pu être déliée. Réessaie dans un instant.")) { [sessions = desk.sessions] token in
             try await sessions.link(sessionId: planned, activityId: nil, token: token)
         }
     }
@@ -171,18 +204,27 @@ final class SteelDoneStore {
         var draft = ActivityDraft(detail: detail)
         let original = draft
         draft.sport = sport
-        desk.recordings.show(detail.applying(draft))
         let fields = draft.changes(from: original)
-        write(failure: String(localized: "La séance n’a pas pu être modifiée. Réessaie dans un instant.")) { [id] token in
+        write(showing: detail.applying(draft), failure: String(localized: "La séance n’a pas pu être modifiée. Réessaie dans un instant.")) { [id] token in
             try await mutator.updateActivity(id: id, fields: fields, token: token)
         }
     }
 
     func link(goal: V1Goal?) {
         guard let detail = recording?.detail, let mutator else { return }
-        desk.recordings.show(detail.withGoal(goal.map(V1ActivityGoal.init(goal:))))
-        write(failure: String(localized: "La séance n’a pas pu être liée à l’objectif. Réessaie dans un instant.")) { [id] token in
+        write(showing: detail.withGoal(goal.map(V1ActivityGoal.init(goal:))), failure: String(localized: "La séance n’a pas pu être liée à l’objectif. Réessaie dans un instant.")) { [id] token in
             try await mutator.updateActivity(id: id, fields: ["goalId": goal.map { .string($0.id) } ?? .null], token: token)
+        }
+    }
+
+    /// The race this session was run for, still open.
+    var openGoal: V1ActivityGoal? { recording?.detail.goal.flatMap { $0.achieved == false ? $0 : nil } }
+
+    func reachGoal() {
+        guard let detail = recording?.detail, var goal = openGoal else { return }
+        goal.achieved = true
+        write(showing: detail.withGoal(goal), failure: String(localized: "L’objectif n’a pas pu être validé. Réessaie dans un instant.")) { [goals, id = goal.id] token in
+            _ = try await goals.toggleAchieved(id: id, achieved: true, token: token)
         }
     }
 
@@ -210,11 +252,15 @@ final class SteelDoneStore {
         onChanged()
     }
 
-    private func write(failure: String, _ operation: @escaping @Sendable (String) async throws -> Void) {
+    /// Shown at once, sent behind, put back if the server refuses.
+    private func write(showing changed: V1ActivityDetail, failure: String, _ operation: @escaping @Sendable (String) async throws -> Void) {
+        let before = recording?.detail
+        desk.recordings.show(changed)
         Task {
             do {
                 try await SharpitRetry.run { try await operation(try await desk.tokenProvider()) }
             } catch {
+                if let before { desk.recordings.show(before) }
                 SharpitWriteFailures.shared.report(failure)
             }
             await readAgain()

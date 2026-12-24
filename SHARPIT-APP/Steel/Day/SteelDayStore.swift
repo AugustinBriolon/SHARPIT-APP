@@ -9,12 +9,30 @@ final class SteelDayStore {
     let today: TodayStore
     let nutrition: NutritionTodayStore
     let status: ActivityStatusStore
-    private(set) var sleep: V1SleepResponse?
-    private(set) var recovery: V1RecoveryResponse?
-    private(set) var effort: V1EffortResponse?
+    /// What was read of each day, kept: a day seen once is there at once, and the pages beside the one shown
+    /// are drawn from it while a finger turns them.
+    private(set) var reads: [String: Read] = [:]
     /// This morning's answer, nil until it is known whether there is one.
     private(set) var hasFeeling: Bool?
 
+    struct Read {
+        var sleep: V1SleepResponse?
+        var recovery: V1RecoveryResponse?
+        var effort: V1EffortResponse?
+        /// The day's meals; nil until they are read, or when nothing was written down.
+        var food: V1NutritionDay?
+        /// The server answered, or could not.
+        var isAsked = false
+    }
+
+    var sleep: V1SleepResponse? { reads[today.dayId]?.sleep }
+    var recovery: V1RecoveryResponse? { reads[today.dayId]?.recovery }
+    var effort: V1EffortResponse? { reads[today.dayId]?.effort }
+
+    @ObservationIgnored private var markers: [V1DataDaysDomain: DataDaysMarker] = [:]
+    /// The day the meals' own store stands on: before it answers, its figures are another day's.
+    private var fedDay: String?
+    private let meals: any NutritionServing
     private let signals: any SleepServing & RecoveryServing & EffortServing
     private let wellness: any WellnessServing
     private let tokenProvider: () async throws -> String
@@ -32,6 +50,7 @@ final class SteelDayStore {
         self.nutrition = NutritionTodayStore(client: nutrition, tokenProvider: tokenProvider, modelContext: modelContext)
         self.status = ActivityStatusStore(client: status, tokenProvider: tokenProvider)
         self.signals = signals
+        meals = nutrition
         self.wellness = wellness
         self.tokenProvider = tokenProvider
     }
@@ -41,31 +60,79 @@ final class SteelDayStore {
         // Never back to loading: a second read asked for as the first one lands (the app coming back)
         // would find the day fresh, read nothing, and leave the page waiting.
         async let fold: Void = today.load(resetToLoading: false, force: force)
-        async let food: Void = force ? nutrition.load(trainingDayId: day) : nutrition.loadIfNeeded(trainingDayId: day)
+        async let food: Void = feed(day, force: force)
         async let mode: Void = force ? status.load() : status.loadIfNeeded()
-        async let body: Void = loadSignals(day: day)
-        _ = await (fold, food, mode, body)
+        async let body: Void = read(day)
+        async let morning: Void = readFeeling()
+        _ = await (fold, food, mode, body, morning)
+        await readBeside(day)
+    }
+
+    private func feed(_ day: String, force: Bool) async {
+        if force { await nutrition.load(trainingDayId: day) } else { await nutrition.loadIfNeeded(trainingDayId: day) }
+        if day == today.dayId { fedDay = day }
     }
 
     func select(day: Date) async {
-        (sleep, recovery, effort) = (nil, nil, nil)
+        // What the day left had eaten stays with it.
+        reads[today.dayId, default: Read()].food = food(on: today.dayId)
         await today.select(day: day)
         await load(force: true)
     }
 
-    private func loadSignals(day: String) async {
+    /// The night, the recovery and the effort of a day: as last known at once, then as the server has them.
+    func read(_ day: String) async {
+        var known = reads[day] ?? Read()
+        known.sleep = known.sleep ?? DayReadCache.shared.lastKnown(V1SleepResponse.self, day: day)
+        known.recovery = known.recovery ?? DayReadCache.shared.lastKnown(V1RecoveryResponse.self, day: day)
+        known.effort = known.effort ?? DayReadCache.shared.lastKnown(V1EffortResponse.self, day: day)
+        reads[day] = known
         guard let token = try? await tokenProvider() else { return }
         async let night = try? signals.sleep(trainingDayId: day, token: token)
         async let body = try? signals.recovery(trainingDayId: day, token: token)
         async let strain = try? signals.effort(trainingDayId: day, token: token)
-        async let feeling = try? wellness.wellnessCheckinStatus(token: token)
-        let (readNight, readBody, readStrain, readFeeling) = await (night, body, strain, feeling)
-        // A late answer for a day left since must not stand under another one's date.
-        guard day == today.dayId else { return }
-        if let readNight { sleep = readNight }
-        if let readBody { recovery = readBody }
-        if let readStrain { effort = readStrain }
-        if let readFeeling { hasFeeling = readFeeling.completed }
+        let (readNight, readBody, readStrain) = await (night, body, strain)
+        // One that fails leaves what was known.
+        if let readNight { reads[day, default: Read()].sleep = readNight }
+        if let readBody { reads[day, default: Read()].recovery = readBody }
+        if let readStrain { reads[day, default: Read()].effort = readStrain }
+        reads[day, default: Read()].isAsked = true
+    }
+
+    /// The days on either side, read ahead: a swipe brings in a page already filled.
+    func readBeside(_ day: String) async {
+        for beside in Self.beside(day) where reads[beside] == nil {
+            async let body: Void = read(beside)
+            async let food = readMeals(beside)
+            let (_, eaten) = await (body, food)
+            reads[beside, default: Read()].food = eaten
+        }
+    }
+
+    static func beside(_ day: String) -> [String] {
+        guard let shown = TrainingDayId.date(day) else { return [] }
+        return [DaySwipe.Step.previous, .next].compactMap { DaySwipe.day(after: $0, from: shown) }.map { TrainingDayId.today(now: $0) }
+    }
+
+    private func readMeals(_ day: String) async -> V1NutritionDay? {
+        guard let token = try? await tokenProvider() else { return nil }
+        return try? await meals.nutrition(trainingDayId: day, token: token).day
+    }
+
+    private func readFeeling() async {
+        guard let token = try? await tokenProvider(), let read = try? await wellness.wellnessCheckinStatus(token: token) else { return }
+        hasFeeling = read.completed
+    }
+
+    /// Which days hold something, for a calendar; nil where the server's client does not say.
+    func marker(_ domain: V1DataDaysDomain) -> DataDaysMarker? {
+        if let known = markers[domain] { return known }
+        guard let client = signals as? any DataDaysServing else { return nil }
+        let marker = DataDaysMarker(tokenProvider: tokenProvider) { from, to, token in
+            try await client.dataDays(domain: domain, from: from, to: to, token: token)
+        }
+        markers[domain] = marker
+        return marker
     }
 
     /// The morning was said whole, on its own page.
@@ -85,47 +152,56 @@ final class SteelDayStore {
 
     // MARK: - Read
 
-    var fold: TodayFold? {
-        if case .loaded(let fold) = today.phase, fold.trainingDayId == today.dayId { return fold }
+    var fold: TodayFold? { fold(on: today.dayId) }
+
+    private func fold(on day: String) -> TodayFold? {
+        if case .loaded(let fold) = today.phase, fold.trainingDayId == day { return fold }
+        return TrainingDayId.date(day).flatMap(today.knownFold(on:))
+    }
+
+    private func food(on day: String) -> V1NutritionDay? {
+        guard day == today.dayId, day == fedDay else { return reads[day]?.food }
+        if case .loaded(let eaten) = nutrition.phase { return eaten }
         return nil
     }
 
-    var isWaitingForData: Bool {
-        if case .empty = today.phase { return true }
-        return false
+    var isWaitingForData: Bool { isWaiting(on: today.dayId) }
+
+    private func isWaiting(on day: String) -> Bool {
+        if day == today.dayId, case .empty = today.phase { true } else { false }
     }
 
-    func facts(sessions: [SteelSession]) -> SteelDayFacts {
-        SteelDayFacts(
+    /// `day` is the one shown, or one beside it while it is turned.
+    func facts(sessions: [SteelSession], on day: String? = nil) -> SteelDayFacts {
+        let day = day ?? today.dayId, sleep = reads[day]?.sleep, fold = fold(on: day)
+        return SteelDayFacts(
             sessions: sessions,
-            status: today.isToday ? status.current : .active,
+            status: day == TrainingDayId.today() ? status.current : .active,
             race: fold?.race.flatMap { $0.result == nil ? $0.title : nil },
             proposal: fold?.morningProposal.map {
                 .init(isEasier: $0.direction == .down, minutes: $0.to.durationMin, why: $0.why)
             },
             instruction: fold?.plate.safeInstruction,
-            caloriesLeft: caloriesLeft,
+            caloriesLeft: food(on: day)?.goals?.calories.remaining.flatMap { $0.isFinite ? Int($0.rounded()) : nil },
             bedtime: (sleep?.tonight?.bedtimeMin ?? sleep?.recommendedBedtimeMin).map { minutes in
                 // Minutes after midnight: a bedtime at 00:30 belongs to the evening before.
                 minutes / 60 + (minutes < 720 ? 24 : 0)
             },
             wake: sleep?.wakeMin.map { $0 / 60 },
-            isWaitingForData: isWaitingForData
+            isWaitingForData: isWaiting(on: day),
+            isPast: day < TrainingDayId.today()
         )
     }
 
-    var gauges: [SteelGauge] {
-        let eaten: V1NutritionDay? = if case .loaded(let day) = nutrition.phase { day } else { nil }
+    func gauges(on day: String) -> [SteelGauge] {
+        let read = reads[day], eaten = food(on: day)
         return [
-            .sleep(minutes: sleep?.durationMin, target: sleep?.targetMin),
-            .recovery(hrv: recovery?.today.hrv, low: recovery?.today.hrvBaselineLow, high: recovery?.today.hrvBaselineHigh),
+            .sleep(minutes: read?.sleep?.durationMin, target: read?.sleep?.targetMin),
+            .recovery(hrv: read?.recovery?.today.hrv, low: read?.recovery?.today.hrvBaselineLow, high: read?.recovery?.today.hrvBaselineHigh),
             .fuel(eaten: eaten?.calories, goal: eaten?.goals?.calories.goal),
-            .effort(score: effort?.strain.score, low: effort?.targetBand?.low, high: effort?.targetBand?.high),
+            .effort(score: read?.effort?.strain.score, low: read?.effort?.targetBand?.low, high: read?.effort?.targetBand?.high),
         ]
     }
 
-    private var caloriesLeft: Int? {
-        guard case .loaded(let day) = nutrition.phase, let left = day.goals?.calories.remaining, left.isFinite else { return nil }
-        return Int(left.rounded())
-    }
+    var gauges: [SteelGauge] { gauges(on: today.dayId) }
 }

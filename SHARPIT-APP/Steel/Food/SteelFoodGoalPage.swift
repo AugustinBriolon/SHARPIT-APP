@@ -9,6 +9,11 @@ struct SteelFoodGoalPage: View {
     @State private var carbs = 0
     @State private var protein = 0
     @State private var fat = 0
+    /// The parts slid as shares of the energy; the grams follow them.
+    @State private var isPercent = false
+    @State private var carbsPct = 0
+    @State private var proteinPct = 0
+    @State private var fatPct = 0
     @State private var open: Word?
     @State private var isRead = false
     @Environment(\.dismiss) private var dismiss
@@ -16,6 +21,7 @@ struct SteelFoodGoalPage: View {
     private enum Word: Hashable { case kcal, macro(SteelMacros.Kind) }
 
     private var kcal: Int { tens * 10 }
+    private var split: NutritionTargetSplit { NutritionTargetSplit(kcal: kcal, proteinPct: proteinPct, carbsPct: carbsPct, fatPct: fatPct) }
     private var made: Double { Double(carbs * 4 + protein * 4 + fat * 9) }
 
     var body: some View {
@@ -24,23 +30,32 @@ struct SteelFoodGoalPage: View {
                 SteelSentence(String(localized: "Je vise"), size: 26)
                 word("\(SteelFoodWords.kcal(Double(kcal))) kcal", .kcal, value: $tens, in: 80...800, unit: .tens)
                 SteelSentence(String(localized: "par jour, dont"), size: 26)
-                word("\(carbs) g " + SteelMacros.Kind.carbs.of + ",", .macro(.carbs), value: $carbs, in: 0...1_000)
-                word("\(protein) g " + SteelMacros.Kind.protein.of, .macro(.protein), value: $protein, in: 0...400)
+                part(.carbs, grams: $carbs, in: 0...1_000, share: $carbsPct, end: ",")
+                part(.protein, grams: $protein, in: 0...400, share: $proteinPct)
                 SteelSentence(String(localized: "et"), size: 26)
-                word("\(fat) g " + SteelMacros.Kind.fat.of + ".", .macro(.fat), value: $fat, in: 0...400)
+                part(.fat, grams: $fat, in: 0...400, share: $fatPct, end: ".")
             }
             .padding(.top, 8)
+            GlassWord(isPercent ? String(localized: "en pourcentage") : String(localized: "en grammes"), size: 17) { withAnimation(.smooth) { turn() } }
+                .accessibilityHint("Change l’unité des trois parts")
+                .padding(.top, 14)
             if made > 0 {
                 SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: Double(grams($0)) * $0.kcalPerGram, color: $0.ink.color) }, height: 34).padding(.top, 28)
                 HStack {
                     ForEach(SteelMacros.Kind.allCases, id: \.self) { kind in
-                        Text("\(Int((Double(grams(kind)) * kind.kcalPerGram / made * 100).rounded())) % \(kind.name)").frame(maxWidth: .infinity, alignment: .leading)
+                        Group {
+                            // The other reading of what the sentence says.
+                            if isPercent { Text(verbatim: "\(grams(kind)) g \(kind.name)") } else { Text("\(Int((Double(grams(kind)) * kind.kcalPerGram / made * 100).rounded())) % \(kind.name)") }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 10)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
-            if abs(made - Double(kcal)) > Double(kcal) * 0.05 {
+            if isPercent {
+                if !split.isBalanced { Text("Les trois parts doivent faire 100 % (\(split.total) % pour l'instant).").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 22) }
+            } else if abs(made - Double(kcal)) > Double(kcal) * 0.05 {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Tes trois parts font \(SteelFoodWords.kcal(made)) kcal.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                     HStack(spacing: 10) {
@@ -59,14 +74,33 @@ struct SteelFoodGoalPage: View {
                 .padding(.top, 28)
             }
         } action: {
-            Button("Garder") { keep() }.buttonStyle(.steelTempered)
+            Button("Garder") { keep() }.buttonStyle(.steelTempered).disabled(isPercent && split.targets == nil)
         }
         .task { read() }
+        .onChange(of: split) { if isPercent { withAnimation(.smooth) { weigh() } } }
         .onChange(of: open) { before, _ in
             // The energy moved: its parts follow it, as they stood.
-            if before == .kcal, isRead { withAnimation(.smooth) { share(kcal) } }
+            if before == .kcal, isRead, !isPercent { withAnimation(.smooth) { share(kcal) } }
         }
     }
+
+    private func part(_ kind: SteelMacros.Kind, grams: Binding<Int>, in range: ClosedRange<Int>, share: Binding<Int>, end: String = "") -> some View {
+        word("\(isPercent ? share.wrappedValue : grams.wrappedValue) \(isPercent ? "%" : "g") \(kind.of)\(end)", .macro(kind), value: isPercent ? share : grams, in: isPercent ? 0...100 : range)
+    }
+
+    private func turn() {
+        if !isPercent { adopt(.shares(kcal: kcal, proteinG: Double(protein), carbsG: Double(carbs), fatG: Double(fat))) }
+        isPercent.toggle()
+        if isPercent { weigh() }
+    }
+
+    private func adopt(_ split: NutritionTargetSplit) {
+        // A share past what its rule holds would stand under no mark.
+        (carbsPct, proteinPct, fatPct) = (min(100, split.carbsPct ?? 0), min(100, split.proteinPct ?? 0), min(100, split.fatPct ?? 0))
+    }
+
+    /// The grams the shares make, as the server will work them out.
+    private func weigh() { (carbs, protein, fat) = (split.carbsG ?? 0, split.proteinG ?? 0, split.fatG ?? 0) }
 
     private func word(_ text: String, _ word: Word, value: Binding<Int>, in range: ClosedRange<Int>, unit: SteelRuleScale.Unit = .one) -> some View {
         GlassWord(text) { open = word }
@@ -90,6 +124,10 @@ struct SteelFoodGoalPage: View {
         carbs = targets.carbsG.map { Int($0.rounded()) } ?? split.carbsG ?? 0
         protein = targets.proteinG.map { Int($0.rounded()) } ?? split.proteinG ?? 0
         fat = targets.fatG.map { Int($0.rounded()) } ?? split.fatG ?? 0
+        if targets.mode == .percent {
+            adopt(.prefill(from: targets))
+            isPercent = true
+        }
         isRead = true
     }
 
@@ -108,7 +146,7 @@ struct SteelFoodGoalPage: View {
     }
 
     private func keep() {
-        let targets = V1NutritionTargets(kcal: kcal, proteinG: Double(protein), carbsG: Double(carbs), fatG: Double(fat))
+        guard let targets = isPercent ? split.targets : V1NutritionTargets(kcal: kcal, proteinG: Double(protein), carbsG: Double(carbs), fatG: Double(fat)) else { return }
         Task { await store.log.setTargets(targets) }
         dismiss()
     }

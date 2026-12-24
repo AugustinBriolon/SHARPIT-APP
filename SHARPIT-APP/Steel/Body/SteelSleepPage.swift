@@ -5,39 +5,56 @@ struct SteelSleepPage: View {
     let store: SteelBodyStore
     let open: SteelOpener
 
+    /// The night turned to; nil stays on Jour's day.
+    @State private var turned: String?
     @State private var isAiming = false
+    @State private var isSettingBed = false
+    @State private var bed = Date.now
     /// Five minutes a mark.
     @State private var aim = 96
 
-    private var sleep: V1SleepResponse? { store.day.sleep }
+    private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
-        SteelLeaf(small: small) {
-            if let sleep, let minutes = sleep.durationMin {
-                SteelWhy(lead: SteelBodyWords.minutes(minutes) + ",", word: SteelBodyWords.night(sleep) ?? "", reasons: reasons(sleep)).padding(.top, 8)
-                night(sleep).padding(.top, 20)
-                tonight(sleep).padding(.top, 34)
-                habits(sleep).padding(.top, 26)
-                nights(sleep).padding(.top, 36)
+        SteelDayLeaf(
+            day: shown, name: Self.name, marker: store.day.marker(.sleep),
+            openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: Self.name(shown), symbol: "moon.zzz"))) },
+            refresh: { await store.day.read(shown) }, select: { turned = $0 }
+        ) { page($0) }
+        .task { if store.profile == nil { await store.load() } }
+        .task(id: shown) {
+            await store.readNight(shown)
+            await store.turn(to: shown)
+            for day in [shown] + SteelDayStore.beside(shown) { await store.readNight(day) }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ day: String) -> some View {
+        let sleep = store.day.reads[day]?.sleep
+        if let sleep, let minutes = sleep.durationMin {
+            SteelWhy(lead: SteelBodyWords.minutes(minutes) + ",", word: SteelBodyWords.night(sleep) ?? "", reasons: reasons(sleep)).padding(.top, 8)
+            night(sleep).padding(.top, 20)
+            tonight(sleep).padding(.top, 34)
+            habits(sleep).padding(.top, 26)
+            nights(sleep).padding(.top, 36)
+        } else {
+            if sleep == nil {
+                SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta nuit")) { Task { await store.day.read(day) } }
             } else {
-                SteelSentence(sleep?.nightStatus == .pending || sleep == nil ? String(localized: "Ta nuit n’est pas encore arrivée.") : String(localized: "Pas de nuit enregistrée."), size: 26).padding(.top, 8)
-                if let sleep {
-                    tonight(sleep).padding(.top, 34)
-                    nights(sleep).padding(.top, 36)
-                }
+                SteelSentence(sleep?.nightStatus == .pending ? String(localized: "Ta nuit n’est pas encore arrivée.") : String(localized: "Pas de nuit enregistrée."), size: 26).padding(.top, 8)
             }
-            goal.padding(.top, 26)
+            if let sleep {
+                tonight(sleep).padding(.top, 34)
+                nights(sleep).padding(.top, 36)
+            }
         }
-        .task {
-            if store.profile == nil { await store.load() }
-            await store.readNight()
-        }
-        .onChange(of: store.day.sleep) { Task { await store.readNight() } }
+        goal(sleep).padding(.top, 26)
     }
 
     /// « Nuit du 21 au 22 décembre ».
-    private var small: String {
-        guard let morning = sleep.flatMap({ TrainingDayId.date($0.trainingDayId) }), let evening = Calendar.current.date(byAdding: .day, value: -1, to: morning) else { return String(localized: "Ta nuit") }
+    private static func name(_ day: String) -> String {
+        guard let morning = TrainingDayId.date(day), let evening = Calendar.current.date(byAdding: .day, value: -1, to: morning) else { return String(localized: "Ta nuit") }
         let isOneMonth = Calendar.current.isDate(morning, equalTo: evening, toGranularity: .month)
         let first = isOneMonth ? evening.formatted(.dateTime.day().locale(AppLanguage.locale)) : SteelSeasonWords.day(evening)
         return String(localized: "Nuit du \(first) au \(SteelSeasonWords.day(morning))")
@@ -53,19 +70,23 @@ struct SteelSleepPage: View {
             sleep.bedtimeMin.map { bed in
                 (String(localized: "Couché à \(SteelBodyWords.clock(bed))"), sleep.recommendedBedtimeMin.map { String(localized: "\(SteelBodyWords.clock($0)) conseillé") } ?? String(localized: "L’heure lue par ta montre"))
             },
-        ].compactMap(\.self)
+            sleep.score.map { score in
+                (String(localized: "\(Int(score.rounded())) sur 100"), sleep.averages.score.map { String(localized: "\(Int($0.rounded())) en moyenne sur sept nuits") } ?? String(localized: "La note de cette nuit"))
+            },
+        ].compactMap(\.self) + sleep.insights.map { ($0.title, $0.detail) }
     }
 
     @ViewBuilder
     private func night(_ sleep: V1SleepResponse) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let course = store.course {
+            let course = store.courses[sleep.trainingDayId]
+            if let course {
                 SteelNight(course: course).frame(height: 170)
                 SteelEnds(from: hour(course.start), to: hour(course.end)).padding(.top, 4)
             }
             if SteelNightCourse.Depth.allCases.contains(where: { $0.minutes(in: sleep.stages) != nil }) { stages(sleep.stages).padding(.top, 18) }
             // Never passed off as read: the watch's course reaches the iPhone through Apple Health only.
-            if store.course?.isEstimate == true { Text("Déroulé estimé : ta montre ne l’a pas donné à Apple Santé.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
+            if course?.isEstimate == true { Text("Déroulé estimé : ta montre ne l’a pas donné à Apple Santé.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
         }
     }
 
@@ -100,7 +121,7 @@ struct SteelSleepPage: View {
 
     @ViewBuilder
     private func tonight(_ sleep: V1SleepResponse) -> some View {
-        if store.day.today.isToday, let bed = sleep.tonight?.bedtimeMin ?? sleep.recommendedBedtimeMin {
+        if sleep.trainingDayId == TrainingDayId.today(), let bed = sleep.tonight?.bedtimeMin ?? sleep.recommendedBedtimeMin {
             let need = sleep.sleepNeededMin ?? sleep.recommendedDurationMin
             SteelWhy(lead: String(localized: "Ce soir, couche-toi vers"), word: SteelBodyWords.clock(bed) + ".", reasons: [
                 need.map { (String(localized: "\(SteelBodyWords.minutes($0)) de sommeil"), String(localized: "Ce qu’il te faut cette nuit")) },
@@ -135,7 +156,7 @@ struct SteelSleepPage: View {
                     names: last.enumerated().map { index, night in
                         (last.count - 1 - index).isMultiple(of: 3) ? TrainingDayId.date(night.date).map { String(Calendar.current.component(.day, from: $0)) } ?? "" : ""
                     },
-                    ink: .sky, shown: last.count - 1, aim: sleep.targetMin
+                    ink: .sky, shown: last.firstIndex { $0.date == sleep.trainingDayId }, aim: sleep.targetMin, choose: { turned = last[$0].date }
                 )
             }
             .accessibilityElement(children: .combine)
@@ -144,7 +165,7 @@ struct SteelSleepPage: View {
     }
 
     @ViewBuilder
-    private var goal: some View {
+    private func goal(_ sleep: V1SleepResponse?) -> some View {
         if let profile = store.profile {
             let kept = profile.sleepTargetMinutes ?? Int(sleep?.targetMin ?? 480)
             SteelWordFlow {
@@ -156,6 +177,31 @@ struct SteelSleepPage: View {
                 .steelRule(String(localized: "Ton sommeil visé"), value: $aim, in: 60...132, unit: .fiveMinutes, isPresented: $isAiming)
             }
             .onChange(of: isAiming) { _, isOpen in if !isOpen, aim != kept / 5 { store.aim(sleepMinutes: aim * 5) } }
+            bedtime(profile).padding(.top, 8)
         }
+    }
+
+    /// A bedtime of one's own; without one, SharpIt works it out each evening.
+    private func bedtime(_ profile: V1AthleteProfile) -> some View {
+        SteelWordFlow {
+            SteelSentence(String(localized: "Je me couche"), size: 22)
+            GlassWord(profile.sleepBedtimeTargetMin.map { String(localized: "à \(SteelBodyWords.clock(Double($0))).") } ?? String(localized: "à l’heure conseillée."), size: 22) {
+                bed = SleepTargetsSheet.date(fromMinutes: profile.sleepBedtimeTargetMin ?? 1_350)
+                isSettingBed = true
+            }
+            .steelPopover(isPresented: $isSettingBed, width: 300) {
+                VStack(spacing: 12) {
+                    DatePicker("Ton heure de coucher", selection: $bed, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
+                    Button("Garder cette heure") { keepBed(SleepTargetsSheet.minutes(from: bed)) }.buttonStyle(.steelCold)
+                    if profile.sleepBedtimeTargetMin != nil { GlassWord(String(localized: "Suivre l’heure conseillée"), size: 15) { keepBed(nil) } }
+                }
+                .padding(16)
+            }
+        }
+    }
+
+    private func keepBed(_ minutes: Int?) {
+        isSettingBed = false
+        store.aim(bedtime: minutes)
     }
 }

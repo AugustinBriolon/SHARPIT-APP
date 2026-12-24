@@ -9,6 +9,7 @@ struct SteelWeekPage: View {
     let open: SteelOpener
 
     @State private var chosenDay: Int?
+    @State private var isPicking = false
     /// What was said yes to, kept so that the week does not ask twice.
     @AppStorage("sharpit.week.agreed") private var agreedSessions = ""
     /// Bumped by a yes: the week's sessions answer it.
@@ -24,30 +25,72 @@ struct SteelWeekPage: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                sentence.padding(.top, 8)
-                if let moved { undoLine(moved) }
-                SteelWeekRail(
-                    sessions: sessions, days: plan.weekDays, today: today, cheer: cheer, chosenDay: $chosenDay, move: move
-                )
-                .padding(.top, 20)
-                if let trip { SteelTripLine(days: trip.days, today: today, label: trip.label) { open(.trips) } }
-                rows.padding(.top, trip == nil ? 28 : 16)
-                SteelWeekColumns(totals: weeks.totals, shown: plan.selectedOffset, weekStart: plan.weekStart(forOffset:), choose: show)
-                    .padding(.top, 36)
-            }
-            .steelColumn()
-            .padding(.top, 2)
-            .padding(.bottom, 32)
-        }
+        ScrollView { column(plan.selectedOffset) }
+        .scrollsToTop(whenChanged: plan.selectedOffset)
         .steelScroll()
-        .refreshable { open(.planChanged) }
+        .refreshable {
+            open(.planChanged)
+            open(.pulled)
+        }
+        .steelTurns(plan.weekStart, step: turn, select: { show(plan.offset(forWeekContaining: $0)) }) { start in
+            column(plan.offset(forWeekContaining: start))
+        }
         .safeAreaBar(edge: .bottom, spacing: 0) { if offer.isWaiting { answer } }
         .animation(.smooth(duration: 0.35), value: offer.isWaiting)
         .steelBar(SteelWeekReading.title(from: plan.weekStart))
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Ajouter une séance", systemImage: "plus") { open(.newSession) } } }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Button { isPicking = true } label: { SteelTitleLabel(SteelWeekReading.title(from: plan.weekStart)) }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityHint("Choisir une autre semaine, ou glisser pour la précédente")
+            }
+            // On its own side: beside the other button it pushed the week's name out of the middle.
+            ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
+            ToolbarItem(placement: .topBarTrailing) { Button("Ajouter une séance", systemImage: "plus") { open(.newSession) } }
+        }
+        .sheet(isPresented: $isPicking) { PlanCalendarSheet(store: plan) }
+        .onChange(of: plan.selectedOffset) { _, _ in
+            (moved, chosenDay) = (nil, nil)
+            offer.cancel()
+        }
+        .task(id: plan.selectedOffset) { await weeks.show(plan.selectedOffset, weekStart: plan.weekStart(forOffset:)) }
         .steelPage()
+    }
+
+    /// The week shown, or one beside it while a finger turns the page.
+    private func column(_ offset: Int) -> some View {
+        let isShown = offset == plan.selectedOffset, sessions = sessions(offset), today = today(offset), trips = trips(offset)
+        return VStack(alignment: .leading, spacing: 0) {
+            sentence(offset).padding(.top, 8)
+            if isShown, let moved { undoLine(moved) }
+            SteelWeekRail(
+                sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, chosenDay: $chosenDay, move: move
+            )
+            .padding(.top, 20)
+            ForEach(trips, id: \.label) { trip in SteelTripLine(days: trip.days, today: today, label: trip.label) { open(.trips) } }
+            rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
+            SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
+                .padding(.top, 36)
+        }
+        .steelColumn()
+        .padding(.top, 2)
+        .padding(.bottom, 32)
+    }
+
+    private func turn(_ step: DaySwipe.Step, from start: Date) -> Date? {
+        let next = plan.offset(forWeekContaining: start) + (step == .next ? 1 : -1)
+        return PlanStore.offsets.contains(next) ? plan.weekStart(forOffset: next) : nil
+    }
+
+    /// What can be done with the plan, whatever the week says.
+    private var ways: [SteelChoice] {
+        (plan.isCurrentWeek ? [] : [SteelChoice(title: String(localized: "Revenir à cette semaine"), symbol: "arrow.uturn.backward") { show(0) }]) + [
+            SteelChoice(title: String(localized: "Ajuster ma semaine"), symbol: "slider.horizontal.3") { open(.adapter("")) },
+            SteelChoice(title: String(localized: "Remplir ma semaine"), symbol: "wand.and.sparkles") { open(.generator) },
+            SteelChoice(title: String(localized: "Mon bilan"), symbol: "chart.bar") { open(.review) },
+            SteelChoice(title: String(localized: "Mes déplacements"), symbol: "airplane") { open(.trips) },
+        ]
     }
 
     // MARK: - Pieces
@@ -65,23 +108,23 @@ struct SteelWeekPage: View {
         .transition(.opacity)
     }
 
-    private var sentence: some View {
-        let reading = shownSentence
+    private func sentence(_ offset: Int) -> some View {
+        let reading = shownSentence(offset)
         return SteelWordFlow {
             SteelSentence(reading.lead, size: 26)
             if let word = reading.word {
-                if reading.ask == .isItRight { GlassMenu(word, choices: choices) } else { GlassWord(word) { press(reading.ask) } }
+                if reading.ask == .isItRight { GlassMenu(word, choices: choices(offset)) } else { GlassWord(word) { press(reading.ask) } }
             }
         }
     }
 
-    private var shownSentence: SteelWeekSentence {
-        if let lead = offer.lead { return .init(lead: lead, word: offer.word, ask: nil) }
-        switch plan.phase {
+    private func shownSentence(_ offset: Int) -> SteelWeekSentence {
+        if offset == plan.selectedOffset, let lead = offer.lead { return .init(lead: lead, word: offer.word, ask: nil) }
+        switch plan.phase(forOffset: offset) {
         case .loading: return .init(lead: String(localized: "Je lis ta semaine"))
         case .error: return .init(lead: String(localized: "Je n’y arrive pas,"), word: String(localized: "réessayer ?"), ask: nil)
         case .unauthorized: return .init(lead: String(localized: "Ta session a expiré."))
-        case .loaded: return SteelWeekReading.sentence(for: sessions, offset: plan.selectedOffset, agreed: agreed)
+        case .loaded: return SteelWeekReading.sentence(for: sessions(offset), offset: offset, agreed: agreed)
         }
     }
 
@@ -100,18 +143,19 @@ struct SteelWeekPage: View {
         .transition(.opacity)
     }
 
-    private var rows: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private func rows(_ offset: Int) -> some View {
+        let sessions = sessions(offset), today = today(offset), isShown = offset == plan.selectedOffset
+        return VStack(alignment: .leading, spacing: 14) {
             ForEach(sessions.sorted { ($0.day, $0.hour ?? 24) < ($1.day, $1.hour ?? 24) }) { session in
                 SteelWeekRow(
-                    session: session, when: when(session), isLarge: session.day == (chosenDay ?? today),
+                    session: session, when: when(session, offset), isLarge: session.day == (chosenDay ?? today),
                     change: session.plannedId.flatMap(offer.change(for:)),
                     open: { open(.session(session.id)) },
                     act: { act(on: session) }
                 )
                 .steelRises()
             }
-            ForEach(offer.others(than: Set(sessions.compactMap(\.plannedId))), id: \.index) { other in
+            ForEach(isShown ? offer.others(than: Set(sessions.compactMap(\.plannedId))) : [], id: \.index) { other in
                 VStack(alignment: .leading, spacing: 2) {
                     Text([other.change.action.label, day(of: other.change)].compactMap(\.self).joined(separator: ", ")).font(SteelType.note).foregroundStyle(SharpitColor.slate)
                     HStack(alignment: .firstTextBaseline) {
@@ -127,7 +171,7 @@ struct SteelWeekPage: View {
                 }
             }
         }
-        .onChange(of: sessions, initial: true) { _, sessions in offer.know(sessions) }
+        .onChange(of: sessions, initial: true) { _, sessions in if isShown { offer.know(sessions) } }
     }
 
     private func day(of change: V1AdaptChange) -> String? {
@@ -136,53 +180,53 @@ struct SteelWeekPage: View {
 
     // MARK: - Reading
 
-    private var entries: [PlanEntry] {
-        if case .loaded(let entries) = plan.phase { return entries }
+    private func entries(_ offset: Int) -> [PlanEntry] {
+        if case .loaded(let entries) = plan.phase(forOffset: offset) { return entries }
         return []
     }
 
-    private var sessions: [SteelSession] { SteelSessionReading.sessions(from: entries) }
+    private func sessions(_ offset: Int) -> [SteelSession] { SteelSessionReading.sessions(from: entries(offset)) }
+    private var sessions: [SteelSession] { sessions(plan.selectedOffset) }
 
-    private var today: Int {
-        switch plan.selectedOffset {
+    private var today: Int { today(plan.selectedOffset) }
+
+    private func today(_ offset: Int) -> Int {
+        switch offset {
         case ..<0: 9
         case 0: SteelSessionReading.weekday(.now, .current)
         default: -1
         }
     }
 
-    private func when(_ session: SteelSession) -> String {
+    private func when(_ session: SteelSession, _ offset: Int) -> String {
+        let today = today(offset), days = plan.weekDays(forOffset: offset)
         let day: String = if session.day == today {
             String(localized: "Aujourd’hui")
         } else if session.day == today + 1, today >= 0 {
             String(localized: "Demain")
-        } else if plan.weekDays.indices.contains(session.day) {
-            plan.weekDays[session.day].formatted(.dateTime.weekday(.wide).day().locale(AppLanguage.locale)).capitalizedFirst
+        } else if days.indices.contains(session.day) {
+            days[session.day].formatted(.dateTime.weekday(.wide).day().locale(AppLanguage.locale)).capitalizedFirst
         } else { "" }
         return [day, session.state == .missed ? nil : session.hour.map(SteelWords.clock)].compactMap(\.self).joined(separator: ", ")
     }
 
-    private var trip: (days: ClosedRange<Int>, label: String)? {
+    private func trips(_ offset: Int) -> [(days: ClosedRange<Int>, label: String)] {
         let calendar = Calendar.current
-        let start = plan.weekStart
-        for entry in trips {
+        let start = plan.weekStart(forOffset: offset)
+        return trips.compactMap { entry in
             guard let from = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: entry.startDate)).day,
                   let to = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: entry.endDate)).day,
                   to >= 0, from <= 6, from <= to
-            else { continue }
+            else { return nil }
             let place = entry.locationLabel ?? entry.label ?? String(localized: "En déplacement")
             return (max(0, from)...min(6, to), "\(place), \(SteelWeekReading.span(entry.startDate, entry.endDate))")
         }
-        return nil
     }
 
     // MARK: - Acting
 
     private func show(_ offset: Int) {
-        moved = nil
-        chosenDay = nil
-        offer.cancel()
-        withAnimation(.smooth(duration: 0.45)) { plan.selectedOffset = offset }
+        plan.selectedOffset = offset
     }
 
     private func press(_ ask: SteelWeekSentence.Ask?) {
@@ -208,11 +252,11 @@ struct SteelWeekPage: View {
         }
     }
 
-    private var choices: [SteelChoice] {
+    private func choices(_ offset: Int) -> [SteelChoice] {
         func choice(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> SteelChoice {
             SteelChoice(title: title, symbol: symbol, action: action)
         }
-        let isAgreed = SteelWeekReading.ahead(sessions).isSubset(of: agreed)
+        let isAgreed = SteelWeekReading.ahead(sessions(offset)).isSubset(of: agreed)
         return (isAgreed ? [] : [choice(String(localized: "Oui, ça me va"), "checkmark", agree)]) + [
             choice(String(localized: "Je suis fatigué"), "moon.zzz") { offer.ask(.tired) },
             choice(String(localized: "Je manque de temps"), "stopwatch") { offer.ask(.short) },
@@ -227,23 +271,36 @@ struct SteelWeekPage: View {
     private func act(on session: SteelSession) {
         if let id = session.plannedId, offer.change(for: id) != nil {
             withAnimation(.smooth(duration: 0.4)) { offer.toggle(id) }
-        } else if session.state == .missed, let day = SteelWeekReading.freeDay(for: sessions, today: today) {
-            move(session, to: day)
+        } else if session.state == .missed {
+            catchUp(session)
         }
     }
 
+    /// The next free day of this week, wherever the session was missed; none left, the coach reworks the week.
+    private func catchUp(_ session: SteelSession) {
+        guard let day = SteelWeekReading.freeDay(for: sessions(0), today: today(0)) else {
+            return open(.adapter(String(localized: "J’ai manqué \(session.name), comment la rattraper ?")))
+        }
+        move(session, to: plan.weekDays(forOffset: 0)[day])
+    }
+
     private func move(_ session: SteelSession, to day: Int) {
-        guard let item = item(session.plannedId), plan.weekDays.indices.contains(day) else { return }
+        guard plan.weekDays.indices.contains(day) else { return }
+        move(session, to: plan.weekDays[day])
+    }
+
+    private func move(_ session: SteelSession, to date: Date) {
+        guard let item = item(session.plannedId) else { return }
         withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
-            let shown = editor.move(item, to: plan.weekDays[day])
-            let name = plan.weekDays[day].formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale))
+            let shown = editor.move(item, to: date)
+            let name = date.formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale))
             moved = Move(line: String(localized: "\(session.name) passe à \(name)."), session: shown, from: item.date)
-            chosenDay = day
+            chosenDay = plan.weekDays.firstIndex(of: date)
         }
     }
 
     private func item(_ id: String?) -> V1PlannedSessionItem? {
-        entries.lazy.compactMap { entry -> V1PlannedSessionItem? in
+        entries(plan.selectedOffset).lazy.compactMap { entry -> V1PlannedSessionItem? in
             switch entry {
             case .planned(let item), .missed(let item): item.id == id ? item : nil
             default: nil

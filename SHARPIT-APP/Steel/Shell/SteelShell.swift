@@ -39,6 +39,8 @@ struct SteelShell<Shipped: View>: View {
     @State private var paths: [ShellTab: [Route]] = [:]
     @State private var pushers = Dictionary(uniqueKeysWithValues: ShellTab.allCases.map { ($0, SteelPusher()) })
     @State private var sheet: Sheet?
+    /// The missed session the adapter was opened for: said settled once the plan has changed.
+    @State private var catchUp: PlanCatchUp?
 
     @Environment(ShellRouter.self) private var router
     @Environment(CoachInboxStore.self) private var inbox: CoachInboxStore?
@@ -145,7 +147,7 @@ struct SteelShell<Shipped: View>: View {
     }
 
     var body: some View {
-        TabView(selection: Binding(get: { router.selectedTab }, set: { router.tabBarSelected($0) })) {
+        TabView(selection: Binding(get: { router.selectedTab }, set: { selected($0) })) {
             Tab("Jour", systemImage: "house", value: ShellTab.today) {
                 stack(.today) {
                     SteelDayPage(store: day, plan: plan, recordings: desk.recordings, open: open)
@@ -159,8 +161,11 @@ struct SteelShell<Shipped: View>: View {
             Tab("Saison", systemImage: "flag.checkered", value: ShellTab.activity) {
                 stack(.activity) { SteelSeasonPage(store: season, usualDay: usualDay, open: open) }
             }
-            Tab("Corps", systemImage: ShellDestination.body.systemImage, value: ShellTab.body) {
-                stack(.body) { SteelBodyPage(store: bodily, open: open, me: me) }
+            // Turned off in « Ce que tu suis », the tab goes: left there, touching it did nothing.
+            if features?.isOn(.health) ?? true {
+                Tab("Corps", systemImage: ShellDestination.body.systemImage, value: ShellTab.body) {
+                    stack(.body) { SteelBodyPage(store: bodily, open: open, me: me) }
+                }
             }
             Tab("Coach", systemImage: SteelKnot.symbol, value: ShellTab.coach, role: Self.apart) {
                 stack(.coach) {
@@ -205,8 +210,11 @@ struct SteelShell<Shipped: View>: View {
             push(.review)
         }
         .onChange(of: router.pendingTodayPage, initial: true) { _, asked in
-            guard let asked, asked != .overview else { return }
+            guard let asked else { return }
             router.pendingTodayPage = nil
+            // A link shows what it names, not that over what was left open.
+            paths[.today] = []
+            guard asked != .overview else { return }
             let meal = FoodLogMeal.suggested(at: .now)
             let route: Route = switch asked {
             case .overview, .sleep: .gauge(.sleep)
@@ -220,6 +228,23 @@ struct SteelShell<Shipped: View>: View {
             guard isAsked else { return }
             router.pendingJournal = false
             push(.journal)
+        }
+        .onChange(of: router.isShowingPlanGenerator, initial: true) { _, isAsked in if isAsked { sheet = .generator } }
+        .onChange(of: router.pendingAdaptFocus, initial: true) { _, focus in
+            guard let focus else { return }
+            router.pendingAdaptFocus = nil
+            adapt(focus)
+        }
+        .onChange(of: router.pendingCatchUp, initial: true) { _, asked in
+            guard let asked else { return }
+            router.pendingCatchUp = nil
+            adapt(asked.focus())
+            catchUp = asked
+        }
+        .onChange(of: router.pendingTravelConflict, initial: true) { _, conflict in
+            guard let conflict else { return }
+            router.pendingTravelConflict = nil
+            adapt(PlanTripAdaptation.focus(for: conflict))
         }
         .onChange(of: shippedRequest, initial: true) { _, tab in if let tab { sheet = .shipped(tab) } }
         .onChange(of: paths[.today]?.isEmpty) { _, isBack in if isBack == true { Task { await day.load() } } }
@@ -239,6 +264,15 @@ struct SteelShell<Shipped: View>: View {
             }
         }
         .sharpitSyncToast(sync)
+    }
+
+    /// Its tab touched again at its own page, Jour and Semaine come back to now.
+    private func selected(_ tab: ShellTab) {
+        if tab == router.selectedTab, paths[tab]?.isEmpty ?? true {
+            if tab == .today, !day.today.isToday { Task { await day.select(day: .now) } }
+            if tab == .plan { plan.goToToday() }
+        }
+        router.tabBarSelected(tab)
     }
 
     /// What the system sets apart from the bar, on a round button of its own.
@@ -306,13 +340,25 @@ struct SteelShell<Shipped: View>: View {
         case .generator: sheet = .generator
         case .review: push(.review)
         case .adapter(let focus):
-            offer.cancel()
-            offer.adjustment.reset()
-            offer.adjustment.focus = focus
-            sheet = .adapter
+            prepareAdapter(focus)
         case .feelingSaved: router.noteMorningCheckIn()
         case .planChanged: router.noteCalendarChanged()
+        case .pulled: Task { await pull(isAsked: true) }
         }
+    }
+
+    private func prepareAdapter(_ focus: String) {
+        catchUp = nil
+        offer.cancel()
+        offer.adjustment.reset()
+        offer.adjustment.focus = focus
+        sheet = .adapter
+    }
+
+    /// Asked by a notification or a link, what changed already said: the coach starts at once.
+    private func adapt(_ focus: String) {
+        prepareAdapter(focus)
+        Task { await offer.adjustment.start() }
     }
 
     private func openSession(_ id: String) {
@@ -327,7 +373,9 @@ struct SteelShell<Shipped: View>: View {
 
     /// An entry of the weeks read, by its own id.
     private func entry(_ id: String) -> PlanEntry? {
-        let known = Set(SteelWeeksStore.offsets + [plan.selectedOffset, 2])
+        // Jour's day may be far back, and what comes next a week after.
+        let shown = TrainingDayId.date(day.today.dayId).map(plan.offset(forWeekContaining:)) ?? 0
+        let known = Set(SteelWeeksStore.offsets + [plan.selectedOffset, 2, shown, shown + 1, shown + 2])
         for offset in known {
             if case .loaded(let entries) = plan.phase(forOffset: offset), let entry = entries.first(where: { $0.id == id }) { return entry }
         }
@@ -348,7 +396,8 @@ struct SteelShell<Shipped: View>: View {
             SteelPlannedPage(
                 desk: desk, item: planned(item.id) ?? item, taken: taken, usualDay: usual, close: pop, finish: { followed }, open: open
             )
-        case .brick(let brick): SteelBrickPage(desk: desk, brick: brick, usualDay: usual, close: pop, open: open)
+        case .brick(let brick): 
+            SteelBrickPage(desk: desk, brick: planned(brick) ?? brick, taken: taken, usualDay: usual, close: pop, finish: { followed }, open: open)
         case .doneBrick(let brick):
             SteelBrickDonePage(
                 desk: desk, brick: DoneBrickPreview(planned: brick), sports: brick.legs.map { $0.activity?.type ?? $0.session.activityType }, usualDay: usual,
@@ -362,7 +411,7 @@ struct SteelShell<Shipped: View>: View {
             if let leaf { SteelMeLeafPage(store: me, route: leaf, open: open) } else { SteelMePage(store: me, open: open) }
         case .trips: SteelTripsPage(memory: coach.memory)
         case .gauge(let kind): SteelBodyLeafPage(store: bodily, leaf: kind.leaf, open: open)
-        case .fuel(let start): SteelFoodPage(store: bodily.food, journal: bodily.journal, open: open, start: start)
+        case .fuel(let start): SteelFoodPage(store: bodily.food, journal: bodily.journal, marker: day.marker(.nutrition), open: open, start: start)
         case .journal: SteelBodyLeafPage(store: bodily, leaf: .journal, open: open)
         case .inner(let page): page.view
         case .zones: SteelBodyLeafPage(store: bodily, leaf: .zones, open: open)
@@ -375,6 +424,10 @@ struct SteelShell<Shipped: View>: View {
         case .planned(let item), .missed(let item): item
         default: nil
         }
+    }
+
+    private func planned(_ brick: PlanBrick) -> PlanBrick? {
+        if case .brick(let read) = entry(PlanEntry.brick(brick).id) { read } else { nil }
     }
 
     /// The days ahead that already hold something.
@@ -432,9 +485,7 @@ struct SteelShell<Shipped: View>: View {
 
     /// A page asked for that only the shipped tab knows how to open.
     private var shippedRequest: ShellTab? {
-        let isForPlan = router.isShowingPlanGenerator || router.pendingAdaptFocus != nil || router.pendingCatchUp != nil || router.pendingTravelConflict != nil
-            || (router.pendingPlannedSessionId != nil && askedSession == nil && !isReadingWeek)
-        return isForPlan ? .plan : nil
+        router.pendingPlannedSessionId != nil && askedSession == nil && !isReadingWeek ? .plan : nil
     }
 
     /// A sheet has gone.
@@ -447,11 +498,15 @@ struct SteelShell<Shipped: View>: View {
     private func content(of sheet: Sheet) -> some View {
         switch sheet {
         case .adapter:
-            PlanAdapterSheet(store: offer.adjustment) { router.noteCalendarChanged() }
+            PlanAdapterSheet(store: offer.adjustment) {
+                catchUp?.markSettled()
+                catchUp = nil
+                router.noteCalendarChanged()
+            }
         case .generator:
             PlanGeneratorSheet(store: generation) { router.noteCalendarChanged() }
         case .status:
-            ActivityStatusDrawer(store: day.status)
+            ActivityStatusDrawer(store: day.status, day: day.today.isToday ? nil : day.today.dayId)
         case .shipped(let tab): shipped(tab)
         case .newSession:
             SteelSheetRoot {
@@ -503,10 +558,10 @@ struct SteelShell<Shipped: View>: View {
 
     /// Fetches what the watch, the scale and Apple Health hold since the last time, then reads again:
     /// the shipped Résumé does it, and nothing else in the app would.
-    private func pull() async {
+    private func pull(isAsked: Bool = false) async {
         // Apple Health first: it is on the phone and answers in seconds.
         if let appleHealth, await appleHealth.send(token: tokenProvider) { await readAgain() }
-        if let sync, await sync.syncIfStale() { await readAgain() }
+        if let sync, isAsked ? await sync.syncNow() : await sync.syncIfStale() { await readAgain() }
     }
 
     private func readAgain() async {

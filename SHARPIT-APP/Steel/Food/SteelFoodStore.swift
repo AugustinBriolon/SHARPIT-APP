@@ -21,6 +21,9 @@ final class SteelFoodStore {
     /// Told after each write: Jour's own measure is read again.
     var onChanged: () -> Void = {}
 
+    @ObservationIgnored private var others: [String: SteelFoodStore] = [:]
+    @ObservationIgnored private let another: (String) -> SteelFoodStore
+
     private let nutrition: any NutritionServing
     private let relay = Relay()
 
@@ -32,6 +35,9 @@ final class SteelFoodStore {
         let relay = relay
         self.nutrition = nutrition
         self.dayId = dayId
+        another = { day in
+            SteelFoodStore(client: client, nutrition: nutrition, dayId: day, tokenProvider: tokenProvider, healthWriter: nil, modelContext: modelContext, shelf: shelf)
+        }
         log = FoodLogStore(
             trainingDayId: dayId, client: client, tokenProvider: tokenProvider, onChange: { await relay.changed() },
             healthWriter: healthWriter, modelContext: modelContext, shelf: shelf
@@ -52,10 +58,30 @@ final class SteelFoodStore {
         _ = await (entries, reading)
     }
 
+    /// The store of a day to draw: this one, or a day beside it while a finger turns the page.
+    func on(_ day: String) -> SteelFoodStore {
+        if day == dayId { return self }
+        if let known = others[day] { return known }
+        let store = another(day)
+        others[day] = store
+        return store
+    }
+
+    /// The days on either side, read ahead.
+    func loadBeside() async {
+        let beside = SteelDayStore.beside(dayId)
+        // What was drawn of a day since turned to may have changed on it.
+        others = others.filter { beside.contains($0.key) }
+        for day in beside where on(day).day == nil { await on(day).load() }
+    }
+
     func show(day next: String) async {
         guard next != dayId else { return }
-        (dayId, day, failure) = (next, nil, nil)
+        // The day turned to is there at once, as it was drawn beside this one.
+        (dayId, day, failure) = (next, others[next]?.day, nil)
+        others[next] = nil
         await load()
+        await loadBeside()
     }
 
     private func readDay() async {
@@ -99,12 +125,56 @@ final class SteelFoodStore {
 
     var history: [V1NutritionHistoryDay] { day?.history ?? [] }
 
+    /// « 4 dans l’objectif, 3 en dessous, 2 au-dessus », nil while no day was read against a goal.
+    static func regularity(_ history: [V1NutritionHistoryDay]) -> String? {
+        let tally = NutritionRegularityReadout.tally(history)
+        guard tally != .init() else { return nil }
+        return String(localized: "\(tally.onTarget) dans l’objectif, \(tally.under) en dessous, \(tally.over) au-dessus")
+    }
+
+    /// The meals of a day that came from another app, read and not changed here.
+    var imported: [V1NutritionMeal] {
+        let meals = day?.day?.meals ?? []
+        return NutritionMealsMode.resolve(foodLogReady: log.phase == .ready, foodLogEntries: log.entries.count, importedMeals: meals.count) == .imported ? meals : []
+    }
+
+    // MARK: - What the coach marked
+
+    private var marks: [NutritionEntryFlag] {
+        guard case .ready(let read) = day?.coachReading else { return [] }
+        return read.flaggedEntries.map { NutritionEntryFlag(meal: $0.meal, entry: $0.entry, label: NutritionReadout.flagLabel($0.reason)) }
+    }
+
+    func flags(in meal: FoodLogMeal) -> [NutritionEntryFlag] {
+        let entries = log.section(meal).entries
+        return marks.filter { flag in entries.contains { flag.matches(meal: meal, entry: $0.name) } }
+    }
+
+    func flags(in meal: V1NutritionMeal) -> [NutritionEntryFlag] {
+        marks.filter { flag in meal.entries.contains { flag.matches(meal: meal, entry: $0.name) } }
+    }
+
+    /// « Hors régime : Gouda, Tiramisu », each reason said once.
+    static func flagLine(_ flags: [NutritionEntryFlag]) -> String? {
+        let labels = flags.reduce(into: [String]()) { labels, flag in if !labels.contains(flag.label) { labels.append(flag.label) } }
+        guard !labels.isEmpty else { return nil }
+        return labels.map { label in
+            let foods = flags.filter { $0.label == label }.map(\.entry).joined(separator: ", ")
+            return String(localized: "\(label) : \(foods)")
+        }.joined(separator: ". ")
+    }
+
     // MARK: - Adding
 
     /// One touch: the food as it was last eaten, at the hour of the meal.
     func add(_ product: V1FoodProduct, grams: Double, to meal: FoodLogMeal) {
         let time = FoodEatenTime.initial(meal: meal, trainingDayId: dayId)
         Task { await log.add(FoodLogDraft(trainingDayId: dayId, meal: meal, grams: grams, source: .product(product), eatenMinute: time.sent)) }
+    }
+
+    /// An own food let go: no longer listed nor offered, and kept where it was eaten.
+    func discard(_ product: V1FoodProduct) async {
+        if await own.delete(product) { log.productDeleted(product) }
     }
 
     func usualGrams(of product: V1FoodProduct) -> Double { FoodPortion.initialGrams(for: product, lastGrams: log.lastGrams(of: product)) }
@@ -185,6 +255,26 @@ nonisolated enum SteelFoodWords {
         case .dinner: String(localized: "Au dîner,")
         case .snacks: String(localized: "En en-cas,")
         }
+    }
+
+    /// « au dîner », inside a sentence.
+    static func within(_ meal: FoodLogMeal) -> String { String(at(meal).dropLast()).lowercasedFirst }
+
+    /// What a found food says of itself: a portion, how often it was eaten, how good it is, and the diet it breaks.
+    static func detail(of product: V1FoodProduct, grams: Double, times: Int = 0) -> String {
+        let parts: [String?] = [
+            product.brand.flatMap { $0.isEmpty ? nil : $0 },
+            "\(self.grams(grams)), \(kcal(FoodPortion.nutrients(of: product, grams: grams).kcal)) kcal",
+            times == 0 ? nil : times == 1 ? String(localized: "1 fois") : String(localized: "\(times) fois"),
+            product.health?.grade.map(grade),
+            conflict(product.health),
+        ]
+        return parts.compactMap(\.self).joined(separator: ", ")
+    }
+
+    static func conflict(_ health: V1FoodHealth?) -> String? {
+        guard let diets = health?.incompatibleDiets, !diets.isEmpty else { return nil }
+        return String(localized: "Hors régime : \(diets.map(\.label).joined(separator: ", "))")
     }
 
     static func grade(_ grade: V1FoodHealth.Grade) -> String {

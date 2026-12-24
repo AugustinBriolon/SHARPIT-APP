@@ -80,12 +80,7 @@ struct SteelBrickDonePage: View {
                     SteelChoice(title: rating.label, effect: rating.hint, isChosen: store.transitionRating == rating.rawValue) { withAnimation(.snappy) { store.setTransitionRating(rating.rawValue) } }
                 }
             )
-            SteelAsk(
-                lead: String(localized: "Tu t’es senti"), word: store.feeling?.storedValue.lowercasedFirst.appending(".") ?? String(localized: "comment ?"),
-                choices: SessionFeeling.allCases.map { feeling in
-                    SteelChoice(title: feeling.storedValue, isChosen: store.feeling == feeling) { withAnimation(.snappy) { store.setFeeling(feeling) } }
-                }
-            )
+            SteelFeelingAsk(feeling: store.feeling) { store.setFeeling($0) }
             GlassWord(note.isEmpty ? String(localized: "Ajouter une note") : note, size: 20) { isNoting = true }
                 .steelPopover(isPresented: $isNoting) { SteelTextPanel(prompt: String(localized: "Ce que tu veux retenir"), text: $note, isLong: true) }
                 .onChange(of: isNoting) { _, isOpen in if !isOpen { store.setNotes(note) } }

@@ -59,12 +59,15 @@ struct SteelEnergy: View {
 /// The round « + » at the end of a line, that becomes a check for a moment once touched.
 struct SteelPlus: View {
     let name: String
+    /// False when it only opens the food, which must be read before it is added.
+    var adds = true
     let action: () -> Void
     @State private var isDone = false
 
     var body: some View {
         Button {
             action()
+            guard adds else { return }
             withAnimation(.snappy(duration: 0.2)) { isDone = true }
             Task {
                 try? await Task.sleep(for: .seconds(1.4))
@@ -163,5 +166,51 @@ struct SteelFoodWay: View {
 
     private var circle: some View {
         Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).frame(width: 60, height: 60).contentShape(.circle).steelGlass(in: .circle)
+    }
+}
+
+/// The acts of a line held under the finger.
+struct SteelHeldChoices: View {
+    let choices: [SteelChoice]
+
+    var body: some View {
+        ForEach(choices) { choice in
+            Button(role: choice.isDestructive ? .destructive : nil, action: choice.action) {
+                Label(choice.title, systemImage: choice.symbol ?? "trash")
+            }
+        }
+    }
+}
+
+/// A dish's name over its foods, and what can be done with the whole of it.
+struct SteelDishHead: View {
+    let title: String
+    let choices: [SteelChoice]
+
+    var body: some View {
+        HStack {
+            SteelHead(title: title)
+            SteelMenu(choices: choices) {
+                Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(SharpitColor.slate).frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel("Plus d’actions, \(title)")
+        }
+    }
+}
+
+extension SteelFoodStore {
+    func copyChoice(_ meal: FoodLogMeal) -> SteelChoice {
+        SteelChoice(title: String(localized: "Copier celui de la veille"), symbol: "doc.on.doc") { Task { await self.log.copyFromPreviousDay(meal) } }
+    }
+
+    /// What can be done with a meal nothing is written in.
+    func emptyMealChoices(_ meal: FoodLogMeal) -> [SteelChoice] {
+        let isSkipped = log.isSkipped(meal)
+        return [
+            copyChoice(meal),
+            SteelChoice(
+                title: isSkipped ? String(localized: "Je ne l’ai pas sauté") : String(localized: "J’ai sauté ce repas"), symbol: isSkipped ? "arrow.uturn.backward" : "forward.end"
+            ) { Task { await self.log.setSkipped(meal, !isSkipped) } },
+        ]
     }
 }

@@ -25,10 +25,14 @@ struct SteelBodyPage: View {
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.day.today.dayId)) {
-            sentence.padding(.top, 8)
-            measures.padding(.top, 26)
-            factor.padding(.top, 24)
+        SteelDayLeaf(
+            day: store.day.today.dayId, marker: store.day.marker(.recovery), refresh: { await store.refresh() },
+            select: { day in if let date = TrainingDayId.date(day) { Task { await store.day.select(day: date) } } }
+        ) { day in
+            sentence(day).padding(.top, 8)
+            measures(day).padding(.top, 26)
+            factor(day).padding(.top, 24)
+            watched
             figure.padding(.top, 34)
             slow.padding(.top, 34)
             doorsOut.padding(.top, 24)
@@ -46,18 +50,18 @@ struct SteelBodyPage: View {
 
     // MARK: - This morning
 
-    private var sentence: some View {
-        let said = SteelBodySentence(store.day.recovery)
+    private func sentence(_ day: String) -> some View {
+        let said = SteelBodySentence(store.day.reads[day]?.recovery)
         return SteelWordFlow {
             SteelSentence(said.lead)
             GlassWord(said.word, size: 30) { store.leaf = .recovery }
         }
     }
 
-    private var measures: some View {
+    private func measures(_ day: String) -> some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: typeSize.isAccessibilitySize ? 2 : 4)
         return LazyVGrid(columns: columns, spacing: 18) {
-            ForEach(store.day.gauges.followed(features)) { gauge in
+            ForEach(store.day.gauges(on: day).followed(features)) { gauge in
                 Button { withAnimation(.smooth(duration: 0.3)) { picked = gauge.kind } } label: {
                     VStack(spacing: 2) {
                         SteelDial(gauge: gauge)
@@ -76,8 +80,8 @@ struct SteelBodyPage: View {
     }
 
     @ViewBuilder
-    private var factor: some View {
-        if let gauge = store.day.gauges.first(where: { $0.kind == picked }) {
+    private func factor(_ day: String) -> some View {
+        if let gauge = store.day.gauges(on: day).first(where: { $0.kind == picked }) {
             let through = store.factor(picked, isLong: isLong)
             VStack(alignment: .leading, spacing: 0) {
                 Button { open(picked) } label: {
@@ -87,7 +91,7 @@ struct SteelBodyPage: View {
                             Spacer(minLength: 8)
                             Text(gauge.says).font(SteelType.font(22, weight: .medium, relativeTo: .title3)).tracking(-0.4)
                         }
-                        if let why { Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.leading) }
+                        if let why = why(day) { Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.leading) }
                         if let through { SteelLane(factor: through, ink: gauge.ink).padding(.top, 8) }
                     }
                     .contentShape(.rect)
@@ -113,17 +117,17 @@ struct SteelBodyPage: View {
         }
     }
 
-    private var why: String? {
-        let day = store.day
+    private func why(_ dayId: String) -> String? {
+        let day = store.day.reads[dayId]
         switch picked {
         case .sleep:
-            return day.sleep?.stages.awakeMin.flatMap { $0 >= 20 ? String(localized: "\(SteelBodyWords.minutes($0)) éveillé cette nuit.") : nil }
+            return day?.sleep?.stages.awakeMin.flatMap { $0 >= 20 ? String(localized: "\(SteelBodyWords.minutes($0)) éveillé cette nuit.") : nil }
         case .recovery:
-            guard let today = day.recovery?.today, let low = today.hrvBaselineLow, let high = today.hrvBaselineHigh else { return nil }
+            guard let today = day?.recovery?.today, let low = today.hrvBaselineLow, let high = today.hrvBaselineHigh else { return nil }
             return String(localized: "\(Int(low.rounded())) à \(Int(high.rounded())) d’habitude.")
-        case .fuel: return day.gauges.first { $0.kind == .fuel }?.place == nil ? String(localized: "Rien de noté aujourd’hui.") : nil
+        case .fuel: return store.day.gauges(on: dayId).first { $0.kind == .fuel }?.place == nil ? String(localized: "Rien de noté aujourd’hui.") : nil
         case .effort:
-            guard let band = day.effort?.targetBand else { return nil }
+            guard let band = day?.effort?.targetBand else { return nil }
             return String(localized: "Ta zone du jour : \(SteelBodyWords.number(band.low)) à \(SteelBodyWords.number(band.high)).")
         }
     }
@@ -139,6 +143,22 @@ struct SteelBodyPage: View {
 
     private func open(_ kind: SteelGauge.Kind) {
         store.leaf = leaf(of: kind)
+    }
+
+    /// What the server says to keep an eye on; the sore places have their own door on the figure.
+    @ViewBuilder
+    private var watched: some View {
+        let watch = (store.overview?.watch ?? []).filter { $0.key != "zone" }
+        if !watch.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                SteelHead(title: String(localized: "À surveiller")).padding(.bottom, 2)
+                ForEach(watch) { item in
+                    let key = V1HealthMarker.Key(rawValue: item.key)
+                    Button { if let key { store.leaf = .marker(key) } } label: { SteelItem(item.title, note: item.detail) }.buttonStyle(.plain).disabled(key == nil)
+                }
+            }
+            .padding(.top, 34)
+        }
     }
 
     // MARK: - On the figure
@@ -294,8 +314,8 @@ struct SteelBodyLeafPage: View {
 
     var body: some View {
         switch leaf {
-        case .fuel: SteelFoodPage(store: store.food, journal: store.journal, open: open)
-        case .journal: SteelJournalPage(store: store.journal, effects: store.effects, open: open)
+        case .fuel: SteelFoodPage(store: store.food, journal: store.journal, marker: store.day.marker(.nutrition), open: open)
+        case .journal: SteelJournalPage(store: store.journal, effects: store.effects, marker: store.day.marker(.journal), open: open)
         case .sleep: SteelSleepPage(store: store, open: open)
         case .recovery: SteelRecoveryPage(store: store, open: open)
         case .effort: SteelStrainPage(store: store, open: open)

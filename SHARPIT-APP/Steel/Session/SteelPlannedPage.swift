@@ -13,6 +13,8 @@ struct SteelPlannedPage: View {
     /// How a session followed here is written; nil when nothing can be.
     let finish: () -> GuidedStrengthFinishContext?
     let open: SteelOpener
+    /// The session as a change just left it, nil once deleted: for a page that shows it too.
+    let onChanged: (V1PlannedSessionItem?) -> Void
 
     @State private var edit: SteelSessionEdit
     @State private var picked: Int?
@@ -30,13 +32,14 @@ struct SteelPlannedPage: View {
     private enum Question { case day }
 
     enum Inner: String, Identifiable {
-        case steps, exercises, link, routines
+        case whole, steps, exercises, link, routines
         var id: String { rawValue }
     }
 
     init(
         desk: SteelSessionDesk, item: V1PlannedSessionItem, taken: Set<Date>, usualDay: Double?,
-        close: @escaping () -> Void, finish: @escaping () -> GuidedStrengthFinishContext?, open: @escaping SteelOpener
+        close: @escaping () -> Void, finish: @escaping () -> GuidedStrengthFinishContext?, open: @escaping SteelOpener,
+        onChanged: @escaping (V1PlannedSessionItem?) -> Void = { _ in }
     ) {
         self.desk = desk
         self.item = item
@@ -45,6 +48,7 @@ struct SteelPlannedPage: View {
         self.close = close
         self.finish = finish
         self.open = open
+        self.onChanged = onChanged
         let edit = SteelSessionEdit(item: item)
         _edit = State(initialValue: edit)
         _picked = State(initialValue: edit.mainLeg?.id)
@@ -77,7 +81,7 @@ struct SteelPlannedPage: View {
             .padding(.bottom, 32)
         }
         .steelScroll()
-        .steelBar(when, isKey: item.isKey, choices: menu, openCoach: discuss)
+        .steelBar(when, isKey: edit.item.isKey, choices: menu, openCoach: discuss)
         .steelPopover(isPresented: Binding(get: { asking == .day }, set: { asking = $0 ? .day : nil }), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
         .safeAreaBar(edge: .bottom, spacing: 0) { bar }
         .steelPage()
@@ -91,6 +95,7 @@ struct SteelPlannedPage: View {
         .alert("Supprimer cette séance ?", isPresented: $isDeleting) {
             Button("Supprimer la séance", role: .destructive) {
                 desk.editor.delete(edit.item)
+                onChanged(nil)
                 close()
             }
             Button("Annuler", role: .cancel) {}
@@ -154,7 +159,7 @@ struct SteelPlannedPage: View {
     @ViewBuilder
     private var steps: some View {
         if edit.legs.isEmpty {
-            if let words = item.description ?? item.notes { Text(words).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate) }
+            if let words = edit.item.description ?? edit.item.notes { Text(words).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate) }
         } else {
             VStack(spacing: 0) { ForEach(edit.legs) { leg in row(leg) } }
         }
@@ -198,12 +203,20 @@ struct SteelPlannedPage: View {
         if let state = desk.watchState(of: edit.item), !edit.isChanged {
             Group {
                 if state == .sent {
-                    HStack(spacing: 6) {
-                        Image(systemName: "applewatch").font(.system(size: 14))
-                        Text("Déjà sur ta montre").font(SteelType.note)
+                    SteelMenu(choices: [
+                        SteelChoice(title: String(localized: "Renvoyer sur ma montre"), effect: String(localized: "La version déjà sur ta montre est remplacée."), symbol: "arrow.clockwise", action: sendToWatch),
+                    ]) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "applewatch").font(.system(size: 14))
+                            Text("Déjà sur ta montre").font(SteelType.note)
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
+                        }
+                        .foregroundStyle(SharpitColor.slate)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                     }
-                    .foregroundStyle(SharpitColor.slate)
-                    .accessibilityElement(children: .combine)
+                    .disabled(desk.sending != nil)
+                    .opacity(desk.sending == nil ? 1 : 0.5)
                 } else {
                     SteelSoftButton(
                         state == .moved ? String(localized: "Mettre à jour ta montre") : String(localized: "Envoyer sur ta montre"), symbol: "applewatch", action: sendToWatch
@@ -245,11 +258,15 @@ struct SteelPlannedPage: View {
 
     // MARK: - Around
 
-    /// Only where the answer changes something: the forecast is the place's.
+    /// The place is only asked where the answer changes something: a run or a ride may be done inside.
     @ViewBuilder
     private var ground: some View {
-        if let weather = edit.item.conditions?.weather, !weather.isEmpty, PlannedSessionPreview.isAhead(edit.item), let place = SteelGroundChoice(sport: edit.sport) {
-            SteelGroundQuestion(choice: place, weather: weather, advisories: item.conditions?.advisories ?? [], hour: edit.hour)
+        if let conditions = edit.item.conditions, PlannedSessionPreview.isAhead(edit.item) {
+            if let weather = conditions.weather, !weather.isEmpty, let place = SteelGroundChoice(sport: edit.sport) {
+                SteelGroundQuestion(choice: place, weather: weather, advisories: conditions.advisories, hour: edit.hour)
+            } else {
+                SteelForecast(weather: conditions.weather, advisories: conditions.advisories)
+            }
         }
     }
 
@@ -350,6 +367,7 @@ struct SteelPlannedPage: View {
                 inner = .steps
             })
         }
+        choices.append(SteelChoice(title: String(localized: "Tout modifier"), effect: String(localized: "Le sport, le titre, l’intensité, la note"), symbol: "pencil") { inner = .whole })
         choices.append(SteelChoice(title: String(localized: "Déjà faite"), effect: String(localized: "La relier à ton activité"), symbol: "checkmark.circle") {
             inner = .link
         })
@@ -360,6 +378,11 @@ struct SteelPlannedPage: View {
     @ViewBuilder
     private func page(_ inner: Inner) -> some View {
         switch inner {
+        case .whole:
+            SteelWholeSessionPage(original: edit.original, shown: edit.draft, load: edit.item.load) { draft in
+                edit.draft = draft
+                keep()
+            }
         case .steps: SteelStepsPage(edit: edit, small: [edit.name, SteelWords.inline(when)].joined(separator: ", ")) { steps in
             edit.change(steps)
             keep()
@@ -386,7 +409,7 @@ struct SteelPlannedPage: View {
 
     /// Said from the session's day on: a warm-up is not done the day before.
     private var recordRoutine: ((V1RoutinePart, V1RoutineStatus?) -> Void)? {
-        guard Calendar.current.startOfDay(for: item.date) <= Calendar.current.startOfDay(for: .now) else { return nil }
+        guard Calendar.current.startOfDay(for: edit.item.date) <= Calendar.current.startOfDay(for: .now) else { return nil }
         return { part, status in desk.editor.markRoutine(part, of: item, as: status) }
     }
 
@@ -395,13 +418,16 @@ struct SteelPlannedPage: View {
         withAnimation(.smooth(duration: 0.4)) {
             edit.keep(edited)
         }
+        onChanged(edited)
     }
 
     private func sendToWatch() {
         if let pro, !pro.isPro { return isShowingPro = true }
+        let isAgain = desk.watchState(of: edit.item) == .sent
         Task {
             let (message, needsPro) = await desk.send(edit.item)
-            withAnimation(.smooth) { watchNotice = message }
+            // Sent again, the page would otherwise not change at all.
+            withAnimation(.smooth) { watchNotice = message ?? (isAgain && !needsPro ? String(localized: "Séance envoyée sur ta montre") : nil) }
             isShowingPro = needsPro
         }
     }
@@ -426,38 +452,28 @@ struct SteelKeepBar: View {
     }
 }
 
-/// Seven days ahead, those already taken carrying a dot; under them, the hour.
+/// Seven days ahead, those already taken carrying a dot, or the whole month; under them, the hour.
 private struct SteelDayPicker: View {
     let edit: SteelSessionEdit
     let taken: Set<Date>
+    @State private var showsMonth: Bool
+
+    init(edit: SteelSessionEdit, taken: Set<Date>) {
+        self.edit = edit
+        self.taken = taken
+        let week = Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: .now)) ?? .now
+        _showsMonth = State(initialValue: edit.draft.day >= week)
+    }
 
     var body: some View {
         let today = Calendar.current.startOfDay(for: .now)
-        let days = (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: today) }
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(days, id: \.self) { day in
-                    let isChosen = Calendar.current.isDate(day, inSameDayAs: edit.draft.day)
-                    Button { withAnimation(.snappy) { edit.move(to: day) } } label: {
-                        VStack(spacing: 1) {
-                            Text(day.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: ""))
-                                .font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
-                            Text(day.formatted(.dateTime.day())).font(SteelType.font(16, weight: .medium))
-                            Circle().frame(width: 5, height: 5).opacity(taken.contains(day) ? 0.7 : 0)
-                        }
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity, minHeight: 62)
-                        .background { if isChosen { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(SharpitColor.foreground.opacity(0.12)) } }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().locale(AppLanguage.locale)))
-                    .accessibilityValue(taken.contains(day) ? String(localized: "déjà une séance") : "")
-                    .accessibilityAddTraits(isChosen ? .isSelected : [])
-                }
+            if showsMonth {
+                DatePicker("Le jour", selection: Binding(get: { edit.draft.day }, set: { edit.move(to: $0) }), in: today..., displayedComponents: .date)
+                    .datePickerStyle(.graphical).labelsHidden().environment(\.locale, AppLanguage.locale).padding(.horizontal, 12)
+            } else {
+                week(from: today)
             }
-            .padding(.horizontal, 12)
             HStack {
                 Text("À quelle heure").font(SteelType.label)
                 Spacer(minLength: 8)
@@ -467,8 +483,45 @@ private struct SteelDayPicker: View {
             }
             .padding(.horizontal, 20)
             .frame(minHeight: 62)
+            HStack {
+                if !showsMonth { other(String(localized: "Un autre jour")) { showsMonth = true } }
+                Spacer(minLength: 8)
+                if edit.hour != nil { other(String(localized: "Sans heure")) { edit.draft.startTime = nil } }
+            }
+            .padding(.horizontal, 20)
         }
         .padding(.vertical, 12)
+    }
+
+    private func other(_ title: String, _ act: @escaping () -> Void) -> some View {
+        Button { withAnimation(.snappy, act) } label: { Text(title).font(SteelType.label).underline().frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain)
+    }
+
+    private func week(from today: Date) -> some View {
+        let days = (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: today) }
+        return HStack(spacing: 0) {
+            ForEach(days, id: \.self) { day in
+                let isChosen = Calendar.current.isDate(day, inSameDayAs: edit.draft.day)
+                Button { withAnimation(.snappy) { edit.move(to: day) } } label: {
+                    VStack(spacing: 1) {
+                        Text(day.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: ""))
+                            .font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
+                        Text(day.formatted(.dateTime.day())).font(SteelType.font(16, weight: .medium))
+                        Circle().frame(width: 5, height: 5).opacity(taken.contains(day) ? 0.7 : 0)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, minHeight: 62)
+                    .background { if isChosen { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(SharpitColor.foreground.opacity(0.12)) } }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().locale(AppLanguage.locale)))
+                .accessibilityValue(taken.contains(day) ? String(localized: "déjà une séance") : "")
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 12)
     }
 }
 
@@ -506,9 +559,9 @@ private struct SteelGroundQuestion: View {
             SteelAsk(lead: choice.lead, word: word, choices: answers)
             if place == "outside" {
                 SteelFacts(facts: facts).padding(.top, 12)
-                if let first = advisories.first {
-                    Text(first.rationale).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
-                }
+                SteelForecast(weather: nil, advisories: advisories).padding(.top, 8)
+            } else if place != "inside" {
+                SteelForecast(weather: weather, advisories: advisories).padding(.top, 8)
             }
         }
     }

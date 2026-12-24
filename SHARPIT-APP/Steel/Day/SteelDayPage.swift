@@ -10,7 +10,6 @@ struct SteelDayPage: View {
     @State private var heldHour: Double?
     @State private var isAnswering = false
     @Environment(\.features) private var features
-    @State private var isPickingDay = false
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
@@ -19,16 +18,72 @@ struct SteelDayPage: View {
     }
 
     private func page(now: Date) -> some View {
-        let facts = store.facts(sessions: sessions)
-        let clock = Self.hour(of: now)
+        ScrollView { column(shown, now: now) }
+            .scrollsToTop(whenChanged: shown)
+            .steelScroll()
+            .refreshable {
+                await store.load(force: true)
+                // The watch can take a minute: the gesture ends on what the server has, and the page follows.
+                open(.pulled)
+            }
+            .steelDays(shown, select: turn) { day in column(day, now: now) }
+            // The hour held under the finger is a look ahead: coming back to the app is now again.
+            .onDisappear { heldHour = nil }
+            .task(id: shown) { await readWeeks() }
+            .navigationTitle("Jour")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) { SteelDayTitle(day: shown, marker: store.marker(.effort), select: turn) }
+                ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
+                ToolbarItem(placement: .topBarTrailing) { Button("Toi et les réglages", systemImage: "person") { open(.settings(nil)) } }
+            }
+            .steelPage()
+            .steelSheet(isPresented: $isAnswering) {
+                if let proposal = store.fold?.morningProposal {
+                    SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer)
+                }
+            }
+    }
+
+    private var shown: String { store.today.dayId }
+
+    /// What can be said of the day, whatever its sentence asks.
+    private var ways: [SteelChoice] {
+        let state = store.status.status(on: store.today.isToday ? nil : shown) ?? .active
+        return (store.today.isToday ? [] : [SteelChoice(title: String(localized: "Revenir à aujourd’hui"), symbol: "arrow.uturn.forward") { turn(to: TrainingDayId.today()) }])
+            + (features.isOn(.journal) ? [SteelChoice(title: String(localized: "Mon journal"), symbol: "book.closed") { open(.journal) }] : [])
+            + (store.today.isToday ? [SteelChoice(title: String(localized: "Comment je me sens"), symbol: "face.smiling") { open(.morning) }] : [])
+            + [SteelChoice(title: String(localized: "Mon état"), effect: state.label, symbol: state.symbolName) { open(.status) }]
+    }
+
+    private func turn(to day: String) {
+        guard let date = TrainingDayId.date(day) else { return }
+        heldHour = nil
+        Task { await store.select(day: date) }
+    }
+
+    /// The weeks that hold the day, the ones beside it and what comes next.
+    private func readWeeks() async {
+        for step in [0, -1, 1, 7] {
+            guard let date = Calendar.current.date(byAdding: .day, value: step, to: date(of: shown)) else { continue }
+            await plan.load(offset: plan.offset(forWeekContaining: date))
+        }
+    }
+
+    private func date(of day: String) -> Date { TrainingDayId.date(day) ?? .now }
+
+    /// The page of a day: the one shown, or one beside it while a finger turns it.
+    private func column(_ day: String, now: Date) -> some View {
+        let sessions = sessions(on: date(of: day)), facts = store.facts(sessions: sessions, on: day)
+        let isToday = day == TrainingDayId.today()
         let hour = Binding(
-            get: { min(facts.hours.upperBound, max(facts.hours.lowerBound, heldHour ?? (store.today.isToday ? clock : 24))) },
+            get: { min(facts.hours.upperBound, max(facts.hours.lowerBound, (day == shown ? heldHour : nil) ?? (isToday ? Self.hour(of: now) : 24))) },
             set: { heldHour = $0 }
         )
-        return ScrollView {
+        return
             VStack(alignment: .leading, spacing: 0) {
                 SteelDayRing(facts: facts, hour: hour, open: { open(.session($0.id)) }) {
-                    heart(facts: facts, hour: hour.wrappedValue)
+                    heart(facts: facts, hour: hour.wrappedValue, isShown: day == shown)
                 }
                 .padding(.horizontal, -24)
                 // Folds away under the bar as the day is read.
@@ -37,58 +92,28 @@ struct SteelDayPage: View {
                     let gone = min(1, max(0, (-proxy.frame(in: .scrollView).minY - 150) / 180))
                     return ring.scaleEffect(1 - 0.25 * gone, anchor: .bottom).opacity(1 - gone)
                 }
-                SteelGaugeRow(gauges: store.gauges.followed(features)) { open(.gauge($0)) }.padding(.top, 6)
-                below(facts: facts, hour: hour.wrappedValue).padding(.top, 34)
+                SteelGaugeRow(gauges: store.gauges(on: day).followed(features)) { open(.gauge($0)) }.padding(.top, 6)
+                below(facts: facts, day: day).padding(.top, 34)
             }
             .steelColumn()
             .padding(.top, 2)
             .padding(.bottom, 32)
-        }
-        .steelScroll()
-        .refreshable { await store.load(force: true) }
-        // The hour held under the finger is a look ahead: coming back to the app is now again.
-        .onDisappear { heldHour = nil }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) { date }
-            ToolbarItem(placement: .topBarTrailing) { Button("Toi et les réglages", systemImage: "person") { open(.settings(nil)) } }
-        }
-        .steelPage()
-        .sheet(isPresented: $isPickingDay) { calendar }
-        .steelSheet(isPresented: $isAnswering) {
-            if let proposal = store.fold?.morningProposal {
-                SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer)
-            }
-        }
     }
 
     // MARK: - Pieces
 
-    private var date: some View {
-        Button { isPickingDay = true } label: {
-            HStack(spacing: 5) {
-                Text(TrainingDayId.displayName(store.today.dayId)).font(SteelType.font(15, weight: .semibold))
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate)
-            }
-            .frame(minHeight: 44).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityHint("Choisir un autre jour")
-    }
-
     @ViewBuilder
-    private func heart(facts: SteelDayFacts, hour: Double) -> some View {
+    private func heart(facts: SteelDayFacts, hour: Double, isShown: Bool) -> some View {
         switch store.today.phase {
-        case .loading where !store.today.showsWholeDay:
+        case .loading where isShown && !store.today.showsWholeDay:
             heartText(.init(small: "", lead: String(localized: "Je lis"), word: String(localized: "ta nuit"), why: nil, action: .openSleep), isLive: false)
-        case .failed(let message):
+        case .failed(let message) where isShown:
             VStack(spacing: 6) {
                 SteelSentence(String(localized: "Je n’y arrive pas,"), size: 26)
                 GlassWord(String(localized: "réessayer ?")) { Task { await store.load(force: true) } }
                 Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center)
             }
-        case .unauthorized:
+        case .unauthorized where isShown:
             heartText(.init(small: "", lead: String(localized: "Ta session"), word: String(localized: "a expiré."), why: nil, action: .openSources), isLive: false)
         default:
             let sentence = SteelDayReading.sentence(for: facts, at: hour)
@@ -117,16 +142,16 @@ struct SteelDayPage: View {
     }
 
     @ViewBuilder
-    private func below(facts: SteelDayFacts, hour: Double) -> some View {
+    private func below(facts: SteelDayFacts, day: String) -> some View {
         VStack(alignment: .leading, spacing: 34) {
-            if store.today.isToday, store.hasFeeling == false, !facts.isWaitingForData { feeling }
+            if day == TrainingDayId.today(), store.hasFeeling == false, !facts.isWaitingForData { feeling }
             if facts.status != .active {
                 Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             } else {
                 ForEach(facts.sessions.filter { $0.state != .ahead || $0.hour == nil }) { session in
                     done(session).steelRises()
                 }
-                if let next = nextSession {
+                if day == TrainingDayId.today(), let next = nextSession(after: day) {
                     SteelSessionLine(session: next.session, when: next.when) { open(.session(next.session.id)) }.steelRises()
                 }
             }
@@ -166,36 +191,21 @@ struct SteelDayPage: View {
         }
     }
 
-    private var calendar: some View {
-        let weeks = SharpitWeeks(offsets: SharpitWeeks.history)
-        func pick(_ day: Date) {
-            isPickingDay = false
-            heldHour = nil
-            Task { await store.select(day: day) }
-        }
-        return SharpitCalendarSheet(
-            title: String(localized: "Jour"), initial: TrainingDayId.date(store.today.dayId) ?? .now, weeks: weeks,
-            range: weeks.selectableDates.lowerBound...Date.now, onPick: pick, onToday: { pick(.now) }
-        )
-    }
-
     // MARK: - Reading
-
-    private var day: Date { TrainingDayId.date(store.today.dayId) ?? .now }
 
     private func sessions(on day: Date) -> [SteelSession] {
         guard case .loaded(let entries) = plan.phase(forOffset: plan.offset(forWeekContaining: day)) else { return [] }
         return SteelSessionReading.sessions(from: plan.entries(on: day, from: entries))
     }
 
-    private var sessions: [SteelSession] { sessions(on: day) }
+    private var sessions: [SteelSession] { sessions(on: date(of: shown)) }
 
     /// The first session of the days after this one, two weeks ahead at most.
-    private var nextSession: (session: SteelSession, when: String)? {
+    private func nextSession(after day: String) -> (session: SteelSession, when: String)? {
         for step in 1...13 {
-            guard let date = Calendar.current.date(byAdding: .day, value: step, to: day) else { continue }
+            guard let date = Calendar.current.date(byAdding: .day, value: step, to: self.date(of: day)) else { continue }
             guard let session = sessions(on: date).first(where: { $0.state == .ahead }) else { continue }
-            let name = step == 1 && store.today.isToday
+            let name = step == 1 && day == TrainingDayId.today()
                 ? String(localized: "Demain")
                 : date.formatted(.dateTime.weekday(.wide).day().locale(AppLanguage.locale)).capitalizedFirst
             return (session, [name, session.hour.map(SteelWords.clock)].compactMap(\.self).joined(separator: ", "))
@@ -216,7 +226,7 @@ struct SteelDayPage: View {
         switch action {
         case .answerProposal: isAnswering = true
         case .openSession(let id): open(.session(id))
-        case .openWeek: open(.week)
+        case .openWeek: open(store.today.isToday ? .week : .plan(date(of: shown)))
         case .openSleep: open(.gauge(.sleep))
         case .openFood: open(.gauge(.fuel))
         case .openSources: open(.sources)

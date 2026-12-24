@@ -126,6 +126,8 @@ nonisolated enum DaySwipe {
 
 private struct DaySwipeModifier<Neighbor: View>: ViewModifier {
     let day: Date
+    /// Where a step lands; nil where the pages end.
+    let turn: (DaySwipe.Step, Date) -> Date?
     let onSelect: (Date) -> Void
     let neighbor: (Date) -> Neighbor
 
@@ -149,13 +151,13 @@ private struct DaySwipeModifier<Neighbor: View>: ViewModifier {
             // The days on either side sit right against the page, as a pager's pages do, so a
             // swipe brings the next one in with no blank canvas between them.
             if offset != 0 {
-                if let previous = DaySwipe.day(after: .previous, from: day) {
+                if let previous = turn(.previous, day) {
                     neighbor(previous)
                         .offset(x: offset - width)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-                if let next = DaySwipe.day(after: .next, from: day) {
+                if let next = turn(.next, day) {
                     neighbor(next)
                         .offset(x: offset + width)
                         .allowsHitTesting(false)
@@ -180,12 +182,11 @@ private struct DaySwipeModifier<Neighbor: View>: ViewModifier {
         .background(EdgeOnlyPopGesture())
     }
 
-    private var canTurnNext: Bool { DaySwipe.day(after: .next, from: day) != nil }
 
     private func follow(_ translation: CGSize) {
         guard !reduceMotion, pendingStep == nil else { return }
         let dx = translation.width
-        dragOffset = DaySwipe.offset(for: dx, canTurn: dx > 0 || canTurnNext, width: width)
+        dragOffset = DaySwipe.offset(for: dx, canTurn: turn(dx > 0 ? .previous : .next, day) != nil, width: width)
     }
 
     /// A turn the system took back: the page goes home.
@@ -204,7 +205,7 @@ private struct DaySwipeModifier<Neighbor: View>: ViewModifier {
 
         let predictedEnd = DaySwipe.projected(release.translation, velocity: release.velocity)
         guard let step = DaySwipe.step(startX: release.startX, translation: release.translation, predictedEnd: predictedEnd),
-              let target = DaySwipe.day(after: step, from: day)
+              let target = turn(step, day)
         else {
             withAnimation(SharpitMotion.selection) { restingOffset = 0 }
             return
@@ -252,13 +253,15 @@ private struct DaySwipeModifier<Neighbor: View>: ViewModifier {
 
 extension View {
     /// Swipe right for the day before, left for the day after; back stays on the left edge.
-    /// `neighbor` draws the days on either side, right against the page, while it moves.
+    /// `neighbor` draws the days on either side, right against the page, while it moves. `turn` says where
+    /// a step lands, for pages that are not days (a week).
     func daySwipe<Neighbor: View>(
         day: Date,
+        turn: @escaping (DaySwipe.Step, Date) -> Date? = { DaySwipe.day(after: $0, from: $1) },
         onSelect: @escaping (Date) -> Void,
         @ViewBuilder neighbor: @escaping (Date) -> Neighbor
     ) -> some View {
-        modifier(DaySwipeModifier(day: day, onSelect: onSelect, neighbor: neighbor))
+        modifier(DaySwipeModifier(day: day, turn: turn, onSelect: onSelect, neighbor: neighbor))
     }
 }
 

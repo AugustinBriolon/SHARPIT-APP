@@ -26,6 +26,16 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **A menu's glass is its own**: laid in a larger piece (the coach's field), the menu lifted all of it. A menu that acts has icons (`SteelChoice.symbol`), one that answers a question with values has none.
 - Everything goes through `SharpitMotion.gated` or `accessibilityReduceMotion`.
 
+**Turning days and weeks (2026-12-24, the athlete missed it).**
+
+- **Every page of a day turns sideways** (`steelDays`, `SteelDayLeaf` in `SteelDays.swift`, over the shipped `DaySwipe`): Jour, Corps, sleep, recovery, effort, meals, journal; Semaine turns by weeks (`steelTurns`). Its date opens the month, its tab touched again comes back to now. A new page about a day uses `SteelDayLeaf`.
+- **Its content is a function of the day**, never of « the day shown »: it is drawn for the days beside too, from what the store keeps of each (`SteelDayStore.reads`, `SteelFoodStore.on`, `JournalStore.knownDay`).
+- **The page beside is stilled inside its scroll view, never around it**: around, it jumped to its place while the other still slid.
+- Sleep, recovery and effort turn on their own and leave Jour where it was; Corps follows Jour. A bar of the fourteen nights or of the week opens its day.
+- A day gone by is told (`SteelDayFacts.isPast`), never asked.
+
+**Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Jour: journal, feeling, status; Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
+
 **Jour and Semaine.**
 
 - **What is said is read apart from what is drawn.** `SteelDayReading`, `SteelWeekReading` and `SteelSessionReading` are pure and tested. The day's sentence comes from the day's own data for the hour under the finger; a session whose hour has passed is asked about, never assumed done. A shape not known is not drawn.
@@ -39,7 +49,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **Nothing leaves before « Garder »**: `SteelSessionEdit` holds the change over the shipped `PlannedSessionDraft`; the server's advice and reasons (`told`) stay on screen while it goes there and back. A step carries a `block` only when the prescription can be rewritten; without one its length is not offered.
 - **A session of metres is drawn from its own time** (`SteelLegReading`); a step without a known length draws no line. A set's short stretches are drawn at least a minute wide: `shape` is what is drawn, `stretches` what is counted.
 - **Every line of a recording has the same 241 points** (`SteelMeasure`), shared by the route, the trace and the finger. The heart and the power are read on the athlete's own zones, on the scale a session is planned on, so what was done stands over what was asked.
-- **The map** is Apple's own picture, muted, light and dark (`SteelGrounds`), kept in memory only; the route is drawn over it, coloured by the zones.
+- **On a page, the map** is Apple's own picture, muted, light and dark (`SteelGrounds`), kept in memory only, the route drawn over it, coloured by the zones; opened whole (`SteelMapPage`), it is a live map.
 - **« Dans la cible »** is the time held in the main step's band (`SteelComparison.band`), read from the server's words. Nothing splits a recording into its planned steps: the watch sends no laps.
 - **« C’était facile »** is the effort (RPE 2, 4, 6, 8 or 9), not the feeling the shipped page also asks.
 - **« Tu cours où ? »** only shows or hides the forecast and is kept on the iPhone: the server has no such field.
@@ -78,7 +88,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **A photo leaves the iPhone only through `photoPicking`**, which asks once first, and goes out once: a second try may be a second estimate paid for.
 - **Not answered is not « no »** in the journal: a switch never touched stays silent, « Le reste, non » answers what is left in one touch. The analyses only count real answers.
 - A food's picture (`SteelFoodWords.sign`) is read in its name by whole words; a plate when nothing is recognised. A signal's sign is cut in the steel (`SteelSignals`, tested: every one has its own).
-- What an own food holds and this page does not show (fibre, sugar, salt) is sent back as it was.
+- An own food's fibre, sugar, salt and saturated fat stand behind « Plus de détails »; one left untouched is sent back as it was.
 - `SteelColor.prompt` colours every empty field: a prompt draws `.primary` as its own pale grey.
 - Not drawn, because the server does not send it: reading a food's label by the camera, a target that goes down toward a weight.
 - Demos: `fuel|meal|dish|serving|told|scan|aiming|diet|crafted|cooking`, `journal|effects|signals|morning`.

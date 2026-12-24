@@ -84,8 +84,14 @@ struct SteelScanPage: View {
     private var result: some View {
         if let found {
             let grams = store.usualGrams(of: found), part = FoodPortion.nutrients(of: found, grams: grams)
-            SteelFoodRow(name: found.name, note: "\(SteelFoodWords.grams(grams)), \(SteelFoodWords.kcal(part.kcal)) kcal, \(SteelFoodWords.whole(part.protein)) " + SteelMacros.Kind.protein.of) {
-                SteelPlus(name: found.name) {
+            let conflict = SteelFoodWords.conflict(found.health)
+            let portion = "\(SteelFoodWords.grams(grams)), \(SteelFoodWords.kcal(part.kcal)) kcal, \(SteelFoodWords.whole(part.protein)) " + SteelMacros.Kind.protein.of
+            SteelFoodRow(name: found.name, note: [portion, conflict].compactMap(\.self).joined(separator: ", ")) {
+                SteelPlus(name: found.name, adds: conflict == nil) {
+                    guard conflict == nil else {
+                        leaf = .portion(found)
+                        return
+                    }
                     store.add(found, grams: grams, to: meal)
                     onAdded(found.name)
                 }

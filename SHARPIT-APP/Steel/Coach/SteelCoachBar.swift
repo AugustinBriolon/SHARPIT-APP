@@ -9,6 +9,7 @@ struct SteelCoachBar: View {
     let send: () -> Void
     let askPro: () -> Void
 
+    @Environment(\.features) private var features
     @State private var photo: PhotoSource?
     @State private var problem: String?
     /// The microphone held down: dictating until it is let go, dropped when the finger slides left.
@@ -157,6 +158,10 @@ struct SteelCoachBar: View {
                     SteelChoice(title: subject.title, effect: SteelCoachReading.plain(subject.detail)) { carry(pick.context(for: subject)) }
                 }
             ))
+        }
+        // A session to adjust is picked above, by its own name.
+        for action in CoachQuickAction.offered(nutritionIsOn: features.isOn(.nutrition)) where action != .adjustSession {
+            choices.append(SteelChoice(title: action.label, symbol: action.symbol) { carry(action.context(trainingDayId: TrainingDayId.today())) })
         }
         choices.append(SteelChoice(title: String(localized: "Parler de ma nuit"), symbol: "moon") {
             carry(CoachDiscussContext(target: .today, label: String(localized: "Ma nuit"), symbol: "moon.fill", prompt: String(localized: "Ta question sur ta nuit")))

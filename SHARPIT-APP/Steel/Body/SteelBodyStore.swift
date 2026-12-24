@@ -48,7 +48,8 @@ final class SteelBodyStore {
     private(set) var profile: V1AthleteProfile?
     /// A year of nights: the six months and the six weeks are cut in it.
     private(set) var heart: [CorpsPoint] = []
-    private(set) var course: SteelNightCourse?
+    /// The nights' courses read, by the morning they end on.
+    private(set) var courses: [String: SteelNightCourse] = [:]
     var leaf: SteelBodyLeaf?
 
     private let services: SteelBodyServices
@@ -103,6 +104,12 @@ final class SteelBodyStore {
         _ = await (overview, metrics, fresh, sore, tests, nights, who, answer)
     }
 
+    func refresh() async {
+        async let body: Void = load()
+        async let today: Void = day.load(force: true)
+        _ = await (body, today)
+    }
+
     private func readHeart() async {
         guard let token = try? await tokenProvider(), let read = try? await services.health.bodySeries(metric: .hrv, range: .year, token: token) else { return }
         heart = CorpsReadout.points(from: read)
@@ -119,11 +126,17 @@ final class SteelBodyStore {
     }
 
     /// The watch's own course when Apple Health has it, else one drawn from the night's totals, and said so.
-    func readNight() async {
-        guard let sleep = day.sleep, let morning = TrainingDayId.date(sleep.trainingDayId) else { return }
+    func readNight(_ dayId: String) async {
+        guard let sleep = day.reads[dayId]?.sleep, let morning = TrainingDayId.date(sleep.trainingDayId) else { return }
         let reader = HealthKitReader()
         let recorded = reader.isAvailable ? await reader.sleepSegments(nightEndingOn: morning) : []
-        course = SteelNightCourse(recorded, isEstimate: false) ?? SleepCourseEstimate.segments(sleep).flatMap { SteelNightCourse($0, isEstimate: true) }
+        courses[dayId] = SteelNightCourse(recorded, isEstimate: false) ?? SleepCourseEstimate.segments(sleep).flatMap { SteelNightCourse($0, isEstimate: true) }
+    }
+
+    /// A page turned to another day: that day, then the ones beside it.
+    func turn(to dayId: String) async {
+        await day.read(dayId)
+        await day.readBeside(dayId)
     }
 
     // MARK: - Read
@@ -133,16 +146,18 @@ final class SteelBodyStore {
     func marker(_ key: V1HealthMarker.Key) -> V1HealthMarker? { overview?.marker(key) }
 
     /// Only what the server keeps: a year of heart, a month of nights, eight weeks of load, nothing of meals.
-    func factor(_ kind: SteelGauge.Kind, isLong: Bool) -> SteelFactor? {
+    /// `day` ends it on a day gone by.
+    func factor(_ kind: SteelGauge.Kind, isLong: Bool, until day: String? = nil) -> SteelFactor? {
+        let heart = day.flatMap(TrainingDayId.date).map { last in heart.filter { Calendar.current.startOfDay(for: $0.date) <= last } } ?? heart
         switch kind {
         case .sleep:
-            let nights = day.sleep?.history.compactMap { night in
+            let nights = self.day.sleep?.history.compactMap { night in
                 night.minutes.flatMap { minutes in TrainingDayId.date(night.date).map { CorpsPoint(date: $0, value: minutes) } }
             } ?? []
             return SteelFactor(days: (marker(.sleep)?.series ?? []) + nights, last: 30, floor: 25)
         case .recovery:
             return isLong ? SteelFactor(weeks: heart, last: 26, floor: 3.5) : SteelFactor(days: heart, last: 42, floor: 3.5)
-        case .effort: return SteelFactor(named: day.effort?.weeklyTss.map { ($0.label, $0.tss) } ?? [], floor: 40)
+        case .effort: return SteelFactor(named: self.day.effort?.weeklyTss.map { ($0.label, $0.tss) } ?? [], floor: 40)
         case .fuel:
             let days = food.history.compactMap { past in past.calories.flatMap { eaten in TrainingDayId.date(past.date).map { CorpsPoint(date: $0, value: eaten) } } }
             return SteelFactor(days: days, last: 14, floor: 180)
@@ -186,6 +201,13 @@ final class SteelBodyStore {
     func aim(sleepMinutes: Int) {
         var change = AthleteProfilePatch()
         change.setIfChanged(.sleepTargetMinutes, int: sleepMinutes, was: profile?.sleepTargetMinutes)
+        patch(change)
+    }
+
+    /// Nil goes back to the bedtime SharpIt advises.
+    func aim(bedtime minutes: Int?) {
+        var change = AthleteProfilePatch()
+        change.setIfChanged(.sleepBedtimeTargetMin, int: minutes, was: profile?.sleepBedtimeTargetMin)
         patch(change)
     }
 

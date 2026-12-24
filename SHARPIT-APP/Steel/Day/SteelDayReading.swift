@@ -35,6 +35,8 @@ nonisolated struct SteelDayFacts: Equatable, Sendable {
     /// This morning's wake-up, in hours after midnight.
     var wake: Double?
     var isWaitingForData = false
+    /// The day is over: it is told, nothing in it is asked for.
+    var isPast = false
 
     struct Proposal: Equatable, Sendable {
         var isEasier: Bool
@@ -67,6 +69,7 @@ nonisolated enum SteelDayReading {
                 action: .openSources
             )
         }
+        if facts.isPast { return told(facts, small: small, at: hour) }
         if let held = status(facts.status, small: small) { return held }
         if let race = facts.race {
             return .init(small: small, lead: "\(race),", word: String(localized: "c’est aujourd’hui."), why: nil, action: .openRace)
@@ -84,6 +87,16 @@ nonisolated enum SteelDayReading {
             )
         }
         return settled(facts, small: small, at: hour)
+    }
+
+    /// A day gone by: the session of the hour held, or that there was none.
+    private static func told(_ facts: SteelDayFacts, small: String, at hour: Double) -> SteelDaySentence {
+        let sessions = facts.sessions.sorted { ($0.hour ?? 24) < ($1.hour ?? 24) }
+        guard let session = sessions.last(where: { ($0.hour ?? 24) <= hour }) ?? sessions.first else {
+            return .init(small: small, lead: String(localized: "Jour de repos,"), word: String(localized: "rien de prévu."), why: nil, action: .openWeek)
+        }
+        let word = session.state == .done ? String(localized: "c’est fait.") : String(localized: "pas faite.")
+        return .init(small: small, lead: "\(session.name),", word: word, why: session.detail, action: .openSession(session.id))
     }
 
     /// Half an hour of grace after its planned end.

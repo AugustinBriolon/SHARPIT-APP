@@ -72,10 +72,19 @@ struct SteelWorkedBody: View {
 /// The exercises done, each opening its own page.
 struct SteelLiftLines: View {
     let report: SteelLiftReport
+    /// What was lifted, to tell a best load ever.
+    let sets: [V1ActivityStrengthSet]
     let tokenProvider: () async throws -> String
     @State private var looked: SteelLiftReport.Line?
 
+    private var records: Set<String> {
+        ActivityWinsReadout.strengthRecords(sets) { name in
+            StrengthLibraryStore.shared.history(of: name).flatMap { known in known.best.weightKg.map { ($0, known.sessions) } }
+        }
+    }
+
     var body: some View {
+        let records = records
         VStack(spacing: 2) {
             ForEach(report.lines + report.missed) { line in
                 Button { looked = line } label: {
@@ -83,12 +92,20 @@ struct SteelLiftLines: View {
                         VStack(alignment: .trailing, spacing: 1) {
                             Text(line.done).font(SteelType.font(16, weight: .medium)).tracking(-0.3).monospacedDigit().multilineTextAlignment(.trailing)
                             if let reference = line.reference { Text(reference).font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.trailing) }
+                            if records.contains(line.name) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "trophy.fill").foregroundStyle(SteelInk.gold.color)
+                                    Text("Record")
+                                }
+                                .font(SteelType.caption)
+                            }
                         }
                     }
                 }
                 .buttonStyle(.plain)
             }
         }
+        .task { await StrengthLibraryStore.shared.load(tokenProvider: tokenProvider) }
         .steelPush(item: $looked) { line in
             SteelExercisePage(name: line.name, catalogId: line.catalogId, tokenProvider: tokenProvider)
         }

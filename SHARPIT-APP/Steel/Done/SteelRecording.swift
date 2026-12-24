@@ -21,12 +21,13 @@ nonisolated struct SteelRecording: Equatable, Sendable {
     }
 
     var hasRoute: Bool { route.count > 8 && detail.type != .swim }
-    var zones: [V1ActivityAnalysis.Zone] {
-        let power = stream?.analysis?.power?.zones ?? []
-        let heart = stream?.analysis?.hr?.zones ?? []
-        return detail.type == .bike && power.contains { $0.seconds > 0 } ? power : heart
+    /// Both empty when no time was spent in any; the power is only read on a bike.
+    var heartZones: [V1ActivityAnalysis.Zone] { Self.lived(stream?.analysis?.hr?.zones) }
+    var powerZones: [V1ActivityAnalysis.Zone] { detail.type == .bike ? Self.lived(stream?.analysis?.power?.zones) : [] }
+
+    private static func lived(_ zones: [V1ActivityAnalysis.Zone]?) -> [V1ActivityAnalysis.Zone] {
+        zones.flatMap { $0.contains { $0.seconds > 0 } ? $0 : nil } ?? []
     }
-    var zonesAreOfPower: Bool { detail.type == .bike && (stream?.analysis?.power?.zones ?? []).contains { $0.seconds > 0 } }
 
     /// The line a session opens on: the one that says its effort.
     var opening: SteelMeasure.Kind? {
@@ -96,7 +97,11 @@ final class SteelRecordings {
     func show(_ detail: V1ActivityDetail) {
         guard var recording = known[detail.id] else { return }
         if recording.detail.type == detail.type {
+            // The local copies of a detail leave these out, and no answer changes them.
+            let (impact, lengths) = (recording.detail.loadImpact, recording.detail.swimLengths)
             recording.detail = detail
+            if detail.loadImpact == nil { recording.detail.loadImpact = impact }
+            if detail.swimLengths.isEmpty { recording.detail.swimLengths = lengths }
         } else {
             recording = SteelRecording(detail: detail, stream: recording.stream)
         }

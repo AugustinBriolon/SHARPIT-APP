@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// The week that has just been: how it stands, its days on the rail, the hours by sport, and what to keep
@@ -11,6 +12,7 @@ struct SteelReviewPage: View {
     @State private var showsPaywall = false
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
 
     private var review: V1WeeklyReview? { if case .loaded(let review) = store.phase { review } else { nil } }
 
@@ -37,6 +39,10 @@ struct SteelReviewPage: View {
             .buttonStyle(.steelTempered)
         }
         .task { await store.load() }
+        // A full week is a win the page already says: the one moment here to ask for a rating.
+        .onChange(of: WeeklyReviewReadout.isFull(review?.stats)) { _, isFull in
+            if isFull { ReviewPrompt.askAfterWin(requestReview) }
+        }
         .sheet(isPresented: $showsPaywall) { if let pro { SteelProPage(store: pro) } }
     }
 

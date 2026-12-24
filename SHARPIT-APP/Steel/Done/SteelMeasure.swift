@@ -3,7 +3,7 @@ import SwiftUI
 /// One thing the watch recorded, from start to finish: how high its line stands, how warm it is, and
 /// what it reads under the finger.
 nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
-    enum Kind: String, Sendable { case distance, pace, speed, swimPace, power, heart, climb }
+    enum Kind: String, Sendable { case distance, pace, speed, swimPace, power, heart, climb, cadence }
 
     /// Points along the session: the lines, the route and the finger share them.
     static let points = 240
@@ -21,6 +21,8 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
     var scale: ClosedRange<Double> = 0...1
     /// The stretches a distance is read by: where each is centred, and what it was done at.
     var splits: [Split] = []
+    /// « 151 en moyenne, 176 au plus haut »; nil for a distance, and when nothing was recorded.
+    var summary: String?
 
     var id: Kind { kind }
     var isDrawn: Bool { rise.count > 1 }
@@ -56,7 +58,7 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
         case .swimPace: value > 0.2 ? SteelMeasureWords.clock(100 / value) : "—"
         case .speed: SteelMeasureWords.decimal(value * 3.6)
         case .power: "\(Int(value.rounded())) W"
-        case .heart: "\(Int(value.rounded()))"
+        case .heart, .cadence: "\(Int(value.rounded()))"
         case .climb: "\(Int(value.rounded())) m"
         }
     }
@@ -120,15 +122,19 @@ nonisolated enum SteelMeasureReading {
         let samples = stream.map { $0.available ? $0.samples : [] } ?? []
         let isSwim = detail.type == .swim
         let kinds: [SteelMeasure.Kind] = switch detail.type {
-        case .run: [.distance, .pace, .heart, .climb]
-        case .bike: [.distance, .speed, .power, .heart, .climb]
+        case .run: [.distance, .pace, .heart, .climb, .cadence]
+        case .bike: [.distance, .speed, .power, .heart, .climb, .cadence]
         case .hike: [.distance, .climb, .heart, .pace]
         case .swim: [.distance, .swimPace, .heart]
         default: [.distance, .heart, .climb]
         }
         let read = kinds.compactMap { measure($0, detail: detail, samples: isSwim && !detail.swimLengths.isEmpty ? SwimReadout.samples(samples, lengths: detail.swimLengths) : samples, analysis: stream?.analysis) }
-        // Four to a row: on a bike the power says the effort, and the heart has its own line below.
-        return read.count > 4 ? read.filter { $0.kind != .heart } + read.filter { $0.kind == .heart } : read
+        return heartStandsApart(read) ? read.filter { $0.kind != .heart } + read.filter { $0.kind == .heart } : read
+    }
+
+    /// On a bike the power says the effort, and the heart has its own line below.
+    static func heartStandsApart(_ measures: [SteelMeasure]) -> Bool {
+        Set(measures.map(\.kind)).isSuperset(of: [.power, .climb, .heart])
     }
 
     private static func measure(
@@ -136,8 +142,10 @@ nonisolated enum SteelMeasureReading {
     ) -> SteelMeasure? {
         guard let (total, unit) = total(kind, of: detail, samples: samples) else { return nil }
         var measure = SteelMeasure(kind: kind, total: total, unit: unit)
-        guard let values = line(of: kind, in: samples) else { return measure }
+        let recorded = raw(kind, in: samples, of: detail.type)
+        guard let values = line(of: kind, through: recorded) else { return measure }
         measure.values = values
+        measure.summary = summary(of: kind, total: total, recorded: recorded)
         switch kind {
         case .heart, .power:
             let bounds = kind == .heart ? analysis?.hr?.zones.compactMap(\.min) : analysis?.power?.zones.compactMap(\.min)
@@ -152,12 +160,12 @@ nonisolated enum SteelMeasureReading {
             measure.scale = low...max(low + 15, values.max() ?? 0)
             measure.rise = values.map { SteelMeasure.height($0, on: measure.scale) }
             measure.heat = detail.type == .hike ? measure.rise.map { 0.34 + $0 * 0.4 } : measure.rise.map { _ in 0.34 }
-        case .pace, .speed, .swimPace:
-            measure.scale = spread(of: values, least: 0.4)
+        case .pace, .speed, .swimPace, .cadence:
+            measure.scale = spread(of: values, least: kind == .cadence ? 10 : 0.4)
             measure.rise = values.map { SteelMeasure.height($0, on: measure.scale) }
             measure.heat = measure.rise.map { 0.44 + $0 * 0.5 }
         case .distance:
-            let speeds = line(of: detail.type == .swim ? .swimPace : .speed, in: samples) ?? []
+            let speeds = line(of: .speed, through: raw(.speed, in: samples, of: detail.type)) ?? []
             let (steps, splits) = splits(of: values, samples: samples, type: detail.type)
             guard !steps.isEmpty else {
                 guard !speeds.isEmpty else { return SteelMeasure(kind: kind, total: total, unit: unit) }
@@ -194,11 +202,16 @@ nonisolated enum SteelMeasureReading {
             return average.map { ("\(Int($0.rounded()))", String(localized: "battements")) }
         case .climb:
             return detail.elevationM.map { ("\(Int($0.rounded())) m", String(localized: "de montée")) }
+        case .cadence:
+            let turns = raw(.cadence, in: samples, of: detail.type).compactMap(\.self)
+            let average = detail.avgCadence ?? detail.cadence ?? (turns.isEmpty ? nil : turns.reduce(0, +) / Double(turns.count))
+            return average.flatMap {
+                $0 > 0 ? ("\(Int($0.rounded()))", detail.type == .bike ? String(localized: "tours par minute") : String(localized: "pas par minute")) : nil
+            }
         }
     }
 
-    /// The recording read at 241 points, each the mean of its neighbours; nil when it carries too little.
-    private static func line(of kind: SteelMeasure.Kind, in samples: [V1ActivityStreamSample]) -> [Double]? {
+    private static func raw(_ kind: SteelMeasure.Kind, in samples: [V1ActivityStreamSample], of type: V1ActivityType) -> [Double?] {
         let raw = samples.map { sample -> Double? in
             switch kind {
             case .distance: sample.d
@@ -206,8 +219,32 @@ nonisolated enum SteelMeasureReading {
             case .power: sample.watts
             case .heart: sample.hr.flatMap { $0 > 0 ? $0 : nil }
             case .climb: sample.alt
+            case .cadence: sample.cadence
             }
         }
+        // Strava counts one leg in its recording and both in its average: nobody runs under 110 steps.
+        guard kind == .cadence, type == .run else { return raw }
+        let steps = raw.compactMap(\.self).filter { $0 > 0 }
+        return !steps.isEmpty && steps.reduce(0, +) / Double(steps.count) < 110 ? raw.map { $0.map { $0 * 2 } } : raw
+    }
+
+    private static func summary(of kind: SteelMeasure.Kind, total: String, recorded: [Double?]) -> String? {
+        let known = recorded.compactMap(\.self).filter(\.isFinite).sorted()
+        guard kind != .distance, let top = known.last else { return nil }
+        let words = SteelMeasure(kind: kind, total: total, unit: "").words(for:)
+        switch kind {
+        case .pace, .speed, .swimPace:
+            // One jump of the GPS is not the best of the session.
+            return String(localized: "\(total) en moyenne, \(words(known[Int(Double(known.count - 1) * 0.98)])) au plus vite")
+        case .climb:
+            return String(localized: "\(words(known.reduce(0, +) / Double(known.count))) en moyenne, \(words(top)) au plus haut")
+        default:
+            return String(localized: "\(total) en moyenne, \(words(top)) au plus haut")
+        }
+    }
+
+    /// The recording read at 241 points, each the mean of its neighbours; nil when it carries too little.
+    private static func line(of kind: SteelMeasure.Kind, through raw: [Double?]) -> [Double]? {
         let known = raw.compactMap(\.self).filter(\.isFinite)
         guard known.count > 8, known.count * 2 >= raw.count, known.contains(where: { $0 > 0 }) else { return nil }
         var last = known[0]

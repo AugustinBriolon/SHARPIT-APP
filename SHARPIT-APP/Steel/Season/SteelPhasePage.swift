@@ -33,6 +33,7 @@ struct SteelPhasePage: View {
                 bars(phase).padding(.top, 24)
                 said(phase).padding(.top, 26)
                 next.padding(.top, 26)
+                if let summary = store.plan?.summary, !summary.isEmpty { SteelFoldedItem(name: String(localized: "Le mot du coach")) { Text(summary) } }
                 HStack(spacing: 10) {
                     SteelSoftButton(store.isPlanning ? String(localized: "Je redessine") : String(localized: "Refaire le plan")) {
                         if let goal = store.plan?.goalId { Task { await store.draw(for: goal) } }

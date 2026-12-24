@@ -193,6 +193,10 @@ actor SteelDemoMeals: FoodLogServing {
 struct SteelDemoTable: NutritionServing {
     func nutrition(trainingDayId: String, token _: String) async throws -> V1NutritionResponse {
         let past: [Double?] = [2_262, 2_370, 1_521, 2_073, nil, nil, 1_831, nil, 2_540, nil, 1_884, nil, 2_105, 1_477]
+        func adherence(_ eaten: Double?) -> V1CalorieAdherence {
+            guard let eaten else { return .none }
+            return eaten < 2_160 ? .under : eaten > 2_640 ? .over : .onTarget
+        }
         func line(_ eaten: Double, _ goal: Double) -> V1NutritionMacro { V1NutritionMacro(consumed: eaten, goal: goal, remaining: goal - eaten, pct: eaten / goal * 100) }
         return V1NutritionResponse(
             trainingDayId: trainingDayId,
@@ -201,9 +205,9 @@ struct SteelDemoTable: NutritionServing {
             ), fuelDensity: nil, meals: []),
             coachReading: .ready(.init(
                 status: "FINAL", refreshing: false, verdict: .init(headline: "Il te manque des glucides.", tone: .watch),
-                findings: [.init(job: "fuel", text: "145 g sur 300, et une course demain.")], action: .init(text: "Du riz ou du pain avec ta soupe."), flaggedEntries: []
+                findings: [.init(job: "fuel", text: "145 g sur 300, et une course demain.")], action: .init(text: "Du riz ou du pain avec ta soupe."), flaggedEntries: [.init(meal: "lunch", entry: "Gouda", reason: "diet_conflict")]
             )),
-            history: past.enumerated().map { V1NutritionHistoryDay(date: APIDate.dayString(SteelSeasonDemo.day($0 - 13)), calories: $1, goalCalories: 2_400) }
+            history: past.enumerated().map { V1NutritionHistoryDay(date: APIDate.dayString(SteelSeasonDemo.day($0 - 13)), calories: $1, goalCalories: 2_400, adherence: adherence($1)) }
         )
     }
 }

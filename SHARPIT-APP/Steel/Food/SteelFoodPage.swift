@@ -5,11 +5,13 @@ struct SteelFoodPage: View {
     let store: SteelFoodStore
     /// The athlete's diets, kept with the journal's preferences.
     let journal: JournalStore
+    var marker: DataDaysMarker?
     let open: SteelOpener
     var start: Leaf?
 
     enum Leaf: Hashable, Identifiable {
         case meal(FoodLogMeal)
+        case imported(V1NutritionMeal)
         case add(FoodLogMeal)
         case scan(FoodLogMeal)
         case photo(FoodLogMeal, PhotoSource)
@@ -17,7 +19,12 @@ struct SteelFoodPage: View {
         case goal, diet
 
         /// Something to read; the others are filled in.
-        var isRead: Bool { if case .meal = self { true } else { false } }
+        var isRead: Bool {
+            switch self {
+            case .meal, .imported: true
+            default: false
+            }
+        }
 
         var id: Self { self }
     }
@@ -25,24 +32,15 @@ struct SteelFoodPage: View {
     @State private var leaf: Leaf?
     /// The page asked for opens once: coming back here must not open it again.
     @State private var hasStarted = false
-    @State private var isPickingDay = false
     @State private var isAskingPro = false
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.dayId), openCoach: { open(.discuss(CoachDiscussContext(target: .nutrition(trainingDayId: store.dayId), label: String(localized: "Ta nutrition du jour")))) }) {
-            sentence.steelHead(choices).padding(.top, 8)
-                .steelPopover(isPresented: $isPickingDay) { days }
-            if let goal = store.goal {
-                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: store.eaten[$0] * $0.kcalPerGram, color: $0.ink.color) }, total: max(goal, store.eaten.kcal), height: 34).padding(.top, 22)
-            }
-            macros.padding(.top, 22)
-            ways.padding(.top, 30)
-            meals.padding(.top, 22)
-            reading.padding(.top, 34)
-            behind.padding(.top, 34)
-        }
+        SteelDayLeaf(
+            day: store.dayId, marker: marker,
+            openCoach: { open(.discuss(CoachDiscussContext(target: .nutrition(trainingDayId: store.dayId), label: String(localized: "Ta nutrition du jour")))) },
+            refresh: { await store.load() }, select: { day in Task { await store.show(day: day) } }
+        ) { day in SteelFoodDay(store: store.on(day), leaf: $leaf, isAskingPro: $isAskingPro) }
         .steelPush(item: $leaf.only(\.isRead)) { page($0) }
         .steelSheet(item: $leaf.only { !$0.isRead }) { page($0) }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
@@ -50,6 +48,7 @@ struct SteelFoodPage: View {
             await store.load()
             if let start, !hasStarted { (leaf, hasStarted) = (start, true) }
             await store.allowance.load()
+            await store.loadBeside()
         }
     }
 
@@ -57,6 +56,7 @@ struct SteelFoodPage: View {
     private func page(_ leaf: Leaf) -> some View {
         switch leaf {
         case .meal(let meal): SteelMealPage(store: store, meal: meal)
+        case .imported(let meal): SteelImportedMealPage(meal: meal, flags: store.flags(in: meal))
         case .add(let meal): SteelAddFoodPage(store: store, meal: meal)
         case .scan(let meal): SteelScanPage(store: store, meal: meal)
         case .photo(let meal, let source): SteelTellPage(store: store, meal: meal, source: source)
@@ -65,11 +65,28 @@ struct SteelFoodPage: View {
         case .diet: SteelDietPage(journal: journal)
         }
     }
+}
 
-    private func source(_ leaf: Leaf) -> Leaf {
-        switch leaf {
-        case .photo(let meal, _), .tell(let meal, _): .add(meal)
-        default: leaf
+/// One day of meals.
+private struct SteelFoodDay: View {
+    typealias Leaf = SteelFoodPage.Leaf
+
+    let store: SteelFoodStore
+    @Binding var leaf: Leaf?
+    @Binding var isAskingPro: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Group {
+            sentence.steelHead(choices).padding(.top, 8)
+            if let goal = store.goal {
+                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: store.eaten[$0] * $0.kcalPerGram, color: $0.ink.color) }, total: max(goal, store.eaten.kcal), height: 34).padding(.top, 22)
+            }
+            macros.padding(.top, 22)
+            ways.padding(.top, 30)
+            meals.padding(.top, 22)
+            reading.padding(.top, 34)
+            behind.padding(.top, 34)
         }
     }
 
@@ -117,23 +134,11 @@ struct SteelFoodPage: View {
     }
 
     private var choices: [SteelChoice] {
-        let yesterday = TrainingDayId.previous(TrainingDayId.today())
-        return [
-            store.isToday ? yesterday.map { day in SteelChoice(title: String(localized: "Voir hier"), symbol: "arrow.uturn.backward") { Task { await store.show(day: day) } } }
-                : SteelChoice(title: String(localized: "Revenir à aujourd’hui"), symbol: "arrow.uturn.forward") { Task { await store.show(day: TrainingDayId.today()) } },
-            SteelChoice(title: String(localized: "Un autre jour"), symbol: "calendar") { isPickingDay = true },
+        [
             SteelChoice(title: String(localized: "Copier la veille"), symbol: "doc.on.doc") { Task { await store.log.copyFromPreviousDay(nil) } },
             SteelChoice(title: String(localized: "Mon objectif"), symbol: "target") { leaf = .goal },
             SteelChoice(title: String(localized: "Ce que je mange"), effect: store.day?.diet.isEmpty == false ? store.day?.diet.joined(separator: ", ") : nil, symbol: "leaf") { leaf = .diet },
-        ].compactMap(\.self)
-    }
-
-    private var days: some View {
-        DatePicker("Jour", selection: Binding(get: { TrainingDayId.date(store.dayId) ?? .now }, set: { day in
-            isPickingDay = false
-            Task { await store.show(day: TrainingDayId.today(now: day)) }
-        }), in: ...Date.now, displayedComponents: .date)
-            .datePickerStyle(.graphical).labelsHidden().padding(12)
+        ]
     }
 
     // MARK: - Three parts
@@ -184,17 +189,48 @@ struct SteelFoodPage: View {
 
     // MARK: - Meals
 
+    @ViewBuilder
     private var meals: some View {
+        let imported = store.imported
+        if imported.isEmpty { logged } else {
+            VStack(spacing: 0) {
+                ForEach(imported, id: \.name) { meal in
+                    let marked = SteelFoodStore.flagLine(store.flags(in: meal))
+                    Button { leaf = .imported(meal) } label: {
+                        SteelItem(name: meal.label, note: line(marked, meal.entries.map(\.name)), mark: SteelEngraving(mark: .letters(NutritionReadout.mealEmoji(meal.name)))) {
+                            SteelEnergy(kcal: meal.calories)
+                        }
+                        .lineLimit(marked == nil ? 2 : 3)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// What the coach marked comes before the foods, whose own line may be cut.
+    private func line(_ marked: String?, _ foods: [String]) -> String {
+        let foods = NutritionReadout.mealLine(foods)
+        return marked.map { "\($0)\n\(foods)" } ?? foods
+    }
+
+    private var logged: some View {
         VStack(spacing: 0) {
             ForEach(store.log.sections) { section in
                 let isEmpty = section.entries.isEmpty, isSkipped = store.log.isSkipped(section.meal)
+                let marked = SteelFoodStore.flagLine(store.flags(in: section.meal))
                 Button { leaf = isEmpty && !isSkipped ? .add(section.meal) : .meal(section.meal) } label: {
-                    SteelItem(name: SteelFoodWords.meal(section.meal), note: isSkipped ? String(localized: "sauté") : isEmpty ? String(localized: "rien de noté") : NutritionReadout.mealLine(section.entries.map(\.name)), mark: SteelEngraving(mark: .letters(NutritionReadout.mealEmoji(section.meal.rawValue)))) {
+                    SteelItem(name: SteelFoodWords.meal(section.meal), note: isSkipped ? String(localized: "sauté") : isEmpty ? String(localized: "rien de noté") : line(marked, section.entries.map(\.name)), mark: SteelEngraving(mark: .letters(NutritionReadout.mealEmoji(section.meal.rawValue)))) {
                         if !isEmpty { SteelEnergy(kcal: section.kcal) } else if !isSkipped { Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).opacity(0.6) }
                     }
-                    .lineLimit(2)
+                    .lineLimit(marked == nil ? 2 : 3)
                 }
                 .buttonStyle(.plain)
+                .contextMenu {
+                    SteelHeldChoices(choices: isEmpty ? store.emptyMealChoices(section.meal) : [
+                        SteelChoice(title: String(localized: "Ajouter un aliment"), symbol: "plus") { leaf = .add(section.meal) }, store.copyChoice(section.meal),
+                    ])
+                }
             }
         }
     }
@@ -229,9 +265,33 @@ struct SteelFoodPage: View {
                 SteelHead(title: String(localized: "Tes deux semaines"), trailing: store.goal.map { String(localized: "objectif \(SteelFoodWords.kcal($0))") })
                 SteelBars(values: days.map(\.calories), names: days.map { _ in "" }, ink: .flame, shown: days.count - 1, aim: store.goal, height: 92)
                 SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, -26)
+                if let regularity = SteelFoodStore.regularity(days) { Text(regularity).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityValue(String(localized: "\(days.filter { $0.calories != nil }.count) jours notés sur \(days.count)"))
+        }
+    }
+}
+
+/// A meal noted in another app: its foods, read and not changed here.
+private struct SteelImportedMealPage: View {
+    let meal: V1NutritionMeal
+    let flags: [NutritionEntryFlag]
+
+    var body: some View {
+        SteelLeaf(small: meal.label) {
+            SteelSentence("\(SteelFoodWords.kcal(meal.calories)) kcal.", size: 26).padding(.top, 8)
+            SteelMacroTrack(macros: SteelMacros(kcal: meal.calories, carbs: meal.carbs, protein: meal.protein, fat: meal.fat)).padding(.top, 20)
+            VStack(spacing: 4) {
+                ForEach(Array(meal.entries.enumerated()), id: \.offset) { _, entry in
+                    let macros = SteelMacros(kcal: entry.calories, carbs: entry.carbs, protein: entry.protein, fat: entry.fat)
+                    let parts = SteelMacros.Kind.allCases.map { "\(SteelFoodWords.whole(macros[$0])) \($0.of)" }
+                    let flag = flags.first { $0.matches(meal: meal, entry: entry.name) }
+                    SteelFoodRow(entry.name, note: (parts + [flag?.label.lowercasedFirst].compactMap(\.self)).joined(separator: ", "), kcal: entry.calories)
+                        .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.top, 22)
         }
     }
 }

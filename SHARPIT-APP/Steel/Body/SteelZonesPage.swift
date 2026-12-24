@@ -307,6 +307,15 @@ struct SteelHurtPage: View {
                     })
                 }
                 .padding(.top, 8)
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Mes séances"), size: 26)
+                    GlassMenu(draft.affectsTraining ? String(localized: "en tiennent compte.") : String(localized: "n’en tiennent pas compte."), choices: [true, false].map { counts in
+                        SteelChoice(title: counts ? String(localized: "En tenir compte") : String(localized: "Ne pas en tenir compte"), isChosen: counts == draft.affectsTraining) {
+                            withAnimation(.snappy) { draft.affectsTraining = counts }
+                        }
+                    })
+                }
+                .padding(.top, 8)
                 GlassWord(draft.description.isEmpty ? String(localized: "Ajouter un mot") : draft.description, size: 17) { isWriting = true }
                     .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu sens"), text: $draft.description, isLong: true) }
                     .padding(.top, 20)

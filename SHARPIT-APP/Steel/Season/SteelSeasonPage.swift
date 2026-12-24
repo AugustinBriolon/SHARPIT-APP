@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// The third time: the year ahead running down the page, what it has already added up to, and the races
@@ -9,6 +10,8 @@ struct SteelSeasonPage: View {
 
     @State private var done: SteelDoneOpening?
     @State private var showsAllBehind = false
+    @State private var deleting: V1Goal?
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         ScrollView {
@@ -16,7 +19,12 @@ struct SteelSeasonPage: View {
                 sentence
                 asks
                 if let year = store.year {
-                    SteelYearLine(year: year) { stop in if let leaf = stop.leaf { store.leaf = leaf } }.padding(.top, 10)
+                    SteelYearLine(year: year) { stop in
+                        stop.kind == .goal ? store.goals.goal(id: stop.id).map(actions) ?? [] : []
+                    } open: { stop in
+                        if let leaf = stop.leaf { store.leaf = leaf }
+                    }
+                    .padding(.top, 10)
                 }
                 if store.plan == nil { plan }
                 undated
@@ -34,6 +42,13 @@ struct SteelSeasonPage: View {
         .steelPush(item: $store.leaf.only { $0 != .newGoal }) { page($0) }
         .steelSheet(item: $store.leaf.only { $0 == .newGoal }) { page($0) }
         .steelDone($done, desk: store.desk, usualDay: usualDay, open: open)
+        .steelGoalDeletion(isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+            if let goal = deleting { Task { await store.delete(goal: goal.id) } }
+        }
+        // A goal reached, from a row here or from its page pushed over this one.
+        .onChange(of: store.goals.lastReachedAt) { _, reached in
+            if reached != nil { ReviewPrompt.askAfterWin(requestReview) }
+        }
     }
 
     @ViewBuilder
@@ -175,12 +190,21 @@ struct SteelSeasonPage: View {
 
     private func row(_ goal: V1Goal, value: String, note: String? = nil) -> some View {
         Button {
-            // A race run is its recording: the goal's page would only say it again.
+            // A race run is first its recording; its goal opens under a held finger.
             if let result = goal.result { done = SteelDoneOpening(id: result.activityId) } else { store.leaf = .goal(goal.id) }
         } label: {
             SteelItem(goal.title, value, note: note, mark: SteelEngraving(mark: .symbol(goal.kind == .race ? "flag.checkered" : "scope"), ink: .indigo, isLit: goal.isReached))
         }
         .buttonStyle(.plain)
+        .steelHold(actions(goal))
+    }
+
+    private func actions(_ goal: V1Goal) -> [SteelChoice] {
+        [
+            SteelChoice(title: String(localized: "Ton objectif en détail"), symbol: "flag.checkered") { store.leaf = .goal(goal.id) },
+            store.reaching(goal),
+            SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { deleting = goal },
+        ]
     }
 
     /// « 11 octobre, 20 min d’avance ».

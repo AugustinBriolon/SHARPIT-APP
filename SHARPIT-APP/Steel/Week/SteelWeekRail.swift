@@ -68,7 +68,7 @@ struct SteelWeekRail: View {
             .offset(y: isHeld ? -9 : 0)
             .position(x: place + (isHeld ? pull : 0), y: Self.seatHeight / 2)
             .zIndex(isHeld ? 2 : 1)
-            .gesture(grip(on: session, width: width))
+            .gesture(grip(on: session, width: width), isEnabled: session.canMove && today < 7)
             .onTapGesture { withAnimation(.snappy) { chosenDay = session.day } }
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)

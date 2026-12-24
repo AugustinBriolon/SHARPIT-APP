@@ -4,14 +4,40 @@ import SwiftUI
 /// them the change that makes it a brick.
 struct SteelBrickPage: View {
     let desk: SteelSessionDesk
-    let brick: PlanBrick
+    /// The days that already hold something, and what keeps a strength leg followed on the iPhone.
+    let taken: Set<Date>
     let usualDay: Double?
     let close: () -> Void
+    let finish: () -> GuidedStrengthFinishContext?
     let open: SteelOpener
 
+    private let given: PlanBrick
+    /// As a leg's own page last left them.
+    @State private var legs: [V1PlannedSessionItem]
     @State private var linking: V1PlannedSessionItem?
+    @State private var opened: V1PlannedSessionItem?
+
+    private var brick: PlanBrick { PlanBrick(id: given.id, legs: legs, isMissed: given.isMissed) }
+
+    init(
+        desk: SteelSessionDesk, brick: PlanBrick, taken: Set<Date> = [], usualDay: Double?, close: @escaping () -> Void,
+        finish: @escaping () -> GuidedStrengthFinishContext? = { nil }, open: @escaping SteelOpener
+    ) {
+        self.desk = desk
+        self.taken = taken
+        self.finish = finish
+        self.usualDay = usualDay
+        self.close = close
+        self.open = open
+        given = brick
+        _legs = State(initialValue: brick.legs)
+    }
 
     var body: some View {
+        if legs.isEmpty { Color.clear.steelPage().onAppear(perform: close) } else { page }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SteelTitle(sport: .triathlon) {
@@ -39,12 +65,27 @@ struct SteelBrickPage: View {
             open(.discuss(CoachDiscuss.describe(.plannedSession(sessionId: brick.legs[0].id), name: chain)))
         }
         .steelPage()
+        .onChange(of: given) { _, fresh in legs = fresh.legs }
+        .steelPush(item: $opened) { leg in
+            SteelPlannedPage(desk: desk, item: leg, taken: taken, usualDay: usualDay, close: close, finish: finish, open: open) { changed in
+                withAnimation(.smooth) { legs = Self.legs(legs, replacing: leg.id, with: changed, on: given.date) }
+            }
+        }
         .steelSheet(item: $linking) { leg in
             SteelLinkPage(item: leg, desk: desk) {
                 linking = nil
                 open(.sessionDone)
                 close()
             }
+        }
+    }
+
+    /// A leg deleted or moved to another day leaves the brick; the last one, moved, is still what the page shows.
+    static func legs(_ legs: [V1PlannedSessionItem], replacing id: String, with changed: V1PlannedSessionItem?, on day: Date) -> [V1PlannedSessionItem] {
+        legs.compactMap { leg in
+            guard leg.id == id else { return leg }
+            guard let changed, legs.count == 1 || Calendar.current.isDate(changed.date, inSameDayAs: day) else { return nil }
+            return changed
         }
     }
 
@@ -89,7 +130,16 @@ struct SteelBrickPage: View {
 
     private func leg(_ leg: V1PlannedSessionItem) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SteelHead(title: leg.displayType, trailing: leg.durationMin.map(SteelWords.duration)).padding(.bottom, 6)
+            Button { opened = leg } label: {
+                HStack(spacing: 10) {
+                    SteelHead(title: leg.displayType, trailing: leg.durationMin.map(SteelWords.duration))
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.6).accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Ouvre cette séance")
             ForEach(SteelLegReading.legs(of: leg)) { step in
                 SteelItem(step.name, step.aim ?? step.dose, note: step.aim == nil ? nil : step.dose)
             }

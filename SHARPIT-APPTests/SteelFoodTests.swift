@@ -62,6 +62,38 @@ struct SteelFoodTests {
         #expect(store.factor(.fuel, isLong: true) != nil)
     }
 
+    @Test func aFoundFoodSaysWhatItIsAndTheDietItBreaks() {
+        var gouda = V1FoodProduct(id: "g", source: "OFF", name: "Gouda", brand: "", kcalPer100g: 350, proteinPer100g: 25, carbsPer100g: 0, fatPer100g: 27)
+        #expect(SteelFoodWords.detail(of: gouda, grams: 30) == "30 g, 105 kcal")
+        #expect(SteelFoodWords.conflict(gouda.health) == nil)
+        gouda.health = V1FoodHealth(
+            score: 40, scoreVersion: 2, grade: .poor, coverage: .full, nutriScore: nil, nova: nil, nutrientFlags: .init(sugars: .low, salt: .high, saturatedFat: .high), additives: [],
+            dietFit: [.init(diet: "dairy_free", label: "Sans lactose", status: .incompatible, reason: "Contient du lait"), .init(diet: "vegan", label: "Végan", status: .uncertain, reason: "")]
+        )
+        #expect(SteelFoodWords.detail(of: gouda, grams: 30, times: 3) == "30 g, 105 kcal, 3 fois, à limiter, Hors régime : Sans lactose")
+    }
+
+    @Test @MainActor func aReasonIsSaidOnceForAllItsFoods() {
+        func flag(_ entry: String, _ label: String) -> NutritionEntryFlag { NutritionEntryFlag(meal: "lunch", entry: entry, label: label) }
+        #expect(SteelFoodStore.flagLine([]) == nil)
+        #expect(SteelFoodStore.flagLine([flag("Gouda", "Hors régime"), flag("Soda", "Ultra-transformé"), flag("Tiramisu", "Hors régime")]) == "Hors régime : Gouda, Tiramisu. Ultra-transformé : Soda")
+    }
+
+    @Test @MainActor func theCoachMarksTheMealItSpeaksOf() async {
+        let food = SteelBodyDemo.store().food
+        await food.load()
+        #expect(food.flags(in: .lunch).map(\.entry) == ["Gouda"])
+        #expect(food.flags(in: .dinner).isEmpty)
+        // A day noted here is never shown as one that came from elsewhere.
+        #expect(food.imported.isEmpty)
+    }
+
+    @Test @MainActor func theTwoWeeksAreCountedAgainstTheGoal() {
+        func day(_ adherence: V1CalorieAdherence) -> V1NutritionHistoryDay { V1NutritionHistoryDay(date: "2026-12-20", calories: 2_000, goalCalories: 2_400, adherence: adherence) }
+        #expect(SteelFoodStore.regularity([day(.none)]) == nil)
+        #expect(SteelFoodStore.regularity([day(.onTarget), day(.under), day(.under), day(.none)]) == "1 dans l’objectif, 2 en dessous, 0 au-dessus")
+    }
+
     // MARK: - Journal
 
     @Test func anAmountIsSaidInItsOwnUnit() {

@@ -25,8 +25,11 @@ final class SteelSessionEdit {
     }
 
     /// The plan read again: shown, unless the athlete is in the middle of a change.
-    func take(_ fresh: V1PlannedSessionItem) {
+    func take(_ fresh: V1PlannedSessionItem, now: Date = .now, calendar: Calendar = .current) {
         guard fresh != item, !isChanged else { return }
+        // Moved past the weeks the tabs read, the session is handed back as it was when its page opened.
+        let read = calendar.dateInterval(of: .weekOfYear, for: now).flatMap { calendar.date(byAdding: .day, value: 14, to: $0.start) } ?? now
+        guard item.date < read || calendar.isDate(fresh.date, inSameDayAs: item.date) else { return }
         item = fresh
         if Self.isTold(fresh) { (told, keptLoad) = (fresh, nil) }
         original = PlannedSessionDraft(session: fresh)
@@ -36,6 +39,8 @@ final class SteelSessionEdit {
     /// What was kept becomes what the next change starts from.
     func keep(_ edited: V1PlannedSessionItem) {
         keptLoad = load
+        // Steps told for one sport say nothing of another.
+        if edited.activityType != item.activityType { told = edited }
         item = edited
         original = draft
         readLegs()

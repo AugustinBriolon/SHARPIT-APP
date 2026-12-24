@@ -39,11 +39,23 @@ final class SteelHistory {
             let merged = ActivityHistory.merge(date == nil ? [] : activities, with: page)
             // A page that adds nothing ends the history, rather than asking for it again and again.
             hasMore = page.count == Self.page && (date == nil || merged.count > activities.count)
-            (activities, failure, hasAnswer) = (merged, nil, true)
+            // The same list set again while a pull ends would leave the page stuck pulled down.
+            if merged != activities { activities = merged }
+            (failure, hasAnswer) = (nil, true)
         } catch is CancellationError {
         } catch {
-            if activities.isEmpty { failure = SharpitErrorGuidance.message(for: error, subject: String(localized: "L’historique")) }
+            if activities.isEmpty {
+                failure = SharpitErrorGuidance.message(for: error, subject: String(localized: "L’historique"))
+            } else if date == nil {
+                SharpitWriteFailures.shared.reportStaleRead(String(localized: "Historique non actualisé."))
+            }
         }
+    }
+
+    /// Whether older sessions may still be shown: past the start of the period asked for, none can.
+    static func goesOn(hasMore: Bool, oldest: Date?, period: ActivityFilter.Period, now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard hasMore, let oldest, let start = period.start(now: now, calendar: calendar) else { return hasMore }
+        return oldest >= start
     }
 }
 
@@ -72,6 +84,8 @@ struct SteelAllPage: View {
                 SteelSentence(String(localized: "Montre"), size: 22)
                 GlassMenu(sportName, size: 22, choices: sports)
                 GlassMenu(lengthName, size: 22, choices: lengths)
+                SteelSentence(filter.period == .all ? String(localized: "sur") : String(localized: "sur les"), size: 22)
+                GlassMenu(filter.period.label.lowercasedFirst + ".", size: 22, choices: periods)
             }
             .padding(.top, 18)
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -82,6 +96,7 @@ struct SteelAllPage: View {
                 foot(isEmpty: shown.isEmpty)
             }
         }
+        .refreshable { await history.load() }
         .task { await history.load() }
         .steelDone($done, desk: store.desk, usualDay: usualDay) { opening in
             open(opening)
@@ -110,7 +125,7 @@ struct SteelAllPage: View {
     }
 
     private var sportName: String { filter.sport?.label.lowercasedFirst ?? String(localized: "tous les sports") }
-    private var lengthName: String { filter.effortTime == .any ? String(localized: "de toute durée.") : filter.effortTime.label.lowercasedFirst + "." }
+    private var lengthName: String { filter.effortTime == .any ? String(localized: "de toute durée.").trimmingCharacters(in: ["."]) : filter.effortTime.label.lowercasedFirst }
 
     private var sports: [SteelChoice] {
         [SteelChoice(title: String(localized: "tous les sports").capitalizedStart, isChosen: filter.sport == nil) { withAnimation(.smooth) { filter.sport = nil } }]
@@ -122,6 +137,12 @@ struct SteelAllPage: View {
     private var lengths: [SteelChoice] {
         ActivityFilter.EffortTime.allCases.map { length in
             SteelChoice(title: length.label, isChosen: filter.effortTime == length) { withAnimation(.smooth) { filter.effortTime = length } }
+        }
+    }
+
+    private var periods: [SteelChoice] {
+        ActivityFilter.Period.allCases.map { period in
+            SteelChoice(title: period.label, isChosen: filter.period == period) { withAnimation(.smooth) { filter.period = period } }
         }
     }
 
@@ -142,7 +163,8 @@ struct SteelAllPage: View {
 
     @ViewBuilder
     private func foot(isEmpty: Bool) -> some View {
-        if history.hasMore, !isEmpty {
+        let goesOn = SteelHistory.goesOn(hasMore: history.hasMore, oldest: history.activities.last?.date, period: filter.period)
+        if goesOn, !isEmpty {
             ProgressView().frame(maxWidth: .infinity, minHeight: 60)
                 .onAppear { Task { await history.loadMore() } }
                 .id(history.activities.count)
@@ -155,7 +177,7 @@ struct SteelAllPage: View {
                     Text("Je lis tes séances").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 } else if filter.isActive {
                     Text("Rien ne correspond.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
-                    if history.hasMore { GlassWord(String(localized: "Chercher plus loin"), size: 20) { Task { await history.loadMore() } } }
+                    if goesOn { GlassWord(String(localized: "Chercher plus loin"), size: 20) { Task { await history.loadMore() } } }
                 } else {
                     Text("Tes séances arriveront ici.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 }

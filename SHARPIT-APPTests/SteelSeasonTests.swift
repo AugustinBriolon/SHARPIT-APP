@@ -119,4 +119,67 @@ struct SteelSeasonTests {
         #expect(balls.map(\.day) == [0, 0, 2])
         #expect(balls.map(\.aside) == [-10, 10, 0])
     }
+
+    // MARK: - What the pages gave back
+
+    @Test("The history stops asking for older sessions once the period asked for is covered")
+    func theHistoryStopsAtItsPeriod() {
+        func goesOn(_ oldest: Int?, _ period: ActivityFilter.Period, hasMore: Bool = true) -> Bool {
+            SteelHistory.goesOn(hasMore: hasMore, oldest: oldest.map { day(-$0) }, period: period, now: now, calendar: calendar)
+        }
+        #expect(goesOn(20, .month))
+        #expect(!goesOn(40, .month))
+        #expect(goesOn(400, .all))
+        #expect(goesOn(nil, .week))
+        #expect(!goesOn(20, .month, hasMore: false))
+    }
+
+    @Test("A session moved past the weeks read is not put back by its stale copy; a near one still is")
+    func aFarMoveHolds() {
+        func moved(by days: Int) -> SteelSessionEdit {
+            let edit = SteelSessionEdit(item: V1PlannedSessionItem(id: "s", date: day(days), type: "RUN", durationMin: 40))
+            edit.take(V1PlannedSessionItem(id: "s", date: day(0), type: "RUN", durationMin: 60), now: now, calendar: calendar)
+            return edit
+        }
+        #expect(moved(by: 40).minutes == 40)
+        #expect(moved(by: 1).minutes == 60)
+    }
+
+    @Test("A session given another sport drops the steps told for the first")
+    func anotherSportDropsTheSteps() {
+        let run = V1PlannedSessionItem(id: "s", date: day(1), type: "RUN", durationMin: 40, breakdown: V1PlannedSessionBreakdown(steps: [
+            V1PlannedSessionStep(key: "0-0", label: "Bloc", detail: "20 min", seconds: 1_200),
+        ]))
+        let edit = SteelSessionEdit(item: run)
+        #expect(!edit.legs.isEmpty)
+        edit.draft.changeSport(to: .hike, from: edit.original)
+        edit.keep(run.applying(edit.draft))
+        #expect(edit.sport == .hike)
+        #expect(edit.legs.isEmpty)
+    }
+
+    @Test("A leg deleted or moved to another day leaves its brick; one changed stays in its place")
+    func aBrickFollowsItsLegs() {
+        func leg(_ id: String, _ days: Int, minutes: Int = 30) -> V1PlannedSessionItem { V1PlannedSessionItem(id: id, date: day(days), type: "RUN", durationMin: minutes) }
+        let legs = [leg("a", 1), leg("b", 1)]
+        #expect(SteelBrickPage.legs(legs, replacing: "a", with: leg("a", 1, minutes: 50), on: day(1)).map(\.durationMin) == [50, 30])
+        #expect(SteelBrickPage.legs(legs, replacing: "a", with: leg("a", 3), on: day(1)).map(\.id) == ["b"])
+        #expect(SteelBrickPage.legs(legs, replacing: "b", with: nil, on: day(1)).map(\.id) == ["a"])
+        #expect(SteelBrickPage.legs([legs[0]], replacing: "a", with: leg("a", 3), on: day(1)).count == 1)
+    }
+
+    @Test("The forecast is one line, or the most pressing advice when it has no figures")
+    func theForecastIsOneLine() {
+        let line = SteelForecast.line(V1SessionWeather(minTemperatureC: 4, maxTemperatureC: 7, maxPrecipitationProbabilityPct: 70, maxWindMps: 5), [.rainRisk])
+        #expect(line?.hasPrefix("4–7 °C, ") == true)
+        #expect(line?.hasSuffix("18 km/h") == true)
+        #expect(SteelForecast.line(nil, [.coldRisk, .rainRisk]) == V1SessionAdvisory.coldRisk.headline)
+        #expect(SteelForecast.line(nil, []) == nil)
+    }
+
+    @Test("Past the week a day is said by its date")
+    func aFarDayIsDated() throws {
+        let far = try #require(calendar.date(byAdding: .day, value: 12, to: .now))
+        #expect(SteelNewSessionPage.dayName(far).hasSuffix(SteelSeasonWords.day(far)))
+    }
 }

@@ -70,15 +70,11 @@ struct SteelMealPage: View {
 
     private func choices(_ section: FoodLogStore.MealSection) -> [SteelChoice] {
         if section.entries.isEmpty {
-            return [
-                SteelChoice(title: String(localized: "Copier celui d’hier"), symbol: "doc.on.doc") { Task { await store.log.copyFromPreviousDay(meal) } },
-                store.log.isSkipped(meal) ? SteelChoice(title: String(localized: "Je ne l’ai pas sauté"), symbol: "arrow.uturn.backward") { Task { await store.log.setSkipped(meal, false) } }
-                    : SteelChoice(title: String(localized: "J’ai sauté ce repas"), symbol: "forward.end") { Task { await store.log.setSkipped(meal, true) } },
-            ]
+            return store.emptyMealChoices(meal)
         }
         return [
             SteelChoice(title: String(localized: "Garder ce repas"), effect: String(localized: "Pour le remettre en un geste"), symbol: "bookmark") { ask(section.entries, dish: nil) },
-            SteelChoice(title: String(localized: "Copier celui d’hier"), symbol: "doc.on.doc") { Task { await store.log.copyFromPreviousDay(meal) } },
+            store.copyChoice(meal),
         ]
     }
 
@@ -98,23 +94,32 @@ struct SteelMealPage: View {
 
     /// The dishes told or photographed keep their name over their foods.
     private func foods(_ section: FoodLogStore.MealSection) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let flags = store.flags(in: meal)
+        return VStack(alignment: .leading, spacing: 4) {
             ForEach(Self.groups(section.entries), id: \.id) { group in
                 if let label = group.label, let id = group.groupId {
-                    HStack {
-                        SteelHead(title: label)
-                        SteelMenu(choices: [
-                            SteelChoice(title: String(localized: "Garder ce plat"), symbol: "bookmark") { ask(section.entries, dish: id) },
-                            SteelChoice(title: String(localized: "Retirer ce plat"), isDestructive: true) { Task { await store.log.deleteGroup(id) } },
-                        ]) { Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(SharpitColor.slate).frame(width: 44, height: 44).contentShape(.rect) }
-                            .accessibilityLabel("Plus d’actions, \(label)")
-                    }
+                    SteelDishHead(title: label, choices: [
+                        SteelChoice(title: String(localized: "Garder ce plat"), symbol: "bookmark") { ask(section.entries, dish: id) },
+                        SteelChoice(title: String(localized: "Retirer ce plat"), isDestructive: true) { Task { await store.log.deleteGroup(id) } },
+                    ])
                     .padding(.top, 8)
                 }
                 ForEach(group.entries) { entry in
-                    Button { editing = entry } label: { SteelFoodRow(entry.name, note: SteelFoodWords.grams(entry.grams), kcal: entry.kcal) }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .combine)
+                    let flag = flags.first { $0.matches(meal: meal, entry: entry.name) }
+                    Button { editing = entry } label: {
+                        SteelFoodRow(entry.name, note: [SteelFoodWords.grams(entry.grams), flag?.label.lowercasedFirst].compactMap(\.self).joined(separator: ", "), kcal: entry.kcal)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .contextMenu {
+                        // On its way to the server, it has no id to change it by.
+                        if !entry.isPending {
+                            SteelHeldChoices(choices: [
+                                SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { editing = entry },
+                                SteelChoice(title: String(localized: "Retirer du repas"), isDestructive: true) { Task { await store.log.delete(entry) } },
+                            ])
+                        }
+                    }
                 }
             }
         }

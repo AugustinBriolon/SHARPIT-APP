@@ -142,9 +142,9 @@ struct SteelPortionPage: View {
 
     @ViewBuilder
     private var quality: some View {
-        if let health, let grade = health.grade {
+        if let health, health.grade != nil || !health.incompatibleDiets.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                SteelWhy(lead: String(localized: "C’est"), word: SteelFoodWords.grade(grade) + ".", reasons: SteelFoodWords.reasons(health.highlights) + health.additives.filter { $0.risk != .none }.map { ($0.name, $0.risk.label) }, size: 22)
+                if let grade = health.grade { SteelWhy(lead: String(localized: "C’est"), word: SteelFoodWords.grade(grade) + ".", reasons: SteelFoodWords.reasons(health.highlights) + health.additives.filter { $0.risk != .none }.map { ($0.name, $0.risk.label) }, size: 22) }
                 // Against the athlete's own diet, said and not only coloured.
                 ForEach(health.incompatibleDiets) { diet in Text("\(diet.label) : \(diet.reason.lowercasedFirst)").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
             }
@@ -178,7 +178,7 @@ struct SteelPortionPage: View {
 
     private func remove() {
         guard let product else { return }
-        Task { if await store.own.delete(product) { store.log.productDeleted(product) } }
+        Task { await store.discard(product) }
         dismiss()
     }
 }

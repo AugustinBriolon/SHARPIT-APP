@@ -116,7 +116,38 @@ struct SteelTimeTests {
         #expect(SteelGauge.recovery(hrv: 60, low: 60, high: 60).place != nil)
     }
 
+    @Test("A day gone by is told, and asks for nothing")
+    func aPastDayIsTold() {
+        let facts = SteelDayFacts(sessions: [session(state: .done)], bedtime: 22.5, wake: 6.8, isPast: true)
+        #expect(SteelDayReading.sentence(for: facts, at: 24).word == "c’est fait.")
+        #expect(SteelDayReading.sentence(for: SteelDayFacts(sessions: [session(state: .missed)], isPast: true), at: 24).word == "pas faite.")
+        #expect(SteelDayReading.sentence(for: SteelDayFacts(bedtime: 22.5, isPast: true), at: 24).lead == "Jour de repos,")
+    }
+
+    @Test("A day turned to keeps what was read of the ones beside it")
+    func daysStayRead() async throws {
+        let store = SteelDemo.dayStore(.day)
+        await store.load()
+        let today = TrainingDayId.today(), yesterday = try #require(TrainingDayId.previous(today))
+        // Read ahead, never past today.
+        #expect(SteelDayStore.beside(today) == [yesterday])
+        #expect(store.reads[yesterday]?.sleep != nil)
+        await store.select(day: try #require(TrainingDayId.date(yesterday)))
+        #expect(store.sleep?.trainingDayId == yesterday)
+        #expect(store.reads[today]?.sleep != nil)
+        #expect(store.facts(sessions: []).isPast)
+        #expect(!store.facts(sessions: [], on: today).isPast)
+    }
+
     // MARK: - Semaine
+
+    @Test("A week over has no free day left, and its nine columns follow the week shown")
+    func farWeeks() {
+        #expect(SteelWeekReading.freeDay(for: [], today: 9) == nil)
+        #expect(SteelWeeksStore.offsets(around: 0) == Array(-7...1))
+        #expect(SteelWeeksStore.offsets(around: -20) == Array(-20 ... -12))
+        #expect(SteelWeeksStore.offsets(around: 5) == Array(-3...5))
+    }
 
     @Test("The week's sentence says what is left, then how it went")
     func theWeekSentence() {

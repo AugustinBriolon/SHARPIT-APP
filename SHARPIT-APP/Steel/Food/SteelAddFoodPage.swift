@@ -12,7 +12,9 @@ struct SteelAddFoodPage: View {
     @State private var added: [String] = []
     @State private var dictation = CoachDictation()
     @State private var deleting: V1SavedMeal?
+    @State private var discarding: V1FoodProduct?
     @FocusState private var isSearchFocused: Bool
+    @Environment(\.dismiss) private var dismiss
 
     enum Shelf: CaseIterable { case habits, meals, own
 
@@ -26,7 +28,7 @@ struct SteelAddFoodPage: View {
     }
 
     enum Leaf: Hashable, Identifiable {
-        case portion(V1FoodProduct)
+        case portion(V1FoodProduct), edit(V1FoodProduct)
         case scan, tell, create, recipe
         case photo(PhotoSource)
 
@@ -44,7 +46,7 @@ struct SteelAddFoodPage: View {
         SteelLeaf(small: TrainingDayId.displayName(store.dayId)) {
             SteelWordFlow {
                 SteelSentence(String(localized: "Qu’as-tu mangé"), size: 26)
-                GlassMenu(Self.at(meal) + " ?", choices: FoodLogMeal.allCases.map { option in
+                GlassMenu(SteelFoodWords.within(meal) + " ?", choices: FoodLogMeal.allCases.map { option in
                     SteelChoice(title: SteelFoodWords.meal(option), isChosen: option == meal) { withAnimation(.snappy) { meal = option } }
                 })
             }
@@ -62,7 +64,15 @@ struct SteelAddFoodPage: View {
                 usual.padding(.top, 8)
             }
         }
+        .toolbar {
+            if store.log.section(meal).entries.isEmpty { ToolbarItem(placement: .topBarTrailing) { SteelMore(choices: instead) } }
+        }
         .steelPush(item: $leaf) { page($0) }
+        .confirmationDialog("Supprimer cet aliment ?", isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } }), titleVisibility: .visible, presenting: discarding) { food in
+            Button("Supprimer", role: .destructive) { Task { await store.discard(food) } }
+        } message: { _ in
+            Text("Les jours où tu l’as mangé ne changent pas.")
+        }
         .confirmationDialog("Supprimer ce repas gardé ?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { saved in
             Button("Supprimer", role: .destructive) { Task { await store.kept.delete(saved) } }
         } message: { _ in
@@ -81,8 +91,18 @@ struct SteelAddFoodPage: View {
         }
     }
 
-    /// « au dîner »
-    private static func at(_ meal: FoodLogMeal) -> String { String(SteelFoodWords.at(meal).dropLast()).lowercasedFirst }
+    /// What answers an empty meal without a food: each leaves nothing to do here.
+    private var instead: [SteelChoice] {
+        store.emptyMealChoices(meal).map { choice in
+            var choice = choice
+            let act = choice.action
+            choice.action = {
+                act()
+                dismiss()
+            }
+            return choice
+        }
+    }
 
     // MARK: - Searching
 
@@ -113,12 +133,12 @@ struct SteelAddFoodPage: View {
     @ViewBuilder
     private var found: some View {
         if let results = store.search.results {
-            let foods: [(product: V1FoodProduct, grams: Double)] = results.eaten.map { ($0.product, $0.lastGrams) }
-                + (results.own + results.generic + results.products).map { ($0, store.usualGrams(of: $0)) }
+            let foods: [(product: V1FoodProduct, grams: Double, times: Int)] = results.eaten.map { ($0.product, $0.lastGrams, $0.timesEaten) }
+                + (results.own + results.generic + results.products).map { ($0, store.usualGrams(of: $0), 0) }
             if foods.isEmpty {
                 Text(store.search.isSearching ? "Je cherche" : "Je ne connais pas cet aliment.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             }
-            VStack(spacing: 4) { ForEach(foods, id: \.product.id) { row($0.product, grams: $0.grams) } }
+            VStack(spacing: 4) { ForEach(foods, id: \.product.id) { row($0.product, grams: $0.grams, times: $0.times) } }
             if store.search.isOffline { Text("Hors ligne : seulement ce que tu as déjà mangé.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 10) }
             // Their licences ask for these names wherever their foods are listed.
             if let source = V1FoodProduct.attribution(for: foods.map(\.product)) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
@@ -174,7 +194,17 @@ struct SteelAddFoodPage: View {
                 }
             case .own:
                 if store.own.foods.isEmpty { empty(String(localized: "Les aliments et les recettes que tu crées viendront ici.")) }
-                ForEach(store.own.foods) { row($0, grams: store.usualGrams(of: $0)) }
+                ForEach(store.own.foods) { food in
+                    row(food, grams: store.usualGrams(of: food))
+                        .contextMenu {
+                            SteelHeldChoices(choices: [
+                                SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { leaf = .edit(food) },
+                                SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { discarding = food },
+                            ])
+                        }
+                        .accessibilityAction(named: "Modifier") { leaf = .edit(food) }
+                        .accessibilityAction(named: "Supprimer") { discarding = food }
+                }
             }
             if let failure = store.own.failure ?? store.kept.failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
         }
@@ -182,10 +212,15 @@ struct SteelAddFoodPage: View {
 
     private func empty(_ words: String) -> some View { Text(words).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8) }
 
-    /// Touched, it opens on its portion; its « + » puts in the usual one.
-    private func row(_ product: V1FoodProduct, grams: Double) -> some View {
-        SteelFoodRow(name: product.name, note: [product.brand, "\(SteelFoodWords.grams(grams)), \(SteelFoodWords.kcal(FoodPortion.nutrients(of: product, grams: grams).kcal)) kcal"].compactMap(\.self).joined(separator: ", ")) {
-            SteelPlus(name: product.name) {
+    /// Touched, it opens on its portion; its « + » puts in the usual one, unless the food breaks the athlete's diet.
+    private func row(_ product: V1FoodProduct, grams: Double, times: Int = 0) -> some View {
+        let fits = SteelFoodWords.conflict(product.health) == nil
+        return SteelFoodRow(name: product.name, note: SteelFoodWords.detail(of: product, grams: grams, times: times)) {
+            SteelPlus(name: product.name, adds: fits) {
+                guard fits else {
+                    leaf = .portion(product)
+                    return
+                }
                 store.add(product, grams: grams, to: meal)
                 say(product.name)
             }
@@ -200,6 +235,8 @@ struct SteelAddFoodPage: View {
     private func page(_ leaf: Leaf) -> some View {
         switch leaf {
         case .portion(let product): SteelPortionPage(store: store, subject: .product(product), meal: meal, onAdded: say)
+        case .edit(let food):
+            if food.isRecipe { SteelRecipePage(store: store, recipe: food) } else { SteelOwnFoodPage(store: store, food: food, name: "", meal: meal) }
         case .scan: SteelScanPage(store: store, meal: meal, onAdded: say)
         case .tell: SteelTellPage(store: store, meal: meal, onAdded: say)
         case .photo(let source): SteelTellPage(store: store, meal: meal, source: source, onAdded: say)

@@ -15,13 +15,10 @@ nonisolated struct SteelGround: Sendable {
 
     static let daySize = CGSize(width: 354, height: 190)
     static let pageSize = CGSize(width: 354, height: 290)
-    static let mapSize = CGSize(width: 354, height: 520)
 
     enum Use: Hashable, Sendable {
         /// The plate of a session, from the day's size to the page's.
         case plate
-        /// The map opened whole.
-        case map
     }
 }
 
@@ -63,8 +60,6 @@ nonisolated enum SteelEngraver {
             max(width / Double(size.width - inset * 2), height / Double(size.height - inset * 2), 0.5)
         }
         switch use {
-        case .map:
-            return Framing(unitsPerPoint: points(SteelGround.mapSize, 34), zoom: 1, canvas: SteelGround.mapSize)
         case .plate:
             let page = points(SteelGround.pageSize, 26)
             let day = points(SteelGround.daySize, 22)

@@ -19,6 +19,7 @@ nonisolated enum SteelJournalWords {
 struct SteelJournalPage: View {
     let store: JournalStore
     let effects: JournalAnalysesStore?
+    var marker: DataDaysMarker?
     let open: SteelOpener
 
     private enum Leaf: Hashable, Identifiable { case effects, signals
@@ -31,42 +32,17 @@ struct SteelJournalPage: View {
     @State private var leaf: Leaf?
     @State private var amount: Amount?
     @State private var value = 0
-    @State private var isPickingDay = false
     @State private var isTimingCoffee = false
 
-    private var isToday: Bool { store.trainingDayId == TrainingDayId.today() }
-
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.trainingDayId)) {
-            switch store.phase {
-            case .failed(let message) where !store.hasReadPrefs:
-                SteelWordFlow {
-                    SteelSentence(String(localized: "Je n’arrive pas à le lire,"), size: 26)
-                    GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
-                }
-                .padding(.top, 8)
-                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
-            case .loading where !store.hasReadPrefs:
-                SteelSentence(String(localized: "Je lis ta journée"), size: 26).padding(.top, 8)
-            default:
-                story.steelHead(days).padding(.top, 8).steelPopover(isPresented: $isPickingDay) { calendar }
-                signals(String(localized: "La nuit dernière"), store.priorNightTrackables, custom: []).padding(.top, 28)
-                signals(isToday ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), store.dayTrackables, custom: store.visibleCustomItems).padding(.top, 22)
-                counted.padding(.top, 22)
-                if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
-                HStack(spacing: 10) {
-                    if effects != nil { SteelSoftButton(String(localized: "Ce que ça change")) { leaf = .effects } }
-                    SteelSoftButton(String(localized: "Choisir")) { leaf = .signals }
-                }
-                .padding(.top, 22)
-            }
-        }
+        SteelDayLeaf(
+            day: store.trainingDayId, marker: marker, refresh: { await store.load() },
+            select: { day in if let date = TrainingDayId.date(day) { Task { await store.selectDate(date) } } }
+        ) { page($0) }
         .steelPush(item: $leaf) { leaf in
-            Group {
-                switch leaf {
-                case .effects: if let effects { SteelEffectsPage(store: effects) }
-                case .signals: SteelSignalsPage(store: store)
-                }
+            switch leaf {
+            case .effects: if let effects { SteelEffectsPage(store: effects) }
+            case .signals: SteelSignalsPage(store: store)
             }
         }
         .task { await store.load() }
@@ -74,10 +50,39 @@ struct SteelJournalPage: View {
         .onDisappear { Task { await store.flushPendingSave() } }
     }
 
+    /// The day shown, or one beside it while a finger turns the page: its answers as last read.
+    @ViewBuilder
+    private func page(_ dayId: String) -> some View {
+        let isShown = dayId == store.trainingDayId
+        let day = isShown ? store.openDay : TrainingDayId.date(dayId).flatMap(store.knownDay(on:)) ?? JournalDayRead(entry: V1DayJournalEntry(trainingDayId: dayId))
+        switch store.phase {
+        case .failed(let message) where !store.hasReadPrefs:
+            SteelWordFlow {
+                SteelSentence(String(localized: "Je n’arrive pas à le lire,"), size: 26)
+                GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
+            }
+            .padding(.top, 8)
+            Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+        case .loading where !store.hasReadPrefs:
+            SteelSentence(String(localized: "Je lis ta journée"), size: 26).padding(.top, 8)
+        default:
+            story(day).steelHead(choices).padding(.top, 8)
+            signals(String(localized: "La nuit dernière"), store.priorNightTrackables, custom: [], day: day).padding(.top, 28)
+            signals(dayId == TrainingDayId.today() ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), store.dayTrackables, custom: store.visibleCustomItems, day: day).padding(.top, 22)
+            counted(day).padding(.top, 22)
+            if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            HStack(spacing: 10) {
+                if effects != nil { SteelSoftButton(String(localized: "Ce que ça change")) { leaf = .effects } }
+                SteelSoftButton(String(localized: "Choisir")) { leaf = .signals }
+            }
+            .padding(.top, 22)
+        }
+    }
+
     // MARK: - The story
 
     @ViewBuilder
-    private var story: some View {
+    private func story(_ day: JournalDayRead) -> some View {
         let isDriving = store.prefs.isEnabled("metric_driving"), hasWater = store.prefs.isEnabled("metric_hydration"), hasCoffee = store.prefs.isEnabled("metric_caffeine"), hasMood = store.prefs.isEnabled("metric_mood")
         if !isDriving, !hasWater, !hasCoffee, !hasMood {
             SteelSentence(store.hasNothingToShow ? String(localized: "Choisis ce que tu veux suivre.") : String(localized: "Ta journée"), size: 26)
@@ -85,12 +90,12 @@ struct SteelJournalPage: View {
             SteelWordFlow {
                 if hasWater || hasCoffee { SteelSentence(String(localized: "Tu as bu"), size: 26) }
                 if hasWater {
-                    GlassWord((store.entry.hydrationMl ?? 0) == 0 ? String(localized: "combien d’eau ?") : String(localized: "\(SteelJournalWords.litres(store.entry.hydrationMl ?? 0)) d’eau") + (hasCoffee ? "" : ".")) { ask(.water, at: (store.entry.hydrationMl ?? 0) / 50) }
+                    GlassWord((day.entry.hydrationMl ?? 0) == 0 ? String(localized: "combien d’eau ?") : String(localized: "\(SteelJournalWords.litres(day.entry.hydrationMl ?? 0)) d’eau") + (hasCoffee ? "" : ".")) { ask(.water, at: (day.entry.hydrationMl ?? 0) / 50) }
                         .steelPopover(isPresented: shown(.water), width: 330) { panel(HydrationInputSheet.amount, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
                     if hasCoffee { SteelSentence(String(localized: "et"), size: 26) }
                 }
                 if hasCoffee {
-                    GlassWord(SteelJournalWords.caffeine(store.entry.caffeineMg ?? 0) + ".") { ask(.coffee, at: (store.entry.caffeineMg ?? 0) / 10) }
+                    GlassWord(SteelJournalWords.caffeine(day.entry.caffeineMg ?? 0) + ".") { ask(.coffee, at: (day.entry.caffeineMg ?? 0) / 10) }
                         .steelPopover(isPresented: shown(.coffee), width: 330) {
                             VStack(spacing: 0) {
                                 panel(CaffeineInputSheet.amount, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
@@ -100,14 +105,14 @@ struct SteelJournalPage: View {
                 }
                 if isDriving {
                     SteelSentence(String(localized: "Tu as conduit"), size: 26)
-                    GlassWord((store.entry.drivingMinutes.map { $0 == 0 ? String(localized: "pas du tout") : SteelWords.duration($0) } ?? String(localized: "combien ?")) + (store.entry.drivingMinutes == nil ? "" : ".")) { ask(.driving, at: (store.entry.drivingMinutes ?? 0) / 15) }
+                    GlassWord((day.entry.drivingMinutes.map { $0 == 0 ? String(localized: "pas du tout") : SteelWords.duration($0) } ?? String(localized: "combien ?")) + (day.entry.drivingMinutes == nil ? "" : ".")) { ask(.driving, at: (day.entry.drivingMinutes ?? 0) / 15) }
                         .steelRule(String(localized: "Ton temps au volant"), value: $value, in: 0...64, unit: .quarterHours, isPresented: shown(.driving))
                 }
                 if hasMood {
                     SteelSentence(String(localized: "Humeur :"), size: 26)
-                    GlassMenu(store.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?"), choices: WellnessScore.allCases.reversed().map { score in
+                    GlassMenu(day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?"), choices: WellnessScore.allCases.reversed().map { score in
                         let label = WellnessDimension.mood.label(for: score)
-                        return SteelChoice(title: label, isChosen: store.moodLabel == label) { store.applyMoodLabel(label) }
+                        return SteelChoice(title: label, isChosen: day.moodLabel == label) { store.applyMoodLabel(label) }
                     })
                 }
             }
@@ -140,37 +145,23 @@ struct SteelJournalPage: View {
         }
     }
 
-    // MARK: - Days
-
-    private var days: [SteelChoice] {
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now
-        return [
-            isToday ? SteelChoice(title: String(localized: "Voir hier"), symbol: "arrow.uturn.backward") { Task { await store.selectDate(yesterday) } } : SteelChoice(title: String(localized: "Revenir à aujourd’hui"), symbol: "arrow.uturn.forward") { Task { await store.selectDate(.now) } },
-            SteelChoice(title: String(localized: "Un autre jour"), symbol: "calendar") { isPickingDay = true },
-            SteelChoice(title: String(localized: "Choisir ce que je suis"), symbol: "checklist") { leaf = .signals },
-        ]
-    }
-
-    private var calendar: some View {
-        DatePicker("Jour", selection: Binding(get: { store.selectedDate }, set: { day in
-            isPickingDay = false
-            Task { await store.selectDate(day) }
-        }), in: ...Date.now, displayedComponents: .date)
-            .datePickerStyle(.graphical).labelsHidden().padding(12)
+    private var choices: [SteelChoice] {
+        (effects == nil ? [] : [SteelChoice(title: String(localized: "Ce que ça change"), symbol: "chart.xyaxis.line") { leaf = .effects }])
+            + [SteelChoice(title: String(localized: "Choisir ce que je suis"), symbol: "checklist") { leaf = .signals }]
     }
 
     // MARK: - What repeats
 
     /// Not answered is not « no »: only a line turned, or the word under them, says it.
     @ViewBuilder
-    private func signals(_ title: String, _ trackables: [JournalTrackable], custom: [JournalCustomItem]) -> some View {
+    private func signals(_ title: String, _ trackables: [JournalTrackable], custom: [JournalCustomItem], day: JournalDayRead) -> some View {
         let lines = trackables.map { ($0.id, $0.label) } + custom.map { ($0.id, $0.label) }
-        let silent = lines.filter { store.entry.state(of: $0.0) == .unset }
+        let silent = lines.filter { day.entry.state(of: $0.0) == .unset }
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: title).padding(.bottom, 2)
                 ForEach(lines, id: \.0) { id, label in
-                    let state = store.entry.state(of: id)
+                    let state = day.entry.state(of: id)
                     SteelSwitchLine(id: id, name: label, note: state == .no ? String(localized: "non") : nil, isOn: state == .yes) { store.set(factorId: id, to: $0 ? .yes : .no) }
                 }
                 if !silent.isEmpty {
@@ -184,11 +175,11 @@ struct SteelJournalPage: View {
     }
 
     @ViewBuilder
-    private var counted: some View {
-        if !store.checklist.isEmpty {
+    private func counted(_ day: JournalDayRead) -> some View {
+        if !day.checklist.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Compté pour toi")).padding(.bottom, 2)
-                ForEach(store.checklist) { line in
+                ForEach(day.checklist) { line in
                     let sign = SteelSignals.mark(line.id)
                     SteelItem(line.label, line.detail ?? "", mark: SteelEngraving(mark: sign.mark, ink: sign.ink, isLit: line.status == .done, size: 30))
                         .accessibilityValue(line.status == .done ? String(localized: "atteint") : line.status == .missed ? String(localized: "pas atteint") : String(localized: "pas de donnée"))

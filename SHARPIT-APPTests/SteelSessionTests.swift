@@ -147,7 +147,7 @@ struct SteelSessionTests {
 
     // MARK: - Done
 
-    private func recording(_ type: String = "RUN", metrics: String = #""distanceM":6000,"avgHr":150"#, watts: Bool = false, hasStream: Bool = true) throws -> SteelRecording {
+    private func recording(_ type: String = "RUN", metrics: String = #""distanceM":6000,"avgHr":150"#, watts: Bool = false, cadence: Int? = nil, hasStream: Bool = true) throws -> SteelRecording {
         let key = ["RUN": "runMetrics", "BIKE": "bikeMetrics", "HIKE": "hikeMetrics", "SWIM": "swimMetrics"][type] ?? "runMetrics"
         let detail = try JSONDecoder().decode(V1ActivityDetail.self, from: Data(#"{"id":"r","type":"\#(type)","date":"2026-12-09T18:31:00Z","duration":1800,"load":40,"\#(key)":{\#(metrics)}}"#.utf8))
         // Half an hour: ten minutes at 3 m/s, ten at 3.7, ten at 3.3.
@@ -155,7 +155,7 @@ struct SteelSessionTests {
         let samples = (0...360).map { index -> String in
             let speed = index < 120 ? 3.0 : index < 240 ? 3.7 : 3.3
             defer { distance += speed * 5 }
-            return #"{"t":\#(index * 5),"d":\#(distance),"alt":\#(40 + index % 3),"hr":\#(index < 120 ? 130 : 165),"speed":\#(speed)\#(watts ? #","watts":\#(100 + index % 50)"# : "")}"#
+            return #"{"t":\#(index * 5),"d":\#(distance),"alt":\#(40 + index % 3),"hr":\#(index < 120 ? 130 : 165),"speed":\#(speed)\#(watts ? #","watts":\#(100 + index % 50)"# : "")\#(cadence.map { ",\"cadence\":\($0)" } ?? "")}"#
         }
         let stream = try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(#"""
         {"available":true,"path":null,"samples":[\#(samples.joined(separator: ","))],"stats":null,"analysis":{"hr":{"zones":[
@@ -261,5 +261,60 @@ struct SteelSessionTests {
         }
         #expect(SteelSwimReading.mainSets(SwimReadout.intervals(lengths))?.compactMap(\.paceSecPer100m).map { Int($0.rounded()) } == [108, 109, 111])
         #expect(SteelSwimReading.mainSets([]) == nil)
+    }
+
+    @Test("The cadence is a measure of its own, in both feet whatever the recording counts")
+    func theCadenceIsRead() throws {
+        let run = try recording(metrics: #""distanceM":6000,"avgHr":150,"cadence":162"#, cadence: 81)
+        #expect(run.measures.map(\.kind) == [.distance, .pace, .heart, .cadence])
+        #expect(run.measures.last?.reading(at: 0.5) == "162")
+        let ride = try recording("BIKE", metrics: #""distanceM":15000,"elevationM":120,"avgPower":124,"avgHr":120,"avgCadence":81"#, watts: true, cadence: 81)
+        #expect(ride.measures.map(\.kind) == [.distance, .speed, .power, .climb, .cadence, .heart])
+        #expect(ride.measures.first { $0.kind == .cadence }?.reading(at: 0.5) == "81")
+    }
+
+    @Test("A measure says its average and its best, a distance neither")
+    func aMeasureIsSummedUp() throws {
+        let run = try recording()
+        #expect(run.measures.map(\.summary) == [nil, "5:00 en moyenne, 4:30 au plus vite", "150 en moyenne, 165 au plus haut"])
+    }
+
+    @Test("Each kilometre is timed, the fastest the longest")
+    func theKilometresAreCut() throws {
+        let rows = SteelSplits.rows(of: try recording())
+        #expect(rows.map(\.name) == ["1 km", "2 km", "3 km", "4 km", "5 km", "6 km"])
+        #expect(rows.first?.figure == "5:33")
+        #expect(rows[2].figure == "4:30")
+        #expect(rows[2].rise > rows[5].rise && rows[5].rise > rows[0].rise)
+        #expect(!SteelSplits.hasSome(in: try recording(hasStream: false)))
+        #expect(!SteelSplits.hasSome(in: try recording("SWIM")))
+    }
+
+    @Test("The route is cut where its shade changes, and joins up again")
+    func theRouteIsCutByShade() {
+        let route = (0...4).map { V1ActivityCoordinate(latitude: 48 + Double($0) / 100, longitude: 2) }
+        let cut = SteelMapRoute.stretches(route, heat: [0.4, 0.4, 0.4, 0.9, 0.9])
+        #expect(cut.map(\.level) == [8, 18])
+        #expect(cut.map(\.coordinates) == [Array(route[0...2]), Array(route[2...4])])
+        #expect(SteelMapRoute.stretches(route, heat: []).map(\.coordinates) == [route])
+        #expect(SteelMapRoute.stretches([], heat: [0.4]).isEmpty)
+    }
+
+    @Test("Everything the coach found is kept, and what it did not say has no title")
+    func theFindingsAreWhole() throws {
+        let analysis = try JSONDecoder().decode(V1PlannedSessionAnalysis.self, from: Data(#"""
+        {"strengths":["a","b","c","d"],"improvements":[],"remarks":["e"],"recommendation":"f"}
+        """#.utf8))
+        #expect(SteelFindingsPage.parts(of: analysis).map(\.lines) == [["a", "b", "c", "d"], ["e"], ["f"]])
+    }
+
+    @Test("A set says its stroke and its rest, when the watch knew them")
+    func aSetSaysItsRest() {
+        func note(_ stroke: String?, rest: Double) -> String? {
+            SteelSwimReading.note(on: SwimInterval(id: 0, distanceM: 100, durationSec: 110, restSec: rest, swolfSeconds: 0, swolfStrokes: 0, swolfLengths: 0, stroke: stroke))
+        }
+        #expect(note("freestyle", rest: 30) == "Crawl, 30 s de repos")
+        #expect(note("breaststroke", rest: 0) == "Brasse")
+        #expect(note(nil, rest: 0) == nil)
     }
 }

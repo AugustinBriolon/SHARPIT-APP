@@ -22,7 +22,7 @@ struct SteelWeekColumns: View {
                 Text(sum(of: shown)).font(SteelType.font(16, weight: .medium)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
             }
             HStack(spacing: 0) {
-                ForEach(SteelWeeksStore.offsets, id: \.self) { offset in
+                ForEach(SteelWeeksStore.offsets(around: shown), id: \.self) { offset in
                     Button { choose(offset) } label: { column(offset) }
                         .buttonStyle(.plain)
                         .background {
@@ -60,7 +60,7 @@ struct SteelWeekColumns: View {
 
     /// The tallest week fills the height.
     private var top: Double {
-        max(1, SteelWeeksStore.offsets.map { figures(of: $0) }.map { max($0.asked, $0.done) }.max() ?? 1)
+        max(1, SteelWeeksStore.offsets(around: shown).map { figures(of: $0) }.map { max($0.asked, $0.done) }.max() ?? 1)
     }
 
     private func sum(of offset: Int) -> String {

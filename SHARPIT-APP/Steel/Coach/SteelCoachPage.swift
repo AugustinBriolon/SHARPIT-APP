@@ -75,6 +75,8 @@ struct SteelCoachPage: View {
             .task { await store.readAhead() }
             .task(id: router.pendingCoachContext) { takeSubject() }
             .task(id: inbox?.unreadCount) { await openInbox() }
+            // Its tab touched again: the thread goes to its latest.
+            .onChange(of: router.coachReselectTick) { if !talk.isEmpty { go(to: CoachThreadLayout.endId, anchor: .bottom) } }
             .onChange(of: talk.conversationId) { _, id in if let inbox, id != nil, id == inbox.conversationId { inbox.markSeen() } }
             .onDisappear { dictation.stop() }
     }

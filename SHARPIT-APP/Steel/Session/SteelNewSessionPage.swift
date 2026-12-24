@@ -18,6 +18,7 @@ struct SteelNewSessionPage: View {
     @State private var isSending = false
     @State private var failure: String?
     @State private var isChoosing = false
+    @State private var isPickingDay = false
     @Environment(\.dismiss) private var dismiss
 
     /// The words answered on a rule or a stepper; the others open a menu.
@@ -63,9 +64,9 @@ struct SteelNewSessionPage: View {
         SteelWordFlow {
             words(String(localized: "Je veux"))
             menu(Self.verb(planned.sport), sports)
-            menu(dayName(planned.day), days)
-            words(SteelWords.at)
-            glass(planned.startTime.flatMap(hour(of:)).map(SteelWords.clock) ?? "—", .hour)
+            day(planned.day)
+            if planned.startTime != nil { words(SteelWords.at) }
+            glass(planned.startTime.flatMap(hour(of:)).map(SteelWords.clock) ?? String(localized: "Sans heure").lowercasedFirst, .hour)
             words(String(localized: "pendant"))
             glass(SteelWords.longDuration(planned.durationMin ?? 45) + (planned.isStrength ? "." : ","), .length)
             if !planned.isStrength { menu(Self.word(planned.intensity) + ".", intensities) }
@@ -103,7 +104,7 @@ struct SteelNewSessionPage: View {
         SteelWordFlow {
             words(String(localized: "J’ai"))
             menu(Self.pastVerb(done.sport), sports)
-            menu(dayName(done.date), days)
+            day(done.date)
             words(SteelWords.at)
             glass(hour(of: done.date).map(SteelWords.clock) ?? "—", .hour)
             words(String(localized: "pendant"))
@@ -195,6 +196,19 @@ struct SteelNewSessionPage: View {
         }
     }
 
+    /// The seven days nearest, and past them the system's calendar.
+    private func day(_ day: Date) -> some View {
+        let today = Calendar.current.startOfDay(for: .now)
+        return menu(Self.dayName(day), days).steelPopover(isPresented: $isPickingDay, width: 340) {
+            DatePicker("Le jour", selection: Binding(get: { day }, set: { pick($0) }), in: isDone ? Date.distantPast...Date.now : today...Date.distantFuture, displayedComponents: .date)
+                .datePickerStyle(.graphical).labelsHidden().environment(\.locale, AppLanguage.locale).padding(12)
+        }
+    }
+
+    private func pick(_ day: Date) {
+        if isDone { set(hour: hour(of: done.date) ?? 18, on: day) } else { planned.day = Calendar.current.startOfDay(for: day) }
+    }
+
     private func choice(_ title: String, isChosen: Bool, _ change: @escaping () -> Void) -> SteelChoice {
         SteelChoice(title: title, isChosen: isChosen) {
             withAnimation(.snappy) {
@@ -222,10 +236,10 @@ struct SteelNewSessionPage: View {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: isDone ? -$0 : $0, to: today) }.map { day in
-            choice(dayName(day).capitalizedStart, isChosen: calendar.isDate(day, inSameDayAs: isDone ? done.date : planned.day)) {
-                if isDone { set(hour: hour(of: done.date) ?? 18, on: day) } else { planned.day = day }
+            choice(Self.dayName(day).capitalizedStart, isChosen: calendar.isDate(day, inSameDayAs: isDone ? done.date : planned.day)) {
+                pick(day)
             }
-        }
+        } + [SteelChoice(title: String(localized: "Un autre jour"), symbol: "calendar") { isPickingDay = true }]
     }
 
     private var intensities: [SteelChoice] {
@@ -242,13 +256,20 @@ struct SteelNewSessionPage: View {
 
     private var hourPanel: some View {
         let shown = isDone ? hour(of: done.date) : planned.startTime.flatMap(hour(of:))
-        return Group {
+        return VStack(spacing: 0) {
             SteelStepper(name: String(localized: "l’heure"), value: shown.map(SteelWords.clock) ?? "—") { quarters in
                 let next = min(23.75, max(4, ((shown ?? 18) * 4).rounded() / 4 + Double(quarters) * 0.25))
                 withAnimation(.snappy(duration: 0.16)) { set(hour: next, on: isDone ? done.date : planned.day) }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
+            if !isDone, shown != nil {
+                Button("Sans heure") {
+                    asking = nil
+                    withAnimation(.snappy) { planned.startTime = nil }
+                }
+                .font(SteelType.label).padding(.bottom, 16)
+            }
         }
     }
 
@@ -263,11 +284,14 @@ struct SteelNewSessionPage: View {
         if isDone { done.date = min(date, .now) } else { planned.startTime = date }
     }
 
-    private func dayName(_ day: Date) -> String {
+    static func dayName(_ day: Date) -> String {
         let calendar = Calendar.current
         if calendar.isDateInToday(day) { return String(localized: "Aujourd’hui").lowercasedFirst }
         if calendar.isDateInTomorrow(day) { return String(localized: "Demain").lowercasedFirst }
         if calendar.isDateInYesterday(day) { return String(localized: "Hier").lowercasedFirst }
+        let away = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: day)).day ?? 0
+        // Past the week, « mardi » alone would name another day.
+        if abs(away) > 6 { return "\(String(localized: "le")) \(SteelSeasonWords.day(day))" }
         return day.formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale))
     }
 

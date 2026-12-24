@@ -4,6 +4,8 @@ import SwiftUI
 /// date. A name opens what it names; the line opens the phase under way.
 struct SteelYearLine: View {
     let year: SteelYear
+    /// What else can be done with a goal on the line.
+    let choices: (SteelYear.Stop) -> [SteelChoice]
     let open: (SteelYear.Stop) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -86,6 +88,7 @@ struct SteelYearLine: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .steelHold(choices(stop))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1) // a line of the drawing: larger, two dates would meet
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

@@ -9,10 +9,11 @@ struct SteelOwnFoodPage: View {
     var onAdded: (String) -> Void = { _ in }
 
     /// A label's figure, typed as it is printed.
-    private enum Field: Hashable, CaseIterable { case name, kcal, carbs, protein, fat, serving }
+    private enum Field: Hashable, CaseIterable { case name, kcal, carbs, protein, fat, serving, fiber, sugar, salt, saturated }
 
     @State private var texts: [Field: String]
     @State private var editing: Field?
+    @State private var isDetailed = false
     @State private var failure: String?
     @State private var isSaving = false
     @State private var made: V1FoodProduct?
@@ -20,10 +21,17 @@ struct SteelOwnFoodPage: View {
 
     init(store: SteelFoodStore, food: V1FoodProduct?, name: String, meal: FoodLogMeal, onAdded: @escaping (String) -> Void = { _ in }) {
         (self.store, self.food, self.meal, self.onAdded) = (store, food, meal, onAdded)
-        _texts = State(initialValue: food.map { food in
-            [.name: food.name, .kcal: FoodPortion.editableFigure(food.kcalPer100g), .carbs: FoodPortion.editableFigure(food.carbsPer100g), .protein: FoodPortion.editableFigure(food.proteinPer100g),
-             .fat: FoodPortion.editableFigure(food.fatPer100g), .serving: food.servingGrams.map(FoodPortion.editableFigure) ?? ""]
-        } ?? [.name: name.trimmingCharacters(in: .whitespacesAndNewlines)])
+        _texts = State(initialValue: food.map(Self.texts(of:)) ?? [.name: name.trimmingCharacters(in: .whitespacesAndNewlines)])
+    }
+
+    private static func texts(of food: V1FoodProduct) -> [Field: String] {
+        let figures: [Field: Double?] = [
+            .kcal: food.kcalPer100g, .carbs: food.carbsPer100g, .protein: food.proteinPer100g, .fat: food.fatPer100g, .serving: food.servingGrams,
+            .fiber: food.fiberPer100g, .sugar: food.sugarPer100g, .salt: food.saltPer100g, .saturated: food.saturatedFatPer100g,
+        ]
+        var texts = figures.compactMapValues { $0.map(FoodPortion.editableFigure) }
+        texts[.name] = food.name
+        return texts
     }
 
     var body: some View {
@@ -44,7 +52,18 @@ struct SteelOwnFoodPage: View {
                 word(.serving, text(.serving).map { "\($0) g." } ?? String(localized: "combien ?"))
             }
             .padding(.top, 18)
-            if let problem = failure ?? Self.problem(texts[.name] ?? "", figures) { Text(problem).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 18) }
+            if isDetailed {
+                VStack(spacing: 0) {
+                    detail(.fiber, String(localized: "Fibres"))
+                    detail(.sugar, String(localized: "Sucres"))
+                    detail(.salt, String(localized: "Sel"))
+                    detail(.saturated, String(localized: "Gras saturés"))
+                }
+                .padding(.top, 18)
+            } else {
+                GlassWord(String(localized: "Plus de détails"), size: 17) { withAnimation(.smooth) { isDetailed = true } }.padding(.top, 18)
+            }
+            if let problem = failure ?? problem { Text(problem).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 18) }
             if let food { Text("Ce que tu as déjà noté avec « \(food.name) » ne change pas.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 18) }
         } action: {
             Button("Garder") { save() }.buttonStyle(.steelTempered).disabled(draft == nil || isSaving)
@@ -56,8 +75,12 @@ struct SteelOwnFoodPage: View {
 
     private func text(_ field: Field) -> String? { texts[field].flatMap { $0.isEmpty ? nil : $0 } }
 
-    private func word(_ field: Field, _ words: String) -> some View {
-        GlassWord(words) { editing = field }
+    private func detail(_ field: Field, _ name: String) -> some View {
+        SteelItem(name: name) { word(field, text(field).map { "\($0) g" } ?? String(localized: "combien ?"), size: 17).accessibilityLabel(name).accessibilityValue(text(field).map { "\($0) g" } ?? "") }
+    }
+
+    private func word(_ field: Field, _ words: String, size: CGFloat = 26) -> some View {
+        GlassWord(words, size: size) { editing = field }
             .steelPopover(isPresented: Binding(get: { editing == field }, set: { if !$0, editing == field { editing = nil } }), width: field == .name ? 300 : 220) {
                 SteelTextPanel(prompt: prompt(field), text: Binding(get: { texts[field] ?? "" }, set: { texts[field] = String($0.prefix(120)) }), keyboard: field == .name ? .default : .decimalPad)
             }
@@ -75,6 +98,17 @@ struct SteelOwnFoodPage: View {
         [Field.kcal, .carbs, .protein, .fat].map { field in text(field).map { FoodLogForm.amount($0, in: 0...(field == .kcal ? 900 : 100)) } ?? (field == .kcal ? nil : 0) }
     }
 
+    /// A figure the label may leave out. Left as it opened, the food's own is kept: the field shows one decimal of it.
+    private func kept(_ field: Field, _ original: Double?) -> Double? {
+        text(field) == original.map(FoodPortion.editableFigure) ? original : text(field).flatMap { FoodLogForm.amount($0, in: 0...100) }
+    }
+
+    private var problem: String? {
+        if let problem = Self.problem(texts[.name] ?? "", figures) { return problem }
+        let isRead = [Field.fiber, .sugar, .salt, .saturated].allSatisfy { FoodLogForm.optionalAmount(texts[$0] ?? "", in: 0...100) != nil }
+        return isRead ? nil : String(localized: "Une valeur n’est pas possible pour 100 g.")
+    }
+
     /// What no label could say, before it is kept.
     static func problem(_ name: String, _ figures: [Double?]) -> String? {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty, figures[0] != nil else { return nil }
@@ -84,11 +118,11 @@ struct SteelOwnFoodPage: View {
     }
 
     private var draft: FoodCustomDraft? {
-        guard let name = text(.name)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, Self.problem(name, figures) == nil, let kcal = figures[0] else { return nil }
+        guard let name = text(.name)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, problem == nil, let kcal = figures[0] else { return nil }
         return FoodCustomDraft(
             name: name, brand: food?.brand, kcalPer100g: kcal, proteinPer100g: figures[2] ?? 0, carbsPer100g: figures[1] ?? 0, fatPer100g: figures[3] ?? 0,
-            // What this page does not show is sent back as it was, or it would be erased.
-            fiberPer100g: food?.fiberPer100g, sugarPer100g: food?.sugarPer100g, saltPer100g: food?.saltPer100g, saturatedFatPer100g: food?.saturatedFatPer100g,
+            fiberPer100g: kept(.fiber, food?.fiberPer100g), sugarPer100g: kept(.sugar, food?.sugarPer100g),
+            saltPer100g: kept(.salt, food?.saltPer100g), saturatedFatPer100g: kept(.saturated, food?.saturatedFatPer100g),
             servingGrams: text(.serving).flatMap(FoodLogForm.grams)
         )
     }

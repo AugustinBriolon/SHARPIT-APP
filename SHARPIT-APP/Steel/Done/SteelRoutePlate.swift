@@ -30,9 +30,8 @@ struct SteelRoutePlate: View, Animatable {
     var blend: Double
     /// How much of the route has been run, from its start.
     var run = 1.0
-    /// Where the finger, or the replay, stands along the route; nil rests at its end.
+    /// Where the finger stands along the route; nil rests at its end.
     var finger: Double?
-    var size: CGSize?
     let label: String
     @Environment(\.colorScheme) private var colorScheme
 
@@ -49,8 +48,7 @@ struct SteelRoutePlate: View, Animatable {
 
     var body: some View {
         let day = SteelGround.daySize
-        let page = size ?? SteelGround.pageSize
-        let height: CGFloat = size?.height ?? day.height + (page.height - day.height) * grown
+        let height: CGFloat = day.height + (SteelGround.pageSize.height - day.height) * grown
         let scale: CGFloat = ground.map { pow($0.zoom, CGFloat(grown - 1)) } ?? 1
         Color.clear
         .frame(maxWidth: .infinity)

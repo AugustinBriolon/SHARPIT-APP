@@ -13,6 +13,8 @@ struct SteelGoalPage: View {
     @State private var isDeleting = false
     @State private var isNoting = false
     @State private var note = ""
+    /// How the plan asked for from here is coming.
+    @State private var planNote: String?
     @State private var linked: [V1GoalLinkedActivity] = []
     @State private var done: SteelDoneOpening?
     @Environment(\.dismiss) private var dismiss
@@ -23,8 +25,11 @@ struct SteelGoalPage: View {
         SteelLeaf(small: "", openCoach: discuss) {
             if let goal {
                 Text(small(goal)).font(SteelType.note).foregroundStyle(SharpitColor.slate).steelHead(choices(goal)).padding(.top, -20)
+                if let planNote { Text(planNote).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6) }
                 if goal.raceStatus == .awaitingResult {
                     result(goal)
+                } else if goal.raceStatus == .done {
+                    ran(goal)
                 } else if goal.kind == .race {
                     race(goal)
                 } else {
@@ -39,14 +44,9 @@ struct SteelGoalPage: View {
         .task { linked = await store.goals.linkedActivities(goalId: id) }
         .steelSheet(isPresented: $isEditing) { SteelGoalFormPage(store: store, goal: goal) }
         .steelDone($done, desk: store.desk, usualDay: usualDay, open: open)
-        .alert("Supprimer cet objectif ?", isPresented: $isDeleting) {
-            Button("Supprimer", role: .destructive) {
-                dismiss()
-                Task { await store.goals.delete(id: id) }
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("Tes séances restent. Le plan qui y menait s’arrête.")
+        .steelGoalDeletion(isPresented: $isDeleting) {
+            dismiss()
+            Task { await store.delete(goal: id) }
         }
     }
 
@@ -58,13 +58,26 @@ struct SteelGoalPage: View {
     }
 
     private func choices(_ goal: V1Goal) -> [SteelChoice] {
-        [
-            SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { isEditing = true },
-            SteelChoice(title: goal.achieved ? String(localized: "Pas encore atteint") : String(localized: "C’est atteint")) {
-                Task { await store.goals.toggleAchieved(goal) }
-            },
-            SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true },
-        ]
+        [SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { isEditing = true }]
+            + planning(goal)
+            + [store.reaching(goal), SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true }]
+    }
+
+    /// A plan leads to one dated goal at a time: drawn toward this one, it takes the place of the other.
+    private func planning(_ goal: V1Goal) -> [SteelChoice] {
+        guard !goal.isReached, let days = goal.daysRemaining, days >= 0, !store.isPlanning else { return [] }
+        let isAlreadyIts = store.plan?.goalId == goal.id
+        let other = isAlreadyIts ? nil : store.plan.flatMap { store.goals.goal(id: $0.goalId) }
+        return [SteelChoice(
+            title: isAlreadyIts ? String(localized: "Refaire le plan") : String(localized: "Faire le plan jusqu’à \(goal.title)"),
+            effect: other.map { String(localized: "À la place du plan vers \($0.title)") }, symbol: "calendar"
+        ) {
+            Task {
+                planNote = String(localized: "Je dessine tes semaines")
+                await store.draw(for: goal.id)
+                planNote = store.notice ?? String(localized: "Ton plan est prêt.")
+            }
+        }]
     }
 
     private func discuss() {
@@ -147,9 +160,32 @@ struct SteelGoalPage: View {
         let missing = RaceProjectionReadout(projection).missing
         if !missing.isEmpty {
             SteelFoldedItem(name: String(localized: "Pour une prévision plus sûre")) {
-                VStack(alignment: .leading, spacing: 8) { ForEach(missing, id: \.self) { Text($0) } }.frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(missing, id: \.self) { Text($0) }
+                    SteelSoftButton(String(localized: "Compléter mes seuils")) { open(.settings(.thresholds)) }.foregroundStyle(SharpitColor.foreground).padding(.top, 4)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.top, 22)
+        }
+    }
+
+    // MARK: - A race run
+
+    @ViewBuilder
+    private func ran(_ goal: V1Goal) -> some View {
+        SteelSentence(goal.title + ".", size: 30).padding(.top, 8)
+        if let time = goal.result?.durationSec {
+            let target = RaceTime.targetSeconds(from: goal.targetPerformance)
+            HStack(alignment: .top, spacing: 16) {
+                SteelFigure(name: String(localized: "Ton temps"), value: SteelSeasonWords.time(time))
+                if let target { SteelFigure(name: String(localized: "Ton objectif"), value: SteelSeasonWords.time(target)) }
+            }
+            .padding(.top, 24)
+            if let target { Text(SteelRace.against(time - target).capitalizedStart).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
+        }
+        if let id = goal.result?.activityId, !linked.contains(where: { $0.id == id }) {
+            SteelSoftButton(String(localized: "Voir la séance")) { done = SteelDoneOpening(id: id) }.padding(.top, 20)
         }
     }
 
@@ -161,7 +197,7 @@ struct SteelGoalPage: View {
         SteelWordFlow {
             SteelSentence(String(localized: "\(goal.title) est passée,"), size: 30)
             if found.isEmpty {
-                GlassWord(String(localized: "c’est fait."), size: 30) { Task { await store.goals.toggleAchieved(goal) } }
+                GlassWord(String(localized: "c’est fait."), size: 30) { Task { await store.toggleReached(goal) } }
             } else {
                 GlassMenu(String(localized: "quelle séance ?"), size: 30, choices: found.map { activity in
                     let time = activity.duration.map(SteelSeasonWords.time)

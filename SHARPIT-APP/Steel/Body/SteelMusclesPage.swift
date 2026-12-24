@@ -20,7 +20,16 @@ struct SteelMusclesPage: View {
             .padding(.top, 6)
             list.padding(.top, 22)
         }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                SteelDayTitle(day: store.muscles.trainingDayId, name: { $0 == TrainingDayId.today() ? String(localized: "Tes muscles") : TrainingDayId.displayName($0) }) { day in
+                    Task { await store.muscles.show(day: day) }
+                }
+            }
+        }
         .task { await store.muscles.load() }
+        // Corps and the coach speak of the muscles as they are now.
+        .onDisappear { Task { await store.muscles.show(day: TrainingDayId.today()) } }
     }
 
     @ViewBuilder

@@ -8,6 +8,7 @@ struct SteelTellPage: View {
     private enum Phase { case telling, reading, understood }
 
     @State private var meal: FoodLogMeal
+    @State private var time: FoodEatenTime
     @State private var words: String
     @State private var photo: Data?
     /// Asked once the page is there: the camera opens over it.
@@ -29,6 +30,7 @@ struct SteelTellPage: View {
     init(store: SteelFoodStore, meal: FoodLogMeal, source: PhotoSource? = nil, words: String = "", onAdded: @escaping (String) -> Void = { _ in }) {
         (self.store, self.source, self.onAdded) = (store, source, onAdded)
         _meal = State(initialValue: meal)
+        _time = State(initialValue: .initial(meal: meal, trainingDayId: store.dayId))
         _words = State(initialValue: words)
     }
 
@@ -171,17 +173,34 @@ struct SteelTellPage: View {
             SteelChoice(title: String(localized: "Recommencer"), symbol: "arrow.counterclockwise") { withAnimation(.smooth) { (phase, dishes, words, photo) = (.telling, [], "", nil) } },
         ])
         .padding(.top, 8)
+        SteelWordFlow {
+            SteelSentence(String(localized: "C’était"), size: 22)
+            GlassMenu(SteelFoodWords.within(meal), size: 22, choices: FoodLogMeal.allCases.map { option in
+                SteelChoice(title: SteelFoodWords.meal(option), isChosen: option == meal) {
+                    withAnimation(.snappy) { meal = option }
+                    time.follow(meal: option, trainingDayId: store.dayId)
+                }
+            })
+            SteelSentence(String(localized: "à"), size: 22)
+            FoodEatenTimePicker(time: $time).labelsHidden()
+        }
+        .padding(.top, 10)
         picture.padding(.top, 16)
         SteelMacroTrack(macros: SteelMacros(total)).padding(.top, 20)
         if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         ForEach($dishes) { $dish in
             VStack(alignment: .leading, spacing: 4) {
-                if dishes.count > 1 || dish.lines.count > 1 { SteelHead(title: dish.name) }
+                if dishes.count > 1 || dish.lines.count > 1 {
+                    SteelDishHead(title: dish.name, choices: [
+                        SteelChoice(title: String(localized: "Retirer ce plat"), isDestructive: true) { removeDish(dish.id) },
+                    ])
+                }
                 ForEach($dish.lines) { $line in row($line, in: dish.id) }
             }
             .padding(.top, 22)
         }
-        ForEach(reading, id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+        // Read against today and this hour: moved elsewhere, its sentences are no longer true.
+        ForEach(MealPhotoReadingRule.applies(trainingDayId: store.dayId, eatenMinute: time.sent) ? reading : [], id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
         Text(DescribedMealTotal.sourcesCaption).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 22)
     }
 
@@ -215,6 +234,8 @@ struct SteelTellPage: View {
         }
     }
 
+    private func removeDish(_ id: DescribedDish.ID) { withAnimation(.smooth) { dishes.removeAll { $0.id == id } } }
+
     private func remove(_ line: DescribedFoodLine.ID, from dish: DescribedDish.ID) {
         guard let index = dishes.firstIndex(where: { $0.id == dish }) else { return }
         dishes[index].lines.removeAll { $0.id == line }
@@ -222,10 +243,9 @@ struct SteelTellPage: View {
     }
 
     private var ready: [DescribedDishDrafts] {
-        let time = FoodEatenTime.initial(meal: meal, trainingDayId: store.dayId).sent
-        return dishes.compactMap { $0.drafts(trainingDayId: store.dayId, meal: meal) }.map { dish in
+        dishes.compactMap { $0.drafts(trainingDayId: store.dayId, meal: meal) }.map { dish in
             var dish = dish
-            for index in dish.drafts.indices { dish.drafts[index].eatenMinute = time }
+            for index in dish.drafts.indices { dish.drafts[index].eatenMinute = time.sent }
             return dish
         }
     }

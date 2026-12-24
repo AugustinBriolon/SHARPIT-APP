@@ -66,6 +66,24 @@ final class SteelSeasonStore {
         return goals.activities.filter { $0.date >= week.weekStart && $0.date < end }.reduce(0) { $0 + ($1.duration ?? 0) }
     }
 
+    // MARK: - A goal
+
+    func toggleReached(_ goal: V1Goal) async {
+        await goals.toggleAchieved(goal)
+        if goals.goal(id: goal.id)?.achieved == goal.achieved { sayRefusal() }
+    }
+
+    func delete(goal id: String) async {
+        await goals.delete(id: id)
+        // The plan that led to it went with it.
+        if goals.goal(id: id) == nil { await readPlan() } else { sayRefusal() }
+    }
+
+    /// The goals put the change back by themselves, without a word.
+    private func sayRefusal() {
+        if let reason = goals.errorMessage { SharpitWriteFailures.shared.report(reason) }
+    }
+
     // MARK: - The plan
 
     /// Drawn again from today; the sessions already in the calendar stay.

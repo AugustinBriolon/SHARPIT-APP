@@ -5,21 +5,33 @@ struct SteelStrainPage: View {
     let store: SteelBodyStore
     let open: SteelOpener
 
-    private var effort: V1EffortResponse? { store.day.effort }
+    /// The day turned to; nil stays on Jour's.
+    @State private var turned: String?
+    private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(store.day.today.dayId)) {
-            if let effort {
-                SteelWhy(lead: store.day.today.isToday ? String(localized: "Aujourd’hui,") : String(localized: "Ce jour-là,"), word: word(effort), reasons: reasons(effort)).padding(.top, 8)
-                figure(effort).padding(.top, 16)
-                week(effort).padding(.top, 34)
-                fitness(effort).padding(.top, 38)
-                ahead(effort).padding(.top, 34)
-            } else {
-                SteelSentence(String(localized: "Je n’ai pas encore lu ton effort."), size: 26).padding(.top, 8)
-            }
-        }
+        SteelDayLeaf(
+            day: shown, marker: store.day.marker(.effort),
+            openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ton effort"), symbol: "flame"))) },
+            refresh: { await store.day.read(shown) }, select: { turned = $0 }
+        ) { page($0) }
         .task { if store.adaptation == nil { await store.load() } }
+        .task(id: shown) { await store.turn(to: shown) }
+    }
+
+    @ViewBuilder
+    private func page(_ day: String) -> some View {
+        let effort = store.day.reads[day]?.effort
+        if let effort {
+            SteelWhy(lead: day == TrainingDayId.today() ? String(localized: "Aujourd’hui,") : String(localized: "Ce jour-là,"), word: word(effort), reasons: reasons(effort)).padding(.top, 8)
+            figure(effort).padding(.top, 16)
+            fatigue(effort)
+            week(effort).padding(.top, 34)
+            fitness(effort).padding(.top, 38)
+            ahead(effort, day).padding(.top, 34)
+        } else {
+            SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ton effort")) { Task { await store.day.read(day) } }
+        }
     }
 
     private func word(_ effort: V1EffortResponse) -> String {
@@ -32,6 +44,9 @@ struct SteelStrainPage: View {
         [
             effort.targetBand.map { (String(localized: "Ta zone : \(SteelBodyWords.number($0.low)) à \(SteelBodyWords.number($0.high))"), String(localized: "Ce que ton corps peut prendre")) },
             effort.load.daily > 0 ? (String(localized: "Charge \(Int(effort.load.daily.rounded()))"), String(localized: "Ton entraînement du jour")) : nil,
+            effort.composition.signals.stress.map { (String(localized: "Stress \(Int($0.rounded())) sur 100"), String(localized: "Ta journée, hors séance")) },
+            effort.composition.signals.bodyBattery.map { (String(localized: "Énergie \(Int($0.rounded())) sur 100"), String(localized: "Ce que ta montre estime qu’il te reste")) },
+            effort.load.weekly > 0 ? (String(localized: "Charge \(Int(effort.load.weekly.rounded())) sur sept jours"), String(localized: "\(Int(effort.load.avgWeeklyTss.rounded())) d’habitude")) : nil,
             effort.composition.signals.steps.map { (String(localized: "\(EffortReadout.steps($0)) pas"), String(localized: "Le reste de ta journée")) },
         ].compactMap(\.self)
     }
@@ -44,6 +59,19 @@ struct SteelStrainPage: View {
             SteelEnds(from: "0", to: "\(EffortReadout.strainScale)")
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// What tires the most, the rest behind its word.
+    @ViewBuilder
+    private func fatigue(_ effort: V1EffortResponse) -> some View {
+        let read = effort.dimensions.filter { $0.available && $0.score != nil }.sorted { ($0.score ?? 0) > ($1.score ?? 0) }
+        if let first = read.first {
+            SteelWhy(
+                lead: String(localized: "Ce qui te fatigue le plus :"), word: first.label.lowercasedFirst + ".",
+                reasons: read.map { ($0.label, [$0.intensity, $0.score.map { String(localized: "\(Int($0.rounded())) sur 100") }].compactMap(\.self).joined(separator: ", ")) }, size: 22
+            )
+            .padding(.top, 34)
+        }
     }
 
     // MARK: - The week
@@ -59,7 +87,7 @@ struct SteelStrainPage: View {
                     names: days.map { day in
                         TrainingDayId.date(day.date).map { $0.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: "") } ?? ""
                     },
-                    ink: .indigo, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 90
+                    ink: .indigo, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 90, choose: { turned = days[$0].date }
                 )
             }
         }
@@ -97,9 +125,9 @@ struct SteelStrainPage: View {
     }
 
     @ViewBuilder
-    private func ahead(_ effort: V1EffortResponse) -> some View {
+    private func ahead(_ effort: V1EffortResponse, _ day: String) -> some View {
         SteelPairs {
-            if let index = store.adaptation?.index, let trend = store.adaptation?.trendLabel {
+            if store.adaptation?.trainingDayId == day, let index = store.adaptation?.index, let trend = store.adaptation?.trendLabel {
                 SteelWideRule(name: String(localized: "Tu progresses"), value: "\(Int(index.rounded()))", note: trend == "—" ? String(localized: "sur 100") : trend.lowercasedFirst, place: min(1, max(0, index / 100)), usual: 0.6...1, ink: .moss)
             }
             if effort.load.acwr > 0 {

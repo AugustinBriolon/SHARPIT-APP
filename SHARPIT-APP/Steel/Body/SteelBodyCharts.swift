@@ -152,7 +152,10 @@ struct SteelBars: View {
     /// A level to reach, dashed across.
     var aim: Double?
     var height: CGFloat = 104
+    /// Opens the day of a bar.
+    var choose: ((Int) -> Void)?
     @State private var isGrown = false
+    @State private var width: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -175,6 +178,12 @@ struct SteelBars: View {
                 }
             }
             .frame(height: height)
+            .contentShape(.rect)
+            .gesture(SpatialTapGesture().onEnded { touch in
+                guard width > 0 else { return }
+                choose?(min(names.count - 1, max(0, Int(touch.location.x / width * CGFloat(names.count)))))
+            }, isEnabled: choose != nil)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .steelSeen { isGrown = true }
             .overlay(alignment: .bottom) {
                 if let aim {
@@ -306,7 +315,7 @@ struct SteelWhy: View {
                             ForEach(reasons, id: \.name) { reason in
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(reason.name).font(SteelType.font(16, weight: .medium))
-                                    Text(reason.detail).font(SteelType.note).foregroundStyle(SharpitColor.slate)
+                                    if !reason.detail.isEmpty { Text(reason.detail).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                                 }
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityElement(children: .combine)

@@ -56,6 +56,7 @@ nonisolated enum SteelWeekReading {
 
     /// The nearest free day still ahead, for a session to catch up.
     static func freeDay(for sessions: [SteelSession], today: Int) -> Int? {
+        guard today < 7 else { return nil }
         let taken = Set(sessions.filter { $0.state != .missed }.map(\.day))
         return (max(0, today)..<7).first { !taken.contains($0) }
     }

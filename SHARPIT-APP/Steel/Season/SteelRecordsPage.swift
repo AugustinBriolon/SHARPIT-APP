@@ -9,6 +9,8 @@ struct SteelRecordsPage: View {
     @State private var sport: RecordSport
     @State private var index: Int?
     @State private var done: SteelDoneOpening?
+    /// The other record whose best marks are shown.
+    @State private var unfolded: String?
 
     /// A distance run or a duration held at full power.
     struct Mark: Identifiable, Equatable {
@@ -120,10 +122,39 @@ struct SteelRecordsPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Autres records")).padding(.bottom, 4)
                 ForEach(kinds) { kind in
-                    if let best = kind.entries.first {
+                    if kind.entries.count > 1 {
+                        ranking(kind)
+                    } else if let best = kind.entries.first {
                         row(name: kind.label, value: best.displayValue, note: SteelSeasonWords.day(best.date), id: best.activityId)
                     }
                 }
+            }
+        }
+    }
+
+    /// Its best mark, and at the touch the ones behind it, each opening its session.
+    @ViewBuilder
+    private func ranking(_ kind: V1RecordCategory) -> some View {
+        let isOpen = unfolded == kind.key
+        if let best = kind.entries.first {
+            Button { withAnimation(.snappy(duration: 0.28)) { unfolded = isOpen ? nil : kind.key } } label: {
+                SteelItem(name: kind.label, note: SteelSeasonWords.day(best.date)) {
+                    HStack(spacing: 8) {
+                        SteelItemValue(text: best.displayValue)
+                        Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).opacity(0.6).rotationEffect(.degrees(isOpen ? 180 : 0))
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? String(localized: "Ouvert") : String(localized: "Fermé"))
+            if isOpen {
+                VStack(spacing: 0) {
+                    ForEach(kind.entries.prefix(5)) { entry in
+                        row(name: entry.displayValue, value: SteelSeasonWords.day(entry.date), note: entry.title, id: entry.activityId)
+                    }
+                }
+                .padding(.leading, 16)
+                .transition(.opacity)
             }
         }
     }
