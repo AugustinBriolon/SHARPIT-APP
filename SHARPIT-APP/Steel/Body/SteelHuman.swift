@@ -60,10 +60,13 @@ nonisolated enum SteelHumanShape: String, Sendable, CaseIterable {
 
     static let key = "sharpit.steelHuman"
 
-    /// The athlete's own body, for the pages that do not read the profile.
-    static func keep(_ sex: AthleteSex?) {
+    /// The athlete's own body, for the pages that do not read the profile. Only written when it changes,
+    /// and never while a store is made: a write redraws the root view, which makes the stores again, and
+    /// the app span at launch until iOS killed it (2026-12-24).
+    static func keep(_ sex: AthleteSex?, in defaults: UserDefaults = .standard) {
         guard sex == .female || sex == .male else { return }
-        UserDefaults.standard.set(SteelHumanShape(sex, chosen: .man).rawValue, forKey: key)
+        let own = SteelHumanShape(sex, chosen: .man).rawValue
+        if defaults.string(forKey: key) != own { defaults.set(own, forKey: key) }
     }
 }
 

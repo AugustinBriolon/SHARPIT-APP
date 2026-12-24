@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import RealityKit
+import SwiftData
 import SwiftUI
 import Testing
 @testable import Sharpit
@@ -144,6 +145,18 @@ struct SteelBodyTests {
     @Test func theBodyShownIsTheAthletesOwn() {
         #expect(SteelHumanShape(.female, chosen: .man) == .woman && SteelHumanShape(.male, chosen: .woman) == .man)
         #expect(SteelHumanShape(.other, chosen: .woman) == .woman && SteelHumanShape(nil, chosen: .man) == .man)
+    }
+
+    @Test func makingTheStoresWritesNoSetting() throws {
+        // A write redraws the root view, which makes the stores again: the app span until iOS killed it.
+        let key = SteelHumanShape.key, before = UserDefaults.standard.string(forKey: key)
+        defer { UserDefaults.standard.set(before, forKey: key) }
+        UserDefaults.standard.removeObject(forKey: key)
+        let container = try ModelContainer(for: CachedResponse.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        ResponseCache.write(data: Data(#"{"sex":"female"}"#.utf8), key: ResponseCacheKey.athleteProfile, context: container.mainContext)
+        let store = SteelBodyDemo.store(context: container.mainContext)
+        #expect(store.sex == .female)
+        #expect(UserDefaults.standard.string(forKey: key) == nil)
     }
 
     @Test func pinchingKeepsThePointUnderTheFingers() {

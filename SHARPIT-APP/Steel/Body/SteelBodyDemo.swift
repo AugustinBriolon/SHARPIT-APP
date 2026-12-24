@@ -1,4 +1,5 @@
 #if DEBUG
+import SwiftData
 import SwiftUI
 
 /// A made-up body: a short night, tired calves, a knee on the mend, a year of heart.
@@ -22,11 +23,11 @@ enum SteelBodyDemo {
         return AnyView(SteelBodyDemoPage(leaf: leaves[state]))
     }
 
-    static func store() -> SteelBodyStore {
+    static func store(context: ModelContext? = nil) -> SteelBodyStore {
         let day = SteelDemoBodyDay()
         return SteelBodyStore(
             day: SteelDayStore(today: day, signals: day, nutrition: day, status: SteelDemoStatus(isSick: false), wellness: SteelDemoWellness(), tokenProvider: { "demo" }, modelContext: nil),
-            services: services, tokenProvider: { "demo" }, modelContext: nil
+            services: services, tokenProvider: { "demo" }, modelContext: context
         )
     }
 

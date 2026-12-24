@@ -74,7 +74,6 @@ final class SteelBodyStore {
             tokenProvider: tokenProvider, healthWriter: services.healthWriter
         )
         keptSex = ResponseCache.read(V1AthleteProfile.self, key: ResponseCacheKey.athleteProfile, context: modelContext)?.sex
-        SteelHumanShape.keep(keptSex)
         muscles = MuscleFreshnessStore(client: services.muscles, tokenProvider: tokenProvider, modelContext: modelContext)
         zones = SensitiveZonesStore(client: services.zones, profileClient: services.profile, tokenProvider: tokenProvider, modelContext: modelContext)
         blood = BloodTestsStore(client: services.blood, tokenProvider: tokenProvider, modelContext: modelContext)
