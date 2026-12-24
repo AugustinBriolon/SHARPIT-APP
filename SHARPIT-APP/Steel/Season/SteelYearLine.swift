@@ -148,8 +148,12 @@ struct SteelYearLine: View {
         }
     }
 
+    private func note(_ stop: SteelYear.Stop) -> some View {
+        Text(stop.note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+    }
+
     private func name(_ stop: SteelYear.Stop) -> some View {
-        let isLarge = stop.kind.isLarge
+        let isLarge = stop.kind.isLarge, isUnder = stop.kind.isNow && !typeSize.isAccessibilitySize
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         return Button { open(stop) } label: {
             layout {
@@ -157,8 +161,10 @@ struct SteelYearLine: View {
                     .font(SteelType.font(isLarge ? 24 : 18, weight: isLarge ? .medium : .regular, relativeTo: .title2))
                     .tracking(isLarge ? -0.8 : -0.2)
                     .minimumScaleFactor(0.6)
+                    // Today's says what it counts: too long to stand beside.
+                    .overlay(alignment: .bottomLeading) { if isUnder { note(stop).fixedSize().offset(y: 15) } }
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                Text(stop.note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).minimumScaleFactor(0.8).layoutPriority(1)
+                if !isUnder { note(stop).minimumScaleFactor(0.8).layoutPriority(1) }
             }
             .lineLimit(1)
             .opacity(isLarge ? 1 : 0.82)
@@ -174,5 +180,6 @@ struct SteelYearLine: View {
 }
 
 private extension SteelYear.Stop.Kind {
+    var isNow: Bool { if case .now = self { true } else { false } }
     var isLarge: Bool { if case .phase = self { false } else { true } }
 }

@@ -94,7 +94,11 @@ struct SteelCoachPage: View {
     /// the same corner, and the words follow.
     private func arrive(on tab: ShellTab) {
         unfolds = false
-        guard tab == .coach else { return isHere = false }
+        guard tab == .coach else {
+            // Brought by the page it was opened from, and nothing asked: the next visit is about something else.
+            if talk.draft.isEmpty, talk.pendingPhoto == nil { talk.dropContext() }
+            return isHere = false
+        }
         guard !reduceMotion else {
             isHere = true
             visits += 1
@@ -197,8 +201,9 @@ struct SteelCoachPage: View {
             store: store, food: food, message: message,
             answersPhoto: talk.messages.firstIndex { $0.id == message.id }.map { $0 > 0 && talk.messages[$0 - 1].photo != nil } ?? false,
             ask: message.id == talk.messages.last?.id && talk.acceptsSuggestion && !dictation.isListening ? { ask($0, about: nil) } : nil,
-            open: away, follow: follow
+            isLast: message.id == talk.messages.last?.id, open: away, follow: follow
         )
+        .equatable()
         .id(message.id)
     }
 

@@ -103,7 +103,11 @@ struct SteelDayPage: View {
                     let gone = min(1, max(0, (-proxy.frame(in: .scrollView).minY - 150) / 180))
                     return ring.scaleEffect(1 - 0.25 * gone, anchor: .bottom).opacity(1 - gone)
                 }
-                SteelGaugeRow(gauges: store.gauges(on: day).followed(features)) { open(.gauge($0)) }.padding(.top, 6)
+                SteelGaugeRow(gauges: store.gauges(on: day).followed(features)) { kind in
+                    // Nothing eaten yet: what is wanted is to write it down.
+                    let isToNote = kind == .fuel && day == TrainingDayId.today() && store.gauges(on: day).contains { $0.kind == .fuel && $0.filled == nil }
+                    open(isToNote ? .noteMeal : .gauge(kind))
+                }.padding(.top, 6)
                 below(facts: facts, day: day).padding(.top, 34)
             }
             .steelColumn()

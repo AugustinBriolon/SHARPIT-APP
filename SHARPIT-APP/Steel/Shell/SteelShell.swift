@@ -73,6 +73,7 @@ private struct SteelPages<Shipped: View>: View {
     /// What is open in each tab.
     @State private var paths: [ShellTab: [Route]] = [:]
     @State private var pushers = Dictionary(uniqueKeysWithValues: ShellTab.allCases.map { ($0, SteelPusher()) })
+    @State private var subjects = SteelSubjects()
     @State private var sheet: Sheet?
     /// The coach is laid out once under the launch picture: built at the touch, its page held the bar still.
     @State private var isWarming = true
@@ -328,6 +329,8 @@ private struct SteelPages<Shipped: View>: View {
             if tab == .today, !day.today.isToday { Task { await day.select(day: .now) } }
             if tab == .plan { plan.goToToday() }
         }
+        // From a page about something, the coach opens on it.
+        if tab == .coach, router.selectedTab != .coach, let talk = subjects.open { return talk() }
         router.tabBarSelected(tab)
     }
 
@@ -352,6 +355,7 @@ private struct SteelPages<Shipped: View>: View {
             root().navigationDestination(for: Route.self) { page(of: $0) }
         }
         .environment(\.steelPusher, pushers[tab])
+        .environment(\.steelSubjects, subjects)
         .tint(SharpitColor.foreground)
     }
 
@@ -388,7 +392,7 @@ private struct SteelPages<Shipped: View>: View {
             default: push(.me(route))
             }
         case .memory: push(.memory)
-        case .ownFoods: push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
+        case .ownFoods, .noteMeal: push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
         case .coach: router.select(.coach)
         case .plan(let day):
             plan.selectedOffset = plan.offset(forWeekContaining: day)

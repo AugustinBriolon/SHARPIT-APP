@@ -63,6 +63,7 @@ final class SteelBodyStore {
 
     private let services: SteelBodyServices
     let tokenProvider: () async throws -> String
+    private let gate = LoadGate()
 
     init(day: SteelDayStore, services: SteelBodyServices, tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?) {
         self.day = day
@@ -100,6 +101,14 @@ final class SteelBodyStore {
         let shown = asked ?? day.today.dayId
         if leaf == .fuel { Task { await food.show(day: shown) } }
         if leaf == .journal, journal.trainingDayId != shown, let date = TrainingDayId.date(shown) { Task { await journal.selectDate(date) } }
+    }
+
+    /// Coming back from a page of its own reads nothing again; what is written here reads itself.
+    func loadIfStale() async {
+        await gate.run {
+            await self.load()
+            return self.overview != nil
+        }
     }
 
     func load() async {
@@ -286,7 +295,11 @@ final class SteelBodyStore {
         }
     }
 
-    func importStore() -> BloodTestImportStore { BloodTestImportStore(client: services.blood, tokenProvider: tokenProvider) }
+    func importStore() -> BloodTestImportStore {
+        gate.invalidate()
+        return BloodTestImportStore(client: services.blood, tokenProvider: tokenProvider)
+    }
+
     func readingStore() -> BloodTestReadingStore { BloodTestReadingStore(client: services.blood, tokenProvider: tokenProvider) }
 }
 

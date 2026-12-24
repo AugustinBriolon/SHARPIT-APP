@@ -284,10 +284,9 @@ final class CoachStore {
             var assembler = CoachUIMessageAssembler(parts: messages.first { $0.id == id }?.parts ?? [])
             var answerId = id
 
-            for try await chunk in client.reply(to: request, token: token) {
-                try Task.checkCancellation()
-                assembler.apply(chunk)
-                guard let index = messages.firstIndex(where: { $0.id == answerId }) else { break }
+            /// Words come faster than a screen draws: shown thirty times a second, all the rest at once.
+            func show() {
+                guard let index = messages.firstIndex(where: { $0.id == answerId }) else { return }
                 if let serverId = assembler.messageId, serverId != answerId {
                     messages[index] = messages[index].reidentified(as: serverId)
                     answerId = serverId
@@ -295,6 +294,23 @@ final class CoachStore {
                 messages[index].parts = assembler.parts
                 messages[index].text = assembler.text
                 CoachReplyLiveActivityController.shared.update(steps: CoachActivity.steps(parts: assembler.parts))
+            }
+            var shownAt = ContinuousClock.now - .seconds(1), isBehind = false
+            do {
+                for try await chunk in client.reply(to: request, token: token) {
+                    try Task.checkCancellation()
+                    assembler.apply(chunk)
+                    let isWords = chunk["type"]?.string == "text-delta" || chunk["type"]?.string == "reasoning-delta"
+                    isBehind = isWords && ContinuousClock.now - shownAt < .milliseconds(33)
+                    if isBehind { continue }
+                    show()
+                    shownAt = .now
+                }
+                if isBehind { show() }
+            } catch {
+                // What had come is kept, whatever cut it.
+                if isBehind { show() }
+                throw error
             }
             // A stop that lands before the first chunk ends the loop quietly rather than
             // throwing: it is still a stop, not a coach that did not answer.

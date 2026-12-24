@@ -16,7 +16,7 @@ extension View {
     }
 
     /// The head of a page that is not a `SteelLeaf`: its name, whether it is a key session, what else can be
-    /// done with it, and the coach.
+    /// done with it, and what it hands the coach.
     func steelBar(_ title: String, isKey: Bool = false, choices: [SteelChoice] = [], openCoach: (() -> Void)? = nil) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -30,11 +30,46 @@ extension View {
                         }
                     }
                 }
-                if let openCoach {
-                    ToolbarItem(placement: .topBarTrailing) { Button("En parler au coach", systemImage: SteelKnot.symbol, action: openCoach).tint(Color(red: 0.05, green: 0.70, blue: 0.36)) }
-                }
                 if !choices.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { SteelMore(choices: choices) }
+                }
+            }
+            .modifier(SteelTalksOf(openCoach: openCoach))
+    }
+}
+
+/// What the page on screen is about: the coach's button in the bar takes it along, so no page needs a
+/// second one.
+final class SteelSubjects {
+    fileprivate var pages: [SteelSubject] = []
+
+    /// Opens the coach on the page on screen; nil where the page is about nothing in particular.
+    var open: (() -> Void)? { pages.last?.open }
+}
+
+private final class SteelSubject {
+    var open: (() -> Void)?
+}
+
+private struct SteelTalksOf: ViewModifier {
+    let openCoach: (() -> Void)?
+    @State private var subject = SteelSubject()
+    @Environment(\.steelSubjects) private var subjects
+
+    func body(content: Content) -> some View {
+        // Kept fresh as the page turns to another day.
+        let _ = (subject.open = openCoach)
+        content
+            .onAppear {
+                guard let subjects, openCoach != nil else { return }
+                subjects.pages.removeAll { $0 === subject }
+                subjects.pages.append(subject)
+            }
+            .onDisappear { subjects?.pages.removeAll { $0 === subject } }
+            .toolbar {
+                // In a sheet the bar is out of reach.
+                if subjects == nil, let openCoach {
+                    ToolbarItem(placement: .topBarTrailing) { Button("En parler au coach", systemImage: SteelKnot.symbol, action: openCoach).tint(Color(red: 0.05, green: 0.70, blue: 0.36)) }
                 }
             }
     }
@@ -57,6 +92,8 @@ final class SteelPusher {
 extension EnvironmentValues {
     /// Nil in a sheet, which keeps its own pages.
     @Entry var steelPusher: SteelPusher?
+    /// Nil in a sheet too, over the bar.
+    @Entry var steelSubjects: SteelSubjects?
 }
 
 private struct SteelPush<Item: Hashable, Page: View>: ViewModifier {
@@ -88,6 +125,7 @@ struct SteelSheetRoot<Page: View>: View {
             }
         }
         .environment(\.steelPusher, nil)
+        .environment(\.steelSubjects, nil)
         .tint(SharpitColor.foreground)
         .presentationDetents([.large])
     }

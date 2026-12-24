@@ -45,8 +45,14 @@ struct SteelFoodPage: View {
         .steelSheet(item: $leaf.only { !$0.isRead }) { page($0) }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task {
-            await store.load()
-            if let start, !hasStarted { (leaf, hasStarted) = (start, true) }
+            async let read: Void = store.load()
+            if let start, !hasStarted {
+                hasStarted = true
+                // The page has come in: a sheet asked for during its push is lost. The meals are read meanwhile.
+                try? await Task.sleep(for: .milliseconds(400))
+                leaf = start
+            }
+            await read
             await store.allowance.load()
             await store.loadBeside()
         }

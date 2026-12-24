@@ -40,7 +40,7 @@ struct SteelRecoveryPage: View {
 
     private func reasons(_ recovery: V1RecoveryResponse) -> [(name: String, detail: String)] {
         recovery.dimensions.filter { $0.score != nil }.sorted { ($0.score ?? 0) < ($1.score ?? 0) }.enumerated().map { index, part in
-            let name = RecoveryReadout.dimensionLabel(part.key)
+            let name = Self.name(part)
             return (index == 0 && recovery.limiter != nil ? String(localized: "\(name), ce qui pèse le plus") : name, String(localized: "\(Int((part.score ?? 0).rounded())) sur 100"))
         }
     }
@@ -65,9 +65,14 @@ struct SteelRecoveryPage: View {
         SteelPairs {
             ForEach(recovery.dimensions) { part in
                 let said = said(part, recovery, store.day.reads[day])
-                SteelWideRule(name: RecoveryReadout.dimensionLabel(part.key), value: said.value, note: said.note, place: said.place, usual: said.usual, ink: said.ink)
+                SteelWideRule(name: Self.name(part), value: said.value, note: said.note, place: said.place, usual: said.usual, ink: said.ink)
             }
         }
+    }
+
+    /// A mark out of 100, not a load: under the same word it read as one.
+    private static func name(_ part: V1RecoveryDimension) -> String {
+        part.key == "loadContext" ? String(localized: "Entraînement") : RecoveryReadout.dimensionLabel(part.key)
     }
 
     private func said(_ part: V1RecoveryDimension, _ recovery: V1RecoveryResponse, _ read: SteelDayStore.Read?) -> (value: String, note: String, place: Double?, usual: ClosedRange<Double>, ink: SteelInk) {
@@ -79,9 +84,7 @@ struct SteelRecoveryPage: View {
             guard let hrv = recovery.today.hrv, let low = recovery.today.hrvBaselineLow, let high = recovery.today.hrvBaselineHigh, low < high else { return (score, String(localized: "sur 100"), place, sound, .azure) }
             return ("\(Int(hrv.rounded())) ms", String(localized: "\(Int(low.rounded())) à \(Int(high.rounded())) d’habitude"), SteelGauge.place(hrv, in: low...high), SteelGauge.band, .azure)
         case "sleep": return (score, read?.sleep?.durationMin.map(SteelBodyWords.minutes) ?? String(localized: "sur 100"), place, sound, .indigo)
-        case "loadContext":
-            let load = read?.effort?.cardioLoad.map { String(localized: "fatigue \(Int($0.atl.rounded())), forme \(Int($0.ctl.rounded()))") }
-            return (score, load ?? String(localized: "sur 100"), place, sound, .copper)
+        case "loadContext": return (score, String(localized: "sur 100"), place, sound, .copper)
         default:
             return (part.score == nil ? String(localized: "à dire") : score, String(localized: "ce matin"), place, sound, .moss)
         }

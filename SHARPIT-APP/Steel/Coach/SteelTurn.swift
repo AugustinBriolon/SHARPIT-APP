@@ -1,22 +1,27 @@
 import SwiftUI
 
 /// One turn. The athlete's words lie in a shallow of the steel, on the right; the coach's are the page itself.
-struct SteelTurn: View {
+struct SteelTurn: View, Equatable {
     let store: SteelCoachStore
     let food: SteelFoodStore
     let message: CoachMessage
     let answersPhoto: Bool
     /// Sends a question as the athlete's own; nil unless this is the last answer, settled.
     let ask: ((String) -> Void)?
+    /// Given, not read: read from the thread, every turn was laid out again at each word of the last one.
+    let isLast: Bool
     let open: SteelOpener
     let follow: (NotificationDestination) -> Void
 
     private var talk: CoachStore { store.talk }
-    private var isLast: Bool { message.id == talk.messages.last?.id }
     private var isStreaming: Bool { talk.isReplying && isLast && message.role == .assistant }
 
     var body: some View {
         if message.role == .user { said } else { answered }
+    }
+
+    nonisolated static func == (left: Self, right: Self) -> Bool {
+        left.message == right.message && left.isLast == right.isLast && left.answersPhoto == right.answersPhoto && (left.ask == nil) == (right.ask == nil)
     }
 
     // MARK: - The athlete

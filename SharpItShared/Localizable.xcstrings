@@ -98689,6 +98689,38 @@
           }
         }
       }
+    },
+    "leur charge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "their load"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "leur charge"
+          }
+        }
+      }
+    },
+    "L’effort compte toute ta journée, la charge seulement tes séances." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort counts your whole day, load only your sessions."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’effort compte toute ta journée, la charge seulement tes séances."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

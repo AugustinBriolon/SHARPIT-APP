@@ -34,7 +34,7 @@ struct SteelYear: Equatable, Sendable {
         var stops = season.spans.filter { $0.phase != .race }.map { span in
             Stop(id: "phase-\(span.weeks.lowerBound)", kind: .phase(span.phase), name: span.phase.label, note: SteelSeasonWords.day(season.weeks[span.weeks.lowerBound].start, now: now), share: share(season.weeks[span.weeks.lowerBound].start))
         }
-        stops.append(Stop(id: "now", kind: .now(season.weeks[here].phase), name: String(localized: "Aujourd’hui"), note: Self.short(season.weeks[here]), share: share(now)))
+        stops.append(Stop(id: "now", kind: .now(season.weeks[here].phase), name: String(localized: "Aujourd’hui"), note: Self.load(of: season.weeks[here]) ?? "", share: share(now)))
         for (goal, day) in behind {
             stops.append(Stop(id: goal.id, kind: .goal(isRun: true), name: goal.title, note: [SteelSeasonWords.day(day, now: now), goal.result?.durationSec.map(SteelSeasonWords.time)].compactMap(\.self).joined(separator: ", "), share: share(day)))
         }
@@ -54,12 +54,6 @@ struct SteelYear: Equatable, Sendable {
         case (nil, let asked?): String(localized: "\(asked) de charge prévue")
         case (nil, nil): nil
         }
-    }
-
-    /// « 122 sur 295 »: beside « Aujourd’hui » there is room for no more.
-    private static func short(_ week: SteelSeasonWeeks.Week) -> String {
-        let done = Int((week.done ?? 0).rounded())
-        return week.asked.map { String(localized: "\(done) sur \(Int($0.rounded()))") } ?? "\(done)"
     }
 
     /// Where each name stands, so that two close dates are never written one over the other: as near its

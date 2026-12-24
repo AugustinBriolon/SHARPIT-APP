@@ -99,6 +99,8 @@ struct StubCoachClient: CoachChatServing {
     /// Raw chunks, sent instead of `deltas` when set.
     var chunks: [JSONValue]?
     var failure: (any Error)?
+    /// Thrown once the words are out: the connection cut in the middle of an answer.
+    var cut: (any Error)?
 
     func reply(to request: CoachChatRequest, token: String) -> AsyncThrowingStream<JSONValue, Error> {
         AsyncThrowingStream { continuation in
@@ -107,7 +109,7 @@ struct StubCoachClient: CoachChatServing {
                 return
             }
             (chunks ?? Self.textChunks(deltas)).forEach { continuation.yield($0) }
-            continuation.finish()
+            continuation.finish(throwing: cut)
         }
     }
 
@@ -207,6 +209,17 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
     await coach.send()
 
     #expect(coach.failure?.contains("Reconnecte") == true)
+}
+
+/// Words are shown thirty times a second: those that came between two showings are not lost with the line.
+@MainActor
+@Test func anAnswerCutShortKeepsItsLastWords() async {
+    let coach = store(StubCoachClient(deltas: ["Tu ", "peux ", "y aller."], cut: URLError(.networkConnectionLost)))
+    coach.draft = "Je pousse demain ?"
+
+    await coach.send()
+
+    #expect(coach.messages.last?.text == "Tu peux y aller.")
 }
 
 @MainActor

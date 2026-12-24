@@ -59,7 +59,7 @@ struct SteelBodyPage: View {
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task {
             async let now: Void = store.day.read(day)
-            async let rest: Void = store.load()
+            async let rest: Void = store.loadIfStale()
             _ = await (now, rest)
         }
         // A session may have come in while the app was away.

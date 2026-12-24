@@ -81,7 +81,8 @@ struct SteelStrainPage: View {
         let loads = store.track(.load, on: shown)
         if !loads.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                SteelHead(title: String(localized: "Ta charge"))
+                SteelHead(title: String(localized: "Tes séances"), trailing: String(localized: "leur charge"))
+                Text("L’effort compte toute ta journée, la charge seulement tes séances.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                 SteelTimeline(points: loads, ink: .indigo, look: .bars, says: { "\(Int($0.rounded()))" }, chosen: Binding(get: { shown }, set: { turned = $0 }))
             }
         }
