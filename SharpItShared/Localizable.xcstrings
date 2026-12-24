@@ -98066,22 +98066,6 @@
         }
       }
     },
-    "Retourner" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn around"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retourner"
-          }
-        }
-      }
-    },
     "courte" : {
       "localizations" : {
         "en" : {
@@ -98686,6 +98670,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld de charge prévue"
+          }
+        }
+      }
+    },
+    "Variabilité du cœur %lld ms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability %lld ms"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variabilité du cœur %lld ms"
           }
         }
       }

@@ -102,18 +102,22 @@ struct SteelTimeTests {
         #expect(SteelDayFacts(bedtime: 9, wake: 2).hours == 4...14)
     }
 
-    @Test("A measure stands in its band when it is usual, out of it when it is not")
+    @Test("A ring is full once its goal is reached, and never empty when the measure is known")
     func gaugesStandAgainstTheBand() throws {
         #expect(SteelGauge.sleep(minutes: nil, target: 480).says == "—")
-        let usual = try #require(SteelGauge.recovery(hrv: 68, low: 62, high: 74).place)
-        #expect(SteelGauge.band.contains(usual))
-        let low = try #require(SteelGauge.recovery(hrv: 50, low: 62, high: 74).place)
-        #expect(low < SteelGauge.band.lowerBound)
-        let noon = try #require(SteelGauge.fuel(eaten: 900, goal: 2_400).place)
-        #expect(noon > 0.05 && noon < SteelGauge.band.lowerBound)
+        // Seven hours slept of eight are seven eighths of the ring.
+        #expect(SteelGauge.sleep(minutes: 420, target: 480).filled == 0.875)
+        #expect(SteelGauge.sleep(minutes: 540, target: 480).filled == 1)
+        #expect(SteelGauge.recovery(score: 72).filled == 0.72)
+        #expect(SteelGauge.recovery(score: nil).says == "—")
+        #expect(SteelGauge.fuel(eaten: 1_200, goal: 2_400).filled == 0.5)
+        #expect(SteelGauge.fuel(eaten: 1_200, goal: 0).filled == nil)
+        #expect(SteelGauge.effort(score: 9.7, low: 7.7, high: 12.7).filled == 1)
+        #expect(SteelGauge.effort(score: 4, low: 8, high: 12).filled == 0.5)
+        #expect(SteelGauge.effort(score: 10.5, low: nil, high: nil).filled == 0.5)
         #expect(SteelGauge.fuel(eaten: 0, goal: 2_400).says == "à noter")
         // The same figure at both ends must not divide by nothing.
-        #expect(SteelGauge.recovery(hrv: 60, low: 60, high: 60).place != nil)
+        #expect(SteelGauge.place(60, in: 60...60).isFinite)
     }
 
     @Test("A day gone by is told, and asks for nothing")

@@ -8,7 +8,6 @@ struct SteelMusclesPage: View {
     @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
     /// The muscle touched on the body.
     @State private var chosen: String?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var muscles: [V1MuscleFreshnessEntry] { store.muscles.reading?.muscles ?? [] }
 
@@ -20,7 +19,6 @@ struct SteelMusclesPage: View {
             }
             .frame(height: 480)
             .background(alignment: .bottom) { SteelFloor() }
-            .overlay(alignment: .topTrailing) { turn }
             .padding(.horizontal, -24)
             .padding(.top, 10)
             scale.padding(.top, 18)
@@ -39,17 +37,6 @@ struct SteelMusclesPage: View {
         .task { await store.muscles.load() }
         // Santé and the coach speak of the muscles as they are now.
         .onDisappear { Task { await store.muscles.show(day: TrainingDayId.today()) } }
-    }
-
-    private var turn: some View {
-        Button {
-            turntable.face(cos(turntable.angle) > 0 ? .pi - 0.35 : 0.35, atOnce: reduceMotion)
-        } label: {
-            Label("Retourner", systemImage: "arrow.triangle.2.circlepath").font(SteelType.font(14, weight: .semibold))
-                .padding(.horizontal, 14).frame(minHeight: 40).steelGlass(in: .capsule).contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .padding(.trailing, 24)
     }
 
     /// What the colours say.

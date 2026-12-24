@@ -179,7 +179,7 @@ struct SteelBodyPage: View {
             ForEach(gauges) { gauge in
                 SteelBodyLine(
                     name: gauge.name, note: why(gauge.kind, day), symbol: Self.symbol(gauge.kind), ink: gauge.ink,
-                    values: Array(past(gauge.kind, day).suffix(14)), value: gauge.says
+                    values: Array(past(gauge.kind, day).suffix(14)), value: gauge.kind == .recovery && gauge.filled != nil ? "\(gauge.says) / 100" : gauge.says
                 ) { store.leaf = leaf(of: gauge.kind) }
             }
         }
@@ -205,8 +205,8 @@ struct SteelBodyPage: View {
         case .sleep:
             return day?.sleep.map { String(localized: "\(SteelBodyWords.minutes($0.targetMin)) visées") }
         case .recovery:
-            guard let today = day?.recovery?.today, let low = today.hrvBaselineLow, let high = today.hrvBaselineHigh else { return nil }
-            return String(localized: "\(Int(low.rounded())) à \(Int(high.rounded())) d’habitude")
+            // The curve beside it is the heart's: named here.
+            return day?.recovery?.today.hrv.map { String(localized: "Variabilité du cœur \(Int($0.rounded())) ms") }
         case .fuel: return nil
         case .effort:
             guard let band = day?.effort?.targetBand else { return nil }

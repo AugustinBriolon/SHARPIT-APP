@@ -217,16 +217,19 @@ nonisolated enum SteelDayReading {
     }
 }
 
-/// One of the four measures: what it says, and where it stands against the athlete's own band.
+/// One of the four measures: what it says, what it is held against, and how much of that is reached.
 nonisolated struct SteelGauge: Identifiable, Equatable, Sendable {
     enum Kind: String, Sendable { case sleep, recovery, fuel, effort }
 
     var kind: Kind
     var says: String
-    /// From 0 to 1 along the rule, the band standing between `band`'s ends; nil before it is known.
-    var place: Double?
+    /// What a full ring stands for, said under the figure.
+    var goal: String?
+    /// How much of the ring is filled: 1 once the goal is reached; nil before it is known.
+    var filled: Double?
 
     var id: Kind { kind }
+    /// Where the usual range stands along a rule.
     static let band = 0.32...0.68
 
     var name: String {
@@ -254,33 +257,38 @@ nonisolated struct SteelGauge: Identifiable, Equatable, Sendable {
         return min(0.98, max(0.02, band.lowerBound + share * (band.upperBound - band.lowerBound)))
     }
 
-    /// A value that starts the day at nothing and climbs to its range.
-    static func climb(_ value: Double, to range: ClosedRange<Double>) -> Double {
-        guard value < range.lowerBound, range.lowerBound > 0 else { return place(value, in: range) }
-        return max(0.02, value / range.lowerBound * band.lowerBound)
+    private static func share(_ value: Double, of goal: Double) -> Double? {
+        goal > 0 ? min(1, max(0, value / goal)) : nil
     }
 
     static func sleep(minutes: Double?, target: Double?) -> SteelGauge {
         guard let minutes, minutes > 0 else { return .init(kind: .sleep, says: "—") }
-        let place = target.map { Self.place(minutes, in: ($0 - 30)...($0 + 30)) }
-        return .init(kind: .sleep, says: SteelWords.duration(Int(minutes.rounded())), place: place)
+        return .init(
+            kind: .sleep, says: SteelWords.duration(Int(minutes.rounded())),
+            goal: target.map { String(localized: "sur \(SteelWords.duration(Int($0.rounded())))") }, filled: target.flatMap { share(minutes, of: $0) }
+        )
     }
 
-    static func recovery(hrv: Double?, low: Double?, high: Double?) -> SteelGauge {
-        guard let hrv else { return .init(kind: .recovery, says: "—") }
-        let range = low.flatMap { low in high.map { min(low, $0)...max(low, $0) } }
-        return .init(kind: .recovery, says: "\(Int(hrv.rounded())) ms", place: range.map { Self.place(hrv, in: $0) })
+    /// The morning's score, never the heart alone: its usual range is missing for many watches.
+    static func recovery(score: Double?) -> SteelGauge {
+        guard let score else { return .init(kind: .recovery, says: "—") }
+        return .init(kind: .recovery, says: "\(Int(score.rounded()))", goal: String(localized: "sur 100"), filled: share(score, of: 100))
     }
 
     static func fuel(eaten: Double?, goal: Double?) -> SteelGauge {
         guard let eaten, eaten > 0 else { return .init(kind: .fuel, says: String(localized: "à noter")) }
-        let place = goal.flatMap { $0 > 0 ? Self.climb(eaten, to: ($0 * 0.9)...($0 * 1.1)) : nil }
-        return .init(kind: .fuel, says: Int(eaten.rounded()).formatted(), place: place)
+        return .init(
+            kind: .fuel, says: Int(eaten.rounded()).formatted(),
+            goal: goal.map { String(localized: "sur \(Int($0.rounded()).formatted())") }, filled: goal.flatMap { share(eaten, of: $0) }
+        )
     }
 
+    /// Full from the lowest effort advised; without advice, along the scale's 21.
     static func effort(score: Double?, low: Double?, high: Double?) -> SteelGauge {
         guard let score else { return .init(kind: .effort, says: "—") }
-        let range = low.flatMap { low in high.map { min(low, $0)...max(low, $0) } }
-        return .init(kind: .effort, says: score.formatted(.number.precision(.fractionLength(0...1))), place: range.map { Self.climb(score, to: $0) })
+        let says = score.formatted(.number.precision(.fractionLength(0...1)))
+        guard let low, let high, min(low, high) > 0 else { return .init(kind: .effort, says: says, goal: String(localized: "sur \(21.formatted())"), filled: share(score, of: 21)) }
+        let ends = [min(low, high), max(low, high)].map { Int($0.rounded()).formatted() }
+        return .init(kind: .effort, says: says, goal: String(localized: "\(ends[0]) à \(ends[1])"), filled: share(score, of: min(low, high)))
     }
 }

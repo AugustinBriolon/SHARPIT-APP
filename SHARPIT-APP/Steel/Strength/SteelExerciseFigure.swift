@@ -253,8 +253,6 @@ final class SteelTurntable {
     private var isAcross: Bool?
     /// Where the finger came down: a drag the page's scroll took over never says it ended.
     private var start: CGPoint?
-    /// Where it is going by itself, until a finger takes it.
-    private var goal: Float?
     var isHeld: Bool { grabbed != nil }
 
     /// A full turn takes about a screen and a half.
@@ -262,18 +260,10 @@ final class SteelTurntable {
 
     init(facing angle: Float = 0) { self.angle = angle }
 
-    /// Goes round to an angle, the shortest way.
-    func face(_ wanted: Float, atOnce: Bool = false) {
-        let next = angle + remainder(wanted - angle, 2 * .pi)
-        speed = 0
-        if atOnce { (angle, goal) = (next, nil) } else { goal = next }
-    }
-
     func pull(_ touch: DragGesture.Value) {
         if start != touch.startLocation { (start, isAcross, grabbed) = (touch.startLocation, nil, nil) }
         if isAcross == nil { isAcross = abs(touch.translation.width) > abs(touch.translation.height) }
         guard isAcross == true else { return }
-        goal = nil
         if grabbed == nil { grabbed = angle - Float(touch.translation.width) * Self.reach }
         angle = (grabbed ?? 0) + Float(touch.translation.width) * Self.reach
         speed = 0
@@ -285,14 +275,11 @@ final class SteelTurntable {
     }
 
     /// Another figure is shown from the front.
-    func forget() { (angle, speed, shown, grabbed, goal) = (0, 0, 0, nil, nil) }
+    func forget() { (angle, speed, shown, grabbed) = (0, 0, 0, nil) }
 
     /// The new angle, nil while nothing turned.
     func advance(by time: TimeInterval) -> Float? {
-        if let goal {
-            angle += (goal - angle) * (1 - exp(-7 * Float(time)))
-            if abs(goal - angle) < 0.002 { (angle, self.goal) = (goal, nil) }
-        } else if grabbed == nil, abs(speed) > 0.01 {
+        if grabbed == nil, abs(speed) > 0.01 {
             angle += speed * Float(time)
             speed *= exp(-3.2 * Float(time))
         }

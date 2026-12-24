@@ -216,27 +216,6 @@ private struct SteelLevel: Shape {
     }
 }
 
-/// A measure in its ring, its value at the heart.
-struct SteelDial: View {
-    let gauge: SteelGauge
-    @State private var isFilled = false
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(SharpitColor.divider, lineWidth: 4)
-            Circle().trim(from: 0, to: isFilled ? gauge.place ?? 0 : 0).stroke(gauge.ink.color, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
-        }
-        .padding(2)
-        .animation(SharpitMotion.gaugeFill, value: isFilled)
-        .steelSeen { isFilled = true }
-        .aspectRatio(1, contentMode: .fit)
-        .overlay {
-            Text(gauge.says).font(SteelType.font(gauge.says.count > 6 ? 13 : 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 11)
-        }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    }
-}
-
 /// A line with a range tinted on it, a value as a dot, and another as a tick. All from 0 to 1.
 struct SteelStraight: View {
     let at: Double?

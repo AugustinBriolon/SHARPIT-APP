@@ -219,7 +219,7 @@ final class SteelDayStore {
         let read = reads[day], eaten = food(on: day)
         return [
             .sleep(minutes: read?.sleep?.durationMin, target: read?.sleep?.targetMin),
-            .recovery(hrv: read?.recovery?.today.hrv, low: read?.recovery?.today.hrvBaselineLow, high: read?.recovery?.today.hrvBaselineHigh),
+            .recovery(score: read?.recovery?.readinessScore),
             .fuel(eaten: eaten?.calories, goal: eaten?.goals?.calories.goal),
             .effort(score: read?.effort?.strain.score, low: read?.effort?.targetBand?.low, high: read?.effort?.targetBand?.high),
         ]
