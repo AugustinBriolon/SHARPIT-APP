@@ -152,7 +152,7 @@ struct SteelSourcesPage: View {
                     Button { (inviting, hasCopied) = (provider, false) } label: {
                         Text("Relier").font(SteelType.font(16, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
                     }
-                    .buttonStyle(.plain).steelTile().accessibilityLabel("Relier \(name)")
+                    .buttonStyle(.plain).steelGlass().accessibilityLabel("Relier \(name)")
                     .steelPopover(isPresented: Binding(get: { inviting == provider }, set: { if !$0, inviting == provider { inviting = nil } })) { invitation(name) }
                 }
                 .frame(minHeight: 60)

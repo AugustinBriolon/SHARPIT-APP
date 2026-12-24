@@ -27,7 +27,7 @@ struct SteelWeekColumns: View {
                         .buttonStyle(.plain)
                         .background {
                             if offset == shown {
-                                RoundedRectangle(cornerRadius: 19, style: .continuous).fill(SharpitColor.tile).matchedGeometryEffect(id: "week", in: glass)
+                                Color.clear.steelGlass(in: .rect(cornerRadius: 19)).matchedGeometryEffect(id: "week", in: glass)
                             }
                         }
                         .accessibilityLabel("Semaine du \(name(of: offset))")

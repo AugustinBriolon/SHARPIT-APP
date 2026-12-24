@@ -9,7 +9,7 @@ nonisolated struct SteelSeatLook: Hashable, Sendable {
     var ink: SteelInk
 }
 
-/// A session on the track: its sport's glyph on white while it is to come, filled with its sport's hue
+/// A session on the track: its sport's glyph on glass while it is to come, filled with its sport's hue
 /// once done, pale when it was missed.
 struct SteelSeat: View {
     let look: SteelSeatLook

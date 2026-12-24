@@ -10,7 +10,7 @@ struct SteelLane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Canvas { context, size in draw(in: context, size: size) }.frame(height: height)
+            Canvas { context, size in draw(in: context, size: size) }.frame(height: height).steelTraced()
             SteelAxis(ticks: factor.axis)
         }
         .accessibilityHidden(true)
@@ -137,6 +137,7 @@ struct SteelNight: View {
                 context.fill(Path(roundedRect: block, cornerRadius: min(6, width / 2)), with: .color(stretch.depth.ink.color))
             }
         }
+        .steelTraced()
         .accessibilityHidden(true)
     }
 }
@@ -151,6 +152,8 @@ struct SteelBars: View {
     /// A level to reach, dashed across.
     var aim: Double?
     var height: CGFloat = 104
+    @State private var isGrown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let top = max(1, (values.compactMap(\.self) + asked + [aim].compactMap(\.self)).max() ?? 1)
@@ -168,9 +171,11 @@ struct SteelBars: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.18).delay(Double(index) * 0.03), value: isGrown)
                 }
             }
             .frame(height: height)
+            .steelSeen { isGrown = true }
             .overlay(alignment: .bottom) {
                 if let aim {
                     SteelLevel().stroke(SharpitColor.foreground.opacity(0.6), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [1, 5])).frame(height: 1).offset(y: -height * aim / top)
@@ -189,7 +194,7 @@ struct SteelBars: View {
     }
 
     private func bar(_ share: Double, _ color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color).frame(height: max(3, height * share))
+        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color).frame(height: isGrown ? max(3, height * share) : 3)
     }
 }
 
@@ -205,13 +210,16 @@ private struct SteelLevel: Shape {
 /// A measure in its ring, its value at the heart.
 struct SteelDial: View {
     let gauge: SteelGauge
+    @State private var isFilled = false
 
     var body: some View {
         ZStack {
             Circle().stroke(SharpitColor.divider, lineWidth: 4)
-            Circle().trim(from: 0, to: gauge.place ?? 0).stroke(gauge.ink.color, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+            Circle().trim(from: 0, to: isFilled ? gauge.place ?? 0 : 0).stroke(gauge.ink.color, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
         }
         .padding(2)
+        .animation(SharpitMotion.gaugeFill, value: isFilled)
+        .steelSeen { isFilled = true }
         .aspectRatio(1, contentMode: .fit)
         .overlay {
             Text(gauge.says).font(SteelType.font(gauge.says.count > 6 ? 13 : 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 11)
@@ -226,6 +234,7 @@ struct SteelStraight: View {
     var other: Double?
     let range: ClosedRange<Double>?
     let ink: SteelInk
+    @State private var isPlaced = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -236,9 +245,11 @@ struct SteelStraight: View {
                     .position(x: width * (range.lowerBound + range.upperBound) / 2, y: middle)
             }
             if let other { Capsule().fill(SharpitColor.foreground).frame(width: 2, height: 18).position(x: width * other, y: middle) }
-            if let at { Circle().fill(ink.color).stroke(SharpitColor.card, lineWidth: 3).frame(width: 18, height: 18).position(x: 9 + (width - 18) * at, y: middle) }
+            if let at { Circle().fill(ink.color).stroke(SharpitColor.card, lineWidth: 3).frame(width: 18, height: 18).position(x: 9 + (width - 18) * (isPlaced ? at : 0), y: middle) }
         }
         .frame(height: 24)
+        .animation(SharpitMotion.gated(.spring(duration: 0.8, bounce: 0.12)), value: isPlaced)
+        .steelSeen { isPlaced = true }
         .accessibilityHidden(true)
     }
 }

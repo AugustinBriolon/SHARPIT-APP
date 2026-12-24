@@ -8,13 +8,20 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 - **One bar, the system's** (`SteelShell`): Jour, Semaine, Saison, Corps, and the coach on the round button the system sets apart (`TabRole.prominent`), drawn as the app's mark. It stays under every page. Touching a tab never opens a page.
 - **What is read is pushed in its tab** (`steelPush`), **what is written comes in a sheet** (`steelSheet`). Never the system's `navigationDestination(item:)` in a tab: mixed with the tab's path, the way back skipped a page. No zoom, no flight, no way back of our own.
-- **A sentence is answered by its one word on a tile** (`GlassWord`, `GlassMenu`). Glass is only the system's: bars, what is docked, the coach's field.
+- **A sentence is answered by its one word on a tile** (`GlassWord`, `GlassMenu`). What answers a touch is glass (`steelGlass`, `SteelButtonStyle`), barely tinted: clear, it vanished on a white page. What is written in, or simply laid there, is `steelTile`.
 - **`steelTempered` commits the body or the plan**, in ink: one a screen at most. Everything else is `steelCold`.
 - **A number is never picked from a list**: its word opens a `SteelRule`.
 - **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`).
 - **A personal value is never coloured as good or bad.** An effort takes the five zones' colours (`SteelColor.heat`), a sport its own hue.
 - **The strength session is the shipped one** (`GuidedWorkoutDockHost`): its sheet over the tabs, its line in their bar. The pages here only start it.
 - **No coloured bar in the margin of a row, 24 pt at the sides. Never sculpt or draw a human body**: the figure is the shipped mannequin.
+
+**Motion** (`SteelMotion`, 2026-12-24, asked for by the athlete: « gros changements »).
+
+- **A drawing is traced once, the first time it is seen** (`steelTraced`, `steelSeen`), never again on the way back; under the launch picture it waits. A chart, a route, the year, bars, rings and dots all do.
+- **The ring fills to now, and each session lands as it is reached.** What the finger slides is `SteelGrip`: a white pebble that swells into a lens. Sessions come forward as the hour nears them.
+- **Rows come up from under the bar** (`steelRises`), and docked buttons part from one piece of glass (`glassEffectID`).
+- Everything goes through `SharpitMotion.gated` or `accessibilityReduceMotion`.
 
 **Jour and Semaine.**
 

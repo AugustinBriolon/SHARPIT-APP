@@ -134,16 +134,16 @@ struct SteelAddFoodPage: View {
 
     private var ways: some View {
         HStack(alignment: .top, spacing: 0) {
-            SteelMenu(choices: [
+            SteelFoodWay(name: String(localized: "Photo"), symbol: "camera.fill", choices: [
                 SteelChoice(title: String(localized: "Prendre une photo")) { leaf = .photo(.camera) },
                 SteelChoice(title: String(localized: "Choisir dans mes photos")) { leaf = .photo(.library) },
-            ]) { SteelFoodWayLabel(name: String(localized: "Photo"), symbol: "camera.fill") }
+            ])
             if BarcodeScannerView.isSupported { SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan } }
             SteelFoodWay(name: String(localized: "Raconter"), symbol: "text.bubble.fill") { leaf = .tell }
-            SteelMenu(choices: [
+            SteelFoodWay(name: String(localized: "Créer"), symbol: "plus", choices: [
                 SteelChoice(title: String(localized: "Un aliment"), effect: String(localized: "D’après son étiquette")) { leaf = .create },
                 SteelChoice(title: String(localized: "Une recette"), effect: String(localized: "Avec ses ingrédients")) { leaf = .recipe },
-            ]) { SteelFoodWayLabel(name: String(localized: "Créer"), symbol: "plus") }
+            ])
         }
         .padding(.horizontal, -8)
     }

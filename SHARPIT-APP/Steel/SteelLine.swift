@@ -18,6 +18,7 @@ struct SteelLine: View {
                 .stroke(warmth, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
         }
         .frame(height: height)
+        .steelTraced()
         .accessibilityHidden(true)
     }
 }

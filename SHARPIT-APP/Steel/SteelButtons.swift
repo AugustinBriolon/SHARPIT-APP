@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The app's own capsule, as wide as it is given: in ink it commits the body or the plan (one a screen
-/// at most, often none), on the neutral tile it is every other action.
+/// The system's glass, as wide as it is given: tinted in ink it commits the body or the plan (one a screen
+/// at most, often none), clear it is every other action. The glass itself answers the press.
 struct SteelButtonStyle: ButtonStyle {
     let isMain: Bool
     @Environment(\.isEnabled) private var isEnabled
@@ -13,12 +13,10 @@ struct SteelButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isMain ? SharpitColor.primary : SharpitColor.tile, in: .capsule)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .contentShape(.capsule)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(SharpitMotion.selection, value: configuration.isPressed)
+            .glassEffect(.regular.tint(isMain ? SharpitColor.primary : SharpitColor.slate.opacity(0.09)).interactive(isEnabled), in: .capsule)
+            .opacity(isEnabled ? 1 : 0.4)
     }
 }
 
@@ -40,11 +38,11 @@ struct GlassWord: View {
     }
 
     var body: some View {
-        Button(action: action) { GlassLabel(text: text, size: size) }.buttonStyle(.sharpitPressable)
+        Button(action: action) { GlassLabel(text: text, size: size) }.buttonStyle(.plain)
     }
 }
 
-/// The word itself, as large as the sentence around it, on the neutral tile.
+/// The word itself, as large as the sentence around it, in glass.
 struct GlassLabel: View {
     let text: String
     var opensMenu = false
@@ -65,7 +63,7 @@ struct GlassLabel: View {
         .foregroundStyle(SharpitColor.foreground)
         .padding(.horizontal, 14)
         .frame(minHeight: max(36, size * 1.5))
-        .steelTile()
+        .steelGlass()
         // Drawn slimmer than the finger needs.
         .padding(.vertical, max(0, (44 - size * 1.5) / 2 - 4))
         .contentShape(.rect)

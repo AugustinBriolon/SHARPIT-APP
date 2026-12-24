@@ -112,7 +112,7 @@ struct SteelSignalsPage: View {
                 TextField("Cherche un signal", text: $query, prompt: Text("Cherche un signal").foregroundStyle(SteelColor.prompt)).font(SteelType.label).autocorrectionDisabled()
             }
             .padding(.horizontal, 18).frame(minHeight: 54)
-            .steelTile()
+            .steelGlass()
             .padding(.top, 12)
             if isFull {
                 SteelWordFlow {

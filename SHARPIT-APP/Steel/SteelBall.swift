@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A round grip: white under a hairline, or filled once what it stands for is done.
+/// A round grip of glass, tinted once what it stands for is done.
 struct SteelBall: View {
     /// Its colour once filled; nil while it is bare.
     var tint: Color?
@@ -9,10 +9,9 @@ struct SteelBall: View {
     static let margin: CGFloat = 10
 
     var body: some View {
-        Circle()
-            .fill(tint ?? SharpitColor.popover)
-            .overlay { if tint == nil { Circle().strokeBorder(SharpitColor.outline, lineWidth: 1) } }
-            .shadow(color: .black.opacity(tint == nil ? 0.1 : 0), radius: 3, y: 1)
+        Color.clear
+            .contentShape(.circle)
+            .glassEffect(.regular.tint(tint).interactive(), in: .circle)
             .padding(Self.margin)
             .accessibilityHidden(true)
     }
@@ -36,5 +35,23 @@ struct SteelKnob: View {
                     .foregroundStyle(tint == nil ? ink : .white)
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// What the finger slides, as the system's own sliders have it: a small white pebble that swells into a
+/// lens while it is held.
+struct SteelGrip: View {
+    let isHeld: Bool
+    var diameter: CGFloat = 30
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.white).shadow(color: .black.opacity(0.16), radius: 4, y: 1).opacity(isHeld ? 0 : 1)
+            Color.clear.glassEffect(.clear, in: .circle).opacity(isHeld ? 1 : 0)
+        }
+        .frame(width: diameter, height: diameter)
+        .scaleEffect(isHeld ? 1.55 : 1)
+        .animation(SharpitMotion.gated(.spring(duration: 0.32, bounce: 0.32)), value: isHeld)
+        .accessibilityHidden(true)
     }
 }

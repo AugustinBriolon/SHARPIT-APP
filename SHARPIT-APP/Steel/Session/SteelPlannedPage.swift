@@ -21,6 +21,7 @@ struct SteelPlannedPage: View {
     @State private var inner: Inner?
     @State private var isDeleting = false
     @State private var isShowingPro = false
+    @Namespace private var glass
     @State private var watchNotice: String?
     @State private var last: V1ActivityListItem?
     @Environment(ProStore.self) private var pro: ProStore?
@@ -276,15 +277,16 @@ struct SteelPlannedPage: View {
     /// What would commit the plan, once something changed; else what starts the session on the iPhone.
     @ViewBuilder
     private var bar: some View {
-        Group {
+        // One piece of glass: what starts the session parts in two once something has changed.
+        GlassEffectContainer(spacing: 14) {
             if edit.isChanged {
-                SteelKeepBar(cancel: { withAnimation(.smooth(duration: 0.45)) { edit.undo() } }, keep: keep)
+                SteelKeepBar(cancel: { withAnimation(.smooth(duration: 0.45)) { edit.undo() } }, keep: keep, glass: glass)
             } else if let start {
-                Button("Commencer", action: start).buttonStyle(.steelTempered).steelColumn()
+                Button("Commencer", action: start).buttonStyle(.steelTempered).glassEffectID("main", in: glass).steelColumn()
             }
         }
         .padding(.vertical, 8)
-        .animation(.smooth(duration: 0.35), value: edit.isChanged)
+        .animation(SharpitMotion.gated(.spring(duration: 0.42, bounce: 0.2)), value: edit.isChanged)
     }
 
     private func discuss() { open(.discuss(CoachDiscuss.describe(.plannedSession(sessionId: item.id), name: edit.name))) }
@@ -408,15 +410,14 @@ struct SteelKeepBar: View {
     var name = String(localized: "Garder")
     let cancel: () -> Void
     let keep: () -> Void
+    let glass: Namespace.ID
 
     var body: some View {
         HStack(spacing: 10) {
-            Button("Annuler", action: cancel).buttonStyle(.steelCold).frame(width: 128)
-            Button(name, action: keep).buttonStyle(.steelTempered)
+            Button("Annuler", action: cancel).buttonStyle(.steelCold).glassEffectID("cancel", in: glass).frame(width: 128)
+            Button(name, action: keep).buttonStyle(.steelTempered).glassEffectID("main", in: glass)
         }
-        .frame(maxWidth: 362)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 4)
+        .steelColumn()
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }

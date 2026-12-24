@@ -31,7 +31,13 @@ struct SteelDayPage: View {
                     heart(facts: facts, hour: hour.wrappedValue)
                 }
                 .padding(.horizontal, -24)
-                SteelGaugeRow(gauges: store.gauges.followed(features)){ open(.gauge($0)) }.padding(.top, 6)
+                // Folds away under the bar as the day is read.
+                .visualEffect { ring, proxy in
+                    // Only once its words are leaving: on a short day the page rests half-way, still to be read.
+                    let gone = min(1, max(0, (-proxy.frame(in: .scrollView).minY - 150) / 180))
+                    return ring.scaleEffect(1 - 0.25 * gone, anchor: .bottom).opacity(1 - gone)
+                }
+                SteelGaugeRow(gauges: store.gauges.followed(features)) { open(.gauge($0)) }.padding(.top, 6)
                 below(facts: facts, hour: hour.wrappedValue).padding(.top, 34)
             }
             .steelColumn()
@@ -87,7 +93,9 @@ struct SteelDayPage: View {
         default:
             let sentence = SteelDayReading.sentence(for: facts, at: hour)
             heartText(sentence, isLive: true)
-                .animation(.easeOut(duration: 0.2), value: "\(sentence.lead)\(sentence.word)")
+                .id("\(sentence.lead)\(sentence.word)")
+                .transition(.blurReplace)
+                .animation(SharpitMotion.gated(.smooth(duration: 0.28)), value: "\(sentence.lead)\(sentence.word)")
         }
     }
 
@@ -116,10 +124,10 @@ struct SteelDayPage: View {
                 Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             } else {
                 ForEach(facts.sessions.filter { $0.state != .ahead || $0.hour == nil }) { session in
-                    done(session)
+                    done(session).steelRises()
                 }
                 if let next = nextSession {
-                    SteelSessionLine(session: next.session, when: next.when) { open(.session(next.session.id)) }
+                    SteelSessionLine(session: next.session, when: next.when) { open(.session(next.session.id)) }.steelRises()
                 }
             }
         }

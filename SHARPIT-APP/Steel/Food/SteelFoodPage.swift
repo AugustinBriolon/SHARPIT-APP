@@ -170,10 +170,10 @@ struct SteelFoodPage: View {
     private var ways: some View {
         HStack(alignment: .top, spacing: 0) {
             SteelFoodWay(name: String(localized: "Ajouter"), symbol: "plus") { leaf = .add(next) }
-            SteelMenu(choices: [
+            SteelFoodWay(name: String(localized: "Photo"), symbol: "camera.fill", choices: [
                 SteelChoice(title: String(localized: "Prendre une photo")) { leaf = .photo(next, .camera) },
                 SteelChoice(title: String(localized: "Choisir dans mes photos")) { leaf = .photo(next, .library) },
-            ]) { SteelFoodWayLabel(name: String(localized: "Photo"), symbol: "camera.fill") }
+            ])
             if BarcodeScannerView.isSupported {
                 SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan(next) }
             }

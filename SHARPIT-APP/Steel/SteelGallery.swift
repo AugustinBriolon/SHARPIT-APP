@@ -132,7 +132,7 @@ struct SteelGallery: View {
                 .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
-        .steelTile()
+        .steelGlass()
     }
 }
 

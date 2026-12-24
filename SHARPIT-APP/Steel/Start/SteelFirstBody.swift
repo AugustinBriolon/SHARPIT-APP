@@ -118,7 +118,7 @@ struct SteelFirstBody: View {
                     }
                     : SteelChoice(title: entry.label, isChosen: store.healthGrounds.contains { $0.key == entry.key }, children: stages(of: entry))
             }) {
-                SteelSoftLabel(title: String(localized: "Ma santé"), symbol: "heart").steelTile()
+                SteelSoftLabel(title: String(localized: "Ma santé"), symbol: "heart").steelGlass()
             }
             .steelPopover(isPresented: $detailing) { SteelTextPanel(prompt: String(localized: "Précise en quelques mots"), text: $details, isLong: true) }
             .onChange(of: detailing) { _, isOpen in

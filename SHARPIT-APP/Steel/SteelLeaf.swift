@@ -235,6 +235,7 @@ struct SteelMarks: View {
     let ink: Color
     let place: Double?
     let usual: ClosedRange<Double>
+    @State private var isPlaced = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -244,10 +245,12 @@ struct SteelMarks: View {
                 .frame(width: max(4, width * (usual.upperBound - usual.lowerBound)), height: 4)
                 .position(x: width * (usual.lowerBound + usual.upperBound) / 2, y: middle)
             if let place {
-                Circle().fill(ink).stroke(SharpitColor.card, lineWidth: 2).frame(width: 12, height: 12).position(x: 6 + (width - 12) * place, y: middle)
+                Circle().fill(ink).stroke(SharpitColor.card, lineWidth: 2).frame(width: 12, height: 12).position(x: 6 + (width - 12) * (isPlaced ? place : 0), y: middle)
             }
         }
         .animation(.smooth, value: place)
+        .animation(SharpitMotion.gated(.spring(duration: 0.8, bounce: 0.12)), value: isPlaced)
+        .steelSeen { isPlaced = true }
         .accessibilityHidden(true)
     }
 }
@@ -265,7 +268,7 @@ struct SteelStepper: View {
                 .lineLimit(1).minimumScaleFactor(0.7).frame(minWidth: 62)
             button("plus", String(localized: "Plus, \(name)")) { step(1) }
         }
-        .steelTile()
+        .steelGlass()
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement()
         .accessibilityLabel(name)
@@ -299,7 +302,7 @@ struct SteelSoftButton: View {
     }
 
     var body: some View {
-        Button(action: action) { SteelSoftLabel(title: title, symbol: symbol).steelTile() }.buttonStyle(.sharpitPressable)
+        Button(action: action) { SteelSoftLabel(title: title, symbol: symbol).steelGlass() }.buttonStyle(.plain)
     }
 }
 

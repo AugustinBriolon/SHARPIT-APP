@@ -30,6 +30,7 @@ struct SteelTrack: View {
             }
         }
         .frame(height: min(12, max(6, height * 0.4)))
+        .steelTraced(duration: 0.7)
         .frame(height: height)
         .accessibilityHidden(true)
     }
@@ -59,7 +60,7 @@ struct SteelSlider: View {
                     total: proxy.size.width,
                     height: Self.trackHeight
                 )
-                SteelKnob(symbol: "chevron.left.chevron.right", diameter: Self.knob)
+                SteelGrip(isHeld: valueAtTouch != nil, diameter: 34).frame(width: Self.knob, height: Self.knob)
                     .offset(x: run * share)
             }
             .frame(height: Self.knob)

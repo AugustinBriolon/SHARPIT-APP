@@ -36,7 +36,7 @@ struct SteelSignInPage: View {
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle) }
-                .buttonStyle(.plain).steelTile(in: .circle).accessibilityLabel("Fermer")
+                .buttonStyle(.plain).steelGlass(in: .circle).accessibilityLabel("Fermer")
                 .padding(.trailing, 24).padding(.top, 24)
         }
         .steelPage()

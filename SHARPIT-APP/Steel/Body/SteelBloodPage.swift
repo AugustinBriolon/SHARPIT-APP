@@ -213,7 +213,7 @@ struct SteelBloodImportPage: View {
         ForEach(draft.rows) { row in value(row, reader) }.padding(.top, 2)
         if !draft.missingMarkers.isEmpty {
             SteelMenu(choices: draft.missingMarkers.map { marker in SteelChoice(title: marker.label) { reader.draft?.add(marker) } }) {
-                SteelSoftLabel(title: String(localized: "Ajouter une valeur"), symbol: "plus").steelTile()
+                SteelSoftLabel(title: String(localized: "Ajouter une valeur"), symbol: "plus").steelGlass()
             }
             .padding(.top, 14)
         }

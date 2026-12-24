@@ -26,7 +26,7 @@ struct SteelSharePage: View {
                     .padding(.top, 24)
                     .accessibilityElement(children: .combine)
                 ShareLink(item: SanteReadout.shareText(overview)) { SteelSoftLabel(title: String(localized: "En texte")) }
-                    .buttonStyle(.plain).steelTile()
+                    .buttonStyle(.plain).steelGlass()
                     .frame(maxWidth: .infinity).padding(.top, 28)
             } else {
                 SteelSentence(String(localized: "Rien à montrer pour l’instant."), size: 26).padding(.top, 8)

@@ -28,17 +28,20 @@ struct SteelRoutePlate: View, Animatable {
     /// 0 on the day, 1 on the session's page.
     var grown: Double
     var blend: Double
+    /// How much of the route has been run, from its start.
+    var run = 1.0
     /// Where the finger, or the replay, stands along the route; nil rests at its end.
     var finger: Double?
     var size: CGSize?
     let label: String
     @Environment(\.colorScheme) private var colorScheme
 
-    var animatableData: AnimatablePair<Double, Double> {
-        get { .init(grown, blend) }
+    var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
+        get { .init(grown, .init(blend, run)) }
         set {
             grown = newValue.first
-            blend = newValue.second
+            blend = newValue.second.first
+            run = newValue.second.second
         }
     }
 
@@ -69,7 +72,7 @@ struct SteelRoutePlate: View, Animatable {
             let way = ground.way.map { point in
                 CGPoint(x: size.width / 2 + point.x * scale, y: size.height / 2 + point.y * scale)
             }
-            draw(way, in: context, size: size)
+            draw(Array(way.prefix(max(2, Int(run * Double(way.count))))), in: context, size: size)
         }
         .allowsHitTesting(false)
     }

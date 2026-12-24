@@ -24,6 +24,8 @@ struct SteelDonePage: View {
     @Namespace private var figure
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var run = 0.0
 
 
     var body: some View {
@@ -155,11 +157,16 @@ struct SteelDonePage: View {
                 Button { isMapOpen = true } label: {
                     SteelRoutePlate(
                         ground: SteelGrounds.shared.ground(of: store.id, for: .plate), morph: morph, grown: 1,
-                        blend: blend, finger: finger, label: mapLabel(recording)
+                        blend: blend, run: run, finger: finger, label: mapLabel(recording)
                     )
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Ouvre la carte entière")
+                // The route is run again once, when its map is there.
+                .onChange(of: SteelGrounds.shared.ground(of: store.id, for: .plate) != nil, initial: true) { _, isThere in
+                    guard isThere, run == 0 else { return }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.6)) { run = 1 }
+                }
                 .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .plate) }
             }
             // A lift's own figures stand under what was lifted: a strength session has no route and no pace.
@@ -204,7 +211,7 @@ struct SteelDonePage: View {
                 .allowsHitTesting(measure.isDrawn && !showsLanes(recording))
                 .background {
                     if measure.kind == shown, measure.isDrawn, !showsLanes(recording), first.count > 1 {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(SharpitColor.tile).matchedGeometryEffect(id: "on", in: figure)
+                        Color.clear.steelGlass(in: .rect(cornerRadius: 20)).matchedGeometryEffect(id: "on", in: figure)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -238,6 +245,7 @@ struct SteelDonePage: View {
                 morph: morph, grown: 1, blend: blend, share: share,
                 ghost: ghost?.drawn, presence: ghost == nil ? 0 : 1, finger: finger, tall: traceHeight
             )
+            .steelTraced(duration: 1.6)
             .contentShape(.rect)
             .overlay {
                 Color.clear.contentShape(.rect).gesture(
@@ -427,7 +435,7 @@ struct SteelDonePage: View {
                 .contentShape(.capsule)
             }
             .buttonStyle(.plain)
-            .steelTile()
+            .steelGlass()
             .accessibilityValue(showsAll ? String(localized: "Ouvert") : String(localized: "Fermé"))
             if showsAll {
                 SteelFacts(facts: SteelDoneFacts.facts(of: recording)).transition(.scale(scale: 0.9, anchor: .topLeading).combined(with: .opacity))

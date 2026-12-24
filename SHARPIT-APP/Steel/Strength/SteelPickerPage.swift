@@ -134,7 +134,7 @@ struct SteelPickerPage: View {
                     if !ticked.contains(pick) { tick(pick) }
                 }
             }) {
-                SteelSoftLabel(title: String(localized: "Créer « \(name) »"), symbol: "plus").steelTile()
+                SteelSoftLabel(title: String(localized: "Créer « \(name) »"), symbol: "plus").steelGlass()
             }
             .padding(.top, 18)
         }

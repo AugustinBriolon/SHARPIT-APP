@@ -13,7 +13,7 @@ struct SteelWeekRail: View {
 
     @State private var held: String?
     @State private var pull: CGFloat = 0
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var isFilled = false
 
     private static let trackHeight: CGFloat = 104
     private static let seatHeight: CGFloat = 52
@@ -22,16 +22,16 @@ struct SteelWeekRail: View {
         VStack(spacing: 2) {
             GeometryReader { proxy in
                 let width = proxy.size.width
-                SteelTrackSurface(pose: .init(
-                    fold: 1, crown: .zero, rail: CGPoint(x: width / 2 + 24, y: Self.trackHeight / 2),
-                    railLength: width - SteelTrackGeometry.thickness, filled: filled, bead: 0, isDark: colorScheme == .dark
-                ))
+                SteelFilledRail(filled: isFilled ? filled : 0, width: width, height: Self.trackHeight)
                 .frame(width: width + 48, height: Self.trackHeight)
                 .offset(x: -24, y: (Self.seatHeight - Self.trackHeight) / 2)
                 .accessibilityHidden(true)
                 ForEach(sessions) { seat($0, width: width) }
             }
             .frame(height: Self.seatHeight)
+            .steelSeen { isFilled = true }
+            .animation(SharpitMotion.gated(.smooth(duration: 0.8)), value: isFilled)
+            .animation(SharpitMotion.gated(.smooth(duration: 0.5)), value: filled)
             labels
         }
     }
@@ -51,7 +51,10 @@ struct SteelWeekRail: View {
         return SteelSeat(look: session.look)
             .frame(width: 48, height: 48)
             .contentShape(.circle)
-            .scaleEffect(isHeld ? 1.18 : 1)
+            .scaleEffect(isHeld ? 1.3 : 1)
+            .scaleEffect(isFilled ? 1 : 0.2)
+            .opacity(isFilled ? 1 : 0)
+            .animation(SharpitMotion.gated(.spring(duration: 0.45, bounce: 0.35).delay(Double(session.day) * 0.07)), value: isFilled)
             .offset(y: isHeld ? -9 : 0)
             .position(x: place + (isHeld ? pull : 0), y: Self.seatHeight / 2)
             .zIndex(isHeld ? 2 : 1)
@@ -160,5 +163,24 @@ struct SteelTripLine: View {
             .frame(maxHeight: .infinity)
         }
         .frame(height: 44)
+    }
+}
+
+private struct SteelFilledRail: View, Animatable {
+    var filled: Double
+    let width: CGFloat
+    let height: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    var animatableData: Double {
+        get { filled }
+        set { filled = newValue }
+    }
+
+    var body: some View {
+        SteelTrackSurface(pose: .init(
+            fold: 1, crown: .zero, rail: CGPoint(x: width / 2 + 24, y: height / 2),
+            railLength: width - SteelTrackGeometry.thickness, filled: filled, bead: 0, isDark: colorScheme == .dark
+        ))
     }
 }

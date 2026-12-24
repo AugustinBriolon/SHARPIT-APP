@@ -200,7 +200,7 @@ struct SteelRecipePage: View {
             }
             Button { isPicking = true } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).steelTile(in: .circle)
+                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).steelGlass(in: .circle)
                     Text("Un ingrédient").font(SteelType.row).tracking(-0.4)
                 }
                 .frame(minHeight: 60).contentShape(.rect)
@@ -251,7 +251,7 @@ struct SteelIngredientPage: View {
                     .font(SteelType.label).focused($isFocused).autocorrectionDisabled()
             }
             .padding(.horizontal, 18).frame(minHeight: 54)
-            .steelTile()
+            .steelGlass()
             .padding(.top, 14)
             VStack(spacing: 4) {
                 // A recipe is made of foods, never of another recipe.

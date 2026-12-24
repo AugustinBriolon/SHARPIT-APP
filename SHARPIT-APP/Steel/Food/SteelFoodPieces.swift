@@ -74,7 +74,7 @@ struct SteelPlus: View {
             Image(systemName: isDone ? "checkmark" : "plus").font(.system(size: 16, weight: .semibold)).contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 44).contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .steelTile(in: .circle)
+        .steelGlass(in: .circle)
         .accessibilityLabel("Ajouter \(name)")
     }
 }
@@ -144,25 +144,24 @@ struct SteelGramsPanel: View {
 struct SteelFoodWay: View {
     let name: String
     let symbol: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { SteelFoodWayLabel(name: name, symbol: symbol) }.buttonStyle(.plain)
-    }
-}
-
-struct SteelFoodWayLabel: View {
-    let name: String
-    let symbol: String
+    /// What it asks first, in a menu; empty when it does one thing.
+    var choices: [SteelChoice] = []
+    var action: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 8) {
-            SteelKnob(symbol: symbol, diameter: 58)
-            Text(name).font(SteelType.note).lineLimit(1).minimumScaleFactor(0.7)
+            // The glass is the circle's alone: a menu lifts its whole label, name included.
+            Group {
+                if choices.isEmpty { Button(action: action) { circle }.buttonStyle(.plain) } else { SteelMenu(choices: choices) { circle } }
+            }
+            .accessibilityLabel(name)
+            Text(name).font(SteelType.note).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity)
-        .contentShape(.rect)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .accessibilityElement(children: .combine)
+    }
+
+    private var circle: some View {
+        Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).frame(width: 60, height: 60).contentShape(.circle).steelGlass(in: .circle)
     }
 }

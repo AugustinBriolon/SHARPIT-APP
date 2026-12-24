@@ -23,7 +23,7 @@ struct SteelMealPage: View {
             foods(section).padding(.top, 22)
             Button { isAdding = true } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).steelTile(in: .circle)
+                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).steelGlass(in: .circle)
                     Text("Ajouter").font(SteelType.row).tracking(-0.4)
                 }
                 .frame(minHeight: 60).contentShape(.rect)

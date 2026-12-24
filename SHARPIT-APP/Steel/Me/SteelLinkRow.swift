@@ -28,7 +28,7 @@ struct SteelLinkRow: View {
                 Button { if let before { before() } else { turn(true) } } label: {
                     Text("Relier").font(SteelType.font(16, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
                 }
-                .buttonStyle(.plain).steelTile()
+                .buttonStyle(.plain).steelGlass()
                 .accessibilityLabel("Relier \(source.name)")
             }
         }

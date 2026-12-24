@@ -40,6 +40,7 @@ struct SteelCurve: View {
                 context.fill(Path(ellipseIn: CGRect(x: last.x - 4.5, y: last.y - 4.5, width: 9, height: 9)), with: .color(ink.color))
             }
         }
+        .steelTraced()
         .accessibilityHidden(true)
     }
 

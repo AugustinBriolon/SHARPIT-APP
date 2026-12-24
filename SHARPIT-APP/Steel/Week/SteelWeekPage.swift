@@ -105,6 +105,7 @@ struct SteelWeekPage: View {
                     open: { open(.session(session.id)) },
                     act: { act(on: session) }
                 )
+                .steelRises()
             }
             ForEach(offer.others(than: Set(sessions.compactMap(\.plannedId))), id: \.index) { other in
                 VStack(alignment: .leading, spacing: 2) {

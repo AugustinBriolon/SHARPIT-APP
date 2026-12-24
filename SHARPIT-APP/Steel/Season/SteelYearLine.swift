@@ -52,6 +52,7 @@ struct SteelYearLine: View {
             SteelProfileDown(profile: profile).stroke(warmth, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }
         .frame(width: Self.width, height: height)
+        .steelTraced(.vertical, duration: 1.3)
         .accessibilityHidden(true)
     }
 
