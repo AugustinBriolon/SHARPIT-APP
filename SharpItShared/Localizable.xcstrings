@@ -96241,6 +96241,22 @@
           }
         }
       }
+    },
+    "c’est parti." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "let’s go."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "c’est parti."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

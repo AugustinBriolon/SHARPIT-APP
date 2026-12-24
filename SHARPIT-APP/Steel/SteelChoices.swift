@@ -4,6 +4,8 @@ import SwiftUI
 struct SteelChoice: Identifiable {
     var title: String
     var effect: String?
+    /// What stands for the act; the answers to a question have none.
+    var symbol: String?
     var isChosen = false
     var isDestructive = false
     var children: [SteelChoice] = []
@@ -48,6 +50,7 @@ private struct SteelMenuItems: View {
     private func words(_ choice: SteelChoice) -> some View {
         Text(choice.title)
         if let effect = choice.effect { Text(effect) }
+        if let symbol = choice.symbol ?? (choice.isDestructive ? "trash" : nil) { Image(systemName: symbol) }
     }
 }
 

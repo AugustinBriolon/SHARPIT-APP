@@ -145,9 +145,9 @@ struct SteelJournalPage: View {
     private var days: [SteelChoice] {
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now
         return [
-            isToday ? SteelChoice(title: String(localized: "Voir hier")) { Task { await store.selectDate(yesterday) } } : SteelChoice(title: String(localized: "Revenir à aujourd’hui")) { Task { await store.selectDate(.now) } },
-            SteelChoice(title: String(localized: "Un autre jour")) { isPickingDay = true },
-            SteelChoice(title: String(localized: "Choisir ce que je suis")) { leaf = .signals },
+            isToday ? SteelChoice(title: String(localized: "Voir hier"), symbol: "arrow.uturn.backward") { Task { await store.selectDate(yesterday) } } : SteelChoice(title: String(localized: "Revenir à aujourd’hui"), symbol: "arrow.uturn.forward") { Task { await store.selectDate(.now) } },
+            SteelChoice(title: String(localized: "Un autre jour"), symbol: "calendar") { isPickingDay = true },
+            SteelChoice(title: String(localized: "Choisir ce que je suis"), symbol: "checklist") { leaf = .signals },
         ]
     }
 

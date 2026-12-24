@@ -123,7 +123,7 @@ struct SteelPortionPage: View {
         }] }
         guard let product, product.source == "CUSTOM" else { return [] }
         return [
-            SteelChoice(title: product.isRecipe ? String(localized: "Changer la recette") : String(localized: "Changer ses valeurs")) { isEditing = true },
+            SteelChoice(title: product.isRecipe ? String(localized: "Changer la recette") : String(localized: "Changer ses valeurs"), symbol: "pencil") { isEditing = true },
             SteelChoice(title: String(localized: "Supprimer cet aliment"), isDestructive: true) { isDeleting = true },
         ]
     }

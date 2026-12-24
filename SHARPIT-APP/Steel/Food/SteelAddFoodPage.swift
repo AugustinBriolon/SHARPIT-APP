@@ -135,14 +135,14 @@ struct SteelAddFoodPage: View {
     private var ways: some View {
         HStack(alignment: .top, spacing: 0) {
             SteelFoodWay(name: String(localized: "Photo"), symbol: "camera.fill", choices: [
-                SteelChoice(title: String(localized: "Prendre une photo")) { leaf = .photo(.camera) },
-                SteelChoice(title: String(localized: "Choisir dans mes photos")) { leaf = .photo(.library) },
+                SteelChoice(title: String(localized: "Prendre une photo"), symbol: "camera") { leaf = .photo(.camera) },
+                SteelChoice(title: String(localized: "Choisir dans mes photos"), symbol: "photo.on.rectangle") { leaf = .photo(.library) },
             ])
             if BarcodeScannerView.isSupported { SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan } }
             SteelFoodWay(name: String(localized: "Raconter"), symbol: "text.bubble.fill") { leaf = .tell }
             SteelFoodWay(name: String(localized: "Créer"), symbol: "plus", choices: [
-                SteelChoice(title: String(localized: "Un aliment"), effect: String(localized: "D’après son étiquette")) { leaf = .create },
-                SteelChoice(title: String(localized: "Une recette"), effect: String(localized: "Avec ses ingrédients")) { leaf = .recipe },
+                SteelChoice(title: String(localized: "Un aliment"), effect: String(localized: "D’après son étiquette"), symbol: "carrot") { leaf = .create },
+                SteelChoice(title: String(localized: "Une recette"), effect: String(localized: "Avec ses ingrédients"), symbol: "book.closed") { leaf = .recipe },
             ])
         }
         .padding(.horizontal, -8)

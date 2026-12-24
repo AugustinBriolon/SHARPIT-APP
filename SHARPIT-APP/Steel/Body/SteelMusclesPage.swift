@@ -117,7 +117,7 @@ struct SteelMusclesPage: View {
     private func feelings(_ entry: V1MuscleFreshnessEntry) -> [SteelChoice] {
         MuscleFreshnessReadout.feelings.map { feeling in
             SteelChoice(title: feeling.label, isChosen: entry.overriddenAt != nil && entry.freshnessPct == feeling.freshnessPct) { say(entry, feeling.freshnessPct) }
-        } + (entry.overriddenAt == nil ? [] : [SteelChoice(title: String(localized: "Revenir au calcul")) { say(entry, nil) }])
+        } + (entry.overriddenAt == nil ? [] : [SteelChoice(title: String(localized: "Revenir au calcul"), symbol: "arrow.counterclockwise") { say(entry, nil) }])
     }
 
     private func say(_ entry: V1MuscleFreshnessEntry, _ percent: Int?) {

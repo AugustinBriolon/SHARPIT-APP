@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What the athlete says, at the foot of the coach: the way back beside one piece of glass that holds the
-/// words, what they carry, the microphone and the way to send them.
+/// What the athlete says, at the foot of the coach: what can be joined, beside one piece of glass that
+/// holds the words, what they carry, the microphone and the way to send them.
 struct SteelCoachBar: View {
     let store: SteelCoachStore
     let dictation: CoachDictation
@@ -27,7 +27,13 @@ struct SteelCoachBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let note { Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6) }
-            if talk.needsPro { locked } else { field }
+            if talk.needsPro { locked } else {
+                // « + » is a piece of glass of its own: in the field's, its menu took the whole field with it.
+                HStack(alignment: .bottom, spacing: 8) {
+                    if !dictation.isListening { joining.transition(.scale(scale: 0.4).combined(with: .opacity)) }
+                    field
+                }
+            }
         }
         .frame(maxWidth: 400)
         .padding(.horizontal, 16)
@@ -56,14 +62,10 @@ struct SteelCoachBar: View {
     private var field: some View {
         @Bindable var talk = talk
         return VStack(alignment: .leading, spacing: 0) {
-            if carries { carried.padding(.top, 14).padding(.horizontal, 18) }
+            if carries { carried.padding(.top, 12).padding(.horizontal, 12) }
             HStack(alignment: .bottom, spacing: 0) {
-                if dictation.isListening {
-                    if !isHolding {
-                        control("xmark", String(localized: "Annuler la dictée")) { talk.draft = dictation.cancel() ?? talk.draft }
-                    }
-                } else {
-                    joining
+                if dictation.isListening, !isHolding {
+                    control("xmark", String(localized: "Annuler la dictée")) { talk.draft = dictation.cancel() ?? talk.draft }
                 }
                 TextField("", text: $talk.draft, prompt: Text(prompt).foregroundStyle(SteelColor.prompt), axis: .vertical)
                     .font(SteelType.label)
@@ -72,7 +74,7 @@ struct SteelCoachBar: View {
                     .submitLabel(.send)
                     .frame(minHeight: 24)
                     .padding(.vertical, 18)
-                    .padding(.leading, isHolding ? 20 : 0)
+                    .padding(.leading, dictation.isListening && !isHolding ? 0 : 20)
                     .accessibilityLabel("Ton message")
                     .onChange(of: talk.draft) { old, new in
                         problem = nil
@@ -112,12 +114,10 @@ struct SteelCoachBar: View {
                     .overlay(alignment: .topTrailing) { drop(String(localized: "Retirer la photo")) { talk.pendingPhoto = nil }.offset(x: 14, y: -14) }
             }
             if let context = talk.pendingContext {
-                HStack(spacing: 8) {
-                    SteelEngraving(mark: .symbol(context.tagSymbol), size: 20)
-                    Text(SteelCoachReading.plain(context.label)).font(SteelType.note).lineLimit(2)
-                    drop(String(localized: "Retirer \(context.label)")) { talk.dropContext() }
+                SteelTag(symbol: context.tagSymbol, name: SteelCoachReading.plain(context.label)) {
+                    withAnimation(.smooth(duration: 0.25)) { talk.dropContext() }
                 }
-                .frame(minHeight: 32)
+                .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
             }
         }
     }
@@ -138,26 +138,27 @@ struct SteelCoachBar: View {
     // MARK: - Joining
 
     private var joining: some View {
-        SteelMenu(choices: joinable) { Image(systemName: "plus").font(.system(size: 18, weight: .medium)).frame(width: 52, height: 60).contentShape(.rect) }
+        SteelMenu(choices: joinable) { Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 60, height: 60).contentShape(.circle).glassEffect(.regular.interactive(), in: .circle) }
             .disabled(talk.isReplying)
             .accessibilityLabel("Joindre à ton message")
     }
 
     private var joinable: [SteelChoice] {
         var choices: [SteelChoice] = []
-        if CoachCamera.isAvailable { choices.append(SteelChoice(title: String(localized: "Prendre une photo"), effect: String(localized: "Ton repas, ta montre, un plan")) { photo = .camera }) }
-        choices.append(SteelChoice(title: String(localized: "Choisir une photo")) { photo = .library })
+        if CoachCamera.isAvailable { choices.append(SteelChoice(title: String(localized: "Prendre une photo"), effect: String(localized: "Ton repas, ta montre, un plan"), symbol: "camera") { photo = .camera }) }
+        choices.append(SteelChoice(title: String(localized: "Choisir une photo"), symbol: "photo.on.rectangle") { photo = .library })
         for pick in [CoachSubjectPick.attachment(.plannedSession), .attachment(.doneSession)] {
             let subjects = store.subjects.sections(for: pick)?.flatMap(\.subjects) ?? []
             guard !subjects.isEmpty else { continue }
             choices.append(SteelChoice(
                 title: pick.readsDone ? String(localized: "Parler d’une séance faite") : String(localized: "Parler d’une séance prévue"),
+                symbol: pick.readsDone ? "checkmark.circle" : "calendar",
                 children: subjects.prefix(8).map { subject in
                     SteelChoice(title: subject.title, effect: SteelCoachReading.plain(subject.detail)) { carry(pick.context(for: subject)) }
                 }
             ))
         }
-        choices.append(SteelChoice(title: String(localized: "Parler de ma nuit")) {
+        choices.append(SteelChoice(title: String(localized: "Parler de ma nuit"), symbol: "moon") {
             carry(CoachDiscussContext(target: .today, label: String(localized: "Ma nuit"), symbol: "moon.fill", prompt: String(localized: "Ta question sur ta nuit")))
         })
         return choices
@@ -253,5 +254,32 @@ struct SteelCoachBar: View {
                     send()
                 }
             }
+    }
+}
+
+/// What a question is about, as a label tied to it.
+struct SteelTag: View {
+    let symbol: String
+    let name: String
+    /// Nil once it has left with its question.
+    var drop: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
+            Text(name).font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).lineLimit(2)
+            if let drop {
+                Button(action: drop) {
+                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(SharpitColor.slate).frame(width: 22, height: 22)
+                        .background(SharpitColor.tile, in: .circle).contentShape(.circle.inset(by: -11))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Retirer \(name)")
+            }
+        }
+        .padding(.leading, 12).padding(.trailing, drop == nil ? 12 : 6)
+        .frame(minHeight: 34)
+        .background(SharpitColor.card, in: .capsule)
+        .overlay { Capsule().strokeBorder(SharpitColor.outline, lineWidth: 1) }
     }
 }

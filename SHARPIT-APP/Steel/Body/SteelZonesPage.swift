@@ -147,9 +147,9 @@ struct SteelZonePage: View {
     }
 
     private func choices(_ zone: V1SensitiveZone) -> [SteelChoice] {
-        [SteelChoice(title: String(localized: "Modifier")) { isEditing = true }]
+        [SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { isEditing = true }]
             + ZoneStatusAction.available(for: zone.status).map { action in SteelChoice(title: action.label) { Task { await store.zones.setStatus(zone, to: action.rawValue) } } }
-            + (zone.isResolved ? [SteelChoice(title: String(localized: "Ça revient")) { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.resume.rawValue) } }] : [])
+            + (zone.isResolved ? [SteelChoice(title: String(localized: "Ça revient"), symbol: "arrow.uturn.backward") { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.resume.rawValue) } }] : [])
             + [SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true }]
     }
 
@@ -167,8 +167,8 @@ struct SteelZonePage: View {
     private func healing(_ zone: V1SensitiveZone) -> some View {
         if zone.resolutionSuggested {
             SteelAsk(lead: String(localized: "Ça ne fait plus mal,"), word: String(localized: "c’est guéri ?"), choices: [
-                SteelChoice(title: String(localized: "Oui, c’est guéri")) { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.resolve.rawValue) } },
-                SteelChoice(title: String(localized: "Garde un œil dessus")) { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.monitor.rawValue) } },
+                SteelChoice(title: String(localized: "Oui, c’est guéri"), symbol: "checkmark") { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.resolve.rawValue) } },
+                SteelChoice(title: String(localized: "Garde un œil dessus"), symbol: "eye") { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.monitor.rawValue) } },
             ])
             .padding(.top, 30)
         }

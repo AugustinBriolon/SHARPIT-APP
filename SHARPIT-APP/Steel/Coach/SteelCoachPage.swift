@@ -22,6 +22,10 @@ struct SteelCoachPage: View {
     @State private var rises = false
     @State private var owesInbox = true
     @State private var isAskingPro = false
+    /// False while another tab is shown: the page puts itself together each time it is come to.
+    @State private var isHere = false
+    /// The coach's own button, at the foot of the screen, where the page comes from.
+    @State private var button = CGPoint(x: 350, y: 822)
     @State private var dictation = CoachDictation()
     @FocusState private var isWriting: Bool
     @Environment(ShellRouter.self) private var router
@@ -38,8 +42,15 @@ struct SteelCoachPage: View {
                     // While the athlete writes, the thread's end is under the words anyway.
                     if showsEnd, !talk.isEmpty, !isWriting { toEnd }
                     SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true })
+                        .scaleEffect(x: isHere ? 1 : 0.16, y: isHere ? 1 : 0.7, anchor: .bottomTrailing)
+                        .opacity(isHere ? 1 : 0)
                 }
             }
+            .onGeometryChange(for: CGPoint.self) { proxy in
+                let frame = proxy.frame(in: .global)
+                return CGPoint(x: frame.maxX - 52, y: frame.maxY + proxy.safeAreaInsets.bottom - 52)
+            } action: { button = $0 }
+            .onChange(of: router.selectedTab, initial: true) { _, tab in arrive(on: tab) }
             .steelBar(talk.isEmpty ? "Coach" : title)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
@@ -68,6 +79,18 @@ struct SteelCoachPage: View {
             .onDisappear { dictation.stop() }
     }
 
+    /// The mark leaves the button it was touched on and lands at the head of the page, the field opens out of
+    /// the same corner, and the words follow.
+    private func arrive(on tab: ShellTab) {
+        guard tab == .coach else { return isHere = false }
+        guard !reduceMotion else { return isHere = true }
+        Task {
+            // One frame where everything still stands on the button.
+            try? await Task.sleep(for: .milliseconds(20))
+            withAnimation(.spring(duration: 0.55, bounce: 0.18)) { isHere = true }
+        }
+    }
+
     // MARK: - Head
 
     /// The conversation's own name once the server gave it one.
@@ -94,8 +117,9 @@ struct SteelCoachPage: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 if talk.isEmpty {
-                    SteelCoachStart(facts: facts, ask: ask).transition(.opacity)
+                    SteelCoachStart(facts: facts, isHere: isHere, button: button, ask: ask).transition(.opacity)
                 }
+                Group {
                 ForEach(turns.earlier) { turn($0) }
                 // Room enough that the turn before leaves the head once a question has risen.
                 if !turns.earlier.isEmpty, !turns.current.isEmpty { Color.clear.frame(height: 20) }
@@ -108,6 +132,8 @@ struct SteelCoachPage: View {
                     }
                 }
                 .id(CoachThreadLayout.turnId(turns.current.first?.id))
+                }
+                .modifier(SteelComesIn(isHere: isHere, order: 1))
                 Color.clear.frame(height: 1).id(CoachThreadLayout.endId)
             }
             .scrollTargetLayout()
@@ -116,6 +142,8 @@ struct SteelCoachPage: View {
             .padding(.bottom, 12)
         }
         .scrollPosition($scroll)
+        // The mark flies in from under the field.
+        .scrollClipDisabled(!isHere)
         .scrollDismissesKeyboard(.interactively)
         .simultaneousGesture(TapGesture().onEnded { isWriting = false })
         .scrollBounceBehavior(talk.isEmpty ? .basedOnSize : .always, axes: .vertical)
@@ -208,32 +236,60 @@ struct SteelCoachPage: View {
     private func follow(_ destination: NotificationDestination) { open(.notification(destination)) }
 }
 
+/// What follows the mark onto the page: up a little, out of a blur, one after the other.
+private struct SteelComesIn: ViewModifier {
+    let isHere: Bool
+    let order: Int
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: isHere ? 0 : 26)
+            .blur(radius: isHere ? 0 : 6)
+            .opacity(isHere ? 1 : 0)
+            // Leaving is not shown: the next time starts from the button again.
+            .animation(isHere ? SharpitMotion.gated(.spring(duration: 0.5, bounce: 0.12).delay(0.08 + 0.05 * Double(order))) : nil, value: isHere)
+    }
+}
+
 /// An empty thread: the one thing worth bringing up, and a few ways in.
 private struct SteelCoachStart: View {
     let facts: SteelCoachFacts
+    let isHere: Bool
+    let button: CGPoint
     let ask: (String, CoachDiscussContext?) -> Void
 
     var body: some View {
         let opening = SteelCoachReading.opening(facts)
         VStack(alignment: .leading, spacing: 0) {
-            SteelEngraving(mark: .symbol(SteelKnot.symbol), ink: .indigo, isLit: true, size: 34)
+            SteelKnot(size: 60, isStill: true)
+                .visualEffect { [isHere, button] mark, proxy in
+                    let place = proxy.frame(in: .global)
+                    return mark.scaleEffect(isHere ? 1 : 0.6).offset(x: isHere ? 0 : button.x - place.midX, y: isHere ? 0 : button.y - place.midY)
+                }
+                .padding(.leading, -8)
             SteelWordFlow {
                 SteelSentence(opening.lead)
                 if let word = opening.word, let question = opening.question { GlassWord(word, size: 30) { ask(question, opening.context) } }
             }
             .padding(.top, 14)
-            if let why = opening.why { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+            .modifier(SteelComesIn(isHere: isHere, order: 0))
+            if let why = opening.why { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10).modifier(SteelComesIn(isHere: isHere, order: 1)) }
             if let ends = opening.curveEnds {
-                SteelCurve(values: opening.curve, ink: .moss).frame(height: 84).padding(.top, 22)
-                SteelEnds(from: ends.from, to: ends.to).padding(.top, 4)
+                VStack(spacing: 4) {
+                    SteelCurve(values: opening.curve, ink: .moss).frame(height: 84)
+                    SteelEnds(from: ends.from, to: ends.to)
+                }
+                .padding(.top, 22)
+                .modifier(SteelComesIn(isHere: isHere, order: 1))
             }
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(SteelCoachReading.hints(facts)) { hint in
+                ForEach(Array(SteelCoachReading.hints(facts).enumerated()), id: \.element.id) { index, hint in
                     Button { ask(hint.text, hint.context) } label: {
                         SteelItem(hint.text, mark: SteelEngraving(mark: .symbol(hint.symbol), ink: hint.ink, isLit: true, size: 28)).frame(minHeight: 54)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Envoie cette question au coach")
+                    .modifier(SteelComesIn(isHere: isHere, order: 2 + index))
                 }
             }
             .padding(.top, 32)

@@ -84,7 +84,7 @@ struct SteelSeasonPage: View {
     private var choices: [SteelChoice] {
         store.ahead.map { goal in
             SteelChoice(title: goal.title, effect: goal.targetDate.map { SteelSeasonWords.day($0) }) { store.leaf = .goal(goal.id) }
-        } + [SteelChoice(title: String(localized: "Ajouter un objectif")) { store.leaf = .newGoal }]
+        } + [SteelChoice(title: String(localized: "Ajouter un objectif"), symbol: "plus") { store.leaf = .newGoal }]
     }
 
     /// What the season waits for: a race run with no session yet, two races fighting for one taper.

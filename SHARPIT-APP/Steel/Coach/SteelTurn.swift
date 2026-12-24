@@ -40,11 +40,7 @@ struct SteelTurn: View {
     }
 
     private func carried(_ symbol: String, _ name: String) -> some View {
-        HStack(spacing: 7) {
-            SteelEngraving(mark: .symbol(symbol), size: 18)
-            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-        }
-        .accessibilityElement(children: .combine)
+        SteelTag(symbol: symbol, name: name).accessibilityElement(children: .combine)
     }
 
     // MARK: - The coach

@@ -102,7 +102,7 @@ struct SteelRememberPage: View {
                 SteelChoice(title: String(localized: "Une info"), effect: String(localized: "Une habitude, un goût, un détail"), isChosen: draft.type == .note) { turn(to: .note) },
                 SteelChoice(title: String(localized: "Une contrainte"), effect: String(localized: "Des jours où tu peux moins"), isChosen: draft.type == .constraint) { turn(to: .constraint) },
                 SteelChoice(title: String(localized: "Un déplacement"), isChosen: draft.type == .travel) { turn(to: .travel) },
-            ] + (openZones.map { open in [SteelChoice(title: String(localized: "J’ai mal quelque part"), action: open)] } ?? []))
+            ] + (openZones.map { open in [SteelChoice(title: String(localized: "J’ai mal quelque part"), symbol: "bandage", action: open)] } ?? []))
         }
     }
 

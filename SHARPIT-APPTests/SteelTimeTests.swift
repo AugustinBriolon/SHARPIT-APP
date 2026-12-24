@@ -37,6 +37,16 @@ struct SteelTimeTests {
         SteelSession(id: id, plannedId: id, sport: sport, name: "Tempo", minutes: minutes, detail: "22 min", day: day, hour: hour, state: state, effort: 0.8)
     }
 
+    @Test("A week said yes to does not ask again, unless a session moved or came")
+    func aWeekAgreedTo() {
+        let week = [session("a", day: 3), session("b", day: 5)], yes = SteelWeekReading.ahead(week)
+        #expect(SteelWeekReading.sentence(for: week, offset: 0).word == "ça te va ?")
+        #expect(SteelWeekReading.sentence(for: week, offset: 0, agreed: yes).word == "c’est parti.")
+        #expect(SteelWeekReading.sentence(for: [session("a", state: .done, day: 3), week[1]], offset: 0, agreed: yes).word == "c’est parti.")
+        #expect(SteelWeekReading.sentence(for: [week[0], session("b", day: 6)], offset: 0, agreed: yes).word == "ça te va ?")
+        #expect(SteelWeekReading.sentence(for: week + [session("c", day: 6)], offset: 0, agreed: yes).word == "ça te va ?")
+    }
+
     @Test("The morning says the session, its hour nearing says how long is left")
     func theSentenceFollowsTheSession() {
         let facts = SteelDayFacts(sessions: [session()], bedtime: 22.5, wake: 6.8)

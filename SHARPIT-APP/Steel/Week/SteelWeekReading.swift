@@ -12,7 +12,14 @@ nonisolated struct SteelWeekSentence: Equatable, Sendable {
 
 nonisolated enum SteelWeekReading {
     /// `offset` is 0 for this week, -1 for the last one.
-    static func sentence(for sessions: [SteelSession], offset: Int) -> SteelWeekSentence {
+    /// The sessions ahead, each with its day: what the athlete said yes to.
+    static func ahead(_ sessions: [SteelSession]) -> Set<String> {
+        Set(sessions.filter { $0.state == .ahead }.map { "\($0.id)@\($0.day)" })
+    }
+
+    /// `agreed` is what was already said yes to: a session moved or added since is asked about again, one done
+    /// is not.
+    static func sentence(for sessions: [SteelSession], offset: Int, agreed: Set<String> = []) -> SteelWeekSentence {
         let done = sessions.count { $0.state == .done }
         let ahead = sessions.count { $0.state == .ahead }
         guard !sessions.isEmpty else {
@@ -27,7 +34,8 @@ nonisolated enum SteelWeekReading {
             case (false, 1): String(localized: "Une séance,")
             case (false, _): String(localized: "\(ahead) séances,")
             }
-            return .init(lead: lead, word: String(localized: "ça te va ?"), ask: .isItRight)
+            let word = Self.ahead(sessions).isSubset(of: agreed) ? String(localized: "c’est parti.") : String(localized: "ça te va ?")
+            return .init(lead: lead, word: word, ask: .isItRight)
         }
         let lead = String(localized: "\(done) sur \(sessions.count),")
         let word = done == sessions.count ? String(localized: "bonne semaine.") : String(localized: "ton bilan.")

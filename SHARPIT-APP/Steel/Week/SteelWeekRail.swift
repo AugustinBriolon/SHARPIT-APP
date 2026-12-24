@@ -8,6 +8,8 @@ struct SteelWeekRail: View {
     let days: [Date]
     /// 0 for Monday; negative when the week is ahead, past 6 when it is over.
     let today: Int
+    /// Changes when the athlete says yes to the week.
+    var cheer = 0
     @Binding var chosenDay: Int?
     let move: (SteelSession, Int) -> Void
 
@@ -52,6 +54,14 @@ struct SteelWeekRail: View {
             .frame(width: 48, height: 48)
             .contentShape(.circle)
             .scaleEffect(isHeld ? 1.3 : 1)
+            // A yes runs along the week, from Monday on.
+            .keyframeAnimator(initialValue: 0.0, trigger: cheer) { ball, lift in ball.offset(y: -16 * lift).scaleEffect(1 + 0.16 * lift) } keyframes: { _ in
+                KeyframeTrack {
+                    LinearKeyframe(0, duration: 0.01 + 0.07 * Double(session.day))
+                    SpringKeyframe(SharpitMotion.reduceMotion ? 0 : 1, duration: 0.18)
+                    SpringKeyframe(0, duration: 0.45, spring: .init(duration: 0.4, bounce: 0.45))
+                }
+            }
             .scaleEffect(isFilled ? 1 : 0.2)
             .opacity(isFilled ? 1 : 0)
             .animation(SharpitMotion.gated(.spring(duration: 0.45, bounce: 0.35).delay(Double(session.day) * 0.07)), value: isFilled)

@@ -119,12 +119,12 @@ struct SteelFoodPage: View {
     private var choices: [SteelChoice] {
         let yesterday = TrainingDayId.previous(TrainingDayId.today())
         return [
-            store.isToday ? yesterday.map { day in SteelChoice(title: String(localized: "Voir hier")) { Task { await store.show(day: day) } } }
-                : SteelChoice(title: String(localized: "Revenir à aujourd’hui")) { Task { await store.show(day: TrainingDayId.today()) } },
-            SteelChoice(title: String(localized: "Un autre jour")) { isPickingDay = true },
-            SteelChoice(title: String(localized: "Copier la veille")) { Task { await store.log.copyFromPreviousDay(nil) } },
-            SteelChoice(title: String(localized: "Mon objectif")) { leaf = .goal },
-            SteelChoice(title: String(localized: "Ce que je mange"), effect: store.day?.diet.isEmpty == false ? store.day?.diet.joined(separator: ", ") : nil) { leaf = .diet },
+            store.isToday ? yesterday.map { day in SteelChoice(title: String(localized: "Voir hier"), symbol: "arrow.uturn.backward") { Task { await store.show(day: day) } } }
+                : SteelChoice(title: String(localized: "Revenir à aujourd’hui"), symbol: "arrow.uturn.forward") { Task { await store.show(day: TrainingDayId.today()) } },
+            SteelChoice(title: String(localized: "Un autre jour"), symbol: "calendar") { isPickingDay = true },
+            SteelChoice(title: String(localized: "Copier la veille"), symbol: "doc.on.doc") { Task { await store.log.copyFromPreviousDay(nil) } },
+            SteelChoice(title: String(localized: "Mon objectif"), symbol: "target") { leaf = .goal },
+            SteelChoice(title: String(localized: "Ce que je mange"), effect: store.day?.diet.isEmpty == false ? store.day?.diet.joined(separator: ", ") : nil, symbol: "leaf") { leaf = .diet },
         ].compactMap(\.self)
     }
 
@@ -171,8 +171,8 @@ struct SteelFoodPage: View {
         HStack(alignment: .top, spacing: 0) {
             SteelFoodWay(name: String(localized: "Ajouter"), symbol: "plus") { leaf = .add(next) }
             SteelFoodWay(name: String(localized: "Photo"), symbol: "camera.fill", choices: [
-                SteelChoice(title: String(localized: "Prendre une photo")) { leaf = .photo(next, .camera) },
-                SteelChoice(title: String(localized: "Choisir dans mes photos")) { leaf = .photo(next, .library) },
+                SteelChoice(title: String(localized: "Prendre une photo"), symbol: "camera") { leaf = .photo(next, .camera) },
+                SteelChoice(title: String(localized: "Choisir dans mes photos"), symbol: "photo.on.rectangle") { leaf = .photo(next, .library) },
             ])
             if BarcodeScannerView.isSupported {
                 SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan(next) }

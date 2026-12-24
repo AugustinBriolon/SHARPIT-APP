@@ -167,8 +167,8 @@ struct SteelTellPage: View {
     private var understood: some View {
         let count = dishes.reduce(0) { $0 + $1.lines.count }
         SteelAsk(lead: String(localized: "J’ai compris"), word: count == 1 ? String(localized: "1 aliment.") : String(localized: "\(count) aliments."), choices: [
-            SteelChoice(title: String(localized: "J’ai oublié quelque chose"), effect: said.isEmpty ? nil : String(said.prefix(60))) { withAnimation(.smooth) { phase = .telling } },
-            SteelChoice(title: String(localized: "Recommencer")) { withAnimation(.smooth) { (phase, dishes, words, photo) = (.telling, [], "", nil) } },
+            SteelChoice(title: String(localized: "J’ai oublié quelque chose"), effect: said.isEmpty ? nil : String(said.prefix(60)), symbol: "plus.bubble") { withAnimation(.smooth) { phase = .telling } },
+            SteelChoice(title: String(localized: "Recommencer"), symbol: "arrow.counterclockwise") { withAnimation(.smooth) { (phase, dishes, words, photo) = (.telling, [], "", nil) } },
         ])
         .padding(.top, 8)
         picture.padding(.top, 16)

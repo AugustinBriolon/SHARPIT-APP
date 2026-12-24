@@ -458,7 +458,9 @@ struct SteelDonePage: View {
 
     private func discuss() {
         guard let detail = store.recording?.detail else { return }
-        open(.discuss(CoachDiscuss.describe(.activity(activityId: detail.id), name: detail.title ?? detail.type.label)))
+        var context = CoachDiscuss.describe(.activity(activityId: detail.id), name: detail.title ?? detail.type.label)
+        context.symbol = detail.type.steelSymbol
+        open(.discuss(context))
     }
 
     private var menu: [SteelChoice] {
@@ -468,7 +470,7 @@ struct SteelDonePage: View {
         }
         var choices: [SteelChoice] = []
         if store.mutator != nil {
-            choices.append(SteelChoice(title: String(localized: "Changer de sport"), effect: String(localized: "Pour l’instant : \(detail.type.label.lowercasedFirst)"), children: sports))
+            choices.append(SteelChoice(title: String(localized: "Changer de sport"), effect: String(localized: "Pour l’instant : \(detail.type.label.lowercasedFirst)"), symbol: "arrow.triangle.2.circlepath", children: sports))
         }
         if let planned = detail.plannedSession, planned.id != nil {
             choices.append(choice(String(localized: "La détacher du plan"), planned.title.map { String(localized: "Ce n’était pas « \($0) »") }) { withAnimation(.smooth) { store.detach() } })

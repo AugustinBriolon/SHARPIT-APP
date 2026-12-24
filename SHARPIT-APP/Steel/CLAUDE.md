@@ -21,6 +21,9 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **A drawing is traced once, the first time it is seen** (`steelTraced`, `steelSeen`), never again on the way back; under the launch picture it waits. A chart, a route, the year, bars, rings and dots all do.
 - **The ring fills to now, and each session lands as it is reached.** What the finger slides is `SteelGrip`: a white pebble that swells into a lens. Sessions come forward as the hour nears them.
 - **Rows come up from under the bar** (`steelRises`), and docked buttons part from one piece of glass (`glassEffectID`).
+- **The coach comes out of its button**: the mark flies from it to the head of the page, the field opens out of the same corner, the words follow (`SteelCoachPage.arrive`), each time the tab is come to. The mark keeps its brand's green, never a pillar's hue.
+- **An answer always changes something on screen**: « Oui, ça me va » turns the question into « c’est parti. », kept until a session moves or comes (`SteelWeekReading.ahead`), and runs along the rail.
+- **A menu's glass is its own**: laid in a larger piece (the coach's field), the menu lifted all of it. A menu that acts has icons (`SteelChoice.symbol`), one that answers a question with values has none.
 - Everything goes through `SharpitMotion.gated` or `accessibilityReduceMotion`.
 
 **Jour and Semaine.**

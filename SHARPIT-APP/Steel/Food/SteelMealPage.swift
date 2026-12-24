@@ -71,14 +71,14 @@ struct SteelMealPage: View {
     private func choices(_ section: FoodLogStore.MealSection) -> [SteelChoice] {
         if section.entries.isEmpty {
             return [
-                SteelChoice(title: String(localized: "Copier celui d’hier")) { Task { await store.log.copyFromPreviousDay(meal) } },
-                store.log.isSkipped(meal) ? SteelChoice(title: String(localized: "Je ne l’ai pas sauté")) { Task { await store.log.setSkipped(meal, false) } }
-                    : SteelChoice(title: String(localized: "J’ai sauté ce repas")) { Task { await store.log.setSkipped(meal, true) } },
+                SteelChoice(title: String(localized: "Copier celui d’hier"), symbol: "doc.on.doc") { Task { await store.log.copyFromPreviousDay(meal) } },
+                store.log.isSkipped(meal) ? SteelChoice(title: String(localized: "Je ne l’ai pas sauté"), symbol: "arrow.uturn.backward") { Task { await store.log.setSkipped(meal, false) } }
+                    : SteelChoice(title: String(localized: "J’ai sauté ce repas"), symbol: "forward.end") { Task { await store.log.setSkipped(meal, true) } },
             ]
         }
         return [
-            SteelChoice(title: String(localized: "Garder ce repas"), effect: String(localized: "Pour le remettre en un geste")) { ask(section.entries, dish: nil) },
-            SteelChoice(title: String(localized: "Copier celui d’hier")) { Task { await store.log.copyFromPreviousDay(meal) } },
+            SteelChoice(title: String(localized: "Garder ce repas"), effect: String(localized: "Pour le remettre en un geste"), symbol: "bookmark") { ask(section.entries, dish: nil) },
+            SteelChoice(title: String(localized: "Copier celui d’hier"), symbol: "doc.on.doc") { Task { await store.log.copyFromPreviousDay(meal) } },
         ]
     }
 
@@ -104,7 +104,7 @@ struct SteelMealPage: View {
                     HStack {
                         SteelHead(title: label)
                         SteelMenu(choices: [
-                            SteelChoice(title: String(localized: "Garder ce plat")) { ask(section.entries, dish: id) },
+                            SteelChoice(title: String(localized: "Garder ce plat"), symbol: "bookmark") { ask(section.entries, dish: id) },
                             SteelChoice(title: String(localized: "Retirer ce plat"), isDestructive: true) { Task { await store.log.deleteGroup(id) } },
                         ]) { Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(SharpitColor.slate).frame(width: 44, height: 44).contentShape(.rect) }
                             .accessibilityLabel("Plus d’actions, \(label)")

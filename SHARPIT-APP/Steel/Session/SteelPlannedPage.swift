@@ -289,7 +289,11 @@ struct SteelPlannedPage: View {
         .animation(SharpitMotion.gated(.spring(duration: 0.42, bounce: 0.2)), value: edit.isChanged)
     }
 
-    private func discuss() { open(.discuss(CoachDiscuss.describe(.plannedSession(sessionId: item.id), name: edit.name))) }
+    private func discuss() {
+        var context = CoachDiscuss.describe(.plannedSession(sessionId: item.id), name: edit.name)
+        context.symbol = edit.sport.steelSymbol
+        open(.discuss(context))
+    }
 
     /// Follows the session on the iPhone; nil when it has nothing to follow, is already done, or while one runs in the tabs' bar.
     private var start: (() -> Void)? {
@@ -326,27 +330,27 @@ struct SteelPlannedPage: View {
             })
         }
         if !isLift {
-            choices.append(SteelChoice(title: String(localized: "Renfo à la place"), effect: String(localized: "Le coach te propose la suite")) {
+            choices.append(SteelChoice(title: String(localized: "Renfo à la place"), effect: String(localized: "Le coach te propose la suite"), symbol: "dumbbell") {
                 let day = edit.item.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppLanguage.locale))
                 open(.adapter(String(localized: "Je préfère faire du renfo à la place de « \(edit.name) », \(day).")))
             })
         }
-        choices.append(SteelChoice(title: String(localized: "Un autre jour")) { asking = .day })
+        choices.append(SteelChoice(title: String(localized: "Un autre jour"), symbol: "calendar") { asking = .day })
         return choices
     }
 
     private var menu: [SteelChoice] {
-        var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure")) { asking = .day }]
+        var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure"), symbol: "calendar") { asking = .day }]
         if edit.sport == .strength {
-            choices.append(SteelChoice(title: String(localized: "Changer les exercices"), effect: String(localized: "Leur ordre, leurs séries, leurs charges")) {
+            choices.append(SteelChoice(title: String(localized: "Changer les exercices"), effect: String(localized: "Leur ordre, leurs séries, leurs charges"), symbol: "dumbbell") {
                 inner = .exercises
             })
         } else if edit.draft.steps != nil {
-            choices.append(SteelChoice(title: String(localized: "Changer les étapes"), effect: String(localized: "En ajouter, en retirer")) {
+            choices.append(SteelChoice(title: String(localized: "Changer les étapes"), effect: String(localized: "En ajouter, en retirer"), symbol: "list.bullet") {
                 inner = .steps
             })
         }
-        choices.append(SteelChoice(title: String(localized: "Déjà faite"), effect: String(localized: "La relier à ton activité")) {
+        choices.append(SteelChoice(title: String(localized: "Déjà faite"), effect: String(localized: "La relier à ton activité"), symbol: "checkmark.circle") {
             inner = .link
         })
         choices.append(SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true })

@@ -9,6 +9,10 @@ struct SteelWeekPage: View {
     let open: SteelOpener
 
     @State private var chosenDay: Int?
+    /// What was said yes to, kept so that the week does not ask twice.
+    @AppStorage("sharpit.week.agreed") private var agreedSessions = ""
+    /// Bumped by a yes: the week's sessions answer it.
+    @State private var cheer = 0
     /// The last move, said once and undone from here.
     @State private var moved: Move?
 
@@ -25,7 +29,7 @@ struct SteelWeekPage: View {
                 sentence.padding(.top, 8)
                 if let moved { undoLine(moved) }
                 SteelWeekRail(
-                    sessions: sessions, days: plan.weekDays, today: today, chosenDay: $chosenDay, move: move
+                    sessions: sessions, days: plan.weekDays, today: today, cheer: cheer, chosenDay: $chosenDay, move: move
                 )
                 .padding(.top, 20)
                 if let trip { SteelTripLine(days: trip.days, today: today, label: trip.label) { open(.trips) } }
@@ -77,7 +81,7 @@ struct SteelWeekPage: View {
         case .loading: return .init(lead: String(localized: "Je lis ta semaine"))
         case .error: return .init(lead: String(localized: "Je n’y arrive pas,"), word: String(localized: "réessayer ?"), ask: nil)
         case .unauthorized: return .init(lead: String(localized: "Ta session a expiré."))
-        case .loaded: return SteelWeekReading.sentence(for: sessions, offset: plan.selectedOffset)
+        case .loaded: return SteelWeekReading.sentence(for: sessions, offset: plan.selectedOffset, agreed: agreed)
         }
     }
 
@@ -191,18 +195,31 @@ struct SteelWeekPage: View {
         }
     }
 
-    private var choices: [SteelChoice] {
-        func choice(_ title: String, _ action: @escaping () -> Void = {}) -> SteelChoice {
-            SteelChoice(title: title, action: action)
+    private var agreed: Set<String> { Set(agreedSessions.split(separator: "\n").map(String.init)) }
+
+    private func agree() {
+        withAnimation(.smooth(duration: 0.4)) {
+            agreedSessions = SteelWeekReading.ahead(sessions).union(agreed.count > 60 ? [] : agreed).sorted().joined(separator: "\n")
         }
-        return [
-            choice(String(localized: "Oui, ça me va")),
-            choice(String(localized: "Je suis fatigué")) { offer.ask(.tired) },
-            choice(String(localized: "Je manque de temps")) { offer.ask(.short) },
-            choice(String(localized: "J’ai mal quelque part")) { open(.adapter(String(localized: "J'ai mal quelque part : "))) },
-            choice(String(localized: "Je pars quelques jours")) { open(.trips) },
-            choice(String(localized: "Ajouter une séance")) { open(.newSession) },
-            choice(String(localized: "Autre chose")) { open(.adapter("")) },
+        Task {
+            // Once the menu has gone: under it, the answer was missed.
+            try? await Task.sleep(for: .milliseconds(420))
+            cheer += 1
+        }
+    }
+
+    private var choices: [SteelChoice] {
+        func choice(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> SteelChoice {
+            SteelChoice(title: title, symbol: symbol, action: action)
+        }
+        let isAgreed = SteelWeekReading.ahead(sessions).isSubset(of: agreed)
+        return (isAgreed ? [] : [choice(String(localized: "Oui, ça me va"), "checkmark", agree)]) + [
+            choice(String(localized: "Je suis fatigué"), "moon.zzz") { offer.ask(.tired) },
+            choice(String(localized: "Je manque de temps"), "stopwatch") { offer.ask(.short) },
+            choice(String(localized: "J’ai mal quelque part"), "bandage") { open(.adapter(String(localized: "J'ai mal quelque part : "))) },
+            choice(String(localized: "Je pars quelques jours"), "airplane") { open(.trips) },
+            choice(String(localized: "Ajouter une séance"), "plus") { open(.newSession) },
+            choice(String(localized: "Autre chose"), "ellipsis.bubble") { open(.adapter("")) },
         ]
     }
 

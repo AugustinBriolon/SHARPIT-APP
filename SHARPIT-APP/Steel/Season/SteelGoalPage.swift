@@ -59,7 +59,7 @@ struct SteelGoalPage: View {
 
     private func choices(_ goal: V1Goal) -> [SteelChoice] {
         [
-            SteelChoice(title: String(localized: "Modifier")) { isEditing = true },
+            SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { isEditing = true },
             SteelChoice(title: goal.achieved ? String(localized: "Pas encore atteint") : String(localized: "C’est atteint")) {
                 Task { await store.goals.toggleAchieved(goal) }
             },
