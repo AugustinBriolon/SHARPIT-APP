@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The four measures, always there: a ring each, full once the goal under it is reached.
+/// The four measures, always there: a ring each, full once its goal is reached.
 struct SteelGaugeRow: View {
     let gauges: [SteelGauge]
     let open: (SteelGauge.Kind) -> Void
@@ -9,7 +9,7 @@ struct SteelGaugeRow: View {
         CliniqueScoreStrip {
             ForEach(gauges) { gauge in
                 Button { open(gauge.kind) } label: {
-                    CliniqueScoreColumn(pillar: gauge.pillar, fraction: gauge.filled, symbol: gauge.symbol, title: gauge.name, value: gauge.says == "—" ? nil : gauge.says, note: gauge.goal)
+                    CliniqueScoreColumn(pillar: gauge.pillar, fraction: gauge.filled, symbol: gauge.symbol, title: gauge.name, value: gauge.says == "—" ? nil : gauge.says)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.sharpitPressable)

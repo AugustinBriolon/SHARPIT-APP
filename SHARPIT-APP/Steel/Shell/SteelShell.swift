@@ -40,6 +40,10 @@ struct SteelShell<Shipped: View>: View {
     @State private var paths: [ShellTab: [Route]] = [:]
     @State private var pushers = Dictionary(uniqueKeysWithValues: ShellTab.allCases.map { ($0, SteelPusher()) })
     @State private var sheet: Sheet?
+    /// The coach is laid out once under the launch picture: built at the touch, its page held the bar still.
+    @State private var isWarming = true
+    /// The tab the coach was opened from.
+    @State private var cameFrom = ShellTab.today
     /// The missed session the adapter was opened for: said settled once the plan has changed.
     @State private var catchUp: PlanCatchUp?
 
@@ -48,6 +52,7 @@ struct SteelShell<Shipped: View>: View {
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
     @Environment(GuidedWorkoutDock.self) private var workout: GuidedWorkoutDock?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var width
     @Environment(\.features) private var features
 
     private let sharpit: any SteelDayServing
@@ -148,29 +153,29 @@ struct SteelShell<Shipped: View>: View {
     }
 
     var body: some View {
-        TabView(selection: Binding(get: { router.selectedTab }, set: { selected($0) })) {
-            Tab("Jour", systemImage: "house", value: ShellTab.today) {
+        TabView(selection: Binding(get: { warms ? .coach : router.selectedTab }, set: { if !warms { selected($0) } })) {
+            Tab(ShellTab.today.steelName, systemImage: ShellTab.today.steelSymbol, value: ShellTab.today) {
                 stack(.today) {
                     SteelDayPage(store: day, plan: plan, recordings: desk.recordings, topHeart: me.profile.profile.maxHr.map(Double.init), open: open)
                 }
             }
-            Tab("Semaine", systemImage: ShellDestination.plan.systemImage, value: ShellTab.plan) {
+            Tab(ShellTab.plan.steelName, systemImage: ShellTab.plan.steelSymbol, value: ShellTab.plan) {
                 stack(.plan) {
                     SteelWeekPage(plan: plan, weeks: weeks, editor: editor, offer: offer, trips: coach.memory.entries.filter { $0.type == .travel }, open: open)
                 }
             }
-            Tab("Saison", systemImage: "flag.checkered", value: ShellTab.activity) {
+            Tab(ShellTab.activity.steelName, systemImage: ShellTab.activity.steelSymbol, value: ShellTab.activity) {
                 stack(.activity) { SteelSeasonPage(store: season, usualDay: usualDay, open: open) }
             }
             // Turned off in « Ce que tu suis », the tab goes: left there, touching it did nothing.
             if features?.isOn(.health) ?? true {
-                Tab("Santé", systemImage: ShellDestination.body.systemImage, value: ShellTab.body) {
+                Tab(ShellTab.body.steelName, systemImage: ShellTab.body.steelSymbol, value: ShellTab.body) {
                     stack(.body) { SteelBodyPage(store: bodily, open: open, me: me) }
                 }
             }
             Tab(value: ShellTab.coach, role: Self.apart) {
                 stack(.coach) {
-                    SteelCoachPage(store: coach, facts: coachFacts, food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], open: open)
+                    SteelCoachPage(store: coach, facts: coachFacts, food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], open: open, wayBack: wayBack)
                 }
             } label: {
                 SteelCoachSign(spin: spin)
@@ -182,13 +187,22 @@ struct SteelShell<Shipped: View>: View {
         .modifier(SteelWorkoutDock(dock: workout))
         .environment(\.steelRacePlace, racePlace)
         .sheet(item: $sheet, onDismiss: settled) { content(of: $0) }
+        .task {
+            try? await Task.sleep(for: .milliseconds(30))
+            isWarming = false
+        }
         .task { await start() }
         .onAppear(perform: connect)
-        .onChange(of: router.selectedTab, initial: true) { _, tab in
+        .onChange(of: router.selectedTab, initial: true) { last, tab in
+            if tab == .coach, last != .coach { cameFrom = last }
             // A meal the coach adds goes in today, whatever day the meals were left on.
             guard tab == .coach else { return }
-            bodily.settle(.fuel)
-            Task { await bodily.zones.load() }
+            Task {
+                // Once the page stands: read as it comes, they redraw it in its move.
+                try? await Task.sleep(for: .milliseconds(700))
+                bodily.settle(.fuel)
+                await bodily.zones.load()
+            }
         }
         .onChange(of: router.pendingActivityId, initial: true) { _, id in
             guard let id else { return }
@@ -271,12 +285,24 @@ struct SteelShell<Shipped: View>: View {
 
     /// Its tab touched again at its own page, Jour and Semaine come back to now.
     private func selected(_ tab: ShellTab) {
-        if tab == .coach { spin.turn() }
+        // Where the bar folds, the mark turns as it flies out of it.
+        if tab == .coach, wayBack == nil { spin.turn() }
         if tab == router.selectedTab, paths[tab]?.isEmpty ?? true {
             if tab == .today, !day.today.isToday { Task { await day.select(day: .now) } }
             if tab == .plan { plan.goToToday() }
         }
         router.tabBarSelected(tab)
+    }
+
+    private var warms: Bool { isWarming && (launchCurtain?.isUp ?? true) }
+
+    /// On the coach the bar folds into one button beside the field. It stays whole at the top of an iPad, and
+    /// while a strength session runs, whose line it carries.
+    private var wayBack: SteelWayBack? {
+        guard width == .compact, workout?.active == nil else { return nil }
+        let tab = cameFrom == .body && features?.isOn(.health) == false ? ShellTab.today : cameFrom
+        let tabs = [ShellTab.today, .plan, .activity, .body].filter { $0 != .body || features?.isOn(.health) != false }
+        return SteelWayBack(tab: tab, tabs: tabs) { router.select(tab) }
     }
 
     /// What the system sets apart from the bar, on a round button of its own.
@@ -554,7 +580,9 @@ struct SteelShell<Shipped: View>: View {
         async let away: Void = coach.memory.load()
         _ = await (read, week)
         launchCurtain?.markReady()
-        _ = await (nine, away)
+        // The coach opens on them: read later, its first sentence changed under the eyes.
+        async let sore: Void = bodily.zones.load()
+        _ = await (nine, away, sore)
         async let athlete: Void = me.profile.load()
         await season.load()
         await athlete
@@ -586,6 +614,28 @@ struct SteelShell<Shipped: View>: View {
         editor.onChanged = { router.noteCalendarChanged() }
         offer.onApplied = { router.noteCalendarChanged() }
         offer.onQuestion = { sheet = .adapter }
+    }
+}
+
+extension ShellTab {
+    var steelName: String {
+        switch self {
+        case .today: String(localized: "Jour")
+        case .plan: String(localized: "Semaine")
+        case .activity: String(localized: "Saison")
+        case .body: String(localized: "Santé")
+        case .coach: "Coach"
+        }
+    }
+
+    var steelSymbol: String {
+        switch self {
+        case .today: "house"
+        case .plan: ShellDestination.plan.systemImage
+        case .activity: "flag.checkered"
+        case .body: ShellDestination.body.systemImage
+        case .coach: SteelKnot.symbol
+        }
     }
 }
 

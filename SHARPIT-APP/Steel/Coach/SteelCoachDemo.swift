@@ -37,6 +37,7 @@ private struct SteelCoachDemoPage: View {
     @State private var store: SteelCoachStore
     @State private var bodily = SteelBodyDemo.store()
     @State private var isReady = false
+    @Environment(ShellRouter.self) private var router
 
     init(state: SteelDemo) {
         self.state = state
@@ -48,6 +49,8 @@ private struct SteelCoachDemoPage: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .steelPage()
             .task {
+                // The page puts itself together once its tab is come to.
+                router.select(.coach)
                 await bodily.zones.load()
                 let days = (from: Date.now.addingTimeInterval(-7 * 86_400), to: Date.now.addingTimeInterval(7 * 86_400))
                 let planned = (try? await SteelDemoPlan(state: .week).plannedSessions(from: days.from, to: days.to, token: "demo")) ?? []
@@ -78,7 +81,7 @@ private struct SteelCoachDemoPage: View {
                 store: store, facts: SteelCoachFacts(
                     hour: 7.33, pain: .init(name: "Genou gauche", levels: [4, 4, 3, 3, 2, 1, 1, 0], since: .now.addingTimeInterval(-10 * 86_400)), session: .init(id: "tempo", name: "Tempo", hour: 18)
                 ),
-                food: bodily.food, pains: bodily.zones.zones?.openPains ?? []) { _ in }
+                food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], open: { _ in }, wayBack: SteelWayBack(tab: .today, tabs: [.today, .plan, .activity, .body]) {})
         }
     }
 }

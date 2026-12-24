@@ -9,6 +9,8 @@ struct SteelCoachPage: View {
     /// The open pains and injuries, told to the body.
     let pains: [V1SensitiveZone]
     let open: SteelOpener
+    /// The bar folded into one button; nil where the bar stays.
+    var wayBack: SteelWayBack?
 
     private enum Leaf: Hashable, Identifiable { case talks, memory
 
@@ -24,6 +26,9 @@ struct SteelCoachPage: View {
     @State private var isAskingPro = false
     /// False while another tab is shown: the page puts itself together each time it is come to.
     @State private var isHere = false
+    /// Counts the times the page has come to rest: what it reads waits for that, or it would redraw as it moves.
+    @State private var visits = 0
+    @State private var barIsGone = false
     /// The coach's own button, at the foot of the screen, where the page comes from.
     @State private var button = CGPoint(x: 350, y: 822)
     @State private var dictation = CoachDictation()
@@ -41,15 +46,16 @@ struct SteelCoachPage: View {
                 VStack(spacing: 10) {
                     // While the athlete writes, the thread's end is under the words anyway.
                     if showsEnd, !talk.isEmpty, !isWriting { toEnd }
-                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true })
-                        .scaleEffect(x: isHere ? 1 : 0.16, y: isHere ? 1 : 0.7, anchor: .bottomTrailing)
-                        .opacity(isHere ? 1 : 0)
+                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true }, wayBack: wayBack.map { way in SteelWayBack(tab: way.tab, tabs: way.tabs) { fold(then: way.go) } }, isHere: isHere)
+                        // The system takes its bar away one picture late: both at once, there were two.
+                        .opacity(barIsGone || isHere ? 1 : 0)
                 }
             }
             .onGeometryChange(for: CGPoint.self) { proxy in
                 let frame = proxy.frame(in: .global)
                 return CGPoint(x: frame.maxX - 52, y: frame.maxY + proxy.safeAreaInsets.bottom - 52)
             } action: { button = $0 }
+            .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.bottom < 45 } action: { barIsGone = $0 }
             .onChange(of: router.selectedTab, initial: true) { _, tab in arrive(on: tab) }
             .steelBar(talk.isEmpty ? "Coach" : title)
             .toolbar {
@@ -63,6 +69,7 @@ struct SteelCoachPage: View {
                 }
             }
             .steelPage()
+            .toolbarVisibility(wayBack == nil ? .automatic : .hidden, for: .tabBar)
             .steelPush(item: $leaf) { leaf in
                 Group {
                     switch leaf {
@@ -72,9 +79,9 @@ struct SteelCoachPage: View {
                 }
             }
             .sheet(isPresented: $isAskingPro, onDismiss: { Task { await talk.refreshQuota(force: true) } }) { if let pro { SteelProPage(store: pro) } }
-            .task { await store.readAhead() }
+            .task(id: visits) { if visits > 0 { await store.readAhead() } }
             .task(id: router.pendingCoachContext) { takeSubject() }
-            .task(id: inbox?.unreadCount) { await openInbox() }
+            .task(id: [visits, inbox?.unreadCount ?? 0]) { if visits > 0 { await openInbox() } }
             // Its tab touched again: the thread goes to its latest.
             .onChange(of: router.coachReselectTick) { if !talk.isEmpty { go(to: CoachThreadLayout.endId, anchor: .bottom) } }
             .onChange(of: talk.conversationId) { _, id in if let inbox, id != nil, id == inbox.conversationId { inbox.markSeen() } }
@@ -85,11 +92,28 @@ struct SteelCoachPage: View {
     /// the same corner, and the words follow.
     private func arrive(on tab: ShellTab) {
         guard tab == .coach else { return isHere = false }
-        guard !reduceMotion else { return isHere = true }
+        guard !reduceMotion else {
+            isHere = true
+            visits += 1
+            return
+        }
         Task {
             // One frame where everything still stands on the button.
             try? await Task.sleep(for: .milliseconds(20))
-            withAnimation(.spring(duration: 0.55, bounce: 0.18)) { isHere = true }
+            withAnimation(.spring(duration: 0.42, bounce: 0.12)) { isHere = true }
+            try? await Task.sleep(for: .milliseconds(600))
+            if router.selectedTab == .coach { visits += 1 }
+        }
+    }
+
+    /// The same way back: the two pieces open out into the bar, which takes their place.
+    private func fold(then go: @escaping () -> Void) {
+        isWriting = false
+        guard !reduceMotion else { return go() }
+        withAnimation(.smooth(duration: 0.24)) { isHere = false }
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            go()
         }
     }
 
@@ -238,18 +262,16 @@ struct SteelCoachPage: View {
     private func follow(_ destination: NotificationDestination) { open(.notification(destination)) }
 }
 
-/// What follows the mark onto the page: up a little, out of a blur, one after the other.
+/// What follows the mark onto the page: up a little, one after the other. Never a blur: redrawn at each frame.
 private struct SteelComesIn: ViewModifier {
     let isHere: Bool
     let order: Int
 
     func body(content: Content) -> some View {
         content
-            .offset(y: isHere ? 0 : 26)
-            .blur(radius: isHere ? 0 : 6)
+            .offset(y: isHere ? 0 : 22)
             .opacity(isHere ? 1 : 0)
-            // Leaving is not shown: the next time starts from the button again.
-            .animation(isHere ? SharpitMotion.gated(.spring(duration: 0.5, bounce: 0.12).delay(0.08 + 0.05 * Double(order))) : nil, value: isHere)
+            .animation(SharpitMotion.gated(isHere ? .spring(duration: 0.4, bounce: 0).delay(0.05 + 0.03 * Double(order)) : .easeOut(duration: 0.12)), value: isHere)
     }
 }
 
@@ -266,7 +288,7 @@ private struct SteelCoachStart: View {
             SteelKnot(size: 60, isStill: true)
                 .visualEffect { [isHere, button] mark, proxy in
                     let place = proxy.frame(in: .global)
-                    return mark.scaleEffect(isHere ? 1 : 0.6).offset(x: isHere ? 0 : button.x - place.midX, y: isHere ? 0 : button.y - place.midY)
+                    return mark.rotationEffect(.degrees(isHere ? 0 : -360)).scaleEffect(isHere ? 1 : 0.6).offset(x: isHere ? 0 : button.x - place.midX, y: isHere ? 0 : button.y - place.midY)
                 }
                 .padding(.leading, -8)
             SteelWordFlow {

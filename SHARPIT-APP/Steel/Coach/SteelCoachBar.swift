@@ -1,17 +1,32 @@
 import SwiftUI
 
-/// What the athlete says, at the foot of the coach: what can be joined, beside one piece of glass that
-/// holds the words, what they carry, the microphone and the way to send them.
+/// Where the folded bar leads: the tab the coach was opened from.
+struct SteelWayBack {
+    let tab: ShellTab
+    /// All the bar held, drawn on the glass as it folds.
+    let tabs: [ShellTab]
+    let go: () -> Void
+}
+
+/// What the athlete says, at the foot of the coach: the bar folded into one button, beside one piece of
+/// glass that holds what can be joined, the words, what they carry, the microphone and the way to send them.
 struct SteelCoachBar: View {
     let store: SteelCoachStore
     let dictation: CoachDictation
     var isWriting: FocusState<Bool>.Binding
     let send: () -> Void
     let askPro: () -> Void
+    var wayBack: SteelWayBack?
+    /// False until the page is come to: the two pieces of glass stand as the bar did, then the long one closes
+    /// into the way back while the coach's own opens into the field.
+    var isHere = true
 
     @Environment(\.features) private var features
     @State private var photo: PhotoSource?
+    /// Joined once a photo is asked for: it opens the whole photo library, which held the page back as it came.
+    @State private var picksPhotos = false
     @State private var problem: String?
+    @State private var fieldWidth: CGFloat = 265
     /// The microphone held down: dictating until it is let go, dropped when the finger slides left.
     @State private var isHolding = false
     @State private var drops = false
@@ -21,6 +36,7 @@ struct SteelCoachBar: View {
 
     /// A plain colour: on glass, `.primary` turns to a pale grey.
     private static let metal = SharpitColor.foreground
+    private static let joinWidth: CGFloat = 52
 
     private var talk: CoachStore { store.talk }
     private var carries: Bool { talk.pendingContext != nil || talk.pendingPhoto != nil }
@@ -28,19 +44,20 @@ struct SteelCoachBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let note { Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6) }
-            if talk.needsPro { locked } else {
-                // « + » is a piece of glass of its own: in the field's, its menu took the whole field with it.
-                HStack(alignment: .bottom, spacing: 8) {
-                    if !dictation.isListening { joining.transition(.scale(scale: 0.4).combined(with: .opacity)) }
-                    field
-                }
+            HStack(alignment: .bottom, spacing: 8) {
+                // Writing takes the whole line.
+                if let wayBack, isFolded { back(wayBack).transition(.scale(scale: 0.4).combined(with: .opacity)) }
+                Group { if talk.needsPro { locked } else { field } }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if isFolded { fieldWidth = $0 } }
             }
         }
         .frame(maxWidth: 400)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .padding(.horizontal, isFolded ? 20 : 16)
+        // Where the bar stood, not above its empty place.
+        .padding(.bottom, isFolded ? -14 : 8)
+        .animation(.smooth(duration: 0.28), value: isFolded)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .photoPicking($photo) { image in Task { await join(image) } }
+        .background { if picksPhotos { Color.clear.photoPicking($photo) { image in Task { await join(image) } } } }
     }
 
     /// What keeps a question from leaving, said over the words.
@@ -53,9 +70,52 @@ struct SteelCoachBar: View {
     private var locked: some View {
         Button(action: askPro) {
             Text("Me parler, c’est avec SharpIt Pro").font(SteelType.font(16, weight: .medium)).multilineTextAlignment(.center).padding(.horizontal, 18)
+                .modifier(SteelOnGlass(isShown: isHere))
                 .frame(maxWidth: .infinity, minHeight: 60).contentShape(.capsule)
         }
-        .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)
+        .buttonStyle(.plain).background { glass }
+    }
+
+    /// How much longer the way back is, and how much shorter the field, while they stand as the bar did.
+    /// Only the two pieces of glass move: the words, the field and the menu are laid out once.
+    private var stretch: CGFloat { isHere || wayBack == nil ? 0 : max(0, fieldWidth - 60) }
+
+    private var isFolded: Bool { wayBack != nil && !isWriting.wrappedValue && !dictation.isListening }
+
+    private func back(_ way: SteelWayBack) -> some View {
+        Button(action: way.go) {
+            Image(systemName: way.tab.steelSymbol).symbolVariant(.fill).font(.system(size: 20, weight: .medium)).foregroundStyle(Self.metal).modifier(SteelOnGlass(isShown: isHere))
+                .frame(width: 60, height: 60)
+                .frame(width: 60 + stretch, alignment: .leading)
+                .overlay(alignment: .leading) { unfolded(way.tabs) }
+                .clipShape(.capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        // The glass runs over the field's place, which keeps its own from the first frame to the last.
+        .padding(.trailing, -stretch)
+        .accessibilityLabel("Revenir à \(way.tab.steelName)")
+    }
+
+    /// The bar as the system draws it, laid out once at its full width: the glass closes over it.
+    private func unfolded(_ tabs: [ShellTab]) -> some View {
+        HStack(spacing: 0) {
+            ForEach(tabs, id: \.self) { tab in
+                VStack(spacing: 3) {
+                    Image(systemName: tab.steelSymbol).symbolVariant(.fill).font(.system(size: 21, weight: .medium)).frame(height: 25)
+                    Text(tab.steelName).font(.system(size: 10, weight: .semibold))
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .foregroundStyle(Self.metal)
+        .padding(.horizontal, 8)
+        .padding(.bottom, 3)
+        .frame(width: fieldWidth, height: 60)
+        .modifier(SteelOnGlass(isShown: !isHere))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     // MARK: - Field
@@ -75,7 +135,7 @@ struct SteelCoachBar: View {
                     .submitLabel(.send)
                     .frame(minHeight: 24)
                     .padding(.vertical, 18)
-                    .padding(.leading, dictation.isListening && !isHolding ? 0 : 20)
+                    .padding(.leading, !dictation.isListening ? Self.joinWidth : isHolding ? 20 : 0)
                     .accessibilityLabel("Ton message")
                     .onChange(of: talk.draft) { old, new in
                         problem = nil
@@ -89,13 +149,20 @@ struct SteelCoachBar: View {
                 DictationLevelDots(meter: dictation.meter).padding(.horizontal, 20).padding(.bottom, 14).transition(.opacity)
             }
         }
+        .modifier(SteelOnGlass(isShown: isHere))
         .frame(maxWidth: .infinity)
         // The glass alone does not take a touch between its words.
         .contentShape(.rect(cornerRadius: 30))
         .onTapGesture { isWriting.wrappedValue = true }
-        .glassEffect(.regular, in: .rect(cornerRadius: 30, style: .continuous))
+        .background { glass }
+        // Laid over the glass, never in it: its menu took the whole field with it.
+        .overlay(alignment: .bottomLeading) { if !dictation.isListening { joining.modifier(SteelOnGlass(isShown: isHere)).transition(.opacity) } }
         .animation(.smooth(duration: 0.28), value: carries)
         .animation(.smooth(duration: 0.28), value: dictation.isListening)
+    }
+
+    private var glass: some View {
+        Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 30, style: .continuous)).padding(.leading, stretch)
     }
 
     private var prompt: String {
@@ -139,15 +206,15 @@ struct SteelCoachBar: View {
     // MARK: - Joining
 
     private var joining: some View {
-        SteelMenu(choices: joinable) { Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: 60, height: 60).contentShape(.circle).glassEffect(.regular.interactive(), in: .circle) }
+        SteelMenu(choices: joinable) { Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: Self.joinWidth, height: 60).contentShape(.rect) }
             .disabled(talk.isReplying)
             .accessibilityLabel("Joindre à ton message")
     }
 
     private var joinable: [SteelChoice] {
         var choices: [SteelChoice] = []
-        if CoachCamera.isAvailable { choices.append(SteelChoice(title: String(localized: "Prendre une photo"), effect: String(localized: "Ton repas, ta montre, un plan"), symbol: "camera") { photo = .camera }) }
-        choices.append(SteelChoice(title: String(localized: "Choisir une photo"), symbol: "photo.on.rectangle") { photo = .library })
+        if CoachCamera.isAvailable { choices.append(SteelChoice(title: String(localized: "Prendre une photo"), effect: String(localized: "Ton repas, ta montre, un plan"), symbol: "camera") { pick(.camera) }) }
+        choices.append(SteelChoice(title: String(localized: "Choisir une photo"), symbol: "photo.on.rectangle") { pick(.library) })
         for pick in [CoachSubjectPick.attachment(.plannedSession), .attachment(.doneSession)] {
             let subjects = store.subjects.sections(for: pick)?.flatMap(\.subjects) ?? []
             guard !subjects.isEmpty else { continue }
@@ -167,6 +234,12 @@ struct SteelCoachBar: View {
             carry(CoachDiscussContext(target: .today, label: String(localized: "Ma nuit"), symbol: "moon.fill", prompt: String(localized: "Ta question sur ta nuit")))
         })
         return choices
+    }
+
+    private func pick(_ source: PhotoSource) {
+        picksPhotos = true
+        // It answers a change: asked for in the same breath as it is joined, it would not see one.
+        Task { photo = source }
     }
 
     private func carry(_ context: CoachDiscussContext) {
@@ -259,6 +332,16 @@ struct SteelCoachBar: View {
                     send()
                 }
             }
+    }
+}
+
+/// What lies on the glass while it folds: what goes is gone before what comes, or the two are read at once.
+private struct SteelOnGlass: ViewModifier {
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        content.opacity(isShown ? 1 : 0)
+            .animation(SharpitMotion.gated(isShown ? .easeOut(duration: 0.14).delay(0.1) : .easeOut(duration: 0.09)), value: isShown)
     }
 }
 

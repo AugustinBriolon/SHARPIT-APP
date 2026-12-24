@@ -223,7 +223,7 @@ nonisolated struct SteelGauge: Identifiable, Equatable, Sendable {
 
     var kind: Kind
     var says: String
-    /// What a full ring stands for, said under the figure.
+    /// What a full ring stands for, said by VoiceOver.
     var goal: String?
     /// How much of the ring is filled: 1 once the goal is reached; nil before it is known.
     var filled: Double?
