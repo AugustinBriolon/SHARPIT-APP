@@ -190,7 +190,7 @@ private final class SteelFigureLayerView: UIView {
         if let angle { scene.table.orientation = simd_quatf(angle: angle, axis: [0, 1, 0]) }
         if wanted.subject.hold == nil, isPlaying {
             elapsed += passed
-            scene.rig.play(wanted.motion, elapsed: elapsed)
+            scene.rig.pose(at: elapsed / wanted.motion.duration)
         } else if angle == nil, settling == 0 {
             if !isPlaying { run() }
             return

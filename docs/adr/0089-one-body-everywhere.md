@@ -4,7 +4,7 @@ Date: 2026-12-25
 
 ## Status
 
-Accepted. Supersedes the mannequin of [0042](0042-every-exercise-is-drawn-by-the-app.md) and of [0086](0086-the-steel-figures-are-drawn-by-our-own-renderer.md); completes [0088](0088-the-muscles-are-shown-on-a-real-body.md).
+Accepted. Supersedes the mannequin of [0042](0042-every-exercise-is-drawn-by-the-app.md) and of [0086](0086-the-steel-figures-are-drawn-by-our-own-renderer.md); its skeleton and poses are replaced by [0090](0090-exercises-play-poses-worked-out-ahead.md); completes [0088](0088-the-muscles-are-shown-on-a-real-body.md).
 
 ## Context
 

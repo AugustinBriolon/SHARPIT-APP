@@ -1,73 +1,21 @@
 import Foundation
-import simd
 import UIKit
+import simd
 import Testing
 @testable import Sharpit
 
 @Test func everyBundledMotionIsWellFormed() {
     let file = ExerciseMotionLibrary.file
-    #expect(file.motions.count >= 20)
-    // « lift » raises the shoulders (a shrug), « twist » turns them; everything else is a segment's direction.
-    let known = Set(Mannequin.segments.flatMap { [$0, $0 + "R"] }).union(["lift", "twist"])
+    #expect(file.motions.count >= 300)
     for (name, motion) in file.motions {
-        let times = motion.keys.map(\.t)
-        #expect(times.first == 0, "\(name) starts at 0")
-        #expect(times.last == 1, "\(name) ends at 1")
-        #expect(times == times.sorted(), "\(name) keys rise")
         #expect(motion.duration > 0.5, "\(name) lasts")
-        for key in motion.keys {
-            #expect(key.p.count == 3, "\(name) pelvis is a point")
-            for (segment, direction) in key.d {
-                #expect(known.contains(segment), "\(name) names \(segment)")
-                #expect(direction.count == 3, "\(name) \(segment) is a vector")
-            }
-        }
+        #expect((motion.frames ?? 0) >= 24 && motion.at != nil, "\(name) has its loop")
+        #expect(motion.hands?.count == 2 && motion.grip?.count == 2, "\(name) says how its hands are held")
+        #expect((motion.hull?.count ?? 0) >= 4, "\(name) says what a picture frames")
     }
     for (id, key) in ExerciseMotionLibrary.index.catalog {
         #expect(file.motions[key] != nil, "catalog \(id) points to a motion")
     }
-}
-
-@Test func limbsKeepTheirLengthThroughARepetition() throws {
-    let motion = try #require(ExerciseMotionLibrary.file.motions["back-squat"])
-    for step in 0...20 {
-        // The hand is a point at the wrist unless a motion bends it (`aBentWristCarriesWhatTheHandHolds`).
-        for bone in Mannequin.bones(motion, at: Double(step) / 20) where bone.segment != "hand" {
-            let expected = try #require(Mannequin.length[bone.segment])
-            #expect(abs(simd_length(bone.to - bone.from) - expected) < 0.001, "\(bone.name) keeps \(expected) m")
-        }
-    }
-}
-
-@Test func nothingGoesUnderTheFloorAndPlantedFeetStayPut() throws {
-    for (name, motion) in ExerciseMotionLibrary.file.motions {
-        for step in 0...24 {
-            for bone in Mannequin.bones(motion, at: Double(step) / 24) {
-                #expect(min(bone.from.y, bone.to.y) > -0.05, "\(name): \(bone.name) under the floor")
-            }
-        }
-    }
-    let squat = try #require(ExerciseMotionLibrary.file.motions["back-squat"])
-    let start = try #require(Mannequin.bones(squat, at: 0).first { $0.name == "shinL" }?.to)
-    for step in 0...24 {
-        let ankle = try #require(Mannequin.bones(squat, at: Double(step) / 24).first { $0.name == "shinL" }?.to)
-        #expect(simd_distance(ankle, start) < 0.03, "the squat's ankle stays planted")
-    }
-}
-
-@Test func theRightSideMirrorsTheLeftUnlessWrittenOnItsOwn() throws {
-    let squat = try #require(ExerciseMotionLibrary.file.motions["bodyweight-squat"])
-    let bones = Mannequin.bones(squat, at: 0.5)
-    let left = try #require(bones.first { $0.name == "upperArmL" })
-    let right = try #require(bones.first { $0.name == "upperArmR" })
-    #expect(abs((left.to - left.from).z + (right.to - right.from).z) < 0.001)
-    #expect(abs((left.to - left.from).x - (right.to - right.from).x) < 0.001)
-
-    let lunge = try #require(ExerciseMotionLibrary.file.motions["split-squat"])
-    let legs = Mannequin.bones(lunge, at: 0.5)
-    let front = try #require(legs.first { $0.name == "thighL" })
-    let back = try #require(legs.first { $0.name == "thighR" })
-    #expect(front.to.x > back.to.x + 0.2, "a lunge's legs differ")
 }
 
 @Test func anExerciseFindsItsMotionByCatalogIdOrFrenchName() {
@@ -112,13 +60,6 @@ import Testing
     #expect(ExerciseMotionLibrary.key(catalogId: "0047") == "incline-bench-press")
 }
 
-@Test func aShrugRaisesTheShouldersAlongTheTrunk() throws {
-    let shrug = try #require(ExerciseMotionLibrary.file.motions["shrug"])
-    let low = try #require(Mannequin.bones(shrug, at: 0).first { $0.name == "upperArmL" }?.from)
-    let high = try #require(Mannequin.bones(shrug, at: 0.5).first { $0.name == "upperArmL" }?.from)
-    #expect(high.y - low.y > 0.06)
-}
-
 @Test func machinePropsDecodeWithTheirTiltAndCable() throws {
     let json = #"[{"kind":"bench","at":[0,0.5,0],"size":[0.7,0.07,0.3],"angle":-35},{"kind":"cable","at":[0.1,2.3,0],"grip":"bar"},{"kind":"footplate","at":[0,0,0]},{"kind":"block"}]"#
     let props = try JSONDecoder().decode([ExerciseProp].self, from: Data(json.utf8))
@@ -156,21 +97,6 @@ import Testing
     #expect(ExerciseHowToLibrary.baseMotion("bench-press") == "bench-press")
 }
 
-@Test func aDumbbellTurnsWithTheForearmThatHoldsIt() {
-    let lateral = SIMD3<Float>(0, 0, 1)
-    // Arm hanging, hammer grip: the handle points forward; curled up, still across the forearm.
-    let hanging = Mannequin.handleAxis(forearm: [0, -1, 0], lateral: lateral, neutral: true)
-    #expect(abs(hanging.x) > 0.99)
-    let curled = Mannequin.handleAxis(forearm: [0.6, 0.8, 0], lateral: lateral, neutral: true)
-    #expect(abs(simd_dot(curled, simd_normalize(SIMD3<Float>(0.6, 0.8, 0)))) < 0.01)
-    #expect(abs(curled.y) > 0.5, "the handle tilts as the forearm rises")
-}
-
-@Test func aSegmentSweepsAnArcBetweenTwoKeys() {
-    let mid = Mannequin.arc([0, -1, 0], [1, 0, 0], 0.5)
-    #expect(abs(simd_length(mid) - 1) < 0.001, "an arc keeps the segment's length")
-}
-
 @Test func everyCatalogExerciseHasAMotion() {
     // The athlete's call (2026-11-28): no exercise left on the glyph. The last ones are drawn by the
     // muscle the catalog says they work (scripts/exercise_coverage.py, FALLBACK).
@@ -180,17 +106,9 @@ import Testing
     #expect(ExerciseMotionLibrary.key(catalogId: "0271") == "ball-crunch")
 }
 
-@Test func aBentWristCarriesWhatTheHandHolds() throws {
-    let curl = try #require(ExerciseMotionLibrary.file.motions["wrist-curl"])
-    let low = try #require(Mannequin.bones(curl, at: 0).first { $0.name == "handL" })
-    let high = try #require(Mannequin.bones(curl, at: 0.5).first { $0.name == "handL" })
-    #expect(simd_length(low.to - low.from) > 0.08, "the hand is a segment when the wrist is written")
-    #expect(high.to.y - low.to.y > 0.1, "the hand curls up")
-}
-
 @Test func aListsPictureNeedsOnlyTheSmallCatalogFile() throws {
     // The performance pass (2026-11-28): which motion draws an exercise is a small file read at
-    // once; the poses (over 800 KB) are decoded apart, off the main thread. Budgets, not habits.
+    // once; the motions are decoded apart, off the main thread, and the poses are read where they lie in their file. Budgets, not habits.
     let bundle = try #require(Bundle.allBundles.first { $0.url(forResource: "exercise-catalog", withExtension: "json") != nil })
     let catalog = try Data(contentsOf: try #require(bundle.url(forResource: "exercise-catalog", withExtension: "json")))
     #expect(catalog.count < 100_000, "the catalog file stays small")
@@ -305,34 +223,12 @@ import Testing
     #expect(mismatches.isEmpty, "\(mismatches.sorted().joined(separator: "\n"))")
 }
 
-// The audit's leftovers (2026-11-30): a band looped above the knees, a torso that turns under a bar.
-@Test func aKneeBandLoopsTheThighsAndATwistTurnsTheShoulders() throws {
+// The audit's leftovers (2026-11-30): a band looped above the knees.
+@Test func aKneeBandLoopsTheThighs() throws {
     for key in ["glute-bridge-band", "bodyweight-squat-band", "seated-hip-abduction-band"] {
         let motion = try #require(ExerciseMotionLibrary.file.motions[key])
         #expect(motion.props.contains { $0.kind == .band && $0.grip == "knees" }, "\(key) draws its loop")
         #expect(MannequinRig.bandStrands(try #require(motion.props.first { $0.kind == .band })) == 1)
     }
-    let twist = try #require(ExerciseMotionLibrary.file.motions["barbell-twist"])
-    func shoulders(_ phase: Double) throws -> SIMD3<Float> {
-        let bones = Mannequin.bones(twist, at: phase)
-        let left = try #require(bones.first { $0.name == "upperArmL" }?.from)
-        let right = try #require(bones.first { $0.name == "upperArmR" }?.from)
-        return left - right
-    }
-    let start = try shoulders(0), turned = try shoulders(0.5)
-    #expect(start.x * turned.x < 0, "the shoulders turn from one side to the other")
-    let hips = Mannequin.bones(twist, at: 0.5).first { $0.name == "thighL" }?.from.x ?? 1
-    #expect(abs(hips) < 0.01, "the hips stay square")
 }
 
-@Test func aRunningRepetitionIsCutIntoSixtyPosesASecond() {
-    #expect(MannequinLoop.steps(duration: 2) == 120)
-    #expect(MannequinLoop.step(elapsed: 0, duration: 2) == 0)
-    // Two frames of a 120 Hz screen fall on one pose: the second costs nothing.
-    #expect(MannequinLoop.step(elapsed: 1.0 / 120, duration: 2) == 0)
-    #expect(MannequinLoop.step(elapsed: 1.5 / 60, duration: 2) == 1)
-    // The next repetition reads the poses of the first again, and never runs past the last.
-    #expect(MannequinLoop.step(elapsed: 2 + 1.5 / 60, duration: 2) == 1)
-    #expect(MannequinLoop.step(elapsed: 1.9999, duration: 2) == 119)
-    #expect(MannequinLoop.step(elapsed: 5, duration: 0) == 0)
-}

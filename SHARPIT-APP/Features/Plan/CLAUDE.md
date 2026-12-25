@@ -425,6 +425,11 @@ confirmation in its bar. Second batch of motions the same day: 49 motions for 72
 motions' own `aliases` (folded French names the catalog does not spell — « développé militaire »,
 « soulevé de terre roumain »…), read before the catalog id in `ExerciseMotionLibrary.motion`.
 
+**Poses worked out ahead (docs/adr/0090, 2026-12-25).** What follows describes the intent only: `scripts/exercise-motions.py`
+now writes `scripts/animation/intent.json`, and `scripts/animation` (its README) solves the poses the app plays —
+`exercise-clips.bin`, indexed by `exercise-motions.json`. The app has no key pose and no kinematics of its own beyond
+`MannequinSkeleton`; a movement is changed in the scripts, never in Swift.
+
 **Motions checked, pictures rendered ahead (the athlete's remarks, 2026-11-28).** `scripts/exercise-motions.py`
 now refuses a motion that passes through something (`collisions`): a bar, a plate, a dumbbell, a
 kettlebell or a dip bar against every body capsule, a limb sunk in a bench, a hand inside the head,

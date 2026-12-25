@@ -1314,9 +1314,13 @@ private enum StressDemo {
             String(localized: "Élévations latérales"), String(localized: "Tirage horizontal aux anneaux (Rowing)"),
             String(localized: "Mon exercice perso"),
         ]
-        let sets: [JSONValue] = (0..<40).map { index in
+        // « -SharpitManyExercises 1000 »: that many, each with a movement and a picture of its own.
+        let count = max(40, UserDefaults.standard.integer(forKey: "SharpitManyExercises"))
+        let known = count > 40 ? ExerciseMediaCatalog.browse : []
+        let sets: [JSONValue] = (0..<count).map { index in
             .object([
-                "exercise": .string("\(base[index % base.count]) (\(index / base.count + 1))"),
+                "exercise": .string(known.isEmpty ? "\(base[index % base.count]) (\(index / base.count + 1))" : known[index % known.count].name),
+                "exerciseCatalogId": known.isEmpty ? .null : .string(known[index % known.count].id),
                 "sets": .number(3), "reps": .number(10), "weightKg": .number(20),
                 "restSec": .number(90), "order": .number(Double(index)),
             ])

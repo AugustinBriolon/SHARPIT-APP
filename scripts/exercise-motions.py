@@ -1,4 +1,4 @@
-"""Run from SHARPIT-APP/: python3 scripts/exercise-motions.py. Writes SHARPIT-APP/Resources/exercise-motions.json and checks every pose with the app's own
+"""Run from SHARPIT-APP/: python3 scripts/exercise-motions.py. Writes scripts/animation/intent.json, what each movement means — the poses the app plays are worked out from it by scripts/animation — and checks every pose with the app's own
 forward kinematics (Mannequin.bones): nothing under the floor, planted feet and hands kept still."""
 import json, math, os, re, sys
 
@@ -1956,7 +1956,7 @@ for name in OVER: M[name]["over"] = True
 
 # Two files: lists only need which motion draws an exercise (the small one, read at once); the
 # poses are read when a demonstration is shown, or ahead, off the main thread.
-path = sys.argv[1] if len(sys.argv) > 1 else "SHARPIT-APP/Resources/exercise-motions.json"
+path = sys.argv[1] if len(sys.argv) > 1 else "scripts/animation/intent.json"
 with open(path, "w") as f:
     json.dump({"motions": M}, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 if len(sys.argv) <= 1:

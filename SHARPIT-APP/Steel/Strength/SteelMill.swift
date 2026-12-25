@@ -37,7 +37,7 @@ struct SteelFigureScene {
     /// height.
     init(_ motion: ExerciseMotion, work: SteelMuscles.Work, dark: Bool, hold: Double?, wide: Double, from view: SIMD3<Float>) {
         rig = MannequinRig(motion, dark: dark, palette: SteelMill.palette(work, dark: dark))
-        rig.pose(motion, at: hold ?? 0)
+        rig.pose(at: hold ?? 0)
         let (middle, _) = Mannequin.bounds(motion)
         rig.root.position = -middle
         table.addChild(rig.root)
@@ -79,21 +79,11 @@ nonisolated struct SteelFigureLens: Sendable {
             low = simd_min(low, seen - reach)
             high = simd_max(high, seen + reach)
         }
-        for time in still.map({ [$0] }) ?? (0...8).map({ Double($0) / 8 }) {
-            for bone in Mannequin.bones(motion, at: time) {
-                hold(bone.from, reach: 0.1)
-                hold(bone.to, reach: bone.segment == "neck" ? 0.32 : 0.12)
-            }
-        }
-        // What it stands or lies on, and the shadow under it: cut by the frame, they would show its edge.
-        for prop in motion.props where [.bench, .mat, .block].contains(prop.kind) {
-            let at = Mannequin.vector(prop.at ?? [0, 0.42, 0]), size = Mannequin.vector(prop.size ?? [1.2, 0.06, 0.3]) / 2
-            for x: Float in [-1, 1] { for z: Float in [-1, 1] { hold(at + prop.tilt.act([size.x * x, 0, size.z * z]), reach: 0.03) } }
-        }
-        let radius = whole - 0.3
+        for point in Mannequin.reach(motion) { hold(point, reach: 0.02) }
+        // The shadow under it: cut by the frame, it would show its edge.
         for step in 0..<16 {
             let angle = Float(step) * .pi / 8
-            hold([middle.x + cos(angle) * radius * 0.8, 0, middle.z + sin(angle) * radius * 0.6], reach: 0.02)
+            hold([middle.x + cos(angle) * whole * 0.72, 0, middle.z + sin(angle) * whole * 0.54], reach: 0.02)
         }
         let half = (high - low) / 2, centre = (high + low) / 2
         let distance = max(half.y, half.x / wide) / tan(Self.angle / 2 * .pi / 180) * 1.03 + 0.35

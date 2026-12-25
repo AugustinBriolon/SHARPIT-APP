@@ -51,6 +51,15 @@ struct SteelStrengthTests {
         let unknown = ExerciseMotionLibrary.file.motions.keys.filter { !SteelMuscles.work(ofMotion: $0).isKnown }
         #expect(unknown.isEmpty, "\(unknown.sorted())")
         #expect(SteelMuscles.work(name: "Squat gobelet").target == .quads)
+        // The catalog files these under another muscle, or under one that only helps.
+        for (motion, target) in [
+            ("triceps-pushdown", Muscle.triceps), ("cable-crossover", .pectorals), ("ball-dumbbell-press-barbell", .pectorals), ("bodyweight-squat", .quads),
+            ("flutter-kicks", .abs), ("rope-climb", .lats), ("handstand-push-up", .delts), ("deadlift", .glutes), ("reverse-fly-one-arm", .delts),
+        ] { #expect(SteelMuscles.work(ofMotion: motion).target == target, "\(motion)") }
+        // One exercise works the same muscle whatever is held.
+        let byBase = Dictionary(grouping: ExerciseMotionLibrary.file.motions.keys, by: ExerciseHowToLibrary.baseMotion)
+        for (base, motions) in byBase { #expect(Set(motions.map { SteelMuscles.work(ofMotion: $0).target }).count == 1, "\(base)") }
+        #expect(byBase.keys.allSatisfy { MuscleSecondary.byMotion[$0] != nil }, "\(byBase.keys.filter { MuscleSecondary.byMotion[$0] == nil })")
         #expect(ExerciseMotionLibrary.key(name: "Clamshell") == "clamshell")
     }
 

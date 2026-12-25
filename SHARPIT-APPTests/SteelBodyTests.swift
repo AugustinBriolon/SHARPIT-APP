@@ -133,37 +133,6 @@ struct SteelBodyTests {
         #expect(abs(turntable.angle - .pi) < 0.01)
     }
 
-    /// Every exercise finds a whole pose for the body: no part missing, none thrown away or turned inside out.
-    @Test func everyExerciseMovesTheWholeBody() throws {
-        let joints = try #require(MannequinBody.current?.joints)
-        for (name, motion) in ExerciseMotionLibrary.file.motions {
-            let lateral = Mannequin.lateralAxis(motion)
-            for phase in [0, 0.35, 0.7] {
-                let bones = Dictionary(Mannequin.bones(motion, at: phase).map { ($0.name, $0) }, uniquingKeysWith: { $1 })
-                let pose = try #require(MannequinPose(bones, across: lateral, lateral: lateral, isOver: motion.over == true, grips: true, joints: joints), "\(name)")
-                #expect(pose.moves.count == 17)
-                for move in pose.moves {
-                    #expect(abs(simd_determinant(move.turn) - 1) < 0.01, "\(name) at \(phase)")
-                    #expect(simd_length(move.place([0, 0.9, 0])) < 9, "\(name) at \(phase)")
-                }
-            }
-        }
-    }
-
-    /// A push-up looks at the floor, a bench press at the ceiling.
-    @Test func theBodyLiesOnTheRightSide() throws {
-        let joints = try #require(MannequinBody.current?.joints)
-        func ahead(_ name: String) throws -> Float {
-            let motion = try #require(ExerciseMotionLibrary.file.motions[name]), lateral = Mannequin.lateralAxis(motion)
-            let bones = Dictionary(Mannequin.bones(motion, at: 0).map { ($0.name, $0) }, uniquingKeysWith: { $1 })
-            let pose = try #require(MannequinPose(bones, across: lateral, lateral: lateral, isOver: motion.over == true, grips: false, joints: joints))
-            return (pose.moves[1].turn * SIMD3(1, 0, 0)).y
-        }
-        #expect(try ahead("push-up") < -0.7)
-        #expect(try ahead("plank") < -0.7)
-        #expect(try ahead("bench-press") > 0.7)
-    }
-
     @Test func aZoneOnBothSidesIsMarkedTwiceAndAnUnknownPlaceNever() {
         #expect(SteelBodySpot.marks(part: "Épaule", side: "BILATERAL", level: 0.5).count == 2)
         #expect(SteelBodySpot.marks(part: "Bassin", side: "NA", level: 0.5).count == 1)

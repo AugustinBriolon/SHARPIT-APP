@@ -88,17 +88,22 @@ enum SteelMuscles {
     )
 
     /// The app's own movements, which no exercise of the catalog stands for, and those the catalog files
-    /// under a muscle that only helps: it reads a squat as the glutes' exercise.
+    /// under a muscle that only helps: it reads a squat as the glutes' exercise, a triceps pushdown as the back's.
     private static let own: [String: Muscle] = [
-        "band-pull-apart": .upperBack, "bird-dog": .abs, "burpee": .quads, "clamshell": .glutes, "external-rotation": .delts,
-        "hip-flexor-stretch": .quads, "hollow-body": .abs, "jump-rope": .calves, "jumping-jack": .calves, "kettlebell-swing": .glutes,
-        "lateral-lunge": .adductors, "lateral-lunge-dumbbell": .adductors, "mountain-climber": .abs, "overhead-lunge-dumbbell": .quads,
-        "pallof-press": .abs, "push-jerk": .delts, "push-jerk-dumbbell": .delts, "quadruped-hip-extension": .glutes, "run": .quads,
-        "seated-hamstring-stretch": .hamstrings, "shoulder-dislocate": .delts, "skater": .quads, "stationary-bike": .quads,
-        "back-squat": .quads, "goblet-squat": .quads, "jump-squat": .quads, "pistol-squat": .quads, "wall-sit": .quads, "leg-press": .quads,
-        "barbell-lunge": .quads, "dumbbell-lunge": .quads, "romanian-deadlift": .hamstrings, "romanian-deadlift-dumbbell": .hamstrings,
-        "ball-leg-curl": .hamstrings, "glute-bridge": .glutes, "hyperextension": .spine, "ball-back-extension": .spine, "cat-cow": .spine,
-        "child-pose": .spine, "knees-to-chest": .spine, "face-pull": .delts, "ring-dip": .pectorals,
-        "step-up": .quads, "sumo-squat": .quads, "thoracic-rotation": .upperBack, "thruster-dumbbell": .quads, "wall-march": .quads,
+        "back-squat": .quads, "ball-back-extension": .spine, "ball-dumbbell-press": .pectorals, "ball-leg-curl": .hamstrings,
+        "band-pull-apart": .upperBack, "barbell-lunge": .quads, "bear-crawl": .abs, "bird-dog": .abs, "bodyweight-squat": .quads, "burpee": .quads,
+        "cable-crossover": .pectorals, "cat-cow": .spine, "chest-stretch-wall": .pectorals, "child-pose": .spine, "clamshell": .glutes,
+        "dumbbell-lunge": .quads, "dumbbell-pullover": .pectorals, "external-rotation": .delts, "face-pull": .delts, "farmers-walk": .forearms,
+        "flutter-kicks": .abs, "front-lever": .lats, "glute-bridge": .glutes, "goblet-squat": .quads, "handstand": .delts,
+        "handstand-push-up": .delts, "hip-flexor-stretch": .quads, "hip-internal-rotation": .abductors, "hollow-body": .abs, "hyperextension": .spine,
+        "jump-rope": .calves, "jump-squat": .quads, "jumping-jack": .calves, "kettlebell-swing": .glutes, "knees-to-chest": .spine,
+        "landmine-180": .abs, "lateral-lunge": .quads, "lateral-lunge-dumbbell": .quads, "leg-press": .quads, "lying-twist": .spine,
+        "mountain-climber": .abs, "overhead-lunge-dumbbell": .quads, "pallof-press": .abs, "pistol-squat": .quads, "planche": .delts,
+        "power-clean": .glutes, "power-clean-dumbbell": .glutes, "push-jerk": .delts, "push-jerk-dumbbell": .delts,
+        "quadruped-hip-extension": .glutes, "reverse-fly": .delts, "ring-dip": .pectorals, "romanian-deadlift": .hamstrings,
+        "romanian-deadlift-dumbbell": .hamstrings, "rope-climb": .lats, "run": .quads, "seated-hamstring-stretch": .hamstrings,
+        "shoulder-dislocate": .delts, "skater": .quads, "ski-erg": .lats, "snatch": .glutes, "snatch-dumbbell": .glutes, "stationary-bike": .quads,
+        "step-up": .quads, "sumo-squat": .quads, "thoracic-rotation": .upperBack, "thruster-dumbbell": .quads, "triceps-pushdown": .triceps,
+        "upright-row": .delts, "upright-row-dumbbell": .delts, "wall-march": .quads, "wall-sit": .quads,
     ]
 }

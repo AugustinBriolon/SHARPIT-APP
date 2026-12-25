@@ -19,7 +19,7 @@ struct ExerciseMotionsGallery: View {
                 for (index, name) in Self.names.enumerated() {
                     guard let motion = motions[name] else { continue }
                     let rig = MannequinRig(motion, dark: false)
-                    rig.pose(motion, at: phase ?? motion.still ?? 0.5)
+                    rig.pose(at: phase ?? motion.still ?? 0.5)
                     let row = Float(index / Self.columns), column = Float(index % Self.columns)
                     rig.root.position = [column * Self.spacing, 0, row * Self.spacing]
                     content.add(rig.root)

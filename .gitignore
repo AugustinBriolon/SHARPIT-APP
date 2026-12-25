@@ -27,3 +27,8 @@ Config/Local.xcconfig
 .mcp.json
 .ignore
 
+# What scripts/animation works from and leaves behind: an hour to make again
+scripts/animation/*.pkl
+scripts/animation/*.png
+scripts/animation/intent.json
+scripts/animation/__pycache__/
