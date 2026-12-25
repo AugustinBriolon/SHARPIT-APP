@@ -93,6 +93,12 @@ struct SteelDemoPlans: TrainingPlanServing {
     func fetchActivePlan(token _: String) async throws -> V1TrainingPlan? { Self.plan }
     func generatePlan(goalId _: String, token _: String) async throws -> V1TrainingPlan { Self.plan }
     func archivePlan(id _: String, token _: String) async throws {}
+    func fetchReach(token _: String) async throws -> V1SeasonReach? {
+        V1SeasonReach(
+            needs: .init(hours: 13, longRideMin: 300, longRunMin: 150), now: .init(hours: 7.8, longRideMin: 120, longRunMin: 85), enough: false,
+            lever: .init(openWeekday: 6, sessionsPerWeek: nil, reach: .init(hours: 12.4, longRideMin: 275, longRunMin: 150))
+        )
+    }
 
     nonisolated static var plan: V1TrainingPlan {
         let calendar = Calendar.current

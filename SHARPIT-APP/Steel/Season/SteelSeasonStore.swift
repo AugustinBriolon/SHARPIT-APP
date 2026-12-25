@@ -9,6 +9,8 @@ final class SteelSeasonStore {
     let records: RecordsStore
     let desk: SteelSessionDesk
     private(set) var plan: V1TrainingPlan?
+    /// What the athlete's own week can hold of the race; nil when nothing is short.
+    private(set) var reach: V1SeasonReach?
     /// A plan is being drawn, or put away.
     private(set) var isPlanning = false
     /// Why the plan could not be drawn, in the server's words when it has some.
@@ -38,6 +40,8 @@ final class SteelSeasonStore {
         // A read that failed keeps the plan already shown.
         guard let token = try? await desk.tokenProvider(), let read = try? await plans.fetchActivePlan(token: token) else { return }
         plan = read
+        // A line under the season: without it the page says the rest.
+        reach = read == nil ? nil : try? await plans.fetchReach(token: token)
     }
 
     // MARK: - What the year says
@@ -45,6 +49,11 @@ final class SteelSeasonStore {
     var year: SteelYear? { SteelYear(season: weeks, goals: goals.goals) }
     /// What was done and what is asked, a week at a time.
     var weeks: SteelSeasonWeeks { SteelSeasonWeeks(plan: plan, goals: goals.goals, activities: goals.activities) }
+    /// What the athlete's week cannot hold of the race the plan leads to.
+    var gap: SteelReachWords? {
+        guard let reach, let race = plan.flatMap({ goals.goal(id: $0.goalId) }) else { return nil }
+        return SteelReachWords(reach, race: race.title)
+    }
     var phases: [SteelPhase] { plan.map { SteelPhase.all(of: $0) } ?? [] }
 
     /// The goals still to come, dated ones first.
@@ -123,7 +132,7 @@ final class SteelSeasonStore {
 enum SteelSeasonLeaf: Identifiable, Hashable {
     case phase(V1PlanPhase)
     case goal(String)
-    case newGoal, all, records
+    case newGoal, all, records, availability
 
     var id: Self { self }
 }

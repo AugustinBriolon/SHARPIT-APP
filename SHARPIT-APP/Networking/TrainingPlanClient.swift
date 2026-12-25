@@ -4,6 +4,8 @@ protocol TrainingPlanServing: Sendable {
     func fetchActivePlan(token: String) async throws -> V1TrainingPlan?
     func generatePlan(goalId: String, token: String) async throws -> V1TrainingPlan
     func archivePlan(id: String, token: String) async throws
+    /// Where the athlete's settings lead against what their race asks; nil without a known race.
+    func fetchReach(token: String) async throws -> V1SeasonReach?
 }
 
 actor TrainingPlanClient: TrainingPlanServing {
@@ -27,6 +29,12 @@ actor TrainingPlanClient: TrainingPlanServing {
             return nil
         }
         return try JSONDecoder().decode(V1TrainingPlan.self, from: data)
+    }
+
+    func fetchReach(token: String) async throws -> V1SeasonReach? {
+        let (data, response) = try await session.sharpitData(for: makeRequest(path: "/api/v1/training-plans/reach", method: "GET", token: token))
+        guard (200...299).contains((response as? HTTPURLResponse)?.statusCode ?? 0) else { throw SharpitAPIError.server }
+        return try JSONDecoder().decode(V1SeasonReach?.self, from: data)
     }
 
     func generatePlan(goalId: String, token: String) async throws -> V1TrainingPlan {

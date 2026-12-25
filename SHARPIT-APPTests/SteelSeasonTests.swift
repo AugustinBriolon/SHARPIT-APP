@@ -195,4 +195,16 @@ struct SteelSeasonTests {
         let far = try #require(calendar.date(byAdding: .day, value: 12, to: .now))
         #expect(SteelNewSessionPage.dayName(far).hasSuffix(SteelSeasonWords.day(far)))
     }
+
+    @Test("The settings say their widest gap and the change that closes it, or nothing")
+    func theSettingsSayTheirGap() throws {
+        func reach(_ json: String) throws -> SteelReachWords? { try SteelReachWords(JSONDecoder().decode(V1SeasonReach.self, from: Data(json.utf8)), race: "Bayman") }
+        let needs = #""needs":{"hours":13,"longRideMin":300,"longRunMin":150},"now":{"hours":7.8,"longRideMin":120,"longRunMin":85}"#
+        let week = #""reach":{"hours":12.4,"longRideMin":275,"longRunMin":150}"#
+        let saturday = try #require(try reach("{\(needs),\"enough\":false,\"lever\":{\"openWeekday\":6,\"sessionsPerWeek\":null,\(week)}}"))
+        #expect(saturday.lead.contains("2 h") && saturday.lead.contains("5 h") && saturday.lead.contains("Bayman"))
+        let sessions = try #require(try reach("{\(needs),\"enough\":false,\"lever\":{\"openWeekday\":null,\"sessionsPerWeek\":7,\(week)}}"))
+        #expect(sessions.word.contains("7") && sessions.word != saturday.word)
+        #expect(try reach("{\(needs),\"enough\":true,\"lever\":null}") == nil)
+    }
 }

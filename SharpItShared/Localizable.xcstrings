@@ -100689,6 +100689,118 @@
           }
         }
       }
+    },
+    "Tes journées s’arrêtent à %@ de course à pied, il en faudrait %@," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your days stop at %@ of running, it would take %@,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes journées s’arrêtent à %@ de course à pied, il en faudrait %@,"
+          }
+        }
+      }
+    },
+    "ouvrir le samedi ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open Saturday?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ouvrir le samedi ?"
+          }
+        }
+      }
+    },
+    "ouvrir le dimanche ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open Sunday?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ouvrir le dimanche ?"
+          }
+        }
+      }
+    },
+    "passer à %lld séances ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "go up to %lld sessions?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "passer à %lld séances ?"
+          }
+        }
+      }
+    },
+    "changer tes jours ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "change your days?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "changer tes jours ?"
+          }
+        }
+      }
+    },
+    "Tes journées s’arrêtent à %@ de vélo, %@ en demande %@," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your days stop at %@ of riding, %@ asks for %@,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes journées s’arrêtent à %@ de vélo, %@ en demande %@,"
+          }
+        }
+      }
+    },
+    "Tes semaines tiennent %lld h, %@ en demande %lld," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your weeks hold %lld h, %@ asks for %lld,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes semaines tiennent %lld h, %@ en demande %lld,"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -5,6 +5,7 @@ import SwiftUI
 /// then what was kept of the plan and the races behind. Everything opens from the word that names it.
 struct SteelSeasonPage: View {
     @Bindable var store: SteelSeasonStore
+    let me: SteelMeStore
     let usualDay: Double?
     let open: SteelOpener
 
@@ -61,6 +62,8 @@ struct SteelSeasonPage: View {
         case .newGoal: SteelGoalFormPage(store: store, goal: nil)
         case .all: SteelAllPage(store: store, usualDay: usualDay, open: open)
         case .records: SteelRecordsPage(store: store, usualDay: usualDay, open: open)
+        // The week changed there is what the line on this page is read from.
+        case .availability: SteelFreePage(store: me).onDisappear { Task { await store.load() } }
         }
     }
 
@@ -111,6 +114,13 @@ struct SteelSeasonPage: View {
             SteelWordFlow {
                 SteelSentence(String(localized: "\(race.title) est passée,"), size: 22)
                 GlassWord(String(localized: "ton résultat ?"), size: 22) { store.leaf = .goal(race.id) }
+            }
+            .padding(.top, 14)
+        }
+        if let gap = store.gap {
+            SteelWordFlow {
+                SteelSentence(gap.lead, size: 22)
+                GlassWord(gap.word, size: 22) { store.leaf = .availability }
             }
             .padding(.top, 14)
         }

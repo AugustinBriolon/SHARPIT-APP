@@ -200,7 +200,7 @@ private struct SteelPages<Shipped: View>: View {
                 }
             }
             Tab(ShellTab.activity.steelName, systemImage: ShellTab.activity.steelSymbol, value: ShellTab.activity) {
-                stack(.activity) { SteelSeasonPage(store: season, usualDay: usualDay, open: open) }
+                stack(.activity) { SteelSeasonPage(store: season, me: me, usualDay: usualDay, open: open) }
             }
             // Turned off in « Ce que tu suis », the tab goes: left there, touching it did nothing.
             if features?.isOn(.health) ?? true {
