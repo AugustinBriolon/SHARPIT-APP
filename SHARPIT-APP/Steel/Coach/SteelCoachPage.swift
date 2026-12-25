@@ -65,7 +65,7 @@ struct SteelCoachPage: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Tes conversations", systemImage: "clock") { leave(for: .talks) }
-                    Button("Ce que je retiens", systemImage: "bookmark") { leave(for: .memory) }
+                    Button("Ce que je retiens", systemImage: "brain") { leave(for: .memory) }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Nouvelle conversation", systemImage: "square.and.pencil") { withAnimation(.smooth(duration: 0.3)) { talk.startNewConversation() } }
@@ -124,11 +124,8 @@ struct SteelCoachPage: View {
         guard !reduceMotion else { return go() }
         guard !unfolds else { return }
         arriving?.cancel()
-        withAnimation(.easeOut(duration: 0.12)) { unfolds = true }
-        Task {
-            try? await Task.sleep(for: .milliseconds(135))
-            go()
-        }
+        // Left once the pieces have landed, whatever it took: a moment sooner, two bars showed side by side.
+        withAnimation(.easeOut(duration: 0.14), completionCriteria: .removed) { unfolds = true } completion: { go() }
     }
 
     // MARK: - Head

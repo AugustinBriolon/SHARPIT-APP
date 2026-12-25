@@ -28,7 +28,8 @@ struct SteelCoachBar: View {
     /// Joined once a photo is asked for: it opens the whole photo library, which held the page back as it came.
     @State private var picksPhotos = false
     @State private var problem: String?
-    @State private var fieldWidth: CGFloat = 265
+    @State private var fieldWidth: CGFloat = 291
+    @State private var fieldHeight: CGFloat = 62
     /// The microphone held down: dictating until it is let go, dropped when the finger slides left.
     @State private var isHolding = false
     @State private var drops = false
@@ -39,6 +40,8 @@ struct SteelCoachBar: View {
     /// A plain colour: on glass, `.primary` turns to a pale grey.
     private static let metal = SharpitColor.foreground
     private static let joinWidth: CGFloat = 52
+    /// As high as the system's bar, whose place the pieces take.
+    private static let height: CGFloat = 62
 
     private var talk: CoachStore { store.talk }
     private var carries: Bool { talk.pendingContext != nil || talk.pendingPhoto != nil }
@@ -51,17 +54,20 @@ struct SteelCoachBar: View {
                 if let wayBack, isFolded { back(wayBack).transition(.scale(scale: 0.4).combined(with: .opacity)) }
                 Group { if talk.needsPro { locked } else { field } }
                     .allowsHitTesting(takesTouches)
-                    .overlay(alignment: .trailing) {
+                    .overlay(alignment: .bottomTrailing) {
                         if wayBack != nil {
-                            Image(uiImage: SteelCoachSpin.frames(isDark: colorScheme == .dark)[0]).frame(width: 60, height: 60)
+                            Image(uiImage: SteelCoachSpin.frames(isDark: colorScheme == .dark)[0]).frame(width: Self.height, height: Self.height)
                                 .modifier(SteelOnGlass(isShown: !isHere)).allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if isFolded { fieldWidth = $0 } }
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                        fieldHeight = size.height
+                        if isFolded { fieldWidth = size.width }
+                    }
             }
         }
         .frame(maxWidth: 400)
-        .padding(.horizontal, isFolded ? 20 : 16)
+        .padding(.horizontal, isFolded ? 20.5 : 16)
         // Where the bar stood, not above its empty place.
         .padding(.bottom, wayBack != nil && !isWriting.wrappedValue ? 21 : 8)
         .animation(.smooth(duration: 0.28), value: isFolded)
@@ -80,28 +86,29 @@ struct SteelCoachBar: View {
         Button(action: askPro) {
             Text("Me parler, c’est avec SharpIt Pro").font(SteelType.font(16, weight: .medium)).multilineTextAlignment(.center).padding(.horizontal, 18)
                 .modifier(SteelOnGlass(isShown: isHere))
-                .frame(maxWidth: .infinity, minHeight: 60).contentShape(.capsule)
+                .frame(maxWidth: .infinity, minHeight: Self.height).contentShape(.capsule)
         }
         .buttonStyle(.plain).background { glass }
     }
 
     /// How much longer the way back is, and how much shorter the field, while they stand as the bar did.
     /// Only the two pieces of glass move: the words, the field and the menu are laid out once.
-    private var stretch: CGFloat { isHere || wayBack == nil ? 0 : max(0, fieldWidth - 60) }
+    private var stretch: CGFloat { isHere || wayBack == nil ? 0 : max(0, fieldWidth - Self.height) }
 
     private var isFolded: Bool { wayBack != nil && !isWriting.wrappedValue && !dictation.isListening }
 
     private func back(_ way: SteelWayBack) -> some View {
         Button(action: way.go) {
             Image(systemName: way.tab.steelSymbol).symbolVariant(.fill).font(.system(size: 20, weight: .medium)).foregroundStyle(Self.metal).modifier(SteelOnGlass(isShown: isHere))
-                .frame(width: 60, height: 60)
-                .frame(width: 60 + stretch, alignment: .leading)
+                .frame(width: Self.height, height: Self.height)
+                .frame(width: Self.height + stretch, alignment: .leading)
                 .overlay(alignment: .leading) { unfolded(way.tabs) }
                 .clipShape(.capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        // Not interactive: that glass swells under the finger, and the bar it opens into stood beside the real one.
+        .glassEffect(.regular, in: .capsule)
         // The glass runs over the field's place, which keeps its own from the first frame to the last.
         .padding(.trailing, -stretch)
         .accessibilityLabel("Revenir à \(way.tab.steelName)")
@@ -111,17 +118,18 @@ struct SteelCoachBar: View {
     private func unfolded(_ tabs: [ShellTab]) -> some View {
         HStack(spacing: 0) {
             ForEach(tabs, id: \.self) { tab in
-                VStack(spacing: 3) {
+                let isTarget = tab == wayBack?.tab
+                VStack(spacing: 2) {
                     Image(systemName: tab.steelSymbol).symbolVariant(.fill).font(.system(size: 21, weight: .medium)).frame(height: 25)
-                    Text(tab.steelName).font(.system(size: 10, weight: .semibold))
+                    Text(tab.steelName).font(.system(size: 10, weight: isTarget ? .semibold : .medium))
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { if isTarget { Capsule().fill(.black.opacity(colorScheme == .dark ? 0.4 : 0.09)).padding(.vertical, 4).padding(.horizontal, -4) } }
             }
         }
         .foregroundStyle(Self.metal)
         .padding(.horizontal, 8)
-        .padding(.bottom, 3)
-        .frame(width: fieldWidth, height: 60)
+        .frame(width: fieldWidth, height: Self.height)
         .modifier(SteelOnGlass(isShown: !isHere))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -143,7 +151,7 @@ struct SteelCoachBar: View {
                     .focused(isWriting)
                     .submitLabel(.send)
                     .frame(minHeight: 24)
-                    .padding(.vertical, 18)
+                    .padding(.vertical, 19)
                     .padding(.leading, !dictation.isListening ? Self.joinWidth : isHolding ? 20 : 0)
                     .accessibilityLabel("Ton message")
                     .onChange(of: talk.draft) { old, new in
@@ -171,7 +179,9 @@ struct SteelCoachBar: View {
     }
 
     private var glass: some View {
-        Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 30, style: .continuous)).padding(.leading, stretch)
+        Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 31, style: .continuous)).padding(.leading, stretch)
+            // Carrying a subject the field is twice as high; the bar's round button never is.
+            .padding(.top, isHere || wayBack == nil ? 0 : max(0, fieldHeight - Self.height))
     }
 
     private var prompt: String {
@@ -208,14 +218,14 @@ struct SteelCoachBar: View {
     }
 
     private func control(_ symbol: String, _ name: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(width: 52, height: 60).contentShape(.rect) }
+        Button(action: action) { Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(width: 52, height: Self.height).contentShape(.rect) }
             .buttonStyle(.plain).accessibilityLabel(name)
     }
 
     // MARK: - Joining
 
     private var joining: some View {
-        SteelMenu(choices: joinable) { Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: Self.joinWidth, height: 60).contentShape(.rect) }
+        SteelMenu(choices: joinable) { Image(systemName: "plus").font(.system(size: 19, weight: .medium)).frame(width: Self.joinWidth, height: Self.height).contentShape(.rect) }
             .disabled(talk.isReplying)
             .accessibilityLabel("Joindre à ton message")
     }
@@ -284,7 +294,7 @@ struct SteelCoachBar: View {
     private func button(_ symbol: String, _ name: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).contentTransition(.symbolEffect(.replace)).foregroundStyle(SteelColor.plate)
-                .frame(width: 46, height: 46).background(Self.metal, in: .circle).padding(7).contentShape(.circle)
+                .frame(width: 46, height: 46).background(Self.metal, in: .circle).padding(8).contentShape(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
@@ -299,7 +309,7 @@ struct SteelCoachBar: View {
                 .foregroundStyle(isHolding ? AnyShapeStyle(SteelColor.plate) : AnyShapeStyle(.primary))
                 .frame(width: 46, height: 46)
                 .background { Circle().fill(Self.metal).opacity(isHolding ? 1 : 0).scaleEffect(isHolding ? 1.15 : 0.6) }
-                .padding(7).contentShape(.rect)
+                .padding(8).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(holding)
@@ -350,7 +360,7 @@ private struct SteelOnGlass: ViewModifier {
 
     func body(content: Content) -> some View {
         content.opacity(isShown ? 1 : 0)
-            .animation(SharpitMotion.gated(isShown ? .easeOut(duration: 0.1).delay(0.05) : .easeOut(duration: 0.06)), value: isShown)
+            .animation(SharpitMotion.gated(isShown ? .easeOut(duration: 0.09).delay(0.04) : .easeOut(duration: 0.05)), value: isShown)
     }
 }
 

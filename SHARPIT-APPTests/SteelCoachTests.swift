@@ -126,4 +126,15 @@ struct SteelCoachTests {
         await store.history.delete(try #require(talks.first { $0.id == "talked" }))
         #expect(store.talk.isEmpty)
     }
+
+    @Test("Days gone by leave the list, an open-ended note never does")
+    func whatIsOver() {
+        let day = 86_400.0, now = Date.now
+        func entry(_ type: CoachMemoryType, end: Date) -> CoachMemoryEntry {
+            CoachMemoryEntry(type: type, startDate: now.addingTimeInterval(-9 * day), endDate: end)
+        }
+        #expect(SteelMemoryPage.isOver(entry(.travel, end: now.addingTimeInterval(-3 * day)), now: now))
+        #expect(!SteelMemoryPage.isOver(entry(.travel, end: now.addingTimeInterval(3 * day)), now: now))
+        #expect(!SteelMemoryPage.isOver(entry(.note, end: now.addingTimeInterval(-3 * day)), now: now))
+    }
 }

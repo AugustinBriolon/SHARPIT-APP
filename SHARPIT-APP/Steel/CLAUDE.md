@@ -25,6 +25,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **Rows come up from under the bar** (`steelRises`), and docked buttons part from one piece of glass (`glassEffectID`).
 - **On the coach the bar folds into one round button**, the tab one came from, and the field takes the rest of the line (`SteelWayBack`, 2026-12-24); writing or dictating takes the whole line. The bar stays whole on an iPad and while a strength session runs, whose line it carries. The way back is the same move reversed.
 - **The folded pieces are laid from the edge of the screen**, 21 pt up, never from the safe area: the system drops its bar when it pleases, and on the phone they started 25 pt too high (the athlete's recording, 2026-12-25). The field takes no touch until the page has settled, or a second tap on the coach's button brings the keyboard.
+- **The folded pieces end exactly where the system's bar stands** (62 pt high, 20.5 pt from the sides, its signs, its words and its dark seat), and the page is left once they have landed: a few points off, the two bars showed double as one faded into the other (the athlete's recording, 2026-12-25). Their glass is not interactive, which swells under the finger.
 - **That move only moves glass.** The words, the field and the menu are laid out once, at their final place; no blur; nothing is read before the page stands (`visits`); the photo library is joined when a photo is asked for; the page is built once under the launch picture (`isWarming`). Built at the touch, it held the screen for 0.75 s. Never bring the system's bar back before the tab changes: it then stayed hidden on Jour.
 - **One coach button, the bar's.** A page about something says so by `openCoach` (`steelBar`, `SteelSubjects`): the bar's button then opens the coach with that subject tied to the field, dropped if nothing is asked. Only a sheet, over the bar, draws a button of its own.
 - **« Effort » is the whole day, « charge » the sessions alone**: said once on the effort page. A mark out of 100 is never called « charge ».
@@ -59,7 +60,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The muscles are on a real body in three dimensions** (`SteelHuman`, `docs/adr/0088`), a man's or a woman's after the profile, turned, pinched and touched. Every muscle read is coloured, green when fresh to red when spent (`SteelFreshness`), as the athlete asked: the one personal value with such colours. The blocky rig stays for movements and for touching a sore place only.
 
-**Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Jour: journal, feeling, status; Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
+**Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
 
 **Jour and Semaine.**
 
@@ -117,6 +118,10 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - `SteelColor.prompt` colours every empty field: a prompt draws `.primary` as its own pale grey.
 - Not drawn, because the server does not send it: reading a food's label by the camera, a target that goes down toward a weight.
 - Demos: `fuel|meal|dish|serving|told|scan|aiming|diet|crafted|cooking`, `journal|effects|signals|morning`.
+
+**What the coach keeps** (`SteelMemoryPage`, 2026-12-25) opens on how much it knows and on a field to tell it more, then the athlete's words in a few lines, their body, the days apart, their habits, when it writes, and an example of what was never told; what is over folds away. A held row is corrected or forgotten. Its sign is the brain everywhere.
+
+**Jour's bar holds the journal and the state, no menu**; « comment ? » opens the whole morning page at once. **On « Toi » a setting is a row** (name, what is chosen, the others behind it), never a sentence: « Je te parle avec les sigles » was not understood.
 
 **The coach (lot 7, 2026-12-23).** `Coach/` holds the conversation (`SteelCoachPage`), the past ones, what the coach keeps, the messages it sends when asked, and the days away (`SteelTripsPage`, from Semaine). It opens from the bar's bubble, from every « Coach » button and from links and notifications.
 

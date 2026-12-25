@@ -58,8 +58,11 @@ struct SteelMePage: View {
                         }
                     }
                 }
+                look
             }
-            look.padding(.top, 24)
+            if store.languageChosen != AppLanguage.chosenAtLaunch {
+                Text("Ferme puis rouvre SharpIt pour passer à cette langue.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            }
             SteelHead(title: String(localized: "Ton compte")).padding(.top, 28)
             VStack(spacing: 0) {
                 door(.pro, "SharpIt Pro", "sparkles", .indigo) { SteelItemValue(text: pro?.isPro == true ? String(localized: "actif") : "") }
@@ -161,37 +164,44 @@ struct SteelMePage: View {
 
     // MARK: - How it looks and speaks
 
+    @ViewBuilder
     private var look: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SteelAsk(lead: String(localized: "L’apparence est"), word: Self.words(appearance) + ".", choices: AppearancePreference.allCases.map { option in
-                SteelChoice(title: Self.words(option).capitalizedStart, isChosen: option == appearance) { appearance = option }
-            }, size: 24)
-            SteelAsk(lead: String(localized: "Je te parle"), word: store.displayMode.isExpert ? String(localized: "avec les sigles.") : String(localized: "en mots simples."), choices: [
-                SteelChoice(title: String(localized: "En mots simples"), effect: String(localized: "« Ta forme », « ta fatigue »"), isChosen: !store.displayMode.isExpert) { store.read(asExpert: false) },
-                SteelChoice(title: String(localized: "Avec les sigles"), effect: String(localized: "« VFC », « TSS », « FTP »"), isChosen: store.displayMode.isExpert) { store.read(asExpert: true) },
-            ], size: 24)
-            SteelAsk(lead: String(localized: "Et"), word: Self.words(store.languageChosen) + ".", choices: AppLanguage.allCases.map { language in
-                SteelChoice(title: language.displayName, isChosen: language == store.languageChosen) { withAnimation(.snappy) { store.speak(language) } }
-            }, size: 24)
-            if store.languageChosen != AppLanguage.chosenAtLaunch {
-                Text("Ferme puis rouvre SharpIt pour passer à cette langue.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+        let isExpert = store.displayMode.isExpert
+        setting(String(localized: "Apparence"), "circle.lefthalf.filled", .slate, value: Self.words(appearance), choices: AppearancePreference.allCases.map { option in
+            SteelChoice(title: Self.words(option), isChosen: option == appearance) { appearance = option }
+        })
+        // What changes is shown by its own words, not described.
+        setting(
+            String(localized: "Vocabulaire"), "textformat", .plum, value: isExpert ? String(localized: "Technique") : String(localized: "Simple"),
+            note: isExpert ? String(localized: "VFC, TSS, FTP") : String(localized: "Ta forme, ta fatigue"),
+            choices: [
+                SteelChoice(title: String(localized: "Simple"), effect: String(localized: "« Ta forme », « ta fatigue »"), isChosen: !isExpert) { store.read(asExpert: false) },
+                SteelChoice(title: String(localized: "Technique"), effect: String(localized: "« VFC », « TSS », « FTP »"), isChosen: isExpert) { store.read(asExpert: true) },
+            ]
+        )
+        setting(String(localized: "Langue"), "globe", .azure, value: store.languageChosen == .system ? String(localized: "Celle de l’iPhone") : store.languageChosen.displayName, choices: AppLanguage.allCases.map { language in
+            SteelChoice(title: language.displayName, isChosen: language == store.languageChosen) { withAnimation(.snappy) { store.speak(language) } }
+        })
+    }
+
+    /// Chosen on the spot: its name, what is chosen, and the others behind it.
+    private func setting(_ name: String, _ symbol: String, _ ink: SteelInk, value: String, note: String? = nil, choices: [SteelChoice]) -> some View {
+        SteelMenu(choices: choices) {
+            SteelItem(name: name, note: note, mark: .init(mark: .symbol(symbol), ink: ink, isLit: true, size: 26)) {
+                HStack(spacing: 6) {
+                    SteelItemValue(text: value)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate)
+                }
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private static func words(_ appearance: AppearancePreference) -> String {
         switch appearance {
-        case .system: String(localized: "comme ton iPhone")
-        case .light: String(localized: "clair")
-        case .dark: String(localized: "sombre")
-        }
-    }
-
-    private static func words(_ language: AppLanguage) -> String {
-        switch language {
-        case .system: String(localized: "comme ton iPhone")
-        case .french: String(localized: "en français")
-        case .english: String(localized: "en anglais")
+        case .system: String(localized: "Celle de l’iPhone")
+        case .light: String(localized: "Clair")
+        case .dark: String(localized: "Sombre")
         }
     }
 

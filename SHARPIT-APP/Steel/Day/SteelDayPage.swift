@@ -36,7 +36,10 @@ struct SteelDayPage: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) { SteelDayTitle(day: shown, marker: store.marker(.effort), select: turn) }
-                ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    if features.isOn(.journal) { Button("Mon journal", systemImage: "book.closed") { open(.journal) } }
+                    Button("Mon état", systemImage: state.symbolName) { open(.status) }.accessibilityValue(state.label)
+                }
                 ToolbarItem(placement: .topBarTrailing) { AccountAvatarButton(size: 38) { open(.settings(nil)) } }
                     .sharedBackgroundVisibility(.hidden)
             }
@@ -50,14 +53,7 @@ struct SteelDayPage: View {
 
     private var shown: String { store.today.dayId }
 
-    /// What can be said of the day, whatever its sentence asks.
-    private var ways: [SteelChoice] {
-        let state = store.status.status(on: store.today.isToday ? nil : shown) ?? .active
-        return (store.today.isToday ? [] : [SteelChoice(title: String(localized: "Revenir à aujourd’hui"), symbol: "arrow.uturn.forward") { turn(to: TrainingDayId.today()) }])
-            + (features.isOn(.journal) ? [SteelChoice(title: String(localized: "Mon journal"), symbol: "book.closed") { open(.journal) }] : [])
-            + (store.today.isToday ? [SteelChoice(title: String(localized: "Comment je me sens"), symbol: "face.smiling") { open(.morning) }] : [])
-            + [SteelChoice(title: String(localized: "Mon état"), effect: state.label, symbol: state.symbolName) { open(.status) }]
-    }
+    private var state: ActivityStatusId { store.status.status(on: store.today.isToday ? nil : shown) ?? .active }
 
     private func turn(to day: String) {
         guard let date = TrainingDayId.date(day) else { return }
@@ -217,10 +213,7 @@ struct SteelDayPage: View {
     private var feeling: some View {
         SteelWordFlow {
             SteelSentence(String(localized: "Tu te sens"), size: 26)
-            GlassFaces(name: String(localized: "Ton ressenti"), text: String(localized: "comment ?"), faces: .feelings, chosen: nil) { place in
-                store.answer(SessionFeeling.allCases[place]) { open(.feelingSaved) }
-            }
-            GlassWord(String(localized: "Tout dire"), size: 17) { open(.morning) }
+            GlassWord(String(localized: "comment ?")) { open(.morning) }
         }
     }
 
