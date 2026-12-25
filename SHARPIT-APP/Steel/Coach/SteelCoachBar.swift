@@ -20,6 +20,7 @@ struct SteelCoachBar: View {
     /// False until the page is come to: the two pieces of glass stand as the bar did, then the long one closes
     /// into the way back while the coach's own opens into the field.
     var isHere = true
+    var takesTouches = true
 
     @Environment(\.features) private var features
     @Environment(\.colorScheme) private var colorScheme
@@ -49,6 +50,7 @@ struct SteelCoachBar: View {
                 // Writing takes the whole line.
                 if let wayBack, isFolded { back(wayBack).transition(.scale(scale: 0.4).combined(with: .opacity)) }
                 Group { if talk.needsPro { locked } else { field } }
+                    .allowsHitTesting(takesTouches)
                     .overlay(alignment: .trailing) {
                         if wayBack != nil {
                             Image(uiImage: SteelCoachSpin.frames(isDark: colorScheme == .dark)[0]).frame(width: 60, height: 60)
@@ -61,7 +63,7 @@ struct SteelCoachBar: View {
         .frame(maxWidth: 400)
         .padding(.horizontal, isFolded ? 20 : 16)
         // Where the bar stood, not above its empty place.
-        .padding(.bottom, isFolded ? -14 : 8)
+        .padding(.bottom, wayBack != nil && !isWriting.wrappedValue ? 21 : 8)
         .animation(.smooth(duration: 0.28), value: isFolded)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .background { if picksPhotos { Color.clear.photoPicking($photo) { image in Task { await join(image) } } } }
@@ -348,7 +350,7 @@ private struct SteelOnGlass: ViewModifier {
 
     func body(content: Content) -> some View {
         content.opacity(isShown ? 1 : 0)
-            .animation(SharpitMotion.gated(isShown ? .easeOut(duration: 0.14).delay(0.1) : .easeOut(duration: 0.09)), value: isShown)
+            .animation(SharpitMotion.gated(isShown ? .easeOut(duration: 0.1).delay(0.05) : .easeOut(duration: 0.06)), value: isShown)
     }
 }
 

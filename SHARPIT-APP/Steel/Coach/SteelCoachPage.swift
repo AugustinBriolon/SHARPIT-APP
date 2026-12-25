@@ -28,8 +28,10 @@ struct SteelCoachPage: View {
     @State private var isHere = false
     /// Counts the times the page has come to rest: what it reads waits for that, or it would redraw as it moves.
     @State private var visits = 0
-    @State private var barIsGone = false
-    /// On the way back the bar opens out first, the words still there: gone with it, the page stood blank.
+    /// False while the page arrives: a second touch on the coach's button fell on the field, and brought the keyboard up.
+    @State private var isSettled = false
+    @State private var arriving: Task<Void, Never>?
+    /// On the way back the bar opens out first, and the words begin to go: gone at once, the page stood blank.
     @State private var unfolds = false
     /// The coach's own button, at the foot of the screen, where the page comes from.
     @State private var button = CGPoint(x: 350, y: 822)
@@ -48,16 +50,16 @@ struct SteelCoachPage: View {
                 VStack(spacing: 10) {
                     // While the athlete writes, the thread's end is under the words anyway.
                     if showsEnd, !talk.isEmpty, !isWriting { toEnd }
-                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true }, wayBack: wayBack.map { way in SteelWayBack(tab: way.tab, tabs: way.tabs) { fold(then: way.go) } }, isHere: isHere && !unfolds)
-                        // The system takes its bar away one picture late: both at once, there were two.
-                        .opacity(barIsGone || isHere ? 1 : 0)
+                    SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true }, wayBack: wayBack.map { way in SteelWayBack(tab: way.tab, tabs: way.tabs) { fold(then: way.go) } }, isHere: isHere && !unfolds, takesTouches: isSettled)
                 }
             }
+            // Laid from the edge of the screen, never from the system's bar: that one leaves when it pleases, and
+            // the pieces jumped as it did. The keyboard still pushes them up.
+            .ignoresSafeArea(.container, edges: wayBack == nil ? [] : .bottom)
             .onGeometryChange(for: CGPoint.self) { proxy in
                 let frame = proxy.frame(in: .global)
                 return CGPoint(x: frame.maxX - 52, y: frame.maxY + proxy.safeAreaInsets.bottom - 52)
             } action: { button = $0 }
-            .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.bottom < 45 } action: { barIsGone = $0 }
             .onChange(of: router.selectedTab, initial: true) { _, tab in arrive(on: tab) }
             .steelBar(talk.isEmpty ? "Coach" : title)
             .toolbar {
@@ -93,23 +95,26 @@ struct SteelCoachPage: View {
     /// The mark leaves the button it was touched on and lands at the head of the page, the field opens out of
     /// the same corner, and the words follow.
     private func arrive(on tab: ShellTab) {
-        unfolds = false
+        arriving?.cancel()
+        (unfolds, isSettled) = (false, false)
         guard tab == .coach else {
             // Brought by the page it was opened from, and nothing asked: the next visit is about something else.
             if talk.draft.isEmpty, talk.pendingPhoto == nil { talk.dropContext() }
             return isHere = false
         }
         guard !reduceMotion else {
-            isHere = true
+            (isHere, isSettled) = (true, true)
             visits += 1
             return
         }
-        Task {
+        arriving = Task {
             // One frame where everything still stands on the button.
-            try? await Task.sleep(for: .milliseconds(20))
+            guard (try? await Task.sleep(for: .milliseconds(20))) != nil else { return }
             withAnimation(.spring(duration: 0.42, bounce: 0.12)) { isHere = true }
-            try? await Task.sleep(for: .milliseconds(600))
-            if router.selectedTab == .coach { visits += 1 }
+            guard (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }
+            isSettled = true
+            guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
+            visits += 1
         }
     }
 
@@ -117,9 +122,11 @@ struct SteelCoachPage: View {
     private func fold(then go: @escaping () -> Void) {
         isWriting = false
         guard !reduceMotion else { return go() }
-        withAnimation(.smooth(duration: 0.2)) { unfolds = true }
+        guard !unfolds else { return }
+        arriving?.cancel()
+        withAnimation(.easeOut(duration: 0.12)) { unfolds = true }
         Task {
-            try? await Task.sleep(for: .milliseconds(180))
+            try? await Task.sleep(for: .milliseconds(135))
             go()
         }
     }
@@ -151,6 +158,8 @@ struct SteelCoachPage: View {
             VStack(alignment: .leading, spacing: 26) {
                 if talk.isEmpty {
                     SteelCoachStart(facts: facts, isHere: isHere, button: button, ask: ask).transition(.opacity)
+                        // Dimmed, not gone: under the next page two texts are not read at once, and nothing stands blank.
+                        .opacity(unfolds ? 0.2 : 1).animation(unfolds ? .easeOut(duration: 0.12) : nil, value: unfolds)
                 }
                 Group {
                 ForEach(turns.earlier) { turn($0) }

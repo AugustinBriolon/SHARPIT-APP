@@ -46,7 +46,7 @@ struct SteelVeil: ViewModifier {
                     // One frame where the new page stands whole under the old one.
                     try? await Task.sleep(for: .milliseconds(20))
                     // Gone before the coach speaks, or two pages are read at once.
-                    withAnimation(.easeOut(duration: next.stepsBack ? 0.24 : 0.18)) { isLeaving = true } completion: {
+                    withAnimation(.easeOut(duration: next.stepsBack ? 0.24 : 0.16)) { isLeaving = true } completion: {
                         if picture?.id == next.id { picture = nil }
                     }
                 }
