@@ -85,10 +85,11 @@ struct SteelTimeTests {
 
     @Test("The night's proposal comes before the plan")
     func theProposalComesFirst() {
-        let facts = SteelDayFacts(sessions: [session()], proposal: .init(isEasier: true, minutes: 30, why: "Nuit courte."))
+        let facts = SteelDayFacts(sessions: [session()], proposal: .init(isEasier: true, minutes: 30, why: "Déjà 26 min de course aujourd’hui. Garde un renfo court."))
         let sentence = SteelDayReading.sentence(for: facts, at: 8)
         #expect(sentence.word == "30 minutes ?")
         #expect(sentence.action == .answerProposal)
+        #expect(sentence.why == "Déjà 26 min de course aujourd’hui.")
     }
 
     @Test("The ring covers the day the athlete lives, a bedtime past midnight included")

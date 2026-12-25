@@ -162,7 +162,7 @@ struct SteelDayPage: View {
                 SteelSentence(sentence.word, size: 30)
             }
             if let why = sentence.why {
-                Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.85).padding(.top, 9)
+                Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: 212).padding(.top, 9) // clear of the hours at this height
             }
         }
         .multilineTextAlignment(.center)

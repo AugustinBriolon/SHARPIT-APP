@@ -147,11 +147,16 @@ nonisolated enum SteelDayReading {
         }
     }
 
+    static func firstSentence(_ text: String) -> String {
+        text.range(of: ". ").map { String(text[..<$0.lowerBound]) + "." } ?? text
+    }
+
     private static func proposed(_ proposal: SteelDayFacts.Proposal, small: String) -> SteelDaySentence {
         let word = proposal.minutes.map { String(localized: "\(SteelWords.longDuration($0)) ?") } ?? String(localized: "ça te va ?")
         return .init(
             small: small, lead: proposal.isEasier ? String(localized: "On allège,") : String(localized: "On pousse,"),
-            word: word, why: proposal.why, action: .answerProposal
+            // The ring has room for the reason alone; what to do of it is on the page it opens.
+            word: word, why: Self.firstSentence(proposal.why), action: .answerProposal
         )
     }
 
