@@ -41,6 +41,9 @@ final class SteelDayStore {
     private let pulse: (any DayHeartServing)?
     private let signals: any SleepServing & RecoveryServing & EffortServing
     private let wellness: any WellnessServing
+    /// When the server last gave a day whole.
+    @ObservationIgnored private var answeredAt: [String: Date] = [:]
+    @ObservationIgnored private var beside: Task<Void, Never>?
     private let tokenProvider: () async throws -> String
 
     init(
@@ -71,10 +74,15 @@ final class SteelDayStore {
         async let fold: Void = today.load(resetToLoading: false, force: force)
         async let food: Void = feed(day, force: force)
         async let mode: Void = force ? status.load() : status.loadIfNeeded()
-        async let body: Void = read(day)
+        async let body: Void = read(day, ifStale: !force)
         async let morning: Void = readFeeling()
         _ = await (fold, food, mode, body, morning)
-        await readBeside(day)
+        // Ahead of a swipe: nothing on screen waits for them.
+        beside?.cancel()
+        beside = Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { await readBeside(day) }
+        }
     }
 
     private func feed(_ day: String, force: Bool) async {
@@ -87,10 +95,15 @@ final class SteelDayStore {
         reads[today.dayId, default: Read()].food = food(on: today.dayId)
         await today.select(day: day)
         await load(force: true)
+        // Turned once, a day is often turned again: the next ones are read at once.
+        beside?.cancel()
+        await readBeside(today.dayId)
     }
 
     /// The night, the recovery and the effort of a day: as last known at once, then as the server has them.
-    func read(_ day: String) async {
+    /// `ifStale`: a return to the page, which asks nothing of a day the server answered a moment ago.
+    func read(_ day: String, ifStale: Bool = false) async {
+        if ifStale, let last = answeredAt[day], Date.now.timeIntervalSince(last) < LoadGate.tabStaleAfter { return }
         var known = reads[day] ?? Read()
         known.sleep = known.sleep ?? DayReadCache.shared.lastKnown(V1SleepResponse.self, day: day)
         known.recovery = known.recovery ?? DayReadCache.shared.lastKnown(V1RecoveryResponse.self, day: day)
@@ -124,6 +137,7 @@ final class SteelDayStore {
         async let body = try? signals.recovery(trainingDayId: day, token: token)
         async let strain = try? signals.effort(trainingDayId: day, token: token)
         let (readNight, readBody, readStrain) = await (night, body, strain)
+        if readNight != nil, readBody != nil, readStrain != nil { answeredAt[day] = .now }
         // One that fails leaves what was known.
         if let readNight { reads[day, default: Read()].sleep = readNight }
         if let readBody { reads[day, default: Read()].recovery = readBody }

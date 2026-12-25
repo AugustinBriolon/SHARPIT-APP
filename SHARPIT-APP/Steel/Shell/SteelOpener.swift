@@ -23,6 +23,8 @@ enum SteelOpening {
     case settings(SettingsRoute?)
     /// What the coach keeps, and the athlete's own foods.
     case memory, ownFoods
+    /// A strength session to follow now.
+    case workout(GuidedStrengthSession)
     /// Straight to adding what was eaten.
     case noteMeal
     case trips, newSession, generator, review, goals

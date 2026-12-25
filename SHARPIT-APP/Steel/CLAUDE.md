@@ -105,7 +105,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **The night's course comes from Apple Health**; without it, the shipped estimate is drawn and said to be one.
 - **The figure is touched** (`SteelBodySpot`, `SteelFigureLens`): places are kept in the rig's own metres and seen through the camera's lens, so a turned figure still answers. The rig looks along x, so the athlete's left is the side it calls right. `everyPlaceTheServerOffersCanBeTouched` holds all of them.
 - Not drawn, because the server does not send it: when a muscle will be fresh, a slope of weight per week, what a pain changes to tonight's session. The mock-ups showed all three.
-- Demos: `body`, then `slept|recovered|strained|fresh|sore|hurting|aching|checking|weight|pulse|aged|blood|bleeding|shared`.
+- Demos: `body`, then `slept|recovered|strained|fresh|sore|hurting|aching|exercising|proposed|checking|weight|pulse|aged|blood|bleeding|shared`.
 
 **The meals and the journal (lot 6, 2026-12-23).** `Food/` holds the day's fuel (`SteelFoodPage`) and what opens from it: a meal, adding (searched, usual, photographed, scanned, told), a portion, the target, the diets, an own food, a recipe. `Journal/` holds the day told in a sentence, what the habits go with, the signals followed, and the morning said whole. Both open from Jour, from the body, and from every link and notification.
 

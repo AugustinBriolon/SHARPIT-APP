@@ -133,6 +133,8 @@ struct SteelTimeTests {
     func daysStayRead() async throws {
         let store = SteelDemo.dayStore(.day)
         await store.load()
+        // Read a moment later when the app opens: asked for here, not waited for.
+        await store.readBeside(TrainingDayId.today())
         let today = TrainingDayId.today(), yesterday = try #require(TrainingDayId.previous(today))
         // Read ahead, never past today.
         #expect(SteelDayStore.beside(today) == [yesterday])

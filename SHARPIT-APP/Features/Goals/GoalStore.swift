@@ -160,10 +160,9 @@ final class GoalStore {
         }
         do {
             let token = try await tokenProvider()
-            goals = try await client.goals(token: token)
-            hasAnswer = true
-
-            // Sessions and activities feed the volume stats and « Lier ma séance ».
+            // Sessions and activities feed the volume stats and « Lier ma séance »; asked for beside the
+            // goals, they no longer wait for them.
+            async let fetchedGoals = client.goals(token: token)
             async let fetchedSessions = fetchSessions(token: token)
             async let fetchedActivities = fetchActivities(token: token)
             async let fetchedAchievements = fetchAchievements(token: token)
@@ -171,6 +170,8 @@ final class GoalStore {
             let (s, a) = await (fetchedSessions, fetchedActivities)
             self.sessions = s
             self.activities = a
+            goals = try await fetchedGoals
+            hasAnswer = true
             // A history that failed to read keeps what was shown: it is never the page's error.
             if let reached = await fetchedAchievements { self.achievements = reached }
         } catch SharpitAPIError.unauthorized {

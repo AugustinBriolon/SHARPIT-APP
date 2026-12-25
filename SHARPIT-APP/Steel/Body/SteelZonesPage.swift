@@ -3,6 +3,7 @@ import SwiftUI
 /// The sore places on the body, the one that asks first, and those behind.
 struct SteelZonesPage: View {
     let store: SteelBodyStore
+    let open: SteelOpener
 
     @State private var inner: SteelBodyLeaf?
 
@@ -18,10 +19,10 @@ struct SteelZonesPage: View {
             healed.padding(.top, 34)
         }
         .steelPush(item: $inner.only { $0 != .hurt }) { leaf in
-            SteelBodyLeafPage(store: store, leaf: leaf, open: { _ in })
+            SteelBodyLeafPage(store: store, leaf: leaf, open: open)
         }
         .steelSheet(item: $inner.only { $0 == .hurt }) { leaf in
-            SteelBodyLeafPage(store: store, leaf: leaf, open: { _ in })
+            SteelBodyLeafPage(store: store, leaf: leaf, open: open)
         }
         .task { await store.zones.load() }
     }
@@ -86,10 +87,13 @@ struct SteelPainWord: View {
 struct SteelZonePage: View {
     let store: SteelBodyStore
     let id: String
+    let open: SteelOpener
 
     @State private var isEditing = false
     @State private var isChecking = false
     @State private var isDeleting = false
+    /// The programme opened over the zone, by its id.
+    @State private var shown: String?
     @Environment(\.dismiss) private var dismiss
 
     private var zone: V1SensitiveZone? { store.zones.zone(id) }
@@ -100,6 +104,7 @@ struct SteelZonePage: View {
                 sentence(zone).steelHead(choices(zone)).padding(.top, 8)
                 curve(zone)
                 if !zone.isResolved { healing(zone) }
+                programme(zone)
                 plan(zone).padding(.top, 34)
                 notes(zone)
             } else {
@@ -112,6 +117,7 @@ struct SteelZonePage: View {
                 Spacer(minLength: 0)
             }
         }
+        .steelPush(item: $shown) { SteelProgrammePage(store: store, zoneId: id, programmeId: $0, open: open) }
         .steelSheet(isPresented: $isChecking) {
             if let zone { SteelCheckPage(store: store, zone: zone) }
         }
@@ -172,6 +178,25 @@ struct SteelZonePage: View {
             ])
             .padding(.top, 30)
         }
+    }
+
+    /// The programme followed, or what it may be: the athlete recognises it, the app never names it for them.
+    @ViewBuilder
+    private func programme(_ zone: V1SensitiveZone) -> some View {
+        if let followed = zone.programme {
+            SteelHead(title: String(localized: "Ton programme")).padding(.top, 34).padding(.bottom, 4)
+            row(followed, note: followed.mustSee.map(SteelProgrammeWords.mustSee) ?? followed.phase.map { "\($0.title), \(SteelProgrammeWords.rhythm($0))" })
+        } else if !zone.proposals.isEmpty {
+            SteelHead(title: String(localized: "Ça ressemble à quoi ?")).padding(.top, 34).padding(.bottom, 4)
+            ForEach(zone.proposals) { row($0, note: nil) }
+        }
+    }
+
+    private func row(_ programme: V1Programme, note: String?) -> some View {
+        Button { shown = programme.id } label: {
+            SteelItem(name: programme.name, note: note) { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.4) }
+        }
+        .buttonStyle(.plain)
     }
 
     private func plan(_ zone: V1SensitiveZone) -> some View {
@@ -270,6 +295,9 @@ struct SteelHurtPage: View {
     @State private var draft: SensitiveZoneDraft
     @State private var isSaving = false
     @State private var isWriting = false
+    /// What was typed last, once read: what it may be spelt, and why it is not understood.
+    @State private var suggestion: String?
+    @State private var unread: String?
     @Environment(\.dismiss) private var dismiss
 
     init(store: SteelBodyStore, zone: V1SensitiveZone?) {
@@ -281,6 +309,7 @@ struct SteelHurtPage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Touche là où ça fait mal")) {
+            said.padding(.top, 8)
             SteelBodyFigure(heat: .marks(SteelBodySpot.marks(part: draft.region, side: draft.side, level: SteelBodyMark.level(ofPain: draft.severity ?? 4))), touched: { spot in
                 withAnimation(.snappy) { (draft.bodyPart, draft.side) = (spot.part, spot.side) }
                 if draft.severity == nil { draft.severity = 4 }
@@ -325,6 +354,48 @@ struct SteelHurtPage: View {
             Button(zone == nil ? "Noter" : "Garder") { save() }.buttonStyle(.steelTempered).disabled(isSaving || !draft.isComplete)
         }
         .task { if store.zones.zones == nil { await store.zones.load() } }
+    }
+
+    /// The pain in the athlete's own words: it fills the rest, and names the zone.
+    private var said: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Ou écris-le", text: $draft.title, prompt: Text("Ou écris-le : genou droit douloureux").foregroundStyle(SteelColor.prompt))
+                .font(SteelType.row).submitLabel(.done).autocorrectionDisabled().frame(minHeight: 48)
+                .overlay(alignment: .bottom) { CliniqueDivider() }
+            if let suggestion {
+                GlassWord(String(localized: "Plutôt « \(suggestion) » ?"), size: 17) { draft.title = suggestion }
+                    .transition(.opacity)
+            }
+            if let unread { Text(unread).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
+        }
+        .task(id: draft.title) { await read(draft.title) }
+    }
+
+    private func read(_ typed: String) async {
+        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        withAnimation(.snappy) { (suggestion, unread) = (nil, nil) }
+        guard text != (zone?.title ?? ""), !text.isEmpty else { return }
+        // Read once the fingers rest, not at every letter.
+        try? await Task.sleep(for: .milliseconds(600))
+        guard !Task.isCancelled else { return }
+        let spelt = await SteelSpelling.corrected(text)
+        let reading = await store.zones.readPain(spelt ?? text)
+        guard !Task.isCancelled else { return }
+        withAnimation(.snappy) {
+            suggestion = reading?.corrected ?? (reading?.status == "unknown" ? nil : spelt)
+            guard let reading else { return }
+            switch reading.status {
+            case "unknown": unread = String(localized: "Je ne reconnais ni douleur ni partie du corps.")
+            case "vague": unread = draft.region == nil ? String(localized: "Où ça ? Touche le corps.") : nil
+            default: break
+            }
+            if let part = reading.bodyPart, parts.contains(part) {
+                draft.bodyPart = part
+                draft.side = SensitiveZoneBody.isPaired(part) ? reading.side ?? (draft.side == "NA" ? "BILATERAL" : draft.side) : "NA"
+                if draft.severity == nil { draft.severity = 4 }
+            }
+            if let category = reading.category { draft.category = category }
+        }
     }
 
     /// Posture and mobility do not hurt: they are worked on.

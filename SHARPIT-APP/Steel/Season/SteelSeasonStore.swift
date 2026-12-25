@@ -9,6 +9,8 @@ final class SteelSeasonStore {
     let records: RecordsStore
     let desk: SteelSessionDesk
     private(set) var plan: V1TrainingPlan?
+    /// Until then, no plan is not known to be none.
+    private(set) var hasReadPlan = false
     /// What the athlete's own week can hold of the race; nil when nothing is short.
     private(set) var reach: V1SeasonReach?
     /// A plan is being drawn, or put away.
@@ -40,6 +42,7 @@ final class SteelSeasonStore {
         // A read that failed keeps the plan already shown.
         guard let token = try? await desk.tokenProvider(), let read = try? await plans.fetchActivePlan(token: token) else { return }
         plan = read
+        hasReadPlan = true
         // A line under the season: without it the page says the rest.
         reach = read == nil ? nil : try? await plans.fetchReach(token: token)
     }

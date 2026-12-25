@@ -235,15 +235,24 @@ struct SteelProse: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(Array(SharpitMarkdown.blocks(from: markdown).enumerated()), id: \.offset) { _, block in view(of: block) }
+            ForEach(Array(SharpitMarkdown.blocks(from: markdown).enumerated()), id: \.offset) { _, block in
+                // A paragraph already written is not read again at each word that arrives.
+                SteelProseBlock(block: block, isStreaming: isStreaming).equatable()
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
         .accessibilityElement(children: .combine)
     }
+}
 
-    @ViewBuilder
-    private func view(of block: SharpitMarkdownBlock) -> some View {
+private struct SteelProseBlock: View, Equatable {
+    let block: SharpitMarkdownBlock
+    let isStreaming: Bool
+
+    nonisolated static func == (one: Self, other: Self) -> Bool { one.block == other.block && one.isStreaming == other.isStreaming }
+
+    var body: some View {
         switch block {
         case .heading(let level, let text): prose(text).font(SteelType.font(level < 3 ? 21 : 18, weight: .medium, relativeTo: .title3)).tracking(-0.5).padding(.top, 6)
         case .paragraph(let text): prose(text).font(SteelType.label).lineSpacing(4)

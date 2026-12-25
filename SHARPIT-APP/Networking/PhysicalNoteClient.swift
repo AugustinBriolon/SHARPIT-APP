@@ -58,11 +58,34 @@ nonisolated protocol SensitiveZoneServing: PhysicalNoteCreating {
     func addCheckin(noteId: String, input: PhysicalCheckinInput, token: String) async throws
     /// Deletes the zone, its readings and what the plan derived from it.
     func deleteNote(id: String, token: String) async throws
+    /// Starts a programme on a zone, or stops the one followed (nil).
+    func followProgramme(_ programmeId: String?, noteId: String, token: String) async throws
+    /// What a pain written in the athlete's words says; nothing is kept.
+    func readPain(_ text: String, token: String) async throws -> V1PainReading
+}
+
+nonisolated extension SensitiveZoneServing {
+    func followProgramme(_: String?, noteId _: String, token _: String) async throws {}
+    func readPain(_: String, token _: String) async throws -> V1PainReading { throw SharpitAPIError.server }
+}
+
+/// A nil that is sent: it stops the programme.
+private nonisolated struct ProgrammeChoice: Encodable, Sendable {
+    let programmeId: String?
+
+    private enum CodingKeys: String, CodingKey { case programmeId }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(programmeId, forKey: .programmeId)
+    }
 }
 
 /// `/api/v1/physical-notes` and `/api/v1/sensitive-zones` — the athlete's declared zones, which
 /// the coach reads when it plans.
 actor PhysicalNoteClient: SensitiveZoneServing {
+    private nonisolated struct Refusal: Decodable { let error: String }
+
     private let session: URLSession
     private let baseURL: URL
 
@@ -91,6 +114,15 @@ actor PhysicalNoteClient: SensitiveZoneServing {
         _ = try await send("/api/v1/physical-notes/\(id)", method: "DELETE", body: nil as String?, token: token)
     }
 
+    func followProgramme(_ programmeId: String?, noteId: String, token: String) async throws {
+        _ = try await send("/api/v1/physical-notes/\(noteId)", method: "PATCH", body: ProgrammeChoice(programmeId: programmeId), token: token)
+    }
+
+    func readPain(_ text: String, token: String) async throws -> V1PainReading {
+        let data = try await send("/api/v1/sensitive-zones/reading", method: "POST", body: ["text": text], token: token)
+        return try JSONDecoder().decode(V1PainReading.self, from: data)
+    }
+
     private func send<Body: Encodable>(_ path: String, method: String, body: Body?, token: String) async throws -> Data {
         var request = URLRequest(url: baseURL.appending(path: path))
         request.httpMethod = method
@@ -103,6 +135,8 @@ actor PhysicalNoteClient: SensitiveZoneServing {
         let (data, response) = try await session.sharpitData(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 { throw SharpitAPIError.unauthorized }
+        // What the web could not read as a real pain, in its own words (SHARPIT ADR-231).
+        if status == 422, let refusal = try? JSONDecoder().decode(Refusal.self, from: data) { throw SharpitAPIError.message(refusal.error) }
         guard (200...299).contains(status) else { throw SharpitAPIError.server }
         return data
     }

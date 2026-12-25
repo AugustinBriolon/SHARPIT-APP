@@ -58,7 +58,7 @@ struct SteelBodyPage: View {
         }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
         .task {
-            async let now: Void = store.day.read(day)
+            async let now: Void = store.day.read(day, ifStale: true)
             async let rest: Void = store.loadIfStale()
             _ = await (now, rest)
         }
@@ -371,8 +371,8 @@ struct SteelBodyLeafPage: View {
         case .recovery: SteelRecoveryPage(store: store, open: open, turned: day)
         case .effort: SteelStrainPage(store: store, open: open, turned: day)
         case .muscles: SteelMusclesPage(store: store)
-        case .zones: SteelZonesPage(store: store)
-        case .zone(let id): SteelZonePage(store: store, id: id)
+        case .zones: SteelZonesPage(store: store, open: open)
+        case .zone(let id): SteelZonePage(store: store, id: id, open: open)
         case .hurt: SteelHurtPage(store: store, zone: nil)
         case .marker(let key): SteelMarkerPage(store: store, key: key)
         case .age: SteelAgePage(store: store)

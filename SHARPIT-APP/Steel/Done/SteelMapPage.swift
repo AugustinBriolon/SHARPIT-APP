@@ -5,6 +5,8 @@ import SwiftUI
 struct SteelMapPage: View {
     let recording: SteelRecording
     let small: String
+    /// The route in the map's own points, turned once: a replay draws it thirty times a second.
+    private let whole: [CLLocationCoordinate2D]
     @State private var kind: SteelMeasure.Kind?
     @State private var stretches: [RouteIntensity.Segment] = []
     @State private var replay = RouteReplay()
@@ -19,6 +21,7 @@ struct SteelMapPage: View {
         self.recording = recording
         self.small = small
         _kind = State(initialValue: kind)
+        whole = recording.route.map(SteelMapRoute.place)
         _position = State(initialValue: .rect(SteelMapRoute.frame(of: recording.route)))
     }
 
@@ -54,7 +57,7 @@ struct SteelMapPage: View {
     @MapContentBuilder
     private var route: some MapContent {
         let run = replay.progress.map { RouteReplayPath.prefix(stretches, progress: $0) } ?? stretches
-        MapPolyline(coordinates: recording.route.map(SteelMapRoute.place))
+        MapPolyline(coordinates: whole)
             .stroke(edge, lineWidth: 8)
         ForEach(Array(run.enumerated()), id: \.offset) { _, stretch in
             MapPolyline(coordinates: stretch.coordinates.map(SteelMapRoute.place)).stroke(color(stretch), style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))

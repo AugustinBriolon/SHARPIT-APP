@@ -350,9 +350,10 @@ private struct SteelPages<Shipped: View>: View {
         if #available(iOS 27.0, *) { .prominent } else { .search }
     }
 
-    private func stack(_ tab: ShellTab, @ViewBuilder root: () -> some View) -> some View {
+    private func stack(_ tab: ShellTab, @ViewBuilder root: @escaping () -> some View) -> some View {
         NavigationStack(path: Binding(get: { paths[tab] ?? [] }, set: { paths[tab] = $0 })) {
-            root().navigationDestination(for: Route.self) { page(of: $0) }
+            // What a page reads redraws that page: read here, it redrew the shell and every tab open.
+            SteelDeferred { root() }.navigationDestination(for: Route.self) { page(of: $0) }
         }
         .environment(\.steelPusher, pushers[tab])
         .environment(\.steelSubjects, subjects)
@@ -392,6 +393,7 @@ private struct SteelPages<Shipped: View>: View {
             default: push(.me(route))
             }
         case .memory: push(.memory)
+        case .workout(let session): if let workout, workout.active == nil, let followed { workout.start(session, finish: followed) }
         case .ownFoods, .noteMeal: push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
         case .coach: router.select(.coach)
         case .plan(let day):
@@ -623,11 +625,10 @@ private struct SteelPages<Shipped: View>: View {
         launchCurtain?.markReady()
         // The coach opens on them: read later, its first sentence changed under the eyes.
         async let sore: Void = bodily.zones.load()
-        _ = await (nine, away, sore)
-        SteelHumanMesh.warm()
+        async let year: Void = season.load()
         async let athlete: Void = me.profile.load()
-        await season.load()
-        await athlete
+        SteelHumanMesh.warm()
+        _ = await (nine, away, sore, year, athlete)
         await desk.readWatch()
         await pull()
     }

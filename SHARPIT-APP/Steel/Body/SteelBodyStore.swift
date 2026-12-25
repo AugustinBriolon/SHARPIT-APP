@@ -37,19 +37,23 @@ enum SteelBodyLeaf: Hashable, Identifiable {
 @Observable
 final class SteelBodyStore {
     let day: SteelDayStore
-    let health: SanteStore
-    let corps: CorpsStore
-    let muscles: MuscleFreshnessStore
-    let zones: SensitiveZonesStore
-    let blood: BloodTestsStore
-    let food: SteelFoodStore
-    let journal: JournalStore
+    // Read and decoded from the iPhone as each is made: they wait for Santé, closed at launch.
+    @ObservationIgnored private(set) lazy var health = SanteStore(client: services.health, todayClient: services.today, tokenProvider: tokenProvider, modelContext: modelContext)
+    @ObservationIgnored private(set) lazy var corps = CorpsStore(
+        overviewClient: services.health, profileClient: services.profile, bodyClient: services.profile, recoveryClient: services.recovery,
+        tokenProvider: tokenProvider, healthWriter: services.healthWriter
+    )
+    @ObservationIgnored private(set) lazy var muscles = MuscleFreshnessStore(client: services.muscles, tokenProvider: tokenProvider, modelContext: modelContext)
+    @ObservationIgnored private(set) lazy var blood = BloodTestsStore(client: services.blood, tokenProvider: tokenProvider, modelContext: modelContext)
+    @ObservationIgnored private(set) lazy var journal = makeJournal()
     /// Nil where the journal's client compares nothing.
-    let effects: JournalAnalysesStore?
+    @ObservationIgnored private(set) lazy var effects = (services.journal as? any JournalAnalysesServing).map { [tokenProvider] in JournalAnalysesStore(client: $0, tokenProvider: tokenProvider) }
+    let zones: SensitiveZonesStore
+    let food: SteelFoodStore
     private(set) var adaptation: V1AdaptationResponse?
     private(set) var profile: V1AthleteProfile?
     /// Known from the last opening: the right body stands there from the first frame.
-    private let keptSex: AthleteSex?
+    @ObservationIgnored private lazy var keptSex = ResponseCache.read(V1AthleteProfile.self, key: ResponseCacheKey.athleteProfile, context: modelContext)?.sex
     var sex: AthleteSex? { profile?.sex ?? keptSex }
     /// A year of nights: the six months and the six weeks are cut in it.
     private(set) var heart: [CorpsPoint] = []
@@ -64,26 +68,24 @@ final class SteelBodyStore {
     private let services: SteelBodyServices
     let tokenProvider: () async throws -> String
     private let gate = LoadGate()
+    private let modelContext: ModelContext?
 
     init(day: SteelDayStore, services: SteelBodyServices, tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?) {
         self.day = day
         self.services = services
         self.tokenProvider = tokenProvider
-        health = SanteStore(client: services.health, todayClient: services.today, tokenProvider: tokenProvider, modelContext: modelContext)
-        corps = CorpsStore(
-            overviewClient: services.health, profileClient: services.profile, bodyClient: services.profile, recoveryClient: services.recovery,
-            tokenProvider: tokenProvider, healthWriter: services.healthWriter
-        )
-        keptSex = ResponseCache.read(V1AthleteProfile.self, key: ResponseCacheKey.athleteProfile, context: modelContext)?.sex
-        muscles = MuscleFreshnessStore(client: services.muscles, tokenProvider: tokenProvider, modelContext: modelContext)
+        self.modelContext = modelContext
         zones = SensitiveZonesStore(client: services.zones, profileClient: services.profile, tokenProvider: tokenProvider, modelContext: modelContext)
-        blood = BloodTestsStore(client: services.blood, tokenProvider: tokenProvider, modelContext: modelContext)
         food = SteelFoodStore(
             client: services.meals, nutrition: services.nutrition ?? SharpitClient(), dayId: day.today.dayId, tokenProvider: tokenProvider,
             healthWriter: services.healthWriter, modelContext: modelContext, shelf: services.healthWriter == nil ? nil : .shared
         )
+        food.onChanged = { [day, food] in if food.dayId == day.today.dayId { Task { await day.nutrition.load(trainingDayId: food.dayId) } } }
+    }
+
+    private func makeJournal() -> JournalStore {
         let wellness = services.wellness, dataDays = services.dataDays
-        journal = JournalStore(
+        return JournalStore(
             client: services.journal, tokenProvider: tokenProvider, modelContext: modelContext,
             journalDays: dataDays.map { client in { @Sendable from, to, token in try await client.dataDays(domain: .journal, from: from, to: to, token: token) } },
             checkinMood: wellness.map { client in
@@ -92,8 +94,6 @@ final class SteelBodyStore {
                 }
             }
         )
-        effects = (services.journal as? any JournalAnalysesServing).map { JournalAnalysesStore(client: $0, tokenProvider: tokenProvider) }
-        food.onChanged = { [day, food] in if food.dayId == day.today.dayId { Task { await day.nutrition.load(trainingDayId: food.dayId) } } }
     }
 
     /// The meals and the journal can be turned to another day: opened again, they are back on Jour's.
@@ -199,7 +199,7 @@ final class SteelBodyStore {
 
     /// A page turned to another day: that day, then the ones beside it.
     func turn(to dayId: String) async {
-        await day.read(dayId)
+        await day.read(dayId, ifStale: true)
         await day.readBeside(dayId)
     }
 

@@ -41,3 +41,23 @@ private let paris: Calendar = {
 @Test func aNonPositionalFormatCannotBeMistakenForADay() {
     #expect(APIDate.day("2026-11-07T12:00:00Z", calendar: paris) == nil)
 }
+
+/// Days and instants were read by a formatter built each time: the quick readers answer the same.
+@Test func theQuickReadersAnswerAsTheFormattersDid() throws {
+    for calendar in [paris, APIDate.utcCalendar] {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        for step in 0..<800 {
+            let date = Date(timeIntervalSince1970: 1_767_225_600 + Double(step) * 86_400 + 40_000)
+            let text = formatter.string(from: date)
+            #expect(APIDate.dayString(date, calendar: calendar) == text)
+            #expect(APIDate.day(text, calendar: calendar) == formatter.date(from: text))
+        }
+        for wrong in ["2026-02-30", "2026-13-01", "2026-1-05", "abcd-ef-gh", ""] { #expect(APIDate.day(wrong, calendar: calendar) == nil) }
+    }
+    #expect(APIDate.instant("2026-12-25T14:00:00+02:00") == APIDate.instant("2026-12-25T12:00:00Z"))
+    #expect(APIDate.instant("2026-12-25T12:00:00.123456Z") != nil)
+}
