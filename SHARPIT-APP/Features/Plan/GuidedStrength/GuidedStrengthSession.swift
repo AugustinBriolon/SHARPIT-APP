@@ -173,8 +173,9 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         let exercises = StrengthExerciseDraft.exercises(in: prescription).filter(\.isNamed)
         guard !exercises.isEmpty else { return nil }
 
-        var targets: [GuidedStrengthSetTarget] = []
+        var blocks: [(superset: String?, targets: [GuidedStrengthSetTarget])] = []
         for exercise in exercises {
+            var targets: [GuidedStrengthSetTarget] = []
             let count = max(exercise.sets, 1)
             let restIsTimed = exercise.restMode == "time" || (exercise.restMode == nil && (exercise.restSec ?? 0) > 0)
             for number in 1...count {
@@ -209,13 +210,31 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
                     )
                 )
             }
+            blocks.append((exercise.superset, targets))
         }
         return GuidedStrengthSession(
             title: title,
             plannedSessionId: plannedSessionId,
-            targets: targets,
+            targets: inTurn(blocks),
             startedAt: startedAt
         )
+    }
+
+    /// Neighbours of one superset go round together: the first set of each, then the second. An
+    /// exercise with more sets than its partner ends alone.
+    private static func inTurn(_ blocks: [(superset: String?, targets: [GuidedStrengthSetTarget])]) -> [GuidedStrengthSetTarget] {
+        var ordered: [GuidedStrengthSetTarget] = []
+        var start = blocks.startIndex
+        while start < blocks.endIndex {
+            var end = start + 1
+            while let superset = blocks[start].superset, end < blocks.endIndex, blocks[end].superset == superset { end += 1 }
+            let partners = blocks[start..<end].map(\.targets)
+            for round in 0..<(partners.map(\.count).max() ?? 0) {
+                ordered += partners.compactMap { $0.indices.contains(round) ? $0[round] : nil }
+            }
+            start = end
+        }
+        return ordered
     }
 
     /// A session logged by hand, opened on the exercises already written — their sets done —

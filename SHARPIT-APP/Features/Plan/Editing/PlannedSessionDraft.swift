@@ -264,6 +264,9 @@ struct StrengthExerciseDraft: Identifiable, Equatable {
     /// Done one side then the other: reps and hold are per side (SHARPIT ADR-121).
     var perSide: Bool { preserved["perSide"]?.bool ?? false }
 
+    /// Exercises sharing a letter are done in turn, one set of each (SHARPIT ADR-233).
+    var superset: String? { preserved["group"]?.string }
+
     /// Catalog id when the server (or a prior resolve) attached form media.
     var exerciseCatalogId: String? {
         guard let value = preserved["exerciseCatalogId"]?.string else { return nil }

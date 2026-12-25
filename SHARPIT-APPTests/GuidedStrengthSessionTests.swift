@@ -39,6 +39,42 @@ import Testing
     #expect(session?.targets[3].targetDurationSec == 45)
 }
 
+@Test func aSupersetGoesRoundItsExercisesSetBySet() throws {
+    func exercise(_ name: String, sets: Double, rest: Double, group: String?, order: Double) -> JSONValue {
+        .object([
+            "exercise": .string(name), "sets": .number(sets), "reps": .number(8), "order": .number(order),
+            "restSec": .number(rest), "restMode": .string("time"), "group": group.map(JSONValue.string) ?? .null,
+        ])
+    }
+    let prescription: JSONValue = .object([
+        "version": .number(1),
+        "sets": .array([
+            exercise("Squat gobelet", sets: 2, rest: 30, group: "A", order: 0),
+            exercise("Rowing haltère", sets: 3, rest: 105, group: "A", order: 1),
+            exercise("Dead Bug", sets: 1, rest: 60, group: nil, order: 2),
+            exercise("Planche", sets: 1, rest: 60, group: nil, order: 3),
+        ]),
+    ])
+    var session = try #require(GuidedStrengthSession.make(title: "Renfo", plannedSessionId: nil, prescription: prescription))
+
+    #expect(session.targets.map(\.exerciseName) == [
+        "Squat gobelet", "Rowing haltère", "Squat gobelet", "Rowing haltère", "Rowing haltère", "Dead Bug", "Planche",
+    ])
+    #expect(session.targets.map(\.setNumber) == [1, 1, 2, 2, 3, 1, 1])
+
+    // The short breath inside the pair, the real rest after it, and one line per exercise saved.
+    let first = try #require(session.current)
+    session.completeSet(id: first.id)
+    #expect(session.current?.exerciseName == "Rowing haltère")
+    #expect(GuidedRestPolicy.seconds(after: first, next: session.current) == 30)
+    while session.current != nil { session.completeCurrent() }
+    #expect(session.activityExercises().map(\.sets) == [2, 3, 1, 1])
+
+    // The letter survives an edit of the planned session.
+    let edited = StrengthExerciseDraft.prescription(StrengthExerciseDraft.exercises(in: prescription))
+    #expect(StrengthExerciseDraft.exercises(in: edited).map(\.superset) == ["A", "A", nil, nil])
+}
+
 @Test func completingSetsBuildsAStrengthActivityPayload() throws {
     let prescription: JSONValue = .object([
         "version": .number(1),
