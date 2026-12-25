@@ -1,5 +1,17 @@
 import Foundation
 
+/// What the watch measured of a session, whatever its sport (SHARPIT ADR-224).
+nonisolated struct V1ActivityMeasures: Decodable, Sendable, Hashable {
+    var distanceM: Double?
+    var avgHr: Double?
+    var maxHr: Double?
+    var maxSpeedMps: Double?
+    var calories: Double?
+    var elevationM: Double?
+    var elevationLossM: Double?
+    var steps: Double?
+}
+
 nonisolated struct V1ActivityListItem: Decodable, Sendable, Hashable, Identifiable {
     let id: String
     let type: V1ActivityType
@@ -16,9 +28,11 @@ nonisolated struct V1ActivityListItem: Decodable, Sendable, Hashable, Identifiab
     /// another sport, without a load, and from a server that lists the exercises' names only.
     var strengthVolumeKg: Double? = nil
     var strengthExerciseCount: Int? = nil
+    /// The sport as the watch named it: « soccer », « trail_running ». Nil from another source or an older server.
+    var sport: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, type, date, title, duration, load, rpe, weather
+        case id, type, date, title, duration, load, rpe, weather, sport, measures
         case runMetrics, bikeMetrics, swimMetrics, hikeMetrics, plannedSession, strengthSets
     }
 
@@ -47,8 +61,11 @@ nonisolated struct V1ActivityListItem: Decodable, Sendable, Hashable, Identifiab
         strengthExerciseCount = sets.isEmpty ? nil : Set(sets.map { $0.exercise.lowercased() }).count
 
         let metrics = try container.decodeIfPresent(V1ActivityMetricBundle.self, forKey: Self.metricsKey(for: type))
-        distanceM = metrics?.distanceM
+        // A sport of its own has no table on the server: what the watch measured stands in.
+        let measures = decodedType == .other ? try? container.decodeIfPresent(V1ActivityMeasures.self, forKey: .measures) : nil
+        distanceM = metrics?.distanceM ?? measures?.distanceM
         elevationM = metrics?.elevationM
+        sport = try? container.decodeIfPresent(String.self, forKey: .sport)
     }
 
     init(
@@ -64,8 +81,10 @@ nonisolated struct V1ActivityListItem: Decodable, Sendable, Hashable, Identifiab
         elevationM: Double? = nil,
         plannedSession: V1ActivityPlannedSession? = nil,
         strengthVolumeKg: Double? = nil,
-        strengthExerciseCount: Int? = nil
+        strengthExerciseCount: Int? = nil,
+        sport: String? = nil
     ) {
+        self.sport = sport
         self.strengthVolumeKg = strengthVolumeKg
         self.strengthExerciseCount = strengthExerciseCount
         self.id = id
@@ -391,6 +410,9 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     var loadImpact: V1LoadImpact? = nil
     /// A pool swim's lengths, rests included; empty where the watch's file gave none.
     var swimLengths: [V1SwimLength] = []
+    /// The sport as the watch named it, and what it measured.
+    var sport: String? = nil
+    var measures: V1ActivityMeasures? = nil
 
     var goalId: String? { goal?.id }
 
@@ -424,7 +446,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             multisportLegs: [],
             goal: nil,
             raceAnalysis: nil
-        )
+        ).wearing(activity.sport, nil)
     }
 
     /// The same session after the athlete rated it — applied locally so the page does not
@@ -446,6 +468,13 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     private func keeping(_ source: V1ActivityDetail) -> V1ActivityDetail {
         var copy = self
         copy.loadImpact = source.loadImpact
+        (copy.sport, copy.measures) = (source.sport, source.measures)
+        return copy
+    }
+
+    private func wearing(_ sport: String?, _ measures: V1ActivityMeasures?) -> V1ActivityDetail {
+        var copy = self
+        (copy.sport, copy.measures) = (sport, measures)
         return copy
     }
 
@@ -508,6 +537,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             goal: goal, raceAnalysis: raceAnalysis
         )
         shown.swimLengths = swimLengths
+        (shown.sport, shown.measures) = (sport, measures)
         return shown
     }
 
@@ -523,6 +553,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             goal: goal, raceAnalysis: raceAnalysis
         )
         linked.swimLengths = swimLengths
+        (linked.sport, linked.measures) = (sport, measures)
         return linked
     }
 
@@ -590,7 +621,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         case id, type, date, title, duration, load, rpe, feeling, weather, notes
         case runMetrics, bikeMetrics, swimMetrics, hikeMetrics, plannedSession
         case narrativeAnalysis, stream
-        case strengthSets, multisportLegs, goal, raceAnalysis, source, loadImpact
+        case strengthSets, multisportLegs, goal, raceAnalysis, source, loadImpact, sport, measures
     }
 
     init(from decoder: Decoder) throws {
@@ -623,17 +654,20 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             default: nil
             }
         }()
-        distanceM = metrics?.distanceM
-        elevationM = metrics?.elevationM
+        sport = try? container.decodeIfPresent(String.self, forKey: .sport)
+        measures = try? container.decodeIfPresent(V1ActivityMeasures.self, forKey: .measures)
+        let own = decodedType == .other ? measures : nil
+        distanceM = metrics?.distanceM ?? own?.distanceM
+        elevationM = metrics?.elevationM ?? own?.elevationM
         paceSecPerKm = metrics?.paceSecPerKm
         avgPaceSecPer100m = metrics?.avgPaceSecPer100m
-        avgHr = metrics?.avgHr
+        avgHr = metrics?.avgHr ?? measures?.avgHr
         cadence = metrics?.cadence
         avgCadence = metrics?.avgCadence
         avgPower = metrics?.avgPower
         swimSets = metrics?.sets
         swolf = metrics?.swolf
-        calories = metrics?.calories
+        calories = metrics?.calories ?? measures?.calories
         swimLengths = metrics?.lengths ?? []
         strengthSets = (try? container.decodeIfPresent([V1ActivityStrengthSet].self, forKey: .strengthSets)) ?? []
     }

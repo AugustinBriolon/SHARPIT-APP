@@ -72,8 +72,8 @@ final class SteelSessionDesk {
 
     static func last(like name: String, sport: V1ActivityType, before date: Date, in done: [V1ActivityListItem]) -> V1ActivityListItem? {
         done.filter { item in
-            guard item.type == sport, item.date < date, (item.duration ?? 0) > 0, sport == .strength || (item.distanceM ?? 0) > 0 else { return false }
-            let title = SteelSessionReading.titled(item.plannedSession?.title ?? item.title, sport: sport).name
+            guard item.type == sport, item.date < date, (item.duration ?? 0) > 0, sport == .strength || sport == .other || (item.distanceM ?? 0) > 0 else { return false }
+            let title = item.said.name
             return title.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
         }
         .max { $0.date < $1.date }

@@ -147,9 +147,9 @@ struct SteelAllPage: View {
     }
 
     private func row(_ activity: V1ActivityListItem) -> some View {
-        let name = SteelSessionReading.titled(activity.plannedSession?.title ?? activity.title, sport: activity.type).name
+        let name = activity.said.name
         return Button { done = SteelDoneOpening(id: activity.id) } label: {
-            SteelItem(name: name, note: SteelWords.date(activity.date), mark: SteelEngraving(mark: .symbol(activity.type.steelSymbol), ink: activity.type.steelInk, isLit: true)) {
+            SteelItem(name: name, note: SteelWords.date(activity.date), mark: SteelEngraving(mark: .symbol(activity.face.symbol), ink: activity.face.ink, isLit: true)) {
                 VStack(alignment: .trailing, spacing: 1) {
                     SteelItemValue(text: activity.duration.map { SteelWords.duration(Int(($0 / 60).rounded())) } ?? "")
                     if let metres = activity.distanceM, metres > 0 {

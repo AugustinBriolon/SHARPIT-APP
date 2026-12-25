@@ -27,8 +27,11 @@ nonisolated struct SteelSession: Identifiable, Hashable, Sendable {
     var isKey = false
     /// Nil when the session's shape is not known: none is made up.
     var shape: [Stretch]?
+    /// The sport as the watch named it, once done.
+    var watched: String?
 
-    var look: SteelSeatLook { .init(symbol: sport.steelSymbol, state: state, ink: sport.steelInk) }
+    var face: SteelSport { .of(sport, key: watched) }
+    var look: SteelSeatLook { .init(symbol: face.symbol, state: state, ink: face.ink) }
     var canMove: Bool { plannedId != nil && state != .done }
 }
 
@@ -96,28 +99,38 @@ enum SteelSessionReading {
 
     private static func activity(_ done: PlanExecutedEntry, id: String, calendar: Calendar) -> SteelSession {
         let item = done.activity
-        let title = titled(done.plannedTitle ?? item.title, sport: item.type)
+        let title = titled(done.plannedTitle, or: item.title, face: item.face, type: item.type)
         return SteelSession(
             id: id, activityId: item.id, sport: item.type,
             name: title.name,
             minutes: item.duration.map { Int(($0 / 60).rounded()) },
             detail: done.complianceScore.map { String(localized: "Conformité \(Int($0.rounded()))") } ?? title.detail,
             day: weekday(item.date, calendar), hour: hour(of: item.date, calendar), state: .done,
-            effort: item.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62
+            effort: item.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62, watched: item.sport
         )
+    }
+
+    /// A session done: as it was planned, else by the sport the watch named, else by its own title.
+    nonisolated static func titled(_ planned: String?, or title: String?, face: SteelSport, type: V1ActivityType) -> (name: String, detail: String?) {
+        if let planned = planned.named { return titled(planned, sport: type) }
+        // Without the watch's own word, the title is left as it is.
+        guard face.label != type.label else { return titled(title, sport: type) }
+        if let named = face.titled(title) { return named }
+        let own = titled(title, sport: type)
+        return (own.name, own.detail ?? (own.name.localizedCaseInsensitiveCompare(face.label) == .orderedSame ? nil : face.label))
     }
 
     /// « Course · Tempo » is « Tempo »: the sign beside it already says the sport. « Mobilité · Hanches »
     /// is « Mobilité », and « Hanches » its detail.
-    static func titled(_ raw: String?, sport: V1ActivityType) -> (name: String, detail: String?) {
+    nonisolated static func titled(_ raw: String?, sport: V1ActivityType) -> (name: String, detail: String?) {
         let title = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !title.isEmpty else { return (sport.label, nil) }
         let parts = title.components(separatedBy: " · ")
         guard parts.count > 1, let head = parts.first else { return (title, nil) }
         let rest = parts.dropFirst().joined(separator: " · ")
         return head.compare(sport.label, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-            ? (rest.capitalizedFirst, nil)
-            : (head, rest.capitalizedFirst)
+            ? (rest.capitalizedStart, nil)
+            : (head, rest.capitalizedStart)
     }
 
     /// Where an intensity sits on the scale of heat.

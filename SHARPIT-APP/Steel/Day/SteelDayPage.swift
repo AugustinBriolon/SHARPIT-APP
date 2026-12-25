@@ -263,7 +263,7 @@ struct SteelSessionLine: View {
     var body: some View {
         Button(action: open) {
             HStack(alignment: .top, spacing: 12) {
-                CliniqueSportTile(symbol: session.sport.symbolName, isDimmed: session.state == .missed, sport: session.sport)
+                SteelSportTile(sport: session.face, type: session.sport, isDimmed: session.state == .missed)
                 VStack(alignment: .leading, spacing: 2) {
                     if let when { Text(when).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     HStack(alignment: .firstTextBaseline, spacing: 10) {

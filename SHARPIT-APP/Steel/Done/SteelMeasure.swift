@@ -109,6 +109,7 @@ nonisolated enum SteelMeasureWords {
             return item.duration.map { SteelWords.duration(Int(($0 / 60).rounded())) } ?? "—"
         }
         return switch item.type {
+        case .other: SteelWords.duration(Int((duration / 60).rounded()))
         case .bike: "\(decimal(distance / duration * 3.6)) km/h"
         case .swim: clock(duration / distance * 100)
         default: clock(duration / distance * 1_000)
@@ -126,7 +127,14 @@ nonisolated enum SteelMeasureReading {
         case .bike: [.distance, .speed, .power, .heart, .climb, .cadence]
         case .hike: [.distance, .climb, .heart, .pace]
         case .swim: [.distance, .swimPace, .heart]
-        default: [.distance, .heart, .climb]
+        default:
+            // On a pitch, a mat or a court, a height says nothing.
+            switch detail.face.family {
+            case .snow, .climbing, .outdoor, .endurance, .lifting: [.distance, .heart, .climb]
+            case .water: [.distance, .speed, .heart]
+            case .team, .racket: [.distance, .heart]
+            case .gym, .mind, .combat: [.heart]
+            }
         }
         let read = kinds.compactMap { measure($0, detail: detail, samples: isSwim && !detail.swimLengths.isEmpty ? SwimReadout.samples(samples, lengths: detail.swimLengths) : samples, analysis: stream?.analysis) }
         return heartStandsApart(read) ? read.filter { $0.kind != .heart } + read.filter { $0.kind == .heart } : read

@@ -79,7 +79,8 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **« Dans la cible »** is the time held in the main step's band (`SteelComparison.band`), read from the server's words. Nothing splits a recording into its planned steps: the watch sends no laps.
 - **« C’était facile »** is the effort (RPE 2, 4, 6, 8 or 9), not the feeling the shipped page also asks.
 - **« Tu cours où ? »** only shows or hides the forecast and is kept on the iPhone: the server has no such field.
-- Demos: `session|brick` to come, `ran|rode|swam|hiked` done.
+- **A session done wears the sport the watch named** (`SteelSport`, SHARPIT ADR-224): name, sign and family, the family saying which figures count (a match its top speed and its time running fast, yoga its lowest pulse; never a pace on a pitch). For display only: `V1ActivityType` is still what the plan, the load and the filters read. A sport Garmin adds is one line there; without it the type's own face shows. `isLift`, not the type, says a session has weights: yoga and HIIT are filed as strength.
+- Demos: `session|brick` to come, `ran|rode|swam|hiked|played` done.
 
 **Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session and what was lifted; doing it is the shipped session's. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan`, its exercises in the order they are done, each opening its own page, where the line and the steps stand; done, it is `SteelDonePage` with `SteelWorkedBody` and `SteelLiftLines`.
 

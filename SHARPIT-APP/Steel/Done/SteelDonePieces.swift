@@ -279,7 +279,9 @@ nonisolated enum SteelDoneFacts {
         add(detail.calories, String(localized: "dépensées")) { "\(Int($0.rounded())) kcal" }
         add(detail.load, String(localized: "charge"))
         if let temperature = V1ActivityWeather(rawValue: detail.weather).temperature { facts.append(("\(Int(temperature.rounded())) °C", String(localized: "dehors"))) }
-        return facts
+        // Said above already for a sport that has figures of its own.
+        guard !recording.figures.isEmpty else { return facts }
+        return facts.filter { ![String(localized: "battements max"), String(localized: "dépensées")].contains($0.name) }
     }
 
     /// Metres lost, small shakes of the altimeter left out.

@@ -4,10 +4,10 @@ import SwiftUI
 
 /// The steel pages on a made-up week, without an account, to lay them beside their mock-ups:
 /// `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done`, and the sessions:
-/// `session|brick` to come, `ran|rode|swam|hiked` done.
+/// `session|brick` to come, `ran|rode|swam|hiked|played` done.
 enum SteelDemo: String {
     case day, week, rest, sick, empty, offline, proposal, done
-    case session, brick, ran, rode, swam, hiked
+    case session, brick, ran, rode, swam, hiked, played
     /// Strength: to come, its mobility sister, done, and
     /// the pages opened from them.
     case lift, mobility, lifted, exercise, progress, muscles, picker, note, lifts, adding
@@ -27,7 +27,7 @@ enum SteelDemo: String {
     case figures
 
     /// The activity a session's page opens on.
-    var activityId: String? { [.ran, .rode, .swam, .hiked, .lifted, .raced].contains(self) ? rawValue : nil }
+    var activityId: String? { [.ran, .rode, .swam, .hiked, .played, .lifted, .raced].contains(self) ? rawValue : nil }
 
     static var requested: SteelDemo? {
         UserDefaults.standard.string(forKey: "SharpitSteelDemo").flatMap(SteelDemo.init(rawValue:))
@@ -301,6 +301,9 @@ private enum SteelDemoRecording {
          {"kind":"transition","label":"T2","durationSec":198},
          {"kind":"run","label":"Course","durationSec":6430,"distanceM":21100,"avgHr":156,"sourceActivityId":"ran","pacing":{"unit":"sec_per_km","firstHalf":298,"secondHalf":311,"changePct":4.4}}]}
         """#
+        case "played": #"""
+        "type":"OTHER","sport":"soccer","title":"Vincennes Football","duration":3260,"rpe":7,"measures":{"distanceM":5840,"avgHr":147,"maxHr":176,"maxSpeedMps":7.1,"calories":612}
+        """#
         case "hiked": #"""
         "type":"HIKE","title":"Du Chabournéou à la Chapelle","duration":10920,"load":64,"hikeMetrics":{"distanceM":11200,"elevationM":735,"avgHr":100}
         """#
@@ -327,15 +330,15 @@ private enum SteelDemoRecording {
 
     static func stream(_ id: String) throws -> V1ActivityStreamPayload {
         let count = 400
-        let seconds = id == "rode" ? 5_520.0 : id == "hiked" ? 10_920 : id == "swam" ? 2_700 : 2_412
-        let metres = id == "rode" ? 42_100.0 : id == "hiked" ? 11_200 : 7_410
+        let seconds = id == "rode" ? 5_520.0 : id == "hiked" ? 10_920 : id == "swam" ? 2_700 : id == "played" ? 3_260 : 2_412
+        let metres = id == "rode" ? 42_100.0 : id == "hiked" ? 11_200 : id == "played" ? 5_840 : 7_410
         var samples: [String] = []
         var path: [String] = []
         for index in 0...count {
             let u = Double(index) / Double(count)
             let beats = id == "rode" ? 100 + 6 * sin(u * 40) + 4 * u : id == "swam" ? 126 + 14 * sin(u * 18) : 118 + 42 * (1 - exp(-u * 6)) + 4 * sin(u * 30)
             let height = id == "hiked" ? 1_500 + 700 * pow(sin(min(1, u * 1.05) * .pi), 1.4) - 420 * u + 40 * sin(u * 21) : 40 + 6 * sin(u * 9)
-            let speed = metres / seconds * (1 + 0.1 * sin(u * 24) + 0.12 * (u - 0.5))
+            let speed = id == "played" ? max(0, 1.8 + 2.9 * sin(u * 130) * sin(u * 17)) : metres / seconds * (1 + 0.1 * sin(u * 24) + 0.12 * (u - 0.5))
             let watts = id == "rode" ? #","watts":\#(101 + 22 * sin(u * 55) + 14 * sin(u * 23))"# : ""
             samples.append(#"{"t":\#(u * seconds),"d":\#(id == "swam" ? 0 : u * metres),"alt":\#(height),"hr":\#(beats),"speed":\#(id == "swam" ? 0 : speed)\#(watts)}"#)
             let turn = u * 2 * .pi * 0.94
@@ -349,7 +352,7 @@ private enum SteelDemoRecording {
         }
         let heart = zones([(0, 136), (136, 150), (150, 157), (157, 168), (168, nil)], [0.08, 0.18, 0.45, 0.29, 0])
         let power = id == "rode" ? #","power":{"normalized":108,"zones":[\#(zones([(0, 95), (95, 130), (130, 156), (156, 182), (182, 208), (208, nil)], [0.33, 0.65, 0.02, 0, 0, 0]))]}"# : ""
-        let hasPath = ["ran", "hiked", "raced"].contains(id)
+        let hasPath = ["ran", "hiked", "raced", "played"].contains(id)
         return try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(#"""
         {"available":true,"path":\#(hasPath ? "[" + path.joined(separator: ",") + "]" : "null"),"samples":[\#(samples.joined(separator: ","))],
          "stats":{"totalDistance":\#(metres),"avgSpeed":null,"totalAscent":null},"analysis":{"hr":{"zones":[\#(heart)],"decouplingPct":0.4}\#(power)}}

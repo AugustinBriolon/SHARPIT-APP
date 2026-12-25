@@ -103,7 +103,7 @@ struct SteelDonePage: View {
     /// « Tempo, mercredi 9 à 18 h 31 ».
     private func moment(_ recording: SteelRecording) -> String {
         let detail = recording.detail
-        let name = SteelSessionReading.titled(detail.plannedSession?.title ?? detail.title, sport: detail.type).name
+        let name = detail.said.name
         return String(localized: "\(name), \(SteelWords.inline(SteelWords.date(detail.date))) à \(SteelMomentLine.hour(of: detail.date))")
     }
 
@@ -114,9 +114,9 @@ struct SteelDonePage: View {
     private func head(_ recording: SteelRecording) -> some View {
         let detail = recording.detail
         return HStack(alignment: .center, spacing: 14) {
-            CliniqueSportTile(symbol: detail.type.symbolName, isDimmed: false, sport: detail.type)
+            SteelSportTile(sport: detail.face, type: detail.type)
             VStack(alignment: .leading, spacing: 0) {
-                Text(SteelSessionReading.titled(detail.plannedSession?.title ?? detail.title, sport: detail.type).name)
+                Text(detail.said.name)
                     .font(SteelType.font(24, weight: .semibold, relativeTo: .title2)).tracking(-0.4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 SteelMomentLine(detail: detail).padding(.vertical, -8)
             }
@@ -180,7 +180,7 @@ struct SteelDonePage: View {
     @ViewBuilder
     private func drawing(_ recording: SteelRecording) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if recording.detail.type == .strength {
+            if recording.detail.isLift {
                 SteelWorkedBody(sets: recording.detail.strengthSets)
             } else if showsLanes(recording) {
                 SteelSwimLanes(recording: recording)
@@ -201,8 +201,8 @@ struct SteelDonePage: View {
                 .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .plate) }
             }
             // A lift's own figures stand under what was lifted: a strength session has no route and no pace.
-            if recording.detail.type != .strength { figures(recording).padding(.top, 14) }
-            if measure(shown) != nil, !showsLanes(recording), recording.detail.type != .strength {
+            if !recording.detail.isLift { figures(recording).padding(.top, 14) }
+            if measure(shown) != nil, !showsLanes(recording), !recording.detail.isLift {
                 // Named: without it, nobody knew whether the line was a pulse or a relief.
                 SteelHead(title: Self.title(of: measure(shown)?.kind)).contentTransition(.opacity).padding(.top, 28)
                 if let summary = measure(shown)?.summary {
@@ -249,6 +249,7 @@ struct SteelDonePage: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(measure.kind == shown ? .isSelected : [])
             }
+            ForEach(recording.figures, id: \.name) { figure($0.value, $0.name).accessibilityElement(children: .combine) }
         }
         .animation(.snappy, value: shown)
     }
@@ -358,10 +359,10 @@ struct SteelDonePage: View {
             reading(recording).padding(.top, Self.gap).zIndex(2)
             if let against {
                 compared(recording, to: against).padding(.top, Self.gap).zIndex(3)
-            } else if recording.detail.type == .strength {
+            } else if recording.detail.isLift {
                 SteelLiftLines(report: SteelLiftReport(recording.detail.strengthSets), sets: recording.detail.strengthSets, tokenProvider: store.desk.tokenProvider).padding(.top, Self.gap)
             }
-            if recording.detail.type == .strength { lifted(recording).padding(.top, 26) }
+            if recording.detail.isLift { lifted(recording).padding(.top, 26) }
             if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, Self.gap) }
             if SteelMeasureReading.heartStandsApart(recording.measures), let heart = recording.measures.first(where: { $0.kind == .heart }), heart.isDrawn {
                 SteelHead(title: String(localized: "Ton cœur"), trailing: String(localized: "\(heart.total) battements")).padding(.top, Self.gap)
@@ -390,7 +391,7 @@ struct SteelDonePage: View {
                 Spacer(minLength: 0)
                 if against == .plan, let score = recording.detail.plannedSession?.analysis?.complianceScore { SteelScore(score: Int(score.rounded())) }
             }
-            if recording.detail.type == .strength {
+            if recording.detail.isLift {
                 SteelLiftLines(
                     report: SteelLiftReport(
                         recording.detail.strengthSets, asked: against == .plan ? StrengthExerciseDraft.exercises(in: store.asked?.strengthPrescription) : [],
@@ -512,7 +513,7 @@ struct SteelDonePage: View {
     private func discuss() {
         guard let detail = store.recording?.detail else { return }
         var context = CoachDiscuss.describe(.activity(activityId: detail.id), name: detail.title ?? detail.type.label)
-        context.symbol = detail.type.steelSymbol
+        context.symbol = detail.face.symbol
         open(.discuss(context))
     }
 

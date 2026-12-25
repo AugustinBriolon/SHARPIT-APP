@@ -20,6 +20,9 @@ nonisolated struct SteelRecording: Equatable, Sendable {
         swim = SwimReadout.intervals(detail.swimLengths)
     }
 
+    /// What its sport is really looked at for, when the lines do not say it.
+    var figures: [(value: String, name: String)] { SteelSportFigures.figures(of: detail, samples: stream?.samples ?? []) }
+
     var hasRoute: Bool { route.count > 8 && detail.type != .swim }
     /// Both empty when no time was spent in any; the power is only read on a bike.
     var heartZones: [V1ActivityAnalysis.Zone] { Self.lived(stream?.analysis?.hr?.zones) }

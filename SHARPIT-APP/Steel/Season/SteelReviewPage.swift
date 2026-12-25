@@ -172,7 +172,7 @@ struct SteelReviewPage: View {
             let mates = week.filter { SteelSessionReading.weekday($0.date, calendar) == day }
             let rank = mates.firstIndex { $0.id == activity.id } ?? 0
             return SteelPastRail.Ball(
-                id: activity.id, name: activity.type.label, symbol: activity.type.steelSymbol, ink: activity.type.steelInk,
+                id: activity.id, name: activity.face.label, symbol: activity.face.symbol, ink: activity.face.ink,
                 day: day, aside: (Double(rank) - Double(mates.count - 1) / 2) * 20
             )
         }

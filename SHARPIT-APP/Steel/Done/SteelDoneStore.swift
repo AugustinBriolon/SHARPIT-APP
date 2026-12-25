@@ -67,7 +67,7 @@ final class SteelDoneStore {
     }
 
     private func readLast(of detail: V1ActivityDetail) async {
-        let name = SteelSessionReading.titled(detail.plannedSession?.title ?? detail.title, sport: detail.type).name
+        let name = detail.said.name
         last = await desk.last(like: name, sport: detail.type, before: detail.date)
         if let last { await desk.recordings.read(last.id) }
     }

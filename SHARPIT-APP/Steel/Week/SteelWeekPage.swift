@@ -336,7 +336,7 @@ private struct SteelWeekRow: View {
 
     private var content: some View {
         HStack(alignment: .top, spacing: 12) {
-            CliniqueSportTile(symbol: session.sport.symbolName, isDimmed: isMissed, sport: session.sport)
+            SteelSportTile(sport: session.face, type: session.sport, isDimmed: isMissed)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(when).font(SteelType.note).foregroundStyle(SharpitColor.slate)
