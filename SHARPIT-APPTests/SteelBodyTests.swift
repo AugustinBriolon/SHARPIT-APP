@@ -3,6 +3,7 @@ import Foundation
 import RealityKit
 import SwiftData
 import SwiftUI
+import simd
 import Testing
 @testable import Sharpit
 
@@ -100,25 +101,67 @@ struct SteelBodyTests {
         "Lombaires", "Dos", "Abdominaux", "Pectoraux", "Trapèzes", "Épaule", "Bras", "Coude", "Poignet", "Cou",
     ]
 
-    @Test func everyPlaceTheServerOffersCanBeTouched() {
-        let size = CGSize(width: 354, height: 380), lens = SteelBodyFigure.lens(size), motion = SteelExerciseFigure.standing
-        let spots = SteelBodySpot.all(offered: offered)
+    @Test(arguments: SteelHumanShape.allCases) func everyPlaceTheServerOffersCanBeTouched(_ shape: SteelHumanShape) throws {
+        let mesh = try #require(SteelHumanMesh.of(shape)), spots = SteelBodySpot.all(offered: offered)
         #expect(Set(spots.map(\.part)) == Set(offered))
         for spot in spots {
-            // From the side it is seen on.
-            let turned: Float = spot.facing.x < 0 ? .pi : 0
-            let place = lens.place(spot.position(on: motion), turned: turned, in: size)
-            #expect(CGRect(origin: .zero, size: size).contains(place), "\(spot)")
-            #expect(SteelBodySpot.nearest(to: place, among: spots, lens: lens, motion: motion, turned: turned, size: size) == spot, "\(spot)")
+            #expect(SteelBodySpot.nearest(to: spot.place(on: mesh), among: spots, on: mesh) == spot, "\(spot)")
+        }
+        #expect(SteelBodySpot.nearest(to: [0, 0.82, 0.05], among: spots, on: mesh) == nil, "The head is no place of the list")
+    }
+
+    /// The knee under a finger, seen from the front: the athlete's left is on the right of the picture.
+    @Test func leftIsTheAthletesOwn() throws {
+        let mesh = try #require(SteelHumanMesh.of(.man)), size = CGSize(width: 354, height: 380), spots = SteelBodySpot.all(offered: offered)
+        let left = SteelBodySpot(part: "Genou", side: "LEFT").place(on: mesh), right = SteelBodySpot(part: "Genou", side: "RIGHT").place(on: mesh)
+        #expect(left.x > 0 && right.x < 0)
+        let uniforms = SteelHumanMesh.uniforms(turned: 0, zoom: SteelHumanZoom(), size: size), depth = 1 - left.z / SteelHumanMesh.eye
+        let finger = CGPoint(
+            x: size.width * CGFloat(1 + left.x * uniforms.scale.x / depth) / 2, y: size.height * CGFloat(1 - left.y * uniforms.scale.y / depth) / 2
+        )
+        let point = try #require(mesh.point(at: finger, in: size, turned: 0))
+        #expect(SteelBodySpot.nearest(to: mesh.place(point), among: spots, on: mesh) == SteelBodySpot(part: "Genou", side: "LEFT"))
+    }
+
+    @Test func aSoreBackIsSeenFromBehind() throws {
+        let mesh = try #require(SteelHumanMesh.of(.man))
+        #expect(SteelBodySpot(part: "Lombaires", side: "NA").isBehind(on: mesh) && SteelBodySpot(part: "Ischio", side: "LEFT").isBehind(on: mesh))
+        #expect(!SteelBodySpot(part: "Genou", side: "LEFT").isBehind(on: mesh))
+        let turntable = SteelTurntable()
+        turntable.face(.pi)
+        for _ in 0..<120 { _ = turntable.advance(by: 1 / 60) }
+        #expect(abs(turntable.angle - .pi) < 0.01)
+    }
+
+    /// Every exercise finds a whole pose for the body: no part missing, none thrown away or turned inside out.
+    @Test func everyExerciseMovesTheWholeBody() throws {
+        let joints = try #require(MannequinBody.current?.joints)
+        for (name, motion) in ExerciseMotionLibrary.file.motions {
+            let lateral = Mannequin.lateralAxis(motion)
+            for phase in [0, 0.35, 0.7] {
+                let bones = Dictionary(Mannequin.bones(motion, at: phase).map { ($0.name, $0) }, uniquingKeysWith: { $1 })
+                let pose = try #require(MannequinPose(bones, across: lateral, lateral: lateral, isOver: motion.over == true, grips: true, joints: joints), "\(name)")
+                #expect(pose.moves.count == 17)
+                for move in pose.moves {
+                    #expect(abs(simd_determinant(move.turn) - 1) < 0.01, "\(name) at \(phase)")
+                    #expect(simd_length(move.place([0, 0.9, 0])) < 9, "\(name) at \(phase)")
+                }
+            }
         }
     }
 
-    /// Seen from the front, the athlete's left is on the right of the picture.
-    @Test func leftIsTheAthletesOwn() {
-        let size = CGSize(width: 354, height: 380), lens = SteelBodyFigure.lens(size), motion = SteelExerciseFigure.standing
-        let left = lens.place(SteelBodySpot(part: "Genou", side: "LEFT").position(on: motion), turned: 0, in: size)
-        let right = lens.place(SteelBodySpot(part: "Genou", side: "RIGHT").position(on: motion), turned: 0, in: size)
-        #expect(left.x > right.x)
+    /// A push-up looks at the floor, a bench press at the ceiling.
+    @Test func theBodyLiesOnTheRightSide() throws {
+        let joints = try #require(MannequinBody.current?.joints)
+        func ahead(_ name: String) throws -> Float {
+            let motion = try #require(ExerciseMotionLibrary.file.motions[name]), lateral = Mannequin.lateralAxis(motion)
+            let bones = Dictionary(Mannequin.bones(motion, at: 0).map { ($0.name, $0) }, uniquingKeysWith: { $1 })
+            let pose = try #require(MannequinPose(bones, across: lateral, lateral: lateral, isOver: motion.over == true, grips: false, joints: joints))
+            return (pose.moves[1].turn * SIMD3(1, 0, 0)).y
+        }
+        #expect(try ahead("push-up") < -0.7)
+        #expect(try ahead("plank") < -0.7)
+        #expect(try ahead("bench-press") > 0.7)
     }
 
     @Test func aZoneOnBothSidesIsMarkedTwiceAndAnUnknownPlaceNever() {

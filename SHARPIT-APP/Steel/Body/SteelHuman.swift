@@ -60,6 +60,9 @@ nonisolated enum SteelHumanShape: String, Sendable, CaseIterable {
 
     static let key = "sharpit.steelHuman"
 
+    /// The one kept for the athlete, for what is drawn outside Santé.
+    static var current: SteelHumanShape { UserDefaults.standard.string(forKey: key).flatMap(SteelHumanShape.init(rawValue:)) ?? .man }
+
     /// The athlete's own body, for the pages that do not read the profile. Only written when it changes,
     /// and never while a store is made: a write redraws the root view, which makes the stores again, and
     /// the app span at launch until iOS killed it (2026-12-24).
@@ -90,15 +93,34 @@ nonisolated struct SteelHumanZoom: Equatable, Sendable {
     }
 }
 
+/// A place on the body in a colour of its own, whatever muscle is under it.
+nonisolated struct SteelHumanMark: Equatable, Sendable {
+    /// The body's point at its middle: the same on the man and on the woman.
+    var point: Int
+    /// In metres.
+    var reach: Float
+    var tint: SIMD3<Float>
+}
+
 nonisolated struct SteelHumanLook: Equatable, Sendable {
     /// The bare body's colour, then one a muscle.
     var tints: [SIMD4<Float>] = []
+    var marks: [SteelHumanMark] = []
     var zoom = SteelHumanZoom()
 }
 
 nonisolated extension SteelHumanLook {
+    static func bare(isDark: Bool) -> SIMD4<Float> { isDark ? [0.40, 0.41, 0.46, 1] : [0.86, 0.865, 0.89, 1] }
+
+    /// The bare body, some of its muscles or its places in colour, each at its level.
+    init(muscles: [Muscle: Double] = [:], marks: [SteelHumanMark] = [], isDark: Bool) {
+        let bare = Self.bare(isDark: isDark), levels = Dictionary(muscles.map { ($0.key.onBody, $0.value) }, uniquingKeysWith: max)
+        tints = [bare] + SteelHumanMesh.muscles.map { name in levels[name].map { SteelColor.rgb($0, isDark: isDark) } ?? bare }
+        self.marks = marks
+    }
+
     init(_ muscles: [V1MuscleFreshnessEntry], chosen: String? = nil, isDark: Bool, zoom: SteelHumanZoom = .init()) {
-        let body: SIMD4<Float> = isDark ? [0.40, 0.41, 0.46, 1] : [0.86, 0.865, 0.89, 1]
+        let body = Self.bare(isDark: isDark)
         let read = Dictionary(muscles.filter { $0.state != .calibrating }.map { ($0.muscle, $0.freshnessPct) }, uniquingKeysWith: { $1 })
         tints = [body] + SteelHumanMesh.muscles.map { name in
             guard let percent = read[name] else { return body }
@@ -118,8 +140,7 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
 
     /// Made ahead and away from the screen: its shader is compiled then, not at the touch that opens Santé.
     static func warm() {
-        let shape = UserDefaults.standard.string(forKey: SteelHumanShape.key).flatMap(SteelHumanShape.init(rawValue:)) ?? .man
-        Task.detached(priority: .utility) { _ = of(shape) }
+        Task.detached(priority: .utility) { _ = MannequinBody.current }
     }
 
     /// The catalog's names, in the order the file numbers them from 1.
@@ -127,6 +148,9 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
         "abs", "pectorals", "biceps", "glutes", "delts", "triceps", "lats", "calves", "quads", "forearms", "hamstrings", "spine", "traps",
         "adductors", "abductors", "upper back",
     ]
+
+    /// Both bodies have the same points.
+    nonisolated static let pointCount = 55_007
 
     /// A vertex of the file: twelve bytes, laid out as the shader reads them.
     nonisolated static let stride = 12
@@ -147,7 +171,7 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
         let head = data.withUnsafeBytes { ($0.loadUnaligned(as: UInt32.self), $0.loadUnaligned(fromByteOffset: 4, as: UInt32.self)) }
         (count, faceCount) = (Int(head.0), Int(head.1))
         let length = count * Self.stride
-        guard data.count == 8 + length + faceCount * 2 else { return nil }
+        guard count == Self.pointCount, data.count == 8 + length + faceCount * 2 else { return nil }
         let made = data.withUnsafeBytes { bytes -> (any MTLBuffer, any MTLBuffer)? in
             guard let base = bytes.baseAddress, let points = forge.device.makeBuffer(bytes: base + 8, length: length),
                   let faces = forge.device.makeBuffer(bytes: base + 8 + length, length: bytes.count - 8 - length) else { return nil }
@@ -169,7 +193,8 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
         var turn: SIMD2<Float>
         var scale: SIMD2<Float>
         var shift: SIMD2<Float>
-        var padding = SIMD2<Float>.zero
+        var marks: Float = 0
+        var padding: Float = 0
     }
 
     /// The whole body fits, turned any way.
@@ -178,23 +203,34 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
         return Uniforms(turn: [cos(angle), sin(angle)], scale: [fit / max(0.01, wide), fit], shift: SIMD2<Float>(zoom.shift))
     }
 
-    /// The muscle seen at a point of the picture: the nearest vertex to the eye among those under the finger.
+    /// The muscle seen at a point of the picture.
     func muscle(at touch: CGPoint, in size: CGSize, turned angle: Float, zoom: SteelHumanZoom) -> String? {
+        guard let index = point(at: touch, in: size, turned: angle, zoom: zoom) else { return nil }
+        let at = UnsafeRawPointer(points.contents()) + index * Self.stride, muscle = at.load(fromByteOffset: 6, as: UInt8.self)
+        return muscle == 0 || at.load(fromByteOffset: 7, as: UInt8.self) <= 60 ? nil : Self.muscles[Int(muscle) - 1]
+    }
+
+    /// Where a point of the body is, in metres: across to its left, up from its middle, ahead.
+    func place(_ index: Int) -> SIMD3<Float> {
+        let at = UnsafeRawPointer(points.contents()) + index * Self.stride
+        return SIMD3<Float>(Float(at.load(as: Int16.self)), Float(at.load(fromByteOffset: 2, as: Int16.self)), Float(at.load(fromByteOffset: 4, as: Int16.self))) * Self.step
+    }
+
+    /// The body's point seen at a point of the picture: the nearest to the eye among those under the finger.
+    func point(at touch: CGPoint, in size: CGSize, turned angle: Float, zoom: SteelHumanZoom = .init()) -> Int? {
         let uniforms = Self.uniforms(turned: angle, zoom: zoom, size: size)
         let aim = SIMD2<Float>(Float(touch.x / size.width) * 2 - 1, 1 - Float(touch.y / size.height) * 2), half = SIMD2<Float>(Float(size.width), Float(size.height)) / 2
-        let raw = UnsafeRawPointer(points.contents())
-        var best: (near: Float, muscle: UInt8) = (-.infinity, 0)
+        var best: (near: Float, index: Int?) = (-.infinity, nil)
         for index in 0..<count {
-            let at = raw + index * Self.stride
-            let p = SIMD3<Float>(Float(at.load(as: Int16.self)), Float(at.load(fromByteOffset: 2, as: Int16.self)), Float(at.load(fromByteOffset: 4, as: Int16.self))) * Self.step
+            let p = place(index)
             let near = p.z * uniforms.turn.x - p.x * uniforms.turn.y
             guard near > best.near else { continue }
             let across = p.x * uniforms.turn.x + p.z * uniforms.turn.y, w = 1 - near / Self.eye
             let place = SIMD2(across, p.y) * uniforms.scale / w + uniforms.shift
             guard simd_length((place - aim) * half) < 9 else { continue }
-            best = (near, at.load(fromByteOffset: 7, as: UInt8.self) > 60 ? at.load(fromByteOffset: 6, as: UInt8.self) : 0)
+            best = (near, index)
         }
-        return best.muscle == 0 ? nil : Self.muscles[Int(best.muscle) - 1]
+        return best.index
     }
 
     /// What a frame is drawn on before its edges are smoothed; it never leaves the GPU.
@@ -218,6 +254,11 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
         (pass.depthAttachment.texture, pass.depthAttachment.loadAction, pass.depthAttachment.storeAction, pass.depthAttachment.clearDepth) = (target.depth, .clear, .dontCare, 1)
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
         var uniforms = Self.uniforms(turned: angle, zoom: look.zoom, size: size)
+        // Its place and how far it goes, then its colour. A buffer is never empty.
+        let marks = look.marks.prefix(24).flatMap { [SIMD4(place($0.point), $0.reach), SIMD4($0.tint, 1)] } + [.zero]
+        uniforms.marks = Float(marks.count / 2)
+        encoder.setFragmentBytes(marks, length: MemoryLayout<SIMD4<Float>>.stride * marks.count, index: 0)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
         encoder.setRenderPipelineState(pipeline)
         encoder.setDepthStencilState(depth)
         encoder.setVertexBuffer(points, offset: 0, index: 0)
@@ -251,23 +292,25 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
     #include <metal_stdlib>
     using namespace metal;
     struct P { packed_short3 at; uchar muscle, weight; packed_char3 normal; char rest; };
-    struct U { float2 turn, scale, shift, padding; };
-    struct V { float4 at [[position]]; float3 normal; float3 tint; float weight; };
+    struct U { float2 turn, scale, shift; float marks, padding; };
+    struct V { float4 at [[position]]; float3 normal; float3 tint; float3 place; float weight; };
     static float3 spin(float3 p, float2 t) { return float3(p.x * t.x + p.z * t.y, p.y, p.z * t.x - p.x * t.y); }
     vertex V humanV(uint i [[vertex_id]], const device P *points [[buffer(0)]], constant U &u [[buffer(1)]], constant float4 *tints [[buffer(2)]]) {
-      P q = points[i]; float3 p = spin(float3(short3(q.at)) * 0.00003, u.turn); float w = 1 - p.z / 5.0; V o;
+      P q = points[i]; float3 a = float3(short3(q.at)) * 0.00003, p = spin(a, u.turn); float w = 1 - p.z / 5.0; V o; o.place = a;
       o.at = float4(p.xy * u.scale + u.shift * w, (0.5 - p.z * 0.45) * w, w);
       o.normal = spin(float3(char3(q.normal)) / 127, u.turn); o.weight = q.weight / 255.0;
       o.tint = mix(tints[0].rgb, tints[q.muscle].rgb, o.weight); return o; }
     // A studio's light: one lamp high on the left, one weak on the right, and the edge catching the room.
-    fragment float4 humanF(V in [[stage_in]]) {
+    fragment float4 humanF(V in [[stage_in]], constant float4 *marks [[buffer(0)]], constant U &u [[buffer(1)]]) {
+      float3 tint = in.tint;
+      for (int k = 0; k < int(u.marks); k++) { float4 m = marks[k * 2]; tint = mix(tint, marks[k * 2 + 1].rgb, 1 - smoothstep(m.w * 0.62, m.w, distance(in.place, m.xyz))); }
       float3 n = normalize(in.normal); float key = saturate(dot(n, normalize(float3(-0.45, 0.62, 0.72)))), fill = saturate(dot(n, normalize(float3(0.8, 0.05, 0.45))));
       float3 h = normalize(float3(-0.45, 0.62, 0.72) + float3(0, 0, 1)); float shine = pow(saturate(dot(n, h)), 26.0) * 0.16, rim = pow(1 - saturate(n.z), 3.0) * 0.22;
-      return float4(saturate(in.tint * (0.46 + 0.56 * key + 0.17 * fill) + shine + rim * (0.35 + 0.65 * in.tint)), 1); }
+      return float4(saturate(tint * (0.46 + 0.56 * key + 0.17 * fill) + shine + rim * (0.35 + 0.65 * tint)), 1); }
     """
 }
 
-private struct SteelHumanSurface: UIViewRepresentable {
+struct SteelHumanSurface: UIViewRepresentable {
     let mesh: SteelHumanMesh?
     let look: SteelHumanLook
     let turntable: SteelTurntable
@@ -284,7 +327,7 @@ private struct SteelHumanSurface: UIViewRepresentable {
 }
 
 /// Drawn when it turned or changed, never otherwise.
-private final class SteelHumanLayerView: UIView {
+final class SteelHumanLayerView: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
 
     var turntable: SteelTurntable? { didSet { turntable?.onTouch = { [weak self] in self?.wake() } } }

@@ -11,7 +11,7 @@ struct SteelZonesPage: View {
         let sore = store.sore
         SteelLeaf(small: String(localized: "Zones sensibles")) {
             sentence(sore).padding(.top, 8)
-            SteelBodyFigure(heat: .marks(sore.flatMap { SteelBodySpot.marks(part: $0.bodyPart, side: $0.side, level: SteelBodyMark.level(ofPain: $0.severity)) }))
+            SteelBodyFigure(marks: sore.flatMap { SteelBodySpot.marks(part: $0.bodyPart, side: $0.side, level: SteelBodyMark.level(ofPain: $0.severity)) })
                 .frame(height: 380).padding(.top, 6)
             ForEach(sore) { row($0, value: $0.severity.map { "\($0)" } ?? "", note: $0.strategyLabel) }.padding(.top, 4)
             SteelSoftButton(String(localized: "J’ai mal quelque part"), symbol: "plus") { inner = .hurt }
@@ -236,7 +236,7 @@ struct SteelCheckPage: View {
 
     var body: some View {
         SteelLeaf(small: zone.title) {
-            SteelBodyFigure(heat: .marks(SteelBodySpot.marks(part: zone.bodyPart, side: zone.side, level: SteelBodyMark.level(ofPain: draft.severity)))).frame(height: 340)
+            SteelBodyFigure(marks: SteelBodySpot.marks(part: zone.bodyPart, side: zone.side, level: SteelBodyMark.level(ofPain: draft.severity))).frame(height: 340)
             // A sentence a line: its glass word never waits for it on the next one.
             SteelWordFlow {
                 SteelSentence(String(localized: "Ça fait"), size: 26)
@@ -310,7 +310,7 @@ struct SteelHurtPage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "Touche là où ça fait mal")) {
             said.padding(.top, 8)
-            SteelBodyFigure(heat: .marks(SteelBodySpot.marks(part: draft.region, side: draft.side, level: SteelBodyMark.level(ofPain: draft.severity ?? 4))), touched: { spot in
+            SteelBodyFigure(marks: SteelBodySpot.marks(part: draft.region, side: draft.side, level: SteelBodyMark.level(ofPain: draft.severity ?? 4)), touched: { spot in
                 withAnimation(.snappy) { (draft.bodyPart, draft.side) = (spot.part, spot.side) }
                 if draft.severity == nil { draft.severity = 4 }
             }, offered: parts)

@@ -70,8 +70,8 @@ struct SteelExercisePage: View {
     private var key: String? { ExerciseMotionLibrary.key(catalogId: catalogId, name: name) }
 
     @ViewBuilder
-    private func figure(_ heat: SteelMill.Heat? = nil, height: CGFloat = 320) -> some View {
-        if let key { SteelExerciseFigure(key: key, heat: heat).frame(height: height).padding(.horizontal, -24) }
+    private func figure(height: CGFloat = 320) -> some View {
+        if let key { SteelExerciseFigure(key: key).frame(height: height).padding(.horizontal, -24) }
     }
 
     // MARK: - How
@@ -198,11 +198,11 @@ struct SteelExercisePage: View {
 
     private var muscles: some View {
         let work = SteelMuscles.work(name: name, catalogId: catalogId)
-        var heat: [SteelMuscles.Part: Double] = [:]
-        for part in work.others.flatMap(SteelMuscles.parts) { heat[part] = 0.58 }
-        for part in work.target.map(SteelMuscles.parts) ?? [] { heat[part] = 0.88 }
+        var levels: [Muscle: Double] = [:]
+        for muscle in work.others { levels[muscle] = 0.6 }
+        if let target = work.target { levels[target] = 0.88 }
         return VStack(alignment: .leading, spacing: 0) {
-            figure(.levels(heat), height: 340)
+            SteelBodyFigure(muscles: levels).frame(height: 380)
             if let target = work.target { SteelItem(ExerciseAnatomy.muscle(target.rawValue), String(localized: "surtout")) }
             ForEach(work.others, id: \.self) { SteelItem(ExerciseAnatomy.muscle($0.rawValue), String(localized: "aussi")) }
             if !work.isKnown { Text("Je ne sais pas encore quels muscles il travaille.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }

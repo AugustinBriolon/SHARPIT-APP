@@ -11,7 +11,7 @@ struct SteelFirstBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Un endroit à ménager ?"))
-            SteelBodyFigure(heat: .marks(marks), touched: touch, offered: OnboardingInjuryDraft.bodyParts).frame(height: 330)
+            SteelBodyFigure(marks: marks, touched: touch, offered: OnboardingInjuryDraft.bodyParts).frame(height: 330)
             if let injury { sentence(injury).padding(.top, 6) } else { Text("Touche là où ça fait mal").font(SteelType.label).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity) }
             others.padding(.top, 14)
             grounds.padding(.top, 14)
