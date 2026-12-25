@@ -77,6 +77,16 @@ import Testing
     #expect(session.setsInTurn(with: "Rowing haltère").map(\.exerciseName) == [
         "Squat gobelet", "Rowing haltère", "Squat gobelet", "Rowing haltère", "Squat gobelet", "Rowing haltère",
     ])
+    // Moved together they keep their turns; moved apart they are two exercises like any other.
+    var moved = try #require(GuidedStrengthSession.make(title: "Renfo", plannedSessionId: nil, prescription: prescription))
+    moved.moveExercises(fromOffsets: [2], toOffset: 0)
+    #expect(moved.targets.prefix(4).map(\.exerciseName) == ["Dead Bug", "Squat gobelet", "Rowing haltère", "Squat gobelet"])
+    moved.insertExercise(ExercisePick(name: "Curl"), .after("Squat gobelet"))
+    #expect(moved.exerciseGroups.map(\.name) == ["Dead Bug", "Squat gobelet", "Rowing haltère", "Curl", "Planche"])
+    moved.moveExercises(fromOffsets: [1], toOffset: 5)
+    #expect(moved.partners(of: "Rowing haltère") == ["Rowing haltère"])
+    #expect(moved.targets.suffix(2).map(\.exerciseName) == ["Squat gobelet", "Squat gobelet"])
+
     session.removeExercise("Squat gobelet")
     #expect(session.partners(of: "Rowing haltère") == ["Rowing haltère"])
 

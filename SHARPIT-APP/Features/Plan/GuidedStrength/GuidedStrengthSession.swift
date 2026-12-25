@@ -163,6 +163,7 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         targets = targets.enumerated()
             .sorted { (rank[$0.element.exerciseName] ?? 0, $0.offset) < (rank[$1.element.exerciseName] ?? 0, $1.offset) }
             .map(\.element)
+        settleTurns()
     }
 
     /// Expands each prescribed exercise into N set rows. Nil when there is nothing to follow.
@@ -297,6 +298,7 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
             durationSec: last?.durationSec, isDone: false
         )
         targets.insert(contentsOf: block, at: index(for: placement))
+        settleTurns()
         return true
     }
 
@@ -412,12 +414,25 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
     }
 
     /// The exercises done in turn with this one, itself included, in the session's order; itself
-    /// alone when it is in no superset or its partner has left the session.
+    /// alone when it is in no superset, or its partner has left it: taken out, or moved away.
     func partners(of name: String) -> [String] {
-        guard let superset = targets.first(where: { $0.exerciseName == name })?.superset else { return [name] }
-        return exerciseGroups.map(\.name).filter { partner in
-            targets.contains { $0.exerciseName == partner && $0.superset == superset }
+        let names = exerciseGroups.map(\.name)
+        func superset(_ name: String) -> String? { targets.first { $0.exerciseName == name }?.superset }
+        guard let letter = superset(name), let index = names.firstIndex(of: name) else { return [name] }
+        let before = names[..<index].reversed().prefix { superset($0) == letter }.reversed()
+        let after = names[(index + 1)...].prefix { superset($0) == letter }
+        return before + [name] + after
+    }
+
+    /// Puts the sets back in the order they are done, once exercises were moved or added.
+    private mutating func settleTurns() {
+        var settled: [GuidedStrengthSetTarget] = []
+        var placed: Set<String> = []
+        for name in exerciseGroups.map(\.name) where !placed.contains(name) {
+            placed.formUnion(partners(of: name))
+            settled += setsInTurn(with: name)
         }
+        targets = settled
     }
 
     /// The sets of an exercise and its partners, round by round.

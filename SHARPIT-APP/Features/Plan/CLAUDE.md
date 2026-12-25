@@ -111,6 +111,14 @@ kept through a local edit by `applying`): « Renvoyer sur ma montre » once sent
 asked before replacing unless the day moved. Pro-only: a Free athlete's tap opens the paywall. A Garmin refusal is a 403 or
 429 in the server's words, shown in the toast, never a sign-out.
 
+**A superset in the guided session (2026-12-25).** Exercises sharing the prescription's `group` letter
+(SHARPIT ADR-233) and standing side by side are a pair (`GuidedStrengthSession.partners`): one card with
+their sets round by round (`setsInTurn`), each row opening on its exercise's picture; in the strip the two
+pictures overlap under a link badge, the one whose turn it is in front. A tick turns the figure, the name
+and the strip to the partner, never the card: the only turn the page makes by itself. Both figures stay
+mounted. The strip rests on its own stops (`StripStopBehavior`), a pair's being closer than the others.
+A lone exercise's page is unchanged. Demo: `-SharpitScreenDemo strength-pair`.
+
 **Guided strength session.** « Lancer la séance » closes the drawer and hands the session to
 `GuidedWorkoutDock` (`RootView`'s, in the environment; `docs/adr/0030`): the same
 `GuidedStrengthWorkoutView` is mounted over the tabs (`GuidedWorkoutDockHost`) as a sheet — rounded top,
