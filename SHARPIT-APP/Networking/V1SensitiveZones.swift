@@ -115,6 +115,9 @@ nonisolated struct V1SensitiveZone: Decodable, Equatable, Identifiable, Hashable
     let alarm: String?
     /// The last morning against the session before it: `settled`, `rose`, or nil.
     let overnight: String?
+    /// The exercise programme followed for it, and those that may be (SHARPIT ADR-232).
+    let programme: V1Programme?
+    let proposals: [V1Programme]
 
     var isResolved: Bool { status == "RESOLVED" }
 
@@ -134,7 +137,7 @@ nonisolated struct V1SensitiveZone: Decodable, Equatable, Identifiable, Hashable
         case status, statusLabel, severity, functionalImpact, functionalImpactLabel, description
         case affectsTraining, startDate, resolvedAt, strategy, strategyLabel, strategyDetail
         case resolutionSuggested, recurrenceCount, followUpQuestion, upcomingSessionsLoading, timeline
-        case alarm, overnight
+        case alarm, overnight, programme, proposals
     }
 
     init(from decoder: Decoder) throws {
@@ -167,6 +170,8 @@ nonisolated struct V1SensitiveZone: Decodable, Equatable, Identifiable, Hashable
         timeline = (try? c.decode([V1ZoneTimelineEntry].self, forKey: .timeline)) ?? []
         alarm = try? c.decodeIfPresent(String.self, forKey: .alarm)
         overnight = try? c.decodeIfPresent(String.self, forKey: .overnight)
+        programme = try? c.decodeIfPresent(V1Programme.self, forKey: .programme)
+        proposals = (try? c.decode([V1Programme].self, forKey: .proposals)) ?? []
     }
 }
 

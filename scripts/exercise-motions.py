@@ -1180,8 +1180,8 @@ M["sledgehammer"] = planted(m(1.8, [], [{"kind": "medicineBall", "at": [.15, .1,
     elbow=(0, .4, 1), hand_target=lambda j, side, t: add(lerp(add(j["chest"], [.05, .5, 0]), add(j["chest"], [.4, -.3, 0]), beat(t)), [0, 0, 1], side * .04))
 # Bear crawl in place: on hands and toes, knees off the floor, opposite hand and foot stepping in turn.
 bear = {"torso": [-.97, -.22, 0], "neck": [-.9, .1, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05],
-        "thigh": [-.1, -1, .08], "shin": [-.9, -.42, 0], "foot": [.6, -.2, 0]}
-M["bear-crawl"] = planted(m(1.6, [], [MAT], cycle(bear, w(bear, torso=[-.97, -.25, 0]), [0, .67, 0], [-.02, .66, 0])), hands=True, knee=(1, 0, .1), elbow=(.3, .2, 1))
+        "thigh": [-.1, -1, .08], "shin": [.9, -.42, 0], "foot": [-.95, -.2, 0]}
+M["bear-crawl"] = planted(m(1.6, [], [MAT], cycle(bear, w(bear, torso=[-.97, -.25, 0]), [0, .67, 0], [-.02, .66, 0])), hands=True, knee=(-1, 0, .1), elbow=(.3, .2, 1))
 # Walking in place with dumbbells (a farmer's walk).
 step_up = {"thigh": [.55, -.83, .04], "shin": [-.2, -.98, 0], "foot": [1, -.2, 0]}
 M["farmers-walk"] = m(1.2, [], NEUTRAL, keyed(
@@ -1947,6 +1947,12 @@ for name, motion in M.items():
             if drift > 0.08: problems.append(f"{name}: {a} slides {drift:.2f} m")
 for cid, key in list(CATALOG.items()) + list(ALIASES.items()):
     if key not in M: problems.append(f"{cid} → unknown motion {key}")
+
+# The body has a front (docs/adr/0089): these are done belly down, or on the other side, where a trunk
+# laid towards the back would be drawn belly up.
+OVER = {"ball-pull-in", "bear-crawl", "bird-dog", "cat-cow", "child-pose", "clamshell", "cobra", "leg-curl", "mountain-climber", "planche",
+        "plank", "push-up", "push-up-on-ball", "quadruped-hip-extension", "side-leg-raise", "side-plank", "thoracic-rotation"}
+for name in OVER: M[name]["over"] = True
 
 # Two files: lists only need which motion draws an exercise (the small one, read at once); the
 # poses are read when a demonstration is shown, or ahead, off the main thread.

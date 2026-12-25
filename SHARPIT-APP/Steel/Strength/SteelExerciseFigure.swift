@@ -8,16 +8,10 @@ import UIKit
 /// turns it round. Still under Reduce Motion and in Low Power Mode, at the movement's hardest point.
 struct SteelExerciseFigure: View {
     let key: String
-    var heat: SteelMill.Heat?
     /// A point of the repetition instead of the movement.
     var hold: Double?
     var from = SIMD3<Float>(0.8, 0.45, 1.6)
-    /// A finger on the figure: where, how far it is turned, and the picture's size.
-    var touched: ((CGPoint, Float, CGSize) -> Void)?
-    /// Said once the finger has turned it: what is written around it no longer points anywhere.
-    var turned: (() -> Void)?
 
-    @State private var size = CGSize.zero
     @State private var turntable = SteelTurntable()
     @State private var isOnScreen = true
     @State private var place = UUID()
@@ -25,13 +19,13 @@ struct SteelExerciseFigure: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.steelIsAside) private var isAside
 
-    private var motion: ExerciseMotion? { key == Self.standingKey ? Self.standing : ExerciseMotionLibrary.file.motions[key] }
+    private var motion: ExerciseMotion? { ExerciseMotionLibrary.file.motions[key] }
 
     var body: some View {
         if let motion {
             SteelFigureSurface(
                 subject: .init(
-                    key: key, heat: heat ?? .movement(SteelMuscles.work(ofMotion: key)),
+                    key: key, work: SteelMuscles.work(ofMotion: key),
                     hold: hold ?? (reduceMotion || SharpitPower.shared.isLow ? motion.still ?? 0.5 : nil), isDark: colorScheme == .dark, from: from
                 ),
                 motion: motion, turntable: turntable,
@@ -47,29 +41,12 @@ struct SteelExerciseFigure: View {
             }
             .contentShape(.rect)
             // Across only: a finger going down is reading the page.
-            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { touch in
-                turntable.pull(touch)
-                if turntable.isHeld { turned?() }
-            }.onEnded(turntable.release))
-            .simultaneousGesture(SpatialTapGesture().onEnded { touched?($0.location, turntable.angle, size) }, including: touched == nil ? .none : .all)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged(turntable.pull).onEnded(turntable.release))
             .accessibilityElement()
-            .accessibilityLabel(key == Self.standingKey ? "Ton corps" : "Démonstration de l’exercice")
+            .accessibilityLabel("Démonstration de l’exercice")
             .accessibilityHint("Fais glisser pour tourner autour")
         }
     }
-
-    /// The body at rest, for what a whole session did to it.
-    static let standingKey = "standing"
-    static let standing: ExerciseMotion = {
-        let pose: [String: [Float]] = [
-            "torso": [0, 1, 0], "neck": [0, 1, 0], "upperArm": [0.02, -1, 0.26], "forearm": [0.12, -1, 0.14],
-            "thigh": [0, -1, 0.07], "shin": [0, -1, 0.03], "foot": [1, 0, 0],
-        ]
-        return ExerciseMotion(duration: 4, lateral: [0, 0, 1], props: [], still: 0, linear: nil, keys: [
-            .init(t: 0, p: [0, 0.92, 0], d: pose), .init(t: 1, p: [0, 0.92, 0], d: pose),
-        ])
-    }()
 }
 
 extension EnvironmentValues {
@@ -87,7 +64,7 @@ final class SteelFigureStage {
 /// What a surface shows: another subject is another scene.
 private struct SteelFigureSubject: Equatable {
     var key: String
-    var heat: SteelMill.Heat
+    var work: SteelMuscles.Work
     var hold: Double?
     var isDark: Bool
     var from: SIMD3<Float>
@@ -155,7 +132,7 @@ private final class SteelFigureLayerView: UIView {
         guard let renderer, let wanted, bounds.width > 1, bounds.height > 1 else { return }
         let subject = wanted.subject
         let scene = SteelFigureScene(
-            wanted.motion, heat: subject.heat, dark: subject.isDark, hold: subject.hold, wide: bounds.width / bounds.height, from: subject.from
+            wanted.motion, work: subject.work, dark: subject.isDark, hold: subject.hold, wide: bounds.width / bounds.height, from: subject.from
         )
         renderer.entities.removeAll()
         renderer.entities.append(contentsOf: [scene.table, scene.camera] + scene.lights)
@@ -259,13 +236,23 @@ final class SteelTurntable {
 
     /// A full turn takes about a screen and a half.
     private static let reach: Float = 0.0105
+    /// Where it turns by itself, to show a place on its other side.
+    private var goal: Float?
 
     init(facing angle: Float = 0) { self.angle = angle }
+
+    /// Shows this side, the shortest way round.
+    func face(_ side: Float) {
+        goal = angle + remainder(side - angle, 2 * .pi)
+        speed = 0
+        onTouch?()
+    }
 
     func pull(_ touch: DragGesture.Value) {
         if start != touch.startLocation { (start, isAcross, grabbed) = (touch.startLocation, nil, nil) }
         if isAcross == nil { isAcross = abs(touch.translation.width) > abs(touch.translation.height) }
         guard isAcross == true else { return }
+        goal = nil
         if grabbed == nil { grabbed = angle - Float(touch.translation.width) * Self.reach }
         angle = (grabbed ?? 0) + Float(touch.translation.width) * Self.reach
         speed = 0
@@ -279,10 +266,14 @@ final class SteelTurntable {
     }
 
     /// Another figure is shown from the front.
-    func forget() { (angle, speed, shown, grabbed) = (0, 0, 0, nil) }
+    func forget() { (angle, speed, shown, grabbed, goal) = (0, 0, 0, nil, nil) }
 
     /// The new angle, nil while nothing turned.
     func advance(by time: TimeInterval) -> Float? {
+        if let goal {
+            angle += (goal - angle) * (1 - exp(-7 * Float(time)))
+            if abs(goal - angle) < 0.005 { (angle, self.goal) = (goal, nil) }
+        }
         if grabbed == nil, abs(speed) > 0.01 {
             angle += speed * Float(time)
             speed *= exp(-3.2 * Float(time))

@@ -29,7 +29,7 @@ struct SteelSeasonPage: View {
                     key.padding(.top, 6)
                     kept(year.season).padding(.top, 30)
                 }
-                if store.plan == nil { plan }
+                if store.hasReadPlan, store.plan == nil { plan }
                 undated
                 figures.padding(.top, 34)
                 behind

@@ -9,7 +9,7 @@ struct SteelDayPage: View {
     let open: SteelOpener
 
     /// Where the finger holds the day; nil follows the clock.
-    @State private var heldHour: Double?
+    @State private var held = SteelHeld<Double>()
     @State private var isAnswering = false
     @Environment(\.features) private var features
 
@@ -30,7 +30,7 @@ struct SteelDayPage: View {
             }
             .steelDays(shown, select: turn) { day in column(day, now: now) }
             // The hour held under the finger is a look ahead: coming back to the app is now again.
-            .onDisappear { heldHour = nil }
+            .onDisappear { held.value = nil }
             .task(id: shown) { await readWeeks() }
             .navigationTitle("Jour")
             .navigationBarTitleDisplayMode(.inline)
@@ -57,7 +57,7 @@ struct SteelDayPage: View {
 
     private func turn(to day: String) {
         guard let date = TrainingDayId.date(day) else { return }
-        heldHour = nil
+        held.value = nil
         Task { await store.select(day: date) }
     }
 
@@ -75,22 +75,25 @@ struct SteelDayPage: View {
     private func column(_ day: String, now: Date) -> some View {
         let sessions = sessions(on: date(of: day)), facts = store.facts(sessions: sessions, on: day)
         let clock: Double? = day == TrainingDayId.today() ? Self.hour(of: now) : nil
-        let held = day == shown ? heldHour : nil
-        let home = min(facts.hours.upperBound, max(facts.hours.lowerBound, clock ?? facts.hours.upperBound))
-        let hour = Binding(
-            get: { held.map { min(facts.hours.upperBound, max(facts.hours.lowerBound, $0)) } ?? home },
-            // Close to where it left from, the grip falls back into place.
-            set: { heldHour = abs($0 - home) < 0.2 ? nil : $0 }
-        )
         let heat = heat(of: sessions, on: day, hours: facts.hours)
         return
             VStack(alignment: .leading, spacing: 0) {
-                SteelDayRing(
-                    facts: facts, hour: hour, heat: heat,
-                    home: held == nil ? nil : clock == nil ? (home, String(localized: "Fin de journée"), "moon.stars") : (home, String(localized: "Maintenant"), "arrow.counterclockwise"),
-                    isOver: clock.map { $0 >= facts.hours.upperBound } ?? facts.isPast, open: { open(.session($0.id)) }, comeBack: { withAnimation(SharpitMotion.gated(.smooth(duration: 0.6))) { heldHour = nil } }
-                ) {
-                    heart(facts: facts, hour: hour.wrappedValue, now: clock, done: held.flatMap { Self.done(heat, at: $0) }, isShown: day == shown)
+                // Redrawn alone under the finger.
+                SteelDeferred {
+                    let held = day == shown ? self.held.value : nil
+                    let home = min(facts.hours.upperBound, max(facts.hours.lowerBound, clock ?? facts.hours.upperBound))
+                    let hour = Binding(
+                        get: { held.map { min(facts.hours.upperBound, max(facts.hours.lowerBound, $0)) } ?? home },
+                        // Close to where it left from, the grip falls back into place.
+                        set: { self.held.value = abs($0 - home) < 0.2 ? nil : $0 }
+                    )
+                    SteelDayRing(
+                        facts: facts, hour: hour, heat: heat,
+                        home: held == nil ? nil : clock == nil ? (home, String(localized: "Fin de journée"), "moon.stars") : (home, String(localized: "Maintenant"), "arrow.counterclockwise"),
+                        isOver: clock.map { $0 >= facts.hours.upperBound } ?? facts.isPast, open: { open(.session($0.id)) }, comeBack: { withAnimation(SharpitMotion.gated(.smooth(duration: 0.6))) { self.held.value = nil } }
+                    ) {
+                        heart(facts: facts, hour: hour.wrappedValue, now: clock, done: held.flatMap { Self.done(heat, at: $0) }, isShown: day == shown)
+                    }
                 }
                 .padding(.horizontal, -24)
                 // Folds away under the bar as the day is read.

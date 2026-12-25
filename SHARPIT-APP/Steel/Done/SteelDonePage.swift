@@ -11,7 +11,11 @@ struct SteelDonePage: View {
     @State private var from: SteelMeasure.Kind?
     @State private var shown: SteelMeasure.Kind?
     @State private var blend = 1.0
-    @State private var finger: Double?
+    @State private var held = SteelHeld<Double>()
+    private var finger: Double? {
+        get { held.value }
+        nonmutating set { held.value = newValue }
+    }
     @State private var against: SteelComparison.Against?
     @State private var findings: V1PlannedSessionAnalysis?
     @State private var showsAll = false
@@ -35,7 +39,7 @@ struct SteelDonePage: View {
                     head(recording).padding(.top, 10)
                     record
                     reached(recording)
-                    drawing(recording).padding(.top, 18)
+                    SteelDeferred { drawing(recording) }.padding(.top, 18)
                     if SteelRace.legs(of: recording.detail).count > 1 {
                         SteelRacedLegs(detail: recording.detail) { open(.activity($0)) }.padding(.top, 34)
                     }

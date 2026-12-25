@@ -1,26 +1,13 @@
 import Foundation
 
-/// What a movement works, read on the parts the turned figure has: its trunk, its hips, its limbs.
+/// What a movement works.
 enum SteelMuscles {
-    enum Part: String, CaseIterable, Sendable { case torso, hips, thigh, shin, upperArm, forearm }
-
     /// The two ranks the catalog knows: what the movement is for, and what it also calls on.
     struct Work: Equatable {
         var target: Muscle?
         var others: [Muscle] = []
 
         var isKnown: Bool { target != nil }
-    }
-
-    nonisolated static func parts(of muscle: Muscle) -> [Part] {
-        switch muscle {
-        case .quads, .hamstrings, .adductors: [.thigh]
-        case .glutes, .abductors: [.hips, .thigh]
-        case .calves: [.shin]
-        case .abs, .pectorals, .lats, .upperBack, .spine, .serratus, .traps, .levator: [.torso]
-        case .biceps, .triceps, .delts: [.upperArm]
-        case .forearms: [.forearm]
-        }
     }
 
     static func work(ofMotion key: String) -> Work {

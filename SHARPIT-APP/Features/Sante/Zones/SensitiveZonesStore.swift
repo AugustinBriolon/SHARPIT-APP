@@ -127,6 +127,20 @@ final class SensitiveZonesStore {
         }
     }
 
+    /// Starts a programme on a zone, or stops the one followed (nil).
+    @discardableResult
+    func follow(_ programmeId: String?, for zone: V1SensitiveZone) async -> Bool {
+        await perform(String(localized: "Le programme n’a pas pu être enregistré.")) { token in
+            try await client.followProgramme(programmeId, noteId: zone.id, token: token)
+        }
+    }
+
+    /// Nil when it could not be read: the athlete then points at the body as before.
+    func readPain(_ text: String) async -> V1PainReading? {
+        guard let token = try? await tokenProvider() else { return nil }
+        return try? await client.readPain(text, token: token)
+    }
+
     /// The sessions a new reading may be tied to, newest first.
     var recentSessions: [V1ZoneSession] { zones?.recentSessions ?? [] }
 
@@ -179,6 +193,9 @@ final class SensitiveZonesStore {
             return true
         } catch SharpitAPIError.unauthorized {
             phase = .unauthorized
+            return false
+        } catch SharpitAPIError.message(let refusal) {
+            saveError = refusal
             return false
         } catch {
             saveError = failure

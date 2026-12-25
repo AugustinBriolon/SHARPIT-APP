@@ -19,6 +19,8 @@ enum SteelBodyDemo {
 
     /// The page asked for alone; nil for the body itself, which opens from the shell.
     static func page(_ state: SteelDemo) -> AnyView? {
+        if state == .exercising { return AnyView(SteelProgrammeDemoPage(zone: "shoulders", programme: "rounded-shoulders")) }
+        if state == .proposed { return AnyView(SteelProgrammeDemoPage(zone: "knee", programme: "patellofemoral")) }
         guard state == .checking || leaves[state] != nil else { return nil }
         return AnyView(SteelBodyDemoPage(leaf: leaves[state]))
     }
@@ -40,6 +42,20 @@ enum SteelBodyDemo {
 
     nonisolated static func wave(_ index: Int, _ swing: Double) -> Double {
         swing * (0.6 * sin(Double(index) * 1.7) + 0.4 * sin(Double(index) * 0.63 + 1))
+    }
+}
+
+/// A zone's programme, followed or only proposed.
+private struct SteelProgrammeDemoPage: View {
+    let zone: String
+    let programme: String
+    @State private var store = SteelBodyDemo.store()
+
+    var body: some View {
+        ZStack {
+            if store.zones.zones != nil { SteelProgrammePage(store: store, zoneId: zone, programmeId: programme) { _ in } }
+        }
+        .task { await store.zones.load() }
     }
 }
 
@@ -222,6 +238,7 @@ private actor SteelDemoZones: SensitiveZoneServing {
     private var levels: [Int] = [3, 4, 5, 5, 4, 4, 3, 2, 1, 2, 1, 0, 0]
     private var status = "ACTIVE"
     private var isGone = false
+    private var isFollowing = true
 
     func sensitiveZonesData(token _: String) async throws -> Data {
         let timeline = levels.enumerated().reversed().map { index, level in
@@ -235,12 +252,12 @@ private actor SteelDemoZones: SensitiveZoneServing {
             """#
         }
         let knee = zone("knee", "Genou gauche", "Genou", "LEFT", levels.last ?? 0, "progressive", "Reprise douce", "Pas deux courses de suite, côtes et sauts évités.", status: status,
-                        more: #","resolutionSuggested":\#(status != "RESOLVED"),"upcomingSessionsLoading":2,\#(status == "RESOLVED" ? #""resolvedAt":"\#(SteelSeasonDemo.day(0).toAPI)","# : "")"timeline":[\#(timeline)]"#)
+                        more: #","resolutionSuggested":\#(status != "RESOLVED"),"upcomingSessionsLoading":2,\#(status == "RESOLVED" ? #""resolvedAt":"\#(SteelSeasonDemo.day(0).toAPI)","# : "")"proposals":\#(SteelProgrammeDemo.proposals),"timeline":[\#(timeline)]"#)
         return Data(#"""
         {"bodyParts":["Pied","Cheville","Tendon d'Achille","Mollet","Tibia","Genou","Quadriceps","Ischio","Adducteurs","Hanche","Fessier","Psoas","Bassin","Lombaires","Dos","Abdominaux","Pectoraux","Trapèzes","Épaule","Bras","Coude","Poignet","Cou"],
          "recentSessions":[{"id":"a1","kind":"activity","title":"Tempo 40 min","type":"RUN","date":"\#(SteelSeasonDemo.day(-1).toAPI)"}],
          "zones":[\#(isGone ? "" : knee + ",")
-          \#(zone("shoulders", "Épaules enroulées", "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.")),
+          \#(zone("shoulders", "Épaules enroulées", "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.", more: isFollowing ? #","programme":\#(SteelProgrammeDemo.followed)"# : "")),
           \#(zone("hips", "Bassin", "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.")),
           \#(zone("thigh", "Biceps fémoral", "Ischio", "RIGHT", 0, "none", "Sans effet", "", status: "RESOLVED", more: #","resolvedAt":"\#(SteelSeasonDemo.day(-79).toAPI)""#))]}
         """#.utf8)
@@ -250,6 +267,11 @@ private actor SteelDemoZones: SensitiveZoneServing {
     func updateNote(id: String, patch: PhysicalNotePatch, token _: String) async throws { if id == "knee", let next = patch.status { status = next } }
     func addCheckin(noteId: String, input: PhysicalCheckinInput, token _: String) async throws { if noteId == "knee" { levels.append(input.severity) } }
     func deleteNote(id: String, token _: String) async throws { if id == "knee" { isGone = true } }
+    func followProgramme(_ programmeId: String?, noteId: String, token _: String) async throws { if noteId == "shoulders" { isFollowing = programmeId != nil } }
+    func readPain(_ text: String, token _: String) async throws -> V1PainReading {
+        let isKnee = text.lowercased().contains("gen")
+        return V1PainReading(status: isKnee ? "clear" : "unknown", bodyPart: isKnee ? "Genou" : nil, side: isKnee ? "RIGHT" : nil, category: isKnee ? "PAIN" : nil, corrected: nil)
+    }
 }
 
 private struct SteelDemoBlood: BloodTestServing, BloodTestWriting, BloodTestReading {

@@ -1,33 +1,14 @@
 import RealityKit
 import SwiftUI
 
-/// The shipped mannequin; what works, tires or hurts takes the colour of an effort.
+/// The body doing an exercise, the muscle it works in the colour of an effort.
 @MainActor
 enum SteelMill {
-    /// What of the figure is coloured.
-    enum Heat: Equatable {
-        /// The parts a movement works.
-        case movement(SteelMuscles.Work)
-        /// Each part at its own level, 0.4 to 1.
-        case levels([SteelMuscles.Part: Double])
-        /// Places on the body, each at its own level.
-        case marks([SteelBodyMark])
-    }
-
-    static func palette(_ heat: Heat, dark: Bool) -> MannequinPalette {
+    static func palette(_ work: SteelMuscles.Work, dark: Bool) -> MannequinPalette {
         var palette = MannequinPalette.matte(dark: dark)
-        switch heat {
-        case .movement(let work):
-            for part in work.target.map(SteelMuscles.parts) ?? [] { palette.parts[part.rawValue] = hot(0.8) }
-        case .levels(let levels):
-            for (part, level) in levels { palette.parts[part.rawValue] = hot(level) }
-        case .marks: break
-        }
+        for muscle in work.others { palette.muscles[muscle] = UIColor(SteelColor.heat(0.6)) }
+        if let target = work.target { palette.muscles[target] = UIColor(SteelColor.heat(0.88)) }
         return palette
-    }
-
-    static func hot(_ level: Double) -> SimpleMaterial {
-        SimpleMaterial(color: UIColor(SteelColor.heat(max(0.68, level))), roughness: 1, isMetallic: false)
     }
 
     /// The same soft light from everywhere, as a `RealityView` has without being asked: a renderer of our
@@ -54,8 +35,8 @@ struct SteelFigureScene {
 
     /// `hold` is a point of the repetition, nil for the whole of it; `wide` the picture's width over its
     /// height.
-    init(_ motion: ExerciseMotion, heat: SteelMill.Heat, dark: Bool, hold: Double?, wide: Double, from view: SIMD3<Float>) {
-        rig = MannequinRig(motion, dark: dark, palette: SteelMill.palette(heat, dark: dark))
+    init(_ motion: ExerciseMotion, work: SteelMuscles.Work, dark: Bool, hold: Double?, wide: Double, from view: SIMD3<Float>) {
+        rig = MannequinRig(motion, dark: dark, palette: SteelMill.palette(work, dark: dark))
         rig.pose(motion, at: hold ?? 0)
         let (middle, _) = Mannequin.bounds(motion)
         rig.root.position = -middle
@@ -71,7 +52,6 @@ struct SteelFigureScene {
             table.addChild(light)
             Self.light(table, by: light)
         }
-        if case .marks(let marks) = heat { for mark in marks { rig.root.addChild(mark.entity(on: motion)) } }
         let lens = SteelFigureLens(motion, still: hold, wide: Float(wide), from: view)
         camera.camera.fieldOfViewInDegrees = SteelFigureLens.angle
         camera.look(at: lens.aim, from: lens.eye, relativeTo: nil)
@@ -87,12 +67,8 @@ struct SteelFigureScene {
 nonisolated struct SteelFigureLens: Sendable {
     static let angle: Float = 31
 
-    let middle: SIMD3<Float>
     let aim: SIMD3<Float>
     let eye: SIMD3<Float>
-    private let right: SIMD3<Float>
-    private let up: SIMD3<Float>
-    private let toward: SIMD3<Float>
 
     init(_ motion: ExerciseMotion, still: Double?, wide: Float, from: SIMD3<Float>) {
         let view = simd_normalize(from), (middle, whole) = Mannequin.bounds(motion)
@@ -121,20 +97,7 @@ nonisolated struct SteelFigureLens: Sendable {
         }
         let half = (high - low) / 2, centre = (high + low) / 2
         let distance = max(half.y, half.x / wide) / tan(Self.angle / 2 * .pi / 180) * 1.03 + 0.35
-        (self.middle, self.right, self.up, toward) = (middle, right, up, view)
         aim = right * centre.x + up * centre.y
         eye = aim + view * distance
-    }
-
-    /// Where a point of the figure falls on the picture, once the figure is turned by `angle`.
-    func place(_ point: SIMD3<Float>, turned angle: Float, in size: CGSize) -> CGPoint {
-        let seen = simd_quatf(angle: angle, axis: [0, 1, 0]).act(point - middle) - eye
-        let depth = -simd_dot(seen, toward), scale = Float(size.height) / 2 / tan(Self.angle / 2 * .pi / 180) / depth
-        return CGPoint(x: size.width / 2 + CGFloat(simd_dot(seen, right) * scale), y: size.height / 2 - CGFloat(simd_dot(seen, up) * scale))
-    }
-
-    /// Whether a side of the figure looks at the eye.
-    func faces(_ side: SIMD3<Float>, turned angle: Float) -> Bool {
-        simd_dot(simd_quatf(angle: angle, axis: [0, 1, 0]).act(side), toward) > 0
     }
 }

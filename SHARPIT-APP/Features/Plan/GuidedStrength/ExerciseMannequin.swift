@@ -1,8 +1,8 @@
 import RealityKit
 import SwiftUI
 
-// An exercise shown by a 3D mannequin the app builds from cylinders, spheres and boxes — no model
-// file, no licence, nothing to host — moved by a few key poses per exercise (`exercise-motions.json`)
+// An exercise shown by the body of the muscles page (`MannequinSkin`, docs/adr/0089) with equipment the
+// app builds from cylinders, spheres and boxes, moved by a few key poses per exercise (`exercise-motions.json`)
 // and turned with a finger. See docs/spikes/exercise-animation-spike.md.
 
 /// One exercise's movement: key poses through one repetition, each giving the pelvis position and
@@ -18,6 +18,8 @@ nonisolated struct ExerciseMotion: Codable, Equatable, Sendable {
     /// Keys already sampled along an eased curve (planted feet or hands, solved key by key): eased
     /// again, the motion would pause at every key, so it runs straight between them.
     var linear: Bool?
+    /// Done belly down, or on the other side: a trunk laid towards the back faces the floor.
+    var over: Bool?
     var keys: [Key]
 
     nonisolated struct Key: Codable, Equatable, Sendable {
@@ -88,16 +90,8 @@ nonisolated enum Mannequin {
     static let length: [String: Float] = [
         "torso": 0.5, "neck": 0.1, "upperArm": 0.28, "forearm": 0.27, "thigh": 0.42, "shin": 0.42, "foot": 0.2, "hand": 0.09,
     ]
-    /// Thick, toy-like limbs, all of one thickness and ending round — no hands, no feet (the
-    /// athlete's call, 2026-11-28): the figure reads at thumbnail size and sits with its equipment.
-    static let limbRadius: Float = 0.07
-    static let limbs: Set<String> = ["upperArm", "forearm", "thigh", "shin"]
     static let shoulderHalfWidth: Float = 0.2
     static let hipHalfWidth: Float = 0.1
-    static let headRadius: Float = 0.15
-    /// The trunk as a block: front to back, and side to side.
-    static let torsoDepth: Float = 0.22
-    static let torsoWidth: Float = 0.42
 
     struct Bone: Equatable {
         let name: String
@@ -286,9 +280,10 @@ enum ExerciseMotionLibrary {
     }
 
     /// The bundled picture of a motion, still: `exercise-thumb-bench-press.heic`, and its dark twin
-    /// `exercise-thumb-bench-press-dark.heic`, rendered on the dark tile (the athlete's call, 2026-12-05).
-    nonisolated static func thumbName(_ key: String, dark: Bool = false) -> String {
-        "exercise-thumb-\(key)" + (dark ? "-dark" : "")
+    /// `exercise-thumb-bench-press-dark.heic`, rendered on the dark tile (the athlete's call, 2026-12-05);
+    /// « exercise-thumb-woman-… » with the woman's body, as Santé shows it.
+    nonisolated static func thumbName(_ key: String, dark: Bool = false, shape: SteelHumanShape = .current) -> String {
+        "exercise-thumb-" + (shape == .woman ? "woman-" : "") + key + (dark ? "-dark" : "")
     }
 
     /// The motion's name for an exercise: its own alias first, then its catalog id.
@@ -303,24 +298,22 @@ enum ExerciseMotionLibrary {
 /// What the mannequin and its equipment are made of.
 @MainActor
 struct MannequinPalette {
-    var limb: any RealityKit.Material
-    var trunk: any RealityKit.Material
-    var shorts: any RealityKit.Material
+    var body: UIColor
+    /// The muscles in a colour of their own.
+    var muscles: [Muscle: UIColor] = [:]
     var frame: any RealityKit.Material
     var pad: any RealityKit.Material
     var mat: any RealityKit.Material
     var load: any RealityKit.Material
-    /// Parts made of something else, by bone (« thighL »), by segment (« thigh »), « torso » or « hips ».
-    var parts: [String: any RealityKit.Material] = [:]
 
-    /// Light limbs, a grey trunk, dark shorts and frames, and one accent, the brand's lime, on what is
-    /// lifted.
+    /// The bare body of the muscles page, dark frames, and one accent, the brand's lime, on what is lifted.
     static func matte(dark: Bool) -> MannequinPalette {
         func tone(_ white: CGFloat) -> SimpleMaterial {
             SimpleMaterial(color: UIColor(white: white, alpha: 1), roughness: 1, isMetallic: false)
         }
         return MannequinPalette(
-            limb: tone(dark ? 0.9 : 0.97), trunk: tone(dark ? 0.62 : 0.72), shorts: tone(dark ? 0.38 : 0.2),
+            // Its own lamps are stronger than those of the muscles page: a little darker, it comes out the same.
+            body: UIColor(red: dark ? 0.36 : 0.76, green: dark ? 0.37 : 0.765, blue: dark ? 0.42 : 0.79, alpha: 1),
             frame: tone(dark ? 0.32 : 0.3), pad: tone(dark ? 0.24 : 0.42), mat: tone(dark ? 0.2 : 0.84),
             load: SimpleMaterial(color: UIColor(SharpitColor.pillarRecovery), roughness: 0.9, isMetallic: false)
         )
@@ -331,11 +324,8 @@ struct MannequinPalette {
 @MainActor
 final class MannequinRig {
     let root = Entity()
-    private var limbs: [String: ModelEntity] = [:]
-    private var caps: [String: (ModelEntity, ModelEntity)] = [:]
-    private let head: ModelEntity
-    private let trunk: ModelEntity
-    private let pelvis: ModelEntity
+    /// Nil without a GPU: the equipment then moves alone.
+    private let skin: MannequinSkin?
     private var carried: [(ExerciseProp, Entity)] = []
     private var strapAnchors: [SIMD3<Float>] = []
     private let shadow: ModelEntity
@@ -344,35 +334,14 @@ final class MannequinRig {
         let palette = palette ?? .matte(dark: dark)
         let (frame, pad, mat, load) = (palette.frame, palette.pad, palette.mat, palette.load)
 
-        func material(_ bone: Mannequin.Bone) -> any RealityKit.Material {
-            palette.parts[bone.name] ?? palette.parts[bone.segment] ?? (bone.segment == "thigh" ? palette.shorts : palette.limb)
-        }
-        for bone in Mannequin.bones(motion, at: 0) {
-            guard Mannequin.limbs.contains(bone.segment) else { continue }
-            let r = Mannequin.limbRadius
-            let body = ModelEntity(mesh: .generateCylinder(height: 1, radius: r), materials: [material(bone)])
-            let start = ModelEntity(mesh: .generateSphere(radius: r), materials: [material(bone)])
-            let end = ModelEntity(mesh: .generateSphere(radius: r), materials: [material(bone)])
-            for entity in [body, start, end] { root.addChild(entity) }
-            limbs[bone.name] = body
-            caps[bone.name] = (start, end)
-        }
-        let torsoLength = Mannequin.length["torso"] ?? 0.5
-        trunk = ModelEntity(
-            mesh: .generateBox(size: [Mannequin.torsoDepth, torsoLength + 0.1, Mannequin.torsoWidth], cornerRadius: 0.09),
-            materials: [palette.parts["torso"] ?? palette.trunk]
-        )
-        pelvis = ModelEntity(
-            mesh: .generateBox(size: [Mannequin.torsoDepth + 0.01, 0.24, Mannequin.torsoWidth - 0.04], cornerRadius: 0.09),
-            materials: [palette.parts["hips"] ?? palette.shorts]
-        )
-        head = ModelEntity(mesh: .generateSphere(radius: Mannequin.headRadius), materials: [palette.limb])
+        skin = MannequinSkin(motion, tint: palette.body, muscles: palette.muscles)
+        if let skin { root.addChild(skin.entity) }
         // A soft dark disc under the figure: it sits on the ground without a floor being drawn.
         // Light in the dark, where a deeper disc read as a hole.
         var shade = UnlitMaterial(color: .black)
         shade.blending = .transparent(opacity: .init(floatLiteral: dark ? 0.18 : 0.1))
         shadow = ModelEntity(mesh: .generateCylinder(height: 0.002, radius: 1), materials: [shade])
-        for entity in [trunk, pelvis, head, shadow] { root.addChild(entity) }
+        root.addChild(shadow)
 
         let lateral = Mannequin.lateralAxis(motion)
         for prop in motion.props {
@@ -568,14 +537,6 @@ final class MannequinRig {
         return holder
     }
 
-    /// A rotation taking the block's long axis (y) to `along`, its width (z) as near `across` as it goes.
-    private static func basis(along: SIMD3<Float>, across: SIMD3<Float>) -> simd_quatf {
-        let x = simd_cross(along, across)
-        guard simd_length(x) > 0.001 else { return simd_quatf(from: [0, 1, 0], to: along) }
-        let xAxis = simd_normalize(x)
-        return simd_quatf(simd_float3x3(columns: (xAxis, along, simd_cross(xAxis, along))))
-    }
-
     /// Places every part between its joints, and the carried equipment with the body.
     /// The repetition's poses, computed once each: `Mannequin.bones` builds dictionaries and arrays,
     /// which the scene's clock asked for on every frame, on the main thread, while the page scrolls.
@@ -608,30 +569,7 @@ final class MannequinRig {
         let shoulders = (byName["upperArmL"]?.from ?? lateral) - (byName["upperArmR"]?.from ?? .zero)
         let across = simd_length(shoulders) > 0.01 ? simd_normalize(shoulders) : lateral
         let turn = simd_quatf(from: lateral, to: across)
-        for bone in bones {
-            let span = bone.to - bone.from
-            let length = simd_length(span)
-            guard length > 0 else { continue }
-            let direction = span / length
-            switch bone.segment {
-            case "torso":
-                trunk.position = bone.from + direction * (length / 2 + 0.03)
-                trunk.orientation = Self.basis(along: direction, across: across)
-                pelvis.position = bone.from
-                pelvis.orientation = Self.basis(along: direction, across: lateral)
-            case "neck":
-                head.position = bone.from + direction * (Mannequin.headRadius + 0.07)
-            case "foot", "hand":
-                continue
-            default:
-                guard let limb = limbs[bone.name], let (start, end) = caps[bone.name] else { continue }
-                limb.position = (bone.from + bone.to) / 2
-                limb.scale = [1, length, 1]
-                limb.orientation = simd_quatf(from: [0, 1, 0], to: direction)
-                start.position = bone.from
-                end.position = bone.to
-            }
-        }
+        skin?.pose(byName, across: across, lateral: lateral, isOver: motion.over == true)
         let handPoints = ["handL", "handR"].compactMap { byName[$0]?.to }
 
         guard handPoints.count == 2, let chest = byName["torso"]?.to, let hips = byName["torso"]?.from else { return }

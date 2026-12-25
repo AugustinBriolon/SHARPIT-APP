@@ -14,7 +14,7 @@ enum SteelDemo: String {
     /// The season: its year, and the pages opened from it; a race run, a chain done.
     case season, phase, race, awaited, goal, number, all, records, power, review, raced, chained
     /// The body, and the pages opened from it.
-    case body, slept, recovered, strained, fresh, sore, hurting, aching, checking, weight, pulse, aged, blood, bleeding, shared
+    case body, slept, recovered, strained, fresh, sore, hurting, aching, exercising, proposed, checking, weight, pulse, aged, blood, bleeding, shared
     /// The meals and the journal, and the pages opened from them.
     case fuel, meal, dish, serving, told, scan, aiming, diet, crafted, cooking, journal, effects, signals, morning
     /// The coach: an empty thread, a thread for each thing an answer carries, and what it keeps.
