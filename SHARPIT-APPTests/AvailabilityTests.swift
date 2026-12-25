@@ -10,6 +10,7 @@ private func athleteWeek() -> V1TrainingAvailability {
     week.setDayPlan(V1DayPlan(slots: [V1TimeWindow(start: "12:00", end: "14:00")], length: .long), for: 1)
     week.setDayPlan(V1DayPlan(sports: ["RUN"]), for: 6)
     week.minHoursBetweenSessions = 4
+    week.sprints = .hills
     return week
 }
 
@@ -23,6 +24,7 @@ private func athleteWeek() -> V1TrainingAvailability {
     #expect(sent["earliestStart"] == .string("07:30"))
     #expect(sent["latestEnd"] == .string("20:00"))
     #expect(sent["minHoursBetweenSessions"] == .number(4))
+    #expect(sent["sprints"] == .string("hills"))
     guard case .object(let days)? = sent["days"], case .object(let monday)? = days["1"] else {
         Issue.record("no days sent")
         return

@@ -6,6 +6,9 @@ nonisolated struct V1AthletePracticedSports: Codable, Sendable, Equatable {
     var sports: [String] = []
 }
 
+/// The speed work the plan may place.
+nonisolated enum V1SprintChoice: String, Codable, Sendable { case strides, hills }
+
 /// The days the athlete can train, as stored in AthleteProfile.trainingAvailability.
 ///
 /// Mirrors the web's `src/lib/training-availability/types.ts`: weekdays follow `Date#getDay`
@@ -24,6 +27,8 @@ nonisolated struct V1TrainingAvailability: Codable, Sendable, Equatable {
     var latestEnd: String?
     var days: [String: V1DayPlan]?
     var minHoursBetweenSessions: Int?
+    /// Strides, or strides then hill sprints: only when asked for (SHARPIT ADR-234).
+    var sprints: V1SprintChoice?
 
     /// A training week starts on Monday, not Sunday.
     static let weekdaysMondayFirst = [1, 2, 3, 4, 5, 6, 0]
@@ -68,6 +73,7 @@ nonisolated struct V1TrainingAvailability: Codable, Sendable, Equatable {
         latestEnd = try? container.decodeIfPresent(String.self, forKey: .latestEnd)
         self.days = try? container.decodeIfPresent([String: V1DayPlan].self, forKey: .days)
         minHoursBetweenSessions = try? container.decodeIfPresent(Int.self, forKey: .minHoursBetweenSessions)
+        sprints = (try? container.decodeIfPresent(String.self, forKey: .sprints)).flatMap(V1SprintChoice.init(rawValue:))
     }
 
     /// The weekday's shape; nil when the athlete said nothing of it.
@@ -618,6 +624,7 @@ nonisolated struct AthleteProfilePatch: Equatable, Sendable {
             })
         }
         if let gap = availability.minHoursBetweenSessions { obj["minHoursBetweenSessions"] = .number(Double(gap)) }
+        if let sprints = availability.sprints { obj["sprints"] = .string(sprints.rawValue) }
         fields[AthleteProfileField.trainingAvailability.rawValue] = .object(obj)
     }
 

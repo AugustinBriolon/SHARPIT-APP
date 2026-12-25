@@ -101265,6 +101265,118 @@
           }
         }
       }
+    },
+    "Sprints dans ton plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprints in your plan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprints dans ton plan"
+          }
+        }
+      }
+    },
+    "aucun" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun"
+          }
+        }
+      }
+    },
+    "lignes droites" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "strides"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lignes droites"
+          }
+        }
+      }
+    },
+    "en côte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uphill"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en côte"
+          }
+        }
+      }
+    },
+    "Quelques secondes très vite, pour garder tes jambes vives." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few seconds very fast, to keep your legs sharp."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelques secondes très vite, pour garder tes jambes vives."
+          }
+        }
+      }
+    },
+    "À la fin d’un footing, vite et relâché." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the end of an easy run, fast and relaxed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À la fin d’un footing, vite et relâché."
+          }
+        }
+      }
+    },
+    "D’abord trois footings avec lignes droites. Jamais avec une douleur aux jambes, ni près d’une course." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three easy runs with strides first. Never with a leg pain, nor close to a race."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’abord trois footings avec lignes droites. Jamais avec une douleur aux jambes, ni près d’une course."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

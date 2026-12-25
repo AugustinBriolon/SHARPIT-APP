@@ -13,6 +13,7 @@ struct SteelFreePage: View {
             SteelSentence(sentence, size: 26).contentTransition(.numericText()).padding(.top, 8)
             VStack(spacing: 0) { ForEach(V1TrainingAvailability.weekdaysMondayFirst, id: \.self, content: line) }.padding(.top, 18)
             rules.padding(.top, 30)
+            speed.padding(.top, 30)
         }
         .disabled(!store.isRead)
         .steelSheet(item: $opened) { SteelFreeDay(store: store, day: $0.id) }
@@ -67,6 +68,19 @@ struct SteelFreePage: View {
             SteelItem(name: String(localized: "Entre deux séances"), note: AvailabilityReadout.gapDetail(week.minHoursBetweenSessions)) {
                 GlassMenu(gap(week.minHoursBetweenSessions ?? 0), size: 17, choices: AvailabilityReadout.gapChoices.map { hours in
                     SteelChoice(title: gap(hours).capitalizedStart, isChosen: hours == week.minHoursBetweenSessions ?? 0) { change { $0.minHoursBetweenSessions = hours > 0 ? hours : nil } }
+                })
+            }
+        }
+    }
+
+    // MARK: - Speed
+
+    private var speed: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "Vitesse"))
+            SteelItem(name: String(localized: "Sprints dans ton plan"), note: SteelFreeWords.sprintNote(week.sprints)) {
+                GlassMenu(SteelFreeWords.sprints(week.sprints), size: 17, choices: [nil, V1SprintChoice.strides, .hills].map { choice in
+                    SteelChoice(title: SteelFreeWords.sprints(choice).capitalizedStart, isChosen: choice == week.sprints) { change { $0.sprints = choice } }
                 })
             }
         }
@@ -231,6 +245,22 @@ enum SteelFreeWords {
         guard isOpen else { return String(localized: "repos") }
         let windows = plan.windows
         return windows.isEmpty ? String(localized: "quand tu veux") : windows.map(window).joined(separator: "\n")
+    }
+
+    static func sprints(_ choice: V1SprintChoice?) -> String {
+        switch choice {
+        case nil: String(localized: "aucun")
+        case .strides: String(localized: "lignes droites")
+        case .hills: String(localized: "en côte")
+        }
+    }
+
+    static func sprintNote(_ choice: V1SprintChoice?) -> String {
+        switch choice {
+        case nil: String(localized: "Quelques secondes très vite, pour garder tes jambes vives.")
+        case .strides: String(localized: "À la fin d’un footing, vite et relâché.")
+        case .hills: String(localized: "D’abord trois footings avec lignes droites. Jamais avec une douleur aux jambes, ni près d’une course.")
+        }
     }
 
     static func length(_ length: V1DayPlan.Length) -> String {
