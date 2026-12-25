@@ -70,6 +70,16 @@ import Testing
     while session.current != nil { session.completeCurrent() }
     #expect(session.activityExercises().map(\.sets) == [2, 3, 1, 1])
 
+    // A pair is two exercises while both are there; its sets read round by round, added ones too.
+    #expect(session.partners(of: "Rowing haltère") == ["Squat gobelet", "Rowing haltère"])
+    #expect(session.partners(of: "Dead Bug") == ["Dead Bug"])
+    session.addSet(toExercise: "Squat gobelet")
+    #expect(session.setsInTurn(with: "Rowing haltère").map(\.exerciseName) == [
+        "Squat gobelet", "Rowing haltère", "Squat gobelet", "Rowing haltère", "Squat gobelet", "Rowing haltère",
+    ])
+    session.removeExercise("Squat gobelet")
+    #expect(session.partners(of: "Rowing haltère") == ["Rowing haltère"])
+
     // The letter survives an edit of the planned session.
     let edited = StrengthExerciseDraft.prescription(StrengthExerciseDraft.exercises(in: prescription))
     #expect(StrengthExerciseDraft.exercises(in: edited).map(\.superset) == ["A", "A", nil, nil])

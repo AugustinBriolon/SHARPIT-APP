@@ -49,6 +49,7 @@ struct GuidedStrengthWorkoutView: View {
     /// The exercise under the strip's fixed ring, as the strip scrolls; picked once the strip rests.
     @State private var stripCentre: String?
     @State private var stripIsMoving = false
+    @State private var stripScroll = ScrollPosition()
     /// The page at its top: the hero is in front, so a finger turns the mannequin. Scrolled, the page
     /// is in front and slides over it. At the top the two do not overlap, so the swap never shows.
     @State private var heroTakesTouches = true
@@ -464,7 +465,8 @@ struct GuidedStrengthWorkoutView: View {
                 VStack(alignment: .leading, spacing: SharpitSpacing.md) {
                     if let shown {
                         exerciseCard(group: shown.group, order: shown.order)
-                            .id(shown.group.name)
+                            // One card for a superset: it stays while its exercises take turns.
+                            .id(session.partners(of: shown.group.name).first ?? shown.group.name)
                             .transition(turnTransition)
                         // Followed live, the figures stand at the page's foot; logged by hand, here.
                         if isLogging { sessionFigures }
@@ -547,10 +549,29 @@ struct GuidedStrengthWorkoutView: View {
     /// from one exercise to the next. The mannequin fades out at the top, where a bar or a cable
     /// leaves the frame, instead of being cut.
     private func exerciseHero(_ group: GuidedStrengthExerciseGroup) -> some View {
+        let partners = session.partners(of: group.name)
+        // A pair's figures stand ready together, one shown: built on its turn, the next one left the
+        // place empty for seconds.
+        return ZStack {
+            ForEach(session.exerciseGroups.filter { partners.contains($0.name) }) { partner in
+                let isShown = partner.name == group.name
+                heroFigure(partner, isHeld: heroIsCovered || isReordering || !isShown)
+                    .opacity(isShown ? 1 : 0)
+                    .allowsHitTesting(isShown)
+                    .accessibilityHidden(!isShown)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.heroHeight)
+        .id(partners.first ?? group.name)
+        .transition(turnTransition)
+    }
+
+    private func heroFigure(_ group: GuidedStrengthExerciseGroup, isHeld: Bool) -> some View {
         Group {
             if let motion = ExerciseMotionLibrary.motion(catalogId: group.exerciseCatalogId, name: group.name) {
                 // No fade at the top (the athlete's call, 2026-12-05): the figure is drawn whole.
-                ExerciseMannequinView(motion: motion, showsStage: false, isHeld: heroIsCovered || isReordering)
+                ExerciseMannequinView(motion: motion, showsStage: false, isHeld: isHeld)
             } else {
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.system(size: 56, weight: .light))
@@ -562,10 +583,6 @@ struct GuidedStrengthWorkoutView: View {
                     .allowsHitTesting(false)
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.heroHeight)
-        .id(group.name)
-        .transition(turnTransition)
     }
 
     /// The session's exercises as round pictures: the shown one larger in an ink ring, a done one
@@ -575,6 +592,8 @@ struct GuidedStrengthWorkoutView: View {
     private static let stripItem: CGFloat = 56
     /// Room between two pictures: the ring, wider while the strip turns, never touches a neighbour.
     private static let stripSpacing: CGFloat = 10
+    /// How far the two pictures of a pair slide over one another.
+    private static let stripOverlap: CGFloat = 13
     /// The ring's size while the strip turns; at rest it closes onto the picture, no gap.
     private static let stripRingTurning: CGFloat = 1.16
 
@@ -584,6 +603,49 @@ struct GuidedStrengthWorkoutView: View {
         return stripArc * clamped * clamped
     }
     private static let stripHeight: CGFloat = 80 + stripArc
+
+    /// Where the strip rests for each exercise, in points from the first.
+    private func stripStops(_ groups: [GuidedStrengthExerciseGroup]) -> [CGFloat] {
+        var stops: [CGFloat] = [0]
+        for index in groups.indices.dropLast() {
+            stops.append(stops[index] + Self.stripItem + (isLinked(index, in: groups) ? -Self.stripOverlap : Self.stripSpacing))
+        }
+        return stops
+    }
+
+    private func scrollStrip(to name: String) {
+        let groups = session.exerciseGroups
+        guard let index = groups.firstIndex(where: { $0.name == name }) else { return }
+        stripScroll.scrollTo(x: stripStops(groups)[index])
+    }
+
+    /// Whether the picture at `index` is tucked against the next one: a pair, side by side.
+    private func isLinked(_ index: Int, in groups: [GuidedStrengthExerciseGroup]) -> Bool {
+        guard groups.indices.contains(index), groups.indices.contains(index + 1) else { return false }
+        return session.partners(of: groups[index].name).contains(groups[index + 1].name)
+    }
+
+    /// The one of a pair drawn over the other: whose turn it is, shown or not.
+    private func isInFront(_ name: String, selected: String) -> Bool {
+        let partners = session.partners(of: name)
+        if partners.contains(selected) { return name == selected }
+        let next = session.setsInTurn(with: name).first { !$0.isDone && !$0.isSkipped }?.exerciseName
+        return name == (next ?? partners.first)
+    }
+
+    /// From a picture's middle to the middle of its pair's overlap, on the rim.
+    private static let linkOffset = CGSize(width: (stripItem - stripOverlap) / 2, height: 21)
+
+    /// The mark that ties the two pictures of a pair.
+    private var linkBadge: some View {
+        Image(systemName: "link")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(SharpitColor.foreground)
+            .frame(width: 22, height: 22)
+            .background(Circle().fill(SharpitColor.card))
+            .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
     private static let stripSpace = "exerciseStrip"
 
     private func exerciseStrip(selected: String) -> some View {
@@ -593,17 +655,18 @@ struct GuidedStrengthWorkoutView: View {
             let half = max(geometry.size.width / 2, 1)
             let groups = session.exerciseGroups
             let centre = groups.firstIndex { $0.name == (stripCentre ?? selected) } ?? 0
-            ScrollViewReader { proxy in
+            let stops = stripStops(groups)
             ScrollView(.horizontal) {
                 // Lazy: a session of forty exercises builds only the pictures on screen, so the
                 // dial turns as lightly as with four.
-                LazyHStack(spacing: Self.stripSpacing) {
+                // Every picture overlaps the next; two that are no pair are held apart by the first's padding.
+                LazyHStack(spacing: -Self.stripOverlap) {
                     ForEach(Array(groups.enumerated()), id: \.element.id) { offset, group in
                         // The arc in two parts. At rest it is laid out (`offset`), from the picture's
                         // place in the dial, so the flight to the reorder column starts where it is
                         // drawn (plan 008). While the strip turns, the system adds what the motion
                         // changes, frame by frame and without state, so nothing trembles.
-                        let rest = Self.arcDip(CGFloat(abs(offset - centre)) * (Self.stripItem + Self.stripSpacing) / half)
+                        let rest = Self.arcDip(abs(stops[offset] - stops[centre]) / half)
                         exerciseStripItem(group, order: offset + 1, isSelected: group.name == selected)
                             .visualEffect { content, proxy in
                                 let frame = proxy.frame(in: .named(Self.stripSpace))
@@ -614,17 +677,24 @@ struct GuidedStrengthWorkoutView: View {
                             // Laid out at once, never animated: the visual effect above already accounts for it.
                             .animation(nil) { $0.offset(y: rest) }
                             .matchedGeometryEffect(id: group.name, in: stripNamespace)
-                            .id(group.name)
+                            .padding(.trailing, isLinked(offset, in: groups) || offset == groups.count - 1 ? 0 : Self.stripOverlap + Self.stripSpacing)
+                            .zIndex(isInFront(group.name, selected: selected) ? 1 : 0)
                     }
                 }
-                .scrollTargetLayout()
                 .frame(height: 80)
                 .padding(.bottom, Self.stripArc)
+                .padding(.horizontal, max((geometry.size.width - Self.stripItem) / 2, 0))
             }
-            .contentMargins(.horizontal, max((geometry.size.width - Self.stripItem) / 2, 0), for: .scrollContent)
-            // A dial: the strip rests with a picture in the fixed ring, never between two.
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $stripCentre, anchor: .center)
+            // A dial: the strip rests with a picture in the fixed ring, never between two. Its own stops,
+            // since the pictures of a pair stand closer than the others.
+            .scrollTargetBehavior(StripStopBehavior(stops: stops))
+            .scrollPosition($stripScroll)
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                StripStopBehavior.nearest(to: geometry.contentOffset.x, in: stops)
+            } action: { _, index in
+                // Under the finger only: a turn from elsewhere already named its exercise.
+                if stripIsMoving, groups.indices.contains(index) { stripCentre = groups[index].name }
+            }
             .scrollIndicators(.hidden)
             .mask(
                 LinearGradient(
@@ -647,19 +717,26 @@ struct GuidedStrengthWorkoutView: View {
                 // finger's scroll, the one nearest the ring is brought right into it. Only then — not
                 // after this re-centring's own animation, which would start it again and again.
                 if old == .interacting || old == .decelerating {
-                    SharpitMotion.run(SharpitMotion.selection) { proxy.scrollTo(name, anchor: .center) }
+                    SharpitMotion.run(SharpitMotion.selection) { scrollStrip(to: name) }
                 }
                 if name != selected { selectExercise(name) }
             }
             .onChange(of: stripCentre) { _, _ in
                 if stripIsMoving { SharpitHaptics.play(.notch(major: false)) }
             }
-            .task { stripCentre = selected }
+            .task {
+                stripCentre = selected
+                scrollStrip(to: selected)
+            }
+            // An exercise added, taken out or moved: the shown one stays in the ring.
+            .onChange(of: stops) { _, _ in scrollStrip(to: selected) }
             .onChange(of: selected) { _, name in
                 guard stripCentre != name else { return }
                 // The page's own turn curve, so the strip and the card settle together.
-                SharpitMotion.run(SharpitMotion.selection) { stripCentre = name }
-            }
+                SharpitMotion.run(SharpitMotion.selection) {
+                    stripCentre = name
+                    scrollStrip(to: name)
+                }
             }
         }
         // The ring stays put in the strip's middle (the athlete's call, 2026-12-05); the exercise
@@ -675,7 +752,19 @@ struct GuidedStrengthWorkoutView: View {
                 .strokeBorder(SharpitColor.statusProtectMark, lineWidth: line)
                 .frame(width: Self.stripItem + 2 * line, height: Self.stripItem + 2 * line)
                 .scaleEffect(stripIsMoving ? Self.stripRingTurning : 1)
+                .overlay {
+                    let partners = session.partners(of: selected)
+                    if partners.count > 1 {
+                        linkBadge
+                            .offset(
+                                x: partners.first == selected ? Self.linkOffset.width : -Self.linkOffset.width,
+                                y: Self.linkOffset.height
+                            )
+                            .opacity(stripIsMoving ? 0 : 1)
+                    }
+                }
                 .animation(SharpitMotion.selection, value: stripIsMoving)
+                .animation(SharpitMotion.selection, value: selected)
                 .padding(.top, (80 - Self.stripItem) / 2 - line)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -729,6 +818,7 @@ struct GuidedStrengthWorkoutView: View {
         let done = group.doneCount(in: session.targets)
         let total = group.indices.count
         let isDone = total > 0 && done >= total
+        let partners = session.partners(of: group.name)
         return Button {
             focusedField = nil
             selectExercise(group.name)
@@ -758,6 +848,18 @@ struct GuidedStrengthWorkoutView: View {
                     .accessibilityHidden(true)
                 }
                 .contentShape(Circle())
+                // A pair's front picture is cut out of the one behind it, and carries the link; the
+                // shown pair's sits on the ring instead (`exerciseStrip`).
+                .background { if partners.count > 1 { Circle().fill(SharpitColor.card).padding(-2) } }
+                .overlay {
+                    if partners.count > 1, let shown = shownExercise?.group.name, !partners.contains(shown),
+                       isInFront(group.name, selected: shown) {
+                        linkBadge.offset(
+                            x: partners.first == group.name ? Self.linkOffset.width : -Self.linkOffset.width,
+                            y: Self.linkOffset.height
+                        )
+                    }
+                }
         }
         .buttonStyle(.sharpitPressable)
         .animation(SharpitMotion.selection, value: done)
@@ -874,12 +976,17 @@ struct GuidedStrengthWorkoutView: View {
     /// sur 4 », then the sets themselves, typed and ticked in place, and at its foot « Évolution »
     /// and « Ajouter une série ».
     private func exerciseCard(group: GuidedStrengthExerciseGroup, order: Int) -> some View {
-        let done = group.doneCount(in: session.targets)
-        let total = group.indices.count
-        let setIds = group.indices.map { session.targets[$0].id }
+        let partners = session.partners(of: group.name)
+        let isPair = partners.count > 1
+        let turns = session.setsInTurn(with: group.name)
+        let inHand = turns.first { !$0.isDone && !$0.isSkipped }
+        // A pair counts its rounds: one is done when each of its exercises has its set done.
+        let done = isPair ? (inHand.map { $0.setNumber - 1 } ?? turns.map(\.setNumber).max() ?? 0) : group.doneCount(in: session.targets)
+        let total = isPair ? turns.map(\.setNumber).max() ?? 0 : group.indices.count
+        let setIds = turns.map(\.id)
         let usesDuration = group.indices.first.map { session.targets[$0].usesDuration } ?? false
         let title = GuidedStrengthReadout.setInHand(
-            number: session.setInHand(ofExercise: group.name)?.setNumber, done: done, total: total
+            number: inHand?.setNumber, done: done, total: total
         )
         // Signed in is enough: the page reads the days from the server, and says so when there are none.
         // Waiting on the library kept on the iPhone hid it for exercises already logged.
@@ -932,7 +1039,7 @@ struct GuidedStrengthWorkoutView: View {
                     ) {
                         focusedField = nil
                         // The sets still to do: a set done keeps what was logged.
-                        let open = session.targets.filter { setIds.contains($0.id) && !$0.isDone }.map(\.id)
+                        let open = session.targets.filter { $0.exerciseName == group.name && !$0.isDone }.map(\.id)
                         for id in open {
                             session.setUsesDuration(id: id, !usesDuration)
                         }
@@ -969,7 +1076,11 @@ struct GuidedStrengthWorkoutView: View {
                 .padding(.top, SharpitSpacing.sm)
 
             VStack(spacing: 0) {
-                ForEach(setIds, id: \.self) { id in
+                ForEach(Array(setIds.enumerated()), id: \.element) { offset, id in
+                    // A line between two rounds of a pair; a lone exercise's sets run on.
+                    if isPair, offset > 0, turns[offset].setNumber != turns[offset - 1].setNumber {
+                        CliniqueDivider().padding(.vertical, 2)
+                    }
                     if session.canRemoveSet(id: id) {
                         SharpitSwipeToDelete(actionTitle: String(localized: "Supprimer")) {
                             focusedField = nil
@@ -1003,7 +1114,7 @@ struct GuidedStrengthWorkoutView: View {
                         .accessibilityHidden(true)
                 }
                 Button {
-                    SharpitMotion.run { session.addSet(toExercise: group.name) }
+                    SharpitMotion.run { partners.forEach { session.addSet(toExercise: $0) } }
                 } label: {
                     Label("Ajouter une série", systemImage: "plus")
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -1057,7 +1168,8 @@ struct GuidedStrengthWorkoutView: View {
     private func setRow(id: UUID) -> some View {
         if let set = session.targets.first(where: { $0.id == id }) {
             // The set in hand is the one its exercise asks for next: its ring is ink.
-            let inHand = session.setInHand(ofExercise: set.exerciseName)?.id == set.id
+            let isPaired = session.partners(of: set.exerciseName).count > 1
+            let inHand = session.setsInTurn(with: set.exerciseName).first { !$0.isDone && !$0.isSkipped }?.id == set.id
             HStack(spacing: SharpitSpacing.xs) {
                 // The set's ring says what it is for: its number, or É / D / F; a tap picks it
                 // (SHARPIT ADR-163).
@@ -1071,6 +1183,9 @@ struct GuidedStrengthWorkoutView: View {
                         }
                     }
                 } label: {
+                    if isPaired, set.kind == .working {
+                        pairedPicture(set, inHand: inHand)
+                    } else {
                     Text(set.kind.badge ?? "\(set.setNumber)")
                         .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body, digits: true))
                         .foregroundStyle(set.kind.status?.foreground ?? setNumberInk(isDone: set.isDone, inHand: inHand))
@@ -1082,9 +1197,10 @@ struct GuidedStrengthWorkoutView: View {
                         ))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
+                    }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(set.kind == .working ? String(localized: "Série \(set.setNumber)") : "\(String(localized: "Série \(set.setNumber)")), \(set.kind.label)")
+                .accessibilityLabel((isPaired ? "\(set.exerciseName), " : "") + (set.kind == .working ? String(localized: "Série \(set.setNumber)") : "\(String(localized: "Série \(set.setNumber)")), \(set.kind.label)"))
                 .accessibilityHint(String(localized: "Choisir le type de série"))
 
                 if set.isHold {
@@ -1161,6 +1277,21 @@ struct GuidedStrengthWorkoutView: View {
             .frame(minHeight: 56)
             .animation(SharpitMotion.reveal, value: set.isDone)
         }
+    }
+
+    /// In a pair, a set opens on its exercise's picture instead of its number: which of the two it
+    /// is reads at a glance. The one in hand wears the strip's ring.
+    private func pairedPicture(_ set: GuidedStrengthSetTarget, inHand: Bool) -> some View {
+        ExerciseThumbView(catalogId: set.exerciseCatalogId, name: set.exerciseName, size: 36)
+            .background(SharpitColor.tile)
+            .clipShape(Circle())
+            .opacity(set.isDone ? 0.45 : 1)
+            .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
+            .overlay {
+                if inHand { Circle().inset(by: -2.5).strokeBorder(SharpitColor.statusProtectMark, lineWidth: 2.5) }
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 
     /// A plain set's number: the card's colour on the ink ring of the set in hand, slate once done.
@@ -1526,6 +1657,18 @@ struct GuidedStrengthWorkoutView: View {
         // The page stays on the exercise: it never turns by itself, not even on its last set (the
         // athlete's call, 2026-12-05). Pinned, or it would follow the session's next set.
         if selectedExercise == nil { selectedExercise = done.exerciseName }
+        // Inside a pair the card is the same: only the figure above it and the strip follow the
+        // exercise whose turn it is.
+        if let next = session.setsInTurn(with: done.exerciseName).first(where: { !$0.isDone && !$0.isSkipped }),
+           next.exerciseName != done.exerciseName {
+            Task {
+                // The tick is seen first; sent with it, the strip's scroll was lost in its animation.
+                try? await Task.sleep(for: .milliseconds(350))
+                // Picked something else meanwhile: the athlete's choice stands.
+                guard selectedExercise == done.exerciseName else { return }
+                selectExercise(next.exerciseName)
+            }
+        }
         guard !isLogging, let seconds = GuidedRestPolicy.seconds(after: done, next: session.current) else { return }
         startRest(seconds: seconds)
     }
@@ -1976,6 +2119,20 @@ private struct GuidedSessionStat: View {
                 .fixedSize()
         }
         .accessibilityElement(children: .ignore)
+    }
+}
+
+/// Rests the exercise strip on the stop nearest to where the finger's fling would end.
+private struct StripStopBehavior: ScrollTargetBehavior {
+    let stops: [CGFloat]
+
+    nonisolated static func nearest(to x: CGFloat, in stops: [CGFloat]) -> Int {
+        stops.indices.min { abs(stops[$0] - x) < abs(stops[$1] - x) } ?? 0
+    }
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        guard !stops.isEmpty else { return }
+        target.rect.origin.x = stops[Self.nearest(to: target.rect.minX, in: stops)]
     }
 }
 

@@ -17,6 +17,8 @@ struct GuidedStrengthSetTarget: Identifiable, Equatable, Codable, Sendable {
     var notes: String?
     /// Done one side then the other: the reps or the hold are per side, each set covers both.
     var perSide = false
+    /// The letter shared by the exercises done in turn, nil for one done alone (SHARPIT ADR-233).
+    var superset: String? = nil
 
     var loggedReps: Int
     var loggedWeightKg: Double?
@@ -198,6 +200,7 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
                         restIsTimed: restIsTimed && (exercise.restSec ?? 0) > 0,
                         notes: number == 1 ? exercise.notes : nil,
                         perSide: exercise.perSide,
+                        superset: exercise.superset,
                         loggedReps: max(exercise.reps, exercise.durationSec == nil ? 1 : 0),
                         loggedWeightKg: exercise.weightKg,
                         loggedDurationSec: exercise.durationSec,
@@ -408,6 +411,23 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         }
     }
 
+    /// The exercises done in turn with this one, itself included, in the session's order; itself
+    /// alone when it is in no superset or its partner has left the session.
+    func partners(of name: String) -> [String] {
+        guard let superset = targets.first(where: { $0.exerciseName == name })?.superset else { return [name] }
+        return exerciseGroups.map(\.name).filter { partner in
+            targets.contains { $0.exerciseName == partner && $0.superset == superset }
+        }
+    }
+
+    /// The sets of an exercise and its partners, round by round.
+    func setsInTurn(with name: String) -> [GuidedStrengthSetTarget] {
+        let order = partners(of: name)
+        return targets.filter { order.contains($0.exerciseName) }.sorted {
+            ($0.setNumber, order.firstIndex(of: $0.exerciseName) ?? 0) < ($1.setNumber, order.firstIndex(of: $1.exerciseName) ?? 0)
+        }
+    }
+
     var currentIndex: Int {
         targets.firstIndex { !$0.isDone && !$0.isSkipped } ?? targets.count
     }
@@ -496,6 +516,7 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
             restIsTimed: last.restIsTimed,
             notes: nil,
             perSide: last.perSide,
+            superset: last.superset,
             loggedReps: last.loggedReps,
             loggedWeightKg: last.loggedWeightKg,
             loggedDurationSec: last.loggedDurationSec,

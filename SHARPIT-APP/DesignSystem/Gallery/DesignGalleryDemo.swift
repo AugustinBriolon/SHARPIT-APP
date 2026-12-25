@@ -341,7 +341,7 @@ struct ScreenDemoHost: View {
 
     let screen: String
     /// Every screen the switch names; any other falls to the Résumé shell.
-    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "describe-photo", "describe-photo-cap", "describe-photo-free", "describe-photo-refused", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "food-add", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "photo-notice", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zone-stage", "zones"]
+    static let namedScreens: Set<String> = ["account", "activity", "activity-strength", "activity-swim", "analyses", "auth-buttons", "blood", "brick-evaluation", "caffeine", "checkin", "coach-actions", "coach-checkin", "coach-memory", "coach-note", "coach-usage", "coach-usage-free", "coachcards", "compliance", "connections", "consent", "corps", "describe", "describe-photo", "describe-photo-cap", "describe-photo-free", "describe-photo-refused", "effort", "equipment", "exercise-3d", "exercise-motions", "exercise-picker", "exercise-progression", "exercise-thumbs", "features", "feeling", "food-add", "form", "form-edit", "forme", "generator", "generator-request", "goal", "goals", "home-cards", "journal", "live-session-day", "loading", "map", "meal", "meals", "morning-check", "morning-detail", "morning-easing", "muscles", "muscles-card", "notfound", "notifications", "nutrition", "offline", "ownfood", "photo-notice", "plan", "portion", "priorities", "privacy", "privacy-ai-off", "pro", "pro-page", "proposal", "quality", "recipe", "records", "recovery", "ressenti", "sante", "savedmeals", "session", "session-edit", "session-routines", "session-strength", "settings", "share", "signals", "sleep", "sleep-estimate", "sleep-lanes", "status", "strength", "strength-log", "strength-pair", "stress", "stress-sleep", "stress-strength", "targets", "teaser", "thresholds", "toast", "today-extras", "trips", "widgets", "zone-checkin", "zone-delete", "zone-detail", "zone-edit", "zone-report", "zone-report-filled", "zone-report-bottom", "zone-report-neck", "zone-stage", "zones"]
     @State private var router = ShellRouter()
     @State private var toastCenter = SharpitToastCenter()
 
@@ -946,6 +946,8 @@ struct ScreenDemoHost: View {
             case "strength", "strength-dock":
                 // The session run by the app: « Réduire » slides it away, the bar brings it back.
                 GalleryWorkoutDockDemo(session: Self.strengthSession)
+            case "strength-pair":
+                GalleryWorkoutDockDemo(session: Self.pairSession)
             case "strength-log":
                 // A session logged by hand: the same sets view, empty, with its exercise search.
                 GuidedStrengthWorkoutView(
@@ -1163,6 +1165,29 @@ struct ScreenDemoHost: View {
         }
         """#
         return try? JSONDecoder().decode(V1SleepResponse.self, from: Data(json.utf8))
+    }
+
+    /// Two exercises done in turn, then one alone (SHARPIT ADR-233).
+    private static var pairSession: GuidedStrengthSession? {
+        func exercise(_ name: String, kg: Double, rest: Double, group: String?, order: Double) -> JSONValue {
+            .object([
+                "exercise": .string(name), "sets": .number(3), "reps": .number(8), "weightKg": kg > 0 ? .number(kg) : .null, "restSec": .number(rest),
+                "restMode": .string("time"), "group": group.map(JSONValue.string) ?? .null, "order": .number(order),
+            ])
+        }
+        return GuidedStrengthSession.make(
+            title: String(localized: "Renfo"), plannedSessionId: nil,
+            prescription: .object(["version": .number(1), "sets": .array([
+                exercise("Squat gobelet", kg: 23.5, rest: 30, group: "A", order: 0),
+                exercise("Rowing haltère", kg: 16, rest: 105, group: "A", order: 1),
+                exercise("Soulevé de terre roumain", kg: 40, rest: 30, group: "B", order: 2),
+                .object([
+                    "exercise": .string("Planche latérale"), "sets": .number(3), "reps": .number(0), "durationSec": .number(30),
+                    "perSide": .bool(true), "restSec": .number(60), "restMode": .string("time"), "group": .string("B"), "order": .number(3),
+                ]),
+                exercise("Curl", kg: 10, rest: 60, group: nil, order: 4),
+            ])])
+        )
     }
 
     private static var strengthSession: GuidedStrengthSession? {
