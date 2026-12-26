@@ -2,8 +2,8 @@ import Foundation
 import FoundationModels
 import Observation
 
-/// A food's picture: the one the athlete chose, else the one read with its meal, else the one its words name, else the one
-/// Apple's model reads.
+/// A food's picture: the one the athlete chose, else the one of its own plain name, else the one read with its meal, else
+/// the one its words name, else the one Apple's model reads.
 ///
 /// The model answers for the names `SteelFoodWords.sign` does not know, on
 /// this iPhone: only with the athlete's yes to its suggestions, and nothing leaves the device. One name
@@ -37,10 +37,10 @@ final class SteelFoodSigns {
         own = defaults.dictionary(forKey: Self.ownKey) as? [String: String] ?? [:]
     }
 
-    /// The athlete's own first; then what a model read; then the words, at once; a plate until then.
+    /// The athlete's own first; then a plain name's; then what a model read; then the words, at once; a plate until then.
     func sign(_ name: String) -> String {
         if let mine = own[Self.key(name)] { return mine }
-        return chosen[Self.key(name)] ?? SteelFoodWords.sign(name)
+        return SteelFoodWords.plainSign(name) ?? chosen[Self.key(name)] ?? SteelFoodWords.sign(name)
     }
 
     func isOwn(_ name: String) -> Bool { own[Self.key(name)] != nil }

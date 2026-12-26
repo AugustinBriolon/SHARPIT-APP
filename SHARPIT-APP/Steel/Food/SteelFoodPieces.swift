@@ -9,8 +9,10 @@ struct SteelDish: View {
     init(_ name: String, side: CGFloat = 44) { (self.name, self.side) = (name, side) }
 
     var body: some View {
-        Text(SteelFoodSigns.shared.sign(name))
+        let sign = SteelFoodSigns.shared.sign(name)
+        Text(sign)
             .font(.system(size: side * 0.5))
+            .id(sign).transition(.scale(scale: 0.4).combined(with: .opacity))
             // On its way, a food is a bare tile: the system would draw a grey block for its picture.
             .opacity(redaction.contains(.placeholder) ? 0 : 1)
             .frame(width: side, height: side)

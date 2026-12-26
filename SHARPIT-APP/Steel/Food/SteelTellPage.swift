@@ -29,6 +29,8 @@ struct SteelTellPage: View {
     @State private var readsAheadLeft = 6
     /// The foods last recognised in what is being written: they stay while the next read is on its way.
     @State private var glimpsed: [V1ReadFood] = []
+    /// The words that read was made from: rewritten, it no longer speaks of what is on screen.
+    @State private var glimpsedWords = ""
     /// Which picture each line has, from the read on: a line taken away leaves the others theirs.
     @State private var places: [DescribedFoodLine.ID: Int] = [:]
     @State private var turned = ContinuousClock.now
@@ -94,9 +96,9 @@ struct SteelTellPage: View {
         .task(id: said) { await readAhead() }
         .onChange(of: phase) { turned = .now }
         .onChange(of: current?.found) { _, found in
-            if let found, !found.isEmpty { withAnimation(.snappy) { glimpsed = found } }
+            if let found, !found.isEmpty { (glimpsed, glimpsedWords) = (found, current?.words ?? "") }
         }
-        .onChange(of: said.isEmpty) { _, isEmpty in if isEmpty { withAnimation(.snappy) { glimpsed = [] } } }
+        .onChange(of: said) { _, said in if !said.hasPrefix(glimpsedWords) { (glimpsed, glimpsedWords) = ([], "") } }
     }
 
     // MARK: - The button
@@ -137,7 +139,8 @@ struct SteelTellPage: View {
                 if let spot = spots[SteelSpot(page: phase.rawValue, place: food.place)] {
                     let frame = page[spot]
                     SteelDish(food.name)
-                        .modifier(SteelBloom(isStill: reduceMotion))
+                        // Another picture turns in the same tile; the tile itself stays.
+                        .modifier(SteelBloom(isStill: reduceMotion, order: phase == .telling ? food.place : 0))
                         .position(x: frame.midX, y: frame.midY)
                         .transition(.opacity)
                 }
@@ -145,11 +148,20 @@ struct SteelTellPage: View {
         }
         .allowsHitTesting(false)
         .animation(reduceMotion ? nil : .smooth(duration: 0.45), value: phase)
+        .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.3), value: glimpses)
+    }
+
+    /// The pictures of what is being written: the ones the iPhone knows, with the words themselves, until the read
+    /// ahead has found more.
+    private var glimpses: [String] {
+        guard photo == nil else { return [] }
+        let known = SteelMealGlimpse.names(in: said).filter { SteelFoodSigns.shared.sign($0) != SteelFoodWords.plate }
+        return glimpsed.count > known.count ? glimpsed.map(\.name) : known
     }
 
     private var names: [(place: Int, name: String)] {
         switch phase {
-        case .telling: photo == nil ? glimpsed.enumerated().map { ($0.offset, $0.element.name) } : []
+        case .telling: glimpses.enumerated().map { ($0.offset, $0.element) }
         case .reading: (current?.found ?? []).enumerated().map { ($0.offset, $0.element.name) }
         case .understood: dishes.flatMap(\.lines).compactMap { line in places[line.id].map { ($0, line.name) } }
         }
@@ -194,7 +206,7 @@ struct SteelTellPage: View {
                 .padding(.top, 16)
             } else {
                 HStack(spacing: 10) {
-                    SteelSoftButton(photo == nil ? String(localized: "Prendre une photo") : String(localized: "Une autre photo"), symbol: "camera") { request = .camera }
+                    SteelSoftButton(photo == nil ? String(localized: "Photo") : String(localized: "Une autre photo"), symbol: "camera") { request = .camera }
                     SteelSoftButton(String(localized: "Mes photos"), symbol: "photo") { request = .library }
                 }
                 .padding(.top, 20)
@@ -202,13 +214,13 @@ struct SteelTellPage: View {
             }
         }
         // Last on the page: nothing moves when the first one comes.
-        if photo == nil, !glimpsed.isEmpty {
+        if !glimpses.isEmpty {
             SteelWordFlow(gap: 8) {
-                ForEach(glimpsed.indices, id: \.self) { spot($0, on: .telling) }
+                ForEach(glimpses.indices, id: \.self) { spot($0, on: .telling) }
             }
             .padding(.top, 20)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Déjà reconnus : \(glimpsed.map(\.name).formatted(.list(type: .and)))")
+            .accessibilityLabel("Déjà reconnus : \(glimpses.formatted(.list(type: .and)))")
         }
     }
 
@@ -470,12 +482,18 @@ struct SteelTellPage: View {
 }
 
 /// Grows where it stands. Not a scale transition: over `position`, that one grows from the middle of the page.
+/// It leaps out of the words above, a beat after the one before when several come at once.
 private struct SteelBloom: ViewModifier {
     let isStill: Bool
+    let order: Int
     @State private var isOpen = false
 
     func body(content: Content) -> some View {
-        content.scaleEffect(isOpen || isStill ? 1 : 0.5).onAppear { withAnimation(.snappy) { isOpen = true } }
+        content
+            .scaleEffect(isOpen || isStill ? 1 : 0.2)
+            .rotationEffect(.degrees(isOpen || isStill ? 0 : -24))
+            .offset(y: isOpen || isStill ? 0 : -26)
+            .onAppear { withAnimation(.spring(duration: 0.45, bounce: 0.42).delay(0.04 * Double(min(order, 5)))) { isOpen = true } }
     }
 }
 
