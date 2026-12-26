@@ -162,6 +162,7 @@ was in progress. Guidelines read on 2026-12-03 (page last updated 2026-10-16).
 | Notifications reworded, water and caffeine switches, journal reminders silenced while hidden | pass | 4.5.4 |
 | Connected assistants: list and revoke (Confidentialité, Connexions), Claude and ChatGPT offered with the connector address | pass, with the review note below — the share is disclosed in the app before the address is copied, consented on the OAuth screen, named in the privacy policy (section 8) and revocable; HealthKit-derived data goes only to the athlete's own assistant, for their own health management (5.1.3(i)) | 5.1.2(i), 5.1.3(i) |
 | Strava-only compliance, zones in bpm or watts, settings tiles | pass | — |
+| A threshold test proposed on Semaine (accept, another day, not now), race forecast on Saison, aimed time per sport | pass — proposals the athlete accepts, estimates named as such, no new data, permission or purchase | 1.4.1, 2.1 |
 
 The connector, as decided (the athlete's call, 2026-12-03): it stays as it is, like the coach's own
 model — a third-party AI reading the athlete's data for their health management, with explicit

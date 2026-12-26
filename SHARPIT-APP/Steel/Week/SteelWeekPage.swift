@@ -6,6 +6,7 @@ struct SteelWeekPage: View {
     let editor: PlanEditor
     let offer: SteelWeekOffer
     let trips: [CoachMemoryEntry]
+    let tests: ThresholdTestStore
     let open: SteelOpener
 
     @State private var isPicking = false
@@ -56,6 +57,7 @@ struct SteelWeekPage: View {
             moved = nil
             offer.cancel()
         }
+        .task { await tests.load() }
         .task(id: plan.selectedOffset) { await weeks.show(plan.selectedOffset, weekStart: plan.weekStart(forOffset:)) }
         .steelPage()
     }
@@ -66,6 +68,7 @@ struct SteelWeekPage: View {
         return VStack(alignment: .leading, spacing: 0) {
             sentence(offset).padding(.top, 8)
             if isShown, let moved { undoLine(moved) }
+            if isShown, plan.isCurrentWeek { SteelTestOffer(tests: tests, open: open).padding(.top, 14) }
             SteelWeekRail(
                 sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, open: { open(.session($0.id)) }, move: move
             )
