@@ -69,7 +69,7 @@ struct SteelPortionPage: View {
                 }
                 SteelItem(name: String(localized: "Heure")) {
                     GlassWord(time.isNow && !time.isSet ? String(localized: "Maintenant") : SteelWords.clock(Double(time.minute) / 60), size: 17) { isTiming = true }
-                        .steelPopover(isPresented: $isTiming, width: 260) { clock }
+                        .steelPopover(isPresented: $isTiming, width: 260) { SteelClockPanel(time: $time) }
                 }
             }
             .padding(.top, 20)
@@ -126,16 +126,6 @@ struct SteelPortionPage: View {
             SteelChoice(title: product.isRecipe ? String(localized: "Changer la recette") : String(localized: "Changer ses valeurs"), symbol: "pencil") { isEditing = true },
             SteelChoice(title: String(localized: "Supprimer cet aliment"), isDestructive: true) { isDeleting = true },
         ]
-    }
-
-    private var clock: some View {
-        DatePicker("Heure", selection: Binding(get: {
-            Calendar.current.date(byAdding: .minute, value: time.minute, to: Calendar.current.startOfDay(for: .now)) ?? .now
-        }, set: { date in
-            time.minute = FoodEatenTime.minuteOfDay(date)
-            time.isSet = true
-        }), displayedComponents: .hourAndMinute)
-            .datePickerStyle(.wheel).labelsHidden().padding(8)
     }
 
     // MARK: - Quality

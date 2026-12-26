@@ -26,12 +26,14 @@ struct SteelFoodRow<Trailing: View>: View {
     let name: String
     let note: String
     var isToCheck = false
+    /// False where the picture is a button of its own, beside the row.
+    var showsDish = true
     @ViewBuilder let trailing: Trailing
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 14) {
-            if !typeSize.isAccessibilitySize { SteelDish(name) }
+            if showsDish, !typeSize.isAccessibilitySize { SteelDish(name) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(SteelType.row).tracking(-0.4).lineLimit(2)
                 Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
@@ -47,8 +49,8 @@ struct SteelFoodRow<Trailing: View>: View {
 }
 
 extension SteelFoodRow where Trailing == SteelEnergy {
-    init(_ name: String, note: String, kcal: Double, isToCheck: Bool = false) {
-        self.init(name: name, note: note, isToCheck: isToCheck) { SteelEnergy(kcal: kcal) }
+    init(_ name: String, note: String, kcal: Double, isToCheck: Bool = false, showsDish: Bool = true) {
+        self.init(name: name, note: note, isToCheck: isToCheck, showsDish: showsDish) { SteelEnergy(kcal: kcal) }
     }
 }
 
@@ -80,6 +82,21 @@ struct SteelEnergy: View {
     var body: some View {
         Text(SteelFoodWords.kcal(kcal)).font(SteelType.font(21, weight: .medium)).tracking(-0.6).contentTransition(.numericText())
             .accessibilityLabel("\(SteelFoodWords.kcal(kcal)) kcal")
+    }
+}
+
+/// The hour a food was eaten, on the system's wheels: setting it makes it the athlete's own.
+struct SteelClockPanel: View {
+    @Binding var time: FoodEatenTime
+
+    var body: some View {
+        DatePicker("Heure", selection: Binding(get: {
+            Calendar.current.date(byAdding: .minute, value: time.minute, to: Calendar.current.startOfDay(for: .now)) ?? .now
+        }, set: { date in
+            time.minute = FoodEatenTime.minuteOfDay(date)
+            time.isSet = true
+        }), displayedComponents: .hourAndMinute)
+            .datePickerStyle(.wheel).labelsHidden().padding(8)
     }
 }
 

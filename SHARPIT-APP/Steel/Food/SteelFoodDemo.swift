@@ -180,7 +180,7 @@ actor SteelDemoMeals: FoodLogServing {
     func photoQuota(token _: String) async throws -> V1MealPhotoQuota { V1MealPhotoQuota(tier: "pro", limit: 20, remaining: 20, window: "day") }
 
     /// At the pace of the real read: the first food after two seconds, then one every half.
-    func followMeal(_ words: String, photo: Data?, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
+    func followMeal(_ words: String, photo: Data?, ahead _: Bool, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
         let meal = try await describeMeal(words, photo: photo, token: token)
         try await Task.sleep(for: .seconds(2))
         for count in 1...meal.items.count {

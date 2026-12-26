@@ -66,6 +66,32 @@ struct SteelFoodTests {
         #expect(DescribedDish.corrected(shown, estimate: estimate, by: final)[0].lines.map(\.name) == ["Cookie", "Citronnade"])
     }
 
+    /// Read while it was written, the meal is there at the tap: no second read, no wait.
+    @Test @MainActor func aMealReadAheadIsThereAtOnce() async throws {
+        let store = SteelBodyDemo.store()
+        let read = SteelMealRead(words: "de la dorade", photo: nil, ahead: true, log: store.food.log)
+        _ = try await read.lastMeal()
+        let asked = ContinuousClock.now
+        #expect(try await read.firstMeal().asDishes.count == 3)
+        #expect(asked.duration(to: .now) < .milliseconds(100))
+        #expect(!read.hasFailed)
+        #expect(read.found.count == 4)
+    }
+
+    @Test @MainActor func aReadWrittenPastEndsAndSaysSo() async {
+        let store = SteelBodyDemo.store()
+        let read = SteelMealRead(words: "de la dorade", photo: nil, ahead: true, log: store.food.log)
+        read.cancel()
+        await #expect(throws: (any Error).self) { try await read.firstMeal() }
+        #expect(read.hasFailed)
+    }
+
+    @Test func aReadAheadSaysSo() throws {
+        func sent(_ ahead: Bool) throws -> Bool? { (try JSONSerialization.jsonObject(with: FoodLogClient.describeBody("du riz", photo: nil, country: nil, ahead: ahead)) as? [String: Any])?["ahead"] as? Bool }
+        #expect(try sent(true) == true)
+        #expect(try sent(false) == nil)
+    }
+
     @Test func theReadIsToldInEvents() throws {
         func content(_ json: String) throws -> V1MealReadEvent.Content { try JSONDecoder().decode(V1MealReadEvent.self, from: Data(json.utf8)).content }
         #expect(try content(#"{"type":"partial","value":{"dishes":[{"name":"A","items":[{"name":"Riz","emoji":"🍚","grams":150}]},{"name":"B","items":[{"name":"Thé","emoji":null,"grams":200}]}]}}"#)
@@ -243,7 +269,7 @@ struct MealReadStreamTests {
         configuration.protocolClasses = [MealReadStubURLProtocol.self]
         let client = FoodLogClient(session: URLSession(configuration: configuration), baseURL: try #require(URL(string: "https://stub.test")))
         var told: [MealReadProgress] = []
-        let meal = try await client.followMeal("du riz", photo: nil, token: "t") { told.append($0) }
+        let meal = try await client.followMeal("du riz", photo: nil, ahead: false, token: "t") { told.append($0) }
         return (meal, told)
     }
 

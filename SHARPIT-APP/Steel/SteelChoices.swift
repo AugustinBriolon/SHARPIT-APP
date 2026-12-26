@@ -98,8 +98,9 @@ extension View {
     }
 
     /// The system's popover out of this word, for what a menu cannot hold: days, an hour, a rule.
-    func steelPopover<Panel: View>(isPresented: Binding<Bool>, width: CGFloat = 320, @ViewBuilder panel: @escaping () -> Panel) -> some View {
-        popover(isPresented: isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+    /// `edge` nil: under the word or over it, wherever there is room — for a line that may stand at the page's foot.
+    func steelPopover<Panel: View>(isPresented: Binding<Bool>, width: CGFloat = 320, edge: Edge? = .top, @ViewBuilder panel: @escaping () -> Panel) -> some View {
+        popover(isPresented: isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: edge) {
             panel()
                 .frame(width: width)
                 .fixedSize(horizontal: false, vertical: true)

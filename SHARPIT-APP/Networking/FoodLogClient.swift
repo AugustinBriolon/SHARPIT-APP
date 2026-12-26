@@ -53,14 +53,15 @@ nonisolated protocol FoodLogServing: Sendable {
     /// Below Pro a photo alone is read within the week's allowance; words stay Pro. The answer
     /// carries the allowance left and, with Pro, the coach's reading (`docs/adr/0080`).
     func describeMeal(_ description: String, photo: Data?, token: String) async throws -> V1DescribedFoodList
-    /// The same read, told as it goes; answers the last word on the meal.
-    func followMeal(_ description: String, photo: Data?, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList
+    /// The same read, told as it goes; answers the last word on the meal. `ahead`: begun while the
+    /// athlete writes, which the server counts apart.
+    func followMeal(_ description: String, photo: Data?, ahead: Bool, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList
     /// The meal photos left in the athlete's window. Reading it spends nothing.
     func photoQuota(token: String) async throws -> V1MealPhotoQuota
 }
 
 extension FoodLogServing {
-    func followMeal(_ description: String, photo: Data?, token: String, onProgress _: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
+    func followMeal(_ description: String, photo: Data?, ahead _: Bool, token: String, onProgress _: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
         try await describeMeal(description, photo: photo, token: token)
     }
 }
@@ -235,10 +236,10 @@ actor FoodLogClient: FoodLogServing {
         return try decode(V1DescribedFoodList.self, from: try await sendDescribe(request))
     }
 
-    func followMeal(_ description: String, photo: Data?, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
+    func followMeal(_ description: String, photo: Data?, ahead: Bool, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
         var request = try request("\(Self.path)/describe", method: "POST", token: token)
         request.setValue("text/event-stream, application/json", forHTTPHeaderField: "Accept")
-        request.httpBody = try Self.describeBody(description, photo: photo, country: Locale.current.region?.identifier)
+        request.httpBody = try Self.describeBody(description, photo: photo, country: Locale.current.region?.identifier, ahead: ahead)
         let (bytes, response): (URLSession.AsyncBytes, URLResponse)
         do {
             (bytes, response) = try await session.bytes(for: request)
@@ -284,11 +285,12 @@ actor FoodLogClient: FoodLogServing {
 
     /// Words the server would refuse (under 3 characters) are left out beside a photo, which
     /// stands on its own; the photo goes as the data URL a coach turn carries.
-    nonisolated static func describeBody(_ description: String, photo: Data?, country: String?) throws -> Data {
+    nonisolated static func describeBody(_ description: String, photo: Data?, country: String?, ahead: Bool = false) throws -> Data {
         var payload: [String: Any] = [:]
         if photo == nil || description.count >= 3 { payload["description"] = description }
         if let photo { payload["photo"] = CoachPhoto.dataURL(photo) }
         if let country { payload["country"] = country }
+        if ahead { payload["ahead"] = true }
         return try JSONSerialization.data(withJSONObject: payload)
     }
 

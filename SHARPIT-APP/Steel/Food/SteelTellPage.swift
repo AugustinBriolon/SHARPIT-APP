@@ -6,6 +6,9 @@ struct SteelTellPage: View {
     var onAdded: (String) -> Void = { _ in }
 
     private enum Phase { case telling, reading, understood }
+    /// How long the athlete stops writing before the meal is read ahead of them.
+    private static let rest: Duration = .milliseconds(400)
+    private static let wordsWorthReading = 5
 
     @State private var meal: FoodLogMeal
     @State private var time: FoodEatenTime
@@ -15,8 +18,13 @@ struct SteelTellPage: View {
     @State private var request: PhotoSource?
     @State private var phase = Phase.telling
     @State private var dishes: [DescribedDish] = []
-    /// The foods read so far, while the rest of the meal is.
-    @State private var found: [V1ReadFood] = []
+    /// The read under way, begun ahead of the tap when the athlete rested from writing.
+    @State private var current: SteelMealRead?
+    /// The read on screen.
+    @State private var shown: SteelMealRead?
+    @State private var readsAheadLeft = 6
+    /// The hour, asked out of its word.
+    @State private var isPickingTime = false
     /// The meal is on screen, a chain's own menu still being looked up.
     @State private var isChecking = false
     @State private var job: Task<Void, Never>?
@@ -75,7 +83,9 @@ struct SteelTellPage: View {
         .onDisappear {
             if dictation.isListening { dictation.stop() }
             job?.cancel()
+            current?.cancel()
         }
+        .task(id: said) { await readAhead() }
     }
 
     // MARK: - Telling
@@ -144,73 +154,83 @@ struct SteelTellPage: View {
 
     /// Each food takes its place as soon as it is read, over the ones still on their way.
     private var foundFoods: some View {
-        VStack(spacing: 4) {
+        let found = current?.found ?? []
+        return VStack(spacing: 4) {
             ForEach(Array(found.enumerated()), id: \.offset) { _, food in
                 SteelFoodRow(name: food.name, note: "\(Int(food.grams)) g") { EmptyView() }
+                    .onAppear { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
                     .transition(.opacity.combined(with: .offset(y: 12)))
             }
             SteelFoodWait(count: found.isEmpty ? 3 : 1).accessibilityLabel("Analyse en cours")
         }
+        .animation(.smooth, value: found)
+    }
+
+    /// Reads the meal while the athlete rests from writing, so it is there when they ask for it.
+    private func readAhead() async {
+        guard phase == .telling, photo == nil, isPro, said.count >= Self.wordsWorthReading, current?.words != said else { return }
+        current?.cancel()
+        try? await Task.sleep(for: Self.rest)
+        guard !Task.isCancelled, phase == .telling, photo == nil, readsAheadLeft > 0 else { return }
+        readsAheadLeft -= 1
+        current = SteelMealRead(words: said, photo: nil, ahead: true, log: store.log)
     }
 
     private func analyse() {
         guard phase != .reading else { return }
+        if dictation.isListening { dictation.stop() }
+        isWriting = false
         job?.cancel()
-        job = Task { await read() }
+        let words = FoodDescribeFlow.sentWords(said, isPro: isPro)
+        let read: SteelMealRead
+        if let current, current.words == words, current.photo == photo, !current.hasFailed, !isSpent(current) {
+            read = current
+        } else {
+            current?.cancel()
+            read = SteelMealRead(words: words, photo: photo, ahead: false, log: store.log)
+            current = read
+        }
+        failure = nil
+        // Already read while it was written: no wait to show.
+        if read.first == nil, read.last == nil { withAnimation(.smooth) { phase = .reading } }
+        job = Task { await follow(read) }
     }
+
+    /// Already shown once: the same words sent again ask for another read.
+    private func isSpent(_ read: SteelMealRead) -> Bool { shown === read }
 
     private func stop() {
         job?.cancel()
+        current?.cancel()
+        current = nil
         withAnimation(.smooth) { phase = dishes.isEmpty ? .telling : .understood }
     }
 
-    private func show(_ read: V1DescribedFoodList, named name: String) {
+    private func described(_ read: V1DescribedFoodList, in words: String) -> [DescribedDish] {
         for food in read.asDishes.flatMap(\.items) { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
-        withAnimation(.smooth) {
-            dishes = read.asDishes.map { DescribedDish(from: $0, fallbackName: name, isPhotoEstimate: photo != nil) }
-            phase = .understood
-        }
+        return read.asDishes.map { DescribedDish(from: $0, fallbackName: words.isEmpty ? DescribedMealTotal.photoMealName : words, isPhotoEstimate: photo != nil) }
     }
 
-    private func read() async {
-        if dictation.isListening { dictation.stop() }
-        isWriting = false
-        let text = FoodDescribeFlow.sentWords(said, isPro: isPro), photo = photo
-        withAnimation(.smooth) { (phase, failure, found, isChecking) = (.reading, nil, [], false) }
-        let name = text.isEmpty ? DescribedMealTotal.photoMealName : text
-        var estimate: [DescribedDish]?
+    private func follow(_ read: SteelMealRead) async {
         do {
-            let token = try await store.log.tokenProvider()
-            // A photo goes once: a second try may be a second estimate paid for.
-            let read = try await SharpitRetry.run(attempts: photo == nil ? 2 : 1, retryingOn: { ($0 as? SharpitAPIError) == .transport }) {
-                try await store.log.client.followMeal(text, photo: photo, token: token) { progress in
-                    guard !Task.isCancelled else { return }
-                    switch progress {
-                    case .foods(let foods):
-                        for food in foods { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
-                        withAnimation(.smooth) { found = foods }
-                    case .meal(let meal) where estimate == nil:
-                        show(meal, named: name)
-                        (estimate, isChecking) = (dishes, true)
-                    case .meal: break
-                    }
+            let estimate = described(try await read.firstMeal(), in: read.words)
+            guard !Task.isCancelled else { return }
+            shown = read
+            withAnimation(.smooth) { (dishes, reading, phase, isChecking) = (estimate, [], .understood, read.last == nil) }
+            // Its failure leaves the meal on its estimate: only the chain's menu was missed.
+            let last = try? await read.lastMeal()
+            guard !Task.isCancelled else { return }
+            if let last {
+                store.allowance.update(last.photoQuota)
+                let final = described(last, in: read.words)
+                withAnimation(.smooth) {
+                    dishes = DescribedDish.corrected(dishes, estimate: estimate, by: final)
+                    reading = photo == nil ? [] : last.reading?.sentences ?? []
                 }
             }
-            guard !Task.isCancelled else { return }
-            store.allowance.update(read.photoQuota)
-            if let estimate {
-                for food in read.asDishes.flatMap(\.items) { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
-                let final = read.asDishes.map { DescribedDish(from: $0, fallbackName: name, isPhotoEstimate: photo != nil) }
-                withAnimation(.smooth) { dishes = DescribedDish.corrected(dishes, estimate: estimate, by: final) }
-            } else {
-                show(read, named: name)
-            }
-            withAnimation(.smooth) { (reading, isChecking) = (photo == nil ? [] : read.reading?.sentences ?? [], false) }
+            withAnimation(.smooth) { isChecking = false }
         } catch where Task.isCancelled {
             // Stopped by the athlete, who is already back on their words.
-        } catch where estimate != nil {
-            // The meal stands on its estimate: only the chain's menu was missed.
-            isChecking = false
         } catch SharpitAPIError.proRequired {
             phase = .telling
             isAskingPro = true
@@ -243,7 +263,10 @@ struct SteelTellPage: View {
                 }
             })
             SteelSentence(String(localized: "à"), size: 22)
-            FoodEatenTimePicker(time: $time).labelsHidden()
+            GlassWord(FoodEatenTime.clock(time.minute), size: 22) { isPickingTime = true }
+                .accessibilityLabel("Heure")
+                .accessibilityValue(FoodEatenTime.clock(time.minute))
+                .steelPopover(isPresented: $isPickingTime) { SteelClockPanel(time: $time) }
         }
         .padding(.top, 10)
         picture.padding(.top, 16)
@@ -267,14 +290,22 @@ struct SteelTellPage: View {
 
     private func row(_ line: Binding<DescribedFoodLine>, in dish: DescribedDish.ID) -> some View {
         let food = line.wrappedValue
-        return Button {
+        // Two touches on one line: the picture changes the emoji, the rest of it the weight.
+        return HStack(spacing: 14) {
+            SteelDishButton(name: food.name, side: 44)
+            weight(food, line, in: dish)
+        }
+    }
+
+    private func weight(_ food: DescribedFoodLine, _ line: Binding<DescribedFoodLine>, in dish: DescribedDish.ID) -> some View {
+        Button {
             grams = Int((food.gramsValue ?? 100).rounded())
             weighing = food.id
         } label: {
-            SteelFoodRow(food.name, note: "\(weighing == food.id ? "\(grams)" : food.gramsText) g", kcal: food.per100g.kcal * (food.gramsValue ?? 0) / 100, isToCheck: food.needsCheck)
+            SteelFoodRow(food.name, note: "\(weighing == food.id ? "\(grams)" : food.gramsText) g", kcal: food.per100g.kcal * (food.gramsValue ?? 0) / 100, isToCheck: food.needsCheck, showsDish: false)
         }
         .buttonStyle(.plain)
-        .steelPopover(isPresented: Binding(get: { weighing == food.id }, set: { if !$0, weighing == food.id { weighing = nil } }), width: 330) {
+        .steelPopover(isPresented: Binding(get: { weighing == food.id }, set: { if !$0, weighing == food.id { weighing = nil } }), width: 330, edge: nil) {
             VStack(alignment: .leading, spacing: 0) {
                 SteelGramsPanel(grams: $grams)
                 ForEach(food.alternatives) { other in

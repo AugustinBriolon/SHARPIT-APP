@@ -10,18 +10,21 @@ struct SteelDishButton: View {
         Button { isPicking = true } label: {
             SteelDish(name, side: side)
                 .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(SharpitColor.primaryForeground)
-                        .frame(width: 30, height: 30)
-                        .background(SharpitColor.primary, in: .circle)
+                    // On a line the pencil would hide the picture: large ones alone carry it.
+                    if side >= 80 {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(SharpitColor.primaryForeground)
+                            .frame(width: 30, height: 30)
+                            .background(SharpitColor.primary, in: .circle)
+                    }
                 }
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Changer l’emoji")
         .accessibilityValue(SteelFoodSigns.shared.sign(name))
-        .steelPopover(isPresented: $isPicking) {
+        .steelPopover(isPresented: $isPicking, edge: nil) {
             SteelSignPanel(name: name) { isPicking = false }
         }
     }
@@ -52,7 +55,8 @@ private struct SteelSignPanel: View {
                 }
                 .padding(.top, 16)
             }
-            .frame(height: 280)
+            // Short enough to open whole under a line in the middle of the page.
+            .frame(height: 210)
             // Any other one, from the emoji keyboard.
             TextField("Un autre emoji", text: $text, prompt: Text("Un autre emoji").foregroundStyle(SteelColor.prompt))
                 .font(SteelType.row)
