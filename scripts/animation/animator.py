@@ -30,7 +30,7 @@ class Body:
         s.pairs=s.mkpairs()
         w,k=J['wrist'],J['knuckle']; d=nz(k-w); a=np.array([0,0,1.]); n=nz(np.cross(d,a)); n=n*np.sign(n[0])
         s.palm={}
-        for q in 'LR': s.palm[q]=dict(p=side(w+(k-w)*.80,q),d=side(d,q),n=side(n,q),a=np.array([0,0,1.]))
+        for q in 'LR': s.palm[q]=dict(p=side(w+(k-w)*.80,q),g=side(w+(k-w)*.96,q),d=side(d,q),n=side(n,q),a=np.array([0,0,1.]))
     def mkpairs(s):
         part=lambda n:n.rstrip('LR').rstrip('0123456789'); sd=lambda n:n[-1] if n[-1] in 'LR' else ''
         o=[]

@@ -4,7 +4,7 @@ Date: 2026-12-25
 
 ## Status
 
-Accepted. Completes [0092](0092-one-body-everywhere.md); replaces its reading of a limb's turn and `scripts/steel-human-bones.py`.
+Accepted, amended by [0093](0093-hands-shoulders-and-hips-are-shaped-as-an-animator-would.md). Completes [0092](0092-one-body-everywhere.md); replaces its reading of a limb's turn and `scripts/steel-human-bones.py`.
 
 ## Context
 

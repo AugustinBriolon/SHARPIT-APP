@@ -100,7 +100,7 @@ struct SteelFreePage: View {
 }
 
 /// One day of the week: open or not, its slots pulled with a finger, what is done in it.
-private struct SteelFreeDay: View {
+struct SteelFreeDay: View {
     let store: SteelMeStore
     let day: Int
 
@@ -149,9 +149,9 @@ private struct SteelFreeDay: View {
 
     // MARK: - Its hours
 
-    /// The slots are read once for the whole drawing: read again by each line, a slot just taken away was
-    /// still asked for by its own line, which is redrawn before the list drops it (crash of 2026-12-26).
     private var times: some View {
+        // A row that leaves is drawn once more: it reads the slots it was made with, not the ones left
+        // (taking a slot away crashed the app, 2026-12-26).
         let slots = slots
         return VStack(alignment: .leading, spacing: 0) {
             SteelHead(title: String(localized: "À quelle heure ?"))

@@ -133,6 +133,7 @@ Second pass the same day, from build `202612261103`:
 | Exercise programmes for a sore place (`Steel/`, so TestFlight only) | risk, low — no diagnosis, signs that call for a doctor stand first; a physiotherapist's review is owed before the App Store shows them | 1.4.1 |
 | The day's ring coloured by heart rate, steps and energy (`Steel/`) | pass — types already read and declared, read on the iPhone and not sent | 5.1.1, 5.1.3 |
 | Supersets, « Vitesse », starting strength from Semaine | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
+| The figures redrawn: hands, joints, equipment, the camera of the exercise page | pass — no new data, permission or network call; the scan is still credited where it is shown | 2.1, 5.2.1 |
 
 **Before the App Store submission**: check that Photos is published in App Privacy.
 

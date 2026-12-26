@@ -5,6 +5,7 @@ from multiprocessing import Pool
 from scipy.spatial import cKDTree
 from skin import *
 from export import hands
+from grip import worn
 db=None
 PARTS=None
 def parts():
@@ -25,7 +26,7 @@ def one(n): return n,measure(solve.Move(n,solve.BODY),db[n][1])
 LIM={'floor':.022,'gym ball':.06}
 def limit(k): return round(1000*LIM.get(k,.03 if k[:-1] in('mat','bench','block') else .025 if k=='kettlebell' else .02))
 def measure(m,S):
-    P,Nn,_=mesh(m.b.who); bi,bw=skinw(); g=parts(); o={}; kd=hands(m)
+    P,Nn=worn(m); bi,bw=skinw(); g=parts(); o={}; kd=hands(m)
     def worst(k,v):
         if v>o.get(k,0): o[k]=v
     for t in range(0,m.N,max(1,m.N//12)):

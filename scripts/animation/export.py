@@ -28,12 +28,19 @@ def reach(m,S):
         S1={k:v[t:t+1] for k,v in S.items()}; F=m.b.fk(S1); kind=hands(m); Rw,T=allbones(m.b,S1,F,kind); P,Nn,_=mesh(m.b.who); bi,bw=skinw(); v,_n=dqs(P[::7],Nn[::7],Rw,T,bi[::7],bw[::7]); pts.append(v)
         for a,_a,_c in props(m,F,t/m.N): a=a.reshape(-1,3); pts.append(a[(np.abs(a[:,[0,2]])<1.9).all(1)&(a[:,1]<2.75)])
     P=np.concatenate(pts); return P[np.unique((P@DIRS.T).argmax(0))]
-def hands(m): return {q:'closed' if m.hands[q]['closed'] or 'skippingRope' in m.kinds or m.hands[q]['kind']=='back' else 'flat' if m.hands[q]['kind'] in('floor','wall') or m.hands[q]['down'] is not None else 'open' for q in 'LR'}
+def hands(m):   # how each hand is held: on a handle, round a ball, laid flat, or at rest
+    def one(q):
+        H=m.hands[q]
+        if H['closed'] or 'skippingRope' in m.kinds or H['kind']=='back': return 'closed'
+        if m.name.startswith('shadow-boxing'): return 'fist'
+        return 'ball' if H['kind'] in('ball','gym','touch') else 'flat' if H['kind'] in('floor','wall','laid') or H['down'] is not None else 'open'
+    return {q:one(q) for q in 'LR'}
+def handle(m): return {q:.015 if 'skippingRope' in m.kinds else m.hands[q]['r'] if m.hands[q]['kind']=='grip' else .02 for q in 'LR'}
 if __name__=='__main__':
     import bake; COEF=pickle.load(open('coef.pkl','rb')); man,wom=pickle.load(open(sys.argv[1],'rb')),pickle.load(open(sys.argv[2],'rb')); out=sys.argv[3]; intent=solve.MO; idx={};blob=[];off=0
     for n in sorted(intent):
         m=solve.Move(n,solve.BODY); a,b=[np.c_[frame(d[n][1]),np.round(shapes(w,n,m.N)*8000).astype('<i2')] for w,d in(('SteelMan',man),('SteelWoman',wom))]; assert a.shape==b.shape; kd=hands(m)
-        rad={q:m.hands[q]['r'] if m.hands[q]['kind']=='grip' else .02 for q in 'LR'}
+        rad=handle(m)
         idx[n]=dict(duration=intent[n]['duration'],still=intent[n].get('still',.5),props=m.m['props'],at=off,frames=len(a),hands=[kd['L'],kd['R']],grip=[round(rad['L'],3),round(rad['R'],3)],hull=np.round(reach(m,man[n][1]),3).tolist()); blob+=[a.tobytes(),b.tobytes()]; off+=len(a)*2
     open(out+'/exercise-clips.bin','wb').write(b''.join(blob)); json.dump({'motions':idx},open(out+'/exercise-motions.json','w'),ensure_ascii=False,separators=(',',':'),sort_keys=True); bones(sys.argv[4])
     # a few poses worked out here, for the app's own arithmetic to be held to
