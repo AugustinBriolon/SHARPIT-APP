@@ -98,15 +98,10 @@ extension View {
     }
 
     /// The system's popover out of this word, for what a menu cannot hold: days, an hour, a rule.
-    /// `edge` nil: under the word or over it, wherever there is room — for a line that may stand at the page's foot.
-    func steelPopover<Panel: View>(isPresented: Binding<Bool>, width: CGFloat = 320, edge: Edge? = .top, @ViewBuilder panel: @escaping () -> Panel) -> some View {
-        popover(isPresented: isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: edge) {
-            panel()
-                .frame(width: width)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(SharpitColor.foreground)
-                .presentationCompactAdaptation(.popover)
-        }
+    /// It opens under the word or over it, on the side with room: always under, it was crushed against the
+    /// foot of the page (the athlete's captures, 2026-12-26).
+    func steelPopover<Panel: View>(isPresented: Binding<Bool>, width: CGFloat = 320, @ViewBuilder panel: @escaping () -> Panel) -> some View {
+        modifier(SteelPopover(isPresented: isPresented, width: width, panel: panel))
     }
 
     /// The popover of a page's own menu, under its bar whatever is scrolled. Hung on the page itself, it
@@ -126,4 +121,48 @@ extension View {
             SteelRule(name: name, value: value, scale: SteelRuleScale(range: range, step: step, unit: unit))
         }
     }
+}
+
+/// Which side of a word a panel opens on.
+nonisolated enum SteelRoom {
+    /// What the bar takes at the foot of the screen, and the title at its head.
+    static let foot: CGFloat = 96, head: CGFloat = 100
+    /// The tallest panel, its arrow included.
+    static let panel: CGFloat = 340
+
+    /// The arrow's edge: `.top` hangs the panel under the word, `.bottom` stands it over. Under, as long as
+    /// it fits; else where there is more room.
+    static func edge(of word: CGRect, in height: CGFloat) -> Edge {
+        let under = height - foot - word.maxY, over = word.minY - head
+        return under >= panel || under >= over ? .top : .bottom
+    }
+}
+
+private struct SteelPopover<Panel: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    let width: CGFloat
+    @ViewBuilder let panel: () -> Panel
+    /// Kept without redrawing anything: a scroll moves every word of a page.
+    @State private var place = Place()
+
+    private final class Place {
+        var word = CGRect.zero
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: [CGFloat].self) { proxy in
+                let word = proxy.frame(in: .global)
+                return [word.minY, word.maxY]
+            } action: { place.word = CGRect(x: 0, y: $0[0], width: 0, height: $0[1] - $0[0]) }
+            .popover(isPresented: $isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: isPresented ? SteelRoom.edge(of: place.word, in: screen) : .top) {
+                panel()
+                    .frame(width: width)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(SharpitColor.foreground)
+                    .presentationCompactAdaptation(.popover)
+            }
+    }
+
+    private var screen: CGFloat { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.height }.first ?? 852 }
 }

@@ -27,7 +27,7 @@ struct SteelDishButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Changer l’emoji")
         .accessibilityValue(SteelFoodSigns.shared.sign(name))
-        .steelPopover(isPresented: $isPicking, edge: nil) {
+        .steelPopover(isPresented: $isPicking) {
             SteelSignPanel(name: name) { isPicking = false }
         }
     }

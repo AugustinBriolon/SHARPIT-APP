@@ -421,7 +421,7 @@ struct SteelTellPage: View {
             SteelFoodRow(food.name, note: "\(weighing == food.id ? "\(grams)" : food.gramsText) g", kcal: food.per100g.kcal * (food.gramsValue ?? 0) / 100, isToCheck: food.needsCheck, showsDish: false)
         }
         .buttonStyle(.plain)
-        .steelPopover(isPresented: Binding(get: { weighing == food.id }, set: { if !$0, weighing == food.id { weighing = nil } }), width: 330, edge: nil) {
+        .steelPopover(isPresented: Binding(get: { weighing == food.id }, set: { if !$0, weighing == food.id { weighing = nil } }), width: 330) {
             VStack(alignment: .leading, spacing: 0) {
                 SteelGramsPanel(grams: $grams)
                 ForEach(food.alternatives) { other in

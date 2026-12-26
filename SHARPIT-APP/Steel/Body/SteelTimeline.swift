@@ -51,8 +51,8 @@ nonisolated struct SteelTimelineCut: Equatable, Sendable {
     var mean: Double? { known.isEmpty ? nil : known.reduce(0, +) / Double(known.count) }
 }
 
-/// One measure through time: how far back is chosen under it, a finger reads any point, and where a day has
-/// its own page, the point touched opens it.
+/// One measure through time: how far back is chosen under it, a finger slid along reads any point and leaves
+/// the graph as it was, and where a day has its own page, the point touched opens it.
 struct SteelTimeline: View {
     enum Look { case line, bars }
 
@@ -69,6 +69,7 @@ struct SteelTimeline: View {
     @State private var span = SteelSpan.month
     @State private var finger: Int?
     @State private var width: CGFloat = 1
+    @State private var glances = 0
 
     private static let height: CGFloat = 170
 
@@ -84,6 +85,12 @@ struct SteelTimeline: View {
             }
         }
         .onChange(of: span) { finger = nil }
+        // A point touched that has no page is read for a moment.
+        .task(id: glances) {
+            guard glances > 0, finger != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { rest() }
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -134,10 +141,11 @@ struct SteelTimeline: View {
                 .transition(.opacity)
                 .contentShape(.rect)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                .gesture(DragGesture(minimumDistance: 6).onChanged { touch in point(at: touch.location.x, in: cut) }.onEnded { _ in open(cut) })
+                .gesture(DragGesture(minimumDistance: 6).onChanged { touch in point(at: touch.location.x, in: cut) }.onEnded { _ in rest() })
                 .simultaneousGesture(SpatialTapGesture().onEnded { touch in
                     point(at: touch.location.x, in: cut)
                     open(cut)
+                    glances += 1
                 })
                 .accessibilityElement()
                 .accessibilityLabel(String(localized: "Graphe, \(span.name)"))
@@ -151,6 +159,8 @@ struct SteelTimeline: View {
         finger = place
         SharpitHaptics.play(.notch(major: false))
     }
+
+    private func rest() { withAnimation(.snappy) { finger = nil } }
 
     private func open(_ cut: SteelTimelineCut) {
         guard let finger, cut.slots.indices.contains(finger) else { return }
