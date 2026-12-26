@@ -344,6 +344,19 @@ import Testing
     }
 }
 
+// Seen on the rendered figure, not in the ranges: a knee left soft by an ankle raised onto the floor reads as a crouch.
+@Test func aStandingLegAndAPlankAreStraight() throws {
+    let held: [(String, Double)] = [("barbell-curl", 0), ("lateral-raise", 0.5), ("neck-stretch", 0), ("overhead-press", 0.5), ("deadlift", 0.5), ("burpee", 0.36)]
+    for (key, phase) in held {
+        let bones = Mannequin.bones(try #require(ExerciseMotionLibrary.file.motions[key]), at: phase)
+        for side in ["L", "R"] {
+            let thigh = try #require(bones.first { $0.name == "thigh" + side }), shin = try #require(bones.first { $0.name == "shin" + side })
+            // Along the same line within 15 degrees.
+            #expect(simd_dot(simd_normalize(thigh.to - thigh.from), simd_normalize(shin.to - shin.from)) > 0.966, "\(key): the \(side) knee is bent")
+        }
+    }
+}
+
 @Test func aMedicineBallIsHeldAndAWallSitStaysDown() throws {
     for key in ["medicine-ball-slam", "medicine-ball-chest-pass"] {
         let motion = try #require(ExerciseMotionLibrary.file.motions[key])

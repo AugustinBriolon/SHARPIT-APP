@@ -19,6 +19,7 @@ The mannequin's 301 motions (ADR 0037, ADR 0042) were checked for collisions, cl
 - The body and its forward kinematics are one module, `scripts/exercise_body.py`, shared by the generator and the review.
 - All motions are solved at 60 frames a second, then thinned to 2 mm. Supports hold between the keys, not only on them.
 - A bar on the back is placed on the trunk's own axes in the app.
+- A number is not a look: after the review passes, the motions are drawn with the figure's own shapes and looked at. The first pass had none of the findings above and still left every standing knee soft, a burpee's plank on bent legs and a crouched run. An ankle raised onto the floor now lifts the hips with it, and a leg close to straight opens by its knee's angle (`unlocked`), not by its foot's travel.
 
 ## Options considered
 
