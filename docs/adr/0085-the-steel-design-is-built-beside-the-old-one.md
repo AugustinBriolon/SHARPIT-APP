@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted. Will supersede [ADR 0035](0035-shared-components-turn-clinique-in-place.md) once its last lot removes the Clinique screens.
+Accepted. [ADR 0089](0089-testflight-offers-the-steel-design-behind-a-switch.md) opens it to TestFlight. Will supersede [ADR 0035](0035-shared-components-turn-clinique-in-place.md) once its last lot removes the Clinique screens.
 
 ## Context
 

@@ -1,14 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// Whether this iPhone shows the steel design. Debug builds only, until it is released
-/// (`docs/adr/0085`).
-enum SteelPreview {
-    static let key = "sharpit.steelPreview"
-    /// On until turned off: a Debug build is there to judge the steel design.
-    static let isOnAtFirst = true
-}
-
 /// What the shell reads a day from.
 typealias SteelDayServing = TodayServing & SleepServing & RecoveryServing & EffortServing & NutritionServing
 typealias SteelPlanServing = PlannedSessionServing & PlannedSessionLinking & PlannedSessionMutating

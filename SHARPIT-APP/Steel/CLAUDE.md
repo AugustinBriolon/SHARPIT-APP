@@ -1,6 +1,6 @@
 # Steel
 
-The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in the app's own design system since `docs/adr/0087`: their paths are new, their look is the one of the shipped screens of 2026-12-21. « Steel » is only the name of the directory and of its types; nothing looks like metal any more. Unreleased: reached in Debug builds only (`SteelPreview`, Paramètres → « Nouveau design », `-sharpit.steelPreview NO` for the shipped app).
+The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in the app's own design system since `docs/adr/0087`: their paths are new, their look is the one of the shipped screens of 2026-12-21. « Steel » is only the name of the directory and of its types; nothing looks like metal any more. Unreleased: on at first in Debug builds, off at first in TestFlight, never in the App Store (`SteelShown`, `docs/adr/0089`; Paramètres → « Nouveau design », `-sharpit.steelPreview NO` for the shipped app).
 
 **The look.** Read `docs/adr/0035`, `0043` and `0076`: a flat sheet, SF Pro in two weights, slate for what is said beside, hairlines between rows, hues on glyphs, rings and charts only. The pieces here (`SteelLeaf`, `SteelItem`, `GlassWord`, `SteelEngraving`, `SteelTrack`…) take every colour and size from `SharpitColor`, `SharpitTypography` and the Clinique primitives: never a value of their own.
 
@@ -91,7 +91,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The first opening, Pro and « Toi » (lot 8, 2026-12-23).** `Start/` holds what stands before the app (`SteelWelcomePage`, `SteelSignInPage`, the first questions, the consents owed again, an account that will not open), `Pro/` what is sold and where the athlete stands with it, `Me/` everything Paramètres held (`SteelMePage`).
 
-- **`AuthGate` and `AccountGate` show the steel pages when `SteelPreview` is on** (Debug only); the shipped ones stay under them untouched. `SteelSignInFlow` repeats `SharpitAuthDrawer`'s calls until that drawer goes with the Clinique screens: a fix in one goes in both.
+- **`AuthGate` and `AccountGate` show the steel pages when `SteelShown` is true**; the shipped ones stay under them untouched. `SteelSignInFlow` repeats `SharpitAuthDrawer`'s calls until that drawer goes with the Clinique screens: a fix in one goes in both.
 - **`OnboardingStore` is the shipped one, step for step.** Two of its steps may be one page (`SteelFirstStage`): the goal and its detail (`SteelAimSteps`), who and measures. « Garder la forme » has no detail step: the kind is only left standing on `.goal`.
 - **An age is said on the rule and kept as a birth date** in the middle of that year (`SteelAge`); the exact day is given in « Toi ». A height or a weight not touched stays pale and is not sent.
 - **What is agreed to is worded as shipped**, letter for letter: consents, the medical disclaimer, the renewal terms beside the button (App Review 3.1.2), what an assistant will read before its address is copied (5.1.2). Apple's and Google's buttons are drawn by their owners.

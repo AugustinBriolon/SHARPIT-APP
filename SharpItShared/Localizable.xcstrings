@@ -96177,6 +96177,22 @@
           }
         }
       }
+    },
+    "Avant-première" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant-première"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

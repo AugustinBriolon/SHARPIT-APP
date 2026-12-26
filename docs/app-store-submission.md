@@ -121,13 +121,11 @@ from 2026-12-23 on. Checked for TestFlight, from the last accepted build (`bc6b6
 
 | Change | Verdict | Guideline |
 | --- | --- | --- |
-| A photo of a meal, or joined to a question for the coach, is read by the AI provider | risk — notice and explicit yes before the first one, purpose string and manifest say it; the privacy policy does not (below) | 5.1.1(i), 5.1.2(i) |
-| The new pages of `Steel/` are compiled in, and opened by Debug builds only (`docs/adr/0085`) | risk, low — said in the notes below | 2.3.1, 2.5.19 |
+| A photo of a meal, or joined to a question for the coach, is read by the AI provider | risk — notice and explicit yes before the first one, purpose string and manifest say it, and the privacy policy since 2026-12-26 | 5.1.1(i), 5.1.2(i) |
+| The new pages of `Steel/` are offered in TestFlight behind Paramètres › « Nouveau design », off at first, never in a copy from the App Store (`docs/adr/0089`) | risk, low — a named switch, same consents, purchases and account deletion as the shipped pages; said in the notes below | 2.3.1, 2.5.19 |
 | Onboarding, sore zones, coach composer and data cards, iOS 26 at least | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
 
-**Before the App Store submission**: the privacy policy (SHARPIT-WEBAPP,
-`apps/hub/content/legal/PRIVACY_PAGE_FR_V0.md`) still says the camera is used only for barcodes and that the
-picture is never sent. It must name meal and coach photos. Check too that Photos is published in App Privacy.
+**Before the App Store submission**: check that Photos is published in App Privacy.
 
 Review notes to add for 1.4:
 
@@ -135,7 +133,8 @@ Review notes to add for 1.4:
 > les aliments ; Coach › « + » : une photo peut être jointe à une question. Avant la première photo, un
 > écran dit qu'elle est lue par notre fournisseur d'IA, qu'elle n'est pas conservée et que sa localisation
 > est retirée, et demande un accord explicite.
-> L'app contient le code d'un nouveau design en préparation. Aucun écran ne l'ouvre dans cette version.
+> Paramètres › « Nouveau design » : un aperçu du prochain design, proposé aux testeurs TestFlight et éteint au
+> départ. L'environnement de review le montre aussi. La version de l'App Store ne le propose pas.
 
 ## Version 1.1 — App Review gate (2026-12-03)
 

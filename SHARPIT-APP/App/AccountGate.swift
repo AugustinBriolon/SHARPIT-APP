@@ -209,12 +209,9 @@ struct AccountGate<Content: View>: View {
         return token
     })
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
-    #if DEBUG
-    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
-    #endif
+    @SteelShown() private var showsSteel
     @ViewBuilder var content: () -> Content
 
-    #if DEBUG
     /// The steel pages where the app is not open yet; nil leaves the shipped ones.
     private var steelStop: AnyView? {
         guard showsSteel else { return nil }
@@ -235,16 +232,11 @@ struct AccountGate<Content: View>: View {
             ))
         }
     }
-    #endif
 
     var body: some View {
         ZStack {
             SharpitCanvasBackground()
-            #if DEBUG
             if let steelStop { steelStop.transition(.opacity) } else { shipped }
-            #else
-            shipped
-            #endif
         }
         // The wall, the wizard or a failure is the screen: the splash may go. Ready waits on Résumé.
         .onChange(of: model.status, initial: true) { _, status in
