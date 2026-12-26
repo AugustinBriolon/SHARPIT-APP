@@ -49,6 +49,7 @@ struct SteelProgrammePage: View {
 
     @State private var isStarting = false
     @State private var isStopping = false
+    @State private var isConfirming = false
 
     private var zone: V1SensitiveZone? { store.zones.zone(zoneId) }
     private var programme: V1Programme? {
@@ -62,7 +63,11 @@ struct SteelProgrammePage: View {
                 head(programme).padding(.top, 8)
                 Text(programme.verdict).font(SteelType.label).lineSpacing(3).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
                 // Read before the first exercise, then folded away.
-                if !isFollowed || programme.mustSee != nil { signs(programme).padding(.top, 30) }
+                if !isFollowed || programme.mustSee != nil {
+                    signs(programme).padding(.top, 30)
+                    worthAsking(programme).padding(.top, 26)
+                }
+                if isFollowed, let next = programme.toConfirm, let phase = programme.phase { ready(for: next, after: phase).padding(.top, 30) }
                 if let phase = programme.phase { now(phase).padding(.top, 30) }
                 more(programme).padding(.top, 30)
                 if let error = store.zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
@@ -114,12 +119,37 @@ struct SteelProgrammePage: View {
         }
     }
 
+    /// The slower signs, shown before starting too: a focal pain on a bone is one of them (SHARPIT ADR-238).
+    private func worthAsking(_ programme: V1Programme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "Parles-en à un médecin ou à un kiné si")).padding(.bottom, 4)
+            ForEach(programme.consult, id: \.self) { SteelItem($0) }
+        }
+    }
+
+    /// A quiet pain opens the next phase; what the body can do, only the athlete can say.
+    private func ready(for next: V1Programme.NextPhase, after phase: V1Programme.Phase) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "Prêt pour la suite ?"), trailing: next.title)
+            Text(phase.nextWhen).font(SteelType.label).lineSpacing(3).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
+            Button("Oui, j’y arrive") {
+                guard let zone else { return }
+                isConfirming = true
+                Task {
+                    await store.zones.confirm(next, for: zone)
+                    isConfirming = false
+                }
+            }
+            .buttonStyle(.steelCold).disabled(isConfirming).padding(.top, 6)
+        }
+    }
+
     private func now(_ phase: V1Programme.Phase) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SteelHead(title: phase.title, trailing: SteelProgrammeWords.rhythm(phase))
             Text(phase.goal).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
             ForEach(phase.exercises, id: \.self) { SteelProgrammeExercise(exercise: $0) }
-            SteelFoldedItem(name: String(localized: "Quand passer à la suite")) { Text(phase.nextWhen) }
+            if programme?.toConfirm == nil { SteelFoldedItem(name: String(localized: "Quand passer à la suite")) { Text(phase.nextWhen) } }
         }
     }
 
@@ -128,7 +158,7 @@ struct SteelProgrammePage: View {
             SteelHead(title: String(localized: "À savoir")).padding(.bottom, 4)
             if let check = programme.selfCheck { SteelFoldedItem(name: String(localized: "Regarde d’où ça vient")) { Text(check) } }
             if isFollowed, programme.mustSee == nil { SteelFoldedItem(name: String(localized: "Vois un médecin sans attendre si")) { lines(programme.urgent) } }
-            SteelFoldedItem(name: String(localized: "Parles-en à un médecin ou à un kiné si")) { lines(programme.consult) }
+            if isFollowed, programme.mustSee == nil { SteelFoldedItem(name: String(localized: "Parles-en à un médecin ou à un kiné si")) { lines(programme.consult) } }
             SteelFoldedItem(name: String(localized: "Et tes séances")) {
                 VStack(alignment: .leading, spacing: 10) {
                     sport(String(localized: "Course"), programme.training.run)

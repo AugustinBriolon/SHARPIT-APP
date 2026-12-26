@@ -34,6 +34,12 @@ nonisolated struct V1Programme: Decodable, Equatable, Hashable, Identifiable, Se
         let url: String
     }
 
+    /// The next phase, open but waiting for the athlete to say they can do what it takes (SHARPIT ADR-238).
+    struct NextPhase: Decodable, Equatable, Hashable, Sendable {
+        let key: String
+        let title: String
+    }
+
     /// Why someone must be seen: a suspected fracture, a pain too strong, or weeks that changed nothing.
     enum SeeSomeone: String, Sendable {
         case referral
@@ -50,6 +56,7 @@ nonisolated struct V1Programme: Decodable, Equatable, Hashable, Identifiable, Se
     let consult: [String]
     let startedAt: String?
     let phaseKey: String
+    let toConfirm: NextPhase?
     /// Empty when someone must be seen first.
     let phases: [Phase]
     private let seeSomeone: String?

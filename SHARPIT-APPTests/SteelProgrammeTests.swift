@@ -27,6 +27,20 @@ struct SteelProgrammeTests {
         #expect(!programme.urgent.isEmpty)
     }
 
+    @Test("A quiet pain opens the next phase, and the athlete's yes is what the web is sent")
+    func confirming() async throws {
+        let programme = try read(SteelProgrammeDemo.confirming())
+        #expect(programme.toConfirm == .init(key: "rebuild", title: "Reconstruire"))
+        #expect(programme.phase?.key == "calm")
+        #expect(try read(SteelProgrammeDemo.followed).toConfirm == nil)
+
+        let client = ConfirmingClient()
+        let store = SensitiveZonesStore(client: client, tokenProvider: { "token" })
+        let zone = try JSONDecoder().decode(V1SensitiveZone.self, from: Data(#"{"id":"z","title":"Genou","category":"PAIN","categoryLabel":"","status":"ACTIVE","statusLabel":"","startDate":"2026-12-01T00:00:00.000Z","strategyLabel":"","strategyDetail":""}"#.utf8))
+        await store.confirm(try #require(programme.toConfirm), for: zone)
+        #expect(await client.said == ["z rebuild"])
+    }
+
     /// The movements the web sends without a picture (`rehab-programmes.json`).
     @Test("A movement without a picture borrows none from a near name")
     func neighbours() {
@@ -63,6 +77,16 @@ struct SteelProgrammeTests {
         #expect(!SteelSpelling.isSameSentence("Voici le texte : genou droit", as: "genou droi"))
         #expect(!SteelSpelling.isSameSentence("épaule droite", as: "genou droit"))
     }
+}
+
+private actor ConfirmingClient: SensitiveZoneServing {
+    private(set) var said: [String] = []
+    func confirmPhase(_ phaseKey: String, noteId: String, token _: String) async throws { said.append("\(noteId) \(phaseKey)") }
+    func sensitiveZonesData(token _: String) async throws -> Data { Data(#"{"bodyParts":[],"recentSessions":[],"zones":[]}"#.utf8) }
+    func createNote(_: CreatePhysicalNoteInput, token _: String) async throws {}
+    func updateNote(id _: String, patch _: PhysicalNotePatch, token _: String) async throws {}
+    func addCheckin(noteId _: String, input _: PhysicalCheckinInput, token _: String) async throws {}
+    func deleteNote(id _: String, token _: String) async throws {}
 }
 
 private struct PickyClient: SensitiveZoneServing {

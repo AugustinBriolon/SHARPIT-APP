@@ -60,12 +60,15 @@ nonisolated protocol SensitiveZoneServing: PhysicalNoteCreating {
     func deleteNote(id: String, token: String) async throws
     /// Starts a programme on a zone, or stops the one followed (nil).
     func followProgramme(_ programmeId: String?, noteId: String, token: String) async throws
+    /// The athlete says they can do what the next phase takes.
+    func confirmPhase(_ phaseKey: String, noteId: String, token: String) async throws
     /// What a pain written in the athlete's words says; nothing is kept.
     func readPain(_ text: String, token: String) async throws -> V1PainReading
 }
 
 nonisolated extension SensitiveZoneServing {
     func followProgramme(_: String?, noteId _: String, token _: String) async throws {}
+    func confirmPhase(_: String, noteId _: String, token _: String) async throws {}
     func readPain(_: String, token _: String) async throws -> V1PainReading { throw SharpitAPIError.server }
 }
 
@@ -116,6 +119,10 @@ actor PhysicalNoteClient: SensitiveZoneServing {
 
     func followProgramme(_ programmeId: String?, noteId: String, token: String) async throws {
         _ = try await send("/api/v1/physical-notes/\(noteId)", method: "PATCH", body: ProgrammeChoice(programmeId: programmeId), token: token)
+    }
+
+    func confirmPhase(_ phaseKey: String, noteId: String, token: String) async throws {
+        _ = try await send("/api/v1/physical-notes/\(noteId)", method: "PATCH", body: ["programmePhase": phaseKey], token: token)
     }
 
     func readPain(_ text: String, token: String) async throws -> V1PainReading {

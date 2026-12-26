@@ -100850,6 +100850,38 @@
         }
       }
     },
+    "Prêt pour la suite ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready for the next step?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prêt pour la suite ?"
+          }
+        }
+      }
+    },
+    "Oui, j’y arrive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, I can do it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, j’y arrive"
+          }
+        }
+      }
+    },
     "Arrêter ce programme ?" : {
       "localizations" : {
         "en" : {
