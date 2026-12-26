@@ -114,6 +114,29 @@ Update `docs/beta-testflight.md` « Beta App Review notes » with the demo accou
 > Apple Santé est optionnel et en lecture/écriture limitée (journal alimentaire, poids). Les données
 > de santé ne sont jamais synchronisées sur iCloud.
 
+## Version 1.4 — App Review gate (2026-12-26)
+
+`MARKETING_VERSION` is 1.4: Apple closed the 1.3 train once 1.3 was approved, and refused every upload
+from 2026-12-23 on. Checked for TestFlight, from the last accepted build (`bc6b6672`, 2026-12-18).
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| A photo of a meal, or joined to a question for the coach, is read by the AI provider | risk — notice and explicit yes before the first one, purpose string and manifest say it; the privacy policy does not (below) | 5.1.1(i), 5.1.2(i) |
+| The new pages of `Steel/` are compiled in, and opened by Debug builds only (`docs/adr/0085`) | risk, low — said in the notes below | 2.3.1, 2.5.19 |
+| Onboarding, sore zones, coach composer and data cards, iOS 26 at least | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
+
+**Before the App Store submission**: the privacy policy (SHARPIT-WEBAPP,
+`apps/hub/content/legal/PRIVACY_PAGE_FR_V0.md`) still says the camera is used only for barcodes and that the
+picture is never sent. It must name meal and coach photos. Check too that Photos is published in App Privacy.
+
+Review notes to add for 1.4:
+
+> Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
+> les aliments ; Coach › « + » : une photo peut être jointe à une question. Avant la première photo, un
+> écran dit qu'elle est lue par notre fournisseur d'IA, qu'elle n'est pas conservée et que sa localisation
+> est retirée, et demande un accord explicite.
+> L'app contient le code d'un nouveau design en préparation. Aucun écran ne l'ouvre dans cette version.
+
 ## Version 1.1 — App Review gate (2026-12-03)
 
 Scope: the 22 commits on `main` after build `202612010630` (the last upload before 2026-12-03).
