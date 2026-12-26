@@ -7,7 +7,7 @@ import Observation
 /// is read at a time and its picture is kept, so a food is asked about once.
 @Observable
 final class SteelFoodSigns {
-    static let shared = SteelFoodSigns(isAllowed: {
+    static let shared = SteelFoodSigns(defaults: .standard, isAllowed: {
         UserDefaults.standard.string(forKey: OnDeviceSuggestionsPreference.storageKey) == OnDeviceSuggestionsPreference.on.rawValue
             && OnDeviceNoteKindSuggester().isAvailable
     }, pick: SteelFoodSignModel.pick)
@@ -24,7 +24,7 @@ final class SteelFoodSigns {
     @ObservationIgnored private var asked: Set<String> = []
     @ObservationIgnored private var loop: Task<Void, Never>?
 
-    init(defaults: UserDefaults = .standard, isAllowed: @escaping () -> Bool, pick: @escaping @Sendable (String) async -> String?) {
+    init(defaults: UserDefaults, isAllowed: @escaping () -> Bool, pick: @escaping @Sendable (String) async -> String?) {
         (self.defaults, self.isAllowed, self.pick) = (defaults, isAllowed, pick)
         chosen = defaults.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
     }
@@ -101,7 +101,7 @@ nonisolated enum SteelFoodSignModel {
 
     static func sign(for picture: String) -> String? { pictures.first { $0.name == picture }?.sign }
 
-    @concurrent static func pick(_ name: String) async -> String? {
+    static func pick(_ name: String) async -> String? {
         let session = LanguageModelSession(instructions: instructions)
         // Greedy: the same food always takes the same picture.
         let answer = try? await session.respond(to: name, generating: SteelFoodPicture.self, options: GenerationOptions(sampling: .greedy)).content
