@@ -95969,22 +95969,6 @@
         }
       }
     },
-    "Garder cette heure" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep this time"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garder cette heure"
-          }
-        }
-      }
-    },
     "Je lis ta nuit" : {
       "localizations" : {
         "en" : {

@@ -10,6 +10,10 @@ struct SteelSleepPage: View {
     @State private var isAiming = false
     @State private var isSettingBed = false
     @State private var bed = Date.now
+    /// The hour set and not sent yet.
+    @State private var unsent: Int?
+    /// Whether an hour was already set as the panel opened: a button coming in meanwhile moved the wheels.
+    @State private var hadBed = false
     /// Five minutes a mark.
     @State private var aim = 96
 
@@ -203,23 +207,39 @@ struct SteelSleepPage: View {
     private func bedtime(_ profile: V1AthleteProfile) -> some View {
         Button {
             bed = SleepTargetsSheet.date(fromMinutes: profile.sleepBedtimeTargetMin ?? 1_350)
+            hadBed = profile.sleepBedtimeTargetMin != nil
             isSettingBed = true
         } label: {
-            SteelSetting(name: String(localized: "Heure de coucher"), value: profile.sleepBedtimeTargetMin.map { SteelBodyWords.clock(Double($0)) } ?? String(localized: "conseillée"))
+            SteelSetting(name: String(localized: "Heure de coucher"), value: (unsent ?? profile.sleepBedtimeTargetMin).map { SteelBodyWords.clock(Double($0)) } ?? String(localized: "conseillée"))
         }
         .buttonStyle(.sharpitPressable)
         .steelPopover(isPresented: $isSettingBed, width: 300) {
             VStack(spacing: 12) {
-                DatePicker("Ton heure de coucher", selection: $bed, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
-                Button("Garder cette heure") { keepBed(SleepTargetsSheet.minutes(from: bed)) }.buttonStyle(.steelCold)
-                if profile.sleepBedtimeTargetMin != nil { GlassWord(String(localized: "Suivre l’heure conseillée"), size: 15) { keepBed(nil) } }
+                DatePicker("Ton heure de coucher", selection: Binding(get: { bed }, set: { (bed, unsent) = ($0, SleepTargetsSheet.minutes(from: $0)) }), displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
+                if hadBed { GlassWord(String(localized: "Suivre l’heure conseillée"), size: 15) { followAdvice() } }
             }
             .padding(16)
         }
+        .task(id: unsent) {
+            guard unsent != nil else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Task.isCancelled { sendBed() }
+        }
+        .onChange(of: isSettingBed) { _, isOpen in if !isOpen { sendBed() } }
+        .onDisappear { sendBed() }
     }
 
-    private func keepBed(_ minutes: Int?) {
-        isSettingBed = false
+    /// Sent once the wheels have rested, or as the panel closes, with no button to confirm it (the athlete,
+    /// 2026-12-26). Never at each turn: the hours then the minutes were two writes, and the older could land last.
+    private func sendBed() {
+        guard let minutes = unsent else { return }
+        unsent = nil
         store.aim(bedtime: minutes)
+    }
+
+    private func followAdvice() {
+        unsent = nil
+        isSettingBed = false
+        store.aim(bedtime: nil)
     }
 }
