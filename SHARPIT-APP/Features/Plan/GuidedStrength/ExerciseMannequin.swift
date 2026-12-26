@@ -660,8 +660,8 @@ final class MannequinRig {
             case .medicineBall: entity.position = middle + offset
             case .kettlebell: entity.position = prop.hand == "R" ? handPoints[1] : prop.hand == "L" ? handPoints[0] : middle
             case .barbellOnBack:
-                // It turns with the shoulders it rests on.
-                entity.position = chest + turn.act(offset)
+                // It rides the trunk: leaning forward, it stays on the shoulders instead of over the neck.
+                entity.position = chest + Self.basis(along: simd_normalize(chest - hips), across: across).act(offset)
                 entity.orientation = turn
             case .barbellOnHips: entity.position = hips + offset
             case .dipBars: entity.position = handPoints[min(index, 1)]

@@ -461,6 +461,16 @@ variants, sharing their movement's « Comment faire »). « À propos » opens o
 (`MuscleMap`, our own outlines): the catalog's target in red, what the movement also recruits paler
 (`MuscleSecondary`). « Comment faire » closes the Guide tab, under YouTube and the figures.
 
+**Motions reviewed as a body (the athlete's call, 2026-12-26; `docs/adr/0088`).** `exercise-motions.py` ends on
+`exercise_biomechanics.py`, which reads every frame the app shows (60 a second), not only the keys, and fails the
+run on any finding: joint ranges that depend on the neighbouring joints, what is planted sliding, the
+zero-moment point (load included) leaving the feet, a flight that does not fall at g, a joint that jolts, a
+medicine ball the hands do not hold. The body itself (`exercise_body.py`) is shared by the two scripts and must
+match `Mannequin.bones`. A new motion that leaps or steps is written in seconds with `by_frame`; a held one with
+`planted`. Never widen a limit to let a motion through: the limits say why they are what they are. A bar on the
+back rides the trunk (`MannequinRig`), as the scripts assume. What it cannot see: joint torques, a spine that
+bends (the trunk is one block), hands and feet (not drawn). After changing a motion, re-render its pictures.
+
 **Every catalog exercise drawn (the athlete's call, 2026-11-28).** All 1,324: `exercise_coverage.py` reads
 its `FIRST` rules (the equipment and skills added last) before the general ones, and files the few it
 cannot name under the plain motion of the muscle the catalog says they work (`FALLBACK`, 11 of them, 6
@@ -478,7 +488,7 @@ dataset's GIFs, its thumbnails, the CDN and the « © Gym visual » notice are g
 (`ExerciseMediaCatalog` keeps ids, names and what each works; « Évolution » shows the mannequin). Measured
 first: the poses file was decoded whole on the main thread at the first picture of a list. Now
 `exercise-catalog.json` (32 KB: which motion draws an exercise) is read apart from
-`exercise-motions.json` (the poses, 840 KB), which `ExerciseMotionLibrary.warmUp` decodes off the main
+`exercise-motions.json` (the poses, 2.6 MB since every motion is sampled, 0.3 MB compressed), which `ExerciseMotionLibrary.warmUp` decodes off the main
 thread once the first screen is up, with the « Comment faire » texts. The pictures are HEIC (2.57 MB of
 PNG → 0.41 MB), decoded once each off the main thread and kept ready to draw
 (`ExerciseThumbCache`, `preparingForDisplay`); a row shows its tile until then.
