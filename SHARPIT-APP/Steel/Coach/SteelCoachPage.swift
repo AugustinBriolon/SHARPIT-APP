@@ -28,6 +28,9 @@ struct SteelCoachPage: View {
     @State private var isHere = false
     /// Counts the times the page has come to rest: what it reads waits for that, or it would redraw as it moves.
     @State private var visits = 0
+    /// Whether the system's bar is hidden here. Changed only while the page is shown: asked for from behind another
+    /// tab, as a strength session ended, it hid the bar of that tab for good.
+    @State private var hidesBar: Bool?
     /// False while the page arrives: a second touch on the coach's button fell on the field, and brought the keyboard up.
     @State private var isSettled = false
     @State private var arriving: Task<Void, Never>?
@@ -41,6 +44,8 @@ struct SteelCoachPage: View {
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(CoachInboxStore.self) private var inbox: CoachInboxStore?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct BarAsk: Equatable { var folds, isShown: Bool }
 
     private var talk: CoachStore { store.talk }
 
@@ -73,7 +78,10 @@ struct SteelCoachPage: View {
                 }
             }
             .steelPage()
-            .toolbarVisibility(wayBack == nil ? .automatic : .hidden, for: .tabBar)
+            .toolbarVisibility(hidesBar ?? (wayBack != nil) ? .hidden : .automatic, for: .tabBar)
+            .onChange(of: BarAsk(folds: wayBack != nil, isShown: router.selectedTab == .coach), initial: true) { _, ask in
+                if ask.isShown || hidesBar == nil { hidesBar = ask.folds }
+            }
             .steelPush(item: $leaf) { leaf in
                 Group {
                     switch leaf {
