@@ -105,10 +105,10 @@ def _butter(m):
     a=f([.12,.99,0],[.2,1,0],[.46,.24,.17]); b=f([.5,.87,0],[.62,.78,0],[.46,.22,.17]); return keyed(m,[(0,p,a),(.12,p,a),(.5,p,b),(.65,p,b),(1,p,a)])
 def _rope(m):
     T=[.06,1,0]
-    def f(y,hl,hr,k): return ([0,y,0],dict(foot=[.45,-.9,0],neck=[.05,1,0],torso=T,thigh=[.74,-.67+k,.1],shin=[-.22,-.97,-.13],**arms([0,y,0],T,[.27,hl,.0],[.27,hr,.0],(-.25,-1,.75))))
-    a=f(1.0,1.94,1.58,0); b=f(1.12,1.94,1.58,-.12); c=f(1.12,1.58,1.94,-.12); d=f(1.0,1.58,1.94,0)
+    def f(y,hl,hr,k): return ([0,y,0],dict(foot=[.45,-.9,0],neck=[.05,1,0],torso=T,thigh=[.74,-.67+k,.1],shin=[-.22,-.97,-.13],**arms([0,y,0],T,[.27,hl,.0],[.27,hr,.0],(-.25,-1,.95))))
+    a=f(1.0,1.98,1.54,0); b=f(1.12,1.98,1.54,-.12); c=f(1.12,1.54,1.98,-.12); d=f(1.0,1.54,1.98,0)
     # pulls on one hand while the other goes up
-    return keyed(m,[(0,)+a,(.32,)+b,(.5,)+f(1.03,1.58,1.94,.06),(.82,)+f(1.12,1.58,1.94,-.12),(1,)+a],[{'at':[.27,0,0],'kind':'pole','size':[.04,3.2,.04]}])
+    return keyed(m,[(0,)+a,(.32,)+b,(.5,)+f(1.03,1.54,1.98,.06),(.82,)+f(1.12,1.54,1.98,-.12),(1,)+a],[{'at':[.27,0,0],'kind':'pole','size':[.04,3.2,.04]}])
 def _skip(m):
     f=lambda y,k:([0,.9+y,0],dict(foot=[.95-k*.3,-.3-k*.5,0],neck=[.06,1,0],torso=[.03,1,0],shin=[-.1*(1-k),-1,0],thigh=[.1*(1-k),-1,.03],upperArm=[-.05,-1,.32],forearm=[.62,-.42,.66])); a,b=f(-.02,0),f(.075,1); return keyed(m,[(0,)+a,(.5,)+b,(1,)+a],[{'kind':'skippingRope'}])
 def _hyper(m):
@@ -297,6 +297,13 @@ class Move:
         rest={'barbell':.2,'dumbbells':.09,'kettlebell':.24,'medicineBall':.12}; foot=max((v for k,v in rest.items() if k in K_),default=.05)
         for h in new:
             o=s.hands[h]['pos']; near=np.clip((.50-o[:,1:2])/.22,0,1); y=new[h][:,1:2]; new[h]=np.c_[new[h][:,:1],np.maximum(y*(1-near)+o[:,1:2]*near,foot),new[h][:,2:]]; s.hands[h]['pos']=new[h]
+    def astray(s):   # how far an arm meant straight is from it, in degrees
+        o=0
+        for h in 'LR':
+            if s.hands[h]['kind']!='grip': continue
+            g=s.g[h]; m=np.degrees(np.arccos(np.clip((g['ua']*g['fa']).sum(-1),-1,1))); k=m<35
+            if k.any(): o=max(o,(np.degrees(s.S['q'][:,SI['elbow'+h]])-m)[k].max())
+        return o
     def mirrored(s,S):
         M_=np.diag([1,1,-1.]); q=S['q']; o=np.zeros_like(q)
         for n,i in SI.items(): o[:,i]=(-1 if n in('sp_s','sp_t','ch_s','ch_t','nk_s','nk_t') else 1)*q[:,SI[n[:-1]+{'L':'R','R':'L'}[n[-1]]] if n[-1] in 'LR' else i]
@@ -498,6 +505,9 @@ class Move:
             if k=='floor' or k.startswith('box') or k=='ballp':
                 dist=d[k][0]; names=s.b.cn; ok=np.array([not n.startswith(('palm','fing','heel','toes')) and not any(n.startswith(a) and np.abs(s.g[n[-1]][g_][:,1]).mean()>.35 for a,g_ in(('foreArm','fa'),('upperArm','ua'),('shin','sn'),('thigh','th'))) for n in names]); near=(dist<(.10 if s.lie else .055))&ok; s.touch[k]=near&(near.mean(0)>.7)
         s.reach(F); W.update(hold=45.,axis=3.,solid=40.,gap=.004,touch=8.,smooth=8.,calm=1.5); s.solve(W,14); s.reach(s.F); W.update(hold=90.,solid=90.,gap=.006,touch=14.); s.solve(W,14)
+        for _ in range(2):   # the shoulder has moved since the handle was placed: a few centimetres bend a straight arm by half a right angle
+            if s.astray()<14: break
+            s.reach(s.F); s.solve(W,10)
         for k in range(5):   # insist where it still catches
             f=s.report()
             if not f: break

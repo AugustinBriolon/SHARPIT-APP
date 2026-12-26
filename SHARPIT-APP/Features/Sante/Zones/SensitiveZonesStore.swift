@@ -135,6 +135,13 @@ final class SensitiveZonesStore {
         }
     }
 
+    @discardableResult
+    func confirm(_ phase: V1Programme.NextPhase, for zone: V1SensitiveZone) async -> Bool {
+        await perform(String(localized: "Le programme n’a pas pu être enregistré.")) { token in
+            try await client.confirmPhase(phase.key, noteId: zone.id, token: token)
+        }
+    }
+
     /// Nil when it could not be read: the athlete then points at the body as before.
     func readPain(_ text: String) async -> V1PainReading? {
         guard let token = try? await tokenProvider() else { return nil }

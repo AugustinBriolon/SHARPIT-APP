@@ -116,10 +116,12 @@ private struct SteelDemoTests: ThresholdTestServing {
     )
 
     func status(token _: String) async throws -> V1ThresholdTestStatus {
-        V1ThresholdTestStatus(due: [.init(sport: "BIKE", testId: "bike-ftp-20", title: "", summary: String(localized: "20 minutes à fond, après un bon échauffement."))], scheduled: [], results: [Self.swim])
+        V1ThresholdTestStatus(due: [.init(sport: "BIKE", testId: "bike-ftp-20", title: "", summary: String(localized: "20 minutes à fond, après un bon échauffement."))], scheduled: [], results: UserDefaults.standard.string(forKey: "SharpitSteelDemo") == "week" ? [] : [Self.swim], proposal: .init(
+            sport: "BIKE", testId: "bike-ftp-20", reason: "estimated", date: TrainingDayId.today(now: SteelSeasonDemo.day(2)), replaces: .init(sessionId: "tempo", title: "Seuil")
+        ))
     }
 
-    func schedule(testId _: String, date _: String, token _: String) async throws {}
+    func schedule(testId _: String, date _: String, replacing _: String?, token _: String) async throws {}
     func apply(sessionId _: String, seconds400 _: Int?, seconds200 _: Int?, token _: String) async throws {}
 }
 

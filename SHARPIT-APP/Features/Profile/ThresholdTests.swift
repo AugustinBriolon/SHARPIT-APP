@@ -41,14 +41,31 @@ nonisolated struct V1ThresholdTestStatus: Codable, Equatable, Sendable {
         var id: String { sessionId }
     }
 
+    /// The one test worth doing now, on its day, in the place of a session (SHARPIT ADR-237).
+    struct Proposal: Codable, Equatable, Sendable {
+        struct Replaced: Codable, Equatable, Sendable {
+            let sessionId: String
+            let title: String?
+        }
+
+        let sport: String
+        let testId: String
+        /// `missing`, `estimated` or `stale`.
+        let reason: String
+        let date: String
+        let replaces: Replaced
+    }
+
     let due: [Due]
     let scheduled: [Scheduled]
     let results: [Result]
+    /// Nil too from a server or a kept answer that does not know it.
+    var proposal: Proposal?
 }
 
 nonisolated protocol ThresholdTestServing: Sendable {
     func status(token: String) async throws -> V1ThresholdTestStatus
-    func schedule(testId: String, date: String, token: String) async throws
+    func schedule(testId: String, date: String, replacing sessionId: String?, token: String) async throws
     func apply(sessionId: String, seconds400: Int?, seconds200: Int?, token: String) async throws
 }
 
@@ -81,8 +98,9 @@ actor ThresholdTestClient: ThresholdTestServing {
         try JSONDecoder().decode(V1ThresholdTestStatus.self, from: try await send("/api/v1/threshold-tests", token: token))
     }
 
-    func schedule(testId: String, date: String, token: String) async throws {
-        let body: [String: Any] = ["testId": testId, "date": date]
+    func schedule(testId: String, date: String, replacing sessionId: String?, token: String) async throws {
+        var body: [String: Any] = ["testId": testId, "date": date]
+        if let sessionId { body["replacesSessionId"] = sessionId }
         try await SharpitRetry.run { _ = try await send("/api/v1/threshold-tests", method: "POST", body: body, token: token) }
     }
 
@@ -139,10 +157,21 @@ final class ThresholdTestStore {
 
     /// True once the test is in the plan.
     func schedule(_ due: V1ThresholdTestStatus.Due, on day: String) async -> Bool {
-        busy.insert(due.testId)
-        defer { busy.remove(due.testId) }
+        await schedule(due.testId, on: day, replacing: nil)
+    }
+
+    /// The session planned becomes the test. Read again either way: the plan may have moved since.
+    func accept(_ proposal: V1ThresholdTestStatus.Proposal) async -> Bool {
+        let isIn = await schedule(proposal.testId, on: proposal.date, replacing: proposal.replaces.sessionId)
+        if !isIn { await load() }
+        return isIn
+    }
+
+    private func schedule(_ testId: String, on day: String, replacing sessionId: String?) async -> Bool {
+        busy.insert(testId)
+        defer { busy.remove(testId) }
         do {
-            try await client.schedule(testId: due.testId, date: day, token: try await tokenProvider())
+            try await client.schedule(testId: testId, date: day, replacing: sessionId, token: try await tokenProvider())
             error = nil
             await load()
             return true

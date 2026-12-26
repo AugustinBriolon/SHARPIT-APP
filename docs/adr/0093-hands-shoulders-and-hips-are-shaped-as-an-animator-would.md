@@ -23,5 +23,7 @@ The athlete turned the figures and came near: fingers went through the bar, a sh
 
 - `python3 meant.py man.pkl` lists the elbows and knees that stray from what was meant. Elbows more than 35° off: 45 movements of 301 before, 10 after, where a joint limit or the equipment decides.
 - The app gains about 2.5 MB (hands, shapes, clips).
+- A shoulder that moves after its handle was placed left an arm meant straight bent (shoulder press, overhead cable). The solver now places the handles again until it is straight; 13 movements were redone for both figures, the rope climb among them.
+- The 301 movements were looked at on the woman too, in the skin the app draws.
 - An arm raised behind the head keeps up to 3 cm of difference in the armpit. A few loops keep a small fault: the pole climb, the Pallof press with a band.
 - A finger down the figure now scrolls the page: the camera keeps its height.

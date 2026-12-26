@@ -132,9 +132,25 @@ struct SteelGoalPage: View {
     }
 
     static func legs(_ projection: V1RaceProjection) -> [SteelLegsTrack.Leg] {
-        RaceProjectionReadout(projection).legs.map { leg in
+        let legs = RaceProjectionReadout(projection).legs.map { leg in
             SteelLegsTrack.Leg(id: leg.id, sport: leg.segment.sport, name: leg.segment.sport?.label ?? String(localized: "Transition"), seconds: leg.segment.durationSec)
         }
+        guard let share = aimShare(legs, target: projection.targetSec) else { return legs }
+        return legs.map { leg in
+            guard leg.sport != nil else { return leg }
+            var leg = leg
+            leg.note = String(localized: "\(RaceTime.clock((leg.seconds * share).rounded())) pour ton objectif")
+            return leg
+        }
+    }
+
+    /// What each sport must come down to for the race to hold its target, all by the same share; nil when it
+    /// is held already, or so far that the split would mean nothing.
+    static func aimShare(_ legs: [SteelLegsTrack.Leg], target: Double?) -> Double? {
+        let sport = legs.filter { $0.sport != nil }.reduce(0) { $0 + $1.seconds }, rest = legs.filter { $0.sport == nil }.reduce(0) { $0 + $1.seconds }
+        guard let target, legs.count > 1, sport > 0 else { return nil }
+        let share = (target - rest) / sport
+        return (0.85..<0.998).contains(share) ? share : nil
     }
 
     @ViewBuilder

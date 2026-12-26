@@ -33,6 +33,22 @@
         }
       }
     },
+    "%@ d’avance." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ to spare."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ d’avance."
+          }
+        }
+      }
+    },
     "%@ passe à %@." : {
       "localizations" : {
         "en" : {
@@ -45,6 +61,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ passe à %@."
+          }
+        }
+      }
+    },
+    "%@ pour ton objectif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ for your goal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pour ton objectif"
           }
         }
       }
@@ -93,6 +125,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sur %@"
+          }
+        }
+      }
+    },
+    "%@ à gagner." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ to find."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ à gagner."
+          }
+        }
+      }
+    },
+    "%@, %@ au lieu de ta séance," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ instead of your session,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ au lieu de ta séance,"
+          }
+        }
+      }
+    },
+    "%@, %@ au lieu de « %@ »," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ instead of “%@”,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ au lieu de « %@ »,"
           }
         }
       }
@@ -817,6 +897,22 @@
         }
       }
     },
+    "Je ne connais pas encore ton niveau" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I don’t know your level yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je ne connais pas encore ton niveau"
+          }
+        }
+      }
+    },
     "Je n’y arrive pas pour l’instant." : {
       "localizations" : {
         "en" : {
@@ -1009,6 +1105,22 @@
         }
       }
     },
+    "lire le résultat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "read the result."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lire le résultat."
+          }
+        }
+      }
+    },
     "maintenant." : {
       "localizations" : {
         "en" : {
@@ -1085,6 +1197,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On allège,"
+          }
+        }
+      }
+    },
+    "on le fait ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shall we?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on le fait ?"
           }
         }
       }
@@ -1201,6 +1329,22 @@
         }
       }
     },
+    "pile ton objectif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "right on your goal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pile ton objectif."
+          }
+        }
+      }
+    },
     "prends ton temps." : {
       "localizations" : {
         "en" : {
@@ -1229,6 +1373,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pressé,"
+          }
+        }
+      }
+    },
+    "Prévu en" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu en"
+          }
+        }
+      }
+    },
+    "Prévu en %@," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast %@,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu en %@,"
           }
         }
       }
@@ -1681,6 +1857,22 @@
         }
       }
     },
+    "Tes zones partent d’une estimation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your zones start from an estimate"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes zones partent d’une estimation"
+          }
+        }
+      }
+    },
     "ton bilan." : {
       "localizations" : {
         "en" : {
@@ -1697,6 +1889,38 @@
         }
       }
     },
+    "Ton dernier test a plus de trois mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your last test is over three months old"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton dernier test a plus de trois mois"
+          }
+        }
+      }
+    },
+    "Ton test est fait," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your test is done,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton test est fait,"
+          }
+        }
+      }
+    },
     "Tu te sens" : {
       "localizations" : {
         "en" : {
@@ -1709,6 +1933,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu te sens"
+          }
+        }
+      }
+    },
+    "test course" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "run test"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "test course"
+          }
+        }
+      }
+    },
+    "test natation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "swim test"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "test natation"
+          }
+        }
+      }
+    },
+    "test vélo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bike test"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "test vélo"
           }
         }
       }
@@ -100445,6 +100717,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Programme"
+          }
+        }
+      }
+    },
+    "Prêt pour la suite ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready for the next step?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prêt pour la suite ?"
+          }
+        }
+      }
+    },
+    "Oui, j’y arrive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, I can do it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, j’y arrive"
           }
         }
       }

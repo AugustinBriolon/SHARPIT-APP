@@ -7,14 +7,23 @@ private actor StubThresholdTests: ThresholdTestServing {
     var answer: V1ThresholdTestStatus
     var applyFails: ThresholdTestFailure?
     private(set) var scheduled: [(String, String)] = []
+    private(set) var replaced: [String?] = []
+    private(set) var reads = 0
+    var scheduleFails = false
+    func failSchedule() { scheduleFails = true }
     private(set) var applied: [(String, Int?, Int?)] = []
 
     init(_ answer: V1ThresholdTestStatus) { self.answer = answer }
     func failApply(_ failure: ThresholdTestFailure?) { applyFails = failure }
 
-    func status(token: String) async throws -> V1ThresholdTestStatus { answer }
-    func schedule(testId: String, date: String, token: String) async throws {
+    func status(token: String) async throws -> V1ThresholdTestStatus {
+        reads += 1
+        return answer
+    }
+    func schedule(testId: String, date: String, replacing sessionId: String?, token: String) async throws {
+        if scheduleFails { throw SharpitAPIError.server }
         scheduled.append((testId, date))
+        replaced.append(sessionId)
     }
     func apply(sessionId: String, seconds400: Int?, seconds200: Int?, token: String) async throws {
         if let applyFails { throw applyFails }
@@ -115,4 +124,47 @@ private let statusJSON = #"""
         #expect(days.first?.id == "2026-11-30")
         #expect(days.last?.id == "2026-12-06")
     }
+}
+
+// MARK: - The proposal (SHARPIT ADR-237)
+
+private let proposalJSON = #"""
+{"apiVersion":1,"due":[],"scheduled":[],"results":[],
+ "proposal":{"sport":"BIKE","testId":"bike-ftp-20","title":"Test FTP · 20 min","reason":"estimated","date":"2027-01-07","replaces":{"sessionId":"s9","title":"Seuil"}}}
+"""#
+
+@Test func aProposalIsReadAndAnOlderAnswerHasNone() throws {
+    let status = try JSONDecoder().decode(V1ThresholdTestStatus.self, from: Data(proposalJSON.utf8))
+    let proposal = try #require(status.proposal)
+    #expect(proposal.replaces == .init(sessionId: "s9", title: "Seuil"))
+    #expect(SteelTestWords.offer(proposal) == "Jeudi, test vélo au lieu de « Seuil »,")
+    #expect(try JSONDecoder().decode(V1ThresholdTestStatus.self, from: Data(statusJSON.utf8)).proposal == nil)
+}
+
+@MainActor
+@Test func aYesTurnsTheSessionIntoTheTest() async throws {
+    let stub = StubThresholdTests(try JSONDecoder().decode(V1ThresholdTestStatus.self, from: Data(proposalJSON.utf8)))
+    let store = ThresholdTestStore(client: stub, tokenProvider: { "t" })
+    await store.load()
+    let proposal = try #require(store.status?.proposal)
+    #expect(await store.accept(proposal))
+    #expect(await stub.scheduled.first?.1 == "2027-01-07")
+    #expect(await stub.replaced == ["s9"])
+    // The session moved meanwhile: said, and the plan's answer read again.
+    await stub.failSchedule()
+    let before = await stub.reads
+    #expect(await store.accept(proposal) == false)
+    #expect(store.error != nil)
+    #expect(await stub.reads == before + 1)
+}
+
+@Test func aTestPutOffComesBackAMonthLater() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let kept = SteelTestLater.puttingOff("bike-ftp-20", in: "", now: now)
+    #expect(SteelTestLater.isPutOff("bike-ftp-20", in: kept, now: now.addingTimeInterval(27 * 86_400)))
+    #expect(!SteelTestLater.isPutOff("bike-ftp-20", in: kept, now: now.addingTimeInterval(29 * 86_400)))
+    #expect(!SteelTestLater.isPutOff("swim-css", in: kept, now: now))
+    let both = SteelTestLater.puttingOff("swim-css", in: kept, now: now)
+    #expect(SteelTestLater.isPutOff("bike-ftp-20", in: both, now: now) && SteelTestLater.isPutOff("swim-css", in: both, now: now))
+    #expect(!SteelTestLater.isPutOff("bike-ftp-20", in: "n’importe quoi", now: now))
 }

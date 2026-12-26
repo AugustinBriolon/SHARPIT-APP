@@ -20,6 +20,7 @@ enum SteelBodyDemo {
     /// The page asked for alone; nil for the body itself, which opens from the shell.
     static func page(_ state: SteelDemo) -> AnyView? {
         if state == .exercising { return AnyView(SteelProgrammeDemoPage(zone: "shoulders", programme: "rounded-shoulders")) }
+        if state == .confirming { return AnyView(SteelProgrammeDemoPage(zone: "hips", programme: "patellofemoral")) }
         if state == .proposed { return AnyView(SteelProgrammeDemoPage(zone: "knee", programme: "patellofemoral")) }
         guard state == .checking || leaves[state] != nil else { return nil }
         return AnyView(SteelBodyDemoPage(leaf: leaves[state]))
@@ -239,6 +240,8 @@ private actor SteelDemoZones: SensitiveZoneServing {
     private var status = "ACTIVE"
     private var isGone = false
     private var isFollowing = true
+    private let isConfirming = UserDefaults.standard.string(forKey: "SharpitSteelDemo") == "confirming"
+    private var isConfirmed = false
 
     func sensitiveZonesData(token _: String) async throws -> Data {
         let timeline = levels.enumerated().reversed().map { index, level in
@@ -258,7 +261,7 @@ private actor SteelDemoZones: SensitiveZoneServing {
          "recentSessions":[{"id":"a1","kind":"activity","title":"Tempo 40 min","type":"RUN","date":"\#(SteelSeasonDemo.day(-1).toAPI)"}],
          "zones":[\#(isGone ? "" : knee + ",")
           \#(zone("shoulders", "Épaules enroulées", "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.", more: isFollowing ? #","programme":\#(SteelProgrammeDemo.followed)"# : "")),
-          \#(zone("hips", "Bassin", "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.")),
+          \#(zone("hips", "Bassin", "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.", more: isConfirming ? #","programme":\#(SteelProgrammeDemo.confirming(isDone: isConfirmed))"# : "")),
           \#(zone("thigh", "Biceps fémoral", "Ischio", "RIGHT", 0, "none", "Sans effet", "", status: "RESOLVED", more: #","resolvedAt":"\#(SteelSeasonDemo.day(-79).toAPI)""#))]}
         """#.utf8)
     }
@@ -268,6 +271,7 @@ private actor SteelDemoZones: SensitiveZoneServing {
     func addCheckin(noteId: String, input: PhysicalCheckinInput, token _: String) async throws { if noteId == "knee" { levels.append(input.severity) } }
     func deleteNote(id: String, token _: String) async throws { if id == "knee" { isGone = true } }
     func followProgramme(_ programmeId: String?, noteId: String, token _: String) async throws { if noteId == "shoulders" { isFollowing = programmeId != nil } }
+    func confirmPhase(_: String, noteId _: String, token _: String) async throws { isConfirmed = true }
     func readPain(_ text: String, token _: String) async throws -> V1PainReading {
         let isKnee = text.lowercased().contains("gen")
         return V1PainReading(status: isKnee ? "clear" : "unknown", bodyPart: isKnee ? "Genou" : nil, side: isKnee ? "RIGHT" : nil, category: isKnee ? "PAIN" : nil, corrected: nil)

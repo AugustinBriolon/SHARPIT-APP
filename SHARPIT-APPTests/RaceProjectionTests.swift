@@ -158,3 +158,31 @@ import Testing
         #expect(store.raceProjection(for: metric) == nil)
     }
 }
+
+// MARK: - Against the target, on the steel pages
+
+private func aimedRace(finish: Double, target: Double?) -> V1Goal {
+    V1Goal(id: "r", title: "Lacanau", kind: .race, targetDate: .now.addingTimeInterval(60 * 86_400), projection: V1RaceProjection(finishSec: finish, lowSec: finish - 600, highSec: finish + 600, targetSec: target))
+}
+
+@Test func theSeasonSaysWhereTheRaceStands() {
+    let said = [(20_280, 19_800), (19_800, 20_520), (19_800, 19_815), (19_800, nil)].map { finish, target in
+        SteelSeasonWords.forecast(aimedRace(finish: finish, target: target)).map { "\($0.lead) \($0.word)" }
+    }
+    #expect(said == ["Prévu en 5 h 38, 8:00 à gagner.", "Prévu en 5 h 30, 12 min d’avance.", "Prévu en 5 h 30, pile ton objectif.", "Prévu en 5 h 30."])
+}
+
+@Test func everySportOfARaceGetsItsShareOfTheTimeToFind() throws {
+    let legs = [(V1ActivityType.swim, 2_400.0), (nil, 300), (.bike, 10_800), (nil, 200), (.run, 6_300)].enumerated().map { index, leg in
+        SteelLegsTrack.Leg(id: index, sport: leg.0, name: "", seconds: leg.1)
+    }
+    // Twenty thousand seconds, ten minutes too many: the transitions keep theirs.
+    let share = try #require(SteelGoalPage.aimShare(legs, target: 19_400))
+    let aimed = legs.reduce(0) { $0 + ($1.sport == nil ? $1.seconds : $1.seconds * share) }
+    #expect(abs(aimed - 19_400) < 0.01)
+    // Held already, out of reach, or no target: nothing is split.
+    #expect(SteelGoalPage.aimShare(legs, target: 20_500) == nil)
+    #expect(SteelGoalPage.aimShare(legs, target: 14_000) == nil)
+    #expect(SteelGoalPage.aimShare(legs, target: nil) == nil)
+    #expect(SteelGoalPage.aimShare([legs[4]], target: 6_000) == nil)
+}
