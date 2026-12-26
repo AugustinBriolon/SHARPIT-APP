@@ -18,6 +18,7 @@ struct SteelSeasonPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 sentence
+                forecast
                 asks
                 if let year = store.year {
                     SteelYearLine(year: year) { stop in
@@ -98,6 +99,18 @@ struct SteelSeasonPage: View {
             }
         } else {
             SteelSentence(String(localized: "Je lis ta saison"))
+        }
+    }
+
+    /// Where the next race stands today against its target.
+    @ViewBuilder
+    private var forecast: some View {
+        if let next, let words = SteelSeasonWords.forecast(next) {
+            SteelWordFlow {
+                SteelSentence(words.lead, size: 22)
+                GlassWord(words.word, size: 22) { store.leaf = .goal(next.id) }
+            }
+            .padding(.top, 10)
         }
     }
 

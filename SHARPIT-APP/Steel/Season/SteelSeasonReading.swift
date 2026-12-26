@@ -138,6 +138,17 @@ nonisolated enum SteelSeasonWords {
         return size < 600 ? RaceTime.clock(size) : SteelWords.duration(Int((size / 60).rounded()))
     }
 
+    /// « Prévu en 5 h 38, » « 8 min à gagner. » : the time foreseen for a race ahead, against the one aimed at.
+    static func forecast(_ goal: V1Goal) -> (lead: String, word: String)? {
+        guard let projection = goal.projection else { return nil }
+        let finish = time(projection.finishSec)
+        guard let target = projection.targetSec ?? RaceTime.targetSeconds(from: goal.targetPerformance) else { return (String(localized: "Prévu en"), finish + ".") }
+        let lead = String(localized: "Prévu en \(finish),"), left = projection.finishSec - target
+        // Closer than the forecast itself can tell.
+        if abs(left) < 30 { return (lead, String(localized: "pile ton objectif.")) }
+        return (lead, left > 0 ? String(localized: "\(gap(left)) à gagner.") : String(localized: "\(gap(left)) d’avance."))
+    }
+
     /// « dans 123 jours », « demain », « aujourd’hui ».
     static func countdown(_ days: Int) -> String {
         switch days {
