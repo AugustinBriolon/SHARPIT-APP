@@ -53,8 +53,16 @@ nonisolated protocol FoodLogServing: Sendable {
     /// Below Pro a photo alone is read within the week's allowance; words stay Pro. The answer
     /// carries the allowance left and, with Pro, the coach's reading (`docs/adr/0080`).
     func describeMeal(_ description: String, photo: Data?, token: String) async throws -> V1DescribedFoodList
+    /// The same read, told as it goes; answers the last word on the meal.
+    func followMeal(_ description: String, photo: Data?, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList
     /// The meal photos left in the athlete's window. Reading it spends nothing.
     func photoQuota(token: String) async throws -> V1MealPhotoQuota
+}
+
+extension FoodLogServing {
+    func followMeal(_ description: String, photo: Data?, token: String, onProgress _: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
+        try await describeMeal(description, photo: photo, token: token)
+    }
 }
 
 /// A describe refusal that sending the same meal again cannot change: no meal seen on the photo
@@ -225,6 +233,47 @@ actor FoodLogClient: FoodLogServing {
         // The region tells the server which country's menu a chain's food is read on (ADR-179).
         request.httpBody = try Self.describeBody(description, photo: photo, country: Locale.current.region?.identifier)
         return try decode(V1DescribedFoodList.self, from: try await sendDescribe(request))
+    }
+
+    func followMeal(_ description: String, photo: Data?, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
+        var request = try request("\(Self.path)/describe", method: "POST", token: token)
+        request.setValue("text/event-stream, application/json", forHTTPHeaderField: "Accept")
+        request.httpBody = try Self.describeBody(description, photo: photo, country: Locale.current.region?.identifier)
+        let (bytes, response): (URLSession.AsyncBytes, URLResponse)
+        do {
+            (bytes, response) = try await session.bytes(for: request)
+        } catch is URLError {
+            try Task.checkCancellation()
+            throw SharpitAPIError.transport
+        }
+        let http = response as? HTTPURLResponse, status = http?.statusCode ?? 0
+        // A refusal before the read, or a server that does not tell the read, answers in one piece.
+        guard status == 200, http?.value(forHTTPHeaderField: "Content-Type")?.contains("text/event-stream") == true else {
+            var body = Data()
+            for try await byte in bytes { body.append(byte) }
+            if let refusal = Self.describeRefusal(status: status, body: body) { throw refusal }
+            try Self.check(status: status)
+            return try decode(V1DescribedFoodList.self, from: body)
+        }
+        var meal: V1DescribedFoodList?
+        do {
+            for try await line in bytes.lines where line.hasPrefix("data:") {
+                switch try decode(V1MealReadEvent.self, from: Data(line.dropFirst(5).utf8)).content {
+                case .progress(let progress):
+                    if case .meal(let read) = progress { meal = read }
+                    await onProgress(progress)
+                case .failure(let message, let status):
+                    throw Self.describeRefusal(status: status, body: try JSONEncoder().encode(["error": message])) ?? SharpitAPIError.message(message)
+                case .unknown: break
+                }
+            }
+        } catch is URLError {
+            // Cut while it was read: not `transport`, which sends the meal again and pays for it twice.
+            try Task.checkCancellation()
+            throw SharpitAPIError.server
+        }
+        guard let meal else { throw SharpitAPIError.server }
+        return meal
     }
 
     func photoQuota(token: String) async throws -> V1MealPhotoQuota {

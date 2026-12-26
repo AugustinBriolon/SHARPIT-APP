@@ -188,7 +188,7 @@ private struct SteelFoodDay: View {
             if BarcodeScannerView.isSupported {
                 SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan(next) }
             }
-            SteelFoodWay(name: String(localized: "Raconter"), symbol: "text.bubble.fill") { leaf = .tell(next, "") }
+            SteelFoodWay(name: String(localized: "Décrire"), symbol: "text.bubble.fill") { leaf = .tell(next, "") }
         }
         .padding(.horizontal, -8)
     }

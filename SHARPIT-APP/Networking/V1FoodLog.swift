@@ -543,6 +543,8 @@ nonisolated struct V1DescribedFood: Decodable, Sendable, Equatable, Identifiable
     let confidence: String?
     /// Pro, on a photo read unsure: up to two other foods of the catalogue it could be.
     let alternatives: [V1DescribedFoodAlternative]?
+    /// The food's picture, chosen by the model that read the meal; absent from an older server.
+    let emoji: String?
 
     init(
         name: String,
@@ -556,8 +558,10 @@ nonisolated struct V1DescribedFood: Decodable, Sendable, Equatable, Identifiable
         match: String? = nil,
         source: String? = nil,
         confidence: String? = nil,
-        alternatives: [V1DescribedFoodAlternative]? = nil
+        alternatives: [V1DescribedFoodAlternative]? = nil,
+        emoji: String? = nil
     ) {
+        self.emoji = emoji
         self.name = name
         self.grams = grams
         self.kcal = kcal
@@ -611,6 +615,47 @@ nonisolated struct V1DescribedFoodList: Decodable, Sendable, Equatable {
 
     /// The foods flat read as one unnamed dish.
     var asDishes: [V1DescribedDish] { dishes ?? [V1DescribedDish(name: "", items: items)] }
+}
+
+/// What is known of a meal while it is being read (server ADR-236).
+nonisolated enum MealReadProgress: Sendable, Equatable {
+    /// The foods already whole, all of them each time.
+    case foods([V1ReadFood])
+    /// The whole meal; a chain's own menu may still correct it.
+    case meal(V1DescribedFoodList)
+}
+
+nonisolated struct V1ReadFood: Decodable, Sendable, Equatable {
+    let name: String
+    let emoji: String?
+    let grams: Double
+}
+
+/// One event of the read: `partial`, `result` or `error`.
+nonisolated struct V1MealReadEvent: Decodable, Sendable {
+    private struct Partial: Decodable {
+        struct Dish: Decodable { let items: [V1ReadFood] }
+        let dishes: [Dish]
+    }
+    private enum CodingKeys: String, CodingKey { case type, value, message, status }
+
+    enum Content: Sendable, Equatable {
+        case progress(MealReadProgress)
+        case failure(message: String, status: Int)
+        /// A kind of event this build does not know.
+        case unknown
+    }
+    let content: Content
+
+    init(from decoder: any Decoder) throws {
+        let event = try decoder.container(keyedBy: CodingKeys.self)
+        content = switch try event.decode(String.self, forKey: .type) {
+        case "partial": .progress(.foods(try event.decode(Partial.self, forKey: .value).dishes.flatMap(\.items)))
+        case "result": .progress(.meal(try event.decode(V1DescribedFoodList.self, forKey: .value)))
+        case "error": .failure(message: try event.decode(String.self, forKey: .message), status: try event.decodeIfPresent(Int.self, forKey: .status) ?? 500)
+        default: .unknown
+        }
+    }
 }
 
 /// The coach's computed sentences on a photographed meal (one to three, no model behind them).

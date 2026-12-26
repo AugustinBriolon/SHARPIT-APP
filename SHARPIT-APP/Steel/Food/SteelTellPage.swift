@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A meal told or photographed, understood dish by dish, checked, then added whole.
+/// A meal described or photographed, told food by food as it is read, understood dish by dish, checked, then added whole.
 struct SteelTellPage: View {
     let store: SteelFoodStore
     var onAdded: (String) -> Void = { _ in }
@@ -15,6 +15,11 @@ struct SteelTellPage: View {
     @State private var request: PhotoSource?
     @State private var phase = Phase.telling
     @State private var dishes: [DescribedDish] = []
+    /// The foods read so far, while the rest of the meal is.
+    @State private var found: [V1ReadFood] = []
+    /// The meal is on screen, a chain's own menu still being looked up.
+    @State private var isChecking = false
+    @State private var job: Task<Void, Never>?
     @State private var reading: [String] = []
     @State private var failure: String?
     @State private var isRefused = false
@@ -43,15 +48,18 @@ struct SteelTellPage: View {
             switch phase {
             case .telling: telling
             case .reading:
-                SteelSentence(photo == nil ? String(localized: "Je lis ce que tu as mangé") : String(localized: "Je regarde ton assiette"), size: 26).padding(.top, 8)
+                SteelSentence(photo == nil ? String(localized: "J’analyse ton repas") : String(localized: "Je regarde ton assiette"), size: 26).padding(.top, 8)
+                if photo == nil { Text(said).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).lineLimit(3).padding(.top, 10) }
                 picture.padding(.top, 20)
+                foundFoods.padding(.top, 22)
             case .understood: understood
             }
         } action: {
             switch phase {
             case .telling:
-                Button("Lire") { Task { await read() } }.buttonStyle(.steelTempered).disabled(photo == nil && (said.count < 3 || !isPro))
-            case .reading: Button("Lire") {}.buttonStyle(.steelTempered).disabled(true)
+                Button("Analyser") { analyse() }.buttonStyle(.steelTempered).disabled(photo == nil && (said.count < 3 || !isPro))
+            case .reading:
+                SteelSoftButton(String(localized: "Arrêter"), symbol: "stop.fill") { stop() }.frame(maxWidth: .infinity)
             case .understood:
                 Button("Ajouter \(SteelFoodWords.kcal(total.kcal)) kcal") { add() }.buttonStyle(.steelTempered).disabled(ready.isEmpty)
             }
@@ -64,14 +72,17 @@ struct SteelTellPage: View {
             await store.allowance.load()
             if !store.allowance.isSpent() { request = source }
         }
-        .onDisappear { if dictation.isListening { dictation.stop() } }
+        .onDisappear {
+            if dictation.isListening { dictation.stop() }
+            job?.cancel()
+        }
     }
 
     // MARK: - Telling
 
     @ViewBuilder
     private var telling: some View {
-        SteelSentence(source == nil ? String(localized: "Raconte ce que tu as mangé.") : String(localized: "Montre-moi ton assiette."), size: 26).padding(.top, 8)
+        SteelSentence(source == nil ? String(localized: "Décris ce que tu as mangé.") : String(localized: "Montre-moi ton assiette."), size: 26).padding(.top, 8)
         picture.padding(.top, 20)
         if isPro {
             HStack(alignment: .top, spacing: 8) {
@@ -87,7 +98,7 @@ struct SteelTellPage: View {
             .onAppear { if source == nil { isWriting = true } }
         } else if source == nil {
             SteelWordFlow {
-                SteelSentence(String(localized: "Raconter un repas, c’est avec"), size: 22)
+                SteelSentence(String(localized: "Décrire un repas, c’est avec"), size: 22)
                 GlassWord("SharpIt Pro.", size: 22) { isAskingPro = true }
             }
             .padding(.top, 18)
@@ -126,30 +137,80 @@ struct SteelTellPage: View {
             return
         }
         (photo, isRefused) = (small, false)
-        await read()
+        analyse()
     }
 
     // MARK: - Reading
 
-    private func read() async {
+    /// Each food takes its place as soon as it is read, over the ones still on their way.
+    private var foundFoods: some View {
+        VStack(spacing: 4) {
+            ForEach(Array(found.enumerated()), id: \.offset) { _, food in
+                SteelFoodRow(name: food.name, note: "\(Int(food.grams)) g") { EmptyView() }
+                    .transition(.opacity.combined(with: .offset(y: 12)))
+            }
+            SteelFoodWait(count: found.isEmpty ? 3 : 1).accessibilityLabel("Analyse en cours")
+        }
+    }
+
+    private func analyse() {
         guard phase != .reading else { return }
+        job?.cancel()
+        job = Task { await read() }
+    }
+
+    private func stop() {
+        job?.cancel()
+        withAnimation(.smooth) { phase = dishes.isEmpty ? .telling : .understood }
+    }
+
+    private func show(_ read: V1DescribedFoodList, named name: String) {
+        for food in read.asDishes.flatMap(\.items) { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
+        withAnimation(.smooth) {
+            dishes = read.asDishes.map { DescribedDish(from: $0, fallbackName: name, isPhotoEstimate: photo != nil) }
+            phase = .understood
+        }
+    }
+
+    private func read() async {
         if dictation.isListening { dictation.stop() }
         isWriting = false
         let text = FoodDescribeFlow.sentWords(said, isPro: isPro), photo = photo
-        withAnimation(.smooth) { (phase, failure) = (.reading, nil) }
+        withAnimation(.smooth) { (phase, failure, found, isChecking) = (.reading, nil, [], false) }
+        let name = text.isEmpty ? DescribedMealTotal.photoMealName : text
+        var estimate: [DescribedDish]?
         do {
             let token = try await store.log.tokenProvider()
             // A photo goes once: a second try may be a second estimate paid for.
             let read = try await SharpitRetry.run(attempts: photo == nil ? 2 : 1, retryingOn: { ($0 as? SharpitAPIError) == .transport }) {
-                try await store.log.client.describeMeal(text, photo: photo, token: token)
+                try await store.log.client.followMeal(text, photo: photo, token: token) { progress in
+                    guard !Task.isCancelled else { return }
+                    switch progress {
+                    case .foods(let foods):
+                        for food in foods { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
+                        withAnimation(.smooth) { found = foods }
+                    case .meal(let meal) where estimate == nil:
+                        show(meal, named: name)
+                        (estimate, isChecking) = (dishes, true)
+                    case .meal: break
+                    }
+                }
             }
+            guard !Task.isCancelled else { return }
             store.allowance.update(read.photoQuota)
-            let name = text.isEmpty ? DescribedMealTotal.photoMealName : text
-            withAnimation(.smooth) {
-                dishes = read.asDishes.map { DescribedDish(from: $0, fallbackName: name, isPhotoEstimate: photo != nil) }
-                reading = photo == nil ? [] : read.reading?.sentences ?? []
-                phase = .understood
+            if let estimate {
+                for food in read.asDishes.flatMap(\.items) { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
+                let final = read.asDishes.map { DescribedDish(from: $0, fallbackName: name, isPhotoEstimate: photo != nil) }
+                withAnimation(.smooth) { dishes = DescribedDish.corrected(dishes, estimate: estimate, by: final) }
+            } else {
+                show(read, named: name)
             }
+            withAnimation(.smooth) { (reading, isChecking) = (photo == nil ? [] : read.reading?.sentences ?? [], false) }
+        } catch where Task.isCancelled {
+            // Stopped by the athlete, who is already back on their words.
+        } catch where estimate != nil {
+            // The meal stands on its estimate: only the chain's menu was missed.
+            isChecking = false
         } catch SharpitAPIError.proRequired {
             phase = .telling
             isAskingPro = true
@@ -201,7 +262,7 @@ struct SteelTellPage: View {
         }
         // Read against today and this hour: moved elsewhere, its sentences are no longer true.
         ForEach(MealPhotoReadingRule.applies(trainingDayId: store.dayId, eatenMinute: time.sent) ? reading : [], id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
-        Text(DescribedMealTotal.sourcesCaption).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 22)
+        Text(isChecking ? String(localized: "Je vérifie la carte de l’enseigne…") : DescribedMealTotal.sourcesCaption).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 22)
     }
 
     private func row(_ line: Binding<DescribedFoodLine>, in dish: DescribedDish.ID) -> some View {

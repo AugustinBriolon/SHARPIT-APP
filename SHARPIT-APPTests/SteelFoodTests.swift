@@ -25,8 +25,55 @@ struct SteelFoodTests {
         #expect(SteelFoodWords.sign("Pomme") == "🍎")
         #expect(SteelFoodWords.sign("Salade de lentilles") == "🥗")
         #expect(SteelFoodWords.sign("Pain") == "🥖")
+        // The first word misleads.
+        #expect(SteelFoodWords.sign("Pâté de campagne") == "🥓")
+        #expect(SteelFoodWords.sign("Beurre de cacahuète") == "🥜")
+        #expect(SteelFoodWords.sign("Œuf mayonnaise") == "🥚")
+        #expect(SteelFoodWords.sign("Pâtes au beurre") == "🍝")
         // Half a word is not a word: « riz » is not in « horizon ».
         #expect(SteelFoodWords.sign("Horizon") == "🍽️")
+    }
+
+    @Test @MainActor func thePictureReadWithTheMealComesBeforeTheWords() throws {
+        let defaults = try #require(UserDefaults(suiteName: "steel.signs.\(UUID().uuidString)"))
+        let signs = SteelFoodSigns(defaults: defaults, isAllowed: { false }, pick: { _ in nil })
+        signs.learn("🥯", for: "Sandwich bagel au poulet")
+        signs.learn("quiche", for: "Quiche lorraine")
+        signs.learn(SteelFoodWords.plate, for: "Pomme")
+        signs.learn(nil, for: "Riz")
+        #expect(signs.sign("sandwich bagel au poulet") == "🥯")
+        #expect(["Quiche lorraine", "Pomme", "Riz"].map(signs.sign) == ["🥧", "🍎", "🍚"])
+        signs.choose("🥪", for: "Sandwich bagel au poulet")
+        #expect(signs.sign("Sandwich bagel au poulet") == "🥪")
+    }
+
+    private func dish(_ foods: (String, Double)...) -> V1DescribedDish {
+        V1DescribedDish(name: "Repas", items: foods.map { V1DescribedFood(name: $0.0, grams: 100, kcal: $0.1, protein: 5, carbs: 5, fat: 5, per100g: .init(kcal: $0.1, protein: 5, carbs: 5, fat: 5)) })
+    }
+
+    @Test func aMenuCorrectsOnlyTheFoodsLeftAsTheyWere() {
+        let estimate = [DescribedDish(from: dish(("Bagel", 220), ("Cookie", 480), ("Citronnade", 40)))]
+        let final = [DescribedDish(from: dish(("Bagel Crispy", 300), ("Cookie choco", 500), ("Citronnade", 40)))]
+        var shown = estimate
+        shown[0].lines[1].gramsText = "30"
+        let corrected = DescribedDish.corrected(shown, estimate: estimate, by: final)
+        #expect(corrected[0].lines.map(\.name) == ["Bagel Crispy", "Cookie", "Citronnade"])
+        #expect(corrected[0].lines[1].gramsText == "30")
+        // Nothing new said of it: the same line, so its row does not move.
+        #expect(corrected[0].lines[2].id == estimate[0].lines[2].id)
+        // Taken away by the athlete, it does not come back.
+        shown[0].lines.removeFirst()
+        #expect(DescribedDish.corrected(shown, estimate: estimate, by: final)[0].lines.map(\.name) == ["Cookie", "Citronnade"])
+    }
+
+    @Test func theReadIsToldInEvents() throws {
+        func content(_ json: String) throws -> V1MealReadEvent.Content { try JSONDecoder().decode(V1MealReadEvent.self, from: Data(json.utf8)).content }
+        #expect(try content(#"{"type":"partial","value":{"dishes":[{"name":"A","items":[{"name":"Riz","emoji":"🍚","grams":150}]},{"name":"B","items":[{"name":"Thé","emoji":null,"grams":200}]}]}}"#)
+            == .progress(.foods([V1ReadFood(name: "Riz", emoji: "🍚", grams: 150), V1ReadFood(name: "Thé", emoji: nil, grams: 200)])))
+        #expect(try content(#"{"type":"error","message":"Pas de repas.","status":422}"#) == .failure(message: "Pas de repas.", status: 422))
+        #expect(try content(#"{"type":"later"}"#) == .unknown)
+        guard case .progress(.meal(let meal)) = try content(#"{"type":"result","value":{"dishes":[],"items":[]}}"#) else { Issue.record("no meal"); return }
+        #expect(meal.items.isEmpty)
     }
 
     @Test func anotherEnergyKeepsTheSameParts() {
@@ -182,4 +229,59 @@ struct SteelFoodTests {
         #expect(Set(SteelFoodSigns.offered).count == SteelFoodSigns.offered.count)
         #expect(SteelFoodSigns.offered.allSatisfy { SteelFoodSigns.emoji(in: $0) == $0 })
     }
+}
+
+/// The read as the server tells it, over the wire (server ADR-236).
+@Suite(.serialized)
+struct MealReadStreamTests {
+    private static let meal = #"{"dishes":[{"name":"Riz","items":[{"name":"Riz","emoji":"🍚","grams":150,"kcal":200,"protein":4,"carbs":44,"fat":1,"per100g":{"kcal":133,"protein":3,"carbs":29,"fat":0.4}}]}],"items":[]}"#
+    private static let partial = #"{"type":"partial","value":{"dishes":[{"name":"Riz","items":[{"name":"Riz","emoji":"🍚","grams":150}]}]}}"#
+
+    @MainActor private func follow(_ status: Int, _ type: String, _ body: String) async throws -> (V1DescribedFoodList, [MealReadProgress]) {
+        MealReadStubURLProtocol.answer = (status, type, Data(body.utf8))
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MealReadStubURLProtocol.self]
+        let client = FoodLogClient(session: URLSession(configuration: configuration), baseURL: try #require(URL(string: "https://stub.test")))
+        var told: [MealReadProgress] = []
+        let meal = try await client.followMeal("du riz", photo: nil, token: "t") { told.append($0) }
+        return (meal, told)
+    }
+
+    @Test @MainActor func foodsThenTheMealAreTold() async throws {
+        let (meal, told) = try await follow(200, "text/event-stream; charset=utf-8", "data: \(Self.partial)\n\ndata: {\"type\":\"result\",\"value\":\(Self.meal)}\n\n")
+        #expect(meal.asDishes.first?.items.first?.emoji == "🍚")
+        #expect(told == [.foods([V1ReadFood(name: "Riz", emoji: "🍚", grams: 150)]), .meal(meal)])
+    }
+
+    @Test @MainActor func aServerThatAnswersInOnePieceIsRead() async throws {
+        let (meal, told) = try await follow(200, "application/json", Self.meal)
+        #expect(meal.asDishes.map(\.name) == ["Riz"])
+        #expect(told.isEmpty)
+    }
+
+    @Test @MainActor func refusalsKeepTheirWordsBeforeAndDuringTheRead() async {
+        await #expect(throws: FoodDescribeRefusal(message: "Pas de repas.")) {
+            try await follow(200, "text/event-stream", #"data: {"type":"error","message":"Pas de repas.","status":422}"# + "\n\n")
+        }
+        await #expect(throws: SharpitAPIError.proRequired) { try await follow(403, "application/json", #"{"error":"Pro","code":"pro_required"}"#) }
+    }
+
+    /// Never `transport`: that one is sent again, and the meal paid for twice.
+    @Test @MainActor func aReadCutShortIsAFailure() async {
+        await #expect(throws: SharpitAPIError.server) { try await follow(200, "text/event-stream", "data: \(Self.partial)\n\n") }
+    }
+}
+
+private nonisolated final class MealReadStubURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var answer: (status: Int, type: String, body: Data) = (200, "", Data())
+
+    override class func canInit(with _: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let url = request.url, let response = HTTPURLResponse(url: url, statusCode: Self.answer.status, httpVersion: nil, headerFields: ["Content-Type": Self.answer.type]) else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Self.answer.body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }

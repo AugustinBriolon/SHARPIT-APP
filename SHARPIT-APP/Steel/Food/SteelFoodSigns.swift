@@ -2,7 +2,8 @@ import Foundation
 import FoundationModels
 import Observation
 
-/// A food's picture: the one the athlete chose, else the one its words name, else the one Apple's model reads.
+/// A food's picture: the one the athlete chose, else the one read with its meal, else the one its words name, else the one
+/// Apple's model reads.
 ///
 /// The model answers for the names `SteelFoodWords.sign` does not know, on
 /// this iPhone: only with the athlete's yes to its suggestions, and nothing leaves the device. One name
@@ -18,7 +19,7 @@ final class SteelFoodSigns {
     nonisolated static let ownKey = "sharpit.steel.foodSigns.own"
     nonisolated static let limit = 500
 
-    /// Read by the model.
+    /// Read by a model: the server's with a described meal, Apple's for a name alone.
     private var chosen: [String: String]
     /// Chosen by the athlete, for this food wherever it is listed: nothing takes their place.
     private var own: [String: String]
@@ -36,11 +37,10 @@ final class SteelFoodSigns {
         own = defaults.dictionary(forKey: Self.ownKey) as? [String: String] ?? [:]
     }
 
-    /// The athlete's own first; then the words, at once; then what the model chose; a plate until then.
+    /// The athlete's own first; then what a model read; then the words, at once; a plate until then.
     func sign(_ name: String) -> String {
         if let mine = own[Self.key(name)] { return mine }
-        let known = SteelFoodWords.sign(name)
-        return known == SteelFoodWords.plate ? chosen[Self.key(name)] ?? known : known
+        return chosen[Self.key(name)] ?? SteelFoodWords.sign(name)
     }
 
     func isOwn(_ name: String) -> Bool { own[Self.key(name)] != nil }
@@ -57,6 +57,13 @@ final class SteelFoodSigns {
             guard let first = character.unicodeScalars.first else { return false }
             return first.properties.isEmojiPresentation || (first.properties.isEmoji && character.unicodeScalars.contains("\u{FE0F}"))
         }.map { String($0) }
+    }
+
+    /// The picture read with a described meal: the dish was known there, not only the name.
+    func learn(_ sign: String?, for name: String) {
+        let key = Self.key(name)
+        guard let sign = sign.flatMap(Self.emoji(in:)), sign != SteelFoodWords.plate, chosen[key] != sign else { return }
+        keep(sign, for: key)
     }
 
     func ask(_ name: String) {

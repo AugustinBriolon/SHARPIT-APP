@@ -163,7 +163,7 @@ struct SteelAddFoodPage: View {
                 SteelChoice(title: String(localized: "Choisir dans mes photos"), symbol: "photo.on.rectangle") { leaf = .photo(.library) },
             ])
             if BarcodeScannerView.isSupported { SteelFoodWay(name: String(localized: "Scanner"), symbol: "barcode.viewfinder") { leaf = .scan } }
-            SteelFoodWay(name: String(localized: "Raconter"), symbol: "text.bubble.fill") { leaf = .tell }
+            SteelFoodWay(name: String(localized: "Décrire"), symbol: "text.bubble.fill") { leaf = .tell }
             SteelFoodWay(name: String(localized: "Créer"), symbol: "plus", choices: [
                 SteelChoice(title: String(localized: "Un aliment"), effect: String(localized: "D’après son étiquette"), symbol: "carrot") { leaf = .create },
                 SteelChoice(title: String(localized: "Une recette"), effect: String(localized: "Avec ses ingrédients"), symbol: "book.closed") { leaf = .recipe },

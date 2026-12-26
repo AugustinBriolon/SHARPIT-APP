@@ -310,6 +310,11 @@ nonisolated enum SteelFoodWords {
 
     /// The first match wins: a dish stands before what it is made of.
     private static let signs: [(sign: String, words: [String])] = [
+        // Names whose first word misleads: « pâté » is no pasta, « beurre de cacahuète » no butter.
+        ("🥜", ["beurre de cacahuete", "peanut butter", "puree d'amande", "puree d’amande"]), ("🥓", ["pate de campagne", "pate de foie", "pate en croute", "mousse de canard", "mousse de foie", "foie gras", "terrine", "rillettes"]),
+        ("🦪", ["saint-jacques", "saint jacques", "huitre", "oyster"]), ("🍮", ["riz au lait", "semoule au lait", "ile flottante"]), ("🍖", ["pain de viande"]), ("🥕", ["puree de carotte"]),
+        ("🥔", ["pommes noisette", "pommes dauphine", "hachis parmentier", "tartiflette", "gratin dauphinois"]), ("🥧", ["quiche"]), ("🌮", ["taco"]), ("🥟", ["gyoza", "ravioli", "samoussa", "nem"]), ("🧆", ["falafel"]),
+        ("🥘", ["couscous", "tajine", "bourguignon", "blanquette", "cassoulet", "paella"]), ("🍜", ["pad thai", "bo bun", "nouille", "noodle"]), ("🫛", ["haricots verts", "petits pois"]), ("🥑", ["guacamole"]),
         ("🍲", ["soupe", "veloute", "potage", "soup", "ramen", "dhal", "dahl", "curry"]), ("🥗", ["salade", "salad", "taboule"]), ("🍕", ["pizza"]),
         ("🍔", ["burger", "hamburger"]), ("🌯", ["kebab", "wrap", "burrito", "fajita"]), ("🥪", ["sandwich", "croque"]), ("🍣", ["sushi", "maki"]),
         ("🍝", ["pate", "pates", "spaghetti", "lasagne", "pasta", "tagliatelle"]), ("🍚", ["riz", "rice", "risotto"]), ("🍮", ["cremet", "flan", "creme brulee", "creme dessert", "mousse", "panna"]),
@@ -325,6 +330,8 @@ nonisolated enum SteelFoodWords {
         ("🍌", ["banane", "banana"]), ("🍎", ["pomme", "apple", "compote"]), ("🍐", ["poire", "pear"]), ("🍊", ["orange", "clementine", "mandarine"]), ("🍓", ["fraise", "strawberr"]), ("🫐", ["myrtille", "fruits rouges", "framboise", "blueberr"]),
         ("🍇", ["raisin", "grape"]), ("🥝", ["kiwi"]), ("🍑", ["peche", "abricot", "nectarine", "peach"]), ("🍍", ["ananas"]), ("🥭", ["mangue", "mango"]), ("🍋", ["citron", "lemon"]), ("🥜", ["amande", "noix", "noisette", "cacahuete", "cajou", "nut", "almond"]),
         ("🫒", ["olive", "huile", "oil"]), ("☕️", ["cafe", "coffee", "cappuccino"]), ("🍵", ["the ", "tea ", "tisane"]), ("🧃", ["jus", "juice", "smoothie"]), ("🥤", ["soda", "coca", "limonade", "boisson"]), ("🍺", ["biere", "beer"]), ("🍷", ["vin ", "wine "]),
+        ("🍗", ["magret", "canard", "nugget", "cordon bleu"]), ("🧀", ["raclette", "fondue savoyarde"]), ("🥬", ["endive"]), ("🍉", ["pasteque", "watermelon"]), ("🧂", ["mayonnaise", "moutarde", "ketchup", "mustard"]),
+        ("💧", ["eau ", "water ", "evian", "cristaline", "vittel"]),
         ("💪", ["proteine", "whey", "protein"]), ("⚡️", ["gel", "barre", "energy"]),
     ]
 }

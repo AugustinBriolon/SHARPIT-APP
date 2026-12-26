@@ -241,6 +241,22 @@
         }
       }
     },
+    "Analyse en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analysis in progress"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyse en cours"
+          }
+        }
+      }
+    },
     "aujourd’hui." : {
       "localizations" : {
         "en" : {
@@ -929,6 +945,22 @@
         }
       }
     },
+    "Je vérifie la carte de l’enseigne…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the restaurant’s own menu…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je vérifie la carte de l’enseigne…"
+          }
+        }
+      }
+    },
     "J’ai mal quelque part" : {
       "localizations" : {
         "en" : {
@@ -1533,6 +1565,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photographier mon repas"
+          }
+        }
+      }
+    },
+    "Décrire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrire"
           }
         }
       }
@@ -2237,6 +2285,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que les sigles ajoutent"
+          }
+        }
+      }
+    },
+    "Décrire un repas, c’est avec" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describing a meal comes with"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrire un repas, c’est avec"
+          }
+        }
+      }
+    },
+    "Décris ce que tu as mangé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe what you ate."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décris ce que tu as mangé."
           }
         }
       }
@@ -76818,6 +76898,22 @@
         }
       }
     },
+    "J’analyse ton repas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analysing your meal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’analyse ton repas"
+          }
+        }
+      }
+    },
     "J’y suis" : {
       "localizations" : {
         "en" : {
@@ -86066,22 +86162,6 @@
         }
       }
     },
-    "Je lis ce que tu as mangé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading what you ate"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je lis ce que tu as mangé"
-          }
-        }
-      }
-    },
     "Je lis ta journée" : {
       "localizations" : {
         "en" : {
@@ -86638,54 +86718,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qu’as-tu mangé"
-          }
-        }
-      }
-    },
-    "Raconte ce que tu as mangé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tell me what you ate."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raconte ce que tu as mangé."
-          }
-        }
-      }
-    },
-    "Raconter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tell"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raconter"
-          }
-        }
-      }
-    },
-    "Raconter un repas, c’est avec" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Telling a meal comes with"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raconter un repas, c’est avec"
           }
         }
       }

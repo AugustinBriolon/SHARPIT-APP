@@ -685,6 +685,17 @@ struct DescribedDish: Identifiable, Equatable {
         }
     }
 
+    /// The dishes on screen once the last word on them has come: a chain's menu corrects the food it
+    /// was searched for, unless the athlete has touched that food since `estimate` was shown.
+    static func corrected(_ shown: [DescribedDish], estimate: [DescribedDish], by final: [DescribedDish]) -> [DescribedDish] {
+        let pairs = zip(estimate, final).flatMap { zip($0.lines, $1.lines) }.filter { !$0.saysTheSame(as: $1) }
+        return shown.map { dish in
+            var dish = dish
+            dish.lines = dish.lines.map { line in pairs.first { $0.0 == line }?.1 ?? line }
+            return dish
+        }
+    }
+
     /// The dish ready to log; nil when none of its foods has a weight.
     func drafts(trainingDayId: String, meal: FoodLogMeal) -> DescribedDishDrafts? {
         let drafts = lines.compactMap { $0.draft(trainingDayId: trainingDayId, meal: meal) }
@@ -764,6 +775,10 @@ struct DescribedFoodLine: Identifiable, Equatable {
         if isUnsure { return true }
         if let source { return source == .estimate }
         return product == nil
+    }
+
+    func saysTheSame(as other: DescribedFoodLine) -> Bool {
+        name == other.name && gramsText == other.gramsText && per100g == other.per100g && source == other.source && match == other.match
     }
 
     var gramsValue: Double? {

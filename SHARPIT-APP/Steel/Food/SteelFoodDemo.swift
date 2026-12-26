@@ -179,6 +179,17 @@ actor SteelDemoMeals: FoodLogServing {
     func saveRecipe(id _: String?, _: FoodRecipeDraft, token _: String) async throws -> V1FoodProduct { throw SharpitAPIError.server }
     func photoQuota(token _: String) async throws -> V1MealPhotoQuota { V1MealPhotoQuota(tier: "pro", limit: 20, remaining: 20, window: "day") }
 
+    /// At the pace of the real read: the first food after two seconds, then one every half.
+    func followMeal(_ words: String, photo: Data?, token: String, onProgress: @MainActor @Sendable (MealReadProgress) -> Void) async throws -> V1DescribedFoodList {
+        let meal = try await describeMeal(words, photo: photo, token: token)
+        try await Task.sleep(for: .seconds(2))
+        for count in 1...meal.items.count {
+            await onProgress(.foods(meal.items.prefix(count).map { V1ReadFood(name: $0.name, emoji: $0.emoji, grams: $0.grams) }))
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        return meal
+    }
+
     func describeMeal(_: String, photo _: Data?, token _: String) async throws -> V1DescribedFoodList {
         func food(_ name: String, _ grams: Double, _ kcal: Double, _ carbs: Double, _ protein: Double, _ fat: Double, source: String = "ciqual") -> V1DescribedFood {
             V1DescribedFood(name: name, grams: grams, kcal: kcal * grams / 100, protein: protein * grams / 100, carbs: carbs * grams / 100, fat: fat * grams / 100, per100g: .init(kcal: kcal, protein: protein, carbs: carbs, fat: fat), source: source)
