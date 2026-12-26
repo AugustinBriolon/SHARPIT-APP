@@ -200,10 +200,13 @@ nonisolated enum SteelFoodWords {
         highlights.map { ($0.label, $0.detail ?? "") }
     }
 
+    /// When no food is recognised in a name.
+    static let plate = "🍽️"
+
     /// A picture for a food, read in its name; a plate when nothing is recognised.
     static func sign(_ name: String) -> String {
         let words = " " + name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr")) + " "
-        return signs.first { $0.words.contains { words.contains(" \($0)") } }?.sign ?? "🍽️"
+        return signs.first { $0.words.contains { words.contains(" \($0)") } }?.sign ?? plate
     }
 
     /// The first match wins: a dish stands before what it is made of.

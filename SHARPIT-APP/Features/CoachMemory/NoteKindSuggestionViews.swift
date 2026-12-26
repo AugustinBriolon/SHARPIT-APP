@@ -83,6 +83,11 @@ nonisolated enum OnDeviceSuggestionsCopy {
         String(localized: "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte. Rien n'est envoyé.")
     }
 
+    /// The switch of the new pages, where the model also chooses a food's picture.
+    static var steelDetail: String {
+        String(localized: "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé.")
+    }
+
     /// What the athlete can do while the model is not ready, or nil when there is nothing to do:
     /// ready, the switch shows instead; on an iPhone without Apple Intelligence, nothing is promised.
     static func pending(_ state: OnDeviceModelState) -> String? {
