@@ -17,13 +17,15 @@ struct SteelSleepPage: View {
     /// Five minutes a mark.
     @State private var aim = 96
 
+    /// How far back the graph looks, kept from a day to the next.
+    @State private var reach = SteelSpan.month
     private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
         SteelDayLeaf(
             day: shown, name: Self.name, marker: store.day.marker(.sleep),
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: Self.name(shown), symbol: "moon.zzz"))) },
-            refresh: { await store.day.read(shown) }, turns: false, select: { turned = $0 }
+            refresh: { await store.day.read(shown) }, select: { turned = $0 }
         ) { page($0) }
         .task { if store.profile == nil { await store.load() } }
         .task(id: shown) {
@@ -177,8 +179,8 @@ struct SteelSleepPage: View {
     private func past(_ sleep: V1SleepResponse) -> some View {
         SteelPart(title: String(localized: "Dans le temps")) {
             SteelTimeline(
-                points: store.track(.sleep, on: shown), ink: .sky, look: .bars, aim: sleep.targetMin, says: SteelBodyWords.minutes,
-                chosen: Binding(get: { shown }, set: { turned = $0 })
+                points: store.track(.sleep, on: sleep.trainingDayId), ink: .sky, look: .bars, aim: sleep.targetMin, says: SteelBodyWords.minutes,
+                chosen: Binding(get: { sleep.trainingDayId }, set: { turned = $0 }), reach: $reach
             )
             .padding(.top, 10)
         }

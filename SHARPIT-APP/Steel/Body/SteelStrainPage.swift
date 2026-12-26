@@ -7,13 +7,15 @@ struct SteelStrainPage: View {
 
     /// The day turned to; nil stays on Jour's.
     @State var turned: String?
+    /// How far back the graph looks, kept from a day to the next.
+    @State private var reach = SteelSpan.month
     private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
         SteelDayLeaf(
             day: shown, marker: store.day.marker(.effort),
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ton effort"), symbol: "flame"))) },
-            refresh: { await store.day.read(shown) }, turns: false, select: { turned = $0 }
+            refresh: { await store.day.read(shown) }, select: { turned = $0 }
         ) { page($0) }
         .task { if store.adaptation == nil { await store.load() } }
         .task(id: shown) { await store.turn(to: shown) }
@@ -30,7 +32,7 @@ struct SteelStrainPage: View {
             origin(effort)
             week(effort)
             fitness(effort, day)
-            past
+            past(day)
         } else {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ton effort")) { Task { await store.day.read(day) } }
         }
@@ -90,12 +92,12 @@ struct SteelStrainPage: View {
 
     /// What was trained, as far back as asked.
     @ViewBuilder
-    private var past: some View {
-        let loads = store.track(.load, on: shown)
+    private func past(_ day: String) -> some View {
+        let loads = store.track(.load, on: day)
         if !loads.isEmpty {
             SteelPart(title: String(localized: "Dans le temps"), trailing: String(localized: "charge des séances")) {
                 Text("L’effort compte toute ta journée, la charge seulement tes séances.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
-                SteelTimeline(points: loads, ink: .indigo, look: .bars, says: { "\(Int($0.rounded()))" }, chosen: Binding(get: { shown }, set: { turned = $0 }))
+                SteelTimeline(points: loads, ink: .indigo, look: .bars, says: { "\(Int($0.rounded()))" }, chosen: Binding(get: { day }, set: { turned = $0 }), reach: $reach)
             }
         }
     }

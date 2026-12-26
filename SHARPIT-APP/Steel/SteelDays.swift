@@ -57,8 +57,6 @@ struct SteelDayLeaf<Content: View>: View {
     var marker: DataDaysMarker?
     var openCoach: (() -> Void)?
     var refresh: (() async -> Void)?
-    /// False where a graph chooses the day: the page then stays put.
-    var turns = true
     let select: (String) -> Void
     /// Drawn for the day shown and, while a finger turns it, for the days beside.
     @ViewBuilder let content: (String) -> Content
@@ -69,7 +67,7 @@ struct SteelDayLeaf<Content: View>: View {
             .scrollDismissesKeyboard(.interactively)
             .steelScroll()
             .modifier(SteelRefresh(refresh: refresh))
-            .modifier(SteelTurning(isOn: turns, day: day, select: select, beside: column))
+            .steelDays(day, select: select, beside: column)
             .steelBar(name(day), openCoach: openCoach)
             .toolbar { ToolbarItem(placement: .principal) { SteelDayTitle(day: day, name: name, marker: marker, select: select) } }
             .steelPage()
@@ -77,17 +75,6 @@ struct SteelDayLeaf<Content: View>: View {
 
     private func column(_ day: String) -> some View {
         VStack(alignment: .leading, spacing: 0) { content(day) }.steelColumn().padding(.top, 4).padding(.bottom, 32)
-    }
-}
-
-private struct SteelTurning<Beside: View>: ViewModifier {
-    let isOn: Bool
-    let day: String
-    let select: (String) -> Void
-    let beside: (String) -> Beside
-
-    func body(content: Content) -> some View {
-        if isOn { content.steelDays(day, select: select, beside: beside) } else { content.transaction(value: day) { $0.animation = nil } }
     }
 }
 
@@ -115,7 +102,7 @@ extension View {
         transaction(value: date) { $0.animation = nil }
             .daySwipe(day: date, turn: step, onSelect: select) { date in
                 // Stilled inside the scroll view: around it, the page would jump to its place while the other slides.
-                ScrollView { beside(date).transaction { ($0.animation, $0.disablesAnimations) = (nil, true) } }.steelScroll().scrollDisabled(true)
+                ScrollView { beside(date).environment(\.steelIsBeside, true).transaction { ($0.animation, $0.disablesAnimations) = (nil, true) } }.steelScroll().scrollDisabled(true)
             }
     }
 }

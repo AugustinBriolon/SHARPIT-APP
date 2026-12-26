@@ -65,13 +65,16 @@ struct SteelTimeline: View {
     let says: (Double) -> String
     /// The day shown under the graph; nil where it only reads.
     var chosen: Binding<String>?
+    /// How far back, held by a page that turns its days: the page beside then looks as far as this one.
+    var reach: Binding<SteelSpan>?
 
-    @State private var span = SteelSpan.month
+    @State private var own = SteelSpan.month
     @State private var finger: Int?
     @State private var width: CGFloat = 1
     @State private var glances = 0
 
     private static let height: CGFloat = 170
+    private var span: SteelSpan { reach?.wrappedValue ?? own }
 
     var body: some View {
         let cut = SteelTimelineCut(points, span: span), spans = SteelSpan.offered(since: points.first?.date)
@@ -80,7 +83,7 @@ struct SteelTimeline: View {
             graph(cut)
             SteelAxis(ticks: ticks(cut))
             if spans.count > 1 {
-                Picker("Durée", selection: $span) { ForEach(spans) { Text($0.name).tag($0) } }
+                Picker("Durée", selection: reach ?? $own) { ForEach(spans) { Text($0.name).tag($0) } }
                     .pickerStyle(.segmented).padding(.top, 6)
             }
         }

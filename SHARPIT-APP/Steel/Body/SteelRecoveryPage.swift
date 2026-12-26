@@ -9,13 +9,15 @@ struct SteelRecoveryPage: View {
     @State var turned: String?
     /// What the graph draws.
     @State private var track = SteelBodyStore.Track.heart
+    /// How far back the graph looks, kept from a day to the next.
+    @State private var reach = SteelSpan.month
     private var shown: String { turned ?? store.day.today.dayId }
 
     var body: some View {
         SteelDayLeaf(
             day: shown, marker: store.day.marker(.recovery),
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ta récupération"), symbol: "heart"))) },
-            refresh: { await store.day.read(shown) }, turns: false, select: { turned = $0 }
+            refresh: { await store.day.read(shown) }, select: { turned = $0 }
         ) { page($0) }
         .task { if store.heart.isEmpty { await store.load() } }
         .task(id: shown) { await store.turn(to: shown) }
@@ -36,7 +38,7 @@ struct SteelRecoveryPage: View {
         }
         if let recovery { signs(recovery) }
         if day == TrainingDayId.today(), store.day.hasFeeling == false { feeling.padding(.top, 34) }
-        if recovery?.readinessScore != nil { past }
+        if recovery?.readinessScore != nil { past(day) }
     }
 
     /// What stood out this morning, and what the reading rests on.
@@ -113,16 +115,16 @@ struct SteelRecoveryPage: View {
         }
     }
 
-    private var past: some View {
-        let known = Self.tracks.filter { !store.track($0, on: shown).isEmpty }
+    private func past(_ day: String) -> some View {
+        let known = Self.tracks.filter { !store.track($0, on: day).isEmpty }
         return SteelPart(title: String(localized: "Dans le temps")) {
             GlassMenu(Self.name(track), size: 17, choices: known.map { option in
                 SteelChoice(title: Self.name(option), isChosen: option == track) { withAnimation(.smooth) { track = option } }
             })
             .padding(.vertical, 10)
             SteelTimeline(
-                points: store.track(track, on: shown), ink: track == .heart ? .moss : track == .pulse ? .rose : .flame, floor: track == .heart ? 3.5 : track == .pulse ? 1.5 : 4,
-                says: { track == .heart ? "\(Int($0.rounded())) ms" : "\(Int($0.rounded()))" }, chosen: Binding(get: { shown }, set: { turned = $0 })
+                points: store.track(track, on: day), ink: track == .heart ? .moss : track == .pulse ? .rose : .flame, floor: track == .heart ? 3.5 : track == .pulse ? 1.5 : 4,
+                says: { track == .heart ? "\(Int($0.rounded())) ms" : "\(Int($0.rounded()))" }, chosen: Binding(get: { day }, set: { turned = $0 }), reach: $reach
             )
         }
     }

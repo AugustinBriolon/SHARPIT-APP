@@ -93,9 +93,7 @@ struct SteelMore: View {
 
 extension View {
     /// What else can be done with a page, in its bar.
-    func steelHead(_ choices: [SteelChoice]) -> some View {
-        toolbar { ToolbarItem(placement: .topBarTrailing) { SteelMore(choices: choices) } }
-    }
+    func steelHead(_ choices: [SteelChoice]) -> some View { modifier(SteelHeadMenu(choices: choices)) }
 
     /// The system's popover out of this word, for what a menu cannot hold: days, an hour, a rule.
     /// It opens under the word or over it, on the side with room: always under, it was crushed against the
@@ -136,6 +134,21 @@ nonisolated enum SteelRoom {
         let under = height - foot - word.maxY, over = word.minY - head
         return under >= panel || under >= over ? .top : .bottom
     }
+}
+
+private struct SteelHeadMenu: ViewModifier {
+    let choices: [SteelChoice]
+    @Environment(\.steelIsBeside) private var isBeside
+
+    func body(content: Content) -> some View {
+        content.toolbar { if !isBeside { ToolbarItem(placement: .topBarTrailing) { SteelMore(choices: choices) } } }
+    }
+}
+
+extension EnvironmentValues {
+    /// A page drawn beside the one shown, while a finger turns the days: it is a picture, the bar is not its
+    /// own. Each one put its « … » there, three in a row that pushed the date out (the athlete, 2026-12-26).
+    @Entry var steelIsBeside = false
 }
 
 private struct SteelPopover<Panel: View>: ViewModifier {
