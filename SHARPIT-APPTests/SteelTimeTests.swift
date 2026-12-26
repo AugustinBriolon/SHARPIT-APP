@@ -236,6 +236,17 @@ struct SteelTimeTests {
         #expect(SteelWeekReading.aside(week[2], among: week) == 0)
     }
 
+    @Test("Two trips over the same days keep a line each, the same place told twice only one")
+    @MainActor func tripsOfAWeek() throws {
+        let monday = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 21)))
+        func trip(_ id: String, _ place: String, _ from: Int, _ to: Int) -> CoachMemoryEntry {
+            CoachMemoryEntry(id: id, type: .travel, locationLabel: place, startDate: monday.addingTimeInterval(Double(from) * 86_400 + 43_200), endDate: monday.addingTimeInterval(Double(to) * 86_400 + 43_200))
+        }
+        let week = SteelTrip.week(of: [trip("b", "Lyon, France", 3, 9), trip("a", "Annecy", -2, 4), trip("c", "lyon", 5, 6), trip("d", "Nice", 8, 9)], from: monday)
+        #expect(week.map(\.place) == ["Annecy", "Lyon"])
+        #expect(week.map(\.days) == [0...4, 3...6])
+    }
+
     @Test("The offer counts only the changes kept")
     func whatTheOfferSpares() throws {
         let changes = try JSONDecoder().decode([V1AdaptChange].self, from: Data(#"""

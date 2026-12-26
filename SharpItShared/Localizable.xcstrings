@@ -102256,6 +102256,22 @@
           }
         }
       }
+    },
+    "Copié : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copié : %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

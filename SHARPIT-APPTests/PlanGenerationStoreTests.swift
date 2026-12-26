@@ -319,3 +319,29 @@ private func settled(_ store: PlanGenerationStore) async {
     #expect(PlanGenerationStore.pause(afterRead: PlanGenerationStore.quickReads + 1, steady: steady) == steady)
     #expect(PlanGenerationStore.pause(afterRead: 1, steady: .milliseconds(1)) == .milliseconds(1))
 }
+
+private struct TwoRaces: GoalServing {
+    func goals(token _: String) async throws -> [V1Goal] {
+        [
+            V1Goal(id: "step", title: "10 km", kind: .race, targetDate: .now.addingTimeInterval(20 * 86_400), priority: .b),
+            V1Goal(id: "main", title: "Bayman", kind: .race, targetDate: .now.addingTimeInterval(200 * 86_400), priority: .a),
+        ]
+    }
+    func createGoal(_ input: CreateGoalInput, token _: String) async throws -> V1Goal { V1Goal(title: input.title, kind: input.kind) }
+    func toggleAchieved(id _: String, achieved _: Bool, token _: String) async throws -> V1Goal { throw SharpitAPIError.server }
+    func deleteGoal(id _: String, token _: String) async throws {}
+}
+
+/// The season's own race is chosen without a touch; « Forme générale », once picked, is not taken back.
+@MainActor
+@Test func theMainGoalIsAlreadyChosenAndAPickStands() async {
+    let store = PlanGenerationStore(plan: StreamingPlanClient(), goalClient: TwoRaces(), defaults: freshDefaults(), tokenProvider: { "t" })
+    await store.loadGoals()
+    #expect(store.goalId == "main")
+    store.goalId = nil
+    await store.loadGoals()
+    #expect(store.goalId == nil)
+    store.goalId = "a goal deleted since"
+    await store.loadGoals()
+    #expect(store.goalId == "main")
+}

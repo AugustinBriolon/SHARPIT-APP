@@ -70,7 +70,9 @@ struct SteelWeekPage: View {
                 sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, open: { open(.session($0.id)) }, move: move
             )
             .padding(.top, 20)
-            ForEach(trips, id: \.label) { trip in SteelTripLine(days: trip.days, today: today, label: trip.label) { open(.trips) } }
+            if !trips.isEmpty {
+                VStack(spacing: 6) { ForEach(trips) { trip in SteelTripLine(trip: trip) { open(.trips) } } }.padding(.top, 10)
+            }
             rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
             SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
                 .padding(.top, 36)
@@ -221,18 +223,7 @@ struct SteelWeekPage: View {
         return [day, session.state == .missed ? nil : session.hour.map(SteelWords.clock)].compactMap(\.self).joined(separator: ", ")
     }
 
-    private func trips(_ offset: Int) -> [(days: ClosedRange<Int>, label: String)] {
-        let calendar = Calendar.current
-        let start = plan.weekStart(forOffset: offset)
-        return trips.compactMap { entry in
-            guard let from = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: entry.startDate)).day,
-                  let to = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: entry.endDate)).day,
-                  to >= 0, from <= 6, from <= to
-            else { return nil }
-            let place = entry.locationLabel ?? entry.label ?? String(localized: "En déplacement")
-            return (max(0, from)...min(6, to), "\(place), \(SteelWeekReading.span(entry.startDate, entry.endDate))")
-        }
-    }
+    private func trips(_ offset: Int) -> [SteelTrip] { SteelTrip.week(of: trips, from: plan.weekStart(forOffset: offset)) }
 
     // MARK: - Acting
 

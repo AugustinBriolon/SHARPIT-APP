@@ -146,33 +146,72 @@ struct SteelWeekRail: View {
     }
 }
 
-/// A trip under the days it covers, the plane standing at today.
+/// Days away in a week: from which day to which, and where.
+nonisolated struct SteelTrip: Identifiable, Equatable, Sendable {
+    var days: ClosedRange<Int>
+    let place: String
+    /// Its own dates, whatever the week shows of them.
+    var start: Date
+    var end: Date
+
+    var id: String { "\(place)|\(start.timeIntervalSince1970)" }
+
+    /// The trips of a week, the first to leave first. The same place told twice over the same days is one trip.
+    @MainActor static func week(of entries: [CoachMemoryEntry], from start: Date, calendar: Calendar = .current) -> [SteelTrip] {
+        func day(_ date: Date) -> Int? { calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day }
+        let trips = entries.compactMap { entry -> SteelTrip? in
+            guard let from = day(entry.startDate), let to = day(entry.endDate), to >= 0, from <= 6, from <= to else { return nil }
+            return SteelTrip(days: max(0, from)...min(6, to), place: entry.town, start: entry.startDate, end: entry.endDate)
+        }
+        return trips.sorted { ($0.start, $0.end) < ($1.start, $1.end) }.reduce(into: []) { kept, trip in
+            guard let same = kept.firstIndex(where: { $0.place.localizedCaseInsensitiveCompare(trip.place) == .orderedSame && $0.days.overlaps(trip.days) }) else { return kept.append(trip) }
+            kept[same].days = min(kept[same].days.lowerBound, trip.days.lowerBound)...max(kept[same].days.upperBound, trip.days.upperBound)
+            kept[same].end = max(kept[same].end, trip.end)
+        }
+    }
+}
+
+/// Days away under the rail: a bar over exactly its days, its place written in it, or beside it when the days
+/// are too few to hold the name. Two trips over the same days were two planes one over the other, and nothing
+/// told them apart (the athlete, 2026-12-26).
 struct SteelTripLine: View {
-    let days: ClosedRange<Int>
-    let today: Int
-    let label: String
+    let trip: SteelTrip
     let open: () -> Void
+    /// How wide the name is written whole.
+    @State private var name: CGFloat = 0
+
+    private static let height: CGFloat = 30
 
     var body: some View {
         GeometryReader { proxy in
-            let start = SteelTrackGeometry.seat(ofDay: days.lowerBound, contentWidth: proxy.size.width)
-            let end = SteelTrackGeometry.seat(ofDay: days.upperBound, contentWidth: proxy.size.width)
-            let plane = SteelTrackGeometry.seat(ofDay: min(days.upperBound, max(days.lowerBound, today)), contentWidth: proxy.size.width)
-            ZStack(alignment: .leading) {
-                Capsule().opacity(0.26).frame(width: max(8, end - start), height: 2.4).offset(x: start)
-                Capsule().opacity(0.8).frame(width: max(0, plane - start), height: 2.4).offset(x: start)
-                ForEach([start, end], id: \.self) { Circle().opacity(0.8).frame(width: 7, height: 7).offset(x: $0 - 3.5) }
-                Button(action: open) {
-                    Image(systemName: "airplane").font(.system(size: 14, weight: .semibold)).frame(width: 44, height: 34).contentShape(.rect.inset(by: -6))
+            let day = proxy.size.width / 7
+            let start = day * CGFloat(trip.days.lowerBound) + 2, length = day * CGFloat(trip.days.count) - 4
+            let fits = name + 42 <= length, isLate = start > proxy.size.width - start - length
+            Button(action: open) {
+                HStack(spacing: 6) {
+                    Image(systemName: "airplane").font(.system(size: 12, weight: .semibold))
+                    if fits { Text(trip.place) }
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .offset(x: plane - 22)
-                .accessibilityLabel(label)
+                .frame(width: length, height: Self.height)
+                .contentShape(.rect.inset(by: -6))
             }
-            .frame(maxHeight: .infinity)
+            .buttonStyle(.plain)
+            .steelGlass()
+            .offset(x: start)
+            .accessibilityLabel("\(trip.place), \(SteelWeekReading.span(trip.start, trip.end))")
+            if !fits {
+                // On the side with room.
+                Text(trip.place).minimumScaleFactor(0.8)
+                    .frame(width: max(0, (isLate ? start : proxy.size.width - start - length) - 8), height: Self.height, alignment: isLate ? .trailing : .leading)
+                    .offset(x: isLate ? 0 : start + length + 8)
+                    .accessibilityHidden(true)
+            }
+            Text(trip.place).fixedSize().hidden().accessibilityHidden(true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { name = $0 }
         }
-        .frame(height: 44)
+        .font(SteelType.font(13, weight: .semibold, relativeTo: .footnote)).lineLimit(1)
+        .frame(height: Self.height)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 

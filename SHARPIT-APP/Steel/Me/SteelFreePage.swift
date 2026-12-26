@@ -108,6 +108,8 @@ struct SteelFreePage: View {
 struct SteelFreeDay: View {
     let store: SteelMeStore
     let day: Int
+    /// Where the day has just been copied: that day is not on screen, so it is said.
+    @State private var copied: String?
 
     private var week: V1TrainingAvailability { store.athlete.trainingAvailability ?? V1TrainingAvailability() }
     private var plan: V1DayPlan { week.dayPlan(day) ?? V1DayPlan() }
@@ -186,11 +188,28 @@ struct SteelFreeDay: View {
         }
         .padding(.vertical, 18)
         .overlay(alignment: .bottom) { CliniqueDivider() }
-        SteelMenu(choices: [
-            SteelChoice(title: String(localized: "Du lundi au vendredi"), symbol: "briefcase") { copy(to: Array(1...5)) },
-            SteelChoice(title: String(localized: "Tous les jours"), symbol: "calendar") { copy(to: V1TrainingAvailability.weekdaysMondayFirst) },
-        ]) { SteelSoftLabel(title: String(localized: "Copier ce jour"), symbol: "square.on.square").steelGlass() }
+        SteelMenu(choices: copies) {
+            SteelSoftLabel(title: copied.map { String(localized: "Copié : \($0)") } ?? String(localized: "Copier ce jour"), symbol: copied == nil ? "square.on.square" : "checkmark").steelGlass()
+        }
+        .contentTransition(.opacity)
         .padding(.top, 24)
+        .task(id: copied) {
+            guard copied != nil, (try? await Task.sleep(for: .seconds(2.5))) != nil else { return }
+            withAnimation(.snappy) { copied = nil }
+        }
+    }
+
+    /// Each other day with what it holds now, which the copy replaces, then the usual groups.
+    private var copies: [SteelChoice] {
+        V1TrainingAvailability.weekdaysMondayFirst.filter { $0 != day }.map { other in
+            let name = OnboardingWeekday.label(other)
+            return SteelChoice(title: name, effect: SteelFreeWords.hours(week.dayPlan(other) ?? V1DayPlan(), isOpen: week.openWeekdays.contains(other)), symbol: "arrow.right") {
+                copy(to: [other], said: name.lowercasedFirst)
+            }
+        } + [
+            SteelChoice(title: String(localized: "Du lundi au vendredi"), symbol: "briefcase") { copy(to: Array(1...5), said: String(localized: "Du lundi au vendredi").lowercasedFirst) },
+            SteelChoice(title: String(localized: "Tous les jours"), symbol: "calendar") { copy(to: V1TrainingAvailability.weekdaysMondayFirst, said: String(localized: "Tous les jours").lowercasedFirst) },
+        ]
     }
 
     private var sports: [AllowedDiscipline] { (plan.sports ?? []).compactMap(AllowedDiscipline.init(rawValue:)) }
@@ -214,7 +233,8 @@ struct SteelFreeDay: View {
         change { $0.setDayPlan(next, for: day) }
     }
 
-    private func copy(to days: [Int]) {
+    private func copy(to days: [Int], said: String) {
+        withAnimation(.snappy) { copied = said }
         let plan = plan
         change { week in
             for other in days {

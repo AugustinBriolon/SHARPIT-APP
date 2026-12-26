@@ -16,7 +16,7 @@ enum SteelCoachDemo {
 
     static func store(_ state: SteelDemo = .coach) -> SteelCoachStore {
         SteelCoachStore(
-            services: services(state), memory: SteelDemoMemory(), sessions: SteelDemoPlan(state: .week), activities: SteelDemoActivities(state: .week), tokenProvider: { "demo" }, modelContext: nil
+            services: services(state), memory: SteelDemoMemory(isCrossed: state == .trips), sessions: SteelDemoPlan(state: .week), activities: SteelDemoActivities(state: .week), tokenProvider: { "demo" }, modelContext: nil
         )
     }
 
@@ -204,6 +204,12 @@ actor SteelDemoMemory: CoachMemoryServing {
         CoachMemoryEntry(id: "legs", type: .note, startDate: .now, endDate: .distantFuture, note: "Jambes lourdes le lendemain d’une sortie longue"),
         CoachMemoryEntry(id: "early", type: .preference, startDate: .now, endDate: .distantFuture, note: "Je préfère nager tôt le matin"),
     ]
+
+    /// Crossed, two trips share days, the second with a long name.
+    init(isCrossed: Bool = false) {
+        guard isCrossed else { return }
+        entries.insert(CoachMemoryEntry(id: "crossed", type: .travel, locationLabel: "Saint-Germain-en-Laye, France", startDate: .now, endDate: .now.addingTimeInterval(86_400), trainingConstraint: .reduced), at: 1)
+    }
 
     func snapshot(token _: String) async throws -> CoachMemorySnapshot { CoachMemorySnapshot(entries: entries, activeId: nil, profileContext: words) }
     func saveProfileContext(_ context: String, token _: String) async throws { words = context }

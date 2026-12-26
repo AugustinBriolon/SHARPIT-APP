@@ -307,6 +307,37 @@ struct SteelOwnWordsPage: View {
 }
 
 /// The days away, on a page of their own from Semaine.
+/// « Tu es à Saint-Germain-en-Laye. » holds on one line: a long name is drawn smaller, then cut, never sent under.
+struct SteelPlaceSentence: View {
+    let lead: String
+    let place: String
+    let open: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            SteelWordFlow {
+                SteelSentence(lead, size: 26)
+                GlassWord(place, action: open)
+            }
+        } else {
+            HStack(spacing: 6) {
+                SteelSentence(lead, size: 26).fixedSize()
+                GlassWord(place, action: open).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+}
+
+extension CoachMemoryEntry {
+    /// The town alone: « Lyon, France » says no more. A trip without a place keeps its own name.
+    var town: String {
+        let name = (locationLabel ?? "").prefix { $0 != "," }.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? displayTitle : name
+    }
+}
+
 struct SteelTripsPage: View {
     let memory: CoachMemoryStore
 
@@ -325,18 +356,22 @@ struct SteelTripsPage: View {
     var body: some View {
         let schedule = PlanTravel.schedule(memory.entries)
         SteelLeaf(small: String(localized: "Déplacements")) {
-            SteelWordFlow {
-                if let now = schedule.current.first(where: { $0.type == .travel }) {
-                    SteelSentence(String(localized: "Tu es à"), size: 26)
-                    GlassWord(now.displayTitle + ".") { leaf = .entry(now) }
-                } else if let next = schedule.upcoming.first(where: { $0.type == .travel }) {
-                    SteelSentence(String(localized: "Prochain départ,"), size: 26)
-                    GlassWord(SteelBodyWords.shortDay(MemoryEntryDraft(entry: next).startDay)) { leaf = .entry(next) }
-                } else if !memory.hasLoaded, let failure = memory.errorMessage {
-                    SteelSentence(failure + ",", size: 26)
-                    GlassWord(String(localized: "réessayer ?")) { Task { await memory.load() } }
+            Group {
+                // Two trips at once: the last one begun is where the athlete is.
+                if let now = schedule.current.filter({ $0.type == .travel }).max(by: { $0.startDate < $1.startDate }) {
+                    SteelPlaceSentence(lead: String(localized: "Tu es à"), place: now.town + ".") { leaf = .entry(now) }
                 } else {
-                    SteelSentence(memory.hasLoaded ? String(localized: "Aucun départ prévu.") : String(localized: "Je regarde tes dates"), size: 26)
+                    SteelWordFlow {
+                        if let next = schedule.upcoming.first(where: { $0.type == .travel }) {
+                            SteelSentence(String(localized: "Prochain départ,"), size: 26)
+                            GlassWord(SteelBodyWords.shortDay(MemoryEntryDraft(entry: next).startDay)) { leaf = .entry(next) }
+                        } else if !memory.hasLoaded, let failure = memory.errorMessage {
+                            SteelSentence(failure + ",", size: 26)
+                            GlassWord(String(localized: "réessayer ?")) { Task { await memory.load() } }
+                        } else {
+                            SteelSentence(memory.hasLoaded ? String(localized: "Aucun départ prévu.") : String(localized: "Je regarde tes dates"), size: 26)
+                        }
+                    }
                 }
             }
             .padding(.top, 14)

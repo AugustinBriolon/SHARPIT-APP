@@ -58,6 +58,8 @@ private struct SteelPages<Shipped: View>: View {
     @State private var editor: PlanEditor
     @State private var offer: SteelWeekOffer
     @State private var generation: PlanGenerationStore
+    /// Read ahead and kept: made at each opening, the page read it all again.
+    @State private var review: WeeklyReviewStore
     /// Nil on a made-up day: there is nothing to pull.
     @State private var sync: ProviderSyncStore?
     private let appleHealth: AppleHealthSource?
@@ -86,7 +88,6 @@ private struct SteelPages<Shipped: View>: View {
     private let modelContext: ModelContext?
     private let activities: any ActivityServing
     private let linker: any PlannedSessionLinking
-    private let reviews: any WeeklyReviewServing
     private let wellness: any WellnessServing
 
     private enum Route: Hashable {
@@ -143,7 +144,6 @@ private struct SteelPages<Shipped: View>: View {
         self.appleHealth = appleHealth
         _sync = State(initialValue: syncing.map { ProviderSyncStore(client: $0, tokenProvider: tokenProvider) })
         self.activities = activities
-        self.reviews = reviews
         self.wellness = wellness
         linker = sessions
         let plan = PlanStore(client: sessions, activityClient: activities, tokenProvider: tokenProvider)
@@ -165,7 +165,8 @@ private struct SteelPages<Shipped: View>: View {
         _me = State(initialValue: SteelMeStore(services: me, tokenProvider: tokenProvider, modelContext: modelContext))
         _weeks = State(initialValue: SteelWeeksStore(sessions: sessions, activities: activities, tokenProvider: tokenProvider))
         _offer = State(initialValue: SteelWeekOffer(adjustment: PlanAdjustmentStore(tokenProvider: tokenProvider)))
-        _generation = State(initialValue: PlanGenerationStore(tokenProvider: tokenProvider))
+        _generation = State(initialValue: PlanGenerationStore(goalClient: goals, tokenProvider: tokenProvider))
+        _review = State(initialValue: WeeklyReviewStore(client: reviews, tokenProvider: tokenProvider))
         let day = SteelDayStore(
             today: sharpit, signals: sharpit, nutrition: sharpit, status: status, wellness: wellness,
             pulse: BodyClient(), tokenProvider: tokenProvider, modelContext: modelContext
@@ -470,7 +471,7 @@ private struct SteelPages<Shipped: View>: View {
             )
         case .done(let store): SteelDonePage(store: store, usualDay: usual, close: pop, open: open)
         case .review:
-            SteelReviewPage(store: WeeklyReviewStore(client: reviews, tokenProvider: tokenProvider), activities: season.goals.activities) { sheet = .generator }
+            SteelReviewPage(store: review, activities: season.goals.activities) { sheet = .generator }
         case .memory: SteelMemoryPage(store: coach, pains: bodily.zones.zones?.openPains ?? [], openZones: { open(.zones) })
         case .me(let leaf):
             if let leaf { SteelMeLeafPage(store: me, route: leaf, open: open) } else { SteelMePage(store: me, open: open) }
@@ -615,8 +616,10 @@ private struct SteelPages<Shipped: View>: View {
         async let sore: Void = bodily.zones.load()
         async let year: Void = season.load()
         async let athlete: Void = me.profile.load()
+        async let past: Void = review.load()
+        async let aims: Void = generation.loadGoals()
         SteelHumanMesh.warm()
-        _ = await (nine, away, sore, year, athlete)
+        _ = await (nine, away, sore, year, athlete, past, aims)
         await desk.readWatch()
         await pull()
     }
@@ -634,7 +637,8 @@ private struct SteelPages<Shipped: View>: View {
         async let week: Void = plan.reload()
         async let nine: Void = weeks.load(weekStart: plan.weekStart(forOffset:))
         async let year: Void = season.load()
-        _ = await (read, week, nine, year)
+        async let past: Void = review.load()
+        _ = await (read, week, nine, year, past)
     }
 
     private func connect() {

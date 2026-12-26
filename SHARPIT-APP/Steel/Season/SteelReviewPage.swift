@@ -10,11 +10,21 @@ struct SteelReviewPage: View {
     let prepare: () -> Void
 
     @State private var showsPaywall = false
+    /// Read ahead by the shell, then again on opening, behind what is already shown.
+    @State private var isReading = true
+    @State private var kept: V1WeeklyReview?
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.requestReview) private var requestReview
 
-    private var review: V1WeeklyReview? { if case .loaded(let review) = store.phase { review } else { nil } }
+    /// A second read that fails leaves the review where it is.
+    private var review: V1WeeklyReview? {
+        switch store.phase {
+        case .loaded(let review): review
+        case .failed: kept
+        default: nil
+        }
+    }
 
     var body: some View {
         SteelLeaf(small: small) {
@@ -26,6 +36,8 @@ struct SteelReviewPage: View {
                 Text("Ton coach relit ta semaine et prépare la suivante.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
             case .proRequired:
                 ask(String(localized: "Ton coach relit ta semaine avec"), "SharpIt Pro.") { showsPaywall = true }
+            case .failed where review != nil: if let review { said(review) }
+            case .failed where isReading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, 8)
             case .failed(let message):
                 ask(String(localized: "Je n’arrive pas à le lire,"), String(localized: "réessayer ?")) { Task { await store.load() } }
                 Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
@@ -38,7 +50,11 @@ struct SteelReviewPage: View {
             }
             .buttonStyle(.steelTempered)
         }
-        .task { await store.load() }
+        .task {
+            await store.load()
+            isReading = false
+        }
+        .onChange(of: store.phase, initial: true) { _, phase in if case .loaded(let review) = phase { kept = review } }
         // A full week is a win the page already says: the one moment here to ask for a rating.
         .onChange(of: WeeklyReviewReadout.isFull(review?.stats)) { _, isFull in
             if isFull { ReviewPrompt.askAfterWin(requestReview) }

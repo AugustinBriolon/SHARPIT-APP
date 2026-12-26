@@ -7,6 +7,8 @@ import SwiftUI
 /// `session|brick` to come, `ran|rode|swam|hiked|played` done.
 enum SteelDemo: String {
     case day, week, rest, sick, empty, offline, proposal, done
+    /// The week with two trips over the same days.
+    case crossed
     case session, brick, ran, rode, swam, hiked, played
     /// Strength: to come, its mobility sister, done, and
     /// the pages opened from them.
@@ -73,7 +75,7 @@ struct SteelDemoHost: View {
     private var shell: some View {
         SteelShell(
             sharpit: state == .body ? SteelDemoBodyDay() as any SteelDayServing : SteelDemoDay(state: state), sessions: SteelDemoPlan(state: state), activities: SteelDemoActivities(state: state),
-            status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoMemory(),
+            status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoMemory(isCrossed: state == .crossed),
             goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services, coach: SteelCoachDemo.services(), me: SteelMeDemo.services(),
             tokenProvider: { "demo" }, modelContext: nil
         ) { tab in
@@ -85,7 +87,7 @@ struct SteelDemoHost: View {
         .environment(Clerk.shared)
         .environment(\.locale, AppLanguage.locale)
         .task {
-            if [.week, .session, .brick, .lift, .mobility, .chained].contains(state) { router.select(.plan) }
+            if [.week, .crossed, .session, .brick, .lift, .mobility, .chained].contains(state) { router.select(.plan) }
             if state == .season { router.select(.activity) }
             if state == .body { router.select(.body) }
             // As a link or a notification would.

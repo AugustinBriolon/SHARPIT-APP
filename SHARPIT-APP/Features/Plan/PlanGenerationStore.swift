@@ -37,6 +37,8 @@ final class PlanGenerationStore {
     var goalId: String?
     var focus = ""
     private(set) var goals: [V1Goal] = []
+    /// A goal was offered once, or set before the goals were read.
+    private var hasAimed = false
 
     private let plan: any CoachPlanServing
     private let jobs: any PlanJobServing
@@ -83,6 +85,11 @@ final class PlanGenerationStore {
               let all = try? await goalClient.goals(token: token)
         else { return }
         goals = all.filter { !$0.achieved && ($0.targetDate ?? .distantPast) >= now }
+        // The race the season is built on is already chosen; what the athlete picks after stands.
+        let isGone = goalId.map { id in !goals.contains { $0.id == id } } ?? false
+        guard (!hasAimed && goalId == nil) || isGone else { return }
+        hasAimed = true
+        goalId = (GoalOrdering.nextRace(in: goals, now: now) ?? goals.min { ($0.targetDate ?? .distantFuture) < ($1.targetDate ?? .distantFuture) })?.id
     }
 
     func start() {
