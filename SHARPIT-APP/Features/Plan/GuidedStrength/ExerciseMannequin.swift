@@ -64,6 +64,10 @@ nonisolated struct ExerciseProp: Codable, Equatable, Sendable {
         case footplate
         /// A rope turning from both hands, under the feet and over the head, once a repetition.
         case skippingRope
+        /// A press machine's two arms: from a pivot at `at`, mirrored, to a handle in each hand.
+        case levers
+        /// A sledgehammer, both hands along its shaft.
+        case hammer
     }
 
     /// The tilt as a rotation around the scene's z axis.
@@ -83,16 +87,17 @@ nonisolated enum Mannequin {
     }
 
     /// Where a still camera looks, and from where, for the whole repetition to fill a square and nothing to be cut.
-    static func framing(_ motion: ExerciseMotion, from direction: SIMD3<Float>, fieldOfView degrees: Float) -> (target: SIMD3<Float>, from: SIMD3<Float>) {
+    static func framing(_ motion: ExerciseMotion, from direction: SIMD3<Float>, fieldOfView degrees: Float, turned angle: Float = 0) -> (target: SIMD3<Float>, from: SIMD3<Float>) {
         let back = simd_normalize(direction), right = simd_normalize(simd_cross([0, 1, 0], back)), up = simd_cross(back, right)
-        let points = reach(motion), slope = tan(degrees * .pi / 360)
-        func middle(_ axis: SIMD3<Float>) -> Float {
+        let middle = bounds(motion).center, turn = simd_quatf(angle: angle, axis: [0, 1, 0])
+        let points = angle == 0 ? reach(motion) : reach(motion).map { middle + turn.act($0 - middle) }, slope = tan(degrees * .pi / 360)
+        func half(_ axis: SIMD3<Float>) -> Float {
             let along = points.map { simd_dot($0, axis) }
             return ((along.min() ?? 0) + (along.max() ?? 0)) / 2
         }
-        var target = right * middle(right)
-        target += up * middle(up)
-        target += back * middle(back)
+        var target = right * half(right)
+        target += up * half(up)
+        target += back * half(back)
         var away: Float = 1.6
         for point in points {
             let offset = point - target, aside = max(abs(simd_dot(offset, right)), abs(simd_dot(offset, up)))
@@ -215,11 +220,17 @@ final class MannequinRig {
     /// Nil without a GPU: the equipment then moves alone.
     private let skin: MannequinSkin?
     private var carried: [(ExerciseProp, Entity)] = []
+    /// What stands higher than the body's middle: seen through when it comes in front of it.
+    private var standing: [Entity] = []
+    private let middle: SIMD3<Float>
+    /// How near it is seen just now.
+    var zoom = SteelHumanZoom()
     private let shadow: ModelEntity
 
     init(_ motion: ExerciseMotion, dark: Bool, palette: MannequinPalette? = nil) {
         let palette = palette ?? .matte(dark: dark)
         let (frame, pad, mat, load) = (palette.frame, palette.pad, palette.mat, palette.load)
+        middle = Mannequin.bounds(motion).center
 
         skin = MannequinSkin(motion, tint: palette.body, muscles: palette.muscles)
         if let skin { root.addChild(skin.entity) }
@@ -240,6 +251,7 @@ final class MannequinRig {
                 top.position = at
                 top.orientation = prop.tilt
                 root.addChild(top)
+                if size.y > 1.2 { standing.append(top) }
                 guard prop.kind == .bench else { continue }
                 // A leg under each end, down from the underside wherever the tilt puts it.
                 for dx in [-size.x / 2 + 0.08, size.x / 2 - 0.08] {
@@ -271,6 +283,7 @@ final class MannequinRig {
                     let wheel = ModelEntity(mesh: .generateSphere(radius: 0.045), materials: [frame])
                     wheel.position = pulley
                     root.addChild(column)
+                    if height > 1.2 { standing.append(column) }
                     root.addChild(wheel)
                 }
                 // The cables, placed every frame: one to the middle of the hands, one per hand, or
@@ -279,11 +292,8 @@ final class MannequinRig {
                 for _ in 0..<lines {
                     carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.008), materials: [frame])))
                 }
-                if prop.grip == "bar" {
-                    let handle = ModelEntity(mesh: .generateCylinder(height: 0.5, radius: 0.018), materials: [frame])
-                    handle.name = "handle"
-                    carried.append((prop, handle))
-                }
+                // A bar as wide as the hands hold it, or a handle in each.
+                addHandles(prop, prop.grip == "bar" ? 1 : lines, height: prop.grip == "bar" ? 1 : 0.13, radius: 0.02, frame)
             case .barbell where prop.grip == "landmine":
                 carried.append((prop, Self.landmine(frame: frame, load: load)))
                 let base = ModelEntity(mesh: .generateBox(size: [0.14, 0.06, 0.14], cornerRadius: 0.015), materials: [frame])
@@ -305,6 +315,7 @@ final class MannequinRig {
                     let radius: Float = rope ? 0.02 : prop.grip == "knees" ? 0.03 : 0.012
                     carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: radius), materials: [rope ? frame : load])))
                 }
+                if !["knees", "ankle", "hands"].contains(prop.grip ?? "") { addHandles(prop, Self.bandStrands(prop), height: 0.11, radius: 0.015, frame) }
             case .footplate:
                 let size = Mannequin.vector(prop.size ?? [0.5, 0.04, 0.6])
                 let plate = ModelEntity(mesh: .generateBox(size: size, cornerRadius: prop.grip == "shin" ? size.y / 2 - 0.002 : min(0.02, size.y / 2)), materials: [pad])
@@ -312,16 +323,17 @@ final class MannequinRig {
                 carried.append((prop, plate))
             case .kettlebell:
                 let holder = Entity()
-                // Along z its handle, down its bell.
+                // Along z its handle, wide enough for the hands on it, down its bell.
+                let half: Float = prop.hand == nil ? 0.1 : 0.055
                 let bell = ModelEntity(mesh: .generateSphere(radius: 0.1), materials: [load])
                 bell.name = "bell"
-                let bar = ModelEntity(mesh: .generateCylinder(height: 0.11, radius: 0.015), materials: [load])
+                let bar = ModelEntity(mesh: .generateCylinder(height: half * 2, radius: 0.015), materials: [load])
                 bar.orientation = simd_quatf(from: [0, 1, 0], to: [0, 0, 1])
                 holder.addChild(bell)
                 holder.addChild(bar)
-                for side: Float in [-0.055, 0.055] {
+                for side: Float in [-half, half] {
                     let horn = ModelEntity(mesh: .generateCylinder(height: 0.075, radius: 0.013), materials: [load])
-                    horn.position = [0, -0.035, side * 1.05]
+                    horn.position = [0, -0.035, side]
                     holder.addChild(horn)
                 }
                 carried.append((prop, holder))
@@ -366,6 +378,28 @@ final class MannequinRig {
                 root.addChild(pole)
             case .skippingRope:
                 for _ in 0..<Self.ropeParts { carried.append((prop, ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.007), materials: [frame]))) }
+                addHandles(prop, 2, height: 0.14, radius: 0.015, frame)
+            case .levers:
+                for _ in 0..<2 {
+                    let arm = ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.022), materials: [frame])
+                    arm.name = "arm"
+                    carried.append((prop, arm))
+                }
+                addHandles(prop, 2, height: 0.165, radius: 0.02, frame)
+                for side: Float in [-1, 1] {
+                    let pivot = ModelEntity(mesh: .generateSphere(radius: 0.04), materials: [frame])
+                    pivot.position = Mannequin.vector(prop.at ?? [-0.35, 1.3, 0.45]) * [1, 1, side]
+                    root.addChild(pivot)
+                }
+            case .hammer:
+                let holder = Entity()
+                let shaft = ModelEntity(mesh: .generateCylinder(height: 0.72, radius: 0.02), materials: [frame])
+                shaft.position = [0, 0.18, 0]
+                let head = ModelEntity(mesh: .generateBox(size: [0.22, 0.11, 0.11], cornerRadius: 0.012), materials: [load])
+                head.position = [0, 0.54, 0]
+                holder.addChild(shaft)
+                holder.addChild(head)
+                carried.append((prop, holder))
             case .pullUpBar:
                 let bar = ModelEntity(mesh: .generateCylinder(height: 1.3, radius: 0.025), materials: [frame])
                 carried.append((prop, bar))
@@ -378,10 +412,29 @@ final class MannequinRig {
             }
         }
         for (_, entity) in carried { root.addChild(entity) }
-        let (middle, radius) = Mannequin.bounds(motion)
+        let radius = Mannequin.bounds(motion).radius
         shadow.position = [middle.x, 0.001, middle.z]
         shadow.scale = [radius * 0.72, 1, radius * 0.54]
         pose(at: 0)
+    }
+
+    private func addHandles(_ prop: ExerciseProp, _ count: Int, height: Float, radius: Float, _ frame: any RealityKit.Material) {
+        for _ in 0..<count {
+            let handle = ModelEntity(mesh: .generateCylinder(height: height, radius: radius), materials: [frame])
+            handle.name = "handle"
+            carried.append((prop, handle))
+        }
+    }
+
+    /// A post or a wall between the eye and the body lets it be seen, the scene turned by `angle` under the eye.
+    func clearView(from side: SIMD3<Float>, turned angle: Float) {
+        let eye = SIMD2(side.x * cos(angle) - side.z * sin(angle), side.x * sin(angle) + side.z * cos(angle))
+        for entity in standing {
+            let away = SIMD2(entity.position.x - middle.x, entity.position.z - middle.z), length = simd_length(away)
+            guard length > 0.05 else { continue }
+            let ahead = simd_dot(away / length, simd_normalize(eye)), shown = 1 - 0.86 * simd_smoothstep(0.55, 0.85, ahead)
+            if abs((entity.components[OpacityComponent.self]?.opacity ?? 1) - shown) > 0.01 { entity.components.set(OpacityComponent(opacity: shown)) }
+        }
     }
 
     private static let ropeParts = 22
@@ -445,10 +498,10 @@ final class MannequinRig {
         guard let pose = skin?.pose(at: phase) else { return }
         let left = pose.grips[0], right = pose.grips[1], middle = (left.at + right.at) / 2
         let apart = right.at - left.at, across = simd_length(apart) > 0.05 ? simd_normalize(apart) : SIMD3<Float>(0, 0, 1)
-        var perKind: [ExerciseProp.Kind: Int] = [:]
+        var perKind: [String: Int] = [:]
         for (prop, entity) in carried {
-            let index = perKind[prop.kind, default: 0]
-            perKind[prop.kind] = index + 1
+            let one = prop.kind.rawValue + entity.name, index = perKind[one, default: 0]
+            perKind[one] = index + 1
             // The motions name their sides as they were first drawn: their « L » is the body's right hand.
             let isRight = prop.hand == nil ? index > 0 : prop.hand == "L"
             hold(prop, entity, index: index, in: pose, hand: isRight ? right : left, isRight: isRight, middle: middle, across: across, phase: phase)
@@ -459,7 +512,21 @@ final class MannequinRig {
         _ prop: ExerciseProp, _ entity: Entity, index: Int, in pose: MannequinPose, hand: MannequinPose.Grip, isRight: Bool, middle: SIMD3<Float>, across: SIMD3<Float>, phase: Double
     ) {
         let offset = Mannequin.vector(prop.at ?? [0, 0, 0]), up = SIMD3<Float>(0, 1, 0), sideways = SIMD3<Float>(0, 0, 1)
+        // A machine's handle goes on past the hand, to the arm that carries it.
+        let out = hand.axis * (hand.axis.z * (isRight ? 1 : -1) > 0 ? 1 : -1)
+        if entity.name == "handle" {
+            let isShared = prop.kind == .cable && prop.grip == "bar"
+            entity.position = isShared ? middle : prop.kind == .levers ? hand.at + out * 0.0175 : hand.at
+            entity.orientation = simd_quatf(from: up, to: isShared ? across : hand.axis)
+            if isShared { entity.scale = [1, simd_length(pose.grips[1].at - pose.grips[0].at) + 0.18, 1] }
+            return
+        }
         switch prop.kind {
+        case .levers: Self.stretch(entity, from: offset * [1, 1, isRight ? 1 : -1], to: hand.at + out * 0.1)
+        case .hammer:
+            // The left hand is the nearer to its head.
+            entity.position = middle
+            entity.orientation = Self.basis(along: -across, across: sideways)
         case .barbell where prop.grip == "landmine":
             // From the pivot to just past the hands, the plate a hand's width below them.
             let pivot = Mannequin.vector(prop.at ?? [1.5, 0.03, 0]), span = (prop.hand == nil ? middle : hand.at) - pivot
@@ -530,11 +597,6 @@ final class MannequinRig {
                 strap.scale = [1, length, 1]
             }
         case .cable:
-            if entity.name == "handle" {
-                entity.position = middle
-                entity.orientation = simd_quatf(from: up, to: across)
-                return
-            }
             let lines = Self.cableLines(prop), isShared = prop.grip == "bar"
             // A crossover's second pulley is the first mirrored, on the other hand's side.
             let from = !isShared && offset.z != 0 && lines == 2 ? SIMD3(offset.x, offset.y, abs(offset.z) * (isRight ? 1 : -1)) : offset
@@ -550,7 +612,7 @@ final class MannequinRig {
 
     /// A gymnast's ring standing on the hand: in the plane of the handle and of the strap, the hand at its foot.
     private static let ring: MeshResource = {
-        let around = 40, about = 10, wide: Float = 0.1, thick: Float = 0.014
+        let around = 40, about = 10, wide: Float = 0.1, thick: Float = 0.015
         var places: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], faces: [UInt32] = []
         for i in 0..<around {
             let turn = Float(i) / Float(around) * 2 * .pi, out = SIMD3<Float>(0, cos(turn), sin(turn))
@@ -583,6 +645,11 @@ final class MannequinRig {
     }
 }
 
+/// How the scene on screen is looked at, for a finger to ask it.
+private final class MannequinStage {
+    var look: (@MainActor (Float) -> Void)?
+}
+
 /// The mannequin doing the exercise on its own small stage; a finger turns the camera around it.
 /// Under Reduce Motion it holds the exercise's hardest point, still.
 struct ExerciseMannequinView: View {
@@ -596,6 +663,12 @@ struct ExerciseMannequinView: View {
     /// Held by its page (a sheet scrolled over it): the figure keeps its pose, nothing is computed.
     var isHeld = false
 
+    @State private var stage = MannequinStage()
+    @State private var turntable = SteelTurntable()
+    @State private var zoom = SteelHumanZoom()
+    /// Where a pinch started from.
+    @State private var pinched: SteelHumanZoom?
+    @State private var size = CGSize.zero
     @State private var frames: EventSubscription?
     /// `isHeld` mirrored into state: the frame callback reads state, not the struct it was built from.
     @State private var isHeldNow = false
@@ -615,11 +688,11 @@ struct ExerciseMannequinView: View {
             content.camera = .virtual
             let rig = MannequinRig(motion, dark: colorScheme == .dark)
             rig.pose(at: stillPhase ?? 0)
-            // The orbit turns around the scene's origin: the repetition's middle is moved there,
-            // or a standing exercise would turn around its feet, its head out of the picture.
-            let (middle, radius) = Mannequin.bounds(motion)
+            // It turns around the repetition's middle, not around its feet.
+            let middle = Mannequin.bounds(motion).center, table = Entity()
             rig.root.position = -middle
-            content.add(rig.root)
+            table.addChild(rig.root)
+            content.add(table)
             let key = DirectionalLight()
             key.light.intensity = 2200
             key.look(at: .zero, from: [1.2, 2.6, 2.0], relativeTo: nil)
@@ -630,28 +703,55 @@ struct ExerciseMannequinView: View {
             content.add(fill)
             let camera = PerspectiveCamera()
             camera.camera.fieldOfViewInDegrees = 40
-            // A thumbnail is not turned: it is framed closer, and more from the side, where a
-            // movement reads best small.
-            if isInteractive {
-                camera.look(at: .zero, from: simd_normalize(SIMD3<Float>(1.0, 0.75, 1.5)) * radius * 2.6, relativeTo: nil)
-            } else {
-                let (target, from) = Mannequin.framing(motion, from: [0.7, 0.4, 1.6], fieldOfView: 40)
-                camera.look(at: target - middle, from: from - middle, relativeTo: nil)
+            // A thumbnail is seen more from the side, where a movement reads best small.
+            let side: SIMD3<Float> = isInteractive ? [1, 0.5, 1.5] : [0.7, 0.4, 1.6]
+            let turntable = turntable, isStill = stillPhase != nil
+            @MainActor func look(turned angle: Float) {
+                // Framed again as it turns: wide from the front, long from the side, never cut.
+                let (target, from) = Mannequin.framing(motion, from: side, fieldOfView: 40, turned: angle)
+                // A pinch narrows the eye's field round what is between the fingers: it never enters the body.
+                let back = simd_normalize(from - target), right = simd_normalize(simd_cross([0, 1, 0], back)), up = simd_cross(back, right)
+                let slope = tan(Float.pi / 9) / Float(zoom.scale), reach = simd_distance(from, target) * slope, wide = Float(size.width / max(size.height, 1))
+                let aside = right * (Float(zoom.shift.x) * reach * wide) + up * (Float(zoom.shift.y) * reach)
+                camera.camera.fieldOfViewInDegrees = 2 * atan(slope) * 180 / .pi
+                camera.look(at: target - middle - aside, from: from - middle - aside, relativeTo: nil)
+                table.orientation = simd_quatf(angle: angle, axis: [0, 1, 0])
+                rig.clearView(from: side, turned: angle)
             }
+            look(turned: 0)
             content.add(camera)
-            guard stillPhase == nil else { return }
+            stage.look = look
+            guard !isStill else { return }
             // The scene's own frame clock moves the mannequin: driven from SwiftUI's timeline, the
             // figure stood still on the athlete's iPhone.
-            let motion = motion
             let start = Date()
-            frames = content.subscribe(to: SceneEvents.Update.self) { _ in
-                guard isOnScreen, !isHeldNow else { return }
+            frames = content.subscribe(to: SceneEvents.Update.self) { event in
+                guard isOnScreen else { return }
+                let turned = turntable.advance(by: event.deltaTime)
+                if turned != nil || rig.zoom != zoom {
+                    rig.zoom = zoom
+                    look(turned: turntable.angle)
+                }
+                guard !isHeldNow else { return }
                 rig.pose(at: Date().timeIntervalSince(start) / motion.duration)
             }
         }
         .onScrollVisibilityChange(threshold: 0.05) { isOnScreen = $0 }
         .onChange(of: isHeld, initial: true) { _, held in isHeldNow = held }
-        .realityViewCameraControls(isInteractive ? .orbit : .none)
+        .realityViewCameraControls(.none)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .contentShape(.rect)
+        // Across only: a finger going down is reading the page.
+        .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { touch in
+            turntable.pull(touch)
+            turnStill()
+        }.onEnded(turntable.release))
+        .simultaneousGesture(MagnifyGesture().onChanged { pinch in
+            let from = pinched ?? zoom
+            pinched = from
+            zoom = from.pinched(by: pinch.magnification, at: pinch.startAnchor)
+            turnStill()
+        }.onEnded { _ in pinched = nil })
         .allowsHitTesting(isInteractive)
         // The stage: a quiet tile behind the figure, as the exercise's thumbnail has.
         .background(showsStage ? SharpitColor.tile : Color.clear)
@@ -659,5 +759,10 @@ struct ExerciseMannequinView: View {
         .accessibilityElement()
         .accessibilityLabel(String(localized: "Démonstration de l’exercice"))
         .accessibilityHint(isInteractive ? String(localized: "Fais glisser pour tourner autour") : "")
+    }
+
+    /// A still scene has no clock of its own: it is looked at again as the finger goes, and stops with it.
+    private func turnStill() {
+        if stillPhase != nil { stage.look?(turntable.angle) }
     }
 }

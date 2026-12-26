@@ -55,20 +55,52 @@ def elastic(who,s,v,bone,it=25,x0=None,firm=1.2,core=.5,ease=1.):
             o_=(f['A']>0).astype(float); f['mean']=diags(1/np.maximum(1,np.asarray(o_.sum(1)).ravel()))@o_
         for _ in range(10): x[fr]+=ease*.8*f['fold']*((f['mean']@x)[fr]-x[fr])
     o=v.copy(); o[f['near'][fr]]=x[fr]; return o
+# ---- the shape an animator would give: the turn of the bones smoothed over the skin, the relief of the body laid back on it
+_g={}
+def area(s):   # the points that give, and how much: 1 fully, 0 held by the bones
+    p=load('SteelMan')[0]; q=p*[1 if s[0]=='L' else -1,1,1]; ap=armpart()&(q[:,0]>0)
+    if s[1:]=='leg': return st((q[:,1]-.62)/.10)*st((1.10-q[:,1])/.10)*~armpart()   # both hips together: nothing stops at the middle of the body
+    a=np.array(J0['shoulder']);e=np.array(J0['elbow']); u=((q-a)@(e-a))/((e-a)@(e-a)); return st((q[:,0]-.03)/.06)*st((1.52-q[:,1])/.06)*np.where(ap,st((.92-u)/.25),st((q[:,1]-1.075)/.12))
+def moving(s):   # each hip keeps its own half, up to where the shoulders begin: a point has one correction, and none is left between
+    if s in _own: return _own[s]
+    x=load('SteelMan')[0][:,0]; o=area(s)>.01
+    if s[1:]: o&=(x>=0) if s[0]=='L' else (x<0); o[moving('L')]=False; o[moving('R')]=False
+    _own[s]=np.where(o)[0]; return _own[s]
+_own={}
+_last={}
+WIDE=dict(leg=.045,arm=.035)
+def prep(who,s):
+    if s[1:]: s='Lleg'
+    if (who,s) in _g: return _g[who,s]
+    lam=WIDE['leg' if s[1:] else 'arm']; P,_,F=mesh(who); m=area(s); r=np.where(m>.01)[0]; n=len(P); e=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]; e=np.unique(np.r_[e,e[:,::-1]],axis=0); w=1/np.maximum(np.linalg.norm(P[e[:,0]]-P[e[:,1]],axis=1),1e-3)
+    A=coo_matrix((w,(e[:,0],e[:,1])),shape=(n,n)).tocsr(); d=np.asarray(A.sum(1)).ravel(); el=np.median(1/w); near=np.unique(np.r_[r,A[r].indices]); loc=-np.ones(n,int); loc[near]=np.arange(len(near)); fr=loc[r]
+    Al=A[near][:,near].tocsr(); dd=d[near]; Lr=(diags(dd)-Al).tocsr()[fr]; mu=(el/lam)**2*4/np.maximum(m[r],1e-3)**2*dd[fr]; fx=np.setdiff1d(np.arange(len(near)),fr); c=Al.tocoo()
+    o=dict(r=r,near=near,fr=fr,fx=fx,lu=splu((Lr[:,fr]+diags(mu)).tocsc()),Lx=Lr[:,fx],mu=mu,A=Al,i=c.row,j=c.col,w=c.data,dg=np.asarray(Al.sum(1)).ravel()[:,None]); o['P0']=smooth(o,P[near]); o['D']=P[near]-o['P0']
+    if not s[1:]:   # the armpit of the scan is folded shut: that relief goes as the arm rises; and what lies over the joint
+        q=load('SteelMan')[0][r]*[1 if s=='L' else -1,1,1]; a_,c_=np.array([.158,1.205,.05]),np.array([.166,1.20,-.09]); u=np.clip(((q-a_)@(c_-a_))/((c_-a_)@(c_-a_)),0,1); o['crease']=np.exp(-(np.linalg.norm((q-a_-u[:,None]*(c_-a_))*[1,.8,1],axis=1)/.07)**2)
+        k=np.where(armpart(),1.,.5)   # the sheet holds the arm round; the trunk only half gives way to it, or the chest spreads like a wing
+        for _ in range(12): k=.4*k+.6*(MEAN()@k)
+        o['top']=1-(1-st((q[:,1]-1.345)/.06)[:,None])*k[r][:,None]
+    _g[who,s]=o; return o
+def smooth(o,x):
+    y=x.copy()
+    for _ in range(2): y[o['fr']]=o['lu'].solve(o['mu'][:,None]*y[o['fr']]-o['Lx']@y[o['fx']])
+    return y
+def relaid(who,s,v,open_=0.):
+    o=prep(who,s); y=smooth(o,v[o['near']]); d,e=y[o['i']]-y[o['j']],o['P0'][o['i']]-o['P0'][o['j']]; n=len(y); S_=np.stack([np.bincount(o['i'],o['w']*d[:,a]*e[:,b],n) for a in range(3) for b in range(3)],1)
+    for _ in range(3): S_=.5*S_+.5*(o['A']@S_)/o['dg']
+    D_=o['D'][o['fr']]; D_=D_*(1-.9*open_*o['crease'])[:,None] if open_ else D_
+    return y[o['fr']]+np.einsum('nij,nj->ni',polar(S_[o['fr']].reshape(-1,3,3)),D_)
+def given(who,s,Rw,T,v,x0=None,it=20):
+    """where the points round one joint come to rest: their places, and what starts the next frame"""
+    r=prep(who,s)['r']
+    if s[1:]:
+        if _last.get('of') is not v: _last.update(of=v,x=relaid(who,'Lleg',v))
+        return _last['x'][np.isin(prep(who,'Lleg')['r'],moving(s))],None
+    i=SX['upperArmA'+s]; e=elastic(who,s,v,lambda p:p@Rw[i].T+T[i],it=it,x0=x0); top=prep(who,s)['top']; w=e.copy(); w[r]=e[r]*(1-top)+v[r]*top
+    J=joints(who); u=side(nz(J['elbow']-J['shoulder']),s); lift=np.arccos(np.clip((Rw[IX['chest']]@u)@(Rw[i]@u),-1,1)); return relaid(who,s,w,float(st((lift-.35)/.9))),e[setup(who,s)['r']]
 def normals(v,F):
     n=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); o=np.zeros_like(v)
     for c in range(3): 
         for k in range(3): o[:,c]+=np.bincount(F[:,k],n[:,c],len(v))
     return nz(o)
-if __name__=='__main__':
-    import pickle,sys,solve,time
-    db=pickle.load(open('man.pkl','rb')); Z=400; todo=[a.split('@') for a in sys.argv[2:]]; o=Image.new('RGB',(Z*4,Z*len(todo))); views=[(1.6,.3,.5),(.4,.3,1.6),(-1.5,.4,.9),(-1.6,.2,-.2)]
-    for r_,(n,t) in enumerate(todo):
-        m=solve.Move(n,solve.BODY); k=int(float(t)*m.N); S1={a:b[k:k+1] for a,b in db[n][1].items()}; F=m.b.fk(S1); Rw,T=allbones(m.b,S1,F,hands_(m)) if 0 else allbones(m.b,S1,F,{'L':'closed','R':'closed'}); P,Nn,Fc=mesh('SteelMan'); bi,bw=skinw(); v,_=dqs(P,Nn,Rw,T,bi,bw)
-        t0=time.time()
-        
-        for s in('L','R','Lleg','Rleg'): i_=SX[('thighA' if s[1:] else 'upperArmA')+s[0]]; v=elastic('SteelMan',s,v,lambda p:p@Rw[i_].T+T[i_],it=int(os.environ.get('IT',25)))
-        print(n,round(time.time()-t0,2),'s',len(setup('SteelMan','L')['r'])); nn=normals(v,Fc)
-        for c,vw in enumerate(views):
-            vd=nz(np.array(vw)); rr=nz(np.cross([0,1.,0],vd)); im=raster(v[Fc],lit(nn,vd,rr)[Fc],np.tile([214.,215,221],(len(Fc),1)),Z,vw,F[1][0,IX[os.environ.get('AT','upperArmL')]],.32); o.paste(Image.fromarray(np.clip(im,0,255).astype('u1')),(c*Z,r_*Z))
-    o.save(sys.argv[1])

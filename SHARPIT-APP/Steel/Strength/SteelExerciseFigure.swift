@@ -187,7 +187,10 @@ private final class SteelFigureLayerView: UIView {
         let passed = last == 0 ? 1 / 60 : min(0.1, time - last)
         last = time
         let angle = turntable?.advance(by: passed)
-        if let angle { scene.table.orientation = simd_quatf(angle: angle, axis: [0, 1, 0]) }
+        if let angle {
+            scene.table.orientation = simd_quatf(angle: angle, axis: [0, 1, 0])
+            scene.rig.clearView(from: wanted.subject.from, turned: angle)
+        }
         if wanted.subject.hold == nil, isPlaying {
             elapsed += passed
             scene.rig.pose(at: elapsed / wanted.motion.duration)

@@ -35,8 +35,9 @@ nonisolated final class ExerciseClips: Sendable {
     }
 }
 
-/// How a hand is held for the whole of a movement.
-nonisolated enum MannequinHand: String, Codable, Sendable { case closed, open, flat }
+/// How a hand is held for the whole of a movement: on a handle, at rest, laid flat, round a ball or on
+/// the body, or shut on nothing. Its shape is sculpted ahead (`scripts/animation/grip.py`).
+nonisolated enum MannequinHand: String, Codable, Sendable { case closed, open, flat, ball, fist }
 
 /// The bones of a body and how a pose turns them. The figure looks along x, y is up, z is its right.
 ///
@@ -45,8 +46,8 @@ nonisolated enum MannequinHand: String, Codable, Sendable { case closed, open, f
 nonisolated struct MannequinSkeleton: Sendable {
     /// From the size of the file to that of the exercises' equipment.
     static let scale: Float = 1.06
-    /// The shapes the skin takes over a joint that bends far: sixteen a shoulder, five a hip.
-    static let shapes = 42
+    /// The shapes the skin takes over a joint that bends far: twenty a shoulder, twelve a hip.
+    static let shapes = 64
 
     enum Joint: Int, CaseIterable, Sendable {
         case pelvis, spine, chest, neck, head, clavicle, shoulder, elbow, wrist, knuckle, finger, thumb, hip, knee, ankle, ball, toe, fingerTip, crown
@@ -70,7 +71,7 @@ nonisolated struct MannequinSkeleton: Sendable {
 
     private struct Side: Sendable {
         var sign: Float
-        var arm, forearm, thigh, hinge, palm, palmOut, along: SIMD3<Float>
+        var arm, forearm, thigh, hinge, palm, palmOut: SIMD3<Float>
     }
 
     private let joints: [SIMD3<Float>]
@@ -82,21 +83,21 @@ nonisolated struct MannequinSkeleton: Sendable {
         func side(_ sign: Float) -> Side {
             func at(_ joint: Joint) -> SIMD3<Float> { joints[joint.rawValue] * [1, 1, -sign] }
             let arm = simd_normalize(at(.elbow) - at(.shoulder)), across = SIMD3<Float>(0, 0, 1)
-            let wrist = at(.wrist), along = simd_normalize(at(.knuckle) - wrist)
+            let wrist = at(.wrist)
             // Worked out on the left and mirrored: the palm of a hanging arm looks ahead.
             let straight = simd_normalize(joints[Joint.knuckle.rawValue] - joints[Joint.wrist.rawValue])
             var out = simd_normalize(simd_cross(straight, across))
             if out.x < 0 { out = -out }
             return Side(
                 sign: sign, arm: arm, forearm: simd_normalize(wrist - at(.elbow)), thigh: simd_normalize(at(.knee) - at(.hip)),
-                hinge: simd_normalize(across - simd_dot(across, arm) * arm), palm: wrist + (at(.knuckle) - wrist) * 0.8, palmOut: out * [1, 1, -sign], along: along
+                hinge: simd_normalize(across - simd_dot(across, arm) * arm), palm: wrist + (at(.knuckle) - wrist) * 0.96, palmOut: out * [1, 1, -sign]
             )
         }
         (left, right) = (side(-1), side(1))
     }
 
-    /// `values` as the clip gives them, one hand kind and one handle radius a side.
-    func pose(_ values: [Float], hands: [MannequinHand], grip: [Float]) -> MannequinPose {
+    /// `values` as the clip gives them, one handle radius a side.
+    func pose(_ values: [Float], grip: [Float]) -> MannequinPose {
         func turn(_ index: Int) -> simd_float3x3 {
             let at = 3 + index * 4
             return simd_float3x3(simd_normalize(simd_quatf(ix: values[at + 1], iy: values[at + 2], iz: values[at + 3], r: values[at])))
@@ -168,18 +169,13 @@ nonisolated struct MannequinSkeleton: Sendable {
             let joint = places[bone(.upperArmL).rawValue], arm = simd_normalize(places[bone(.foreArmL).rawValue] - joint), collar = turned(.clavicleL)
             let raised = acos(simd_clamp(simd_dot(collar * limb.arm, arm), -1, 1))
 
-            let (first, second, thumb): (Float, Float, SIMD3<Float>) = switch hands[index] {
-            case .closed: (82, 88, [34, -30, 10])
-            case .open: (5, 8, .zero)
-            case .flat: (-24, -4, .zero)
-            }
-            let degree = Float.pi / 180
-            hang(bone(.fingersL), on: bone(.handL), Self.turned(by: z * (first * degree)))
-            hang(bone(.fingerTipsL), on: bone(.fingersL), Self.turned(by: z * (second * degree)))
-            hang(bone(.thumbL), on: bone(.handL), Self.turned(by: z * (thumb.x * degree)) * Self.turned(by: limb.along * (m * thumb.y * degree)) * Self.turned(by: limb.palmOut * (m * thumb.z * degree)))
+            // The fingers are in the shape of the hand itself: they only follow it.
+            hang(bone(.fingersL), on: bone(.handL), matrix_identity_float3x3)
+            hang(bone(.fingerTipsL), on: bone(.fingersL), matrix_identity_float3x3)
+            hang(bone(.thumbL), on: bone(.handL), matrix_identity_float3x3)
 
             let hand = turned(.handL)
-            held.append(.init(at: places[bone(.handL).rawValue] + hand * (limb.palm + limb.palmOut * (0.016 + grip[index]) - at(.wrist)), axis: hand * z, back: -(hand * limb.palmOut)))
+            held.append(.init(at: places[bone(.handL).rawValue] + hand * (limb.palm + limb.palmOut * (0.015 + grip[index]) - at(.wrist)), axis: hand * z, back: -(hand * limb.palmOut)))
             // The file numbers the athlete's left first.
             func swells(_ muscle: String, _ much: Float) { if let index = SteelHumanMesh.muscles.firstIndex(of: muscle) { swell[index + 1 + (isRight ? 17 : 0)] = much } }
             swells("biceps", 0.009 * simd_smoothstep(0.5, 2.3, elbow))

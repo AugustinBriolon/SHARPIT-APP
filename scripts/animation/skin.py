@@ -4,7 +4,7 @@ from scipy.sparse import coo_matrix,diags
 from PIL import Image,ImageDraw
 HELP=[b+s for s in 'LR' for b in('upperArmA','foreArmA','foreArmB','thighA','deltH','elbowH','hipH','kneeH','ankleH','pit')]; SB=BONES+HELP; SX={b:i for i,b in enumerate(SB)}
 _c={}
-PITR,PITT,PITL,PITA=.08,.05,.7,-.01
+PITR,PITT,PITL,PITA=.08,.05,.35,-.01
 def skinw():
     if 'w' in _c: return _c['w']
     p,_,F,_,_=load('SteelMan'); _,_,W=weights(); P=to(p)*K; J=joints('SteelMan'); X=np.zeros((len(P),len(SB))); X[:,:len(BONES)]=W
@@ -20,7 +20,7 @@ def skinw():
     # the armpit climbs towards the joint as the arm goes up
     f=load('SteelMan')[0]
     for s in 'LR':
-        sg=1 if s=='L' else -1; q=f*[sg,1,1]; a=np.array([.158,1.215,.045]);c=np.array([.166,1.205,-.085]); t=np.clip(((q-a)@(c-a))/((c-a)@(c-a)),0,1); d=np.linalg.norm((q-a-t[:,None]*(c-a))*[1,.72,1],axis=1); v=np.exp(-(d/PITR)**2)*(q[:,1]<1.36); v=np.where(q[:,0]>0,v,0); sm=np.interp(q[:,1],[.5,.83,.98,1.08,1.18,1.25,1.47],[.2,.19,.172,.165,.158,.156,.176]); v*=(1-st((q[:,0]-sm-PITA)/.045))*np.where(armpart(),0,1)
+        sg=1 if s=='L' else -1; q=f*[sg,1,1]; a=np.array([.158,1.215,.045]);c=np.array([.166,1.205,-.085]); t=np.clip(((q-a)@(c-a))/((c-a)@(c-a)),0,1); d=np.linalg.norm((q-a-t[:,None]*(c-a))*[1,.72,1],axis=1); v=np.exp(-(d/PITR)**2)*(q[:,1]<1.36)*st((q[:,1]-1.12)/.06); v=np.where(q[:,0]>0,v,0); sm=np.interp(q[:,1],[.5,.83,.98,1.08,1.18,1.25,1.47],[.2,.19,.172,.165,.158,.156,.176]); v*=(1-st((q[:,0]-sm-PITA)/.045))*np.where(armpart(),0,1)
         for _ in range(4): v=.4*v+.6*(MEAN()@v)
         X*=(1-v)[:,None]; X[:,SX['pit'+s]]+=v
     b=np.argsort(-X,1)[:,:4]; w=np.take_along_axis(X,b,1); w/=w.sum(1,keepdims=True); _c['w']=(b,w); return b,w
@@ -32,7 +32,6 @@ def quat(R_):
     a=np.stack([c[...,0],m[...,2,1]-m[...,1,2],m[...,0,2]-m[...,2,0],m[...,1,0]-m[...,0,1]],-1);b=np.stack([m[...,2,1]-m[...,1,2],c[...,1],m[...,0,1]+m[...,1,0],m[...,0,2]+m[...,2,0]],-1)
     d=np.stack([m[...,0,2]-m[...,2,0],m[...,0,1]+m[...,1,0],c[...,2],m[...,1,2]+m[...,2,1]],-1);e=np.stack([m[...,1,0]-m[...,0,1],m[...,0,2]+m[...,2,0],m[...,1,2]+m[...,2,1],c[...,3]],-1)
     A=np.stack([a,b,d,e],-2); q=np.take_along_axis(A,i[...,None,None].repeat(4,-1),-2)[...,0,:]; return q/np.linalg.norm(q,axis=-1,keepdims=True)
-FIST={'closed':(82,88,(34,-30,10)),'open':(5,8,(0,0,0)),'flat':(-24,-4,(0,0,0))}
 def allbones(b,S,F,kind):
     """kind {L,R}: how the hand is held. R,t for every skin bone, frame 0 of the batch."""
     R0,X0=F[0][0].copy(),F[1][0].copy(); Rw=np.zeros((len(SB),3,3)); X=np.zeros((len(SB),3)); Rw[:len(BONES)]=R0; X[:len(BONES)]=X0; pv=np.zeros((len(SB),3)); pv[:len(BONES)]=b.piv; q=S['q'][0]
@@ -48,10 +47,9 @@ def allbones(b,S,F,kind):
         half('deltH','clav'+s,'upperArmA'+s,0); half('elbowH','upperArm'+s,'foreArmA'+s,0); half('hipH','hips','thighA'+s,0); half('kneeH','thigh'+s,'shin'+s,0); half('ankleH','shin'+s,'foot'+s,0)
         i=SX['pit'+s]; ua=nz(X0[IX['foreArm'+s]]-X0[IX['upperArm'+s]]); ch_=R0[IX['clav'+s]]; rel=swing(ch_@u,ua); q_=quat(rel); q_=q_*(1 if q_[0]>=0 else -1); ang=2*np.arccos(np.clip(q_[0],-1,1)); ax=nz(q_[1:]) if ang>1e-6 else np.array([1.,0,0])
         jp=b.piv[IX['upperArm'+s]]; p0=side(to(np.array([.162,1.21,-.02]))*K,s); Rw[i]=ex(ax*ang*PITT)@ch_; pv[i]=p0; X[i]=X[IX['upperArm'+s]]+Rw[i]@((p0-jp)*(1-PITL*st(ang/2.0)))
-        h=IX['hand'+s]; a1,a2,th=FIST[kind[s]]; pm=b.palm[s]; ka=pm['a']
+        h=IX['hand'+s]; E_=np.eye(3)
         def put(n,p,Rl): i=IX[n+s];k=IX[p+s]; Rw[i]=Rw[k]@Rl; X[i]=X[k]+Rw[k]@(b.piv[i]-b.piv[k])
-        put('fingers1','hand',axrot(ka,np.array(a1*D))); put('fingers2','fingers1',axrot(ka,np.array(a2*D)))
-        put('thumb','hand',axrot(ka,np.array(th[0]*D))@axrot(pm['d'],np.array(m*th[1]*D))@axrot(pm['n'],np.array(m*th[2]*D)))
+        put('fingers1','hand',E_); put('fingers2','fingers1',E_); put('thumb','hand',E_)   # its fingers are in the shape of the hand itself (grip.py)
     return Rw,X-np.einsum('nij,nj->ni',Rw,pv)
 def dqs(P,Nn,Rw,T,bi,bw):
     q=quat(Rw); t=T; w,x,y,z=q.T; tx,ty,tz=t.T
@@ -108,6 +106,12 @@ def boxm(at,Rb,h):
 LIME,FR,PAD,MATC=(160,205,35),(80,80,84),(112,112,116),(225,225,222)
 def plate(p,F):   # a platform keeps its tilt; a roller turns with the shins
     c=(F[1][0,IX['footL']]+F[1][0,IX['footR']])/2; R_=F[0][0,IX['shinL']] if p.get('grip')=='shin' else np.eye(3); T_=R_ if p.get('grip')=='shin' else ex(np.array([0,0,(p.get('angle') or 0)*D])); return c+R_@np.array(p.get('at') or [0,0,0]),T_,np.array(p.get('size') or [.5,.04,.6])/2
+def ring(p,a,wide=.1,thick=.015):   # a gymnast's ring standing on the hand, in the plane of the handle and of the strap
+    up=np.array([0,1.,0]); s_=nz(np.cross(np.cross(up,a),up)); q=[p+up*wide+(up*np.cos(t)+s_*np.sin(t))*wide for t in np.linspace(0,2*np.pi,29)]; return [(*cyl(x,y,thick,10),FR) for x,y in zip(q,q[1:])]
+def pulley(at,p):
+    s=(p.get('size') or [.08])[0]; x=at[0]+(s if at[0]>=0 else -s); h=max(at[1],.3)+.15; o=[(*boxm(np.array([x,h/2,at[2]]),np.eye(3),np.array([.04,h/2,.04])),FR),(*ball(at,.045),FR)]
+    if s>.1: o.append((*boxm(np.array([(at[0]+x)/2,at[1]+.06,at[2]]),np.eye(3),np.array([(s+.08)/2,.03,.03])),FR))
+    return o
 def props(mv_,F,turn=0):
     o=[];K_=mv_.kinds;G=mv_.held(F);H=mv_.hands; hl,hr=G['L'][0][0],G['R'][0][0]
     for bx in mv_.box: o.append((*boxm(bx[0],bx[1],bx[2]),MATC if bx[3]=='mat' else PAD))
@@ -129,10 +133,18 @@ def props(mv_,F,turn=0):
             o.append((*cyl(p-a*.13,p+a*.13,.02),FR))
             for s in(-.12,.12): o.append((*cyl(p+a*(s-.045),p+a*(s+.045),.085,20),LIME))
         if 'dipBars' in K_: x=np.array([.4,0,0]); o.append((*cyl(p-x,p+x,.03),FR))
-        if 'rings' in K_: o.append((*cyl(p,p+[0,1.,0],.012),FR)); o.append((*cyl(p-a*.09,p+a*.09,.018),FR))
-        if 'cable' in K_: at=np.array(K_['cable'].get('at')); at=at*[1,1,1 if (at[2]>0)==(q=='R') else -1]; o.append((*cyl(at,p,.008),FR)); o.append((*cyl(p-a*.07,p+a*.07,.016),FR)); s=(K_['cable'].get('size') or [.08])[0]*(1 if at[0]>=0 else -1); o.append((*boxm(np.array([at[0]+s,(at[1]+.15)/2,at[2]]),np.eye(3),np.array([.04,(at[1]+.15)/2,.04])),FR))
-        if 'band' in K_ and K_['band'].get('grip')!='hands': at=K_['band'].get('at'); at=np.array(at) if at else F[1][0,IX['foot'+q]]*[1,0,1]+[0,.02,0]; o.append((*cyl(at,p,.012),LIME))
-    if 'kettlebell' in K_: g=[G[q][0][0] for q in 'LR' if H[q]['kind']=='grip']; c=np.mean(g,0); qs=[q for q in 'LR' if H[q]['kind']=='grip']; e=mv_.bell(F,qs)[0]; a=nz(np.mean([G[q][1][0]*np.sign(G[q][1][0]@G[qs[0]][1][0]) for q in qs],0)); d=nz(e-c); o.append((*ball(e,.1),LIME)); o.append((*cyl(c-a*.055,c+a*.055,.015),LIME)); o+=[(*cyl(c+a*x,c+a*x*1.1+d*.07,.013),LIME) for x in(-.055,.055)]
+        if 'rings' in K_: o+=ring(p,a); o.append((*boxm(np.array([p[0],(p[1]+.215+2.4)/2,p[2]]),np.eye(3),np.array([.0175,max(.02,(2.4-p[1]-.215)/2),.004])),FR))
+        if 'cable' in K_ and K_['cable'].get('grip')!='bar': at=np.array(K_['cable'].get('at'),float); at=at*[1,1,1 if (at[2]>0)==(q=='R') else -1]; o+=pulley(at,K_['cable']); o.append((*cyl(at,p,.008),FR)); o.append((*cyl(p-a*.065,p+a*.065,.02),FR))
+        if 'band' in K_ and K_['band'].get('grip') not in('hands','knees','ankle'): at=K_['band'].get('at'); at=np.array(at) if at else F[1][0,IX['foot'+q]]*[1,0,1]+[.06,.02,0]; rope=K_['band'].get('grip')=='rope'; o.append((*cyl(at,p,.02 if rope else .012),FR if rope else LIME)); o.append((*cyl(p-a*.055,p+a*.055,.015),FR))
+    if 'cable' in K_ and K_['cable'].get('grip')=='bar':
+        c=(hl+hr)/2; a=nz(hr-hl); h=np.linalg.norm(hr-hl)/2+.09; at=np.array(K_['cable']['at'],float); o+=pulley(at,K_['cable']); o.append((*cyl(at,c,.008),FR)); o.append((*cyl(c-a*h,c+a*h,.02),FR))
+    if 'band' in K_ and K_['band'].get('grip')=='hands': o.append((*cyl(hl,hr,.012),LIME))
+    if 'band' in K_ and K_['band'].get('grip')=='knees': k=[F[1][0,IX['thigh'+q]]*.15+F[1][0,IX['shin'+q]]*.85 for q in 'LR']; o.append((*cyl(k[0],k[1],.03),LIME))
+    if 'band' in K_ and K_['band'].get('grip')=='ankle': o.append((*cyl(np.array(K_['band']['at'],float),F[1][0,IX['footR']],.012),LIME))
+    if 'kettlebell' in K_: g=[G[q][0][0] for q in 'LR' if H[q]['kind']=='grip']; c=np.mean(g,0); qs=[q for q in 'LR' if H[q]['kind']=='grip']; e=mv_.bell(F,qs)[0]; a=nz(np.mean([G[q][1][0]*np.sign(G[q][1][0]@G[qs[0]][1][0]) for q in qs],0)); d=nz(e-c); w_=.1 if len(qs)==2 else .055; o.append((*ball(e,.1),LIME)); o.append((*cyl(c-a*w_,c+a*w_,.015),LIME)); o+=[(*cyl(c+a*x,c+a*x+d*.07,.013),LIME) for x in(-w_,w_)]
+    if 'hammer' in K_: d=nz(hl-hr); o.append((*cyl(hr-d*.10,hl+d*.46,.02),FR)); e=hl+d*.46; y=nz(np.cross(d,[0,0,1.])); o.append((*boxm(e,np.stack([d,y,np.cross(d,y)],-1),np.array([.055,.11,.055])),LIME))
+    if 'levers' in K_:
+        for q in 'LR': p,a=G[q][0][0],G[q][1][0]; v=np.array(K_['levers']['at'],float)*[1,1,1 if q=='R' else -1]; a=a*(1 if (a[2]>0)==(q=='R') else -1); e=p+a*.10; o.append((*cyl(p-a*.065,e,.02),FR)); o.append((*cyl(v,e,.022),FR)); o.append((*ball(v,.04),FR))
     if 'medicineBall' in K_: o.append((*ball((hl+hr)/2,.12),LIME))
     if 'skippingRope' in K_:
         a=2*np.pi*turn; c=-np.cos(a); low=(hl+hr)[1]/2-.03; e=np.clip((c+1)/2,0,1); out=np.array([np.sin(a),np.cos(a),0])*(.85+(low-.85)*e*e*(3-2*e))-np.array([(hl+hr)[0]/2*e*e*(3-2*e),0,0]); q=[hl*(1-u)+hr*u+out*np.sin(u*np.pi)**.55 for u in np.arange(23)/22]; o+=[(*cyl(x,y,.007),FR) for x,y in zip(q,q[1:])]

@@ -1,4 +1,5 @@
 import Foundation
+import Metal
 import simd
 import Testing
 @testable import Sharpit
@@ -92,6 +93,48 @@ import Testing
             for (hip, knee, ankle) in [(MannequinSkeleton.Bone.thighL, .shinL, .footL), (.thighR, .shinR, .footR)] as [(MannequinSkeleton.Bone, MannequinSkeleton.Bone, MannequinSkeleton.Bone)] {
                 let thigh = simd_normalize(pose.joint(knee) - pose.joint(hip)), shin = simd_normalize(pose.joint(ankle) - pose.joint(knee))
                 #expect(simd_dot(thigh, shin) > 0.94, "\(name): \(knee) is bent")
+            }
+        }
+    }
+
+    // The athlete zoomed in and found fingers through the bar and elbows bent under a lockout (2026-12-26).
+    @Test(arguments: SteelHumanShape.allCases) func aClosedHandWrapsItsBarAndGoesThroughNothing(_ shape: SteelHumanShape) throws {
+        let hands = try #require(MannequinHands(shape)), mesh = try #require(SteelHumanMesh.of(shape)), body = try #require(MannequinBody.of(shape))
+        let length = SteelHumanMesh.pointCount * SteelHumanMesh.stride, made = UnsafeMutableRawPointer.allocate(byteCount: length, alignment: 16)
+        defer { made.deallocate() }
+        func place(_ index: Int) -> SIMD3<Float> {
+            let at = made + index * SteelHumanMesh.stride
+            let file = SIMD3(Float(at.load(as: Int16.self)), Float(at.load(fromByteOffset: 2, as: Int16.self)), Float(at.load(fromByteOffset: 4, as: Int16.self))) * SteelHumanMesh.step
+            return SIMD3(file.z, file.y + 0.858, -file.x) * MannequinSkeleton.scale
+        }
+        for (name, radius) in [("goblet-squat", Float(0.015)), ("barbell-row", 0.02), ("pull-up", 0.025), ("dip", 0.03)] {
+            let motion = try #require(ExerciseMotionLibrary.file.motions[name]), pose = try #require(body.pose(motion, at: 0))
+            #expect(motion.grip == [radius, radius])
+            made.copyMemory(from: mesh.points.contents(), byteCount: length)
+            for side in 0..<2 {
+                hands.put(on: made, side: side, shape: MannequinHands.shape(.closed, radius: radius))
+                let hand = pose.moves[(side == 0 ? MannequinSkeleton.Bone.handL : .handR).rawValue], grip = pose.grips[side]
+                // Along the handle under the palm; the wrist and the forearm are not part of the hold.
+                let away = hands.points(side: side).compactMap { index -> Float? in
+                    let offset = hand.place(place(index)) - grip.at, along = simd_dot(offset, grip.axis)
+                    let distance = simd_length(offset - grip.axis * along)
+                    return abs(along) < 0.05 && distance < 0.09 ? distance : nil
+                }
+                #expect((away.min() ?? 0) > radius - 0.002, "\(name): the hand is \(away.min() ?? 0) m from the middle of its handle")
+                #expect(away.count { $0 < radius + 0.004 } > 150, "\(name): the hand hardly touches its handle")
+            }
+        }
+    }
+
+    @Test(arguments: SteelHumanShape.allCases) func anArmMeantStraightIsStraight(_ shape: SteelHumanShape) throws {
+        let body = try #require(MannequinBody.of(shape))
+        let held: [(String, Double)] = [("overhead-press", 0.5), ("pull-up", 0), ("hanging-leg-raise", 0), ("overhead-press-dumbbell", 0.5), ("overhead-press-band", 0.5), ("deadlift", 0.5)]
+        for (name, phase) in held {
+            let motion = try #require(ExerciseMotionLibrary.file.motions[name])
+            let pose = try #require(body.pose(motion, at: phase))
+            for (shoulder, elbow, hand) in [(MannequinSkeleton.Bone.upperArmL, .foreArmL, .handL), (.upperArmR, .foreArmR, .handR)] as [(MannequinSkeleton.Bone, MannequinSkeleton.Bone, MannequinSkeleton.Bone)] {
+                let upper = simd_normalize(pose.joint(elbow) - pose.joint(shoulder)), lower = simd_normalize(pose.joint(hand) - pose.joint(elbow))
+                #expect(simd_dot(upper, lower) > 0.8, "\(name): the arm is bent")
             }
         }
     }

@@ -6,7 +6,7 @@ from multiprocessing import Pool
 import solve
 from flesh import *
 from export import hands
-PARTS={'L':16,'R':16,'Lleg':5,'Rleg':5}; SHIP=[b for b in SB if not b.startswith('pit')]; db=None; model=None
+PARTS={'L':20,'R':20,'Lleg':12,'Rleg':12}; SHIP=[b for b in SB if not b.startswith('pit')]; db=None; model=None
 def carried(Rw,bi,bw):
     q=quat(Rw); Q=q[bi]; sg=np.sign((Q*Q[:,:1]).sum(-1,keepdims=True)); sg[sg==0]=1; Q=(Q*bw[...,None]*sg).sum(1); return Q/np.linalg.norm(Q,axis=1,keepdims=True)
 def unspin(Q,p): w,v=Q[:,:1],-Q[:,1:]; return p+2*np.cross(v,np.cross(v,p)+w*p)
@@ -16,12 +16,13 @@ def frames(who,n,every):   # the elastic skin of a movement, frame by frame
     for k,t in enumerate(range(0,m.N,every)):
         S1={a:b[t:t+1] for a,b in S.items()}; F=m.b.fk(S1); Rw,T=allbones(m.b,S1,F,kd); v,_=dqs(P,Nn,Rw,T,bi,bw); o={}; Q=carried(Rw,bi,bw)   # what was found just before starts the next, turned with the body
         for p in PARTS:
-            i=SX[('thighA' if p[1:] else 'upperArmA')+p[0]]; r=setup(who,p)['r']; x=elastic(who,p,v,lambda q:q@Rw[i].T+T[i],it=(12 if k==0 else 4) if p[1:] else (20 if k==0 else 6),x0=v[r]+spin(Q[r],last[p]) if p in last else None); last[p]=unspin(Q[r],x[r]-v[r]); o[p]=x[r]
+            r=setup(who,p)['r'] if not p[1:] else None; x,e=given(who,p,Rw,T,v,v[r]+spin(Q[r],last[p]) if p in last else None,20 if k==0 else 6); o[p]=x
+            if e is not None: last[p]=unspin(Q[r],e-v[r])
         yield Rw,T,o
 def first(job): who,n,every=job; return who,[(Rw.astype('f4'),T.astype('f4'),{p:x.astype('f4') for p,x in o.items()}) for Rw,T,o in frames(who,n,every)]
 def fitted(part,fr):   # weights on at most four bones, all positive, one in all
-    r=region(part); s=part[0]; bi,bw=skinw(); cand=[SX[b] for b in((['hips','spine','chest','thigh'+s,'thighA'+s,'hipH'+s]) if part[1:] else ['spine','chest','neck','clav'+s,'deltH'+s,'upperArmA'+s,'upperArm'+s,'elbowH'+s,'foreArmA'+s])]; c=len(cand)
-    W0=np.zeros((len(r),len(SB))); np.put_along_axis(W0,bi[r],bw[r],1); old=W0[:,cand]; H=np.zeros((len(r),c,c)); g=np.zeros((len(r),c)); tr=trust(part)[0]
+    r=moving(part); s=part[0]; bi,bw=skinw(); cand=[SX[b] for b in((['hips','spine','chest','thigh'+s,'thighA'+s,'hipH'+s]) if part[1:] else ['hips','spine','chest','neck','clav'+s,'deltH'+s,'upperArmA'+s,'upperArm'+s,'elbowH'+s,'foreArmA'+s])]; c=len(cand)
+    W0=np.zeros((len(r),len(SB))); np.put_along_axis(W0,bi[r],bw[r],1); old=W0[:,cand]; H=np.zeros((len(r),c,c)); 
     for who,Rw,T,o in fr:
         P=mesh(who)[0][r]; Y=np.einsum('bij,nj->nbi',Rw[cand],P)+T[cand]; H+=np.einsum('nbi,nci->nbc',Y-o[part][:,None],Y-o[part][:,None])
     H/=len(fr); H+=np.eye(c)*2e-5; keep=np.ones((len(r),c),bool)
@@ -60,7 +61,7 @@ if __name__=='__main__':
             r,cand,w=fitted(part,fr); W[r]=0; W[np.ix_(r,cand)]=w
         b=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,b,1); k=np.round(w/w.sum(1,keepdims=True)*255).astype(int); k[:,0]+=255-k.sum(1); model=dict(bi=b,bw=k/255.)
         for part,K_ in PARTS.items():
-            model[part]=dict(points=region(part)); A=np.array([rest(part,w_,Rw,T,o[part]).reshape(-1) for w_,Rw,T,o in fr],'f4'); G=(A@A.T).astype(float); ev,U=np.linalg.eigh(G); ev,U=ev[::-1][:K_],U[:,::-1][:,:K_]; B=(U/np.sqrt(np.maximum(ev,1e-14))).T@A; B/=np.abs(B).max(1,keepdims=True); q=np.round(B*127); B=q/127; inv=np.linalg.solve(B@B.T,B); C=A@inv.T; E=np.linalg.norm((A-C@B).reshape(len(A),-1,3),axis=2); raw=np.linalg.norm(A.reshape(len(A),-1,3),axis=2)
+            model[part]=dict(points=moving(part)); A=np.array([rest(part,w_,Rw,T,o[part]).reshape(-1) for w_,Rw,T,o in fr],'f4'); G=(A@A.T).astype(float); ev,U=np.linalg.eigh(G); ev,U=ev[::-1][:K_],U[:,::-1][:,:K_]; B=(U/np.sqrt(np.maximum(ev,1e-14))).T@A; B/=np.abs(B).max(1,keepdims=True); q=np.round(B*127); B=q/127; inv=np.linalg.solve(B@B.T,B); C=A@inv.T; E=np.linalg.norm((A-C@B).reshape(len(A),-1,3),axis=2); raw=np.linalg.norm(A.reshape(len(A),-1,3),axis=2)
             print(part,A.shape[1]//3,'points, corrected by mean',(raw.mean()*1000).round(1),'max',(raw.max()*1000).round(),'mm; left mean',(E.mean()*1000).round(2),'p99',(np.percentile(E,99)*1000).round(1),'max',(E.max()*1000).round(1),'mm; coef',np.abs(C).max().round(3)); model[part].update(shapes=q.astype('i1').reshape(K_,-1,3),flat=B,inv=inv)
         pickle.dump(model,open('skin.pkl','wb')); print(round(time.time()-t),'s')
     else:

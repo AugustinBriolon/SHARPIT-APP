@@ -8,11 +8,13 @@ Needs Python 3.11, numpy, scipy and Pillow. From `scripts/animation`, about an h
 
 ```bash
 (cd ../.. && python3 scripts/exercise-motions.py)   # intent.json, what each movement means
+python3 grip.py hands.png                           # hands.pkl, every way a hand holds
 python3 runall.py man.pkl                           # solves, then lists what still fails
 WHO=SteelWoman python3 runall.py woman.pkl
 EVERY=8 python3 bake.py fit man.pkl woman.pkl       # how the skin of the shoulders and hips gives
 EVERY=2 python3 bake.py coef man.pkl woman.pkl
 R=../../SHARPIT-APP; python3 export.py man.pkl woman.pkl $R/Resources $R/Steel/Body/SteelBones.bin ../../SHARPIT-APPTests/Fixtures/mannequin-poses.json
+python3 grip.py write $R/Steel/Body/SteelHands.bin
 ```
 
 Then `scripts/exercise-thumbs.sh`, four times, for the pictures of the lists.
@@ -26,6 +28,9 @@ Then `scripts/exercise-thumbs.sh`, four times, for the pictures of the lists.
 | `check.py` | The second judge: the skin itself against the floor, the equipment and the rest of the body |
 | `flesh.py`, `bake.py` | The elastic skin, and the few shapes that stand for it in the app |
 | `skin.py`, `sheets.py`, `close.py` | Pictures: `python3 sheets.py man.pkl out bases`, `python3 close.py man.pkl pull-up .5 upperArmL .3 out.png` |
+| `grip.py` | The hands: every finger folded until it touches what is held |
+| `look.py`, `survey.py` | What the app draws, near or as sheets of every movement (`TARGET=1`: the skin before its shapes are fitted) |
+| `meant.py` | The elbows and knees that stray from what was meant |
 | `columns.py` | No machine column through a seat or a body |
 | `export.py` | Writes the clips, their index, the skeleton, and the poses the app's tests are held to |
 

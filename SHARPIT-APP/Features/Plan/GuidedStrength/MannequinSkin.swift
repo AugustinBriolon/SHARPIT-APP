@@ -11,11 +11,13 @@ final class MannequinSkin {
     private let mesh: LowLevelMesh
     private let body: MannequinBody
     private let motion: ExerciseMotion
+    private let worn: any MTLBuffer
 
     init?(_ motion: ExerciseMotion, tint: UIColor, muscles: [Muscle: UIColor]) {
         guard let body = MannequinBody.current, let mesh = body.makeMesh(), let resource = try? MeshResource(from: mesh),
               let paint = Self.paint(tint, muscles) else { return nil }
         (self.body, self.mesh, self.motion) = (body, mesh, motion)
+        worn = body.wearing(motion.hands ?? [.open, .open], grip: motion.grip ?? [0.02, 0.02])
         var skin = SimpleMaterial(color: .white, roughness: 1, isMetallic: false)
         skin.color = .init(tint: .white, texture: .init(paint))
         entity = ModelEntity(mesh: resource, materials: [skin])
@@ -24,7 +26,7 @@ final class MannequinSkin {
     /// Nil when the movement has no pose: nothing then moves, nothing is guessed.
     func pose(at phase: Double) -> MannequinPose? {
         guard let pose = body.pose(motion, at: phase) else { return nil }
-        body.move(mesh, to: pose)
+        body.move(mesh, to: pose, wearing: worn)
         return pose
     }
 
@@ -94,6 +96,7 @@ nonisolated final class MannequinBody: @unchecked Sendable {
     private let folds: [Fold]
     private let around: any MTLBuffer
     private let follow, bend, light: any MTLComputePipelineState
+    private let hands: MannequinHands?
 
     /// The skin over one joint: its points, and the shapes they take when it bends far.
     private struct Fold {
@@ -129,6 +132,7 @@ nonisolated final class MannequinBody: @unchecked Sendable {
         guard steps.count == 3 else { return nil }
         (skeleton, self.shape, self.points, self.follows, self.folds, self.around) = (MannequinSkeleton(joints), shape, points, follows, folds, around)
         (follow, bend, light) = (steps[0], steps[1], steps[2])
+        hands = MannequinHands(shape)
     }
 
     /// Both shoulders, then both hips; and, for each of their points, the two others of every face it is on:
@@ -168,8 +172,23 @@ nonisolated final class MannequinBody: @unchecked Sendable {
     }
 
     func pose(_ motion: ExerciseMotion, at phase: Double) -> MannequinPose? {
-        ExerciseClips.shared?.values(motion, shape, at: phase).map { skeleton.pose($0, hands: motion.hands ?? [.open, .open], grip: motion.grip ?? [0.02, 0.02]) }
+        ExerciseClips.shared?.values(motion, shape, at: phase).map { skeleton.pose($0, grip: motion.grip ?? [0.02, 0.02]) }
     }
+
+    /// The body's points, its hands already in the shape they keep for the whole movement.
+    @MainActor
+    func wearing(_ kinds: [MannequinHand], grip: [Float]) -> any MTLBuffer {
+        guard let hands, kinds.count == 2, grip.count == 2 else { return points.points }
+        let shapes = [0, 1].map { MannequinHands.shape(kinds[$0], radius: grip[$0]) }
+        if let made = worn[shapes] { return made }
+        let length = points.count * SteelHumanMesh.stride
+        guard let made = points.queue.device.makeBuffer(bytes: points.points.contents(), length: length, options: .storageModeShared) else { return points.points }
+        for side in 0..<2 { hands.put(on: made.contents(), side: side, shape: shapes[side]) }
+        worn[shapes] = made
+        return made
+    }
+
+    @MainActor private var worn: [[Int]: any MTLBuffer] = [:]
 
     /// What the shader writes: a place, a normal, and where its colour is on the paint.
     static let stride = 32
@@ -192,7 +211,7 @@ nonisolated final class MannequinBody: @unchecked Sendable {
     }
 
     @MainActor
-    func move(_ mesh: LowLevelMesh, to pose: MannequinPose) {
+    func move(_ mesh: LowLevelMesh, to pose: MannequinPose, wearing worn: any MTLBuffer) {
         guard let commands = points.queue.makeCommandBuffer(), let encoder = commands.makeComputeCommandEncoder() else { return }
         var count = UInt32(points.count)
         let written = mesh.replace(bufferIndex: 0, using: commands)
@@ -201,7 +220,7 @@ nonisolated final class MannequinBody: @unchecked Sendable {
             let width = step.threadExecutionWidth
             encoder.dispatchThreadgroups(MTLSize(width: (count + width - 1) / width, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: width, height: 1, depth: 1))
         }
-        encoder.setBuffer(points.points, offset: 0, index: 0)
+        encoder.setBuffer(worn, offset: 0, index: 0)
         encoder.setBuffer(follows, offset: 0, index: 1)
         encoder.setBytes(pose.moves, length: MemoryLayout<MannequinPose.Move>.stride * pose.moves.count, index: 2)
         encoder.setBuffer(written, offset: 0, index: 3)
@@ -278,6 +297,61 @@ nonisolated final class MannequinBody: @unchecked Sendable {
       if (length_squared(n) > 0) out[i].normal = normalize(n);
     }
     """
+}
+
+/// The hands of a body, closed on each handle the exercises use, laid flat, round a ball, at rest or shut:
+/// fingers of three joints folded until they touched (`scripts/animation/grip.py`).
+nonisolated struct MannequinHands: Sendable {
+    /// In the order the file writes them; a closed hand has the shape of the nearest handle.
+    static let handles: [Float] = [0.015, 0.02, 0.025, 0.03]
+    static let count = handles.count + 4
+
+    static func shape(_ kind: MannequinHand, radius: Float) -> Int {
+        switch kind {
+        case .closed: handles.indices.min { abs(handles[$0] - radius) < abs(handles[$1] - radius) } ?? 0
+        case .ball: handles.count
+        case .flat: handles.count + 1
+        case .open: handles.count + 2
+        case .fist: handles.count + 3
+        }
+    }
+
+    private let data: Data
+    /// Where the left hand then the right one start in the file, and how many points each has.
+    private let sides: [(start: Int, points: Int)]
+
+    init?(_ shape: SteelHumanShape) {
+        guard let url = Bundle.main.url(forResource: "SteelHands", withExtension: "bin"), let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        var cursor = 0, found: [(Int, Int)] = []
+        for _ in 0..<4 {
+            guard cursor + 2 <= data.count else { return nil }
+            let points = Int(data.withUnsafeBytes { UInt16(littleEndian: $0.loadUnaligned(fromByteOffset: cursor, as: UInt16.self)) })
+            found.append((cursor + 2, points))
+            cursor += 2 + points * 2 + Self.count * points * 9
+        }
+        guard cursor == data.count else { return nil }
+        (self.data, sides) = (data, Array(found[shape == .man ? 0..<2 : 2..<4]))
+    }
+
+    /// The body's points a hand is made of.
+    func points(side: Int) -> [Int] {
+        let (start, count) = sides[side]
+        return data.withUnsafeBytes { bytes in (0..<count).map { Int(UInt16(littleEndian: bytes.loadUnaligned(fromByteOffset: start + $0 * 2, as: UInt16.self))) } }
+    }
+
+    /// Writes one hand over the body's own points: three steps of place, then a normal.
+    func put(on body: UnsafeMutableRawPointer, side: Int, shape: Int) {
+        let (start, count) = sides[side], from = start + count * 2 + shape * count * 9
+        data.withUnsafeBytes { bytes in
+            guard let base = bytes.baseAddress else { return }
+            for (index, point) in points(side: side).enumerated() {
+                guard point < SteelHumanMesh.pointCount else { continue }
+                let to = body + point * SteelHumanMesh.stride
+                to.copyMemory(from: base + from + index * 6, byteCount: 6)
+                (to + 8).copyMemory(from: base + from + count * 6 + index * 3, byteCount: 3)
+            }
+        }
+    }
 }
 
 /// Asked by the licence of the scan, with what was changed, wherever the body is shown to be read.
