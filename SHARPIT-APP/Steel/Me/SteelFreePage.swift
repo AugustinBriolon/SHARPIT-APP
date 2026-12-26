@@ -149,8 +149,11 @@ private struct SteelFreeDay: View {
 
     // MARK: - Its hours
 
+    /// The slots are read once for the whole drawing: read again by each line, a slot just taken away was
+    /// still asked for by its own line, which is redrawn before the list drops it (crash of 2026-12-26).
     private var times: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let slots = slots
+        return VStack(alignment: .leading, spacing: 0) {
             SteelHead(title: String(localized: "À quelle heure ?"))
             if slots.isEmpty {
                 Text("Quand tu veux.").font(SteelType.font(17)).foregroundStyle(SharpitColor.slate).padding(.top, 10)
