@@ -116,16 +116,16 @@ struct SteelAddFoodPage: View {
             let foods: [(product: V1FoodProduct, grams: Double)] = results.eaten.map { ($0.product, $0.lastGrams) }
                 + (results.own + results.generic + results.products).map { ($0, store.usualGrams(of: $0)) }
             if foods.isEmpty {
-                Text(store.search.isSearching ? "Je cherche" : "Je ne connais pas cet aliment.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
+                if store.search.isSearching { SteelFoodWait() } else { Text("Je ne connais pas cet aliment.").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
             }
             VStack(spacing: 4) { ForEach(foods, id: \.product.id) { row($0.product, grams: $0.grams) } }
             if store.search.isOffline { Text("Hors ligne : seulement ce que tu as déjà mangé.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 10) }
             // Their licences ask for these names wherever their foods are listed.
             if let source = V1FoodProduct.attribution(for: foods.map(\.product)) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
-        } else if let failure = store.search.failure {
+        } else if let failure = store.search.failure, !store.search.isSearching {
             Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate)
         } else {
-            Text("Je cherche").font(SteelType.label).foregroundStyle(SharpitColor.slate)
+            SteelFoodWait()
         }
         SteelSoftButton(String(localized: "Créer « \(query.trimmingCharacters(in: .whitespaces)) »"), symbol: "plus") { leaf = .create }.padding(.top, 16)
     }

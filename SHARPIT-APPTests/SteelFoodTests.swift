@@ -91,4 +91,63 @@ struct SteelFoodTests {
         #expect(journal.entry.state(of: "alcohol") == .unset)
         #expect(journal.entry.state(of: "late_meal") == .no)
     }
+
+    @Test @MainActor func anUnknownFoodIsReadOnceAndItsPictureKept() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "steel.signs.\(UUID().uuidString)"))
+        let signs = SteelFoodSigns(defaults: defaults, isAllowed: { true }, pick: { $0 == "ratatouille" ? "🍆" : nil })
+        #expect(signs.sign("Ratatouille") == SteelFoodWords.plate)
+        for name in ["Ratatouille", "Horizon", "Pomme"] { signs.ask(name) }
+        await signs.settle()
+        #expect(signs.sign("Ratatouille") == "🍆")
+        #expect(signs.sign("Horizon") == SteelFoodWords.plate)
+        // The words come first: the model is never asked about what they know.
+        #expect(signs.sign("Pomme") == "🍎")
+        #expect(defaults.dictionary(forKey: SteelFoodSigns.storageKey)?.count == 1)
+        signs.erase()
+        #expect(signs.sign("Ratatouille") == SteelFoodWords.plate)
+        #expect(defaults.dictionary(forKey: SteelFoodSigns.storageKey) == nil)
+    }
+
+    @Test @MainActor func withoutTheAthletesYesNoNameIsRead() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "steel.signs.\(UUID().uuidString)"))
+        let signs = SteelFoodSigns(defaults: defaults, isAllowed: { false }, pick: { _ in "🍆" })
+        signs.ask("Ratatouille")
+        await signs.settle()
+        #expect(signs.sign("Ratatouille") == SteelFoodWords.plate)
+    }
+
+    @Test func everyPictureTheModelMayNameIsItsOwn() {
+        let pictures = SteelFoodSignModel.pictures
+        #expect(Set(pictures.map(\.name)).count == pictures.count)
+        #expect(Set(pictures.map(\.sign)).count == pictures.count)
+        #expect(SteelFoodSignModel.sign(for: "salad") == "🥗")
+        #expect(SteelFoodSignModel.sign(for: "nothing listed") == nil)
+    }
+
+    @Test @MainActor func theAthletesPictureStandsBeforeAnyOther() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "steel.signs.\(UUID().uuidString)"))
+        let signs = SteelFoodSigns(defaults: defaults, isAllowed: { true }, pick: { _ in "🍆" })
+        signs.choose("🍏", for: "Pomme")
+        signs.choose("🥘", for: "Ratatouille")
+        signs.ask("Ratatouille")
+        await signs.settle()
+        #expect(signs.sign("pomme ") == "🍏")
+        #expect(signs.sign("Ratatouille") == "🥘")
+        // Read again after a relaunch.
+        #expect(SteelFoodSigns(defaults: defaults, isAllowed: { false }, pick: { _ in nil }).sign("Pomme") == "🍏")
+        signs.choose(nil, for: "Pomme")
+        #expect(signs.sign("Pomme") == "🍎")
+        #expect(!signs.isOwn("Pomme"))
+        signs.erase()
+        #expect(signs.sign("Ratatouille") == SteelFoodWords.plate)
+    }
+
+    @Test func onlyAnEmojiIsAPicture() {
+        #expect(SteelFoodSigns.emoji(in: "a🍏") == "🍏")
+        #expect(SteelFoodSigns.emoji(in: "🍏🌶️") == "🌶️")
+        #expect(SteelFoodSigns.emoji(in: "👩‍🍳") == "👩‍🍳")
+        #expect(SteelFoodSigns.emoji(in: "12 g") == nil)
+        #expect(Set(SteelFoodSigns.offered).count == SteelFoodSigns.offered.count)
+        #expect(SteelFoodSigns.offered.allSatisfy { SteelFoodSigns.emoji(in: $0) == $0 })
+    }
 }

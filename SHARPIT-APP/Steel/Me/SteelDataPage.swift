@@ -39,7 +39,7 @@ struct SteelDataPage: View {
                     note: String(localized: "Coach et bilans rédigés. Sans ce consentement, les moteurs déterministes restent disponibles."), symbol: "bubble.left.fill", ink: .indigo
                 )
                 if suggester.isAvailable {
-                    SteelConsentLine(isOn: Binding(get: { suggestions == .on }, set: { suggestions = $0 ? .on : .off }), name: OnDeviceSuggestionsCopy.title, note: OnDeviceSuggestionsCopy.detail, symbol: "iphone", ink: .moss)
+                    SteelConsentLine(isOn: Binding(get: { suggestions == .on }, set: { suggestions = $0 ? .on : .off }), name: OnDeviceSuggestionsCopy.title, note: OnDeviceSuggestionsCopy.steelDetail, symbol: "iphone", ink: .moss)
                 }
             }
             .disabled(privacy.phase != .loaded || privacy.isSaving)

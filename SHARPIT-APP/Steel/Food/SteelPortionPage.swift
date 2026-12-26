@@ -101,7 +101,7 @@ struct SteelPortionPage: View {
 
     private var head: some View {
         HStack(alignment: .center, spacing: 18) {
-            SteelDish(name, side: 104)
+            SteelDishButton(name: name)
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(SteelType.font(16, weight: .medium)).tracking(-0.4).lineLimit(3)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {

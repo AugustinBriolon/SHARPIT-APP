@@ -77346,22 +77346,6 @@
         }
       }
     },
-    "Je cherche" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je cherche"
-          }
-        }
-      }
-    },
     "Ton cœur" : {
       "localizations" : {
         "en" : {
@@ -96142,6 +96126,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 fois"
+          }
+        }
+      }
+    },
+    "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your note is read on the iPhone to suggest filing it as an injury, a trip or a constraint, and a dish's name to choose its picture. Nothing is sent."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé."
+          }
+        }
+      }
+    },
+    "Changer l’emoji" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the emoji"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’emoji"
+          }
+        }
+      }
+    },
+    "Un autre emoji" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another emoji"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre emoji"
           }
         }
       }
