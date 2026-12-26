@@ -27,6 +27,8 @@ final class SteelMealRead {
             } catch {
                 last = .failure(error)
             }
+            // Answered in one piece, by a server that does not tell the read: its last word is its first.
+            if case .success(let meal) = last, self?.first == nil { self?.take(.meal(meal)) }
             self?.last = last
             self?.wake()
         }
@@ -53,10 +55,15 @@ final class SteelMealRead {
         }
     }
 
+    /// The pictures are known before the foods are shown.
     private func take(_ progress: MealReadProgress) {
         switch progress {
-        case .foods(let foods): found = foods
-        case .meal(let meal): if first == nil { first = meal }
+        case .foods(let foods):
+            for food in foods { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
+            found = foods
+        case .meal(let meal):
+            for food in meal.asDishes.flatMap(\.items) { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
+            if first == nil { first = meal }
         }
         wake()
     }

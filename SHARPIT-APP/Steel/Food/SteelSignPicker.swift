@@ -4,11 +4,14 @@ import SwiftUI
 struct SteelDishButton: View {
     let name: String
     var side: CGFloat = 104
+    /// False where the page draws the picture itself, over the button.
+    var isDrawn = true
     @State private var isPicking = false
 
     var body: some View {
         Button { isPicking = true } label: {
             SteelDish(name, side: side)
+                .opacity(isDrawn ? 1 : 0)
                 .overlay(alignment: .bottomTrailing) {
                     // On a line the pencil would hide the picture: large ones alone carry it.
                     if side >= 80 {

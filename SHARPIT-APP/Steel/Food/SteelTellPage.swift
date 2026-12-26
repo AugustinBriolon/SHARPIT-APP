@@ -5,10 +5,14 @@ struct SteelTellPage: View {
     let store: SteelFoodStore
     var onAdded: (String) -> Void = { _ in }
 
-    private enum Phase { case telling, reading, understood }
+    private enum Phase: Int { case telling, reading, understood }
+    /// How long the button stays deaf once it has changed.
+    private static let breath: Duration = .milliseconds(500)
     /// How long the athlete stops writing before the meal is read ahead of them.
     private static let rest: Duration = .milliseconds(400)
     private static let wordsWorthReading = 5
+    /// One page leaves before the next one comes, so their words never cross.
+    private static let turn: AnyTransition = .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.12)), removal: .opacity.animation(.easeOut(duration: 0.12)))
 
     @State private var meal: FoodLogMeal
     @State private var time: FoodEatenTime
@@ -23,6 +27,12 @@ struct SteelTellPage: View {
     /// The read on screen.
     @State private var shown: SteelMealRead?
     @State private var readsAheadLeft = 6
+    /// The foods last recognised in what is being written: they stay while the next read is on its way.
+    @State private var glimpsed: [V1ReadFood] = []
+    /// Which picture each line has, from the read on: a line taken away leaves the others theirs.
+    @State private var places: [DescribedFoodLine.ID: Int] = [:]
+    @State private var turned = ContinuousClock.now
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The hour, asked out of its word.
     @State private var isPickingTime = false
     /// The meal is on screen, a chain's own menu still being looked up.
@@ -53,24 +63,20 @@ struct SteelTellPage: View {
 
     var body: some View {
         SteelLeaf(small: SteelFoodWords.meal(meal)) {
-            switch phase {
-            case .telling: telling
-            case .reading:
-                SteelSentence(photo == nil ? String(localized: "J’analyse ton repas") : String(localized: "Je regarde ton assiette"), size: 26).padding(.top, 8)
-                if photo == nil { Text(said).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).lineLimit(3).padding(.top, 10) }
-                picture.padding(.top, 20)
-                foundFoods.padding(.top, 22)
-            case .understood: understood
+            VStack(alignment: .leading, spacing: 0) {
+                switch phase {
+                case .telling: VStack(alignment: .leading, spacing: 0) { telling }.transition(Self.turn)
+                case .reading: VStack(alignment: .leading, spacing: 0) { underWay }.transition(Self.turn)
+                case .understood: VStack(alignment: .leading, spacing: 0) { understood }.transition(Self.turn)
+                }
             }
+            .overlayPreferenceValue(SteelSpots.self) { spots in pictures(at: spots) }
         } action: {
-            switch phase {
-            case .telling:
-                Button("Analyser") { analyse() }.buttonStyle(.steelTempered).disabled(photo == nil && (said.count < 3 || !isPro))
-            case .reading:
-                SteelSoftButton(String(localized: "Arrêter"), symbol: "stop.fill") { stop() }.frame(maxWidth: .infinity)
-            case .understood:
-                Button("Ajouter \(SteelFoodWords.kcal(total.kcal)) kcal") { add() }.buttonStyle(.steelTempered).disabled(ready.isEmpty)
-            }
+            // One button all along, under the same thumb: only what it does changes.
+            Button { act() } label: { Text(actionTitle).contentTransition(.numericText()).id(phase).transition(Self.turn) }
+                .buttonStyle(phase == .reading ? .steelCold : .steelTempered)
+                .disabled(!canAct)
+                .animation(.snappy, value: actionTitle)
         }
         .photoPicking($request) { image in Task { await take(image) } }
         .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
@@ -86,6 +92,71 @@ struct SteelTellPage: View {
             current?.cancel()
         }
         .task(id: said) { await readAhead() }
+        .onChange(of: phase) { turned = .now }
+        .onChange(of: current?.found) { _, found in
+            if let found, !found.isEmpty { withAnimation(.snappy) { glimpsed = found } }
+        }
+        .onChange(of: said.isEmpty) { _, isEmpty in if isEmpty { withAnimation(.snappy) { glimpsed = [] } } }
+    }
+
+    // MARK: - The button
+
+    private var actionTitle: String {
+        switch phase {
+        case .telling: String(localized: "Analyser")
+        case .reading: String(localized: "Arrêter")
+        case .understood: String(localized: "Ajouter \(SteelFoodWords.kcal(total.kcal)) kcal")
+        }
+    }
+
+    private var canAct: Bool {
+        switch phase {
+        case .telling: photo != nil || (said.count >= 3 && isPro)
+        case .reading: true
+        case .understood: !ready.isEmpty
+        }
+    }
+
+    private func act() {
+        // A second touch meant for what the button did a moment ago must not add a meal nobody has read.
+        guard turned.duration(to: .now) > Self.breath else { return }
+        switch phase {
+        case .telling: analyse()
+        case .reading: stop()
+        case .understood: add()
+        }
+    }
+
+    // MARK: - The pictures
+
+    /// Drawn once, over the pages: a food's picture goes whole from the words to its line while the words
+    /// around it change. Each page only keeps its place.
+    private func pictures(at spots: [SteelSpot: Anchor<CGRect>]) -> some View {
+        GeometryReader { page in
+            ForEach(names, id: \.place) { food in
+                if let spot = spots[SteelSpot(page: phase.rawValue, place: food.place)] {
+                    let frame = page[spot]
+                    SteelDish(food.name)
+                        .modifier(SteelBloom(isStill: reduceMotion))
+                        .position(x: frame.midX, y: frame.midY)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.45), value: phase)
+    }
+
+    private var names: [(place: Int, name: String)] {
+        switch phase {
+        case .telling: photo == nil ? glimpsed.enumerated().map { ($0.offset, $0.element.name) } : []
+        case .reading: (current?.found ?? []).enumerated().map { ($0.offset, $0.element.name) }
+        case .understood: dishes.flatMap(\.lines).compactMap { line in places[line.id].map { ($0, line.name) } }
+        }
+    }
+
+    private func spot(_ place: Int, on page: Phase) -> some View {
+        Color.clear.frame(width: 44, height: 44).anchorPreference(key: SteelSpots.self, value: .bounds) { [SteelSpot(page: page.rawValue, place: place): $0] }
     }
 
     // MARK: - Telling
@@ -130,6 +201,15 @@ struct SteelTellPage: View {
                 if let left = MealPhotoAllowanceReadout.remainingLine(quota) { Text(left).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 10) }
             }
         }
+        // Last on the page: nothing moves when the first one comes.
+        if photo == nil, !glimpsed.isEmpty {
+            SteelWordFlow(gap: 8) {
+                ForEach(glimpsed.indices, id: \.self) { spot($0, on: .telling) }
+            }
+            .padding(.top, 20)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Déjà reconnus : \(glimpsed.map(\.name).formatted(.list(type: .and)))")
+        }
     }
 
     @ViewBuilder
@@ -152,16 +232,27 @@ struct SteelTellPage: View {
 
     // MARK: - Reading
 
+    @ViewBuilder
+    private var underWay: some View {
+        SteelSentence(photo == nil ? String(localized: "J’analyse ton repas") : String(localized: "Je regarde ton assiette"), size: 26).padding(.top, 8)
+        if photo == nil { Text(said).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).lineLimit(3).padding(.top, 10) }
+        picture.padding(.top, 20)
+        foundFoods.padding(.top, 22)
+    }
+
     /// Each food takes its place as soon as it is read, over the ones still on their way.
     private var foundFoods: some View {
         let found = current?.found ?? []
         return VStack(spacing: 4) {
-            ForEach(Array(found.enumerated()), id: \.offset) { _, food in
-                SteelFoodRow(name: food.name, note: "\(Int(food.grams)) g") { EmptyView() }
-                    .onAppear { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
-                    .transition(.opacity.combined(with: .offset(y: 12)))
+            ForEach(Array(found.enumerated()), id: \.offset) { index, food in
+                HStack(spacing: 14) {
+                    spot(index, on: .reading)
+                    SteelFoodRow(name: food.name, note: "\(Int(food.grams)) g", showsDish: false) { EmptyView() }
+                }
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 12)))
             }
-            SteelFoodWait(count: found.isEmpty ? 3 : 1).accessibilityLabel("Analyse en cours")
+            // A food takes a waiting line's place: the list does not fold and open again.
+            SteelFoodWait(count: max(1, 3 - found.count), hasPlus: false).accessibilityLabel("Analyse en cours")
         }
         .animation(.smooth, value: found)
     }
@@ -179,7 +270,8 @@ struct SteelTellPage: View {
     private func analyse() {
         guard phase != .reading else { return }
         if dictation.isListening { dictation.stop() }
-        isWriting = false
+        // The keyboard goes with the page, not before it.
+        defer { isWriting = false }
         job?.cancel()
         let words = FoodDescribeFlow.sentWords(said, isPro: isPro)
         let read: SteelMealRead
@@ -191,8 +283,13 @@ struct SteelTellPage: View {
             current = read
         }
         failure = nil
-        // Already read while it was written: no wait to show.
-        if read.first == nil, read.last == nil { withAnimation(.smooth) { phase = .reading } }
+        // Already read while it was written: shown by the touch itself, before the keyboard has left.
+        if let first = read.first {
+            let estimate = present(first, of: read)
+            job = Task { await correct(estimate, with: read) }
+            return
+        }
+        withAnimation(.smooth) { phase = .reading }
         job = Task { await follow(read) }
     }
 
@@ -207,28 +304,39 @@ struct SteelTellPage: View {
     }
 
     private func described(_ read: V1DescribedFoodList, in words: String) -> [DescribedDish] {
-        for food in read.asDishes.flatMap(\.items) { SteelFoodSigns.shared.learn(food.emoji, for: food.name) }
-        return read.asDishes.map { DescribedDish(from: $0, fallbackName: words.isEmpty ? DescribedMealTotal.photoMealName : words, isPhotoEstimate: photo != nil) }
+        read.asDishes.map { DescribedDish(from: $0, fallbackName: words.isEmpty ? DescribedMealTotal.photoMealName : words, isPhotoEstimate: photo != nil) }
+    }
+
+    private func present(_ meal: V1DescribedFoodList, of read: SteelMealRead) -> [DescribedDish] {
+        let estimate = described(meal, in: read.words)
+        shown = read
+        places = Dictionary(uniqueKeysWithValues: estimate.flatMap(\.lines).enumerated().map { ($0.element.id, $0.offset) })
+        withAnimation(.smooth) { (dishes, reading, phase, isChecking) = (estimate, [], .understood, read.last == nil) }
+        return estimate
+    }
+
+    /// The last word on the meal. Its failure leaves the estimate: only the chain's menu was missed.
+    private func correct(_ estimate: [DescribedDish], with read: SteelMealRead) async {
+        let last = try? await read.lastMeal()
+        guard !Task.isCancelled else { return }
+        if let last {
+            store.allowance.update(last.photoQuota)
+            let final = described(last, in: read.words)
+            let corrected = DescribedDish.corrected(dishes, estimate: estimate, by: final)
+            for (old, new) in zip(dishes.flatMap(\.lines), corrected.flatMap(\.lines)) { places[new.id] = places[old.id] }
+            withAnimation(.smooth) {
+                dishes = corrected
+                reading = photo == nil ? [] : last.reading?.sentences ?? []
+            }
+        }
+        withAnimation(.smooth) { isChecking = false }
     }
 
     private func follow(_ read: SteelMealRead) async {
         do {
-            let estimate = described(try await read.firstMeal(), in: read.words)
+            let first = try await read.firstMeal()
             guard !Task.isCancelled else { return }
-            shown = read
-            withAnimation(.smooth) { (dishes, reading, phase, isChecking) = (estimate, [], .understood, read.last == nil) }
-            // Its failure leaves the meal on its estimate: only the chain's menu was missed.
-            let last = try? await read.lastMeal()
-            guard !Task.isCancelled else { return }
-            if let last {
-                store.allowance.update(last.photoQuota)
-                let final = described(last, in: read.words)
-                withAnimation(.smooth) {
-                    dishes = DescribedDish.corrected(dishes, estimate: estimate, by: final)
-                    reading = photo == nil ? [] : last.reading?.sentences ?? []
-                }
-            }
-            withAnimation(.smooth) { isChecking = false }
+            await correct(present(first, of: read), with: read)
         } catch where Task.isCancelled {
             // Stopped by the athlete, who is already back on their words.
         } catch SharpitAPIError.proRequired {
@@ -274,25 +382,33 @@ struct SteelTellPage: View {
         if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         ForEach($dishes) { $dish in
             VStack(alignment: .leading, spacing: 4) {
-                if dishes.count > 1 || dish.lines.count > 1 {
+                // A dish of one food is that food: its name is not said twice.
+                if dish.lines.count > 1 {
                     SteelDishHead(title: dish.name, choices: [
                         SteelChoice(title: String(localized: "Retirer ce plat"), isDestructive: true) { removeDish(dish.id) },
                     ])
                 }
                 ForEach($dish.lines) { $line in row($line, in: dish.id) }
             }
-            .padding(.top, 22)
+            .padding(.top, followsALoneFood(dish) ? 4 : 22)
         }
         // Read against today and this hour: moved elsewhere, its sentences are no longer true.
         ForEach(MealPhotoReadingRule.applies(trainingDayId: store.dayId, eatenMinute: time.sent) ? reading : [], id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
         Text(isChecking ? String(localized: "Je vérifie la carte de l’enseigne…") : DescribedMealTotal.sourcesCaption).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 22)
     }
 
+    /// Foods that are each a dish of their own stand together, as one list.
+    private func followsALoneFood(_ dish: DescribedDish) -> Bool {
+        guard dish.lines.count == 1, let index = dishes.firstIndex(where: { $0.id == dish.id }), index > 0 else { return false }
+        return dishes[index - 1].lines.count == 1
+    }
+
     private func row(_ line: Binding<DescribedFoodLine>, in dish: DescribedDish.ID) -> some View {
         let food = line.wrappedValue
         // Two touches on one line: the picture changes the emoji, the rest of it the weight.
         return HStack(spacing: 14) {
-            SteelDishButton(name: food.name, side: 44)
+            SteelDishButton(name: food.name, side: 44, isDrawn: false)
+                .background { if let place = places[food.id] { spot(place, on: .understood) } }
             weight(food, line, in: dish)
         }
     }
@@ -351,4 +467,25 @@ struct SteelTellPage: View {
         dishes.compactMap(\.name).forEach(onAdded)
         dismiss()
     }
+}
+
+/// Grows where it stands. Not a scale transition: over `position`, that one grows from the middle of the page.
+private struct SteelBloom: ViewModifier {
+    let isStill: Bool
+    @State private var isOpen = false
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(isOpen || isStill ? 1 : 0.5).onAppear { withAnimation(.snappy) { isOpen = true } }
+    }
+}
+
+/// Where a page of the read keeps a food's picture.
+private nonisolated struct SteelSpot: Hashable {
+    let page: Int
+    let place: Int
+}
+
+private nonisolated struct SteelSpots: PreferenceKey {
+    static let defaultValue: [SteelSpot: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [SteelSpot: Anchor<CGRect>], nextValue: () -> [SteelSpot: Anchor<CGRect>]) { value.merge(nextValue()) { $1 } }
 }

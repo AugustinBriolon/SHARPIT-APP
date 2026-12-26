@@ -65,6 +65,8 @@ struct GlassLabel: View {
         _size = ScaledMetric(wrappedValue: max(14, (size * 0.88).rounded()), relativeTo: .title)
     }
 
+    private var slack: CGFloat { max(0, (44 - size * 1.5) / 2 - 4) }
+
     var body: some View {
         HStack(spacing: size * 0.24) {
             if let sign { Image(systemName: sign.symbol).font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(sign.ink.color).accessibilityHidden(true) }
@@ -76,8 +78,9 @@ struct GlassLabel: View {
         .frame(minHeight: max(36, size * 1.5))
         .background(sign?.ink.color.opacity(0.14) ?? .clear, in: .capsule)
         .steelGlass()
-        // Drawn slimmer than the finger needs.
-        .padding(.vertical, max(0, (44 - size * 1.5) / 2 - 4))
-        .contentShape(.rect)
+        // Drawn slimmer than the finger needs. A menu stretches its glass over all of its label: there the
+        // finger's room is a shape only, or the word stands taller than its neighbours.
+        .padding(.vertical, opensMenu ? 0 : slack)
+        .contentShape(.interaction, Rectangle().inset(by: opensMenu ? -slack : 0))
     }
 }

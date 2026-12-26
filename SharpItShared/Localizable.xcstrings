@@ -1585,6 +1585,22 @@
         }
       }
     },
+    "Déjà reconnus : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already recognised: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà reconnus : %@"
+          }
+        }
+      }
+    },
     "Décrire en mots" : {
       "localizations" : {
         "en" : {

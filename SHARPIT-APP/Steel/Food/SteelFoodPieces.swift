@@ -4,12 +4,15 @@ import SwiftUI
 struct SteelDish: View {
     let name: String
     var side: CGFloat = 44
+    @Environment(\.redactionReasons) private var redaction
 
     init(_ name: String, side: CGFloat = 44) { (self.name, self.side) = (name, side) }
 
     var body: some View {
         Text(SteelFoodSigns.shared.sign(name))
             .font(.system(size: side * 0.5))
+            // On its way, a food is a bare tile: the system would draw a grey block for its picture.
+            .opacity(redaction.contains(.placeholder) ? 0 : 1)
             .frame(width: side, height: side)
             .background(SharpitColor.tile, in: .circle)
             .accessibilityHidden(true)
@@ -57,6 +60,8 @@ extension SteelFoodRow where Trailing == SteelEnergy {
 /// The foods on their way: their own rows, blank and breathing.
 struct SteelFoodWait: View {
     var count = 5
+    /// Whether the rows to come end with a « + ».
+    var hasPlus = true
     /// Names the words know, so none is read by the model; only their length shows.
     private static let names = ["Pain complet", "Yaourt nature, brebis", "Riz basmati", "Pavé de saumon", "Pomme"]
 
@@ -64,7 +69,7 @@ struct SteelFoodWait: View {
         VStack(spacing: 4) {
             ForEach(0..<count, id: \.self) { index in
                 SteelFoodRow(name: Self.names[index % Self.names.count], note: "100 g, 250 kcal") {
-                    Circle().fill(SharpitColor.tile).frame(width: 44, height: 44)
+                    if hasPlus { Circle().fill(SharpitColor.tile).frame(width: 44, height: 44) }
                 }
                 .redacted(reason: .placeholder)
                 .sharpitPlaceholderPulse(index: index)
