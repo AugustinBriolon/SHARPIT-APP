@@ -163,7 +163,7 @@ struct SteelSignalsPage: View {
                 SteelHead(title: String(localized: "Les tiens")).padding(.bottom, 2)
                 ForEach(items) { item in
                     SteelSwitchLine(id: item.id, name: item.label, isOn: item.enabled) { wanted in Task { await store.setCustomItemEnabled(item.id, wanted) } }
-                        .contextMenu { Button("Supprimer", role: .destructive) { removing = item } }
+                        .contextMenu { SharpitDeleteMenuButton { removing = item } }
                         .accessibilityAction(named: "Supprimer") { removing = item }
                 }
             }

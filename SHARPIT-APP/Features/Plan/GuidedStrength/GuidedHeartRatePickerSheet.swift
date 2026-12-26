@@ -32,8 +32,10 @@ struct GuidedHeartRatePickerSheet: View {
                     if monitor.status == .connected {
                         Section {
                             connectedRow
-                            Button("Déconnecter", role: .destructive) {
+                            Button(role: .destructive) {
                                 monitor.disconnectAndDisable()
+                            } label: {
+                                SharpitDeleteLabel(title: String(localized: "Déconnecter"), symbol: "xmark.circle")
                             }
                         } header: {
                             Text("Connecté")

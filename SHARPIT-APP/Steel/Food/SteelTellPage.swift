@@ -204,11 +204,13 @@ struct SteelTellPage: View {
                     }
                     .font(SteelType.label).buttonStyle(.plain).frame(maxWidth: .infinity, minHeight: 44)
                 }
-                Button("Retirer", role: .destructive) {
+                Button(role: .destructive) {
                     weighing = nil
                     withAnimation(.smooth) { remove(food.id, from: dish) }
+                } label: {
+                    SharpitDeleteLabel(title: String(localized: "Retirer")).font(SteelType.label).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
                 }
-                .font(SteelType.label).buttonStyle(.plain).foregroundStyle(.red).frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(.plain)
             }
             .padding(.bottom, 8)
             .onChange(of: grams) { _, value in line.wrappedValue.gramsText = "\(value)" }

@@ -169,7 +169,7 @@ struct SteelAddFoodPage: View {
                             }
                         }
                     }
-                    .contextMenu { Button("Supprimer", role: .destructive) { deleting = saved } }
+                    .contextMenu { SharpitDeleteMenuButton { deleting = saved } }
                     .accessibilityAction(named: "Supprimer") { deleting = saved }
                 }
             case .own:

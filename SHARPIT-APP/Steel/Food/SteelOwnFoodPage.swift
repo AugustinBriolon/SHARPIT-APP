@@ -189,11 +189,13 @@ struct SteelRecipePage: View {
                     .steelPopover(isPresented: Binding(get: { weighing == line.id }, set: { if !$0, weighing == line.id { weighing = nil } }), width: 330) {
                         VStack(spacing: 0) {
                             SteelGramsPanel(grams: $grams)
-                            Button("Retirer", role: .destructive) {
+                            Button(role: .destructive) {
                                 weighing = nil
                                 withAnimation(.smooth) { builder.remove(line.id) }
+                            } label: {
+                                SharpitDeleteLabel(title: String(localized: "Retirer")).font(SteelType.label).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
                             }
-                            .font(SteelType.label).buttonStyle(.plain).foregroundStyle(.red).frame(maxWidth: .infinity, minHeight: 44).padding(.bottom, 8)
+                            .buttonStyle(.plain).padding(.bottom, 8)
                         }
                         .onChange(of: grams) { _, value in if let index = builder.lines.firstIndex(where: { $0.id == line.id }) { builder.lines[index].gramsText = "\(value)" } }
                     }

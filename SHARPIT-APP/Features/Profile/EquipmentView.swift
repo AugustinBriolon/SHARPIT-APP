@@ -438,8 +438,12 @@ struct EquipmentView: View {
                         )
                         Spacer(minLength: SharpitSpacing.xs)
                         Menu {
-                            Button("Retirer \(item.label)", role: .destructive) { removing = item }
-                                .disabled(!SportsReadout.canRemove(item.id, from: practicedSports))
+                            if SportsReadout.canRemove(item.id, from: practicedSports) {
+                                SharpitDeleteMenuButton(title: String(localized: "Retirer \(item.label)")) { removing = item }
+                            } else {
+                                // Dimmed by the system, which a glyph already painted red would not follow.
+                                Button("Retirer \(item.label)") {}.disabled(true)
+                            }
                         } label: {
                             Image(systemName: "ellipsis")
                                 .font(.system(size: 17, weight: .regular))

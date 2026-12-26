@@ -488,9 +488,8 @@ struct CoachMemoryEntryForm: View {
     }
 
     private var deleteButton: some View {
-        Button("Supprimer", role: .destructive) { showingDeleteConfirmation = true }
+        Button(role: .destructive) { showingDeleteConfirmation = true } label: { SharpitDeleteLabel() }
             .font(SharpitTypography.bodyEmphasis)
-            .tint(SharpitColor.destructive)
             .frame(maxWidth: .infinity, minHeight: SharpitSpacing.rowHeight)
     }
 
