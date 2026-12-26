@@ -308,11 +308,20 @@ nonisolated enum SteelFoodWords {
         return signs.first { $0.words.contains { words.contains(" \($0)") } }?.sign ?? plate
     }
 
+    /// The picture of a food named by its own word alone: « Poireau, bouilli » is a leek whatever a model reads
+    /// in it. Nil for a dish, whose picture its words only guess.
+    static func plainSign(_ name: String) -> String? {
+        let head = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr"))
+            .prefix { !",(/".contains($0) }.trimmingCharacters(in: .whitespacesAndNewlines)
+        func single(_ word: String) -> String { word.count > 3 && (word.hasSuffix("s") || word.hasSuffix("x")) ? String(word.dropLast()) : word }
+        return signs.first { $0.words.contains { single($0) == single(head) } }?.sign
+    }
+
     /// The first match wins: a dish stands before what it is made of.
     private static let signs: [(sign: String, words: [String])] = [
         // Names whose first word misleads: « pâté » is no pasta, « beurre de cacahuète » no butter.
         ("🥜", ["beurre de cacahuete", "peanut butter", "puree d'amande", "puree d’amande"]), ("🥓", ["pate de campagne", "pate de foie", "pate en croute", "mousse de canard", "mousse de foie", "foie gras", "terrine", "rillettes"]),
-        ("🦪", ["saint-jacques", "saint jacques", "huitre", "oyster"]), ("🍮", ["riz au lait", "semoule au lait", "ile flottante"]), ("🍖", ["pain de viande"]), ("🥕", ["puree de carotte"]),
+        ("🦪", ["noix de saint-jacques", "noix de saint jacques", "saint-jacques", "saint jacques", "huitre", "oyster"]), ("🥬", ["salade verte", "feuilles de salade"]), ("🍬", ["nougat", "bonbon", "guimauve"]), ("🍮", ["riz au lait", "semoule au lait", "ile flottante"]), ("🍖", ["pain de viande"]), ("🥕", ["puree de carotte"]),
         ("🥔", ["pommes noisette", "pommes dauphine", "hachis parmentier", "tartiflette", "gratin dauphinois"]), ("🥧", ["quiche"]), ("🌮", ["taco"]), ("🥟", ["gyoza", "ravioli", "samoussa", "nem"]), ("🧆", ["falafel"]),
         ("🥘", ["couscous", "tajine", "bourguignon", "blanquette", "cassoulet", "paella"]), ("🍜", ["pad thai", "bo bun", "nouille", "noodle"]), ("🫛", ["haricots verts", "petits pois"]), ("🥑", ["guacamole"]),
         ("🍲", ["soupe", "veloute", "potage", "soup", "ramen", "dhal", "dahl", "curry"]), ("🥗", ["salade", "salad", "taboule"]), ("🍕", ["pizza"]),
@@ -326,11 +335,13 @@ nonisolated enum SteelFoodWords {
         ("🐟", ["poisson", "saumon", "dorade", "thon", "cabillaud", "colin", "truite", "sardine", "maquereau", "fish", "salmon", "tuna"]), ("🦐", ["crevette", "fruits de mer", "shrimp", "moule"]),
         ("🍗", ["poulet", "chicken", "dinde", "turkey", "volaille"]), ("🥩", ["boeuf", "bœuf", "steak", "viande", "beef", "agneau", "veau"]), ("🥓", ["jambon", "bacon", "lardon", "porc", "saucisse", "ham", "saucisson"]),
         ("🫘", ["lentille", "haricot", "pois chiche", "feve", "tofu", "houmous", "beans"]), ("🥑", ["avocat", "avocado"]), ("🍅", ["tomate", "tomato"]), ("🥕", ["carotte", "carrot"]), ("🥒", ["courgette", "concombre", "cucumber"]),
-        ("🥦", ["brocoli", "chou", "epinard", "legume", "haricots verts", "broccoli", "poireau"]), ("🍄", ["champignon", "mushroom"]), ("🧅", ["oignon", "onion", "echalote"]), ("🌽", ["mais", "corn"]),
+        // Before the pear, « poire » being how « poireau » begins.
+        ("🥬", ["endive", "poireau", "laitue", "mache", "roquette", "blette", "lettuce", "leek"]),
+        ("🥦", ["brocoli", "chou", "epinard", "legume", "haricots verts", "broccoli"]), ("🍄", ["champignon", "mushroom"]), ("🧅", ["oignon", "onion", "echalote"]), ("🌽", ["mais", "corn"]),
         ("🍌", ["banane", "banana"]), ("🍎", ["pomme", "apple", "compote"]), ("🍐", ["poire", "pear"]), ("🍊", ["orange", "clementine", "mandarine"]), ("🍓", ["fraise", "strawberr"]), ("🫐", ["myrtille", "fruits rouges", "framboise", "blueberr"]),
         ("🍇", ["raisin", "grape"]), ("🥝", ["kiwi"]), ("🍑", ["peche", "abricot", "nectarine", "peach"]), ("🍍", ["ananas"]), ("🥭", ["mangue", "mango"]), ("🍋", ["citron", "lemon"]), ("🥜", ["amande", "noix", "noisette", "cacahuete", "cajou", "nut", "almond"]),
         ("🫒", ["olive", "huile", "oil"]), ("☕️", ["cafe", "coffee", "cappuccino"]), ("🍵", ["the ", "tea ", "tisane"]), ("🧃", ["jus", "juice", "smoothie"]), ("🥤", ["soda", "coca", "limonade", "boisson"]), ("🍺", ["biere", "beer"]), ("🍷", ["vin ", "wine "]),
-        ("🍗", ["magret", "canard", "nugget", "cordon bleu"]), ("🧀", ["raclette", "fondue savoyarde"]), ("🥬", ["endive"]), ("🍉", ["pasteque", "watermelon"]), ("🧂", ["mayonnaise", "moutarde", "ketchup", "mustard"]),
+        ("🍗", ["magret", "canard", "nugget", "cordon bleu"]), ("🧀", ["raclette", "fondue savoyarde"]), ("🍮", ["caramel"]), ("🍉", ["pasteque", "watermelon"]), ("🧂", ["mayonnaise", "moutarde", "ketchup", "mustard"]),
         ("💧", ["eau ", "water ", "evian", "cristaline", "vittel"]),
         ("💪", ["proteine", "whey", "protein"]), ("⚡️", ["gel", "barre", "energy"]),
     ]

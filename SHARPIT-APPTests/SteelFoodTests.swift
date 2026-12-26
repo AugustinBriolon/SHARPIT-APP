@@ -311,3 +311,38 @@ private nonisolated final class MealReadStubURLProtocol: URLProtocol, @unchecked
     }
     override func stopLoading() {}
 }
+
+struct SteelMealGlimpseTests {
+    /// The athlete's own sentence (2026-12-27): its pictures came late, and butter for caramel.
+    @Test func theFoodsAreReadAsTheyAreWritten() {
+        let words = "Noix de Saint-Jacques avec des poireaux et de la salade. En dessert du nougat et du caramel."
+        let names = SteelMealGlimpse.names(in: words)
+        #expect(names == ["Noix de Saint-Jacques", "poireaux", "salade", "nougat", "caramel"])
+        #expect(names.map(SteelFoodWords.sign) == ["🦪", "🥬", "🥗", "🍬", "🍮"])
+    }
+
+    @Test func whatIsSaidAroundAFoodIsLeftOut() {
+        #expect(SteelMealGlimpse.names(in: "J’ai mangé 120 g de riz, deux tranches de jambon + un verre d’eau") == ["riz", "jambon", "eau"])
+        #expect(SteelMealGlimpse.names(in: "des pâtes au beurre\nune pomme, une pomme") == ["pâtes au beurre", "pomme"])
+        #expect(SteelMealGlimpse.names(in: "I had some chicken with rice") == ["chicken", "rice"])
+        #expect(SteelMealGlimpse.names(in: "du  et de la, ") == [])
+    }
+
+    /// Two hundred letters are read again at each of them.
+    @Test func aLongMealIsReadInNoTime() {
+        let words = String(repeating: "120 g de riz avec du poulet et des haricots verts, ", count: 12)
+        let took = ContinuousClock().measure { for _ in 0..<50 { _ = SteelMealGlimpse.names(in: words).map(SteelFoodWords.sign) } }
+        #expect(took < .seconds(1))
+    }
+
+    @Test func aPlainNameKeepsItsPictureWhateverAModelRead() throws {
+        let defaults = try #require(UserDefaults(suiteName: "glimpse-\(UUID().uuidString)"))
+        let signs = SteelFoodSigns(defaults: defaults, isAllowed: { false }, pick: { _ in nil })
+        signs.learn("🫛", for: "Poireau, bouilli/cuit à l'eau")
+        signs.learn("🥧", for: "Tarte aux poireaux")
+        #expect(signs.sign("Poireau, bouilli/cuit à l'eau") == "🥬")
+        #expect(signs.sign("Laitue") == "🥬")
+        #expect(signs.sign("Tarte aux poireaux") == "🥧")
+        #expect(["Poire", "Endives braisées", "Soupe de poireaux", "Omelette aux poireaux"].map(SteelFoodWords.sign) == ["🍐", "🥬", "🍲", "🥚"])
+    }
+}
