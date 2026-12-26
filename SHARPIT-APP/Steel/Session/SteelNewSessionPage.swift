@@ -6,8 +6,6 @@ struct SteelNewSessionPage: View {
     /// What the week already asks, in minutes, by the week a day falls in; nil when it is not read.
     let weekMinutes: (Date) -> Int?
     let onAdded: () -> Void
-    /// Follows a strength session at once; nil where nothing can be written.
-    let start: ((GuidedStrengthSession) -> Void)?
 
     @State private var isDone: Bool
     @State private var planned: PlannedSessionDraft
@@ -26,12 +24,11 @@ struct SteelNewSessionPage: View {
 
     init(
         desk: SteelSessionDesk, day: Date, isDone: Bool = false, weekMinutes: @escaping (Date) -> Int?,
-        onAdded: @escaping () -> Void, start: ((GuidedStrengthSession) -> Void)?
+        onAdded: @escaping () -> Void
     ) {
         self.desk = desk
         self.weekMinutes = weekMinutes
         self.onAdded = onAdded
-        self.start = start
         _isDone = State(initialValue: isDone)
         var draft = PlannedSessionDraft.new(on: max(day, Calendar.current.startOfDay(for: .now)))
         draft.startTime = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: draft.day)
@@ -155,25 +152,16 @@ struct SteelNewSessionPage: View {
 
     private var exercises: [StrengthExerciseDraft] { isDone ? done.exercises : planned.exercises }
 
-    /// The exercises picked, or the way to pick them; a session to come can also begin at once.
+    /// The exercises picked, or the way to pick them.
     private var chosen: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(exercises.filter(\.isNamed)) { exercise in
                 SteelLiftRow(name: exercise.name, catalogId: exercise.exerciseCatalogId, note: SteelLiftWords.load(exercise)) { SteelItemValue(text: SteelLiftWords.dose(exercise)) }
             }
-            HStack(spacing: 10) {
-                SteelSoftButton(exercises.isEmpty ? String(localized: "Choisir les exercices") : String(localized: "Les changer"), symbol: exercises.isEmpty ? "plus" : nil) { isChoosing = true }
-                if !isDone, let start { SteelSoftButton(String(localized: "Commencer")) { start(session) } }
-            }
-            .padding(.top, 14)
+            SteelSoftButton(exercises.isEmpty ? String(localized: "Choisir les exercices") : String(localized: "Les changer"), symbol: exercises.isEmpty ? "plus" : nil) { isChoosing = true }
+                .padding(.top, 14)
         }
         .padding(.top, 26)
-    }
-
-    /// Empty, it opens on the choice of a first exercise.
-    private var session: GuidedStrengthSession {
-        GuidedStrengthSession.make(title: V1ActivityType.strength.label, plannedSessionId: nil, prescription: StrengthExerciseDraft.prescription(exercises))
-            ?? .logging(title: V1ActivityType.strength.label, exercises: [])
     }
 
     // MARK: - Words

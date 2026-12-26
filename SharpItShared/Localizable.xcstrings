@@ -78306,22 +78306,6 @@
         }
       }
     },
-    "Un autre exercice à la place" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another exercise instead"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un autre exercice à la place"
-          }
-        }
-      }
-    },
     "Ajouter à ta séance" : {
       "localizations" : {
         "en" : {
@@ -78354,134 +78338,6 @@
         }
       }
     },
-    "Les jambes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legs"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les jambes"
-          }
-        }
-      }
-    },
-    "Le dos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le dos"
-          }
-        }
-      }
-    },
-    "La poitrine" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chest"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La poitrine"
-          }
-        }
-      }
-    },
-    "Les épaules" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shoulders"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les épaules"
-          }
-        }
-      }
-    },
-    "Les bras" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arms"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les bras"
-          }
-        }
-      }
-    },
-    "Le ventre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Core"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le ventre"
-          }
-        }
-      }
-    },
-    "tout le corps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "the whole body"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tout le corps"
-          }
-        }
-      }
-    },
-    "Tout le corps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Whole body"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout le corps"
-          }
-        }
-      }
-    },
     "Les tiens" : {
       "localizations" : {
         "en" : {
@@ -78494,54 +78350,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les tiens"
-          }
-        }
-      }
-    },
-    "Tous les autres" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All the others"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous les autres"
-          }
-        }
-      }
-    },
-    "Aucun exercice à ce nom." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No exercise by that name."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun exercice à ce nom."
-          }
-        }
-      }
-    },
-    "Le prendre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take it"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le prendre"
           }
         }
       }
@@ -78562,22 +78370,6 @@
         }
       }
     },
-    "Cherche parmi %lld exercices" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search %lld exercises"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cherche parmi %lld exercices"
-          }
-        }
-      }
-    },
     "Voir l’exercice" : {
       "localizations" : {
         "en" : {
@@ -78590,22 +78382,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir l’exercice"
-          }
-        }
-      }
-    },
-    "déjà là" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "already in"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "déjà là"
           }
         }
       }
@@ -101374,6 +101150,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "D’abord trois footings avec lignes droites. Jamais avec une douleur aux jambes, ni près d’une course."
+          }
+        }
+      }
+    },
+    "Planifier une séance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan a session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier une séance"
+          }
+        }
+      }
+    },
+    "Commencer une muscu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a strength session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer une muscu"
           }
         }
       }

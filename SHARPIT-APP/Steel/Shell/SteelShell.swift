@@ -393,7 +393,7 @@ private struct SteelPages<Shipped: View>: View {
             default: push(.me(route))
             }
         case .memory: push(.memory)
-        case .workout(let session): if let workout, workout.active == nil, let followed { workout.start(session, finish: followed) }
+        case .workout(let session): if let workout, let followed { workout.start(session, finish: followed) }
         case .ownFoods, .noteMeal: push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
         case .coach: router.select(.coach)
         case .plan(let day):
@@ -585,13 +585,7 @@ private struct SteelPages<Shipped: View>: View {
             SteelSheetRoot {
                 SteelNewSessionPage(
                     desk: desk, day: plan.isCurrentWeek ? .now : plan.weekStart, weekMinutes: { weeks.totals[plan.offset(forWeekContaining: $0)]?.totalMinutes },
-                    onAdded: { router.noteActivitiesChanged() },
-                    start: workout.flatMap { workout in
-                        followed.map { finish in { session in
-                            self.sheet = nil
-                            workout.start(session, finish: finish)
-                        } }
-                    }
+                    onAdded: { router.noteActivitiesChanged() }
                 )
             }
         case .morning:

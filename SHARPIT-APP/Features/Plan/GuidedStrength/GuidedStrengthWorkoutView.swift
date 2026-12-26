@@ -1419,7 +1419,7 @@ struct GuidedStrengthWorkoutView: View {
         .safeAreaInset(edge: .bottom) {
             SharpitBareActions {
                 SharpitPrimaryButton(
-                    title: session.completedCount == 0 ? String(localized: "Fermer") : String(localized: "Enregistrer la séance"),
+                    title: String(localized: "Enregistrer la séance"),
                     isBusy: isSaving
                 ) {
                     Task { await save() }
@@ -1727,8 +1727,14 @@ struct GuidedStrengthWorkoutView: View {
         }
     }
 
-    /// « Terminer la séance »: the clocks stop and the session asks how it went.
+    /// « Terminer la séance »: the clocks stop and the session asks how it went. With no set done
+    /// there is nothing to ask about nor to save: it just closes.
     private func finishSession() {
+        guard session.completedCount > 0 else {
+            stopTimers()
+            close()
+            return
+        }
         if session.isPaused { session.resume() }
         // The activity stays: it shows the summary once saved, or picks up again on « Reprendre ».
         stopRest(keepingLiveActivity: false)

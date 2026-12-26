@@ -43,7 +43,7 @@ enum SteelStrengthDemo {
                 }
             ))
         case .lifts: return AnyView(SteelLiftEditPage(exercises: StrengthExerciseDraft.exercises(in: prescription), small: String(localized: "Renfo"), tokenProvider: token) { _ in })
-        case .picker: return AnyView(SteelPickerPage(taken: [StrengthExerciseKey.of("Air squat")], tokenProvider: token) { _ in })
+        case .picker: return AnyView(ExercisePickerSheet(library: [], title: String(localized: "Ajouter à ta séance"), taken: [StrengthExerciseKey.of("Air squat")], tokenProvider: token) { _ in })
         case .note: return AnyView(SteelNotePage(name: "Squat gobelet", key: "goblet-squat", tokenProvider: token))
         case .adding:
             let plan = PlanStore(client: SteelDemoPlan(state: .day), activityClient: SteelDemoActivities(state: .day), tokenProvider: token)
@@ -51,7 +51,7 @@ enum SteelStrengthDemo {
                 editor: PlanEditor(mutator: SteelDemoPlan(state: .day), tokenProvider: token, plan: plan), sessions: SteelDemoPlan(state: .day),
                 activities: SteelDemoActivities(state: .day), tokenProvider: token
             ) { false }
-            return AnyView(SteelNewSessionPage(desk: desk, day: .now, weekMinutes: { _ in 200 }, onAdded: {}, start: { _ in }))
+            return AnyView(SteelNewSessionPage(desk: desk, day: .now, weekMinutes: { _ in 200 }, onAdded: {}))
         default: return nil
         }
     }

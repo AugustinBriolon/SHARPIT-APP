@@ -151,11 +151,16 @@ struct SteelLiftEditPage: View {
             .buttonStyle(.steelTempered)
             .disabled(exercises.isEmpty || exercises == original)
         }
-        .steelSheet(isPresented: $isAdding) {
-            SteelPickerPage(taken: Set(exercises.map { StrengthExerciseKey.of($0.name) }), tokenProvider: tokenProvider) { picks in
+        // The list of the session under way, the same one: there is one way to choose an exercise.
+        .sheet(isPresented: $isAdding) {
+            ExercisePickerSheet(
+                library: StrengthLibraryStore.shared.exercises, title: String(localized: "Ajouter à ta séance"),
+                taken: Set(exercises.map { StrengthExerciseKey.of($0.name) }), tokenProvider: tokenProvider
+            ) { picks in
                 withAnimation(.smooth) { exercises += picks.map(Self.draft) }
             }
         }
+        .task { await StrengthLibraryStore.shared.load(tokenProvider: tokenProvider) }
         .onAppear { if exercises.isEmpty { isAdding = true } }
     }
 

@@ -46,7 +46,10 @@ struct SteelWeekPage: View {
             }
             // On its own side: beside the other button it pushed the week's name out of the middle.
             ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
-            ToolbarItem(placement: .topBarTrailing) { Button("Ajouter une séance", systemImage: "plus") { open(.newSession) } }
+            ToolbarItem(placement: .topBarTrailing) {
+                SteelMenu(choices: additions) { Image(systemName: "plus").font(.system(size: 17, weight: .medium)).frame(width: 36, height: 36).contentShape(.circle) }
+                    .accessibilityLabel("Ajouter une séance")
+            }
         }
         .sheet(isPresented: $isPicking) { PlanCalendarSheet(store: plan) }
         .onChange(of: plan.selectedOffset) { _, _ in
@@ -89,6 +92,16 @@ struct SteelWeekPage: View {
             SteelChoice(title: String(localized: "Remplir ma semaine"), symbol: "wand.and.sparkles") { open(.generator) },
             SteelChoice(title: String(localized: "Mon bilan"), symbol: "chart.bar") { open(.review) },
             SteelChoice(title: String(localized: "Mes déplacements"), symbol: "airplane") { open(.trips) },
+        ]
+    }
+
+    /// Something to come, or strength at once.
+    private var additions: [SteelChoice] {
+        [
+            SteelChoice(title: String(localized: "Planifier une séance"), symbol: "calendar.badge.plus") { open(.newSession) },
+            SteelChoice(title: String(localized: "Commencer une muscu"), symbol: "dumbbell") {
+                open(.workout(.logging(title: V1ActivityType.strength.label, exercises: [])))
+            },
         ]
     }
 
