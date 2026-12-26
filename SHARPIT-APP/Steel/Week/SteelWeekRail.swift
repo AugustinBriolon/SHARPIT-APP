@@ -171,47 +171,71 @@ nonisolated struct SteelTrip: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Days away under the rail: a bar over exactly its days, its place written in it, or beside it when the days
-/// are too few to hold the name. Two trips over the same days were two planes one over the other, and nothing
-/// told them apart (the athlete, 2026-12-26).
-struct SteelTripLine: View {
-    let trip: SteelTrip
-    let open: () -> Void
-    /// How wide the name is written whole.
-    @State private var name: CGFloat = 0
+/// Trips that share days, each on a strand of its own.
+nonisolated struct SteelJourney: Identifiable, Equatable, Sendable {
+    private(set) var trips: [SteelTrip]
+    /// The strand of each trip: the first one free on its days.
+    private(set) var strands: [Int]
 
-    private static let height: CGFloat = 30
+    var id: String { trips.map(\.id).joined(separator: "+") }
+    var days: ClosedRange<Int> { (trips.map(\.days.lowerBound).min() ?? 0)...(trips.map(\.days.upperBound).max() ?? 0) }
+    var width: Int { (strands.max() ?? 0) + 1 }
+
+    /// The trips of a week, in the order they begin, gathered as long as they share a day.
+    static func gathered(_ trips: [SteelTrip]) -> [SteelJourney] {
+        trips.sorted { $0.days.lowerBound < $1.days.lowerBound }.reduce(into: []) { journeys, trip in
+            guard let last = journeys.indices.last, journeys[last].days.overlaps(trip.days) else { return journeys.append(.init(trips: [trip], strands: [0])) }
+            let taken = zip(journeys[last].trips, journeys[last].strands).filter { $0.0.days.overlaps(trip.days) }.map(\.1)
+            journeys[last].trips.append(trip)
+            journeys[last].strands.append((0...).first { !taken.contains($0) } ?? 0)
+        }
+    }
+}
+
+/// Days away under the rail, on one line whatever the week holds: a thin strand from the first day to the last,
+/// the plane standing at today. Two trips over the same days run side by side under one plane, as two lines of a
+/// metro do: a line each was two planes one over the other, and a bar with its name was refused (the athlete,
+/// 2026-12-26).
+struct SteelTripLine: View {
+    let journeys: [SteelJourney]
+    let today: Int
+    let open: () -> Void
+
+    /// Between two strands.
+    private static let gap: CGFloat = 9
 
     var body: some View {
         GeometryReader { proxy in
-            let day = proxy.size.width / 7
-            let start = day * CGFloat(trip.days.lowerBound) + 2, length = day * CGFloat(trip.days.count) - 4
-            let fits = name + 42 <= length, isLate = start > proxy.size.width - start - length
-            Button(action: open) {
-                HStack(spacing: 6) {
-                    Image(systemName: "airplane").font(.system(size: 12, weight: .semibold))
-                    if fits { Text(trip.place) }
+            ZStack(alignment: .leading) {
+                ForEach(journeys) { journey in
+                    ForEach(Array(zip(journey.trips, journey.strands)), id: \.0.id) { trip, strand in
+                        self.strand(trip.days, width: proxy.size.width).offset(y: (CGFloat(strand) - CGFloat(journey.width - 1) / 2) * Self.gap)
+                    }
+                    Button(action: open) {
+                        Image(systemName: "airplane").font(.system(size: 14, weight: .semibold)).frame(width: 44, height: 34).contentShape(.rect.inset(by: -6))
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .offset(x: seat(plane(in: journey.days), proxy.size.width) - 22)
+                    .accessibilityLabel(journey.trips.map { "\($0.place), \(SteelWeekReading.span($0.start, $0.end))" }.joined(separator: ". "))
                 }
-                .frame(width: length, height: Self.height)
-                .contentShape(.rect.inset(by: -6))
             }
-            .buttonStyle(.plain)
-            .steelGlass()
-            .offset(x: start)
-            .accessibilityLabel("\(trip.place), \(SteelWeekReading.span(trip.start, trip.end))")
-            if !fits {
-                // On the side with room.
-                Text(trip.place).minimumScaleFactor(0.8)
-                    .frame(width: max(0, (isLate ? start : proxy.size.width - start - length) - 8), height: Self.height, alignment: isLate ? .trailing : .leading)
-                    .offset(x: isLate ? 0 : start + length + 8)
-                    .accessibilityHidden(true)
-            }
-            Text(trip.place).fixedSize().hidden().accessibilityHidden(true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { name = $0 }
+            .frame(maxHeight: .infinity)
         }
-        .font(SteelType.font(13, weight: .semibold, relativeTo: .footnote)).lineLimit(1)
-        .frame(height: Self.height)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(height: 44)
+    }
+
+    private func seat(_ day: Int, _ width: CGFloat) -> CGFloat { SteelTrackGeometry.seat(ofDay: day, contentWidth: width) }
+
+    private func plane(in days: ClosedRange<Int>) -> Int { min(days.upperBound, max(days.lowerBound, today)) }
+
+    private func strand(_ days: ClosedRange<Int>, width: CGFloat) -> some View {
+        let start = seat(days.lowerBound, width), end = seat(days.upperBound, width), gone = seat(plane(in: days), width)
+        return ZStack(alignment: .leading) {
+            Capsule().opacity(0.26).frame(width: max(8, end - start), height: 2.4).offset(x: start)
+            Capsule().opacity(0.8).frame(width: max(0, gone - start), height: 2.4).offset(x: start)
+            ForEach([start, end], id: \.self) { Circle().opacity(0.8).frame(width: 7, height: 7).offset(x: $0 - 3.5) }
+        }
     }
 }
 

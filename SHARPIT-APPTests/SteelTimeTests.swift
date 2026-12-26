@@ -245,6 +245,12 @@ struct SteelTimeTests {
         let week = SteelTrip.week(of: [trip("b", "Lyon, France", 3, 9), trip("a", "Annecy", -2, 4), trip("c", "lyon", 5, 6), trip("d", "Nice", 8, 9)], from: monday)
         #expect(week.map(\.place) == ["Annecy", "Lyon"])
         #expect(week.map(\.days) == [0...4, 3...6])
+        // Side by side while they share days, on the same strand again after.
+        let apart = SteelTrip.week(of: [trip("a", "Annecy", 0, 2), trip("b", "Lyon", 2, 4), trip("c", "Nice", 4, 4), trip("d", "Metz", 6, 6)], from: monday)
+        let journeys = SteelJourney.gathered(apart)
+        #expect(journeys.map(\.days) == [0...4, 6...6])
+        #expect(journeys.map(\.strands) == [[0, 1, 0], [0]])
+        #expect(journeys.map(\.width) == [2, 1])
     }
 
     @Test("The offer counts only the changes kept")

@@ -70,9 +70,7 @@ struct SteelWeekPage: View {
                 sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, open: { open(.session($0.id)) }, move: move
             )
             .padding(.top, 20)
-            if !trips.isEmpty {
-                VStack(spacing: 6) { ForEach(trips) { trip in SteelTripLine(trip: trip) { open(.trips) } } }.padding(.top, 10)
-            }
+            if !trips.isEmpty { SteelTripLine(journeys: SteelJourney.gathered(trips), today: today) { open(.trips) } }
             rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
             SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
                 .padding(.top, 36)
