@@ -202,6 +202,21 @@ struct SteelBodyTests {
         #expect(BloodMarkerGuide.all["sodium"]?.norm(for: nil)?.low == 136)
     }
 
+    @Test @MainActor func aRecoveryPartIsSaidByItsOwnMeasure() async throws {
+        let store = SteelBodyDemo.store()
+        await store.day.load()
+        let read = try #require(store.day.reads[store.day.today.dayId]), recovery = try #require(read.recovery)
+        func said(_ key: String, _ sleep: V1SleepResponse?) throws -> (name: String, value: String, note: String) {
+            let said = SteelRecoveryPage.said(try #require(recovery.dimensions.first { $0.key == key }), recovery, sleep)
+            return (said.name, said.value, said.note)
+        }
+        #expect(try said("sleep", read.sleep) == ("Ta nuit", "6 h 36", "1 h 24 de moins que visé"))
+        // A night not read yet leaves its mark, said to be one.
+        #expect(try said("sleep", nil) == ("Ta nuit", "50", "sur 100"))
+        #expect(try said("autonomic", nil).value == "56 ms")
+        #expect(try said("loadContext", nil) == ("Ton entraînement", "84", "sur 100"))
+    }
+
     @Test func aPanelOpensWhereThereIsRoom() {
         func word(_ y: CGFloat) -> CGRect { CGRect(x: 0, y: y, width: 100, height: 36) }
         #expect(SteelRoom.edge(of: word(160), in: 874) == .top)

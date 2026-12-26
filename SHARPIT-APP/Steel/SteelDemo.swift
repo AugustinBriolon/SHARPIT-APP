@@ -25,8 +25,6 @@ enum SteelDemo: String {
     case me, profile, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
     /// The movements' pictures, taken; the figures, live.
     case figures
-    /// Mock-ups awaiting the athlete's word.
-    case sleepdraft, recoverydraft, effortdraft
 
     /// The activity a session's page opens on.
     var activityId: String? { [.ran, .rode, .swam, .hiked, .played, .lifted, .raced].contains(self) ? rawValue : nil }
@@ -65,7 +63,7 @@ struct SteelDemoHost: View {
 
     init(state: SteelDemo) {
         self.state = state
-        _page = State(initialValue: SteelDrafts.page(state) ?? SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state) ?? SteelCoachDemo.page(state) ?? SteelStartDemo.page(state) ?? SteelMeDemo.page(state))
+        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state) ?? SteelCoachDemo.page(state) ?? SteelStartDemo.page(state) ?? SteelMeDemo.page(state))
     }
 
     private var shell: some View {

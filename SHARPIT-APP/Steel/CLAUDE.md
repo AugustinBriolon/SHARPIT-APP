@@ -105,6 +105,9 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 **The body (lot 5, 2026-12-23).** `Body/` holds the page behind the bar's knot (`SteelBodyPage`) and what opens from it: sleep, recovery, effort, muscles, sore areas, one marker over time, the age of the body, blood tests, sharing. A measure of Jour opens its page without passing by the body. 
 
 - **`SteelBodyStore` reads through the shipped stores** (`SanteStore`, `CorpsStore`, `MuscleFreshnessStore`, `SensitiveZonesStore`, `BloodTestsStore`) and Jour's own `SteelDayStore`; its clients come in one `SteelBodyServices`, which the demo replaces whole.
+- **Sleep, recovery and effort share one frame** (`SteelBodyFrame`, approved on mock-ups 2026-12-26): the answer large, what explains it without a touch (`SteelCause`), what to do, the time behind last. The night is `SteelNightStair`: a stage's name and time stand on its own line.
+- **A panel opens on the side with room** (`SteelRoom`), and the glass is on what changes, never on the words around it (the athlete, 2026-12-26).
+- **A blood marker touched is explained** (`SteelBloodMarkerPage`, over `BloodMarkerGuide.json`): the lab's range first, then the ABIM's. A marker added goes to the server's catalog first.
 - **A curve only covers what the server keeps**: a year of heart and scale, a month of nights, eight weeks of load, nothing for meals. Only the heart is offered over six weeks or six months.
 - **« D’habitude » is the athlete's own past** (`SteelUsual`), never a norm: under five values there is no rule, the figure stands alone. A norm's own words stay in the note.
 - **The night's course comes from Apple Health**; without it, the shipped estimate is drawn and said to be one.

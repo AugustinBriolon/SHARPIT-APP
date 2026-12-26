@@ -124,24 +124,6 @@ private struct SteelAxisLayout: Layout {
     }
 }
 
-/// The night, a block a stretch, each stage on its own line: the lower, the deeper.
-struct SteelNight: View {
-    let course: SteelNightCourse
-
-    var body: some View {
-        Canvas { context, size in
-            let step = size.height / CGFloat(SteelNightCourse.Depth.allCases.count), tall = min(22, step - 6)
-            for stretch in course.stretches {
-                let start = size.width * stretch.from, width = max(3, size.width * (stretch.to - stretch.from) - 1)
-                let block = CGRect(x: start, y: step * CGFloat(stretch.depth.rawValue) + (step - tall) / 2, width: width, height: tall)
-                context.fill(Path(roundedRect: block, cornerRadius: min(6, width / 2)), with: .color(stretch.depth.ink.color))
-            }
-        }
-        .steelTraced()
-        .accessibilityHidden(true)
-    }
-}
-
 /// Bars, one a day; `asked` stands pale behind.
 struct SteelBars: View {
     let values: [Double?]

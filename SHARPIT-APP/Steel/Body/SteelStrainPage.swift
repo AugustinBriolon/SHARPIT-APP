@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The day's effort against the one advised, the week day by day, and where the fitness is heading.
+/// The day's effort against the one advised, what it is made of, the week, the fitness, then the time behind.
 struct SteelStrainPage: View {
     let store: SteelBodyStore
     let open: SteelOpener
@@ -23,13 +23,14 @@ struct SteelStrainPage: View {
     private func page(_ day: String) -> some View {
         let effort = store.day.reads[day]?.effort
         if let effort {
-            SteelWhy(lead: day == TrainingDayId.today() ? String(localized: "Aujourd’hui,") : String(localized: "Ce jour-là,"), word: word(effort), reasons: reasons(effort)).padding(.top, 8)
-            figure(effort).padding(.top, 16)
-            fatigue(effort)
-            past.padding(.top, 34)
-            week(effort).padding(.top, 34)
-            fitness(effort).padding(.top, 38)
-            ahead(effort, day).padding(.top, 34)
+            SteelAnswer(value: EffortReadout.strain(effort.strain.score), of: String(localized: "sur \(EffortReadout.strainScale)")) {
+                SteelWhy(lead: "", word: word(effort).capitalizedStart, reasons: reasons(effort), size: 22)
+            }
+            scale(effort).padding(.top, 10)
+            origin(effort)
+            week(effort)
+            fitness(effort, day)
+            past
         } else {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ton effort")) { Task { await store.day.read(day) } }
         }
@@ -38,7 +39,7 @@ struct SteelStrainPage: View {
     private func word(_ effort: V1EffortResponse) -> String {
         guard let score = effort.strain.score else { return String(localized: "rien encore.") }
         guard let band = effort.targetBand else { return effort.strain.label.lowercasedFirst + "." }
-        return score < band.low ? String(localized: "peu d’effort.") : score > band.high ? String(localized: "un gros effort.") : String(localized: "l’effort qu’il faut.")
+        return score < band.low ? (effort.trainingDayId == TrainingDayId.today() ? String(localized: "encore de la place.") : String(localized: "peu d’effort.")) : score > band.high ? String(localized: "un gros effort.") : String(localized: "l’effort qu’il faut.")
     }
 
     private func reasons(_ effort: V1EffortResponse) -> [(name: String, detail: String)] {
@@ -52,14 +53,26 @@ struct SteelStrainPage: View {
         ].compactMap(\.self)
     }
 
-    private func figure(_ effort: V1EffortResponse) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(EffortReadout.strain(effort.strain.score)).font(SteelType.font(56, weight: .semibold, relativeTo: .largeTitle)).tracking(-2)
-                .lineLimit(1).minimumScaleFactor(0.5).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    private func scale(_ effort: V1EffortResponse) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             SteelScale(value: effort.strain.score, range: effort.targetBand.map { min($0.low, $0.high)...max($0.low, $0.high) }, ends: 0...Double(EffortReadout.strainScale), ink: .indigo)
-            SteelEnds(from: "0", to: "\(EffortReadout.strainScale)")
+            if let band = effort.targetBand {
+                Text("Ta zone : \(SteelBodyWords.number(band.low)) à \(SteelBodyWords.number(band.high))").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            }
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    /// What the day's effort is made of, and what tires the most.
+    @ViewBuilder
+    private func origin(_ effort: V1EffortResponse) -> some View {
+        let signals = effort.composition.signals
+        let facts = [
+            effort.load.daily > 0 ? ("\(Int(effort.load.daily.rounded()))", String(localized: "charge")) : nil,
+            signals.steps.map { (EffortReadout.steps($0), String(localized: "pas")) },
+            signals.stress.map { ("\(Int($0.rounded()))", String(localized: "stress sur 100")) },
+        ].compactMap(\.self)
+        if !facts.isEmpty { SteelPart(title: String(localized: "D’où il vient")) { SteelFacts(facts: facts.map { (value: $0.0, name: $0.1) }).padding(.top, 12) } }
+        fatigue(effort)
     }
 
     /// What tires the most, the rest behind its word.
@@ -80,9 +93,8 @@ struct SteelStrainPage: View {
     private var past: some View {
         let loads = store.track(.load, on: shown)
         if !loads.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                SteelHead(title: String(localized: "Tes séances"), trailing: String(localized: "leur charge"))
-                Text("L’effort compte toute ta journée, la charge seulement tes séances.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+            SteelPart(title: String(localized: "Dans le temps"), trailing: String(localized: "charge des séances")) {
+                Text("L’effort compte toute ta journée, la charge seulement tes séances.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
                 SteelTimeline(points: loads, ink: .indigo, look: .bars, says: { "\(Int($0.rounded()))" }, chosen: Binding(get: { shown }, set: { turned = $0 }))
             }
         }
@@ -94,15 +106,15 @@ struct SteelStrainPage: View {
     private func week(_ effort: V1EffortResponse) -> some View {
         let days = Array((effort.strainPerformance?.history ?? []).suffix(7))
         if days.count > 1 {
-            VStack(alignment: .leading, spacing: 14) {
-                SteelHead(title: String(localized: "Jour par jour"), trailing: String(localized: "conseillé en gris"))
+            SteelPart(title: String(localized: "Ta semaine"), trailing: String(localized: "conseillé en gris")) {
                 SteelBars(
                     values: days.map(\.strain), asked: days.map(\.high),
                     names: days.map { day in
                         TrainingDayId.date(day.date).map { $0.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: "") } ?? ""
                     },
-                    ink: .indigo, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 90, choose: { turned = days[$0].date }
+                    ink: .indigo, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 96, choose: { turned = days[$0].date }
                 )
+                .padding(.top, 14)
             }
         }
     }
@@ -110,7 +122,7 @@ struct SteelStrainPage: View {
     // MARK: - Fitness
 
     @ViewBuilder
-    private func fitness(_ effort: V1EffortResponse) -> some View {
+    private func fitness(_ effort: V1EffortResponse, _ day: String) -> some View {
         let points = effort.pmc
         if points.count > 7, let first = points.first, let last = points.last, let word = SteelFitness.word(points.map(\.ctl)) {
             VStack(alignment: .leading, spacing: 0) {
@@ -118,16 +130,20 @@ struct SteelStrainPage: View {
                     (String(localized: "Forme de fond : \(Int(last.ctl.rounded()))"), String(localized: "\(Int(first.ctl.rounded())) le \(SteelSeasonWords.day(TrainingDayId.date(first.date) ?? .now))")),
                     (String(localized: "Fatigue : \(Int(last.atl.rounded()))"), String(localized: "Tes sept derniers jours")),
                     (String(localized: "Fraîcheur : \(TrainingLoadReadout.signed(last.tsb))"), last.tsb >= 0 ? String(localized: "Tu as de la marge") : String(localized: "Tu portes de la fatigue")),
-                ])
-                SteelTwoLines(first: points.map(\.ctl), second: points.map(\.atl)).frame(height: 150).padding(.top, 14)
+                ], size: 22)
+                SteelTwoLines(first: points.map(\.ctl), second: points.map(\.atl)).frame(height: 130).padding(.top, 10)
                 SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, 4)
                 HStack(spacing: 20) {
-                    key(String(localized: "Forme"), .sky)
-                    key(String(localized: "Fatigue"), .flame)
+                    key(String(localized: "Forme \(Int(last.ctl.rounded()))"), .sky)
+                    key(String(localized: "Fatigue \(Int(last.atl.rounded()))"), .flame)
+                    Spacer(minLength: 0)
+                    Text("Fraîcheur \(TrainingLoadReadout.signed(last.tsb))").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
                 }
-                .padding(.top, 12)
+                .padding(.top, 10)
             }
+            .padding(.top, 36)
         }
+        ahead(effort, day).padding(.top, 8)
     }
 
     private func key(_ name: String, _ ink: SteelInk) -> some View {
@@ -140,14 +156,14 @@ struct SteelStrainPage: View {
 
     @ViewBuilder
     private func ahead(_ effort: V1EffortResponse, _ day: String) -> some View {
-        SteelPairs {
+        VStack(spacing: 0) {
             if store.adaptation?.trainingDayId == day, let index = store.adaptation?.index, let trend = store.adaptation?.trendLabel {
-                SteelWideRule(name: String(localized: "Tu progresses"), value: "\(Int(index.rounded()))", note: trend == "—" ? String(localized: "sur 100") : trend.lowercasedFirst, place: min(1, max(0, index / 100)), usual: 0.6...1, ink: .moss)
+                SteelCause(name: String(localized: "Tu progresses"), value: "\(Int(index.rounded()))", note: trend == "—" ? String(localized: "sur 100") : trend.lowercasedFirst, place: min(1, max(0, index / 100)), usual: 0.6...1, ink: .moss)
             }
             if effort.load.acwr > 0 {
                 let sweet = EffortReadout.rampSweetSpot
-                SteelWideRule(
-                    name: String(localized: "Montée"), value: EffortReadout.ramp(effort.load.acwr), note: ramp(effort.load.acwr),
+                SteelCause(
+                    name: String(localized: "Montée de la charge"), value: EffortReadout.ramp(effort.load.acwr), note: ramp(effort.load.acwr),
                     place: min(1, max(0, (effort.load.acwr - 0.4) / 1.4)), usual: ((sweet.lowerBound - 0.4) / 1.4)...((sweet.upperBound - 0.4) / 1.4), ink: .moss
                 )
             }

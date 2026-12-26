@@ -30517,23 +30517,6 @@
         }
       }
     },
-    "Entraînement" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Training"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entraînement"
-          }
-        }
-      }
-    },
     "Entraînement à la maison" : {
       "localizations" : {
         "en" : {
@@ -81842,22 +81825,6 @@
         }
       }
     },
-    "Ce soir, couche-toi vers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tonight, go to bed around"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce soir, couche-toi vers"
-          }
-        }
-      }
-    },
     "Cette zone n’est plus suivie." : {
       "localizations" : {
         "en" : {
@@ -81918,22 +81885,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Date du prélèvement"
-          }
-        }
-      }
-    },
-    "Dette" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Debt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dette"
           }
         }
       }
@@ -82238,22 +82189,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je suis gêné"
-          }
-        }
-      }
-    },
-    "Jour par jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Day by day"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jour par jour"
           }
         }
       }
@@ -83262,22 +83197,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton corps a bien"
-          }
-        }
-      }
-    },
-    "Ton corps est à" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body is at"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton corps est à"
           }
         }
       }
@@ -84642,22 +84561,6 @@
         }
       }
     },
-    "sur deux semaines" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "over two weeks"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur deux semaines"
-          }
-        }
-      }
-    },
     "ta récupération." : {
       "localizations" : {
         "en" : {
@@ -84990,22 +84893,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "à importer"
-          }
-        }
-      }
-    },
-    "à ton coucher" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "at bedtime"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "à ton coucher"
           }
         }
       }
@@ -96162,22 +96049,6 @@
         }
       }
     },
-    "Je me couche" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I go to bed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je me couche"
-          }
-        }
-      }
-    },
     "Jour de repos," : {
       "localizations" : {
         "en" : {
@@ -96542,22 +96413,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Énergie %lld sur 100"
-          }
-        }
-      }
-    },
-    "à l’heure conseillée." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "at the advised time."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "à l’heure conseillée."
           }
         }
       }
@@ -98382,22 +98237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Variabilité du cœur %lld ms"
-          }
-        }
-      }
-    },
-    "leur charge" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "their load"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "leur charge"
           }
         }
       }
@@ -101358,6 +101197,438 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repères généraux chez l’adulte (ABIM, janvier 2026). Ceux de ton labo passent avant, et seul un médecin peut conclure."
+          }
+        }
+      }
+    },
+    "ta nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ta nuit."
+          }
+        }
+      }
+    },
+    "%@ à dormir, dont %@ pour rattraper ta dette." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of sleep, %2$@ of it to catch up on your debt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ à dormir, dont %@ pour rattraper ta dette."
+          }
+        }
+      }
+    },
+    "%@ à dormir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of sleep."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ à dormir."
+          }
+        }
+      }
+    },
+    "%@ demain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tomorrow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ demain"
+          }
+        }
+      }
+    },
+    "Sur deux semaines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over two weeks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur deux semaines"
+          }
+        }
+      }
+    },
+    "Dette de sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep debt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette de sommeil"
+          }
+        }
+      }
+    },
+    "Sous 1 h 30, rien d’inquiétant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under 1 h 30, nothing to worry about"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous 1 h 30, rien d’inquiétant"
+          }
+        }
+      }
+    },
+    "Au-dessus de 1 h 30, à rattraper" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over 1 h 30, worth catching up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au-dessus de 1 h 30, à rattraper"
+          }
+        }
+      }
+    },
+    "Heure de coucher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedtime"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure de coucher"
+          }
+        }
+      }
+    },
+    "Régulière" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régulière"
+          }
+        }
+      }
+    },
+    "Elle change beaucoup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It moves a lot"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle change beaucoup"
+          }
+        }
+      }
+    },
+    "Tes réglages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your settings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes réglages"
+          }
+        }
+      }
+    },
+    "Sommeil visé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep goal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommeil visé"
+          }
+        }
+      }
+    },
+    "conseillée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "advised"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conseillée"
+          }
+        }
+      }
+    },
+    "à plat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "drained"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à plat"
+          }
+        }
+      }
+    },
+    "prêt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ready"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "prêt"
+          }
+        }
+      }
+    },
+    "Ce qui te porte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What carries you"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui te porte"
+          }
+        }
+      }
+    },
+    "%@ de moins que visé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ less than your goal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de moins que visé"
+          }
+        }
+      }
+    },
+    "Ton entraînement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your training"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton entraînement"
+          }
+        }
+      }
+    },
+    "D’où il vient" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where it comes from"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’où il vient"
+          }
+        }
+      }
+    },
+    "stress sur 100" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stress out of 100"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stress sur 100"
+          }
+        }
+      }
+    },
+    "charge des séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "load of your sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "charge des séances"
+          }
+        }
+      }
+    },
+    "Forme %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitness %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forme %lld"
+          }
+        }
+      }
+    },
+    "Fatigue %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatigue %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatigue %lld"
+          }
+        }
+      }
+    },
+    "Fraîcheur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freshness %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fraîcheur %@"
+          }
+        }
+      }
+    },
+    "Montée de la charge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load increase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montée de la charge"
+          }
+        }
+      }
+    },
+    "encore de la place." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "room for more."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "encore de la place."
           }
         }
       }

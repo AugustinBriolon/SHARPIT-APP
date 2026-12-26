@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// How recovered the body is this morning, what holds it back, and the heart behind it.
+/// How recovered the body is this morning, what holds it back, what carries it, then the heart over time.
 struct SteelRecoveryPage: View {
     let store: SteelBodyStore
     let open: SteelOpener
@@ -25,10 +25,10 @@ struct SteelRecoveryPage: View {
     private func page(_ day: String) -> some View {
         let recovery = store.day.reads[day]?.recovery
         if let recovery, let score = recovery.readinessScore {
-            SteelWhy(lead: String(localized: "Ton corps est à"), word: String(localized: "\(Int(score.rounded())) sur 100."), reasons: reasons(recovery)).padding(.top, 8)
-            if let why = recovery.rationale.first { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
-            past.padding(.top, 22)
-            if !recovery.dimensions.isEmpty { parts(recovery, day).padding(.top, 26) }
+            SteelAnswer(value: "\(Int(score.rounded()))", of: String(localized: "sur 100")) { SteelSentence(recovery.rationale.first ?? recovery.signal.label, size: 22) }
+            SteelStraight(at: min(1, max(0, score / 100)), range: Self.sound, ink: .moss).padding(.top, 10)
+            SteelEnds(from: String(localized: "à plat"), to: String(localized: "prêt")).padding(.top, 2)
+            parts(recovery, day)
         } else if recovery == nil {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta récupération")) { Task { await store.day.read(day) } }
         } else {
@@ -36,13 +36,7 @@ struct SteelRecoveryPage: View {
         }
         if let recovery { signs(recovery) }
         if day == TrainingDayId.today(), store.day.hasFeeling == false { feeling.padding(.top, 34) }
-    }
-
-    private func reasons(_ recovery: V1RecoveryResponse) -> [(name: String, detail: String)] {
-        recovery.dimensions.filter { $0.score != nil }.sorted { ($0.score ?? 0) < ($1.score ?? 0) }.enumerated().map { index, part in
-            let name = Self.name(part)
-            return (index == 0 && recovery.limiter != nil ? String(localized: "\(name), ce qui pèse le plus") : name, String(localized: "\(Int((part.score ?? 0).rounded())) sur 100"))
-        }
+        if recovery?.readinessScore != nil { past }
     }
 
     /// What stood out this morning, and what the reading rests on.
@@ -56,37 +50,45 @@ struct SteelRecoveryPage: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 26)
+        .padding(.top, recovery.alerts.isEmpty && !recovery.dissonanceDetected && recovery.keyEvidence.isEmpty ? 0 : 30)
     }
 
-    // MARK: - Four parts
+    // MARK: - What weighs, what carries
 
+    /// The server calls a part sound from sixty.
+    private static let sound = 0.6...1.0
+
+    /// The lowest first on each side; a part without a mark is not drawn: the feeling is asked instead.
+    @ViewBuilder
     private func parts(_ recovery: V1RecoveryResponse, _ day: String) -> some View {
-        SteelPairs {
-            ForEach(recovery.dimensions) { part in
-                let said = said(part, recovery, store.day.reads[day])
-                SteelWideRule(name: Self.name(part), value: said.value, note: said.note, place: said.place, usual: said.usual, ink: said.ink)
-            }
+        let read = recovery.dimensions.filter { $0.score != nil }.sorted { ($0.score ?? 0) < ($1.score ?? 0) }
+        let holding = read.filter { ($0.score ?? 0) < 60 }, carrying = read.filter { ($0.score ?? 0) >= 60 }
+        if !holding.isEmpty { SteelPart(title: String(localized: "Ce qui te freine")) { causes(holding, recovery, day) } }
+        if !carrying.isEmpty { SteelPart(title: String(localized: "Ce qui te porte")) { causes(carrying, recovery, day) } }
+    }
+
+    private func causes(_ parts: [V1RecoveryDimension], _ recovery: V1RecoveryResponse, _ day: String) -> some View {
+        ForEach(parts) { part in
+            let said = Self.said(part, recovery, store.day.reads[day]?.sleep)
+            SteelCause(name: said.name, value: said.value, note: said.note, place: said.place, usual: said.usual, ink: said.ink)
         }
     }
 
-    /// A mark out of 100, not a load: under the same word it read as one.
-    private static func name(_ part: V1RecoveryDimension) -> String {
-        part.key == "loadContext" ? String(localized: "Entraînement") : RecoveryReadout.dimensionLabel(part.key)
-    }
-
-    private func said(_ part: V1RecoveryDimension, _ recovery: V1RecoveryResponse, _ read: SteelDayStore.Read?) -> (value: String, note: String, place: Double?, usual: ClosedRange<Double>, ink: SteelInk) {
-        let score = part.score.map { "\(Int($0.rounded()))" } ?? "—"
-        // The server calls a part sound from sixty.
-        let place = part.score.map { min(1, max(0, $0 / 100)) }, sound = 0.6...1.0
+    /// Said by its own measure when there is one, else by its mark out of 100 — never called a load.
+    static func said(_ part: V1RecoveryDimension, _ recovery: V1RecoveryResponse, _ sleep: V1SleepResponse?) -> (name: String, value: String, note: String, place: Double?, usual: ClosedRange<Double>, ink: SteelInk) {
+        let score = part.score.map { "\(Int($0.rounded()))" } ?? "—", place = part.score.map { min(1, max(0, $0 / 100)) }, of = String(localized: "sur 100")
         switch part.key {
         case "autonomic":
-            guard let hrv = recovery.today.hrv, let low = recovery.today.hrvBaselineLow, let high = recovery.today.hrvBaselineHigh, low < high else { return (score, String(localized: "sur 100"), place, sound, .azure) }
-            return ("\(Int(hrv.rounded())) ms", String(localized: "\(Int(low.rounded())) à \(Int(high.rounded())) d’habitude"), SteelGauge.place(hrv, in: low...high), SteelGauge.band, .azure)
-        case "sleep": return (score, read?.sleep?.durationMin.map(SteelBodyWords.minutes) ?? String(localized: "sur 100"), place, sound, .indigo)
-        case "loadContext": return (score, String(localized: "sur 100"), place, sound, .copper)
-        default:
-            return (part.score == nil ? String(localized: "à dire") : score, String(localized: "ce matin"), place, sound, .moss)
+            guard let hrv = recovery.today.hrv, let low = recovery.today.hrvBaselineLow, let high = recovery.today.hrvBaselineHigh, low < high else { return (RecoveryReadout.dimensionLabel(part.key), score, of, place, sound, .moss) }
+            return (String(localized: "Variabilité du cœur"), "\(Int(hrv.rounded())) ms", String(localized: "\(Int(low.rounded())) à \(Int(high.rounded())) d’habitude"), SteelGauge.place(hrv, in: low...high), SteelGauge.band, .moss)
+        case "sleep":
+            guard let sleep, let minutes = sleep.durationMin else { return (String(localized: "Ta nuit"), score, of, place, sound, .sky) }
+            let gap = sleep.targetDeltaMin ?? 0
+            let note = gap <= -10 ? String(localized: "\(SteelBodyWords.minutes(-gap)) de moins que visé") : String(localized: "Ton objectif est tenu")
+            return (String(localized: "Ta nuit"), SteelBodyWords.minutes(minutes), note, place, sound, .sky)
+        case "loadContext": return (String(localized: "Ton entraînement"), score, of, place, sound, .copper)
+        case "subjective": return (String(localized: "Ton ressenti"), score, of, place, sound, .azure)
+        default: return (RecoveryReadout.dimensionLabel(part.key), score, of, place, sound, .azure)
         }
     }
 
@@ -113,10 +115,11 @@ struct SteelRecoveryPage: View {
 
     private var past: some View {
         let known = Self.tracks.filter { !store.track($0, on: shown).isEmpty }
-        return VStack(alignment: .leading, spacing: 12) {
+        return SteelPart(title: String(localized: "Dans le temps")) {
             GlassMenu(Self.name(track), size: 17, choices: known.map { option in
                 SteelChoice(title: Self.name(option), isChosen: option == track) { withAnimation(.smooth) { track = option } }
             })
+            .padding(.vertical, 10)
             SteelTimeline(
                 points: store.track(track, on: shown), ink: track == .heart ? .moss : track == .pulse ? .rose : .flame, floor: track == .heart ? 3.5 : track == .pulse ? 1.5 : 4,
                 says: { track == .heart ? "\(Int($0.rounded())) ms" : "\(Int($0.rounded()))" }, chosen: Binding(get: { shown }, set: { turned = $0 })
