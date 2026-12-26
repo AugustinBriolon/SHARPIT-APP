@@ -19,19 +19,53 @@ struct SteelDayTitle: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint("Choisir un autre jour, ou glisser pour la veille")
-            .sheet(isPresented: $isPicking) { month }
+            .steelPopover(isPresented: $isPicking, width: 340) { month }
     }
 
     private var month: some View {
         let weeks = SharpitWeeks(offsets: SharpitWeeks.history)
-        func pick(_ date: Date) { select(TrainingDayId.today(now: date)) }
-        return SharpitCalendarSheet(
-            title: String(localized: "Jour"), initial: date, weeks: weeks, range: weeks.selectableDates.lowerBound...Date.now,
+        func pick(_ date: Date) {
+            isPicking = false
+            select(TrainingDayId.today(now: date))
+        }
+        return SteelMonth(
+            initial: date, weeks: weeks, range: weeks.selectableDates.lowerBound...Date.now,
             marks: SharpitCalendarMark.dataMarks(in: weeks) { marker?[TrainingDayId.today(now: $0)] },
             legend: marker == nil ? [] : [(.filled, String(localized: "Données")), (.muted, String(localized: "Aucune donnée"))],
-            onPick: pick, onToday: { pick(.now) }
+            pick: pick, goToToday: { pick(.now) }
         )
         .task { await marker?.ensure(around: date) }
+    }
+}
+
+/// The month out of the date it changes: touched, a day answers and the month goes.
+struct SteelMonth: View {
+    let initial: Date
+    let weeks: SharpitWeeks
+    var range: ClosedRange<Date>?
+    let marks: [Date: SharpitCalendarMark]
+    let legend: [(mark: SharpitCalendarMark, name: String)]
+    let pick: (Date) -> Void
+    let goToToday: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SharpitCalendarView(calendar: weeks.calendar, range: range ?? weeks.selectableDates, selected: initial, marks: marks, onPick: pick)
+            HStack(spacing: 12) {
+                ForEach(legend, id: \.name) { entry in
+                    HStack(spacing: 5) {
+                        SharpitCalendarMarkSwatch(mark: entry.mark)
+                        Text(entry.name)
+                    }
+                }
+                Spacer(minLength: 0)
+                Button("Aujourd’hui", action: goToToday).font(SteelType.font(15, weight: .semibold)).foregroundStyle(SharpitColor.foreground).frame(minHeight: 44)
+            }
+            .font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.horizontal, 8)
+        }
+        .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 4)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
@@ -98,12 +132,27 @@ extension View {
     func steelTurns<Beside: View>(
         _ date: Date, step: @escaping (DaySwipe.Step, Date) -> Date?, select: @escaping (Date) -> Void, @ViewBuilder beside: @escaping (Date) -> Beside
     ) -> some View {
-        // The page that comes is already in place: only its words change, all at once.
-        transaction(value: date) { $0.animation = nil }
+        modifier(SteelTurned(date: date))
             .daySwipe(day: date, turn: step, onSelect: select) { date in
                 // Stilled inside the scroll view: around it, the page would jump to its place while the other slides.
-                ScrollView { beside(date).environment(\.steelIsBeside, true).transaction { ($0.animation, $0.disablesAnimations) = (nil, true) } }.steelScroll().scrollDisabled(true)
+                ScrollView { beside(date).environment(\.steelIsBeside, true).environment(\.steelIsTurned, true).transaction { ($0.animation, $0.disablesAnimations) = (nil, true) } }.steelScroll().scrollDisabled(true)
             }
+    }
+}
+
+/// The page that comes is already in place: its words and its drawings change all at once. An animation bound to a
+/// value ignores a nil one from above, and slid the rules over the words: it has to be disabled.
+private struct SteelTurned: ViewModifier {
+    let date: Date
+    @State private var opened: Date?
+    @State private var hasTurned = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.steelIsTurned, hasTurned || opened.map { $0 != date } ?? false)
+            .transaction(value: date) { ($0.animation, $0.disablesAnimations) = (nil, true) }
+            .onAppear { if opened == nil { opened = date } }
+            .onChange(of: date) { hasTurned = true }
     }
 }
 

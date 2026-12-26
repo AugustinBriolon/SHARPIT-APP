@@ -68,7 +68,7 @@ private struct SteelBodyDemoPage: View {
         ZStack {
             if isReady {
                 if let leaf { SteelBodyLeafPage(store: store, leaf: leaf) { _ in } } else if let zone = store.zones.zone("knee") {
-                    SteelCheckPage(store: store, zone: zone)
+                    SteelCheckPage(zones: store.zones, zone: zone)
                 }
             }
         }

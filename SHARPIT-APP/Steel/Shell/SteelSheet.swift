@@ -115,6 +115,7 @@ private struct SteelPush<Item: Hashable, Page: View>: ViewModifier {
 }
 
 struct SteelSheetRoot<Page: View>: View {
+    var detents: Set<PresentationDetent> = [.large]
     @ViewBuilder let page: () -> Page
     @Environment(\.dismiss) private var dismiss
 
@@ -127,7 +128,7 @@ struct SteelSheetRoot<Page: View>: View {
         .environment(\.steelPusher, nil)
         .environment(\.steelSubjects, nil)
         .tint(SharpitColor.foreground)
-        .presentationDetents([.large])
+        .presentationDetents(detents)
     }
 }
 

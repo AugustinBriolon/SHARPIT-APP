@@ -236,6 +236,7 @@ struct SteelMarks: View {
     let place: Double?
     let usual: ClosedRange<Double>
     @State private var isPlaced = false
+    @Environment(\.steelIsTurned) private var isTurned
 
     var body: some View {
         GeometryReader { proxy in
@@ -245,11 +246,13 @@ struct SteelMarks: View {
                 .frame(width: max(4, width * (usual.upperBound - usual.lowerBound)), height: 4)
                 .position(x: width * (usual.lowerBound + usual.upperBound) / 2, y: middle)
             if let place {
-                Circle().fill(ink).stroke(SharpitColor.card, lineWidth: 2).frame(width: 12, height: 12).position(x: 6 + (width - 12) * (isPlaced ? place : 0), y: middle)
+                Circle().fill(ink).stroke(SharpitColor.card, lineWidth: 2).frame(width: 12, height: 12).position(x: 6 + (width - 12) * (isPlaced || isTurned ? place : 0), y: middle)
             }
         }
         .animation(.smooth, value: place)
         .animation(SharpitMotion.gated(.spring(duration: 0.8, bounce: 0.12)), value: isPlaced)
+        // Only the dot moves along its rule: a rule moved by the page never slides to its new place.
+        .geometryGroup()
         .steelSeen { isPlaced = true }
         .accessibilityHidden(true)
     }

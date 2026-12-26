@@ -149,6 +149,8 @@ extension EnvironmentValues {
     /// A page drawn beside the one shown, while a finger turns the days: it is a picture, the bar is not its
     /// own. Each one put its « … » there, three in a row that pushed the date out (the athlete, 2026-12-26).
     @Entry var steelIsBeside = false
+    /// The page came by a turn: its drawings stand complete, none is traced again.
+    @Entry var steelIsTurned = false
 }
 
 private struct SteelPopover<Panel: View>: ViewModifier {

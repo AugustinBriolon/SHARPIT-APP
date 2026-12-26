@@ -130,6 +130,27 @@ struct SteelStartTests {
         #expect(SteelWindow.room(in: [SteelWindow(start: 6, end: 22)]) == nil)
     }
 
+    /// A touch on the empty line puts two hours there, cut to what is free; on a slot, or a fifth time, nothing.
+    @Test func aTouchPutsASlotWhereNothingStands() {
+        let day = [SteelWindow(start: 12, end: 14), SteelWindow(start: 15, end: 20)]
+        #expect(SteelWindow.around(9.1, in: day) == SteelWindow(start: 8, end: 10))
+        #expect(SteelWindow.around(6, in: []) == SteelWindow(start: 6, end: 8))
+        #expect(SteelWindow.around(21.8, in: day) == SteelWindow(start: 20, end: 22))
+        #expect(SteelWindow.around(14.5, in: day) == SteelWindow(start: 14, end: 15))
+        #expect(SteelWindow.around(13, in: day) == nil)
+        #expect(SteelWindow.around(7, in: (0..<4).map { SteelWindow(start: 12 + Double($0) * 2, end: 13 + Double($0) * 2) }) == nil)
+    }
+
+    @Test func aDayIsSaidWhole() {
+        let noon = SteelWindow(start: 12, end: 14), evening = SteelWindow(start: 18, end: 19.5)
+        // One line in the list, whatever the day holds.
+        #expect(SteelFreeWords.hours(V1DayPlan(slots: [noon.slot, evening.slot]), isOpen: true) == String(localized: "\(noon.partOfDay) et \(evening.partOfDay)"))
+        #expect(!SteelFreeWords.hours(V1DayPlan(slots: [noon.slot, evening.slot, SteelWindow(start: 20, end: 21).slot]), isOpen: true).contains("\n"))
+        #expect(SteelFreeWords.sentence("Lundi", slots: [noon], isOpen: false) == String(localized: "\("Lundi"), c’est repos."))
+        #expect(SteelFreeWords.sentence("Lundi", slots: [], isOpen: true) == String(localized: "\("Lundi"), quand tu veux."))
+        #expect(SteelFreeWords.sentence("Lundi", slots: [noon, evening], isOpen: true) == String(localized: "\("Lundi"), \(SteelWords.duration(210)) en \(2) créneaux."))
+    }
+
     @Test("The ring gives back the hour it shows", arguments: Array(stride(from: 6.0, through: 22, by: 0.5)))
     func ringHours(_ hour: Double) {
         #expect(SteelWindow.hour(at: SteelWindow.share(hour)) == hour)

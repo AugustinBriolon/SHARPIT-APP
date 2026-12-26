@@ -174,7 +174,7 @@ struct SharpitCalendarSheet: View {
 }
 
 /// The legend's sample of a mark, drawn the way the calendar draws it.
-private struct SharpitCalendarMarkSwatch: View {
+struct SharpitCalendarMarkSwatch: View {
     let mark: SharpitCalendarMark
 
     var body: some View {
@@ -191,7 +191,7 @@ private struct SharpitCalendarMarkSwatch: View {
 
 /// `UICalendarView` for SwiftUI: one selectable date, and a decoration under each marked day.
 /// Marks can arrive after the sheet opens; only the days whose mark changed are redrawn.
-private struct SharpitCalendarView: UIViewRepresentable {
+struct SharpitCalendarView: UIViewRepresentable {
     let calendar: Calendar
     let range: ClosedRange<Date>
     let selected: Date

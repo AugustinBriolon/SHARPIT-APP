@@ -84,27 +84,29 @@ struct SteelFirstWeekPage: View {
 }
 
 /// What the coach reads before it writes, lit one after the other.
-private struct SteelReading: View {
+struct SteelReading: View {
+    typealias Line = (symbol: String, ink: SteelInk, name: String)
     let since: Date?
+    var lines = Self.week
+    var pace = 0.62
     @State private var reached = 0
-    private static let pace = 0.62
-    private static let lines: [(symbol: String, ink: SteelInk, name: String)] = [
+    static let week: [Line] = [
         ("flag.checkered", .indigo, String(localized: "Ton objectif")), ("calendar", .copper, String(localized: "Ta semaine type")),
         ("figure.stand", .rose, String(localized: "Ton corps")), ("checkmark.shield.fill", .moss, String(localized: "Séances écrites et vérifiées")),
     ]
 
     var body: some View {
         VStack(spacing: 4) {
-            ForEach(Array(Self.lines.enumerated()), id: \.offset) { index, line in
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                 SteelItem(line.name, mark: .init(mark: .symbol(line.symbol), ink: line.ink, isLit: index < reached, size: 28)).opacity(index <= reached ? 1 : 0.55)
             }
         }
         .animation(.smooth, value: reached)
         .task {
             // Left and come back to, it resumes where the wait stands.
-            if let since { reached = min(Self.lines.count - 1, max(0, Int(Date.now.timeIntervalSince(since) / Self.pace))) }
-            while reached < Self.lines.count - 1 {
-                try? await Task.sleep(for: .seconds(Self.pace))
+            if let since { reached = min(lines.count - 1, max(0, Int(Date.now.timeIntervalSince(since) / pace))) }
+            while reached < lines.count - 1 {
+                try? await Task.sleep(for: .seconds(pace))
                 guard !Task.isCancelled else { return }
                 reached += 1
             }

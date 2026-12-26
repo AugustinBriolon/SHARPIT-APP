@@ -25,8 +25,6 @@ enum SteelOpening {
     case memory, ownFoods
     /// A strength session to follow now.
     case workout(GuidedStrengthSession)
-    /// Straight to adding what was eaten.
-    case noteMeal
     case trips, newSession, generator, review, goals
     /// The adapter, with what changed already said.
     case adapter(String)

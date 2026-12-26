@@ -386,7 +386,7 @@ private struct SteelPages<Shipped: View>: View {
             }
         case .memory: push(.memory)
         case .workout(let session): if let workout, let followed { workout.start(session, finish: followed) }
-        case .ownFoods, .noteMeal: push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
+        case .ownFoods: push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
         case .coach: router.select(.coach)
         case .plan(let day):
             plan.selectedOffset = plan.offset(forWeekContaining: day)
@@ -563,15 +563,17 @@ private struct SteelPages<Shipped: View>: View {
     private func content(of sheet: Sheet) -> some View {
         switch sheet {
         case .adapter:
-            PlanAdapterSheet(store: offer.adjustment) {
-                catchUp?.markSettled()
-                catchUp = nil
-                router.noteCalendarChanged()
+            SteelSheetRoot {
+                SteelAdjustPage(store: offer.adjustment) {
+                    catchUp?.markSettled()
+                    catchUp = nil
+                    router.noteCalendarChanged()
+                }
             }
         case .generator:
-            PlanGeneratorSheet(store: generation) { router.noteCalendarChanged() }
+            SteelSheetRoot { SteelFillPage(store: generation) { router.noteCalendarChanged() } }
         case .status:
-            ActivityStatusDrawer(store: day.status, day: day.today.isToday ? nil : day.today.dayId)
+            SteelSheetRoot(detents: [.height(290), .large]) { SteelStatePage(store: day.status, day: day.today.isToday ? nil : day.today.dayId) }
         case .shipped(let tab): shipped(tab)
         case .newSession:
             SteelSheetRoot {

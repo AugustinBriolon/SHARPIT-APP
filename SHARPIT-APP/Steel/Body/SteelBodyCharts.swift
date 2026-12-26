@@ -137,6 +137,7 @@ struct SteelBars: View {
     /// Opens the day of a bar.
     var choose: ((Int) -> Void)?
     @State private var isGrown = false
+    @Environment(\.steelIsTurned) private var isTurned
     @State private var width: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -166,6 +167,7 @@ struct SteelBars: View {
                 choose?(min(names.count - 1, max(0, Int(touch.location.x / width * CGFloat(names.count)))))
             }, isEnabled: choose != nil)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .geometryGroup()
             .steelSeen { isGrown = true }
             .overlay(alignment: .bottom) {
                 if let aim {
@@ -185,7 +187,7 @@ struct SteelBars: View {
     }
 
     private func bar(_ share: Double, _ color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color).frame(height: isGrown ? max(3, height * share) : 3)
+        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color).frame(height: isGrown || isTurned ? max(3, height * share) : 3)
     }
 }
 
@@ -205,6 +207,7 @@ struct SteelStraight: View {
     let range: ClosedRange<Double>?
     let ink: SteelInk
     @State private var isPlaced = false
+    @Environment(\.steelIsTurned) private var isTurned
 
     var body: some View {
         GeometryReader { proxy in
@@ -215,10 +218,11 @@ struct SteelStraight: View {
                     .position(x: width * (range.lowerBound + range.upperBound) / 2, y: middle)
             }
             if let other { Capsule().fill(SharpitColor.foreground).frame(width: 2, height: 18).position(x: width * other, y: middle) }
-            if let at { Circle().fill(ink.color).stroke(SharpitColor.card, lineWidth: 3).frame(width: 18, height: 18).position(x: 9 + (width - 18) * (isPlaced ? at : 0), y: middle) }
+            if let at { Circle().fill(ink.color).stroke(SharpitColor.card, lineWidth: 3).frame(width: 18, height: 18).position(x: 9 + (width - 18) * (isPlaced || isTurned ? at : 0), y: middle) }
         }
         .frame(height: 24)
         .animation(SharpitMotion.gated(.spring(duration: 0.8, bounce: 0.12)), value: isPlaced)
+        .geometryGroup()
         .steelSeen { isPlaced = true }
         .accessibilityHidden(true)
     }

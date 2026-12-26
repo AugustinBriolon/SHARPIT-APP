@@ -15,6 +15,9 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **`steelTempered` commits the body or the plan**, in ink: one a screen at most. Everything else is `steelCold`.
 - **A number is never picked from a list**: its word opens a `SteelRule`.
 - **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`; from the bar's « … », `steelBarPopover`, never a popover hung on the whole page).
+- **A form speaks for itself** (the athlete, 2026-12-26): what is answered most is a touch away (`SteelTellField`'s wishes, balls, glass words), nothing is said twice, no paragraph explains a control, and « Garder » only shows once something changed. What the session's page already asks is not asked again in its correction.
+- **A measure touched on Jour opens its page, never a sheet over it**, even with nothing noted (2026-12-26).
+- **What the coach offers is taken or left at the end of its line** (`SteelPickRow`): a week written (`SteelFillPage`), changes to the plan (`SteelAdjustPage`). The shipped sheets of Plan, the state, the calendar, the session form and the goal picker are no longer opened from here.
 - **Red words have a red glyph**: `SharpitDeleteMenuButton` in a menu, `SharpitDeleteLabel` in a page.
 - **Sports are chosen on balls of glass** (`SteelSportGrid`), in « Tes sports » as for a trip or a constraint: the one glass inside a page.
 - **A personal value is never coloured as good or bad.** An effort takes the five zones' colours (`SteelColor.heat`), a sport its own hue.
@@ -43,9 +46,10 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **Turning days and weeks (2026-12-24, the athlete missed it).**
 
-- **Every page of a day turns sideways** (`steelDays`, `SteelDayLeaf` in `SteelDays.swift`, over the shipped `DaySwipe`): Jour, meals, journal; Semaine turns by weeks (`steelTurns`). Its date opens the month, its tab touched again comes back to now. A new page about a day uses `SteelDayLeaf`.
+- **Every page of a day turns sideways** (`steelDays`, `SteelDayLeaf` in `SteelDays.swift`, over the shipped `DaySwipe`): Jour, meals, journal; Semaine turns by weeks (`steelTurns`). Its date opens the month in a popover (`SteelMonth`), its tab touched again comes back to now. A new page about a day uses `SteelDayLeaf`.
 - **Its content is a function of the day**, never of « the day shown »: it is drawn for the days beside too, from what the store keeps of each (`SteelDayStore.reads`, `SteelFoodStore.on`, `JournalStore.knownDay`).
 - **The page beside puts nothing in the bar** (`steelIsBeside`): each one added its « … », three in a row over the date (2026-12-26).
+- **The page that came is complete at once** (`SteelTurned`, `steelIsTurned`): nothing in it is traced again, and value-bound animations are disabled for the turn, not only nil. With nil alone the rules slid over the words (2026-12-26). A drawing that moves on its own takes `geometryGroup()`.
 - **The page beside is stilled inside its scroll view, never around it**: around, it jumped to its place while the other still slid.
 - **Santé is now, never another day** (the athlete's call, 2026-12-24): the page does not turn. What opens from it does: sleep, recovery and effort turn sideways like the meals (asked for on 2026-12-26), and keep, with the age and each marker, a `SteelTimeline`: 7 days to a year, read under the finger, and a day touched on it opens below. The nights and the stress over a year come from `/api/v1/body/series` (SHARPIT ADR-221); against an older server the month the day carries is drawn. No past of the body's age is kept by the server: `SteelAgeLog` writes it on the iPhone.
 - A day gone by is told (`SteelDayFacts.isPast`), never asked.
@@ -74,7 +78,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **The ring covers the day the athlete lives**, from this morning's wake-up to tonight's bedtime. Ring and rail are one shader (`Track/`), whose source is a string compiled at launch: a `.metal` file would ask every Mac and CI for a toolchain Xcode no longer ships.
 - **A read never sends Jour back to loading**: two reads crossing left it waiting for good.
 - **An offer is refused or accepted on its own row** (`SteelWeekOffer`, over `PlanAdjustmentStore`); a change with no row on screen is listed under them, so nothing is applied unseen.
-- `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done` shows the pages without an account.
+- `-SharpitSteelDemo day|week|rest|sick|empty|offline|proposal|done` shows the pages without an account; `adjusting|adjusted|filling|writing|filled` the coach's work on the plan, `linking` the race a session was run for.
 
 **The session (lot 2, 2026-12-23).** `Session/` holds what is to come (planned, its steps, a brick, the link, before and after, adding one), `Done/` what was done (run, ride, swim, hike, the whole map).
 
@@ -155,7 +159,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **What is agreed to is worded as shipped**, letter for letter: consents, the medical disclaimer, the renewal terms beside the button (App Review 3.1.2), what an assistant will read before its address is copied (5.1.2). Apple's and Google's buttons are drawn by their owners.
 - **The price written large is the one that renews**; the first month's price is its note. Prices only come from StoreKit.
 - **`SteelMeStore.slide` shows a value as it moves and sends it once it rests**; `settle()` sends what waits, and every page that slides calls it on leaving.
-- **« Tes disponibilités » is the week, a line a day** (`SteelFreePage`), each opening its day: its slots pulled on one line from 6 to 22 h (`SteelSlotEditor`), up to four. **A week whose days were never named is open every day** (`openWeekdays`), as the server reads it: read as no day at all, the athlete's own slots vanished.
+- **« Tes disponibilités » is the week, a line a day** (`SteelFreePage`), each opening its day: its slots pulled on one line from 6 to 22 h (`SteelSlotEditor`), added by touching where it is empty, up to four. In the list a day keeps one line: two slots read « à midi et le soir », never two hours stacked. **A week whose days were never named is open every day** (`openWeekdays`), as the server reads it: read as no day at all, the athlete's own slots vanished.
 - **A card or a row never shows what the page behind it does not hold**: the sports stand on « Tes sports et ton matériel », not on the profile's card.
 - **`SteelLinks` links and unlinks for the first questions and « Tes sources »** alike. A provider whose permission ran out reads « Relier », not on.
 - **A ring of the four measures is full once its goal is reached** (nothing under the figure: the athlete took it off; VoiceOver says the goal) (`SteelGauge.filled`, 2026-12-24): the night against the sleep aimed at, recovery is the morning's score out of 100, the meals against the day's calories, the effort full from the lowest advised. It used to show the place within the usual range: 7 h 09 slept filled a quarter, and recovery stayed empty for want of a usual heart range.

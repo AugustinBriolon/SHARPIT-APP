@@ -200,10 +200,17 @@ final class SteelDoneStore {
     }
 
     func change(sport: V1ActivityType) {
-        guard let detail = recording?.detail, let mutator, sport != detail.type else { return }
+        guard let detail = recording?.detail, sport != detail.type else { return }
         var draft = ActivityDraft(detail: detail)
-        let original = draft
         draft.sport = sport
+        correct(draft)
+    }
+
+    /// Only what the draft changes is sent.
+    func correct(_ draft: ActivityDraft) {
+        guard let detail = recording?.detail, let mutator else { return }
+        let original = ActivityDraft(detail: detail)
+        guard draft != original else { return }
         let fields = draft.changes(from: original)
         write(showing: detail.applying(draft), failure: String(localized: "La séance n’a pas pu être modifiée. Réessaie dans un instant.")) { [id] token in
             try await mutator.updateActivity(id: id, fields: fields, token: token)

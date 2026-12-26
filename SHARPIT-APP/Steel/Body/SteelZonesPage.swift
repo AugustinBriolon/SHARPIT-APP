@@ -119,7 +119,7 @@ struct SteelZonePage: View {
         }
         .steelPush(item: $shown) { SteelProgrammePage(store: store, zoneId: id, programmeId: $0, open: open) }
         .steelSheet(isPresented: $isChecking) {
-            if let zone { SteelCheckPage(store: store, zone: zone) }
+            if let zone { SteelCheckPage(zones: store.zones, zone: zone) }
         }
         .steelSheet(isPresented: $isEditing) { if let zone { SteelHurtPage(store: store, zone: zone) } }
         .confirmationDialog("Supprimer cette zone ?", isPresented: $isDeleting, titleVisibility: .visible) {
@@ -221,17 +221,32 @@ struct SteelZonePage: View {
 
 /// A point on a sore place: how much, when, and what it stopped.
 struct SteelCheckPage: View {
-    let store: SteelBodyStore
+    let zones: SensitiveZonesStore
     let zone: V1SensitiveZone
+    /// The sessions it may have followed.
+    let sessions: [V1ZoneSession]
+    let keep: (ZoneCheckinDraft) async -> Bool
 
     @State private var draft: ZoneCheckinDraft
     @State private var isSaving = false
     @State private var isWriting = false
     @Environment(\.dismiss) private var dismiss
 
-    init(store: SteelBodyStore, zone: V1SensitiveZone) {
-        (self.store, self.zone) = (store, zone)
-        _draft = State(initialValue: ZoneCheckinDraft(severity: zone.severity ?? 0))
+    init(zones: SensitiveZonesStore, zone: V1SensitiveZone) {
+        self.init(zones: zones, zone: zone, sessions: zones.recentSessions, start: ZoneCheckinDraft(severity: zone.severity ?? 0)) { await zones.checkin(zone, $0) }
+    }
+
+    /// Asked after a session: the moment and the session are already said.
+    init(zones: SensitiveZonesStore, zone: V1SensitiveZone, after session: V1ZoneSession?, keep: @escaping (ZoneCheckinDraft) async -> Bool) {
+        self.init(
+            zones: zones, zone: zone, sessions: session.map { [$0] } ?? [],
+            start: ZoneCheckinDraft(severity: zone.severity ?? 0, moment: .after, session: session), keep: keep
+        )
+    }
+
+    private init(zones: SensitiveZonesStore, zone: V1SensitiveZone, sessions: [V1ZoneSession], start: ZoneCheckinDraft, keep: @escaping (ZoneCheckinDraft) async -> Bool) {
+        (self.zones, self.zone, self.sessions, self.keep) = (zones, zone, sessions, keep)
+        _draft = State(initialValue: start)
     }
 
     var body: some View {
@@ -242,14 +257,14 @@ struct SteelCheckPage: View {
                 SteelSentence(String(localized: "Ça fait"), size: 26)
                 SteelPainWord(severity: draft.severity ?? 0, end: ",") { draft.severity = $0 }
                 GlassMenu((draft.moment?.label.lowercasedFirst ?? String(localized: "quand ?")) + (draft.moment == nil ? "" : "."), choices: PainMoment.allCases.map { moment in
-                    SteelChoice(title: moment.label, isChosen: moment == draft.moment) { withAnimation(.snappy) { draft.pick(moment, recent: store.zones.recentSessions) } }
+                    SteelChoice(title: moment.label, isChosen: moment == draft.moment) { withAnimation(.snappy) { draft.pick(moment, recent: sessions) } }
                 })
             }
             .padding(.top, 10)
             if draft.moment?.followsASession == true, let session = draft.session {
                 SteelWordFlow {
                     SteelSentence(String(localized: "La séance :"), size: 26)
-                    GlassMenu(session.title + ".", choices: store.zones.recentSessions.map { recent in
+                    GlassMenu(session.title + ".", choices: sessions.map { recent in
                         SteelChoice(title: recent.title, effect: SteelSeasonWords.day(recent.date), isChosen: recent.id == session.id) { draft.session = recent }
                     })
                 }
@@ -265,7 +280,7 @@ struct SteelCheckPage: View {
             GlassWord(draft.comment.isEmpty ? String(localized: "Ajouter un mot") : draft.comment, size: 17) { isWriting = true }
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu as senti"), text: $draft.comment, isLong: true) }
                 .padding(.top, 20)
-            if let error = store.zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            if let error = zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
         } action: {
             Button("Noter") { save() }.buttonStyle(.steelTempered).disabled(isSaving)
         }
@@ -280,7 +295,7 @@ struct SteelCheckPage: View {
     private func save() {
         isSaving = true
         Task {
-            if await store.zones.checkin(zone, draft) { dismiss() }
+            if await keep(draft) { dismiss() }
             isSaving = false
         }
     }

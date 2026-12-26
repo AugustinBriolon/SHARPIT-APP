@@ -164,6 +164,7 @@ private struct SteelFoodDay: View {
                             }
                             .frame(maxHeight: .infinity)
                             .animation(.smooth, value: value)
+                            .geometryGroup()
                         }
                         .frame(height: 20)
                     }

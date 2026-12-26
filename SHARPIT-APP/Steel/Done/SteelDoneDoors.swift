@@ -143,8 +143,22 @@ struct SteelMomentLine: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Voir le lieu, la météo et l’heure de fin")
-            .sheet(isPresented: $isOpen) {
-                ActivityMomentSheet(rows: ActivityMomentReadout.rows(date: detail.date, durationSec: detail.duration, weather: weather))
+            .steelPopover(isPresented: $isOpen, width: 330) {
+                let rows = ActivityMomentReadout.rows(date: detail.date, durationSec: detail.duration, weather: weather)
+                VStack(spacing: 0) {
+                    ForEach(rows) { row in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Image(systemName: row.symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(SharpitColor.slate).frame(width: 22).accessibilityHidden(true)
+                            Text(row.label).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                            Spacer(minLength: 12)
+                            Text(row.value).font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline)).multilineTextAlignment(.trailing)
+                        }
+                        .padding(.vertical, 11)
+                        .overlay(alignment: .bottom) { if row.id != rows.last?.id { CliniqueDivider() } }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.horizontal, 18).padding(.vertical, 6)
             }
         }
     }

@@ -23,7 +23,7 @@ struct SteelDonePage: View {
     @State private var isMapOpen = false
     @State private var isDeleting = false
     @State private var checking: PainReassessment?
-    @State private var form: ActivityEditing?
+    @State private var isCorrecting = false
     @State private var isPickingGoal = false
     @Namespace private var figure
     @Environment(ProStore.self) private var pro: ProStore?
@@ -72,26 +72,14 @@ struct SteelDonePage: View {
                 SteelMapPage(recording: recording, small: moment(recording), kind: shown)
             }
         }
-        .sheet(item: $checking) { pain in
-            ZoneCheckinSheet(
-                zone: pain.zone, prompt: pain.question, sessions: store.zoneSession.map { [$0] } ?? [],
-                start: ZoneCheckinDraft(moment: .after, session: store.zoneSession)
-            ) { await store.checkin(pain, $0) }
+        .steelSheet(item: $checking) { pain in
+            if let zones = store.zones { SteelCheckPage(zones: zones, zone: pain.zone, after: store.zoneSession) { await store.checkin(pain, $0) } }
         }
-        .sheet(item: $form) { form in
-            ActivityFormSheet(mode: .edit(id: form.id), draft: form.draft, client: form.mutator, tokenProvider: store.desk.tokenProvider) { _ in
-                Task { await store.readAgain() }
-            }
+        .steelSheet(isPresented: $isCorrecting) {
+            if let detail = store.recording?.detail { SteelCorrectPage(store: store, detail: detail) }
         }
-        .sheet(isPresented: $isPickingGoal) {
-            if let detail = store.recording?.detail {
-                ActivityGoalPickerSheet(currentGoalId: detail.goalId, activityDate: detail.date, loadGoals: store.readGoals) { goal in
-                    isPickingGoal = false
-                    store.link(goal: goal)
-                }
-                .presentationDetents([.medium, .large])
-                .sharpitSheet()
-            }
+        .steelSheet(isPresented: $isPickingGoal) {
+            if let detail = store.recording?.detail { SteelRacePage(linked: detail.goalId, date: detail.date, read: store.readGoals) { store.link(goal: $0) } }
         }
         .sheet(isPresented: Bindable(store).needsPro) { if let pro { SteelProPage(store: pro) } }
         .alert("Supprimer cette séance ?", isPresented: $isDeleting) {
@@ -539,8 +527,8 @@ struct SteelDonePage: View {
         if let planned = detail.plannedSession, planned.id != nil {
             choices.append(choice(String(localized: "La détacher du plan"), planned.title.map { String(localized: "Ce n’était pas « \($0) »") }, symbol: "calendar.badge.minus") { withAnimation(.smooth) { store.detach() } })
         }
-        if let mutator = store.mutator {
-            choices.append(choice(String(localized: "Corriger les chiffres"), symbol: "pencil") { form = ActivityEditing(id: detail.id, draft: ActivityDraft(detail: detail), mutator: mutator) })
+        if store.mutator != nil {
+            choices.append(choice(String(localized: "Corriger les chiffres"), symbol: "pencil") { isCorrecting = true })
             choices.append(detail.goal == nil
                 ? choice(String(localized: "C’était une course"), String(localized: "La relier à un objectif"), symbol: "flag.checkered") { isPickingGoal = true }
                 : choice(String(localized: "Ce n’était pas une course"), detail.goal?.title, symbol: "flag.slash") { store.link(goal: nil) })

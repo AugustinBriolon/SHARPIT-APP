@@ -43,6 +43,7 @@ struct SteelWeekPage: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityHint("Choisir une autre semaine, ou glisser pour la précédente")
+                    .steelPopover(isPresented: $isPicking, width: 340) { SteelWeekMonth(plan: plan) { isPicking = false } }
             }
             // On its own side: beside the other button it pushed the week's name out of the middle.
             ToolbarItem(placement: .topBarLeading) { SteelMore(choices: ways) }
@@ -51,7 +52,6 @@ struct SteelWeekPage: View {
                     .accessibilityLabel("Ajouter une séance")
             }
         }
-        .sheet(isPresented: $isPicking) { PlanCalendarSheet(store: plan) }
         .onChange(of: plan.selectedOffset) { _, _ in
             moved = nil
             offer.cancel()
@@ -316,6 +316,29 @@ struct SteelWeekPage: View {
             default: nil
             }
         }.first
+    }
+}
+
+/// The month a week is chosen in, each day saying what it holds.
+private struct SteelWeekMonth: View {
+    let plan: PlanStore
+    let close: () -> Void
+    @State private var marks: [Date: SharpitCalendarMark] = [:]
+
+    var body: some View {
+        SteelMonth(
+            initial: plan.weekStart, weeks: plan.weekCalendar, marks: marks,
+            legend: [(.filled, String(localized: "Activité")), (.ring, String(localized: "Prévue")), (.muted, String(localized: "Manquée"))],
+            pick: { day in
+                close()
+                plan.showWeek(containing: day)
+            },
+            goToToday: {
+                close()
+                plan.goToToday()
+            }
+        )
+        .task { marks = await plan.calendarMarks() }
     }
 }
 

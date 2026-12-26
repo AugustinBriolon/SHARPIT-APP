@@ -23,6 +23,10 @@ enum SteelDemo: String {
     case welcome, signin, coded, secret, asking, level, aim, you, days, spared, agreed, linked, written, consent, stopped, offer, standing
     /// « Toi », and the pages opened from it.
     case me, profile, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
+    /// The coach's work on the plan.
+    case adjusting, adjusted, filling, writing, filled
+    /// The race a session was run for.
+    case linking
     /// The movements' pictures, taken; the figures, live.
     case figures
 
@@ -63,7 +67,7 @@ struct SteelDemoHost: View {
 
     init(state: SteelDemo) {
         self.state = state
-        _page = State(initialValue: SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state) ?? SteelCoachDemo.page(state) ?? SteelStartDemo.page(state) ?? SteelMeDemo.page(state))
+        _page = State(initialValue: SteelPlanDemo.page(state) ?? SteelStrengthDemo.page(state) ?? SteelSeasonDemo.page(state) ?? SteelBodyDemo.page(state) ?? SteelFoodDemo.page(state) ?? SteelCoachDemo.page(state) ?? SteelStartDemo.page(state) ?? SteelMeDemo.page(state))
     }
 
     private var shell: some View {

@@ -39,15 +39,17 @@ private struct SteelTraced: ViewModifier {
     let axis: Axis
     let duration: Double
     @State private var share = 0.0
+    @Environment(\.steelIsTurned) private var isTurned
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content
+        let share = isTurned ? 1 : share
+        return content
             .mask(alignment: .topLeading) {
                 Rectangle()
                     .padding(-12)
                     .scaleEffect(x: axis == .horizontal ? share : 1, y: axis == .vertical ? share : 1, anchor: .topLeading)
             }
-            .steelSeen { withAnimation(reduceMotion ? nil : .smooth(duration: duration)) { share = 1 } }
+            .steelSeen { withAnimation(reduceMotion ? nil : .smooth(duration: duration)) { self.share = 1 } }
     }
 }
