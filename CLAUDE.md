@@ -297,7 +297,7 @@ unit tests never open it, so a crash at launch only shows there.
 
 `SHARPIT-APP/DesignSystem/` is the only place that defines tokens and shared components. The new pages being
 built in `SHARPIT-APP/Steel/` (`docs/adr/0085`, `0087`, its own `CLAUDE.md`) take theirs from it: unreleased,
-Debug builds only. The app asks for iOS 26.
+Debug builds and, behind « Nouveau design » in Paramètres, TestFlight (`docs/adr/0089`). The app asks for iOS 26.
 
 The source of truth is the web design system, not this repo:
 

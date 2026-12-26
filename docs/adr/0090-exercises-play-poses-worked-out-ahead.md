@@ -4,7 +4,7 @@ Date: 2026-12-25
 
 ## Status
 
-Accepted. Completes [0089](0089-one-body-everywhere.md); replaces its reading of a limb's turn and `scripts/steel-human-bones.py`.
+Accepted. Completes [0092](0092-one-body-everywhere.md); replaces its reading of a limb's turn and `scripts/steel-human-bones.py`.
 
 ## Context
 
@@ -24,5 +24,6 @@ The figure followed key poses written for a stick man: a limb went through a thi
 - Changing a movement means solving it again: a few seconds for one, about an hour for all, then the pictures of the lists.
 - The arithmetic of the skeleton lives twice, in `scripts/animation/animator.py` and in `MannequinSkeleton`. `MannequinSkeletonTests` holds them to the same poses.
 - The app gains about 2.3 MB (clips and shapes in, key poses out).
-- One loop of 602 is 2 mm over its tolerance: the woman's kettlebell woodchop.
+- Three loops of 602 still ask the solver for a finger or a toe a little further away (the man's dumbbell Bulgarian split squat and ninety-ninety, the woman's hamstring stretch); the skin itself passes on all of them.
+- Solved again on 2026-12-26 from the intents reviewed by [0088](0088-exercise-motions-are-reviewed-as-a-human-body.md). These stand the wrist 7 cm up, not on the floor: a hand that comes and goes (crawl, bird dog, burpee) is now laid flat for as long as it is down.
 - The intentions are ours, checked by eye and by rule. No coach or physiotherapist has reviewed the technique.

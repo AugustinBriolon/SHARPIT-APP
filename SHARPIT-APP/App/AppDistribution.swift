@@ -12,8 +12,9 @@ nonisolated enum AppDistribution {
         #endif
     }
 
-    /// TestFlight is StoreKit `.sandbox`. Resolved once via `AppTransaction` (receipt URL is deprecated).
-    private static let testFlightTask = Task<Bool, Never> {
+    /// TestFlight is StoreKit `.sandbox`. Resolved once via `AppTransaction` (receipt URL is deprecated);
+    /// nil when StoreKit could not say.
+    private static let testFlightTask = Task<Bool?, Never> {
         #if DEBUG
         return false
         #else
@@ -23,7 +24,7 @@ nonisolated enum AppDistribution {
                 return transaction.environment == .sandbox
             }
         } catch {
-            return false
+            return nil
         }
         #endif
     }
@@ -32,9 +33,11 @@ nonisolated enum AppDistribution {
     private static let cachedTestFlight = OSAllocatedUnfairLock(initialState: false)
 
     /// Kick off StoreKit and wait so distribution-aware UI is correct before first paint.
-    static func prepare() async {
+    @discardableResult
+    static func prepare() async -> Bool? {
         let value = await testFlightTask.value
-        cachedTestFlight.withLock { $0 = value }
+        cachedTestFlight.withLock { $0 = value ?? false }
+        return value
     }
 
     static var isTestFlight: Bool {

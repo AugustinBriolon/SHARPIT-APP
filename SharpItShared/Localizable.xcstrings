@@ -73570,22 +73570,6 @@
         }
       }
     },
-    "En ajouter, en retirer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add some, take some out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En ajouter, en retirer"
-          }
-        }
-      }
-    },
     "Déjà faite" : {
       "localizations" : {
         "en" : {
@@ -73598,22 +73582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjà faite"
-          }
-        }
-      }
-    },
-    "La relier à ton activité" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link it to your activity"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La relier à ton activité"
           }
         }
       }
@@ -76898,22 +76866,6 @@
         }
       }
     },
-    "Leur ordre, leurs séries, leurs charges" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Their order, sets and loads"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leur ordre, leurs séries, leurs charges"
-          }
-        }
-      }
-    },
     "Mon évolution" : {
       "localizations" : {
         "en" : {
@@ -77390,22 +77342,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "tes mollets"
-          }
-        }
-      }
-    },
-    "Je cherche" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je cherche"
           }
         }
       }
@@ -86434,22 +86370,6 @@
         }
       }
     },
-    "Le reste, non" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The rest, no"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le reste, non"
-          }
-        }
-      }
-    },
     "Lentilles, lait de coco" : {
       "localizations" : {
         "en" : {
@@ -86846,22 +86766,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de noté."
-          }
-        }
-      }
-    },
-    "Rien de tout ça" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None of these"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien de tout ça"
           }
         }
       }
@@ -89810,22 +89714,6 @@
         }
       }
     },
-    "quel endroit ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "where?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quel endroit ?"
-          }
-        }
-      }
-    },
     "Une ville" : {
       "localizations" : {
         "en" : {
@@ -89886,22 +89774,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "je ne m’entraîne pas"
-          }
-        }
-      }
-    },
-    "tous mes sports" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "all my sports"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tous mes sports"
           }
         }
       }
@@ -101182,6 +101054,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencer une muscu"
+          }
+        }
+      }
+    },
+    "je peux faire :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I can do:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "je peux faire :"
+          }
+        }
+      }
+    },
+    "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your note is read on the iPhone to suggest filing it as an injury, a trip or a constraint, and a dish's name to choose its picture. Nothing is sent."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé."
+          }
+        }
+      }
+    },
+    "Changer l’emoji" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the emoji"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’emoji"
+          }
+        }
+      }
+    },
+    "Un autre emoji" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another emoji"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre emoji"
+          }
+        }
+      }
+    },
+    "Avant-première" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant-première"
           }
         }
       }

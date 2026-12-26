@@ -62,6 +62,7 @@ enum LocalAccountData {
         ReviewPrompt.erase(defaults)
         SpotlightIndex.eraseAll()
         defaults.removeObject(forKey: OnDeviceSuggestionsPreference.storageKey)
+        SteelFoodSigns.shared.erase()
         defaults.removeObject(forKey: PhotoSendingPreference.storageKey)
         defaults.removeObject(forKey: SteelAgeLog.key)
         defaults.removeObject(forKey: SteelHumanShape.key)

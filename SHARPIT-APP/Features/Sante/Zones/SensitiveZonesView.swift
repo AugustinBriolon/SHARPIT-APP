@@ -645,11 +645,7 @@ struct SensitiveZoneDetailView: View {
                 Button { resolving = zone } label: { Label("C'est résolu", systemImage: "checkmark.circle") }
             }
             Divider()
-            Button(role: .destructive) { confirmsDelete = true } label: {
-                Label("Supprimer", systemImage: "trash")
-                    .foregroundStyle(SharpitColor.signalRisk)
-            }
-            .tint(SharpitColor.signalRisk)
+            SharpitDeleteMenuButton { confirmsDelete = true }
         } label: {
             Image(systemName: "ellipsis")
                 .accessibilityLabel(String(localized: "Actions"))

@@ -14,13 +14,15 @@ struct SteelEngraving: View {
     var ink: SteelInk = .copper
     var isLit = false
     var size: CGFloat = 28
+    /// The glyph keeps its hue while off; only the tile then says it is on.
+    var isInked = false
 
     /// The tile stands out of the glyph's own frame.
     private var side: CGFloat { size * 1.36 }
 
     var body: some View {
         glyph
-            .foregroundStyle(isLit ? ink.color : SharpitColor.slate)
+            .foregroundStyle(isLit || isInked ? ink.color : SharpitColor.slate)
             .frame(width: side, height: side)
             .background(isLit ? ink.color.opacity(0.14) : SharpitColor.tile, in: .circle)
             .animation(SharpitMotion.selection, value: isLit)

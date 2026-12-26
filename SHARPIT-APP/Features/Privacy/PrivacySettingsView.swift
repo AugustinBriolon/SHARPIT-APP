@@ -286,7 +286,7 @@ struct PrivacySettingsView: View {
                 confirmsDeletion = true
             } label: {
                 HStack {
-                    Text("Supprimer mon compte")
+                    SharpitDeleteLabel(title: String(localized: "Supprimer mon compte"))
                     Spacer()
                     if isDeleting { ProgressView().controlSize(.small) }
                 }

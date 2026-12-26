@@ -1,86 +1,13 @@
 """Run from SHARPIT-APP/: python3 scripts/exercise-motions.py. Writes scripts/animation/intent.json, what each movement means — the poses the app plays are worked out from it by scripts/animation — and checks every pose with the app's own
-forward kinematics (Mannequin.bones): nothing under the floor, planted feet and hands kept still."""
+forward kinematics (Mannequin.bones): nothing under the floor, planted feet and hands kept still. Then exercise_biomechanics.py reviews every
+frame as a human body; any finding fails the run."""
 import json, math, os, re, sys
 
-L = {"torso": .5, "neck": .1, "upperArm": .28, "forearm": .27, "thigh": .42, "shin": .42, "foot": .2, "hand": .09}
-SH, HH = .19, .1
+sys.dont_write_bytecode = True
 
-def norm(v):
-    n = math.sqrt(sum(c * c for c in v))
-    return [c / n for c in v] if n > 1e-4 else [0, -1, 0]
-
-def add(a, b, k=1.0): return [a[i] + b[i] * k for i in range(3)]
-
-def arc(s, t, e):
-    """A segment turns about its joint: its direction sweeps an arc (as the app's Mannequin.arc)."""
-    a, b = norm(s), norm(t)
-    c = max(min(sum(a[i] * b[i] for i in range(3)), 1), -1)
-    if c <= -.995 or c >= .9999: return [a[i] + (b[i] - a[i]) * e for i in range(3)]
-    ang = math.acos(c)
-    return [(math.sin((1 - e) * ang) * a[i] + math.sin(e * ang) * b[i]) / math.sin(ang) for i in range(3)]
-
-def turn(v, axis, angle):
-    """`v` turned about `axis` by `angle` radians (Rodrigues; as the app's simd_quatf.act)."""
-    if not angle: return list(v)
-    k = norm(axis); c, s_ = math.cos(angle), math.sin(angle); kv = sum(k[i] * v[i] for i in range(3))
-    cr = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]]
-    return [v[i] * c + cr[i] * s_ + k[i] * kv * (1 - c) for i in range(3)]
-
-def rotate_with(v, a, b):
-    """`v` turned by the rotation taking unit `a` to unit `b` (as simd_quatf(from:to:))."""
-    axis = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-    s_ = math.sqrt(dot(axis, axis))
-    return turn(v, axis, math.atan2(s_, dot(a, b))) if s_ > 1e-6 else list(v)
-
-def handle_axis(forearm, lat, neutral):
-    """A dumbbell's handle across the forearm (as the app's Mannequin.handleAxis)."""
-    f = norm(forearm)
-    if neutral: v = [lat[1] * f[2] - lat[2] * f[1], lat[2] * f[0] - lat[0] * f[2], lat[0] * f[1] - lat[1] * f[0]]
-    else:
-        k = sum(lat[i] * f[i] for i in range(3)); v = [lat[i] - k * f[i] for i in range(3)]
-    return norm(v) if math.sqrt(sum(c * c for c in v)) > 1e-4 else ([1, 0, 0] if neutral else lat)
-
-def pose(m, phase):
-    keys = m["keys"]
-    nxt = next((i for i, k in enumerate(keys) if k["t"] >= phase), None)
-    if nxt is None or nxt == 0: k = keys[0] if nxt == 0 else keys[-1]; return k["p"], k["d"]
-    a, b = keys[nxt - 1], keys[nxt]
-    r = (phase - a["t"]) / max(b["t"] - a["t"], 1e-9); e = r if m.get("linear") else r * r * (3 - 2 * r)
-    d = {}
-    for n in set(a["d"]) | set(b["d"]):
-        s = a["d"].get(n, b["d"].get(n)); t = b["d"].get(n, s)
-        d[n] = [s[i] + (t[i] - s[i]) * e for i in range(3)] if n in ("lift", "twist") else arc(s, t, e)
-    return [a["p"][i] + (b["p"][i] - a["p"][i]) * e for i in range(3)], d
-
-def joints(m, phase):
-    p, d = pose(m, phase)
-    lat = norm(m.get("lateral", [0, 0, 1]))
-    def dirn(seg, right):
-        if right and seg + "R" in d: return norm(d[seg + "R"])
-        v = norm(d.get(seg, [0, -1, 0]))
-        if right:
-            dot = sum(v[i] * lat[i] for i in range(3)); v = [v[i] - 2 * dot * lat[i] for i in range(3)]
-        return v
-    j = {"pelvis": p}
-    chest = add(p, dirn("torso", False), L["torso"]); j["chest"] = chest
-    lift = d.get("lift", [0])[0]  # a shrug: both shoulders raised along the trunk
-    across = turn(lat, dirn("torso", False), d.get("twist", [0])[0])  # a torso rotation: the shoulders turn, the hips stay
-    j["head"] = add(chest, dirn("neck", False), .22)  # the head's centre, as MannequinRig places it
-    for side, right in (("L", False), ("R", True)):
-        s = -1 if right else 1
-        sh = add(add(chest, across, s * SH), dirn("torso", False), lift); el = add(sh, dirn("upperArm", right), L["upperArm"]); j["shoulder" + side] = sh
-        wr = add(el, dirn("forearm", right), L["forearm"]); j["wrist" + side] = wr; j["elbow" + side] = el
-        # A written « hand » bends the wrist: what is held rides its end (the app's Mannequin.bones).
-        j["hand" + side] = add(wr, dirn("hand", right), L["hand"]) if ("hand" in d or "handR" in d) else wr
-        hip = add(p, lat, s * HH); kn = add(hip, dirn("thigh", right), L["thigh"]); j["hip" + side] = hip
-        an = add(kn, dirn("shin", right), L["shin"]); j["knee" + side] = kn; j["ankle" + side] = an
-        j["toe" + side] = add(an, dirn("foot", right), L["foot"])
-    return j
-
-
-def sub(a, b): return [a[i] - b[i] for i in range(3)]
-def lerp(a, b, k): return [a[i] + (b[i] - a[i]) * k for i in range(3)]
-def dot(a, b): return sum(a[i] * b[i] for i in range(3))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from exercise_body import (HH, HOLDS, L, PULLS, SH, add, arc, centre_of_mass, dot, handle_axis, joints, lerp, norm, on_trunk, pose, posed, sub, trunk_axes, turn)
+from exercise_biomechanics import G, arcsine, cross, joint_findings, review, swing
 
 def two_bone(root, target, l1, l2, hint):
     """Directions of the two segments from root to target, bending toward hint."""
@@ -92,37 +19,171 @@ def two_bone(root, target, l1, l2, hint):
     return norm(sub(mid, root)), norm(sub(end, mid))
 
 REACH = []
+FPS = 60  # as MannequinLoop: every pose the app shows is solved, none is guessed between two others
 
-def planted(base, feet=True, hands=False, knee=(1, 0, .15), elbow=(0, 0, 1), samples=11, hand_target=None, foot_target=None):
+def frames_of(motion): return max(24, int(round(motion["duration"] * FPS)))
+
+ANKLE = .065  # an ankle over a foot flat on the floor: the leg's round end touches it
+MID_FOOT = .05  # where the weight sits, ahead of the ankle
+
+def planted(base, feet=True, hands=False, knee=(1, 0, .15), elbow=(0, 0, 1), hand_target=None, foot_target=None, balance=True,
+            pin=None, free_foot=None, arms="LR", at=None):
     """Resamples a motion, solving legs (and/or arms) so the ankles (hands) stay where t=0 put them.
     `hand_target(joints, side_sign, t)` gives the hands something to hold instead: a fixed bar the body
-    moves under, or a bar the body carries."""
-    start = joints(base, 0)
-    keys = []
-    for i in range(samples):
-        t = i / (samples - 1)
-        p, d = pose(base, t); d = {k: list(v) for k, v in d.items()}
-        j = joints(base, t)
-        lat = [0, 0, 1]
-        for side, s in (("L", 1), ("R", -1)):
+    moves under, or a bar the body carries.
+
+    Standing, two more things hold. The knees bend by the angle the poses ask, which sets the height of
+    the hips — a height eased on its own makes a straight knee snap. And the hips go back or forward
+    until the centre of mass, the load included, is over the middle of the feet (`balance`).
+
+    `pin` names the joint the body turns about (a knee on the floor, the shoulders on a mat): the hips
+    move so that it stays. `free_foot(joints, side_sign, t)` carries a foot that is not planted, `arms`
+    says which arms are solved, and `at` places an ankle elsewhere than the first pose does."""
+    start = joints(base, 0); n = frames_of(base); kinds = {p_["kind"] for p_ in base["props"]}
+    sides = [("L", 1), ("R", -1)]
+    planted_sides = [s_ for s_, _ in sides if feet is True or feet == s_]
+    standing = bool(planted_sides) and not foot_target and start["pelvis"][1] > .55 and start["chest"][1] > start["pelvis"][1]
+    ankles = {s_: list(start["ankle" + s_]) for s_ in "LR"}; ankles.update(at or {})
+    written = {s_: list(a) for s_, a in ankles.items()}
+    lat = norm(base.get("lateral", [0, 0, 1]))
+    for s_ in planted_sides:
+        if ankles[s_][1] < .11 and not foot_target: ankles[s_][1] = ANKLE if ankles[s_][1] < .08 else ankles[s_][1]
+    split = len(planted_sides) == 2 and abs(ankles["L"][0] - ankles["R"][0]) > .25
+    balance = balance and standing and not split and not kinds & (HOLDS | PULLS)
+    if standing:
+        # How far each planted knee is bent at each key, from where the key puts the hips and the ankle as
+        # written: an ankle raised onto the floor lifts the hips with it, it does not bend the knee.
+        def bent(k, side, s):
+            reach_ = min(math.dist(add(k["p"], lat, s * HH), written[side]), .8397)
+            return [2 * math.acos(reach_ / (2 * L["thigh"])), 0, 0]
+        base = dict(base, keys=[dict(k, d={**k["d"], **{"knee" + a_: bent(k, a_, s) for a_, s in sides if a_ in planted_sides}}) for k in base["keys"]])
+
+    def solve(t, shift):
+        p, d = pose(base, t); p = add(p, shift); d = {k: list(v) for k, v in d.items()}
+        if pin: p = add(p, sub(start[pin], posed(base, p, d)[pin]))
+        if standing:
+            heights = []
+            for side, s in sides:
+                if side not in planted_sides: continue
+                long = 2 * L["thigh"] * math.cos(d.pop("knee" + side)[0] / 2)
+                hip = add(p, lat, s * HH); a = ankles[side]
+                heights.append(a[1] + math.sqrt(max(long ** 2 - (hip[0] - a[0]) ** 2 - (hip[2] - a[2]) ** 2, .01)))
+            p[1] = min(heights)
+        for side, s in sides:
             suffix = "" if side == "L" else "R"
-            if feet is True or feet == side or foot_target:  # « L »: only the left foot stays put (a step-up)
+            if side in planted_sides or foot_target or free_foot:  # « L »: only the left foot stays put (a step-up)
                 hip = add(p, lat, s * HH)
-                hint = [knee[0], knee[1], knee[2] * s]
-                ankle = foot_target(j, s, t) if foot_target else start["ankle" + side]
-                d["thigh" + suffix], d["shin" + suffix] = two_bone(hip, ankle, L["thigh"], L["shin"], hint)
-            if hands or hand_target:
-                shoulder = j["shoulder" + side]
-                hint = [elbow[0], elbow[1], elbow[2] * s]
-                goal = hand_target(j, s, t) if hand_target else start["hand" + side]
-                if math.dist(shoulder, goal) > L["upperArm"] + L["forearm"] + .01:
-                    REACH.append(f"{[p_['kind'] for p_ in base['props']]} {base['duration']}s: hand cannot reach its grip at t={t:.1f} ({math.dist(shoulder, goal):.2f} m)")
-                d["upperArm" + suffix], d["forearm" + suffix] = two_bone(shoulder, goal, L["upperArm"], L["forearm"], hint)
+                goes = foot_target or (free_foot if side not in planted_sides else None)
+                ankle = goes(posed(base, p, d), s, t) if goes else ankles[side]
+                way = knee(posed(base, p, d), s, t) if callable(knee) else [knee[0], knee[1], knee[2] * s]
+                d["thigh" + suffix], d["shin" + suffix] = two_bone(hip, ankle, L["thigh"], L["shin"], way)
             # Asymmetric pieces now written for the right too: keep its foot as the base wrote it.
             if feet is True and "foot" + suffix not in d and suffix: d["footR"] = d.get("foot", [1, 0, 0])
-        keys.append({"t": round(t, 4), "p": [round(c, 4) for c in p], "d": {k: [round(c, 4) for c in v] for k, v in d.items()}})
+        j = posed(base, p, d)
+        if hands or hand_target:
+            for side, s in sides:
+                if side not in arms: continue
+                suffix = "" if side == "L" else "R"
+                shoulder = j["shoulder" + side]
+                goal = hand_target(j, s, t) if hand_target else start["hand" + side]
+                if math.dist(shoulder, goal) > L["upperArm"] + L["forearm"] + .01:
+                    REACH.append(f"{base['keys'][0]['p']} {[p_['kind'] for p_ in base['props']]} {base['duration']}s: hand cannot reach its grip at t={t:.1f} ({math.dist(shoulder, goal):.2f} m)")
+                bend = elbow(j, s, t) if callable(elbow) else [elbow[0], elbow[1], elbow[2] * s]
+                d["upperArm" + suffix], d["forearm" + suffix] = two_bone(shoulder, goal, L["upperArm"], L["forearm"], bend)
+        return p, d
+
+    keys, shift = [], [0, 0, 0]
+    for i in range(n + 1):
+        t = i / n
+        for _ in range(8 if balance else 0):
+            p, d = solve(t, shift); mass = centre_of_mass(base, posed(base, p, d))
+            on = [ankles[s_] for s_ in planted_sides]
+            off = sum(a[0] for a in on) / len(on) + MID_FOOT - mass[0]
+            aside = on[0][2] - mass[2] if len(on) == 1 else 0
+            shift = add(shift, [off, 0, aside], .9)
+            if abs(off) + abs(aside) < .001: break
+        p, d = solve(t, shift)
+        keys.append({"t": t, "p": p, "d": d})
     out = dict(base); out["keys"] = keys; out["linear"] = True
     return out
+
+# ---- movements written frame by frame: steps, hops, jumps ------------------------------------------
+def monotone(knots, x, rise=0):
+    """The curve through `knots` [(x, point)] with no overshoot, at rest at both ends and at every turn —
+    or, for a foot that springs off the floor and comes back to it, rising and falling at `rise` there."""
+    if x <= knots[0][0]: return list(knots[0][1])
+    if x >= knots[-1][0]: return list(knots[-1][1])
+    i = next(k for k in range(1, len(knots)) if knots[k][0] >= x)
+    def speed(k, c):
+        if k in (0, len(knots) - 1): return (rise if k == 0 else -rise) if c == 1 else 0
+        (x0, a), (x1, b), (x2, e) = knots[k - 1:k + 2]
+        h0, h1 = x1 - x0, x2 - x1; s0, s1 = (b[c] - a[c]) / h0, (e[c] - b[c]) / h1
+        return 0 if s0 * s1 <= 0 else 3 * (h0 + h1) / ((2 * h1 + h0) / s0 + (h1 + 2 * h0) / s1)
+    (x0, a), (x1, b) = knots[i - 1], knots[i]
+    return [hermite(x0, a[c], speed(i - 1, c), x1, b[c], speed(i, c), x) for c in range(len(a))]
+
+def hermite(x0, a, u, x1, b, v, x):
+    """From `a` leaving at speed `u` to `b` reached at speed `v`."""
+    h = x1 - x0; r = (x - x0) / h
+    return a + (b - a) * r * r * (3 - 2 * r) + h * (u * r * (1 - r) ** 2 - v * r * r * (1 - r))
+
+def bounding(duration, flights, rests=()):
+    """The height of the hips, in seconds, looped: in `flights` [(leaves, height, lands, height)] nothing
+    but gravity acts; on the floor the legs take the landing and give the next leap its speed."""
+    knots = [(t, y, 0, False) for t, y in rests]
+    for t0, y0, t1, y1 in flights:
+        up = (y1 - y0) / (t1 - t0) + G * (t1 - t0) / 2
+        knots += [(t0, y0, up, True), (t1, y1, up - G * (t1 - t0), False)]
+    knots.sort(); knots = [(knots[-1][0] - duration, *knots[-1][1:])] + knots + [(knots[0][0] + duration, *knots[0][1:])]
+    def at_(t):
+        (t0, y0, v0, air), (t1, y1, v1, _) = next((a, b) for a, b in zip(knots, knots[1:]) if a[0] <= t <= b[0])
+        return y0 + v0 * (t - t0) - G * (t - t0) ** 2 / 2 if air else hermite(t0, y0, v0, t1, y1, v1, t)
+    return at_
+
+def looped(knots, period, rise=0):
+    """`monotone` over a loop: written from the moment the foot leaves the floor to the next one."""
+    return lambda t: monotone(knots, knots[0][0] + (t - knots[0][0]) % period, rise)
+
+def unlocked(hip, ankle, straight, from_=.72):
+    """An ankle on its way to or from a leg stretched to `straight` metres. Moved evenly, it would throw
+    the knee out in a frame or two; the knee's angle is what opens evenly over the last of the way."""
+    d = math.dist(hip, ankle); whole = 2 * L["thigh"]
+    if not from_ < d < straight: return ankle
+    a, b = 2 * math.acos(from_ / whole), 2 * math.acos(straight / whole)
+    bend = hermite(from_, a, -1 / math.sqrt(L["thigh"] ** 2 - from_ ** 2 / 4), straight, b, (b - a) / (straight - from_), d)
+    return lerp(hip, ankle, whole * math.cos(bend / 2) / d)
+
+def by_frame(duration, props, body, feet, over=None, flights=(), knee=(1, 0, .1), still=.5, toes=1):
+    """A motion solved at every frame. `body(s)` gives the hips and the directions at `s` seconds,
+    `feet(s, hips)` where the ankles are ({side: point}); `over(s)` the point (x, z) the centre of mass
+    stays above and how much it is held to it (0 to 1). In `flights` [(from, to)] it falls at g. A foot
+    whose heel is up keeps its toes on the floor, pointing forward (`toes` 1) or back (-1)."""
+    out = m(duration, [], props, [], still=still); n = frames_of(out); solved = []
+    for i in range(n + 1):
+        s = (i % n) / n * duration; asked, d = body(s); shift = [0, 0, 0]
+        x, z, hold = over(s) if over else (None, None, 0)
+        for turn_ in range(9 if hold else 1):
+            # The last turn applies the share of the shift that is held.
+            p = add(asked, shift, hold if turn_ == 8 else 1); dd = dict(d)
+            for side, sx, sg in (("L", "", 1), ("R", "R", -1)):
+                ankle = feet(s, p)[side]; down = -min(max((ankle[1] - .02) / L["foot"], 0), .94)
+                dd["foot" + sx] = [toes * math.sqrt(1 - down * down), down, 0]
+                dd["thigh" + sx], dd["shin" + sx] = two_bone(add(p, [0, 0, 1], sg * HH), ankle, L["thigh"], L["shin"], [knee[0], knee[1], knee[2] * sg])
+            if turn_ == 8 or not hold: break
+            mass = centre_of_mass(out, posed(out, p, dd))
+            shift = add(shift, [0 if want is None else want - mass[c] for want, c in ((x, 0), (None, 1), (z, 2))], .9)
+        solved.append((p, dd))
+    for t0, t1 in flights:
+        a, b = round(t0 / duration * n), round(t1 / duration * n)
+        mass = {i: centre_of_mass(out, posed(out, *solved[i])) for i in range(a, b + 1)}
+        for i in range(a, b + 1):
+            s, whole = (i - a) / n * duration, (b - a) / n * duration
+            want = lerp(mass[a], mass[b], s / whole); want[1] += G * s * (whole - s) / 2
+            solved[i] = (add(solved[i][0], sub(want, mass[i])), solved[i][1])
+    solved[n] = solved[0]
+    out["keys"] = [{"t": i / n, "p": p, "d": d} for i, (p, d) in enumerate(solved)]; out["linear"] = True
+    return out
+
 
 # ---- shared pieces -------------------------------------------------------------------------
 STAND = {"torso": [0, 1, 0], "neck": [.08, 1, 0], "upperArm": [0, -1, .12], "forearm": [.05, -1, .08],
@@ -138,6 +199,18 @@ def m(duration, worked, props, keys, still=.5, lateral=None):
 def cycle(a, b, pa, pb, hold=.1):
     """Top → bottom → top, a short hold at each end."""
     return [(0, pa, a), (hold, pa, a), (.5, pb, b), (.5 + hold, pb, b), (1, pa, a)]
+
+def beat(t, hold=.1):
+    """A repetition's shape: 0 at the start, 1 at its middle, held a moment at each end."""
+    def smooth(r): return r * r * (3 - 2 * r)
+    if t <= hold: return 0
+    if t < .5: return smooth((t - hold) / (.5 - hold))
+    if t <= .5 + hold: return 1
+    return 1 - smooth((t - .5 - hold) / (.5 - hold))
+
+def bezier(a, c, b, k):
+    """A point along a curved bar path: from a to b, pulled toward c."""
+    return [(1 - k) ** 2 * a[i] + 2 * (1 - k) * k * c[i] + k * k * b[i] for i in range(3)]
 
 def w(base, **kw): d = dict(base); d.update(kw); return d
 
@@ -182,16 +255,16 @@ M["goblet-squat"] = m(2.8, ["thigh"], [{"kind": "kettlebell"}], cycle(w(SQ_TOP, 
 
 # Split squats and lunges — left foot in front, right behind; the back knee drops to the floor.
 split_top = w(STAND, thigh=[.475, -.88, .04], shin=[.475, -.88, 0], thighR=[-.475, -.88, -.04], shinR=[-.475, -.88, 0],
-              footR=[.95, -.3, 0])
-split_low = w(STAND, thigh=[.95, -.3, .04], shin=[0, -1, 0], thighR=[0, -1, -.04], shinR=[-.95, -.3, 0], footR=[1, -.2, 0])
-M["split-squat"] = m(2.6, ["thigh"], [], cycle(split_top, split_low, [0, .8, 0], [0, .61, 0]))
+              footR=[.5, -.85, 0])
+split_low = w(STAND, thigh=[.95, -.3, .04], shin=[0, -1, 0], thighR=[0, -1, -.04], shinR=[-.95, -.3, 0], footR=[.5, -.85, 0])
+M["split-squat"] = m(2.6, ["thigh"], [], cycle(split_top, split_low, [0, .8, 0], [0, .58, 0]))
 M["barbell-lunge"] = m(2.6, ["thigh"], [{"kind": "barbellOnBack", "at": [-.06, .04, 0]}],
-                       cycle(w(split_top, **back_arms), w(split_low, **back_arms), [0, .8, 0], [0, .61, 0]))
+                       cycle(w(split_top, **back_arms), w(split_low, **back_arms), [0, .8, 0], [0, .58, 0]))
 bulg_top = w(STAND, thigh=[.475, -.88, .04], shin=[.475, -.88, 0], thighR=[-.25, -.97, -.04], shinR=[-1, .1, 0], footR=[-.3, .95, 0])
 bulg_low = w(STAND, thigh=[.95, -.3, .04], shin=[0, -1, 0], thighR=[-.1, -1, -.04], shinR=[-.83, .55, 0], footR=[-.2, .98, 0])
 # The bottom goes low enough that the back knee nearly brushes the floor: the picture shows it.
 M["bulgarian-split-squat"] = m(2.6, ["thigh"], [{"kind": "bench", "at": [-.5, .42, 0], "size": [.4, .06, .35]}],
-                               cycle(bulg_top, w(bulg_low, torso=[.15, .99, 0], neck=[.2, .98, 0]), [0, .8, 0], [.03, .54, 0]))
+                               cycle(bulg_top, w(bulg_low, torso=[.24, .97, 0], neck=[.28, .96, 0]), [0, .8, 0], [.03, .54, 0]))
 
 # Dips — on parallel bars or rings, the body lowered by the elbows.
 dip_top = w(STAND, upperArm=[0, -1, .15], forearm=[0, -1, .05], thigh=[.1, -1, .05], shin=[-.6, -.8, 0], foot=[.2, -1, 0])
@@ -204,8 +277,8 @@ floor_back = {"torso": [-1, 0, 0], "neck": [-1, .1, 0], "upperArm": [-.5, .3, .8
               "thigh": [.6, .75, .08], "shin": [.45, -.9, 0], "foot": [1, -.1, 0]}
 M["crunch"] = m(2.0, ["torso"], [{"kind": "mat", "at": [0, .01, 0], "size": [1.7, .02, .6]}],
                 cycle(floor_back, w(floor_back, torso=[-.85, .5, 0], neck=[-.7, .7, 0]), [0, .12, 0], [0, .12, 0]))
-M["sit-up"] = m(2.6, ["torso"], [{"kind": "mat", "at": [0, .01, 0], "size": [1.7, .02, .6]}],
-                cycle(floor_back, w(floor_back, torso=[.2, 1, 0], neck=[.3, 1, 0]), [0, .12, 0], [0, .12, 0]))
+M["sit-up"] = m(2.8, ["torso"], [{"kind": "mat", "at": [0, .01, 0], "size": [1.7, .02, .6]}],
+                cycle(floor_back, w(floor_back, torso=[-.18, 1, 0], neck=[-.02, 1, 0]), [0, .12, 0], [0, .12, 0]))
 
 # Curl, lateral raise — standing, dumbbells.
 M["dumbbell-curl"] = m(2.2, ["upperArm"], [{"kind": "dumbbells"}],
@@ -216,10 +289,10 @@ M["lateral-raise"] = m(2.4, ["upperArm"], [{"kind": "dumbbells"}],
                              [0, .9, 0], [0, .9, 0]))
 
 # Plank — on the forearms, the body a straight line, breathing.
-plank = {"torso": [-1, .05, 0], "neck": [-1, .1, 0], "upperArm": [0, -1, 0], "forearm": [-1, -.02, -.1],
-         "thigh": [1, -.25, .05], "shin": [1, -.25, 0], "foot": [.7, -.55, 0]}
+plank = {"torso": [-1, .02, 0], "neck": [-1, .1, 0], "upperArm": [0, -1, 0], "forearm": [-1, -.02, -.1],
+         "thigh": [1, -.21, .04], "shin": [1, -.21, 0], "foot": [-.2, -.98, 0]}
 M["plank"] = m(3.0, ["torso"], [{"kind": "mat", "at": [.1, .01, 0], "size": [1.8, .02, .6]}],
-               [(0, [0, .33, 0], plank), (.5, [0, .35, 0], plank), (1, [0, .33, 0], plank)], still=.5)
+               [(0, [0, .34, 0], plank), (.5, [0, .35, 0], plank), (1, [0, .34, 0], plank)], still=.5)
 
 # Pull-up — hanging, pulled until the chin clears the bar.
 hang = {"torso": [0, 1, 0], "neck": [.05, 1, 0], "upperArm": [0, 1, .3], "forearm": [0, 1, .3],
@@ -228,12 +301,12 @@ pulled = w(hang, torso=[-.15, 1, 0], upperArm=[0, -.3, .95], forearm=[0, .91, -.
 M["pull-up"] = m(2.6, ["upperArm", "torso"], [{"kind": "pullUpBar"}], cycle(hang, pulled, [0, 1.125, 0], [0, 1.5, 0]))
 
 # Push-up — hands under the shoulders, the body lowered as one line.
-pu_top = {"torso": [-.953, .3, 0], "neck": [-.95, .35, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05],
-          "thigh": [.953, -.3, .04], "shin": [.953, -.3, 0], "foot": [.7, -.6, 0]}
-pu_low = w(pu_top, torso=[-1, .03, 0], neck=[-1, .1, 0], thigh=[1, -.03, .04], shin=[1, -.03, 0],
+pu_top = {"torso": [-.94, .34, 0], "neck": [-.94, .38, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05],
+          "thigh": [.94, -.34, .04], "shin": [.94, -.34, 0], "foot": [-.35, -.94, 0]}
+pu_low = w(pu_top, torso=[-1, .04, 0], neck=[-1, .1, 0], thigh=[1, -.04, .04], shin=[1, -.04, 0],
            upperArm=[.3, -.25, .92], forearm=[-.09, -.47, -.88])
 M["push-up"] = m(2.2, ["upperArm", "torso"], [{"kind": "mat", "at": [.1, .01, 0], "size": [1.8, .02, .7]}],
-                 cycle(pu_top, pu_low, [0, .43, 0], [-.04, .204, 0]))
+                 cycle(pu_top, pu_low, [0, .45, 0], [-.05, .2, 0]))
 
 # Ring row — heels on the floor, the body pulled up to the rings.
 rr_low = {"torso": [-.906, .423, 0], "neck": [-.9, .45, 0], "upperArm": [0, 1, .15], "forearm": [0, 1, .1],
@@ -257,50 +330,77 @@ M["hip-thrust"] = m(2.6, ["thigh"], [{"kind": "bench", "at": [-.62, .42, 0], "si
                     cycle(ht_low, ht_top, [-.05, .22, 0], [0, .5, 0]))
 
 # Quadruped (cat and cow) — on hands and knees, the head up then down.
-quad = {"torso": [-1, .1, 0], "neck": [-.8, .6, 0], "upperArm": [0, -1, .05], "forearm": [0, -1, 0],
+quad = {"torso": [-.97, .24, 0], "neck": [-.8, .6, 0], "upperArm": [0, -1, .05], "forearm": [0, -1, 0],
         "thigh": [0, -1, .05], "shin": [1, -.05, 0], "foot": [1, 0, 0]}
-M["cat-cow"] = m(4.0, ["torso"], [{"kind": "mat", "at": [.05, .01, 0], "size": [1.5, .02, .6]}],
-                 cycle(quad, w(quad, torso=[-1, .2, 0], neck=[-.6, -.8, 0]), [.25, .5, 0], [.25, .55, 0], hold=.15))
-
-# Child's pose — kneeling, sitting back on the heels, arms long on the floor, breathing.
-child = {"torso": [-.9, -.15, 0], "neck": [-.9, -.3, 0], "upperArm": [-1, -.3, .1], "forearm": [-1, -.1, .05],
-         "thigh": [-.7, -.7, .15], "shin": [1, -.05, 0], "foot": [1, .3, 0]}
-M["child-pose"] = m(4.0, ["torso"], [{"kind": "mat", "at": [-.1, .01, 0], "size": [1.5, .02, .7]}],
-                    [(0, [.25, .32, 0], child), (.5, [.25, .36, 0], w(child, torso=[-.9, -.05, 0])), (1, [.25, .32, 0], child)])
-
-# 90/90 — seated, the front leg across, the back leg to the side; the trunk leans over the front shin.
-ninety = {"torso": [.1, 1, 0], "neck": [.1, 1, 0], "upperArm": [.2, -1, .3], "forearm": [.5, -.5, 0],
-          "thigh": [1, 0, .25], "shin": [-.1, 0, -1], "foot": [-.1, 0, -1],
-          "thighR": [0, 0, -1], "shinR": [-1, 0, 0], "footR": [-1, 0, 0],
-          "upperArmR": [.2, -1, -.3], "forearmR": [.5, -.5, 0]}
-M["ninety-ninety"] = m(4.0, ["thigh"], [{"kind": "mat", "at": [0, .01, -.2], "size": [1.4, .02, 1.2]}],
-                       cycle(ninety, w(ninety, torso=[.6, .8, 0], neck=[.7, .7, 0]), [0, .12, 0], [0, .12, 0], hold=.15))
-
-# Clamshell — lying on the right side, knees bent, the top knee opening.
-shell = {"torso": [-1, 0, 0], "neck": [-1, 0, 0], "upperArm": [.9, .1, .3], "forearm": [.9, .1, .2],
-         "upperArmR": [-.3, 0, .95], "forearmR": [-.9, .2, .1],
-         "thigh": [.6, 0, .8], "shin": [.9, 0, -.4], "foot": [1, 0, 0],
-         "thighR": [.6, 0, .8], "shinR": [.9, 0, -.4], "footR": [1, 0, 0]}
-M["clamshell"] = m(2.4, ["thigh"], [{"kind": "mat", "at": [0, .01, .15], "size": [1.6, .02, .8]}],
-                   cycle(shell, w(shell, thigh=[.5, .6, .62], shin=[.9, .2, -.4]), [0, .22, 0], [0, .22, 0]),
-                   lateral=[0, 1, 0])
-
-def grip(anchor, offset, half_width):
-    """Hands on a bar the body carries: `offset` from a joint, `half_width` out to each side."""
-    return lambda j, side, t=0: add(add(j[anchor], offset), [0, 0, 1], side * half_width)
+M["cat-cow"] = planted(m(4.0, ["torso"], [{"kind": "mat", "at": [.05, .01, 0], "size": [1.5, .02, .6]}],
+                 cycle(quad, w(quad, torso=[-.97, .22, 0], neck=[-.75, -.66, 0]), [.25, .49, 0], [.25, .49, 0], hold=.15)),
+                       feet=False, hands=True, elbow=(.3, 0, 1))
 
 def fixed(point, half_width):
     """Hands on something that does not move: the body moves around it."""
     return lambda j, side, t=0: [point[0], point[1], side * half_width]
 
-for name in ["deadlift", "bodyweight-squat", "goblet-squat", "split-squat", "bulgarian-split-squat", "glute-bridge"]:
+# Child's pose — kneeling, sitting back on the heels, arms long on the floor, breathing.
+child = {"torso": [-.98, .2, 0], "neck": [-.85, -.5, 0], "upperArm": [-1, -.3, .1], "forearm": [-1, -.1, .05],
+         "thigh": [-.8, -.43, .42], "shin": [1, -.02, -.1], "foot": [1, 0, 0]}
+M["child-pose"] = planted(m(4.0, ["torso"], [{"kind": "mat", "at": [-.1, .01, 0], "size": [1.5, .02, .7]}],
+                            [(0, [.25, .28, 0], child), (.5, [.25, .28, 0], w(child, torso=[-.97, .24, 0])), (1, [.25, .28, 0], child)]),
+                          feet=False, hand_target=fixed([-.68, .07, 0], .24), elbow=(0, .3, 1))
+
+# 90/90 — seated, the front leg across, the back leg to the side; the trunk leans over the front shin.
+# The pelvis tilts toward the front leg, as sitting between a hip turned out and a hip turned in asks.
+ninety = {"torso": [.1, .9, .42], "neck": [.1, .95, .3], "upperArm": [.2, -1, .3], "forearm": [.5, -.5, 0],
+          "thigh": [1, -.04, .12], "shin": [-.12, -.05, -1], "foot": [-.1, 0, -1],
+          "thighR": [.55, -.2, -.82], "shinR": [-.9, -.1, -.42], "footR": [-1, 0, -.4],
+          "upperArmR": [.2, -1, -.3], "forearmR": [.5, -.5, 0]}
+M["ninety-ninety"] = planted(m(4.0, ["thigh"], [{"kind": "mat", "at": [0, .01, -.2], "size": [1.4, .02, 1.2]}],
+                       cycle(ninety, w(ninety, torso=[.55, .76, .35], neck=[.6, .72, .3]), [0, .14, 0], [0, .14, 0], hold=.15), lateral=[0, -.42, .91]),
+                       feet=False, hand_target=lambda j, side, t: add(lerp([.27, .25, .02], [.44, .15, .02], beat(t, .15)), [0, 0, 1], side * .18), elbow=(-.5, .1, 1))
+
+# Clamshell — lying on the right side, knees bent, the top knee opening.
+shell = {"torso": [-1, 0, 0], "neck": [-1, 0, 0], "upperArm": [.9, .1, .3], "forearm": [.9, .1, .2],
+         "upperArmR": [-.3, .35, .9], "forearmR": [-.9, .1, .1],
+         "thigh": [.6, 0, .8], "shin": [.9, 0, -.4], "foot": [1, 0, 0],
+         "thighR": [.6, 0, .8], "shinR": [.9, 0, -.4], "footR": [1, 0, 0]}
+M["clamshell"] = m(2.4, ["thigh"], [{"kind": "mat", "at": [0, .01, .15], "size": [1.6, .02, .8]}],
+                   cycle(shell, shell, [0, .22, 0], [0, .22, 0]), lateral=[0, 1, 0])
+# The heels stay together: the top knee opens about the line from its hip to its ankle.
+def opened(motion, angle):
+    out = json.loads(json.dumps(motion)); n = frames_of(motion); out["linear"] = True; out["keys"] = []
+    for i in range(n + 1):
+        p, d = pose(motion, i / n); j = posed(motion, p, d); axis = sub(j["ankleL"], j["hipL"])
+        out["keys"].append({"t": i / n, "p": p, "d": dict(d, **{k: turn(norm(d[k]), axis, angle * beat(i / n)) for k in ("thigh", "shin")})})
+    return out
+
+def on_back_elbow(j, side, t=0):
+    """Under a bar on the back the elbows point down along the trunk and a little behind it."""
+    front, up, left = trunk_axes(j)
+    return add(add([-c for c in up], front, -.45), left, side * .35)
+
+def riding(offset, half_width):
+    """Hands on a bar the trunk carries: `offset` in the trunk's own frame, `half_width` out."""
+    return lambda j, side, t=0: on_trunk(j, [offset[0], offset[1], side * half_width])
+
+M["clamshell"] = opened(M["clamshell"], -.75)
+
+def grip(anchor, offset, half_width):
+    """Hands on a bar the body carries: `offset` from a joint, `half_width` out to each side."""
+    return lambda j, side, t=0: add(add(j[anchor], offset), [0, 0, 1], side * half_width)
+
+for name in ["deadlift", "bodyweight-squat", "goblet-squat", "bulgarian-split-squat"]:
     M[name] = planted(M[name])
+# In a split stance the back foot stands on its toes, the heel high: flat, the ankle would fold past its range.
+REAR = {"R": [-.5, .18, -.1]}
+M["split-squat"] = planted(M["split-squat"], at=REAR)
+# The shoulders stay on the mat, the trunk turns about them; the hands press the floor beside the hips.
+M["glute-bridge"] = planted(M["glute-bridge"], pin="chest", hands=True, elbow=(0, .3, 1))
 # The bar rides on the back: the hands hold it all the way down.
-on_back = grip("chest", [-.06, .04, 0], .42)
+on_back = riding([-.06, .04, 0], .42)
 for name in ["back-squat", "barbell-lunge"]:
-    M[name] = planted(M[name], hand_target=on_back, elbow=(-.2, -1, .2))
+    M[name] = planted(M[name], hand_target=on_back, elbow=on_back_elbow, at=REAR if "lunge" in name else None)
 M["hip-thrust"] = planted(M["hip-thrust"], hand_target=grip("pelvis", [-.05, .13, 0], .32), elbow=(0, .2, 1))
-M["push-up"] = planted(M["push-up"], feet=False, hands=True, elbow=(.3, .2, 1))
+# The body is one line that turns about the toes.
+M["push-up"] = planted(M["push-up"], feet=False, pin="ankleL", hands=True, elbow=(.3, .2, 1))
 
 # Pull-up — the bar stays put and the body rises to it, the head passing behind the bar.
 BAR = [0, 2.05, 0]
@@ -331,6 +431,11 @@ def keyed(*poses):
 
 MAT = {"kind": "mat", "at": [0, .01, 0], "size": [1.7, .02, .6]}
 
+# Hands by the ears, elbows wide, all the way up: they never pull on the head.
+def by_the_ears(j, side, t=0): return on_trunk(j, [.02, .2, side * .19])
+def elbows_wide(j, side, t=0): front, up, left = trunk_axes(j); return add(add(up, front, .3), left, side)
+for name in ("crunch", "sit-up"): M[name] = planted(M[name], hand_target=by_the_ears, elbow=elbows_wide)
+
 # Overhead press — from the collarbones to overhead, the bar passing in front of the face.
 op_low = w(STAND, upperArm=[.4, -.8, .45], forearm=[0, 1, -.15])
 op_mid = w(STAND, upperArm=[.5, .6, .3], forearm=[-.1, 1, 0])
@@ -348,7 +453,7 @@ M["romanian-deadlift"] = planted(m(2.8, [], [{"kind": "barbell"}], cycle(
 M["romanian-deadlift-dumbbell"] = variant("romanian-deadlift", [{"kind": "dumbbells"}])
 M["good-morning"] = planted(m(2.8, [], [{"kind": "barbellOnBack", "at": [-.06, .04, 0]}], cycle(
     w(STAND, **back_arms), w(rdl_low, **back_arms), [0, .9, 0], [-.18, .86, 0])),
-    hand_target=on_back, elbow=(-.2, -1, .2))
+    hand_target=on_back, elbow=on_back_elbow)
 
 # Front squat — the bar on the front of the shoulders, elbows high, the trunk upright.
 front_arms = {"upperArm": [.9, -.25, .25], "forearm": [-.9, .35, -.15]}
@@ -400,14 +505,18 @@ def legs(left, right):
     out = dict(left)
     for k, v in right.items(): out[k + "R"] = [v[0], v[1], -v[2]]
     return out
-climb_l = w(pu_top, **legs(tucked, straight))
-climb_r = w(pu_top, **legs(straight, tucked))
-# The legs cross under the hips: knees low, shins level, so no foot goes through the floor.
-passing = {"thigh": [0, -1, .04], "shin": [1, 0, 0], "foot": [.9, .2, 0]}
-climb_mid = w(pu_top, **legs(passing, passing))
-M["mountain-climber"] = m(1.2, [], [{"kind": "mat", "at": [.1, .01, 0], "size": [1.8, .02, .7]}], keyed(
-    (0, [0, .43, 0], climb_l), (.25, [0, .43, 0], climb_mid), (.5, [0, .43, 0], climb_r),
-    (.75, [0, .43, 0], climb_mid), (1, [0, .43, 0], climb_l)), still=0)
+CLIMB = 1.6
+back_foot, front_foot = [.782, .165, .1], [.08, .2, .1]
+climb_foot = [(0, back_foot), (.1, back_foot), (.37, [.42, .33, .12]), (.62, front_foot), (.72, front_foot), (.97, [.42, .33, .12]), (1.24, back_foot), (CLIMB, back_foot)]
+def climb_feet(s, hips):
+    out = {}
+    for side, late, sg in (("L", 0, 1), ("R", CLIMB / 2, -1)):
+        x, y, z = monotone(climb_foot, (s + late) % CLIMB)
+        hip = add(hips, [0, 0, 1], sg * HH); out[side] = unlocked(hip, [x, y, sg * z], math.dist([0, .46, .1], back_foot))
+    return out
+# One foot goes back as the other knee comes in; the hips and the shoulders stay where they are.
+M["mountain-climber"] = by_frame(CLIMB, [{"kind": "mat", "at": [.1, .01, 0], "size": [1.8, .02, .7]}], lambda s: ([0, .46, 0], w(pu_top, torso=[-.947, .32, 0])),
+                                 climb_feet, knee=(-1, -.6, .5), still=0, toes=-1)
 
 # Kettlebell swing — hinged with the bell between the legs, then driven up to chest height.
 swing_low = {"torso": [.8, .6, 0], "neck": [.8, .6, 0], "upperArm": [-.3, -1, .05], "forearm": [-.4, -1, -.05],
@@ -431,32 +540,25 @@ M["reverse-fly"] = m(2.4, [], [{"kind": "dumbbells"}], cycle(
 M["dumbbell-lunge"] = variant("split-squat", [{"kind": "dumbbells"}])
 
 # ---- what is held stays clear of the body (found by `collisions`, 2026-11-28) -----------------
-def beat(t, hold=.1):
-    """A repetition's shape: 0 at the start, 1 at its middle, held a moment at each end."""
-    def smooth(r): return r * r * (3 - 2 * r)
-    if t <= hold: return 0
-    if t < .5: return smooth((t - hold) / (.5 - hold))
-    if t <= .5 + hold: return 1
-    return 1 - smooth((t - .5 - hold) / (.5 - hold))
-
 def leg_front(j, y):
-    """How far forward the legs reach at height y: a bar hangs in front of that."""
-    xs = []
+    """How far forward a bar at height `y` has to be to pass in front of the legs. A leg pushes it the
+    less the further above or below it is, so the bar never jumps as a knee goes by."""
+    out = -9
     for side in "LR":
         for a_, b_ in ((j["hip" + side], j["knee" + side]), (j["knee" + side], j["ankle" + side])):
-            lo, hi = sorted((a_[1], b_[1]))
-            if lo - .08 <= y <= hi + .08:
-                k = 0 if abs(b_[1] - a_[1]) < 1e-6 else min(max((y - a_[1]) / (b_[1] - a_[1]), 0), 1)
-                xs.append(a_[0] + (b_[0] - a_[0]) * k)
-    return max(xs) if xs else max(j["hipL"][0], j["ankleL"][0])
+            dx, dy, up = b_[0] - a_[0], b_[1] - a_[1], y - a_[1]
+            k = min(max((up * dy + dx / 8) / max(dy * dy, 1e-6), 0), 1)
+            out = max(out, a_[0] + dx * k + .13 - 4 * (up - k * dy) ** 2)
+    return out
 
 def hanging(j, t=0):
     """A bar in straight arms: under the shoulders, pushed in front of the legs, never under the floor."""
-    cx, cy = j["chest"][0], j["chest"][1]
+    cx, cy = lerp(j["shoulderL"], j["shoulderR"], .5)[:2]
     x, y = cx, cy - .53
-    for _ in range(3):
-        x = max(cx, leg_front(j, y) + .12)
-        y = max(cy - math.sqrt(max(.53 ** 2 - (x - cx) ** 2, .01)), .21)
+    def above(a, b): return (a + b + math.sqrt((a - b) ** 2 + .0016)) / 2  # the greater, one easing into the other
+    for _ in range(12):
+        x += (min(above(cx, leg_front(j, y)) - .005, cx + .45) - x) * .6
+        y = above(cy - math.sqrt(max(.53 ** 2 - (x - cx) ** 2, .01)), .205)
     return [x, y, 0]
 
 def held(name, target, half, elbow, feet=False):
@@ -500,7 +602,7 @@ def upright_path(j, t):
 held("upright-row", upright_path, .12, (0, .5, 1))
 # Dumbbells are thicker than a bar: a hand's width further from the trunk.
 M["upright-row-dumbbell"] = variant("upright-row", [{"kind": "dumbbells"}])
-held("upright-row-dumbbell", lambda j, t: add(upright_path(j, t), [.09, 0, 0]), .17, (0, .5, 1))
+held("upright-row-dumbbell", lambda j, t: add(upright_path(j, t), [.09, .03 * (1 - beat(t)), 0]), .17, (0, .5, 1))
 def raise_path(j, t):
     angle = math.radians(24 + 66 * beat(t))
     return add(lerp(j["shoulderL"], j["shoulderR"], .5), [math.sin(angle) * .53, -math.cos(angle) * .53, 0])
@@ -516,14 +618,14 @@ M["overhead-press-dumbbell"] = m(2.6, [], [{"kind": "dumbbells"}], cycle(dp_low,
 # Front squat: the bar rests on the front of the shoulders, the hands under it.
 on_front = [.15, .02, 0]
 M["front-squat"]["props"] = [{"kind": "barbellOnBack", "at": on_front}]
-M["front-squat"] = planted(M["front-squat"], hand_target=grip("chest", on_front, .3), elbow=(1, -.3, .2))
+M["front-squat"] = planted(M["front-squat"], hand_target=riding(on_front, .3), elbow=(1, -.3, .2))
 
 # Russian twist: the weight passes over the thighs, from one side to the other.
 def twist_path(j, t):
     side = math.cos(2 * math.pi * t)
     return [.12, .5 + .1 * (1 - side * side), .15 * side]
 M["russian-twist"] = planted(m(2.4, [], [MAT, {"kind": "kettlebell"}], keyed((0, FP, twist), (1, FP, twist))),
-                             feet=False, samples=13, elbow=(0, -1, 0),
+                             feet=False, elbow=(0, -1, 0),
                              hand_target=lambda j, side, t: add(twist_path(j, t), [0, 0, 1], side * .06))
 
 # Benches the body rests on, not in.
@@ -624,12 +726,12 @@ M["calf-raise"] = m(1.8, [], NEUTRAL, cycle(w(STAND, **HANG), w(STAND, foot=[.71
 # With a barbell (or a Smith machine's bar) on the back: the same rise, the hands holding the bar.
 M["calf-raise-barbell"] = planted(m(1.8, [], [{"kind": "barbellOnBack", "at": [-.06, .04, 0]}], cycle(
     w(STAND, **back_arms), w(STAND, foot=[.71, -.7, 0], **back_arms), STOOD, [.057, 1.0, 0])),
-    feet=False, hand_target=on_back, elbow=(-.2, -1, .2))
+    feet=False, hand_target=on_back, elbow=on_back_elbow)
 
 # Shrug — straight arms, the shoulders drawn up to the ears.
 M["shrug"] = planted(m(1.8, [], [{"kind": "barbell"}], cycle(
     w(STAND, lift=[0, 0, 0]), w(STAND, lift=[.08, 0, 0]), STOOD, STOOD)), feet=False, elbow=(-.2, -1, .3),
-    hand_target=lambda j, side, t: add(add(hanging(j), [0, .08 * beat(t), 0]), [0, 0, 1], side * .3))
+    hand_target=lambda j, side, t: add(hanging(j), [0, 0, 1], side * .3))
 
 # Seated: on a bench, thighs level, feet on the floor.
 SEAT = {"thigh": [1, -.05, .12], "shin": [0, -1, 0], "foot": [1, -.1, 0]}
@@ -680,26 +782,44 @@ M["incline-bench-press-dumbbell"] = m(2.6, [], incline_props + [{"kind": "dumbbe
 # Bench dip — hands on a bench behind, heels on the floor, the body lowered by the elbows.
 bd_top = w(STAND, torso=[0, 1, 0], neck=[.1, 1, 0], upperArm=[-.45, -.9, .1], forearm=[-.45, -.9, .05],
            thigh=[.95, -.3, .05], shin=[.6, -.8, 0], foot=[.3, .95, 0])
-bd_low = w(bd_top, torso=[.05, 1, 0])
-M["bench-dip"] = planted(m(2.4, [], [{"kind": "bench", "at": [-.45, .44, 0], "size": [.4, .06, .6]}],
-                           cycle(bd_top, bd_low, [0, .5, 0], [.02, .27, 0])), hands=True, elbow=(-1, .2, .3))
+bd_low = w(bd_top, torso=[.12, 1, 0])
+M["bench-dip"] = planted(m(2.4, [], [{"kind": "bench", "at": [-.43, .44, 0], "size": [.4, .06, .6]}],
+                           cycle(bd_top, bd_low, [0, .5, 0], [.0, .365, 0])), hands=True, elbow=(-1, .2, .3))
 
 # Jumping jack — feet and hands apart and back, a hop between.
-jj_in = w(STAND, upperArm=[0, -1, .12], forearm=[0, -1, .1])
-jj_out = w(STAND, thigh=[0, -.94, .33], shin=[0, -.96, .28], upperArm=[0, .85, .53], forearm=[0, .95, .3])
-# Halfway, the arms are level: eased through it, they sweep the arc instead of cutting across it.
-jj_mid = w(STAND, thigh=[0, -.97, .2], shin=[0, -.98, .17], upperArm=[0, 0, 1], forearm=[0, .1, 1])
-M["jumping-jack"] = m(1.2, [], [], keyed((0, STOOD, jj_in), (.25, [0, .885, 0], jj_mid), (.5, [0, .87, 0], jj_out),
-                                         (.75, [0, .885, 0], jj_mid), (1, STOOD, jj_in)), still=.5)
+# Two hops: the arms swing the whole way round, the feet move only while the body is in the air.
+JACK = 1.3
+jack_y = bounding(JACK, [(.205, .985, .445, .925), (.855, .925, 1.095, .985)])
+def jack_body(s):
+    a = math.radians(8 + 142 * (1 - math.cos(2 * math.pi * s / JACK)) / 2)
+    return [0, jack_y(s), 0], w(STAND, upperArm=[0, -math.cos(a), math.sin(a)], forearm=[0, -math.cos(a + .1), math.sin(a + .1)], foot=[.85, -.5, 0])
+def jack_feet(s, hips):
+    out = monotone([(0, [.12]), (.205, [.12]), (.445, [.4]), (.855, [.4]), (1.095, [.12]), (JACK, [.12])], s)[0]
+    top = .985 if s < .205 or s > 1.095 else .925
+    y = .165 + .85 * (jack_y(s) - top) if s <= .205 or .445 <= s <= .855 or s >= 1.095 else .165 + jack_y(s) - lerp([.985] * 3, [.925] * 3, (out - .12) / .28)[0]
+    return {"L": [0, y, out], "R": [0, y, -out]}
+M["jumping-jack"] = by_frame(JACK, [], jack_body, jack_feet, flights=[(.205, .445), (.855, 1.095)])
 
-# Jump squat — down into the squat, up into the air, landing soft.
-bw = [k for k in M["bodyweight-squat"]["keys"] if k["t"] <= .5]
-air = mirrored(w(STAND, thigh=[0, -1, .04], shin=[0, -1, 0], foot=[.5, -.87, 0], upperArm=[.2, 1, .15], forearm=[.15, 1, .1]))
-top0 = bw[0]
-M["jump-squat"] = {"duration": 2.4, "props": [], "still": .5, "linear": True, "keys":
-    [{"t": round(k["t"] * .9, 4), "p": k["p"], "d": k["d"]} for k in bw] +
-    [{"t": .62, "p": [0, 1.12, 0], "d": air}, {"t": .72, "p": [0, 1.0, 0], "d": mirrored(w(air, upperArm=[.8, .6, .15], forearm=[.8, .6, .1]))},
-     {"t": .84, "p": top0["p"], "d": top0["d"]}, {"t": 1, "p": top0["p"], "d": top0["d"]}]}
+# Jump squat — down into the squat, up into the air, landing soft on the balls of the feet.
+LEAVES, LANDS = 1.3, 101 / 60
+jump_y = bounding(2.4, [(LEAVES, .975, LANDS, .975)], [(0, .902), (.15, .902), (.85, .52), (1.95, .74), (2.35, .902)])
+def squat_at(y):
+    """The bodyweight squat's trunk when the hips are at height `y`."""
+    k = min(max((.9 - y) / .4, 0), 1)
+    return {"torso": [.55 * k, 1 - .17 * k, 0], "neck": [.08 + .52 * k, 1 - .2 * k, 0]}
+def spring_foot(s, y, leaves, lands, top):
+    """The height of an ankle around a leap: flat, up on the toes as fast as the body leaves, hanging, down again."""
+    v = G * (lands - leaves) / 2; roll = .2 / v
+    if s < leaves: return ANKLE + .1 * max(1 - (leaves - s) / roll, 0) ** 2
+    if s > lands: return ANKLE + .1 * max(1 - (s - lands) / roll, 0) ** 2
+    return .165 + y - top
+def jump_body(s):
+    arms_ = monotone([(0, [80]), (.15, [80]), (.85, [100]), (1.28, [172]), (1.7, [172]), (2.3, [80]), (2.4, [80])], s)[0]
+    a = math.radians(arms_); arm = [math.sin(a), -math.cos(a), .1]
+    return [0, jump_y(s), 0], w(STAND, **squat_at(jump_y(s)), upperArm=arm, forearm=arm)
+M["jump-squat"] = by_frame(2.4, [], jump_body, lambda s, hips: {k: [0, spring_foot(s, jump_y(s), LEAVES, LANDS, .975), z] for k, z in (("L", .125), ("R", -.125))},
+                           over=lambda s: (MID_FOOT + .05 * min(max(1 - abs(s - LEAVES) / .3, 1 - abs(s - LANDS) / .3, float(LEAVES < s < LANDS), 0), 1), None, 1),
+                           flights=[(LEAVES, LANDS)])
 
 # V-up — from flat, arms overhead, to a V balanced on the hips.
 vflat = w(on_back_floor, upperArm=[-1, .08, .15], forearm=[-1, .08, .1], **legs_low)
@@ -713,11 +833,14 @@ knee_in = {"thigh": [.35, .93, .05], "shin": [.95, -.2, 0], "foot": [1, .1, 0]}
 leg_out = {"thigh": [1, .28, .05], "shin": [1, .28, 0], "foot": [1, .4, 0]}
 M["bicycle-crunch"] = m(1.6, [], [MAT], keyed(
     (0, FP, w(bc, **legs(knee_in, leg_out))), (.5, FP, w(bc, **legs(leg_out, knee_in))), (1, FP, w(bc, **legs(knee_in, leg_out)))))
+M["bicycle-crunch"] = planted(M["bicycle-crunch"], feet=False, hand_target=by_the_ears, elbow=elbows_wide)
 
 # Reverse crunch — on the back, knees bent, the hips curled off the floor.
+# The pelvis rolls up off the mat, the shoulders stay on it, the hands press beside the hips.
 rc_low = w(on_back_floor, thigh=[.1, 1, .05], shin=[1, 0, 0], foot=[1, .2, 0])
-rc_top = w(on_back_floor, thigh=[-.45, .9, .05], shin=[.95, .3, 0], foot=[1, .4, 0])
-M["reverse-crunch"] = m(2.2, [], [MAT], cycle(rc_low, rc_top, FP, [.02, .17, 0]))
+rc_top = w(on_back_floor, torso=[-.94, -.34, 0], thigh=[-.62, .78, .05], shin=[.8, .6, 0], foot=[1, .4, 0])
+M["reverse-crunch"] = planted(m(2.2, [], [MAT], cycle(rc_low, rc_top, FP, FP)), feet=False, pin="chest",
+                              hand_target=fixed([.04, .07, 0], .26), elbow=(0, .3, 1))
 
 # Dead bug — on the back, arms up, knees at 90°: one arm and the other leg go long, in turn.
 db_n = mirrored(w(on_back_floor, upperArm=[0, 1, .15], forearm=[0, 1, .12], thigh=[0, 1, .1], shin=[1, 0, 0], foot=[1, .3, 0]))
@@ -728,10 +851,10 @@ M["dead-bug"] = m(3.2, [], [MAT], keyed((0, FP, db_n), (.25, FP, db_a), (.5, FP,
 # Side plank — on the right forearm, the body one straight line, breathing.
 sp = {"torso": [-.94, .33, 0], "neck": [-.94, .33, 0], "upperArm": [0, 1, .05], "forearm": [0, 1, 0],
       "upperArmR": [0, -1, .1], "forearmR": [-.15, 0, 1],
-      "thigh": [.94, -.33, .02], "shin": [.94, -.33, 0], "foot": [0, 0, 1],
-      "thighR": [.94, -.33, -.02], "shinR": [.94, -.33, 0], "footR": [0, 0, 1]}
+      "thigh": [.97, -.24, .02], "shin": [.97, -.24, 0], "foot": [0, 0, 1],
+      "thighR": [.97, -.24, -.02], "shinR": [.97, -.24, 0], "footR": [0, 0, 1]}
 M["side-plank"] = m(3.0, [], [{"kind": "mat", "at": [.1, .01, .1], "size": [1.8, .02, .7]}],
-                    [(0, [0, .375, 0], sp), (.5, [0, .355, 0], sp), (1, [0, .375, 0], sp)], lateral=[0, 1, 0])
+                    [(0, [0, .378, 0], sp), (.5, [0, .368, 0], sp), (1, [0, .378, 0], sp)], lateral=[0, 1, 0])
 
 # Side bend — standing, a dumbbell in each hand, the trunk leaning to one side then the other.
 # The arms stay along the trunk's sides: the hand on the bending side slides down the thigh.
@@ -748,7 +871,7 @@ wide = w(STAND, thigh=[0, -.94, .33], shin=[0, -.94, .33], **back_arms)
 ll_keys = cycle(wide, w(wide, torso=[.45, .9, 0], neck=[.5, .87, 0]), [0, .87, 0], [-.15, .6, .22])
 at_chest = lambda j, side, t=0: add(add(j["chest"], [.32, -.14, 0]), [0, 0, 1], side * .12)
 M["lateral-lunge-barbell"] = planted(m(2.6, [], [{"kind": "barbellOnBack", "at": [-.06, .04, 0]}], ll_keys),
-    hand_target=on_back, elbow=(-.2, -1, .2))
+    hand_target=on_back, elbow=on_back_elbow)
 M["lateral-lunge"] = planted(m(2.6, [], [], ll_keys), hand_target=at_chest, elbow=(.2, -1, .6))
 M["lateral-lunge-dumbbell"] = planted(m(2.6, [], [{"kind": "dumbbells", "hand": "L"}], ll_keys),
     hand_target=at_chest, elbow=(.2, -1, .6))
@@ -764,12 +887,17 @@ M["sumo-squat"] = planted(m(2.8, [], [{"kind": "kettlebell"}], cycle(
 # The box stands under the left foot only, so the right leg passes beside it.
 su_low = w(STAND, thigh=[.85, -.35, .04], shin=[0, -1, 0], thighR=[0, -1, -.04], shinR=[0, -1, 0], footR=[1, 0, 0], **HANG)
 su_top = w(su_low, thighR=[.75, -.66, -.04], shinR=[0, -1, 0], footR=[1, -.3, 0])
+def stepped(j, side, t):
+    """The back foot leaves the floor straight up, then its knee rises in front of the hips."""
+    k = beat(t); up = add(j["pelvis"], [.315, -.7, -.1])
+    return bezier([-.02, ANKLE, -.1], [-.06, .42, -.1], up, k)
 box = {"kind": "block", "at": [.4, .125, .12], "size": [.45, .25, .26]}
-M["step-up"] = planted(m(2.6, [], NEUTRAL + [box], cycle(su_low, su_top, [0, .87, 0], [.36, 1.12, 0])), feet="L", knee=(1, 0, .1))
+M["step-up"] = planted(m(2.6, [], NEUTRAL + [box], cycle(su_low, su_top, [0, .87, 0], [.36, 1.12, 0])), feet="L", knee=(1, 0, .1),
+                       free_foot=stepped)
 
 # Side leg raise — lying on the right side, legs long, the top leg lifted.
 sl = {"torso": [-1, 0, 0], "neck": [-1, 0, 0], "upperArm": [.9, .1, .3], "forearm": [.9, .1, .2],
-      "upperArmR": [-.3, 0, .95], "forearmR": [-.9, .2, .1],
+      "upperArmR": [-.3, .35, .9], "forearmR": [-.9, .1, .1],
       "thigh": [1, 0, .05], "shin": [1, 0, 0], "foot": [0, 0, 1], "thighR": [1, 0, .05], "shinR": [1, 0, 0], "footR": [0, 0, 1]}
 M["side-leg-raise"] = m(2.2, [], [{"kind": "mat", "at": [0, .01, .15], "size": [1.6, .02, .8]}],
                         cycle(sl, w(sl, thigh=[.9, .43, 0], shin=[.9, .43, 0]), [0, .22, 0], [0, .22, 0]), lateral=[0, 1, 0])
@@ -783,23 +911,34 @@ jh = joints(m(1, [], [], [(0, HX, hx_up)]), 0)
 M["hyperextension"] = m(2.8, [], [box_along(jh["kneeL"], lerp(jh["kneeL"], jh["pelvis"], .75), .07, .4, .07, "bench"),
                                   {"kind": "block", "at": [round(jh["ankleL"][0] - .02, 3), round(jh["ankleL"][1] - .1, 3), 0], "size": [.3, .05, .45], "angle": 20}],
                         cycle(hx_up, hx_down, HX, HX))
+def crossed(j, side, t=0):
+    """Arms crossed on the chest, each hand near the other shoulder."""
+    return on_trunk(j, [.2, -.12 - .05 * (side > 0), -side * .07])
+def by_the_ribs(j, side, t=0):
+    front, up, left = trunk_axes(j); return add(add([-c for c in up], front, .3), left, side * .6)
+M["hyperextension"] = planted(M["hyperextension"], feet=False, hand_target=crossed, elbow=by_the_ribs)
 
 # Cobra — prone, the hands under the shoulders, the chest lifted on straight arms.
 prone_legs = {"thigh": [1, -.02, .06], "shin": [1, 0, 0], "foot": [1, -.2, 0]}
 M["cobra"] = planted(m(3.6, [], [{"kind": "mat", "at": [.1, .01, 0], "size": [1.8, .02, .7]}], cycle(
     w(prone_legs, torso=[-1, .05, 0], neck=[-1, .1, 0], upperArm=[0, -1, .1], forearm=[0, -1, 0]),
     w(prone_legs, torso=[-.6, .8, 0], neck=[-.3, .95, 0], upperArm=[0, -1, .1], forearm=[0, -1, 0]), [0, .12, 0], [0, .12, 0], hold=.15)),
-    feet=False, hand_target=fixed([-.45, .08, 0], .27), elbow=(1, 0, .3))
+    feet=False, hand_target=fixed([-.38, .07, 0], .28), elbow=(1, 0, .3))
 
 # Standing hamstring stretch — legs long, the hips pushed back, the trunk folded from the hips, the
 # hands sliding from the knees down to the ankles (redone on the athlete's audit, 2026-11-30: the head
 # hung by the feet with the arms thrown back).
 fold = w(STAND, thigh=[.1, -1, .05], shin=[-.04, -1, 0], foot=[1, -.05, 0])
-fold_low = w(fold, torso=[.72, -.5, 0], neck=[.8, -.35, 0])
+fold_low = w(fold, torso=[.99, -.08, 0], neck=[.97, -.2, 0])
+def down_the_legs(j, side, t):
+    """The hands slide down the front of the legs as the shoulders come lower."""
+    y = j["shoulderL"][1] - .45; hip, knee, ankle = j["hipL"], j["kneeL"], j["ankleL"]
+    a, b = (hip, knee) if y > knee[1] else (knee, ankle)
+    return [a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + .13, y, side * .17]
 M["hamstring-stretch"] = planted(m(4.0, [], [], cycle(
-    w(fold, torso=[.85, -.15, 0], neck=[.9, -.05, 0]), fold_low, [-.1, .86, 0], [-.14, .85, 0], hold=.15)),
-    hand_target=lambda j, side, t: (lambda p_: [p_[0] + .11, p_[1] + .02, side * .17])(lerp(j["kneeL"], j["ankleL"], .1 + .75 * beat(t))),
-    elbow=(.3, -.2, .35))
+    w(fold, torso=[.9, .35, 0], neck=[.92, .3, 0]), fold_low, [-.1, .86, 0], [-.14, .85, 0], hold=.15)),
+    hand_target=down_the_legs,
+    elbow=(0, .3, 1))
 
 # Standing quad stretch — on the right leg, the left heel pulled to the seat by the left hand holding
 # the foot (the athlete's audit, 2026-11-30: the hand hung free beside it).
@@ -821,25 +960,35 @@ ss = w(STAND, upperArm=[0, .9, -.45], forearm=[0, .7, -.7], upperArmR=[0, -1, -.
 M["standing-side-stretch"] = m(4.0, [], [], cycle(w(ss, torso=[0, 1, -.08], neck=[0, 1, -.1]), w(ss, torso=[0, .95, -.32], neck=[0, .93, -.36]), STOOD, STOOD, hold=.15))
 
 # Burpee — squat, hands down, feet back to a plank, back in, and a jump up.
-crouch = mirrored(w(STAND, torso=[.9, .45, 0], neck=[.9, .4, 0], upperArm=[.15, -1, .15], forearm=[0, -1, .05],
-                    thigh=[.9, .2, .2], shin=[-.3, -.95, 0], foot=[1, 0, 0]))
-plank_up = mirrored({"torso": [.953, .3, 0], "neck": [.95, .35, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05],
-                     "thigh": [-.953, -.3, .04], "shin": [-.953, -.3, 0], "foot": [-.7, -.6, 0]})
-kick = mirrored(w(plank_up, thigh=[-.6, -.8, .04], shin=[-.9, -.42, 0], foot=[-.8, .15, 0]))
-# Between the squat and the plank the knees pass under the hips, the shins level, clear of the floor.
-tuck = mirrored(w(plank_up, thigh=[.1, -.99, .04], shin=[-1, .05, 0], foot=[-.6, .8, 0]))
-half = mirrored(w(STAND, torso=[.6, .8, 0], neck=[.6, .8, 0], upperArm=[.4, -.9, .15], forearm=[.3, -.95, .05],
-                  thigh=[.6, -.55, .15], shin=[-.2, -.98, 0], foot=[1, 0, 0]))
-reach = mirrored(w(crouch, upperArm=[1, 0, .15], forearm=[1, .05, .1]))
-arms_front = mirrored(w(STAND, upperArm=[1, 0, .12], forearm=[1, 0, .1]))
-rise = mirrored(w(STAND, torso=[.3, .95, 0], neck=[.3, .95, 0], thigh=[.6, -.8, .1], shin=[-.25, -.97, 0], upperArm=[.6, .8, .15], forearm=[.5, .86, .1]))
-stand_b = mirrored(w(STAND, upperArm=[0, -1, .12], forearm=[0, -1, .1]))
-leap = mirrored(w(STAND, foot=[.5, -.87, 0], upperArm=[.15, 1, .15], forearm=[.1, 1, .1]))
-M["burpee"] = m(4.2, [], [{"kind": "mat", "at": [-.2, .01, 0], "size": [1.8, .02, .7]}], keyed(
-    (0, STOOD, stand_b), (.09, [-.1, .7, 0], half), (.18, [-.2, .38, 0], crouch), (.23, [-.19, .62, 0], tuck), (.29, [-.18, .58, 0], kick), (.36, [-.19, .45, 0], plank_up),
-    (.48, [-.19, .45, 0], plank_up), (.55, [-.18, .58, 0], kick), (.61, [-.19, .62, 0], tuck), (.67, [-.2, .38, 0], crouch),
-    (.73, [-.17, .5, 0], reach), (.79, [-.1, .8, 0], rise), (.86, [0, 1.1, 0], leap), (.93, [0, .95, 0], arms_front), (1, STOOD, stand_b)), still=.36)
-M["burpee"]["linear"] = True  # many short keys: eased, the body would stall at each one
+# Written in seconds: the hands reach the floor, the feet hop back while the arms carry the body, a
+# plank held, the feet hop in, and a real jump — its flight is the time gravity gives it.
+BURPEE, B_UP, B_DOWN = 4.5, 3.25, 3.25 + 19 / 60
+b_keys = [(0, [-.02, .902], [.02, 1]), (.12, [-.02, .902], [.02, 1]), (.5, [-.16, .66], [.66, .75]), (.92, [.1, .57], [1, 0]), (.98, [.1, .57], [1, 0]),
+          (1.4, [.13, .45], [.94, .34]), (1.85, [.13, .45], [.94, .34]), (2.27, [.1, .57], [1, 0]), (2.36, [.1, .57], [1, 0]),
+          (2.8, [-.12, .62], [.62, .78]), (3.23, [.02, .975], [.04, 1]), (3.6, [.02, .975], [.04, 1]), (3.87, [-.1, .78], [.32, .94]), (4.4, [-.02, .902], [.02, 1]), (BURPEE, [-.02, .902], [.02, 1])]
+b_y = bounding(BURPEE, [(B_UP, .975, B_DOWN, .975)], [(2.8, .62), (3.85, .76), (4.4, .902)])
+def b_body(s):
+    p = monotone([(t, q) for t, q, _ in b_keys], s); tr = monotone([(t, q) for t, _, q in b_keys], s)
+    y = b_y(s) if 2.8 < s < 4.4 else p[1]
+    return [p[0], y, 0], w(STAND, torso=[tr[0], tr[1], 0], neck=[tr[0] * .95, tr[1] + .12, 0], foot=[1, 0, 0])
+b_toes = [(0, [0, ANKLE]), (.4, [0, ANKLE]), (.85, [.05, .16]), (.98, [.05, .16]), (1.19, [-.31, .31]), (1.4, [-.655, .165]), (1.85, [-.655, .165]),
+          (2.06, [-.31, .31]), (2.27, [.05, .16]), (2.36, [.05, .16]), (2.9, [0, ANKLE]), (BURPEE, [0, ANKLE])]
+def b_feet(s, hips):
+    x, y = monotone(b_toes, s)
+    if s > 2.95: y = spring_foot(s, b_y(s), B_UP, B_DOWN, .975)
+    out = {"L": [x, y, .125], "R": [x, y, -.125]}
+    if not .98 < s < 2.27: return out
+    return {k: unlocked(add(hips, [0, 0, 1], z), out[k], B_PLANK, .42) for k, z in (("L", HH), ("R", -HH))}
+B_PLANK = math.dist([.13, .45, HH], [-.655, .165, .125])
+def b_over(s):
+    held_ = monotone([(0, [1]), (.35, [1]), (.8, [0]), (2.45, [0]), (2.95, [1]), (BURPEE, [1])], s)[0]
+    return MID_FOOT + .05 * min(max(1 - abs(s - B_UP) / .3, 1 - abs(s - B_DOWN) / .3, float(B_UP < s < B_DOWN), 0), 1), None, held_
+B_HANDS = [(0, lambda j: add(j["chest"], [.06, -.53, 0])), (.6, lambda j: add(j["chest"], [.3, -.4, 0])), (.82, lambda j: [.58, .25, 0]), (1.0, lambda j: [.6, .07, 0]), (2.27, lambda j: [.6, .07, 0]), (2.45, lambda j: [.54, .2, 0]),
+           (2.7, lambda j: add(j["chest"], [.26, -.32, 0])), (3.0, lambda j: add(j["chest"], [.46, .08, 0])), (3.32, lambda j: add(j["chest"], [.1, .52, 0])), (3.54, lambda j: add(j["chest"], [.1, .52, 0])),
+           (3.88, lambda j: add(j["chest"], [.46, -.05, 0])), (4.36, lambda j: add(j["chest"], [.06, -.53, 0])), (BURPEE, lambda j: add(j["chest"], [.06, -.53, 0]))]
+M["burpee"] = by_frame(BURPEE, [{"kind": "mat", "at": [-.05, .01, 0], "size": [1.8, .02, .7]}], b_body, b_feet, over=b_over, flights=[(B_UP, B_DOWN)], still=.35)
+M["burpee"] = planted(M["burpee"], feet=False, elbow=(-.3, 0, 1),
+    hand_target=lambda j, side, t: add(monotone([(q, f(j)) for q, f in B_HANDS], t * BURPEE), [0, 0, 1], side * .22))
 
 # ---- cable station and machines (2026-11-28) ---------------------------------------------------
 def path(a, b, half):
@@ -886,14 +1035,14 @@ M["triceps-pushdown"] = m(2.2, [], [{"kind": "cable", "at": [.45, 2.1, 0], "grip
 # Cable crunch — kneeling, the rope held by the head, the trunk curled down toward the knees.
 kneel = {"thigh": [0, -1, .08], "shin": [-1, -.05, 0], "foot": [-1, 0, 0]}
 M["cable-crunch"] = planted(m(2.4, [], [MAT, {"kind": "cable", "at": [.8, 2.0, 0]}], cycle(
-    w(kneel, torso=[.15, .99, 0], neck=[.2, .98, 0]), w(kneel, torso=[.85, -.4, 0], neck=[.8, -.6, 0]), [0, .49, 0], [-.05, .49, 0])),
-    feet=False, elbow=(1, -.3, .5), hand_target=lambda j, side, t: add(j["head"], [.12, -.04, side * .12]))
+    w(kneel, torso=[.15, .99, 0], neck=[.2, .98, 0]), w(kneel, torso=[.85, -.4, 0], neck=[.8, -.6, 0], thigh=[.12, -1, .08]), [0, .49, 0], [-.05, .49, 0])),
+    feet=False, pin="kneeL", elbow=(1, -.3, .5), hand_target=lambda j, side, t: add(j["head"], [.12, -.04, side * .12]))
 
 # Cable crossover — two high pulleys, the hands brought down and together in front of the hips.
 # The hands go from wide and high to together in front of the hips.
 M["cable-crossover"] = planted(m(2.6, [], [{"kind": "cable", "at": [-.05, 2.05, .95]}], cycle(
-    w(STAND, torso=[.22, .97, 0], neck=[.25, .97, 0]), w(STAND, torso=[.28, .96, 0], neck=[.3, .95, 0]), STOOD, STOOD)), feet=False, elbow=(0, .4, 1),
-    hand_target=lambda j, side, t: add(lerp(add(j["chest"], [-.02, .15, 0]), add(j["chest"], [.42, -.32, 0]), beat(t)), [0, 0, 1], side * (.5 - .44 * beat(t))))
+    w(STAND, torso=[.22, .97, 0], neck=[.25, .97, 0]), w(STAND, torso=[.28, .96, 0], neck=[.3, .95, 0]), STOOD, STOOD)), feet=False, elbow=(-.35, -.1, 1),
+    hand_target=lambda j, side, t: add(bezier(add(j["chest"], [.12, .1, 0]), add(j["chest"], [.4, .05, 0]), add(j["chest"], [.4, -.34, 0]), beat(t)), [0, 0, 1], side * (.49 - .43 * beat(t))))
 
 # Cable lateral raise — the dumbbell raise, a low cable to each hand.
 M["cable-lateral-raise"] = variant("lateral-raise", [{"kind": "cable", "at": [0, .1, .25]}])
@@ -912,7 +1061,7 @@ M["leg-press"] = planted(m(2.8, [], [
     box_along(jl["pelvis"], jl["chest"], .07, .45, .08, "block"),
     {"kind": "block", "at": [.05, .38, 0], "size": [.42, .07, .45], "angle": 10},
     {"kind": "footplate", "at": [.03, .03, 0], "size": [.5, .04, .6], "angle": -46}],
-    [(0, LP, lp_body), (.5, LP, lp_body), (1, LP, lp_body)]), feet=False, hands=True, samples=13,
+    [(0, LP, lp_body), (.5, LP, lp_body), (1, LP, lp_body)]), feet=False, hands=True,
     foot_target=press_feet, knee=(-.5, 1, .2))
 
 # Lying leg curl — prone on the bench, the pad behind the ankles curled up to the seat.
@@ -922,9 +1071,9 @@ M["leg-curl"] = m(2.4, [], [{"kind": "bench", "at": [-.05, .5, 0], "size": [1.3,
     w(lc, shin=[1, 0, 0]), w(lc, shin=[-.3, .95, 0], foot=[-.4, .9, 0]), [0, .62, 0], [0, .62, 0]))
 
 # Leg extension — seated against the back pad, the shins lifted from hanging to level.
-le = w(UPRIGHT_SEAT, upperArm=[.1, -1, .25], forearm=[.6, -.8, .05])
+le = w(UPRIGHT_SEAT, thigh=[1, .02, .12], upperArm=[.1, -1, .25], forearm=[.6, -.8, .05])
 M["leg-extension"] = m(2.4, [], [machine_seat, machine_back, {"kind": "footplate", "at": [.08, .02, 0], "size": [.1, .1, .5]}], cycle(
-    w(le, shin=[-.15, -.99, 0], foot=[1, -.1, 0]), w(le, shin=[1, .08, 0], foot=[.1, 1, 0]), SEATED, SEATED))
+    w(le, shin=[-.34, -.94, 0], foot=[1, -.3, 0]), w(le, shin=[1, .08, 0], foot=[.1, 1, 0]), SEATED, SEATED))
 
 # Chest press — seated upright, the handles pushed forward from beside the chest.
 M["chest-press-machine"] = m(2.4, [], [machine_seat, machine_back], cycle(
@@ -936,14 +1085,10 @@ M["shoulder-press-machine"] = m(2.4, [], [machine_seat, machine_back], cycle(
 
 # Hip abduction — seated, the knees pushed apart against the pads, and back.
 M["hip-abduction-machine"] = m(2.2, [], [machine_seat, machine_back], cycle(
-    w(UPRIGHT_SEAT, upperArm=[.1, -1, .3], forearm=[.7, -.7, 0], thigh=[1, -.05, .08]),
-    w(UPRIGHT_SEAT, upperArm=[.1, -1, .3], forearm=[.7, -.7, 0], thigh=[.85, -.05, .55], shin=[0, -1, .1]), SEATED, SEATED))
+    w(UPRIGHT_SEAT, upperArm=[.1, -1, .3], forearm=[.7, -.7, 0], thigh=[1, -.03, .08], shin=[.36, -1, 0]),
+    w(UPRIGHT_SEAT, upperArm=[.1, -1, .3], forearm=[.7, -.7, 0], thigh=[.85, -.03, .55], shin=[.3, -1, .2]), SEATED, SEATED))
 
 # ---- a bar is rigid: the hands ride it, it does not slide in them (the athlete's remark, 2026-11-28) ---
-def bezier(a, c, b, k):
-    """A point along a curved bar path: from a to b, pulled toward c."""
-    return [(1 - k) ** 2 * a[i] + 2 * (1 - k) * k * c[i] + k * k * b[i] for i in range(3)]
-
 def bar_path(start, end, bulge=(0, 0, 0)):
     """A bar from `start` (t=0) to `end` (the repetition's middle) and back, bowed by `bulge`."""
     ctrl = add(lerp(start, end, .5), list(bulge))
@@ -952,7 +1097,7 @@ def bar_path(start, end, bulge=(0, 0, 0)):
 # Bench press: from straight arms over the shoulders to the lower chest, in a slight J.
 jb = joints(M["bench-press"], 0)
 sh = lerp(jb["shoulderL"], jb["shoulderR"], .5)
-held("bench-press", bar_path([sh[0] + .02, sh[1] + .48, 0], [sh[0] + .16, sh[1] + .15, 0], (.04, 0, 0)), .4, (.2, -1, .8))
+held("bench-press", bar_path([sh[0] + .02, sh[1] + .505, 0], [sh[0] + .16, sh[1] + .15, 0], (.04, 0, 0)), .4, (.2, -1, .8))
 
 # Incline press: the same, the bar from over the shoulders to the upper chest.
 ji = joints(M["incline-bench-press"], 0)
@@ -962,7 +1107,7 @@ held("incline-bench-press", bar_path(add(si, [0, 1, 0], .47), add(add(si, front,
 # Overhead press: from the collarbones up past the face — the bar goes round the chin — to overhead.
 def press_path(j, t):
     c = j["chest"]
-    return bezier([c[0] + .17, c[1] + .03, 0], [c[0] + .27, c[1] + .3, 0], [c[0] + .03, c[1] + .51, 0], beat(t))
+    return bezier([c[0] + .17, c[1] + .03, 0], [c[0] + .27, c[1] + .3, 0], [c[0] + .02, c[1] + .535, 0], beat(t))
 held("overhead-press", press_path, .3, (.6, -1, .6))
 
 # Preacher curl: the forearms turn about the elbows resting on the pad.
@@ -989,7 +1134,7 @@ M["wrist-curl-dumbbell"] = variant("wrist-curl", [seat_bench, {"kind": "dumbbell
 BALL_SEAT = [0, .63, 0]
 ball_seat = w(SEAT, torso=[.05, 1, 0], neck=[.1, 1, 0], thigh=[.9, -.36, .12], shin=[-.05, -1, 0])
 M["ball-seated-curl"] = m(2.2, [], [ball_at([-.03, .275, 0], .55), {"kind": "dumbbells", "grip": "neutral"}], cycle(
-    w(ball_seat, upperArm=[0, -1, .15], forearm=[.75, -.3, .1]), w(ball_seat, upperArm=[.05, -1, .15], forearm=[.15, 1, .02]), BALL_SEAT, BALL_SEAT))
+    w(ball_seat, upperArm=[0, -1, .15], forearm=[.75, -.3, .1]), w(ball_seat, upperArm=[.05, -1, .15], forearm=[.5, 1, .02]), BALL_SEAT, BALL_SEAT))
 
 # Lying with the upper back on the ball, hips up, feet on the floor: the bench's work, the bench a ball.
 BRIDGE_P = [.28, .7, 0]
@@ -1013,97 +1158,111 @@ M["ball-crunch"] = m(2.2, [], [ball_at([0, .325, 0])], cycle(
     w(ball_back, torso=[-1, 0, 0], neck=[-1, .05, 0]), w(ball_back, torso=[-.75, .66, 0], neck=[-.6, .8, 0]), [.2, .72, 0], [.2, .72, 0]))
 
 # Back extension on the ball — hips on it, feet behind on the floor, the trunk lowered over it and raised.
-be_legs = {"thigh": [-.67, -.74, .06], "shin": [-.67, -.74, 0], "foot": [-.9, -.3, 0], "upperArm": [-.3, -.95, .25], "forearm": [.5, .3, -.8]}
+be_legs = {"thigh": [-.74, -.67, .06], "shin": [-.74, -.67, 0], "foot": [.65, -.75, 0], "upperArm": [-.3, -.95, .25], "forearm": [.5, .3, -.8]}
 M["ball-back-extension"] = m(2.6, [], [ball_at([.08, .275, 0], .55)], cycle(
     w(be_legs, torso=[1, .1, 0], neck=[1, .2, 0]), w(be_legs, torso=[.85, -.25, 0], neck=[.75, -.45, 0]), [-.1, .72, 0], [-.1, .72, 0]))
 
 # Pull-in on the ball — a plank on the hands, shins on the ball, the knees drawn in rolling it.
 pi_plank = {"torso": [-.97, -.2, 0], "neck": [-.95, -.1, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05], "foot": [.3, -.95, 0]}
-def pull_in_feet(j, side, t):
-    return add(lerp([.84, .63, 0], [.42, .66, 0], beat(t)), [0, 0, 1], side * .1)
+def on_the_ball(straight_, bent_, y):
+    """Ankles on a ball that rolls: how far they are from the hips follows the knees, eased from one angle to the other."""
+    def target(j, side, t):
+        a = math.radians(straight_ + (bent_ - straight_) * beat(t)); reach_ = 2 * L["thigh"] * math.cos(a / 2)
+        return [j["pelvis"][0] + math.sqrt(max(reach_ ** 2 - (j["pelvis"][1] - y) ** 2, .0)), y, side * .1]
+    return target
+pull_in_feet = on_the_ball(12, 112, .63)
 M["ball-pull-in"] = planted(m(2.4, [], [feet_ball()], cycle(
-    w(pi_plank, thigh=[1, -.05, .05], shin=[1, 0, 0]), w(pi_plank, torso=[-.9, -.42, 0], thigh=[-.2, -.97, .05], shin=[1, 0, 0]), [0, .67, 0], [.02, .78, 0])),
+    w(pi_plank, thigh=[1, -.05, .05], shin=[1, 0, 0]), w(pi_plank, torso=[-.9, -.42, 0], thigh=[-.2, -.97, .05], shin=[1, 0, 0]), [0, .725, 0], [.03, .84, 0])),
     feet=False, hands=True, foot_target=pull_in_feet, knee=(-1, -1, .1), elbow=(.3, .2, 1))
 
 # Hamstring curl on the ball — on the back, heels on the ball, hips up, the ball curled in.
 hc = {"torso": [-.96, -.28, 0], "neck": [-1, .1, 0], "upperArm": [1, -.05, .3], "forearm": [1, 0, .1], "foot": [.3, .95, 0]}
-def curl_feet(j, side, t):
-    return add(lerp([.82, .62, 0], [.45, .62, 0], beat(t)), [0, 0, 1], side * .1)
+curl_feet = on_the_ball(12, 95, .62)
 M["ball-leg-curl"] = planted(m(2.4, [], [feet_ball()], cycle(
     w(hc, thigh=[.98, .2, .05], shin=[.98, .2, 0]), w(hc, torso=[-.9, -.44, 0], thigh=[.6, .8, .05], shin=[.6, -.8, 0]), [0, .44, 0], [0, .6, 0])),
-    feet=False, foot_target=curl_feet, knee=(0, 1, .1))
+    feet=False, pin="chest", foot_target=curl_feet, knee=(0, 1, .1))
 
 # Push-up with the hands on a ball (a gym ball, a Bosu or a medicine ball): an incline push-up.
-ib_top = {"torso": [-.85, .53, 0], "neck": [-.8, .6, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05],
-          "thigh": [.85, -.53, .04], "shin": [.85, -.53, 0], "foot": [.7, -.7, 0]}
-ib_low = w(ib_top, torso=[-.92, .38, 0], thigh=[.92, -.38, .04], shin=[.92, -.38, 0])
-M["push-up-on-ball"] = planted(m(2.2, [], [ball_at([-.48, .2, 0], .4)], cycle(ib_top, ib_low, [0, .7, 0], [-.04, .52, 0])),
-                               feet=True, knee=(1, 1, .1), hand_target=fixed([-.5, .45, 0], .14), elbow=(.3, .2, 1))
+ib_top = {"torso": [-.794, .608, 0], "neck": [-.75, .66, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05],
+          "thigh": [.794, -.608, .04], "shin": [.794, -.608, 0], "foot": [-.5, -.85, 0]}
+ib_low = w(ib_top, torso=[-.91, .414, 0], neck=[-.88, .47, 0], thigh=[.91, -.414, .04], shin=[.91, -.414, 0])
+M["push-up-on-ball"] = planted(m(2.2, [], [ball_at([-.44, .2, 0], .4)], cycle(ib_top, ib_low, [0, .676, 0], [-.097, .513, 0])),
+                               feet=False, pin="ankleL", hand_target=fixed([-.44, .45, 0], .14), elbow=(.8, -.3, 1))
+
+def on_the_ball_sides(j, side):
+    """A hand on its side of the medicine ball the two carry, a hand's thickness off its .12 m radius."""
+    return add(lerp(j["handL"], j["handR"], .5), [0, 0, 1], side * .165)
 
 # Medicine ball slam — the ball overhead, then thrown down hard in front of the feet.
 slam_top = w(STAND, torso=[-.08, 1, 0], upperArm=[.15, .99, .1], forearm=[.15, .99, .05])
 slam_low = w(STAND, torso=[.75, .66, 0], neck=[.8, .6, 0], thigh=[.55, -.83, .1], shin=[-.25, -.97, 0], upperArm=[.55, -.83, .1], forearm=[.5, -.86, .05])
-M["medicine-ball-slam"] = planted(m(1.8, [], [{"kind": "medicineBall", "at": [.08, 0, 0]}], cycle(slam_top, slam_low, STOOD, [-.12, .72, 0], hold=.05)), elbow=(0, .3, 1))
-M["medicine-ball-slam"]["props"][0]["at"] = [.08, 0, 0]
+M["medicine-ball-slam"] = planted(m(1.8, [], [{"kind": "medicineBall", "at": [.08, 0, 0]}], cycle(slam_top, slam_low, STOOD, [-.12, .72, 0], hold=.05)), elbow=(0, .3, 1),
+                                  hand_target=lambda j, side, t: on_the_ball_sides(j, side))
 
 # Medicine ball chest pass — the ball at the chest, pushed straight out and caught back.
 cp = w(STAND, thigh=[.12, -.99, .1], shin=[-.1, -1, 0])
-M["medicine-ball-chest-pass"] = m(1.6, [], [{"kind": "medicineBall", "at": [.12, 0, 0]}], cycle(
-    w(cp, upperArm=[-.2, -.5, .84], forearm=[1, .15, -.3]), w(cp, upperArm=[1, .05, .12], forearm=[1, .05, .02]), [-.02, .89, 0], [-.02, .89, 0], hold=.05))
+M["medicine-ball-chest-pass"] = planted(m(1.6, [], [{"kind": "medicineBall", "at": [.08, 0, 0]}], cycle(
+    w(cp, upperArm=[-.2, -.5, .84], forearm=[1, .15, -.3]), w(cp, upperArm=[1, .05, .12], forearm=[1, .05, .02]), [-.02, .89, 0], [-.02, .89, 0], hold=.05)),
+    elbow=(-.3, -.4, 1), hand_target=lambda j, side, t: on_the_ball_sides(j, side))
 
 # Ab wheel rollout — kneeling, the wheel under the shoulders, rolled out until the body is long.
 wheel_kneel = {"neck": [.9, .4, 0], "shin": [-1, 0, 0], "foot": [-1, .2, 0]}
 M["ab-wheel-rollout"] = planted(m(2.8, [], [{"kind": "wheel"}, {"kind": "mat", "at": [.3, .01, 0], "size": [1.6, .02, .6]}], cycle(
-    w(wheel_kneel, torso=[.9, .44, 0], thigh=[0, -1, .05]), w(wheel_kneel, torso=[1, .05, 0], neck=[1, .15, 0], thigh=[-.83, -.55, .05]), [0, .5, 0], [.35, .3, 0])),
-    feet=False, hand_target=path([.5, .17, 0], [1.3, .17, 0], .14), elbow=(-1, 0, .2))
+    w(wheel_kneel, torso=[.92, .4, 0], thigh=[0, -1, .05]), w(wheel_kneel, torso=[1, .05, 0], neck=[1, .15, 0], thigh=[-.83, -.55, .05]), [0, .5, 0], [.35, .3, 0])),
+    feet=False, pin="kneeL", elbow=(-1, 0, .2),
+    # Straight arms, the wheel on the floor: how far it has rolled follows from where the shoulders are.
+    hand_target=lambda j, side, t: [j["shoulderL"][0] + math.sqrt(max(.535 ** 2 - (j["shoulderL"][1] - .17) ** 2 - .06 ** 2, 0)), .17, side * .14])
 
 # Olympic lifts: the bar rides the hands from the floor or the hang to the shoulders or overhead.
 def rack(j): return add(j["chest"], on_front)
-def overhead(j): return add(j["chest"], [.02, .51, 0])
+def overhead(j): return add(j["chest"], [.02, .535, 0])
 def past_face(j): return add(j["chest"], [.27, .3, 0])  # the bar goes round the chin
-def past_hips(j): return add(j["pelvis"], [.25, .05, 0])
 def staged(points, half=.3):
-    """A bar path through stages: [(t, f(joints)), …], eased between them; the hands `half` out."""
+    """A bar path through stages: [(t, f(joints)), …], one curve through them all; the hands `half` out."""
     def target(j, side, t):
-        for (t0, f0), (t1, f1) in zip(points, points[1:]):
-            if t0 <= t <= t1:
-                k = (t - t0) / max(t1 - t0, 1e-6); k = k * k * (3 - 2 * k)
-                return add(lerp(f0(j), f1(j), k), [0, 0, 1], side * half)
-        return add(points[-1][1](j), [0, 0, 1], side * half)
+        return add(monotone([(t0, f0(j)) for t0, f0 in points], t), [0, 0, 1], side * half)
     return target
 front_rack = {"upperArm": [.9, -.25, .25], "forearm": [-.9, .35, -.15]}
 tall = w(STAND, foot=[.85, -.5, 0])
 catch_rack = w(SQ_LOW, torso=[.25, .97, 0], neck=[.3, .95, 0], thigh=[.8, -.55, .2], shin=[-.3, -.95, 0], **front_rack)
+def lifting_elbow(points):
+    """Out to the sides while the arms hang and pull, forward under the bar once it is on the shoulders."""
+    target = staged(points)
+    def elbow(j, side, t):
+        k = min(max((target(j, 1, t)[1] - j["chest"][1] + .5) / .5, 0), 1); k = k * k * (3 - 2 * k)
+        out = lerp([-.25, -.1, 1], [.45, -.2, 1], k); return [out[0], out[1], side]
+    return elbow
 CLEAN_PATH = [(0, hanging), (.25, hanging), (.42, rack), (.6, rack), (.8, hanging), (1, hanging)]
-M["power-clean"] = planted(m(3.6, [], [{"kind": "barbell"}], keyed(
+M["power-clean"] = planted(m(4.0, [], [{"kind": "barbell"}], keyed(
     (0, [-.05, .6, 0], dl_floor), (.25, [.05, .95, 0], tall), (.42, [-.1, .72, 0], catch_rack), (.6, [0, .9, 0], w(STAND, **front_rack)),
     (.8, [0, .9, 0], w(STAND, upperArm=[0, -1, .1], forearm=[0, -1, .04])), (1, [-.05, .6, 0], dl_floor))),
-    hand_target=staged(CLEAN_PATH), elbow=(.35, -.1, 1), samples=97)
+    hand_target=staged(CLEAN_PATH), elbow=lifting_elbow(CLEAN_PATH))
 M["push-jerk"] = planted(m(2.6, [], [{"kind": "barbell"}], keyed(
     (0, STOOD, w(STAND, **front_rack)), (.15, [-.04, .82, 0], w(STAND, thigh=[.35, -.94, .1], shin=[-.25, -.97, 0], **front_rack)),
     (.35, [0, .93, 0], tall), (.5, [-.04, .84, 0], w(STAND, thigh=[.3, -.95, .1], shin=[-.2, -.98, 0])), (.65, STOOD, STAND), (1, STOOD, w(STAND, **front_rack)))),
-    hand_target=staged([(0, rack), (.15, rack), (.25, past_face), (.35, overhead), (.65, overhead), (.82, past_face), (1, rack)]), elbow=(.35, -.1, 1), samples=97)
+    hand_target=staged([(0, rack), (.13, rack), (.25, past_face), (.37, overhead), (.65, overhead), (.82, past_face), (1, rack)]), elbow=(.35, -.1, 1))
 M["thruster"] = planted(m(2.8, [], [{"kind": "barbell"}], keyed(
     (0, STOOD, w(STAND, **front_rack)), (.3, [-.2, .5, 0], w(SQ_LOW, torso=[.3, .95, 0], neck=[.3, .95, 0], **front_rack)),
     (.55, STOOD, STAND), (.7, STOOD, STAND), (1, STOOD, w(STAND, **front_rack)))),
-    hand_target=staged([(0, rack), (.3, rack), (.45, rack), (.53, past_face), (.62, overhead), (.75, overhead), (.88, past_face), (1, rack)]), elbow=(.35, -.1, 1), samples=97)
-SNATCH_PATH = [(0, hanging), (.25, hanging), (.34, past_face), (.42, overhead), (.74, overhead), (.84, past_face), (.92, past_hips), (1, hanging)]
-M["snatch"] = planted(m(3.8, [], [{"kind": "barbell"}], keyed(
+    hand_target=staged([(0, rack), (.3, rack), (.45, rack), (.53, past_face), (.62, overhead), (.75, overhead), (.88, past_face), (1, rack)]), elbow=(.35, -.1, 1))
+SNATCH_PATH = [(0, hanging), (.19, hanging), (.33, past_face), (.45, overhead), (.62, overhead), (.72, past_face), (.86, hanging), (1, hanging)]
+M["snatch"] = planted(m(4.4, [], [{"kind": "barbell"}], keyed(
     (0, [-.05, .6, 0], dl_floor), (.25, [.05, .95, 0], tall), (.42, [-.15, .6, 0], w(SQ_LOW, torso=[.3, .95, 0], neck=[.3, .95, 0])),
-    (.6, STOOD, STAND), (.8, STOOD, STAND), (1, [-.05, .6, 0], dl_floor))),
-    hand_target=staged(SNATCH_PATH), elbow=(.35, -.1, 1), samples=97)
+    (.56, STOOD, STAND), (.78, STOOD, STAND), (1, [-.05, .6, 0], dl_floor))),
+    hand_target=staged(SNATCH_PATH), elbow=(-.05, 0, 1))
 for lift in ("push-jerk", "thruster"):
     M[lift + "-dumbbell"] = variant(lift, [{"kind": "dumbbells"}])
 
 # Gymnastics holds and skills.
 HS = {"torso": [0, -1, 0], "neck": [0, -1, 0], "upperArm": [0, -1, .12], "forearm": [0, -1, .05],
       "thigh": [0, 1, .04], "shin": [0, 1, 0], "foot": [.3, .95, 0]}
-M["handstand"] = m(3.0, [], [MAT], [(0, [0, 1.12, 0], HS), (.5, [.02, 1.12, 0], w(HS, thigh=[.05, 1, .04])), (1, [0, 1.12, 0], HS)])
+M["handstand"] = planted(m(3.0, [], [MAT], [(0, [0, 1.12, 0], HS), (.5, [.01, 1.12, 0], w(HS, thigh=[.03, 1, .04])), (1, [0, 1.12, 0], HS)]),
+                         feet=False, hands=True, elbow=(-.3, 0, 1))
 M["handstand-push-up"] = planted(m(2.6, [], [MAT], cycle(HS, w(HS, torso=[.1, -1, 0]), [0, 1.1, 0], [.02, .85, 0])),
                                  feet=False, hand_target=fixed([0, .1, 0], .25), elbow=(-.3, 0, 1))
-PL = {"torso": [-1, .05, 0], "neck": [-1, .2, 0], "thigh": [1, 0, .05], "shin": [1, 0, 0], "foot": [1, -.1, 0]}
-M["planche"] = planted(m(3.0, [], [MAT], [(0, [.45, .58, 0], PL), (.5, [.43, .6, 0], PL), (1, [.45, .58, 0], PL)]),
-                       feet=False, hand_target=fixed([-.2, .12, 0], .25), elbow=(1, 0, .3))
+PL = {"torso": [-1, .02, 0], "neck": [-1, .2, 0], "thigh": [1, 0, .05], "shin": [1, 0, 0], "foot": [1, -.1, 0]}
+M["planche"] = planted(m(3.0, [], [MAT], [(0, [0, .40, 0], PL), (.5, [0, .405, 0], PL), (1, [0, .40, 0], PL)]),
+                       feet=False, hand_target=fixed([-.08, .07, 0], .22), elbow=(1, 0, .3))
 FL = {"torso": [-1, 0, 0], "neck": [-1, .1, 0], "thigh": [1, 0, .03], "shin": [1, 0, 0], "foot": [1, .2, 0]}
 M["front-lever"] = planted(m(3.2, [], [{"kind": "pullUpBar", "at": BAR}], cycle(
     w(hang, thigh=[.1, -1, .05], shin=[0, -1, 0]), FL, [0, 1.02, 0], [.42, 1.55, 0], hold=.15)),
@@ -1113,7 +1272,7 @@ M["muscle-up"] = planted(m(3.6, [], [{"kind": "pullUpBar", "at": BAR}], keyed(
     (.45, [-.3, 1.8, 0], w(hang, torso=[.35, .94, 0], neck=[.5, .87, 0], thigh=[-.1, -1, .05])),
     (.62, [-.17, 2.08, 0], w(hang, torso=[.15, 1, 0], thigh=[-.05, -1, .05])), (.75, [-.17, 2.08, 0], w(hang, torso=[.15, 1, 0], thigh=[-.05, -1, .05])),
     (.88, [-.12, 1.39, 0], w(hang, torso=[-.2, 1, 0], neck=[0, 1, 0], thigh=[.3, -1, .05])),
-    (1, [0, 1.02, 0], hang))), feet=False, hand_target=fixed(BAR, .3), elbow=(-.3, -1, .8), samples=97)
+    (1, [0, 1.02, 0], hang))), feet=False, hand_target=fixed(BAR, .3), elbow=(-.3, -1, .8))
 FLAG = {"torso": [-1, .05, 0], "neck": [-1, .05, 0], "upperArm": [-.55, .83, 0], "forearm": [-.55, .83, 0],
         "upperArmR": [-.6, -.8, 0], "forearmR": [-.6, -.8, 0], "thigh": [1, 0, .04], "shin": [1, 0, 0], "foot": [1, 0, 0],
         "thighR": [1, 0, -.04], "shinR": [1, 0, 0], "footR": [1, 0, 0]}
@@ -1126,31 +1285,63 @@ M["rope-climb"] = m(2.4, [], [{"kind": "pole", "at": [.02, 0, 0], "size": [.04, 
     (1, [-.1, 1.0, 0], w(climb, upperArm=[.1, 1, .1], forearm=[.05, 1, -.3], upperArmR=[.1, .6, -.8], forearmR=[.1, .9, .4]))))
 
 # Cardio. Running in place: one knee driven up, the opposite arm forward, a little bounce.
-knee_up = {"thigh": [.95, -.1, .05], "shin": [-.1, -1, 0], "foot": [.7, -.7, 0]}
 stance = {"thigh": [-.05, -1, .04], "shin": [-.15, -.99, 0], "foot": [1, -.1, 0]}
 arm_fwd = {"upperArm": [.6, -.8, .1], "forearm": [.75, .66, 0]}
 arm_back = {"upperArm": [-.5, -.86, .1], "forearm": [.3, -.3, -.2]}
-def run_pose(left_up):
-    legs_ = legs(knee_up, stance) if left_up else legs(stance, knee_up)
-    arms = dict(arm_back if left_up else arm_fwd)
-    arms.update({k + "R": [v[0], v[1], -v[2]] for k, v in (arm_fwd if left_up else arm_back).items()})
-    return w(STAND, torso=[.1, 1, 0], neck=[.15, 1, 0], **legs_, **arms)
-M["run"] = m(.8, [], [], keyed((0, [0, .93, 0], run_pose(True)), (.5, [0, .93, 0], run_pose(False)), (1, [0, .93, 0], run_pose(True))), still=0)
-# Jump rope: small hops, the hands turning by the hips.
-jr = w(STAND, upperArm=[.1, -1, .35], forearm=[.75, -.2, .55], foot=[.95, -.3, 0])
-M["jump-rope"] = m(.6, [], [], cycle(jr, w(jr, forearm=[.75, .25, .55]), STOOD, [0, .97, 0], hold=.05), still=.5)
-# Skater: a bound from one leg to the other, the free leg crossing behind.
-sk = w(STAND, torso=[.5, .86, 0], neck=[.55, .83, 0], thigh=[.45, -.86, .1], shin=[-.25, -.97, 0],
-       thighR=[-.35, -.6, .72], shinR=[-.6, -.5, .2], footR=[1, 0, 0], upperArm=[.5, -.85, -.1], forearm=[.6, .3, -.3],
-       upperArmR=[-.5, -.85, -.15], forearmR=[-.2, -.9, -.2])
-def skater_mirror(d):
-    out = {}
-    for k_, v in d.items():
-        if k_.endswith("R"): out[k_[:-1]] = [v[0], v[1], -v[2]]
-        elif k_ + "R" in d or k_ in ("upperArm", "forearm", "thigh", "shin", "foot"): out[k_ + "R"] = [v[0], v[1], -v[2]]
-        else: out[k_] = v
+def arms_swung(forward):
+    """Opposite arms: `forward` is 1 when the right arm is ahead, -1 when the left is."""
+    k = (1 + forward) / 2
+    out = {n: arc(arm_fwd[n], arm_back[n], k) for n in arm_fwd}
+    out.update({n + "R": (lambda v: [v[0], v[1], -v[2]])(arc(arm_back[n], arm_fwd[n], k)) for n in arm_fwd})
     return out
-M["skater"] = m(1.6, [], [], keyed((0, [-.1, .78, .3], sk), (.5, [-.1, .78, -.3], skater_mirror(sk)), (1, [-.1, .78, .3], sk)))
+# Each foot is on the floor a third of the time, under the hips, near the middle line; both are off it
+# between two steps.
+RUN = .96
+run_y = bounding(RUN, [(.175, .95, .305, .95), (.655, .95, .785, .95)])
+def on_the_ball_of_the_foot(s): return .14 + run_y(s) - .95
+run_foot = looped([(.655, [0, .14]), (.82, [-.06, .31]), (.98, [.12, .39]), (1.265, [0, .14])], RUN, .55)
+def run_feet(s, hips):
+    out = {}
+    for side, late, z in (("L", 0, .05), ("R", RUN / 2, -.05)):
+        q = (s + late) % RUN; x, y = run_foot(q)
+        out[side] = [x, on_the_ball_of_the_foot(s) if .305 <= q <= .655 else y, z]
+    return out
+M["run"] = by_frame(RUN, [], lambda s: ([0, run_y(s), 0], w(STAND, torso=[.1, 1, 0], neck=[.15, 1, 0], **arms_swung(math.cos(2 * math.pi * s / RUN)))),
+                    run_feet, over=lambda s: (.09, None, 1), flights=[(.175, .305), (.655, .785)], still=0)
+# Jump rope: small hops on the balls of the feet, the hands turning by the hips, twice a second.
+rope_y = bounding(.5, [(.13, .98, .37, .98)])
+def rope_body(s):
+    a = 2 * math.pi * s / .5
+    return [0, rope_y(s), 0], w(STAND, upperArm=[.1, -1, .35], forearm=[.75, -.05 + .12 * math.sin(a), .55 + .12 * math.cos(a)], foot=[.8, -.6, 0])
+def rope_feet(s, hips):
+    y = .165 + (rope_y(s) - .98) * (1 if .13 < s < .37 else .72)
+    return {"L": [0, y, .1], "R": [0, y, -.1]}
+M["jump-rope"] = by_frame(.5, [], rope_body, rope_feet, over=lambda s: (.13, None, 1), flights=[(.13, .37)])
+# Skater: a bound from one leg to the other, the free leg crossing behind. The foot lands well outside
+# the body, which is what stops it and sends it back.
+SKATE = 1.6
+skate_y = bounding(SKATE, [(.225, .875, .575, .875), (1.025, .875, 1.375, .875)])
+def skate_z(s):
+    v = .44 / .35; q = s % SKATE
+    if q > SKATE - .225: q -= SKATE
+    if q <= .225: return hermite(-.225, .22, v, .225, .22, -v, q) if q > -.225 else .22
+    if q < .575: return .22 - v * (q - .225)
+    if q <= 1.025: return -hermite(.575, .22, v, 1.025, .22, -v, q)
+    return -.22 + v * (q - 1.025)
+skate_foot = looped([(.225, [0, .115, .56]), (.52, [-.26, .32, .12]), (.8, [-.42, .26, -.32]), (1.08, [-.26, .32, .12]), (1.375, [0, .115, .56])], SKATE, 1.1)
+def skate_feet(s, hips):
+    out = {}
+    for side, late, sg in (("L", 0, 1), ("R", SKATE / 2, -1)):
+        q = (s + late) % SKATE; q = q - SKATE if q > 1.375 else q
+        if -.225 <= q <= .225: x, z = 0, .56; y = ANKLE + .05 * max(1 - min(q + .225, .225 - q) / .09, 0) ** 2
+        else: x, y, z = skate_foot(q)
+        out[side] = [x, y, sg * z]
+    return out
+def skate_body(s):
+    k = math.cos(2 * math.pi * s / SKATE); low = (.875 - min(skate_y(s), .875)) / .19
+    return [0, skate_y(s), skate_z(s)], w(STAND, torso=[.36 + .16 * low, .9, 0], neck=[.42 + .14 * low, .88, 0], **arms_swung(k))
+M["skater"] = by_frame(SKATE, [], skate_body, skate_feet, over=lambda s: (.06, None, 1), flights=[(.225, .575), (1.025, 1.375)], still=0)
+
 # Stationary bike: seated, hands on the bars, the feet turning the pedals.
 BIKE_P = [-.1, .95, 0]
 bike = w(STAND, torso=[.55, .83, 0], neck=[.65, .76, 0], foot=[1, -.15, 0])
@@ -1162,7 +1353,7 @@ M["stationary-bike"] = planted(m(1.2, [], [
     {"kind": "block", "at": [.3, .4, 0], "size": [.9, .06, .1], "angle": 25}, {"kind": "block", "at": [.64, .99, 0], "size": [.06, .06, .5]},
     {"kind": "block", "at": [.25, .35, 0], "size": [.1, .1, .1]}],
     [(0, BIKE_P, bike), (.5, BIKE_P, bike), (1, BIKE_P, bike)]), feet=False, foot_target=pedal, knee=(1, .3, .1),
-    hand_target=fixed([.6, 1.08, 0], .22), elbow=(-.3, -1, .4), samples=17)
+    hand_target=fixed([.6, 1.08, 0], .22), elbow=(-.3, -1, .4))
 M["stationary-bike"]["linear"] = True
 # Battling ropes: a half squat, the arms whipping up and down in turn.
 br = w(STAND, torso=[.35, .94, 0], neck=[.4, .92, 0], thigh=[.5, -.86, .12], shin=[-.25, -.97, 0])
@@ -1173,20 +1364,34 @@ M["battling-ropes"] = m(.8, [], [{"kind": "band", "grip": "rope", "at": [2.4, .2
 # Ski erg: the handles pulled from overhead down past the hips, hinging.
 M["ski-erg"] = planted(m(1.8, [], [{"kind": "cable", "at": [.55, 2.2, .25]}], cycle(
     w(STAND, torso=[.05, 1, 0]), w(STAND, torso=[.75, .66, 0], neck=[.8, .6, 0], thigh=[.35, -.94, .08], shin=[-.2, -.98, 0]), STOOD, [-.15, .82, 0])),
-    elbow=(0, -1, .3), hand_target=lambda j, side, t: add(lerp(add(j["chest"], [.25, .45, 0]), add(j["pelvis"], [.15, -.05, 0]), beat(t)), [0, 0, 1], side * .25))
+    elbow=(-.4, -.6, 1), hand_target=lambda j, side, t: add(bezier(add(j["chest"], [.25, .45, 0]), add(j["chest"], [.62, -.1, 0]), add(j["pelvis"], [.16, .0, 0]), beat(t)), [0, 0, 1], side * .25))
 # Sledgehammer: overhead, swung down onto a tyre in front.
 M["sledgehammer"] = planted(m(1.8, [], [{"kind": "medicineBall", "at": [.15, .1, 0]}, {"kind": "block", "at": [.85, .12, 0], "size": [.6, .24, .7]}], cycle(
     w(STAND, torso=[-.1, 1, 0]), w(STAND, torso=[.65, .76, 0], neck=[.7, .7, 0], thigh=[.4, -.92, .1], shin=[-.2, -.98, 0]), STOOD, [-.1, .8, 0], hold=.05)),
-    elbow=(0, .4, 1), hand_target=lambda j, side, t: add(lerp(add(j["chest"], [.05, .5, 0]), add(j["chest"], [.4, -.3, 0]), beat(t)), [0, 0, 1], side * .04))
+    elbow=(0, -.4, 1), hand_target=lambda j, side, t: add(bezier(add(j["chest"], [.12, .48, 0]), add(j["chest"], [.6, .25, 0]), add(j["chest"], [.4, -.3, 0]), beat(t)), [0, 0, 1], side * .04))
 # Bear crawl in place: on hands and toes, knees off the floor, opposite hand and foot stepping in turn.
-bear = {"torso": [-.97, -.22, 0], "neck": [-.9, .1, 0], "upperArm": [0, -1, .1], "forearm": [0, -1, .05],
-        "thigh": [-.1, -1, .08], "shin": [.9, -.42, 0], "foot": [-.95, -.2, 0]}
-M["bear-crawl"] = planted(m(1.6, [], [MAT], cycle(bear, w(bear, torso=[-.97, -.25, 0]), [0, .67, 0], [-.02, .66, 0])), hands=True, knee=(-1, 0, .1), elbow=(.3, .2, 1))
-# Walking in place with dumbbells (a farmer's walk).
-step_up = {"thigh": [.55, -.83, .04], "shin": [-.2, -.98, 0], "foot": [1, -.2, 0]}
-M["farmers-walk"] = m(1.2, [], NEUTRAL, keyed(
-    (0, [0, .9, 0], w(STAND, **legs(step_up, stance), **HANG)), (.5, [0, .9, 0], w(STAND, **legs(stance, step_up), **HANG)),
-    (1, [0, .9, 0], w(STAND, **legs(step_up, stance), **HANG))), still=0)
+# The knees stay a hand above the floor; the weight goes over the hand and the foot that stay.
+bear = w(STAND, torso=[-.997, .08, 0], neck=[-.95, .25, 0], upperArm=[0, -1, .1], forearm=[0, -1, .05])
+BEAR = 1.6
+def rise(s, late, length, height):
+    """A step on the spot: up from the floor and down on it at rest, `height` at the top."""
+    q = (s - late) % BEAR / length
+    return height * math.sin(math.pi * q) ** 2 if q < 1 else 0
+def bear_feet(s, hips):
+    return {side: [.33, .18 + rise(s, late, .5, .09), z] for side, late, z in (("R", .15, -.1), ("L", .95, .1))}
+M["bear-crawl"] = by_frame(BEAR, [MAT], lambda s: ([0, .575, .05 * -math.sin(2 * math.pi * s / BEAR)], bear), bear_feet, knee=(-1, -1, .1), toes=-1)
+M["bear-crawl"] = planted(M["bear-crawl"], feet=False, elbow=(.3, 0, 1),
+    hand_target=lambda j, side, t: [-.5, .075 + rise(t * BEAR, .15 if side > 0 else .95, .5, .09), side * .2])
+# Walking in place with dumbbells (a farmer's walk): one foot always down, the hips passing over it.
+WALK = 1.2
+walk_foot = looped([(-.27, [0, ANKLE]), (0, [.13, .24]), (.27, [0, ANKLE])], WALK)
+def walk_feet(s, hips):
+    out = {}
+    for side, late, z in (("L", 0, .06), ("R", WALK / 2, -.06)):
+        q = (s + late + .27) % WALK - .27; x, y = walk_foot(q) if q < .27 else (0, ANKLE); out[side] = [x, y, z]
+    return out
+M["farmers-walk"] = by_frame(WALK, NEUTRAL, lambda s: ([0, .888, -.045 * math.cos(2 * math.pi * s / WALK)], w(STAND, **HANG)), walk_feet,
+                             over=lambda s: (MID_FOOT, None, 1), still=0)
 
 # Shoulder rotation: the elbow at the side, the forearm turned out from across the belly.
 M["external-rotation"] = m(2.2, [], NEUTRAL, cycle(
@@ -1194,17 +1399,17 @@ M["external-rotation"] = m(2.2, [], NEUTRAL, cycle(
 # Woodchop: both hands on one handle, from high on one side down across the body to the other hip.
 M["woodchop"] = planted(m(2.2, [], [{"kind": "cable", "at": [.1, 2.0, .7], "grip": "bar"}], cycle(
     w(STAND, torso=[0, .98, .2], thigh=[0, -.95, .3], shin=[0, -.95, .3]), w(STAND, torso=[.35, .92, -.18], thigh=[0, -.95, .3], shin=[0, -.95, .3]), [0, .87, 0], [-.05, .82, 0])),
-    elbow=(0, -.5, 1), hand_target=lambda j, side, t: add(lerp([.3, 1.65, .12], [.4, .95, -.12], beat(t)), [0, 0, 1], side * .05), samples=21)
+    elbow=(0, -.5, 1), hand_target=lambda j, side, t: add(lerp([.3, 1.65, .12], [.4, .95, -.12], beat(t)), [0, 0, 1], side * .05))
 # Pallof press: side-on to the cable, the handle pressed out from the chest and held against the pull.
 M["pallof-press"] = planted(m(2.4, [], [{"kind": "cable", "at": [.35, 1.3, 1.1], "grip": "bar"}], cycle(
     w(STAND, thigh=[0, -.95, .3], shin=[0, -.95, .3]), w(STAND, thigh=[0, -.95, .3], shin=[0, -.95, .3]), [0, .87, 0], [0, .87, 0])),
-    elbow=(0, -1, .3), hand_target=lambda j, side, t: add(lerp([.2, 1.25, 0], [.45, 1.25, 0], beat(t)), [0, 0, 1], side * .04), samples=21)
+    elbow=(0, -1, .3), hand_target=lambda j, side, t: add(lerp([.2, 1.25, 0], [.45, 1.25, 0], beat(t)), [0, 0, 1], side * .04))
 # Windmill: a kettlebell locked overhead in one hand, the hips pushed out, the other hand reaching down the leg.
-wm_top = w(STAND, upperArm=[0, 1, .15], forearm=[0, 1, .05], upperArmR=[0, -1, -.1], forearmR=[0, -1, -.05],
-           thigh=[0, -.95, .3], shin=[0, -.95, .3])
-wm_low = w(wm_top, torso=[.3, .55, -.78], neck=[.3, .5, -.8], upperArm=[-.2, .5, .85], forearm=[-.2, .5, .85],
-           upperArmR=[.1, -1, 0], forearmR=[.1, -1, 0])
-M["windmill"] = m(3.0, [], [{"kind": "kettlebell", "hand": "L"}], cycle(wm_top, wm_low, [0, .87, 0], [-.05, .84, .1]))
+# The weight stays over its shoulder on a straight vertical arm: the trunk turns and tips under it.
+wm_top = w(STAND, twist=[0, 0, 0], thigh=[0, -.98, .2], shin=[0, -.98, .2])
+wm_low = w(wm_top, torso=[.42, .68, -.6], neck=[.42, .72, -.55], twist=[-.5, 0, 0])
+M["windmill"] = planted(m(3.0, [], [{"kind": "kettlebell", "hand": "L"}], cycle(wm_top, wm_low, [0, .885, 0], [-.05, .87, .08])), elbow=(0, -.2, 1),
+    hand_target=lambda j, side, t: add(j["shoulderL"], [0, .54, .03]) if side > 0 else add(j["shoulderR"], [.05, -.53, -.03]))
 
 # Stretches and holds still missing.
 M["neck-stretch"] = m(4.0, [], [], cycle(
@@ -1212,28 +1417,36 @@ M["neck-stretch"] = m(4.0, [], [], cycle(
 M["chest-stretch"] = m(4.0, [], [], cycle(
     w(STAND, upperArm=[-.3, -.2, .93], forearm=[-.4, -.3, .87]), w(STAND, torso=[.08, 1, 0], upperArm=[-.6, -.1, .8], forearm=[-.7, -.2, .7]), STOOD, STOOD, hold=.15))
 M["triceps-stretch"] = m(4.0, [], [], cycle(
-    w(STAND, upperArm=[-.1, 1, .15], forearm=[-.2, -1, -.2], upperArmR=[.2, .7, -.7], forearmR=[-.2, .6, .78]),
-    w(STAND, upperArm=[-.15, 1, .05], forearm=[-.2, -1, -.25], upperArmR=[.2, .75, -.65], forearmR=[-.25, .6, .76]), STOOD, STOOD, hold=.15))
-M["cross-body-stretch"] = m(4.0, [], [], cycle(
-    w(STAND, upperArm=[.7, -.05, -.7], forearm=[.3, 0, -.95], upperArmR=[.5, -.6, .6], forearmR=[.5, .7, .5]),
-    w(STAND, upperArm=[.6, -.05, -.8], forearm=[.25, 0, -.97], upperArmR=[.55, -.55, .6], forearmR=[.45, .75, .45]), STOOD, STOOD, hold=.15))
+    w(STAND, upperArm=[-.1, 1, .15], forearm=[-.5, -.9, -.3], upperArmR=[.2, .7, -.7], forearmR=[-.2, .6, .78]),
+    w(STAND, upperArm=[-.15, 1, .05], forearm=[-.5, -.9, -.35], upperArmR=[.2, .75, -.65], forearmR=[-.25, .6, .76]), STOOD, STOOD, hold=.15))
+M["cross-body-stretch"] = planted(m(4.0, [], [], cycle(
+    w(STAND, upperArm=[.75, -.05, -.6], forearm=[.68, 0, -.73], upperArmR=[.5, -.6, .4], forearmR=[.5, .7, .5]),
+    w(STAND, upperArm=[.68, -.05, -.7], forearm=[.6, 0, -.8], upperArmR=[.55, -.55, .4], forearmR=[.45, .75, .45]), STOOD, STOOD, hold=.15)),
+    feet=False, arms="R", elbow=(.2, -1, -.1), hand_target=lambda j, side, t: add(lerp(j["shoulderL"], j["elbowL"], .85), [.12, -.02, 0]))
 lt = {"torso": [-1, 0, 0], "neck": [-1, .1, 0], "upperArm": [0, 0, 1], "forearm": [0, 0, 1], "upperArmR": [0, 0, -1], "forearmR": [0, 0, -1],
       "thigh": [.3, .95, -.3], "shin": [.95, -.3, -.2], "foot": [1, 0, 0], "thighR": [1, 0, -.05], "shinR": [1, 0, 0], "footR": [.3, .95, 0]}
 M["lying-twist"] = m(4.0, [], [MAT], [(0, FP, lt), (.5, FP, w(lt, thigh=[.3, .8, -.55])), (1, FP, lt)])
 M["knees-to-chest"] = m(3.6, [], [MAT], cycle(
-    w(on_back_floor, thigh=[-.1, 1, .1], shin=[1, .2, 0], upperArm=[.6, .8, .2], forearm=[.8, -.2, -.3]),
-    w(on_back_floor, thigh=[-.45, .9, .1], shin=[.95, .3, 0], upperArm=[.5, .86, .2], forearm=[.7, -.3, -.4]), FP, FP, hold=.15))
+    w(on_back_floor, thigh=[-.6, .8, .1], shin=[1, .2, 0], upperArm=[.6, .8, .2], forearm=[.8, -.2, -.3]),
+    w(on_back_floor, thigh=[-.78, .62, .1], shin=[.95, .3, 0], upperArm=[.5, .86, .2], forearm=[.7, -.3, -.4]), FP, FP, hold=.15))
+# The hands hold the shins just under the knees and draw them in.
+M["knees-to-chest"] = planted(M["knees-to-chest"], feet=False, elbow=(0, -.2, 1), hand_target=lambda j, side, t:
+    add(lerp(j["kneeL" if side > 0 else "kneeR"], j["ankleL" if side > 0 else "ankleR"], .12), [0, .1, side * .03]))
 M["butterfly-stretch"] = m(4.0, [], [MAT], cycle(
-    w({"torso": [.15, 1, 0], "neck": [.2, 1, 0], "upperArm": [.4, -.9, .2], "forearm": [.6, -.6, -.4]}, thigh=[.6, .05, .8], shin=[.6, -.05, -.8], foot=[1, 0, 0]),
-    w({"torso": [.5, .87, 0], "neck": [.6, .8, 0], "upperArm": [.6, -.8, .15], "forearm": [.6, -.6, -.4]}, thigh=[.55, -.05, .84], shin=[.6, -.05, -.8], foot=[1, 0, 0]),
+    w({"torso": [.15, 1, 0], "neck": [.2, 1, 0], "upperArm": [.4, -.9, .2], "forearm": [.6, -.6, -.4]}, thigh=[.6, .22, .8], shin=[.6, -.32, -.8], foot=[1, 0, 0]),
+    w({"torso": [.5, .87, 0], "neck": [.6, .8, 0], "upperArm": [.6, -.8, .15], "forearm": [.6, -.6, -.4]}, thigh=[.55, .1, .84], shin=[.6, -.2, -.8], foot=[1, 0, 0]),
     [0, .12, 0], [0, .12, 0], hold=.15))
+# The soles stay together where they are, the knees sink toward the floor.
+M["butterfly-stretch"] = planted(M["butterfly-stretch"], feet=False, foot_target=lambda j, side, t: [.49, .08, side * .09],
+                                 knee=lambda j, side, t: [0, .32 - .17 * beat(t, .15), side])
+# An isometric hold: both feet stay down, only the arms breathe.
 M["wall-sit"] = m(3.0, [], [{"kind": "block", "at": [-.2, .9, 0], "size": [.06, 1.8, .9]}], cycle(
     w(STAND, torso=[0, 1, 0], thigh=[1, 0, .1], shin=[0, -1, 0], upperArm=[0, -1, .2], forearm=[.3, -.95, .1]),
-    w(STAND, torso=[0, 1, 0], thigh=[1, 0, .1], shin=[0, -1, 0], upperArm=[0, -1, .2], forearm=[.3, -.95, .1], thighR=[.9, .4, -.1], shinR=[0, -1, 0]),
+    w(STAND, torso=[0, 1, 0], thigh=[1, 0, .1], shin=[0, -1, 0], upperArm=[0, -1, .2], forearm=[.34, -.94, .1]),
     [-.1, .48, 0], [-.1, .48, 0]))
 M["pistol-squat"] = planted(m(3.0, [], [], cycle(
     w(STAND, thighR=[.35, -.94, -.04], shinR=[.35, -.94, 0], upperArm=[1, 0, .1], forearm=[1, 0, .05]),
-    w(STAND, torso=[.55, .83, 0], neck=[.6, .8, 0], thigh=[.9, -.1, .1], shin=[-.45, -.9, 0], thighR=[1, .25, -.04], shinR=[1, .2, 0], upperArm=[1, .1, .1], forearm=[1, .1, .05]),
+    w(STAND, torso=[.5, .87, 0], neck=[.55, .83, 0], thigh=[.9, -.1, .1], shin=[-.45, -.9, 0], thighR=[1, -.06, -.04], shinR=[1, -.03, 0], upperArm=[1, .1, .1], forearm=[1, .1, .05]),
     STOOD, [-.25, .48, 0])), feet="L", knee=(1, 0, .1))
 guard = {"upperArm": [.3, -.9, .3], "forearm": [.4, .9, -.2]}
 M["shadow-boxing"] = m(1.4, [], [], keyed(
@@ -1243,9 +1456,9 @@ M["shadow-boxing"] = m(1.4, [], [], keyed(
     (.75, [0, .87, 0], w(STAND, torso=[.15, .99, 0], thigh=[.3, -.94, .15], shin=[-.1, -.99, 0], **guard, upperArmR=[1, .05, .05], forearmR=[1, .05, .1])),
     (1, [0, .87, 0], w(STAND, torso=[.15, .99, 0], thigh=[.3, -.94, .15], shin=[-.1, -.99, 0], **guard))), still=.25)
 M["reverse-plank"] = planted(m(3.0, [], [MAT], cycle(
-    {"torso": [-.95, .3, 0], "neck": [-.9, .45, 0], "upperArm": [0, -1, .15], "forearm": [0, -1, .05], "thigh": [.95, -.3, .05], "shin": [.95, -.3, 0], "foot": [.3, .95, 0]},
-    {"torso": [-.95, .3, 0], "neck": [-.9, .45, 0], "upperArm": [0, -1, .15], "forearm": [0, -1, .05], "thigh": [.95, -.3, .05], "shin": [.95, -.3, 0], "foot": [.3, .95, 0]},
-    [0, .38, 0], [0, .385, 0])), feet=False, hands=True, elbow=(-1, 0, .3))
+    {"torso": [-.915, .403, 0], "neck": [-.9, .45, 0], "upperArm": [0, -1, .15], "forearm": [0, -1, .05], "thigh": [.915, -.403, .05], "shin": [.915, -.403, 0], "foot": [.4, .92, 0]},
+    {"torso": [-.915, .403, 0], "neck": [-.9, .45, 0], "upperArm": [0, -1, .15], "forearm": [0, -1, .05], "thigh": [.915, -.403, .05], "shin": [.915, -.403, 0], "foot": [.4, .92, 0]},
+    [0, .414, 0], [0, .419, 0])), feet=False, hands=True, elbow=(-1, 0, .3))
 
 # ---- standing hip extension: bent forward a little, one leg driven straight back -------------------
 she = w(STAND, torso=[.35, .94, 0], neck=[.4, .92, 0], upperArm=[.25, -.97, .15], forearm=[.3, -.95, .1],
@@ -1253,10 +1466,11 @@ she = w(STAND, torso=[.35, .94, 0], neck=[.4, .92, 0], upperArm=[.25, -.97, .15]
 M["standing-hip-extension"] = m(2.2, [], [], cycle(
     w(she, thigh=[.1, -1, .04], shin=[-.05, -1, 0], foot=[1, -.1, 0]),
     w(she, thigh=[-.6, -.8, .04], shin=[-.62, -.78, 0], foot=[.6, -.8, 0]), [0, .88, 0], [0, .88, 0]))
-M["standing-hip-extension"] = planted(M["standing-hip-extension"], feet="R", knee=(1, 0, .1))
+# The foot leaves the floor before it goes back.
+M["standing-hip-extension"] = planted(M["standing-hip-extension"], feet="R", knee=(1, 0, .1),
+    free_foot=lambda j, side, t: unlocked(j["hipL"], bezier([-.03, .125, .1], [-.12, .2, .1], add(j["pelvis"], [-.51, -.66, .13]), beat(t)), .839, .6))
 
 # ---- the catalog: the hand-picked ids, then the coverage rules; then each exercise's own equipment ---
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from exercise_coverage import catalog as rule_catalog, load as load_catalog
 # ---- against a wall, and the band held between the hands (the athlete's remarks, 2026-11-29) --------
 # Band pull-apart (« oiseau avec élastique ») — standing, the arms straight ahead at shoulder height,
@@ -1277,7 +1491,7 @@ def leaning(deg):
     """The whole body one straight line from the ankles, leaning `deg` toward a wall in front."""
     a = math.radians(deg); s_, c_ = math.sin(a), math.cos(a)
     body = w(STAND, torso=[s_, c_, 0], neck=[s_, c_, 0], thigh=[-s_, -c_, .02], shin=[-s_, -c_, 0], foot=[1, 0, 0])
-    return body, [round(.84 * s_, 4), round(.84 * c_, 4), 0]
+    return body, [round(.835 * s_, 4), round(ANKLE + .835 * c_, 4), 0]
 
 # Wall push-up — hands on the wall at chest height, the straight body lowered toward it.
 front_wall = {"kind": "block", "at": [1.0, .9, 0], "size": [.08, 1.8, .9]}
@@ -1289,18 +1503,19 @@ M["wall-push-up"] = planted(m(2.4, [], [front_wall], cycle(wp_top, wp_low, wp_pt
 # then the other driven up under the hips.
 far_wall = {"kind": "block", "at": [1.19, .9, 0], "size": [.08, 1.8, .9]}
 wm_body, wm_p = leaning(35)
-knee_up = {"thigh": [.85, -.25, .05], "shin": [0, -1, 0]}
-left_up = w(wm_body, **knee_up)
-right_up = w(wm_body, thighR=knee_up["thigh"][:2] + [-.05], shinR=[0, -1, 0])
-right_up["thigh"], right_up["shin"] = wm_body["thigh"], wm_body["shin"]
-left_up["thighR"], left_up["shinR"] = wm_body["thigh"][:2] + [-.02], wm_body["shin"]
-# Between the two, both feet tucked under: the knee that drops and the one that rises cross with the
-# heels lifted, as a quick switch does, instead of the feet sweeping through the floor.
-switch = w(wm_body, thigh=[.3, -.95, .05], shin=[-.8, -.6, 0], thighR=[.3, -.95, -.05], shinR=[-.8, -.6, 0])
-M["wall-march"] = planted(m(1.2, [], [far_wall], keyed(
-    (0, wm_p, left_up), (.15, wm_p, left_up), (.35, wm_p, switch), (.5, wm_p, right_up), (.65, wm_p, right_up),
-    (.85, wm_p, switch), (1, wm_p, left_up))),
-    feet=False, elbow=(-.2, -.3, 1), hand_target=fixed([1.14, 1.3, 0], .2), samples=17)
+MARCH = 2.4
+ground, high = [0, .15], [wm_p[0] + .38, wm_p[1] - .5]
+march_foot = looped([(-.59, ground), (-.295, [.42, .4]), (0, high), (.295, [.42, .42]), (.59, ground)], MARCH)
+MARCH_P = [wm_p[0], wm_p[1] + .075]
+def march_feet(s, hips):
+    out = {}
+    for side, late, z in (("L", 0, .1), ("R", MARCH / 2, -.1)):
+        q = (s + late + .59) % MARCH - .59; x, y = march_foot(q) if q < .59 else ground
+        hip = add(hips, [0, 0, 1], math.copysign(HH, z)); out[side] = unlocked(hip, [x, y, z], math.dist(MARCH_P, ground), .42)
+    return out
+# On the ball of the foot that stays, the body one line from it; the other knee comes up under the hips.
+M["wall-march"] = planted(by_frame(MARCH, [far_wall], lambda s: (MARCH_P + [0], wm_body), march_feet, still=0),
+    feet=False, elbow=(-.2, -.3, 1), hand_target=fixed([1.14, 1.3, 0], .2))
 
 # ---- the athlete's own exercises the audit found undrawn or drawn as something else (2026-11-30) ----
 FLOOR = {"kind": "mat", "at": [.1, .01, 0], "size": [1.8, .02, .7]}
@@ -1314,28 +1529,45 @@ M["hip-flexor-stretch"] = planted(m(4.0, [], [FLOOR], cycle(hf, w(hf, torso=[-.0
 
 # Bird dog — on all fours, the left arm and the right leg reached long, then the other pair.
 on_fours = dict(quad, upperArmR=[0, -1, -.05], forearmR=[0, -1, 0], thighR=[0, -1, -.05], shinR=[1, -.05, 0], footR=[1, 0, 0])
-reach_left = w(on_fours, upperArm=[-1, .08, .05], forearm=[-1, .08, 0], thighR=[1, .06, -.04], shinR=[1, .06, 0], footR=[.2, -.98, 0])
-reach_right = w(on_fours, upperArmR=[-1, .08, -.05], forearmR=[-1, .08, 0], thigh=[1, .06, .04], shin=[1, .06, 0], foot=[.2, -.98, 0])
-QP = [.25, .5, 0]
-M["bird-dog"] = m(4.4, [], [FLOOR], keyed((0, QP, on_fours), (.2, QP, reach_left), (.35, QP, reach_left), (.5, QP, on_fours),
-                                          (.7, QP, reach_right), (.85, QP, reach_right), (1, QP, on_fours)), still=.3)
+reach_left = w(on_fours, torso=[-.978, .2, 0], upperArm=[-1, .08, .05], forearm=[-1, .08, 0], thighR=[1, .06, -.04], shinR=[1, .06, 0], footR=[.2, -.98, 0])
+reach_right = w(on_fours, torso=[-.978, .2, 0], upperArmR=[-1, .08, -.05], forearmR=[-1, .08, 0], thigh=[1, .06, .04], shin=[1, .06, 0], foot=[.2, -.98, 0])
+QP, QP_UP = [.25, .499, 0], [.25, .515, 0]  # the hips rise a little as a knee leaves the floor
+M["bird-dog"] = m(4.4, [], [FLOOR], keyed((0, QP, on_fours), (.2, QP_UP, reach_left), (.35, QP_UP, reach_left), (.5, QP, on_fours),
+                                          (.7, QP_UP, reach_right), (.85, QP_UP, reach_right), (1, QP, on_fours)), still=.3)
+def reached(t, up):
+    """How far a limb is from the floor to its reach: 0, up from t = `up` over .2, held, and back."""
+    return monotone([(up, [0]), (up + .2, [1]), (up + .32, [1]), (up + .5, [0])], t)[0] if up <= t <= up + .5 else 0
+def dog_hand(j, side, t):
+    """The hand leaves the floor straight up before it reaches ahead."""
+    k = reached(t, 0 if side > 0 else .5); sh_ = j["shoulderL" if side > 0 else "shoulderR"]
+    return bezier([sh_[0], .07, side * .2], [sh_[0] - .1, .42, side * .22], add(sh_, [-.545, .04, side * .01]), k)
+def dog_foot(j, side, t):
+    k = reached(t, .5 if side > 0 else 0); hip = j["hipL" if side > 0 else "hipR"]
+    return bezier([hip[0] + .42, .075, side * .1], [hip[0] + .5, .3, side * .1], add(hip, [.836, .04, side * .02]), k)
+M["bird-dog"] = planted(M["bird-dog"], feet=False, foot_target=dog_foot, knee=(-.7, -1, .05), hand_target=dog_hand, elbow=(.4, -.3, 1))
 
 # Quadruped hip extension — on all fours, the left leg driven back straight, level with the trunk.
-M["quadruped-hip-extension"] = m(2.6, [], [FLOOR], cycle(on_fours, w(on_fours, thigh=[1, .1, .04], shin=[1, .1, 0], foot=[.2, -.98, 0]), QP, QP))
+M["quadruped-hip-extension"] = planted(m(2.6, [], [FLOOR], cycle(on_fours, w(on_fours, torso=[-.978, .2, 0]), QP, QP_UP)), feet=False, knee=(-.7, -1, .05), hands=True, elbow=(.3, 0, 1),
+    foot_target=lambda j, side, t: bezier([.67, .075, side * .1], [.75, .3, side * .1], [1.083, .575, side * .11], beat(t) if side > 0 else 0))
 
 # Thoracic rotation on all fours — the right hand planted, the left arm sweeping from under the body to the sky.
-M["thoracic-rotation"] = m(3.6, [], [FLOOR], cycle(
-    w(on_fours, upperArm=[-.15, -.6, -.78], forearm=[-.1, -.4, -.9]), w(on_fours, upperArm=[-.05, .9, .42], forearm=[-.05, .95, .3]), QP, QP, hold=.15))
+# The trunk turns with it: the shoulder alone could not take the arm that far. The hand comes out from
+# under the chest, round the side and up, clear of the floor.
+def threaded(j, side, t):
+    if side < 0: return [-.235, .07, -.2]
+    return bezier([-.27, .27, -.2], [-.2, .22, 1.0], add(j["shoulderL"], [-.03, .509, .2]), beat(t, .15))
+M["thoracic-rotation"] = planted(m(3.6, [], [FLOOR], cycle(w(on_fours, torso=[-.978, .2, 0], twist=[-.1, 0, 0]), w(on_fours, torso=[-.978, .2, 0], twist=[.8, 0, 0]), QP, QP, hold=.15)),
+    feet=False, hand_target=threaded, elbow=lambda j, side, t: lerp([.3, 0, side], [1, .3, 0], beat(t, .15) if side > 0 else 0))
 
 # Single-leg glute bridge — the right leg held long in line with the left thigh while the hips rise.
 M["single-leg-glute-bridge"] = planted(m(2.4, ["thigh"], [{"kind": "mat", "at": [0, .01, 0], "size": [1.7, .02, .6]}], cycle(
     w(gb_low, thighR=[.62, .785, -.05], shinR=[.95, .3, 0], footR=[1, .1, 0]),
-    w(gb_top, thighR=[.95, .32, -.05], shinR=[.95, .32, 0], footR=[1, .2, 0]), [0, .12, 0], [-.05, .38, 0])), feet="L")
+    w(gb_top, thighR=[.95, .32, -.05], shinR=[.95, .32, 0], footR=[1, .2, 0]), [0, .12, 0], [-.05, .38, 0])), feet="L", pin="chest", hands=True, elbow=(0, .3, 1))
 
 # Seated hamstring stretch — sitting on the floor, legs long, the trunk folding over them, hands to the shins.
 sh_up = {"torso": [-.15, .99, 0], "neck": [-.1, 1, 0], "upperArm": [.45, -.88, .15], "forearm": [.8, -.55, .05],
-         "thigh": [1, 0, .05], "shin": [1, 0, 0], "foot": [0, 1, 0]}
-sh_fold = w(sh_up, torso=[.72, .69, 0], neck=[.8, .6, 0], upperArm=[.92, -.35, .12], forearm=[.97, -.2, .05])
+         "thigh": [1, -.06, .05], "shin": [1, -.06, 0], "foot": [0, 1, 0]}
+sh_fold = w(sh_up, torso=[.46, .89, 0], neck=[.6, .8, 0], upperArm=[.86, -.5, .1], forearm=[.93, -.36, .04])
 M["seated-hamstring-stretch"] = m(4.0, [], [FLOOR], cycle(sh_up, sh_fold, [0, .12, 0], [0, .12, 0], hold=.15))
 
 # Bulgarian split squat with dumbbells hanging, or a barbell on the back.
@@ -1344,11 +1576,11 @@ M["bulgarian-split-squat-dumbbell"] = planted(dict(json.loads(json.dumps(M["bulg
     props=M["bulgarian-split-squat"]["props"] + NEUTRAL), elbow=(0, 0, 1),
     hand_target=lambda j, side, t: [j["pelvis"][0], j["pelvis"][1] - .02, side * .36])
 M["bulgarian-split-squat-barbell"] = planted(dict(json.loads(json.dumps(M["bulgarian-split-squat"])),
-    props=M["bulgarian-split-squat"]["props"] + [{"kind": "barbellOnBack", "at": [-.06, .04, 0]}]), hand_target=on_back, elbow=(-.2, -1, .2))
+    props=M["bulgarian-split-squat"]["props"] + [{"kind": "barbellOnBack", "at": [-.06, .04, 0]}]), hand_target=on_back, elbow=on_back_elbow)
 
 # Overhead lunge (« fente marchée avec haltère au-dessus de la tête ») — one dumbbell held overhead in both hands.
 M["overhead-lunge-dumbbell"] = planted(m(2.6, ["thigh"], [{"kind": "dumbbells", "hand": "L", "grip": "neutral"}],
-    cycle(split_top, split_low, [0, .8, 0], [0, .61, 0])), elbow=(0, -.2, 1),
+    cycle(split_top, split_low, [0, .8, 0], [0, .58, 0])), elbow=(0, -.2, 1), at=REAR,
     hand_target=lambda j, side, t: add(add(j["chest"], [.03, .5, 0]), [0, 0, 1], side * .07))
 
 # Seated hip internal rotation against a band — sitting on a box, the left shin swung outward from the
@@ -1356,7 +1588,7 @@ M["overhead-lunge-dumbbell"] = planted(m(2.6, ["thigh"], [{"kind": "dumbbells", 
 seat = {"kind": "block", "at": [-.05, .2, 0], "size": [.45, .4, .5]}
 hir = w(STAND, thigh=[1, 0, .05], shin=[0, -1, 0], foot=[1, 0, 0], upperArm=[.35, -.93, .1], forearm=[.95, -.2, 0])
 M["hip-internal-rotation-band"] = m(2.4, [], [seat, {"kind": "band", "grip": "ankle", "at": [.47, .08, -.25]}], cycle(
-    hir, w(hir, shin=[0, -.82, .57], foot=[.8, -.1, .55]), [0, .5, 0], [0, .5, 0]))
+    w(hir, thigh=[1, .08, .05]), w(hir, thigh=[1, .08, .05], shin=[0, -.82, .57], foot=[.8, -.1, .55]), [0, .52, 0], [0, .52, 0]))
 
 # Band shoulder dislocates (« circumduction des épaules avec élastique ») — standing, the band held wide,
 # the straight arms carried from the thighs over the head to behind the back and back again.
@@ -1392,30 +1624,30 @@ KNEE_BAND = {"kind": "band", "grip": "knees"}
 for name in ("glute-bridge", "bodyweight-squat"):
     M[name + "-band"] = dict(json.loads(json.dumps(M[name])), props=M[name]["props"] + [KNEE_BAND])
 # Seated hip abduction with a band — sitting on a bench, the loop above the knees, the knees pushed apart.
-M["seated-hip-abduction-band"] = dict(json.loads(json.dumps(M["hip-abduction-machine"])), props=[machine_seat, KNEE_BAND])
+# The feet stay on the floor: the knees open about the line from the hips to the ankles.
+sab = w(UPRIGHT_SEAT, torso=[.1, 1, 0], neck=[.15, 1, 0], upperArm=[.1, -1, .3], forearm=[.7, -.7, 0], thigh=[1, -.05, .1], shin=[-.05, -1, 0])
+M["seated-hip-abduction-band"] = planted(m(2.2, [], [machine_seat, KNEE_BAND], cycle(sab, sab, SEATED, SEATED)),
+    foot_target=lambda j, side, t: [.4, ANKLE, side * .2], knee=lambda j, side, t: [1, 1, side * (-.25 + 1.5 * beat(t))])
 KNEE_BANDED = {"glute-bridge": "glute-bridge-band", "bodyweight-squat": "bodyweight-squat-band", "back-squat": "bodyweight-squat-band",
                "hip-abduction-machine": "seated-hip-abduction-band", "clamshell": "seated-hip-abduction-band"}
 
 # The torso turned with a bar on the back (« rotation du buste avec barre »), standing or seated: the
 # shoulders turn (`twist`), the hips stay square, the hands hold the bar where it rests.
-def on_back_turned(j, side, t):
-    across = norm(sub(j["shoulderL"], j["shoulderR"]))
-    return add(add(j["chest"], rotate_with([-.06, .04, 0], [0, 0, 1], across)), across, side * .42)
 ON_BACK = {"kind": "barbellOnBack", "at": [-.06, .04, 0]}
 twist_stand = w(STAND, thigh=[0, -1, .12], shin=[0, -1, .02], **back_arms)
 M["barbell-twist"] = planted(m(2.8, [], [ON_BACK], cycle(w(twist_stand, twist=[-.6, 0, 0]), w(twist_stand, twist=[.6, 0, 0]), STOOD, STOOD)),
-                             hand_target=on_back_turned, elbow=(-.2, -1, .2))
+                             hand_target=on_back, elbow=on_back_elbow)
 twist_seat = w(UPRIGHT_SEAT, torso=[0, 1, 0], neck=[.08, 1, 0], **back_arms)
 M["seated-barbell-twist"] = planted(m(2.8, [], [machine_seat, ON_BACK], cycle(
-    w(twist_seat, twist=[-.6, 0, 0]), w(twist_seat, twist=[.6, 0, 0]), SEATED, SEATED)), feet=False, hand_target=on_back_turned, elbow=(-.2, -1, .2))
+    w(twist_seat, twist=[-.6, 0, 0]), w(twist_seat, twist=[.6, 0, 0]), SEATED, SEATED)), feet=False, hand_target=on_back, elbow=on_back_elbow)
 # The side bend with the bar on the back (« flexion latérale avec barre »).
 M["side-bend-barbell"] = planted(m(2.6, [], [ON_BACK], cycle(w(bend_l, **back_arms), w(bend_r, **back_arms), STOOD, STOOD)),
-                                 feet=False, hand_target=on_back_turned, elbow=(-.2, -1, .2))
+                                 feet=False, hand_target=on_back, elbow=on_back_elbow)
 # A barbell on the back for the step-up and the wide (sumo) squat.
 M["step-up-barbell"] = planted(dict(json.loads(json.dumps(M["step-up"])), props=[ON_BACK, box]), feet="L", knee=(1, 0, .1),
-                               hand_target=on_back_turned, elbow=(-.2, -1, .2))
+                               free_foot=stepped, hand_target=on_back, elbow=on_back_elbow)
 M["sumo-squat-barbell"] = planted(dict(json.loads(json.dumps(M["sumo-squat"])), props=[ON_BACK]), knee=(.7, 0, .7),
-                                  hand_target=on_back_turned, elbow=(-.2, -1, .2))
+                                  hand_target=on_back, elbow=on_back_elbow)
 
 # Landmine 180 — the bar's end held in both hands at arm's length, swung in an arc from one hip to the
 # other over the head's height, the shoulders turning with it, the feet planted.
@@ -1423,30 +1655,30 @@ LANDMINE = [1.4, .03, 0]
 def on_sphere(pivot, r2, x, z):
     """The point at `x`, `z` on the sphere a bar of fixed length sweeps around its pivot."""
     return [x, pivot[1] + math.sqrt(max(r2 - (x - pivot[0]) ** 2 - (z - pivot[2]) ** 2, .01)), z]
-lm_stance = w(STAND, torso=[.2, 1, 0], neck=[.2, 1, 0], thigh=[.1, -.97, .2], shin=[-.05, -1, .02], foot=[1, 0, .3])
+lm_stance = w(STAND, torso=[.2, 1, 0], neck=[.2, 1, 0], thigh=[.1, -.97, .2], shin=[-.05, -1, .02], foot=[1, 0, .3], twist=[0, 0, 0])
 M["landmine-180"] = planted(m(2.4, [], [{"kind": "barbell", "grip": "landmine", "at": LANDMINE}], keyed(
     (0, [-.03, .86, 0], w(lm_stance, twist=[-.8, 0, 0])), (.25, [-.03, .86, 0], lm_stance), (.5, [-.03, .86, 0], w(lm_stance, twist=[.8, 0, 0])),
     (.75, [-.03, .86, 0], lm_stance), (1, [-.03, .86, 0], w(lm_stance, twist=[-.8, 0, 0])))),
     hand_target=lambda j, side, t: add(on_sphere(LANDMINE, 2.41, .38, .3 * math.cos(2 * math.pi * t)), [0, 0, side * .05]),
-    elbow=(.2, -1, .3), samples=25)
+    elbow=(-.2, -.9, 1))
 # Landmine lateral raise — side-on to the pivot, the bar's end in the right hand from in front of the
 # left hip up and out to shoulder height, the left arm at rest.
 LANDMINE_SIDE = [.22, .03, -1.0]
 M["landmine-lateral-raise"] = planted(m(2.4, [], [{"kind": "barbell", "grip": "landmine", "at": LANDMINE_SIDE, "hand": "R"}],
                                         cycle(w(STAND, torso=[.12, 1, 0], thigh=[0, -1, .1]), w(STAND, torso=[.05, 1, 0], thigh=[0, -1, .1]), STOOD, STOOD)),
     hand_target=lambda j, side, t: on_sphere(LANDMINE_SIDE, 1.94, .34 - .2 * beat(t), -.7 * beat(t)) if side == -1 else j["handL"],
-    elbow=(-.3, -.3, 1), samples=17)
+    elbow=(-.3, -.3, 1))
 
 # Cleans, snatches and the high pull with dumbbells or kettlebells: the same lift, a weight in each
 # hand outside the legs instead of a bar in front of them.
 for lift, stages in (("power-clean", CLEAN_PATH), ("snatch", SNATCH_PATH)):
-    for suffix, props, half in (("-dumbbell", NEUTRAL, .3), ("-kettlebell", [{"kind": "kettlebell", "hand": "L"}, {"kind": "kettlebell", "hand": "R"}], .33)):
-        M[lift + suffix] = planted(dict(json.loads(json.dumps(M[lift])), props=props), hand_target=staged(stages, half), elbow=(.35, -.1, 1), samples=97)
+    for suffix, props, half in (("-dumbbell", NEUTRAL, .3), ("-kettlebell", [{"kind": "kettlebell", "hand": "L"}, {"kind": "kettlebell", "hand": "R"}], .32)):
+        M[lift + suffix] = planted(dict(json.loads(json.dumps(M[lift])), props=props), hand_target=staged(stages, half), elbow=lifting_elbow(stages) if lift == "power-clean" else (-.05, 0, 1))
 M["upright-row-kettlebell"] = variant("upright-row", [{"kind": "kettlebell"}])
 held("upright-row-kettlebell", lambda j, t: add(upright_path(j, t), [.2 * beat(t), 0, 0]), .06, (0, .5, 1))
 # A dumbbell in each hand swung across the body (a spell caster, a dumbbell chop): the woodchop's path,
 # the hands a dumbbell's width apart.
-M["woodchop-dumbbell"] = planted(dict(json.loads(json.dumps(M["woodchop"])), props=[{"kind": "dumbbells"}]), elbow=(0, -.5, 1), samples=21,
+M["woodchop-dumbbell"] = planted(dict(json.loads(json.dumps(M["woodchop"])), props=[{"kind": "dumbbells"}]), elbow=(0, -.5, 1),
     hand_target=lambda j, side, t: add(lerp([.35, 1.45, .2], [.4, .95, -.12], beat(t)), [0, 0, 1], side * .2))
 # The dumbbell deadlift: the dumbbells hang beside the legs, under the shoulders.
 M["deadlift-dumbbell"] = planted(dict(json.loads(json.dumps(M["deadlift"])), props=NEUTRAL), elbow=(0, 0, 1),
@@ -1564,16 +1796,16 @@ def band_variant(base):
     out["props"] = props
     return out
 
-def alternating_variant(base, samples=17):
+def alternating_variant(base):
     """One arm then the other: the right arm runs half a repetition behind the left."""
-    keys = []
-    for i in range(samples):
-        t = i / (samples - 1)
+    keys, n = [], frames_of(base)
+    for i in range(n + 1):
+        t = i / n
         p_, d = pose(base, t); _, late = pose(base, (t + .5) % 1)
         d = {k: list(v) for k, v in d.items()}
         for seg in ("upperArm", "forearm"):
             v = late[seg]; d[seg + "R"] = [v[0], v[1], -v[2]]
-        keys.append({"t": round(t, 4), "p": p_, "d": d})
+        keys.append({"t": t, "p": p_, "d": d})
     out = json.loads(json.dumps(base)); out["keys"] = keys; out["linear"] = True
     return out
 
@@ -1685,7 +1917,7 @@ def collisions(name, motion):
                 if disc_hits(plate, along, .2, .05, p1, p2, pr): found.add(f"{name}: plate through the {part}")
         elif "barbell" in kinds: bar(mid, .85, .02, skip=("forearm",)); plates(mid)
         if "barbellOnBack" in kinds:
-            c = add(j["chest"], rotate_with(kinds["barbellOnBack"]["at"], lat, across))  # it turns with the shoulders
+            c = on_trunk(j, kinds["barbellOnBack"]["at"])  # it rides the trunk
             bar(c, .85, .02, skip=("forearm", "torso", "upperArm"), axis=across); plates(c, axis=across)
         if "barbellOnHips" in kinds:
             c = add(j["pelvis"], kinds["barbellOnHips"]["at"]); bar(c, .85, .02, skip=("forearm", "torso", "thigh")); plates(c)
@@ -1866,7 +2098,7 @@ def equipment_variant(base, gear):
         if min(widths) < .25: return None
         if max(widths) - min(widths) > .03:
             half = round(min(widths) / 2, 3)
-            out = planted(out, feet=False, samples=17, elbow=(0, -.3, 1),
+            out = planted(out, feet=False, elbow=(0, -.3, 1),
                           hand_target=lambda j, side, t: add(lerp(j["handL"], j["handR"], .5), [0, 0, 1], side * half))
     clear = lambda m_: not (collisions("variant", m_) - collisions("variant", base))
     cable = next((p_ for p_ in props if p_["kind"] == "cable"), None)
@@ -1924,6 +2156,71 @@ def equipment_mismatches():
         if gear != drawn: out.append(f"{cid} {names[cid][0]}: {names[cid][1]} drawn as {drawn} ({key})")
     return out
 
+# ---- every motion settled as a body, then sampled as the app plays it ------------------------------
+def stands_still(motion):
+    """Both feet flat and unmoving for the whole repetition: what carries the body is known."""
+    if joints(motion, 0)["pelvis"][1] < .55 or motion.get("lateral"): return False
+    every = [joints(motion, i / 24) for i in range(25)]
+    return all(j["ankle" + s_][1] < .1 and math.dist(j["ankle" + s_], every[0]["ankle" + s_]) < .05 for j in every for s_ in "LR")
+
+def natural_feet(motion):
+    """The feet are not drawn, but they carry the body. A foot flat on the floor stays as written; any
+    other follows its shin, pointed or flexed as written but no further than an ankle goes."""
+    frames = [(k, posed(motion, k["p"], k["d"])) for k in motion["keys"]]
+    facing = joint_findings(motion, [i / 12 for i in range(12)])[1]
+    keys = [dict(k, d=dict(k["d"])) for k, _ in frames]
+    for s_, sx in (("L", ""), ("R", "R")):
+        reads = []
+        for k, j in frames:
+            foot, up = norm(sub(j["toe" + s_], j["ankle" + s_])), norm(sub(j["knee" + s_], j["ankle" + s_]))
+            reads.append((foot, up, arcsine(dot(foot, up)), j["ankle" + s_][1] < .1 and abs(foot[1]) < .35))
+        if all(flat and -60 < bend < 42 for _, _, bend, flat in reads):
+            for k, (foot, *_) in zip(keys, reads): k["d"]["foot" + sx] = foot
+            continue
+        for k, (_, j), (_, up, bend, _) in zip(keys, frames, reads):
+            trunk = norm(sub(j["chest"], j["pelvis"])); left = [facing * c for c in norm(motion.get("lateral", [0, 0, 1]))]
+            front = cross(trunk, left); thigh = norm(sub(j["knee" + s_], j["hip" + s_]))
+            ahead = swing(swing(front, [-c for c in trunk], thigh), thigh, [-c for c in up])
+            ahead = norm(ahead); low = max((.015 - j["ankle" + s_][1]) / L["foot"], -1)
+            def bent(a): return add([c * math.cos(math.radians(a)) for c in ahead], up, math.sin(math.radians(a)))
+            # The toes stop at the floor: the nearest angle the ankle has that keeps them on it.
+            want = min(max(bend, -60), 25)
+            least = -89 if j["knee" + s_][1] < .2 and j["ankle" + s_][1] < .2 else -60  # kneeling or face down, the foot lies flat
+            foot = bent(min((a / 2 for a in range(2 * least, 81)), key=lambda a: (max(low - bent(a)[1], 0), abs(a - want))) if bent(want)[1] < low else want)
+            k["d"]["foot" + sx] = foot
+    return dict(motion, keys=keys, linear=True)
+
+THIN = .002  # how far a joint may stray from the solved frames once most of them are dropped, in metres
+def thinned(motion):
+    """The frames a straight line between their neighbours cannot stand for: what the file ships."""
+    n = frames_of(motion); dense = []
+    for i in range(n + 1):
+        p, d = pose(motion, i / n); dense.append((i / n, p, d, list(posed(motion, p, d).values())))
+    def fits(i, k):
+        for q in range(i + 1, k):
+            r = (q - i) / (k - i)
+            if any(math.dist(lerp(a, b, r), c) > THIN for a, b, c in zip(dense[i][3], dense[k][3], dense[q][3])): return False
+        return True
+    kept, i = [0], 0
+    while i < n:
+        k = i + 1
+        while k < n and k - i < 40 and fits(i, k + 1): k += 1
+        kept.append(k); i = k
+    names = sorted({name for f in dense for name in f[2]})
+    def value(f, name): v = f[2][name] if name in f[2] else lateral_mirror(motion, f[2][name[:-1]]); return v if name in ("lift", "twist") else norm(v)
+    keys = [{"t": round(dense[q][0], 4), "p": [round(c, 4) + 0.0 for c in dense[q][1]],
+             "d": {name: [round(c, 4) + 0.0 for c in value(dense[q], name)] for name in names}} for q in kept]
+    # A right side that is the left's mirror all along is not written: the app mirrors it.
+    for name in [x for x in names if x.endswith("R")]:
+        if all(math.dist(k["d"][name], lateral_mirror(motion, k["d"][name[:-1]])) < .0006 for k in keys):
+            for k in keys: del k["d"][name]
+    return dict(motion, keys=keys, linear=True)
+
+for name in M:
+    if stands_still(M[name]): M[name] = planted(M[name])
+    if not M[name].get("linear"): M[name] = dict(M[name], keys=[dict(zip(("t", "p", "d"), (i / frames_of(M[name]), *pose(M[name], i / frames_of(M[name]))))) for i in range(frames_of(M[name]) + 1)], linear=True)
+    M[name] = thinned(natural_feet(M[name]))
+
 # ---- checks --------------------------------------------------------------------------------
 problems = []
 PLANTED = {"romanian-deadlift", "good-morning", "front-squat", "kettlebell-swing", "overhead-press", "barbell-curl",
@@ -1948,7 +2245,7 @@ for name, motion in M.items():
 for cid, key in list(CATALOG.items()) + list(ALIASES.items()):
     if key not in M: problems.append(f"{cid} → unknown motion {key}")
 
-# The body has a front (docs/adr/0089): these are done belly down, or on the other side, where a trunk
+# The body has a front (docs/adr/0092): these are done belly down, or on the other side, where a trunk
 # laid towards the back would be drawn belly up.
 OVER = {"ball-pull-in", "bear-crawl", "bird-dog", "cat-cow", "child-pose", "clamshell", "cobra", "leg-curl", "mountain-climber", "planche",
         "plank", "push-up", "push-up-on-ball", "quadruped-hip-extension", "side-leg-raise", "side-plank", "thoracic-rotation"}
@@ -1971,4 +2268,9 @@ print(len(mismatches), "exercises drawn with other equipment than the catalog's 
 if os.environ.get("EXERCISE_MISMATCHES") or mismatches: print("\n".join(mismatches))
 # Every catalog exercise is drawn with what the catalog says it is done with (the athlete's audit,
 # 2026-11-30): a new mismatch fails the run instead of shipping.
-if mismatches: sys.exit(1)
+# Joints, supports, balance, flight and jolts, on every frame of every motion (docs/adr/0088).
+findings = review(M)
+for name, found in findings.items():
+    for _, text in found.values(): print(f"{name}: {text}")
+print(sum(map(len, findings.values())), "findings in the biomechanics review")
+if mismatches or problems or findings: sys.exit(1)

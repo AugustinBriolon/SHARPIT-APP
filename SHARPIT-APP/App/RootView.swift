@@ -44,9 +44,7 @@ struct RootView: View {
     /// Nil in previews and demo hosts, which open no links.
     @Environment(IncomingLinkInbox.self) private var linkInbox: IncomingLinkInbox?
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
-    #if DEBUG
-    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
-    #endif
+    @SteelShown() private var showsSteel
 
     var body: some View {
         shell
@@ -239,16 +237,13 @@ struct RootView: View {
 
     /// Paramètres, unless the steel design is on: its shell has its own page for them.
     private var settingsSheet: Binding<Bool> {
-        #if DEBUG
         if showsSteel { return .constant(false) }
-        #endif
         return Bindable(router).isShowingSettings
     }
 
-    /// The app's own shape: five tabs, or the steel design while it is being built (`docs/adr/0085`).
+    /// The app's own shape: five tabs, or the steel design where it is offered and turned on (`docs/adr/0089`).
     @ViewBuilder
     private var shell: some View {
-        #if DEBUG
         if showsSteel {
             SteelShell(
                 sharpit: sharpitClient, sessions: plannedSessionClient, activities: ActivityClient(),
@@ -261,12 +256,8 @@ struct RootView: View {
         } else {
             tabs
         }
-        #else
-        tabs
-        #endif
     }
 
-    #if DEBUG
     @ViewBuilder
     private func page(of tab: ShellTab) -> some View {
         switch tab {
@@ -277,7 +268,6 @@ struct RootView: View {
         case .body: bodyPage
         }
     }
-    #endif
 
     private var tabs: some View {
         TabView(selection: Binding(get: { router.selectedTab }, set: { router.tabBarSelected($0) })) {

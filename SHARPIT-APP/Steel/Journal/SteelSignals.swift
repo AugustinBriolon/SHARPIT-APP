@@ -7,6 +7,13 @@ enum SteelSignals {
         return (.symbol("circle.hexagongrid.fill"), .copper)
     }
 
+    /// The same sign before a word of the day's sentence.
+    static func sign(_ id: String) -> SteelSign? {
+        let known = mark(id)
+        guard case .symbol(let name) = known.mark else { return nil }
+        return SteelSign(symbol: name, ink: known.ink)
+    }
+
     private static let known: [String: (mark: SteelMark, ink: SteelInk)] = [
         "metric_caffeine": (.symbol("cup.and.saucer.fill"), .gold), "metric_mood": (.symbol("face.smiling.inverse"), .moss), "metric_hydration": (.symbol("drop.fill"), .azure), "metric_driving": (.symbol("car.fill"), .copper),
         "steps_10k": (.symbol("figure.walk"), .copper), "stress_ok": (.symbol("waveform.path.ecg"), .moss), "nap": (.symbol("zzz"), .indigo), "cardio_20": (.symbol("heart.fill"), .rose),
@@ -40,6 +47,7 @@ struct SteelSwitchLine: View {
     let id: String
     let name: String
     var note: String?
+    var isInked = false
     let isOn: Bool
     let turn: (Bool) -> Void
 
@@ -47,7 +55,7 @@ struct SteelSwitchLine: View {
         let sign = SteelSignals.mark(id)
         Toggle(isOn: Binding(get: { isOn }, set: turn)) {
             HStack(spacing: 14) {
-                SteelEngraving(mark: sign.mark, ink: sign.ink, isLit: isOn, size: 30).frame(width: 36)
+                SteelEngraving(mark: sign.mark, ink: sign.ink, isLit: isOn, size: 30, isInked: isInked).frame(width: 36)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(name).font(SteelType.row).tracking(-0.4)
                     if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }

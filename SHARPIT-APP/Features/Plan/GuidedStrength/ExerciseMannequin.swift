@@ -1,7 +1,7 @@
 import RealityKit
 import SwiftUI
 
-// An exercise shown by the body of the muscles page (docs/adr/0089, 0090), with equipment the app builds
+// An exercise shown by the body of the muscles page (docs/adr/0092, 0090), with equipment the app builds
 // from cylinders, spheres and boxes, and turned with a finger.
 
 /// One exercise's movement: where its loop of poses is (`exercise-clips.bin`) and what is drawn with it.

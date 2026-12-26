@@ -21,12 +21,9 @@ struct AuthGate<SignedIn: View>: View {
     /// Before sign-up the switch is the guest athlete's (`AppleHealthSource.guestUserId`).
     @State private var appleHealth = AppleHealthSource(reader: HealthKitReader(), client: SharpitClient())
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
-    #if DEBUG
-    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
-    #endif
+    @SteelShown() private var showsSteel
     var signedIn: () -> SignedIn
 
-    #if DEBUG
     /// The steel pages of someone signed out; nil leaves the shipped ones.
     private var steelStart: AnyView? {
         guard showsSteel, clerk.user == nil else { return nil }
@@ -41,24 +38,15 @@ struct AuthGate<SignedIn: View>: View {
         }
         return AnyView(SteelWelcomePage(start: { startWizard() }, signIn: { signIn() }))
     }
-    #endif
 
     @ViewBuilder
     private var drawer: some View {
-        #if DEBUG
         if showsSteel { SteelSignInPage(reason: authHeadline) } else { SharpitAuthDrawer(headline: authHeadline) }
-        #else
-        SharpitAuthDrawer(headline: authHeadline)
-        #endif
     }
 
     var body: some View {
         Group {
-            #if DEBUG
             if let steelStart { steelStart.transition(.opacity) } else { shipped }
-            #else
-            shipped
-            #endif
         }
         .sheet(isPresented: $authIsPresented) {
             drawer

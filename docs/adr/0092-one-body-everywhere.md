@@ -1,10 +1,10 @@
-# 89. One body everywhere
+# 92. One body everywhere
 
 Date: 2026-12-25
 
 ## Status
 
-Accepted. Supersedes the mannequin of [0042](0042-every-exercise-is-drawn-by-the-app.md) and of [0086](0086-the-steel-figures-are-drawn-by-our-own-renderer.md); its skeleton and poses are replaced by [0090](0090-exercises-play-poses-worked-out-ahead.md); completes [0088](0088-the-muscles-are-shown-on-a-real-body.md).
+Accepted. Supersedes the mannequin of [0042](0042-every-exercise-is-drawn-by-the-app.md) and of [0086](0086-the-steel-figures-are-drawn-by-our-own-renderer.md); its skeleton and poses are replaced by [0090](0090-exercises-play-poses-worked-out-ahead.md); completes [0091](0091-the-muscles-are-shown-on-a-real-body.md).
 
 ## Context
 
@@ -12,7 +12,7 @@ The muscles page showed a real body. The sore places, the exercises and the pict
 
 ## Decision
 
-- The body of ADR 0088 gets a skeleton. `scripts/steel-human-bones.py` writes `SteelBones.bin` (440 KB): the joints of the man and of the woman, and for each point the four bones it follows. Both bodies share their points, so they share the weights.
+- The body of ADR 0091 gets a skeleton. `scripts/steel-human-bones.py` writes `SteelBones.bin` (440 KB): the joints of the man and of the woman, and for each point the four bones it follows. Both bodies share their points, so they share the weights.
 - `MannequinSkin` moves the 55,000 points on the GPU into a RealityKit mesh. The exercises keep their motions, their equipment and their cameras.
 - An exercise's bones say where a limb points, not how it is turned. `MannequinPose` reads the turn from the elbow and the knee, which only fold one way; a straight limb keeps the turn of the trunk.
 - The old figure had no front, so 17 motions were laid belly up without anyone seeing it. They carry `over` in `exercise-motions.json`. The bear crawl's shins, bent the wrong way, are fixed.

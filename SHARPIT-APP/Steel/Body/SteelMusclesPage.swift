@@ -23,9 +23,7 @@ struct SteelMusclesPage: View {
             .padding(.top, 10)
             scale.padding(.top, 18)
             VStack(alignment: .leading, spacing: 0) { list }.padding(.top, 26)
-            // Asked by the licence, with what was changed.
-            Text("Corps : BodyParts3D, © The Database Center for Life Science, licence CC Attribution 4.0 International, modifié.")
-                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 26)
+            BodyCredit().padding(.top, 26)
         }
         .toolbar {
             ToolbarItem(placement: .principal) {

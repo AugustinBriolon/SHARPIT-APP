@@ -149,6 +149,8 @@ struct ExerciseGuidePage: View {
             if let howTo = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name) {
                 section(String(localized: "Comment faire")) { ExerciseHowToContent(howTo: howTo) }
             }
+
+            BodyCredit()
         }
     }
 

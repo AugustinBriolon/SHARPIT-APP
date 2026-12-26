@@ -35,13 +35,15 @@ private struct SteelMenuItems: View {
         ForEach(choices) { choice in
             if !choice.children.isEmpty {
                 Menu { SteelMenuItems(choices: choice.children) } label: { words(choice) }
+            } else if choice.isDestructive {
+                SharpitDeleteMenuButton(title: choice.title, action: choice.action)
             } else if choice.isChosen, let symbol = choice.symbol, choice.effect == nil {
                 // Beside a sign, only the system's own mark keeps its place. The app's own switch would
                 // split into as many rows as it has pieces.
                 Toggle(isOn: Binding(get: { true }, set: { _ in choice.action() })) { Label(choice.title, systemImage: symbol) }.toggleStyle(.automatic)
             } else {
                 // Not a `Toggle`: given a second line, it splits into as many rows as it has pieces.
-                Button(role: choice.isDestructive ? .destructive : nil, action: choice.action) {
+                Button(action: choice.action) {
                     words(choice)
                     if choice.isChosen { Image(systemName: "checkmark") }
                 }
@@ -63,15 +65,17 @@ struct GlassMenu: View {
     let text: String
     let choices: [SteelChoice]
     var size: CGFloat = 26
+    var sign: SteelSign?
 
-    init(_ text: String, size: CGFloat = 26, choices: [SteelChoice]) {
+    init(_ text: String, size: CGFloat = 26, sign: SteelSign? = nil, choices: [SteelChoice]) {
         self.text = text
         self.size = size
+        self.sign = sign
         self.choices = choices
     }
 
     var body: some View {
-        SteelMenu(choices: choices) { GlassLabel(text: text, size: size, opensMenu: true) }
+        SteelMenu(choices: choices) { GlassLabel(text: text, size: size, opensMenu: true, sign: sign) }
     }
 }
 
@@ -101,6 +105,15 @@ extension View {
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(SharpitColor.foreground)
                 .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    /// The popover of a page's own menu, under its bar whatever is scrolled. Hung on the page itself, it
+    /// would have the whole screen for an anchor and no room left to open in.
+    func steelBarPopover<Panel: View>(isPresented: Binding<Bool>, width: CGFloat = 320, @ViewBuilder panel: @escaping () -> Panel) -> some View {
+        overlay(alignment: .topTrailing) {
+            Color.clear.frame(width: 44, height: 1).padding(.trailing, 12).allowsHitTesting(false).accessibilityHidden(true)
+                .steelPopover(isPresented: isPresented, width: width, panel: panel)
         }
     }
 

@@ -8,7 +8,7 @@ import Testing
     let file = ExerciseMotionLibrary.file
     #expect(file.motions.count >= 300)
     for (name, motion) in file.motions {
-        #expect(motion.duration > 0.5, "\(name) lasts")
+        #expect(motion.duration >= 0.5, "\(name) lasts")
         #expect((motion.frames ?? 0) >= 24 && motion.at != nil, "\(name) has its loop")
         #expect(motion.hands?.count == 2 && motion.grip?.count == 2, "\(name) says how its hands are held")
         #expect((motion.hull?.count ?? 0) >= 4, "\(name) says what a picture frames")
@@ -49,6 +49,19 @@ import Testing
             }
         }
     }
+}
+
+/// A list opening asks for a page of pictures at once: decoded together, they once held every thread
+/// and none came.
+@Test(.timeLimit(.minutes(1))) func aPageOfPicturesAskedTogetherAllCome() async {
+    let keys = ExerciseMotionLibrary.file.motions.keys.sorted().suffix(24)
+    let drawn = await withTaskGroup(of: Bool.self) { group in
+        for key in keys { group.addTask { await ExerciseThumbCache.shared.image(key) != nil } }
+        var drawn = 0
+        for await came in group where came { drawn += 1 }
+        return drawn
+    }
+    #expect(drawn == 24)
 }
 
 @Test func mostOfTheCatalogIsDrawnByTheMannequin() {

@@ -53,6 +53,9 @@ struct ExerciseThumbView: View {
 nonisolated final class ExerciseThumbCache: @unchecked Sendable {
     static let shared = ExerciseThumbCache()
     private let cache = NSCache<NSString, UIImage>()
+    /// One at a time, away from Swift's own threads: the HEIC decoder blocks its caller, and a page of
+    /// rows decoding together held every one of them, so no picture ever came (2026-12-26).
+    private static let decoding = DispatchQueue(label: "app.sharpit.exercise-thumbs", qos: .userInitiated)
 
     /// The picture on its light tile, or its twin on the dark one.
     func ready(_ key: String, dark: Bool = false) -> UIImage? {
@@ -62,13 +65,20 @@ nonisolated final class ExerciseThumbCache: @unchecked Sendable {
     func image(_ key: String, dark: Bool = false) async -> UIImage? {
         if let ready = ready(key, dark: dark) { return ready }
         let name = ExerciseMotionLibrary.thumbName(key, dark: dark)
-        let prepared = await Task.detached(priority: .userInitiated) { () -> UIImage? in
-            let url = Bundle.main.url(forResource: name, withExtension: "heic")
-                ?? Bundle.allBundles.lazy.compactMap { $0.url(forResource: name, withExtension: "heic") }.first
-            guard let url, let image = UIImage(contentsOfFile: url.path) else { return nil }
-            return image.preparingForDisplay() ?? image
-        }.value
-        if let prepared { cache.setObject(prepared, forKey: name as NSString) }
-        return prepared
+        return await withCheckedContinuation { continuation in
+            Self.decoding.async { [self] in
+                // Asked twice while it waited its turn: the first one left it here.
+                let prepared = ready(key, dark: dark) ?? Self.decoded(name)
+                if let prepared { cache.setObject(prepared, forKey: name as NSString) }
+                continuation.resume(returning: prepared)
+            }
+        }
+    }
+
+    private static func decoded(_ name: String) -> UIImage? {
+        let url = Bundle.main.url(forResource: name, withExtension: "heic")
+            ?? Bundle.allBundles.lazy.compactMap { $0.url(forResource: name, withExtension: "heic") }.first
+        guard let url, let image = UIImage(contentsOfFile: url.path) else { return nil }
+        return image.preparingForDisplay() ?? image
     }
 }

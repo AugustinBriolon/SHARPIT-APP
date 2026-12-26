@@ -22,7 +22,7 @@ struct SharpitApp: App {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             CrashReporting.start()
             CrashReporting.note("app.init", category: "lifecycle")
-            Task { await AppDistribution.prepare() }
+            Task { SteelPreview.remember(isTestFlight: await AppDistribution.prepare()) }
         }
         Clerk.configure(publishableKey: ClerkConfiguration.publishableKey)
         SharpitTips.configure()

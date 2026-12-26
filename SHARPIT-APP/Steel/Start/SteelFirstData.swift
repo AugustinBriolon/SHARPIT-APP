@@ -23,7 +23,7 @@ struct SteelFirstData: View {
                 if consents.onDeviceSuggestions != nil {
                     SteelConsentLine(
                         isOn: Binding(get: { consents.onDeviceSuggestions ?? false }, set: { consents.onDeviceSuggestions = $0 }),
-                        name: OnDeviceSuggestionsCopy.title, note: OnDeviceSuggestionsCopy.detail, tag: String(localized: "Optionnel"), symbol: "iphone", ink: .moss
+                        name: OnDeviceSuggestionsCopy.title, note: OnDeviceSuggestionsCopy.steelDetail, tag: String(localized: "Optionnel"), symbol: "iphone", ink: .moss
                     )
                 }
             }

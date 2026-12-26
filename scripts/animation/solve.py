@@ -38,6 +38,7 @@ EDIT={'external-rotation':lambda m:ends(m,forearm=([.93,0,-.36],[.6,0,.8])),'pus
  'cable-crunch':lambda m:ends(m,torso=([.12,.99,0],[.86,.5,0]),neck=([.25,.97,0],[.75,-.65,0]),p=([0,.49,0],[-.06,.49,0]),upperArm=([.9,-.1,.35],[.55,-.75,.35]),upperArmR=([.9,-.1,-.35],[.55,-.75,-.35]),forearm=([-.35,.8,-.45],[.1,.85,-.45]),forearmR=([-.35,.8,.45],[.1,.85,.45])),
  'inverted-row':lambda m:ends(m,torso=([-.91,.42,0],[-.77,.64,0]),neck=([-.9,.45,0],[-.78,.63,0]),thigh=([.91,-.42,.04],[.77,-.64,.04]),shin=([.91,-.42,0],[.77,-.64,0]),p=([.139,.415,0],[.25,.61,0]),upperArm=([.02,.98,.18],[.5,-.1,.86]),upperArmR=([.02,.98,-.18],[.5,-.1,-.86]),forearm=([-.02,1,.07],[-.25,.96,-.1]),forearmR=([-.02,1,-.07],[-.25,.96,.1])),
  'ring-row':lambda m:EDIT['inverted-row'](m),
+ 'cat-cow':lambda m:_cat(m),
  'lying-twist':lambda m:ends(m,thigh=([.25,.96,.0],[.35,.35,-.87]),shin=([.95,-.1,-.05],[.6,-.45,-.66])),
 }
 def ik(p,torso,hand,pole,right=False,gap=.2):   # directions of the arm that brings the hand there
@@ -52,6 +53,9 @@ def arms(p,torso,l,r,pole=(0,-.4,1.)):
 def _clam(m):
     lo=dict(foot=[1,0,0],footR=[1,0,0],neck=[-1,0,0],torso=[-1,0,0],upperArm=[.9,.1,.3],forearm=[.9,.1,.2],upperArmR=[-.3,0,.95],forearmR=[-.9,.2,.1],thighR=[.66,0,.75],shinR=[.58,0,-.81])
     a=dict(lo,thigh=[.66,-.06,.75],shin=[.58,-.05,-.81]); b=dict(lo,thigh=[.62,.56,.55],shin=[.6,-.56,-.57]); p=[0,.22,0]; return keyed(m,[(0,p,a),(.08,p,a),(.46,p,b),(.58,p,b),(1,p,a)])
+def _cat(m):   # the back rises with the shoulders over straight arms
+    d=dict(foot=[1,0,0],shin=[1,-.05,0],thigh=[0,-1,.05],upperArm=[0,-1,.05],forearm=[0,-1,0]); lo=dict(d,neck=[-.8,.6,0],torso=[-1,.1,0]); up=dict(d,neck=[-.6,-.8,0],torso=[-1,.2,0]); a,b=[.25,.5,0],[.25,.55,0]
+    return keyed(m,[(0,a,lo),(.15,a,lo),(.5,b,up),(.65,b,up),(1,a,lo)])
 def _planche(m):
     d=dict(foot=[1,-.1,0],neck=[-1,.2,0],shin=[1,.02,0],thigh=[1,.02,.03],torso=[-1,.05,0],upperArm=[.52,-.85,.05],forearm=[.52,-.85,.0]); return keyed(m,[(0,[.45,.53,0],d),(.5,[.44,.545,0],d),(1,[.45,.53,0],d)])
 def _replank(m):
@@ -154,6 +158,7 @@ class Move:
             s.side=-np.arcsin(np.clip((s.T*s.lat).sum(-1),-1,1))*SIDE[bn]*.8
         s.plan(); s.S=s.start(); s.sided(); m_=s.markers(b.fk(s.S)); s.ref=(np.roll(m_,1,0)+2*m_+np.roll(m_,-1,0))/4
         s.touch=None; s.mar={}; s.sym=s.even_sided(); s.balance()
+    def box_held(s): return bool(set(s.kinds)-{'mat'})
     def plan(s):
         m=s.m; K_=s.kinds; n=s.N; s.hands={}; s.feet={}
         mid=(s.g['L']['hand']+s.g['R']['hand'])/2; bn=base(s.name)
@@ -190,7 +195,9 @@ class Move:
                 near=[bx for bx in s.box if bx[3]!='mat' and np.median(boxsd(H,bx))<.09]
                 if low.mean()>.6 and still and g['fa'][:,1].mean()<-.35: e='floor';pos=np.repeat(H.mean(0)[None],n,0)
                 elif near and still and 'ball' not in K_: e='wall';pos=np.repeat(H.mean(0)[None],n,0);s.wall=near[0]
-            s.hands[q]=dict(weak=weak,kind=e or('grip' if pos is not None else 'free'),pos=pos,ax=ax,r=r,pref=pref,closed=pos is not None and e not in('floor','wall','ball','temple'))
+            # a hand that comes and goes is laid flat for as long as it is down
+            down=np.clip((.115-H[:,1])/.03,0,1)*(g['fa'][:,1]<-.35) if pos is None and e is None and not s.box_held() else None
+            s.hands[q]=dict(down=down if down is not None and down.max()>.9 else None,low=H,weak=weak,kind=e or('grip' if pos is not None else 'free'),pos=pos,ax=ax,r=r,pref=pref,closed=pos is not None and e not in('floor','wall','ball','temple'))
             # feet
             an,ft,toe=g['ankle'],g['foot'],g['toe']; stillA=np.linalg.norm(an-an.mean(0),axis=-1).max(); stillT=np.linalg.norm((toe-toe.mean(0))[:,[0,2]],axis=-1).max()
             under=[bx for bx in s.box if bx[3]=='block']
@@ -301,6 +308,8 @@ class Move:
                     at,Rb,hf,_=s.wall; loc=(H['pos'][fr]-at)@Rb; i=int(np.argmin(hf-np.abs(loc.mean(0)))) if (np.abs(loc.mean(0))<hf+.12).all() else 0; i=int(np.argmax(np.abs(loc.mean(0))-hf)); sg=np.sign(loc.mean(0)[i]); up=Rb[:,i]*sg; loc=loc.copy(); loc[:,i]=sg*hf[i]; tg=loc@Rb.T+at
                 add(p-tg,W['hold']*.7); add(n_+up,W['axis']*.6)
                 if base(s.name)=='planche': add(mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['d'],(B,3)))-nz(np.array([1.,0,.45*(1 if h=='R' else -1)])),W['axis']*.6)
+            if H['down'] is not None:
+                pm=b.palm[h]; c=H['down'][fr][:,None]; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); add((b.at(F,'hand'+h,pm['p']+pm['n']*.016)-H['low'][fr]*[1,0,1])*c,W['hold']*.7); add((n_+[0,1.,0])*c,W['axis']*.6)
             if ft.get('knee') is not None: add(kn-ft['knee'],W['hold']*.6)
             if ft['kind']=='flat':
                 add(an-ft['pos'],W['hold']); Rf=Rw[:,IX['foot'+h]]; add(Rf@np.array([0,1.,0])-[0,1,0],W['axis']); add(Rf@np.array([1.,0,0])-ft['dir'],1.); add(q[:,[SI['toe'+h]]],1.)
@@ -326,7 +335,7 @@ class Move:
         for h in 'LR':
             if s.hands[h]['closed'] or s.hands[h]['kind'] in('back','temple'): k=[b.cn.index(f'fing{x}'+h) for x in(0,1,2)]; w_=b.cn.index('palmB'+h); A=A.copy();C=C.copy(); A[:,k]=A[:,[w_]]; C[:,k]=C[:,[w_]]
         for h in 'LR':
-            if s.hands[h]['kind'] in('floor','wall'):   # laid flat, the fingers follow the palm
+            if s.hands[h]['kind'] in('floor','wall') or s.hands[h]['down'] is not None:   # laid flat, the fingers follow the palm
                 w0,kn=side(b.J['wrist'],h),side(b.J['knuckle'],h); d_=nz(kn-w0)*.078+[.004,0,0]; A=A.copy();C=C.copy()
                 for x,z_ in((0,.028),(2,-.03)): k=b.cn.index(f'fing{x}'+h); A[:,k]=b.at(F,'hand'+h,kn+[0,0,z_]); C[:,k]=b.at(F,'hand'+h,kn+d_+[0,0,z_])
         o['self']=(segseg(A[:,i],C[:,i],A[:,j],C[:,j])-b.cr[i]-b.cr[j]-s.mar.get('self',0),s.soft())

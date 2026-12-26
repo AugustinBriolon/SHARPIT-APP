@@ -28,7 +28,7 @@ def reach(m,S):
         S1={k:v[t:t+1] for k,v in S.items()}; F=m.b.fk(S1); kind=hands(m); Rw,T=allbones(m.b,S1,F,kind); P,Nn,_=mesh(m.b.who); bi,bw=skinw(); v,_n=dqs(P[::7],Nn[::7],Rw,T,bi[::7],bw[::7]); pts.append(v)
         for a,_a,_c in props(m,F,t/m.N): a=a.reshape(-1,3); pts.append(a[(np.abs(a[:,[0,2]])<1.9).all(1)&(a[:,1]<2.75)])
     P=np.concatenate(pts); return P[np.unique((P@DIRS.T).argmax(0))]
-def hands(m): return {q:'closed' if m.hands[q]['closed'] or 'skippingRope' in m.kinds or m.hands[q]['kind']=='back' else 'flat' if m.hands[q]['kind'] in('floor','wall') else 'open' for q in 'LR'}
+def hands(m): return {q:'closed' if m.hands[q]['closed'] or 'skippingRope' in m.kinds or m.hands[q]['kind']=='back' else 'flat' if m.hands[q]['kind'] in('floor','wall') or m.hands[q]['down'] is not None else 'open' for q in 'LR'}
 if __name__=='__main__':
     import bake; COEF=pickle.load(open('coef.pkl','rb')); man,wom=pickle.load(open(sys.argv[1],'rb')),pickle.load(open(sys.argv[2],'rb')); out=sys.argv[3]; intent=solve.MO; idx={};blob=[];off=0
     for n in sorted(intent):

@@ -87,33 +87,42 @@ struct SteelJournalPage: View {
         if !isDriving, !hasWater, !hasCoffee, !hasMood {
             SteelSentence(store.hasNothingToShow ? String(localized: "Choisis ce que tu veux suivre.") : String(localized: "Ta journée"), size: 26)
         } else {
-            SteelWordFlow {
-                if hasWater || hasCoffee { SteelSentence(String(localized: "Tu as bu"), size: 26) }
+            // One thing told a line.
+            VStack(alignment: .leading, spacing: 8) {
                 if hasWater {
-                    GlassWord((day.entry.hydrationMl ?? 0) == 0 ? String(localized: "combien d’eau ?") : String(localized: "\(SteelJournalWords.litres(day.entry.hydrationMl ?? 0)) d’eau") + (hasCoffee ? "" : ".")) { ask(.water, at: (day.entry.hydrationMl ?? 0) / 50) }
-                        .steelPopover(isPresented: shown(.water), width: 330) { panel(HydrationInputSheet.amount, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
-                    if hasCoffee { SteelSentence(String(localized: "et"), size: 26) }
+                    SteelWordFlow {
+                        SteelSentence(String(localized: "Tu as bu"), size: 26)
+                        GlassWord((day.entry.hydrationMl ?? 0) == 0 ? String(localized: "combien d’eau ?") : String(localized: "\(SteelJournalWords.litres(day.entry.hydrationMl ?? 0)) d’eau") + (hasCoffee ? "" : "."), sign: SteelSignals.sign("metric_hydration")) { ask(.water, at: (day.entry.hydrationMl ?? 0) / 50) }
+                            .steelPopover(isPresented: shown(.water), width: 330) { panel(HydrationInputSheet.amount, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
+                    }
                 }
                 if hasCoffee {
-                    GlassWord(SteelJournalWords.caffeine(day.entry.caffeineMg ?? 0) + ".") { ask(.coffee, at: (day.entry.caffeineMg ?? 0) / 10) }
-                        .steelPopover(isPresented: shown(.coffee), width: 330) {
-                            VStack(spacing: 0) {
-                                panel(CaffeineInputSheet.amount, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
-                                lastCoffee
+                    SteelWordFlow {
+                        SteelSentence(hasWater ? String(localized: "et") : String(localized: "Tu as bu"), size: 26)
+                        GlassWord(SteelJournalWords.caffeine(day.entry.caffeineMg ?? 0) + ".", sign: SteelSignals.sign("metric_caffeine")) { ask(.coffee, at: (day.entry.caffeineMg ?? 0) / 10) }
+                            .steelPopover(isPresented: shown(.coffee), width: 330) {
+                                VStack(spacing: 0) {
+                                    panel(CaffeineInputSheet.amount, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
+                                    lastCoffee
+                                }
                             }
-                        }
+                    }
                 }
                 if isDriving {
-                    SteelSentence(String(localized: "Tu as conduit"), size: 26)
-                    GlassWord((day.entry.drivingMinutes.map { $0 == 0 ? String(localized: "pas du tout") : SteelWords.duration($0) } ?? String(localized: "combien ?")) + (day.entry.drivingMinutes == nil ? "" : ".")) { ask(.driving, at: (day.entry.drivingMinutes ?? 0) / 15) }
-                        .steelRule(String(localized: "Ton temps au volant"), value: $value, in: 0...64, unit: .quarterHours, isPresented: shown(.driving))
+                    SteelWordFlow {
+                        SteelSentence(String(localized: "Tu as conduit"), size: 26)
+                        GlassWord((day.entry.drivingMinutes.map { $0 == 0 ? String(localized: "pas du tout") : SteelWords.duration($0) } ?? String(localized: "combien ?")) + (day.entry.drivingMinutes == nil ? "" : "."), sign: SteelSignals.sign("metric_driving")) { ask(.driving, at: (day.entry.drivingMinutes ?? 0) / 15) }
+                            .steelRule(String(localized: "Ton temps au volant"), value: $value, in: 0...64, unit: .quarterHours, isPresented: shown(.driving))
+                    }
                 }
                 if hasMood {
-                    SteelSentence(String(localized: "Humeur :"), size: 26)
-                    GlassFaces(
-                        name: String(localized: "Ton humeur"), text: day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?"), faces: .scale(of: .mood),
-                        chosen: [SteelFace].scale(of: .mood).firstIndex { $0.name == day.moodLabel }
-                    ) { store.applyMoodLabel([SteelFace].scale(of: .mood)[$0].name) }
+                    SteelWordFlow {
+                        SteelSentence(String(localized: "Humeur :"), size: 26)
+                        GlassFaces(
+                            name: String(localized: "Ton humeur"), text: day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?"), faces: .scale(of: .mood),
+                            chosen: [SteelFace].scale(of: .mood).firstIndex { $0.name == day.moodLabel }
+                        ) { store.applyMoodLabel([SteelFace].scale(of: .mood)[$0].name) }
+                    }
                 }
             }
             .onChange(of: amount) { before, _ in if before == .driving { store.setDriving(value * 15) } }
@@ -152,23 +161,16 @@ struct SteelJournalPage: View {
 
     // MARK: - What repeats
 
-    /// Not answered is not « no »: only a line turned, or the word under them, says it.
+    /// Not answered is not « no »: only a line turned says it.
     @ViewBuilder
     private func signals(_ title: String, _ trackables: [JournalTrackable], custom: [JournalCustomItem], day: JournalDayRead) -> some View {
         let lines = trackables.map { ($0.id, $0.label) } + custom.map { ($0.id, $0.label) }
-        let silent = lines.filter { day.entry.state(of: $0.0) == .unset }
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: title).padding(.bottom, 2)
                 ForEach(lines, id: \.0) { id, label in
                     let state = day.entry.state(of: id)
-                    SteelSwitchLine(id: id, name: label, note: state == .no ? String(localized: "non") : nil, isOn: state == .yes) { store.set(factorId: id, to: $0 ? .yes : .no) }
-                }
-                if !silent.isEmpty {
-                    GlassWord(silent.count == lines.count ? String(localized: "Rien de tout ça") : String(localized: "Le reste, non"), size: 17) {
-                        withAnimation(.smooth) { for line in silent { store.set(factorId: line.0, to: .no) } }
-                    }
-                    .padding(.top, 8)
+                    SteelSwitchLine(id: id, name: label, note: state == .no ? String(localized: "non") : nil, isInked: true, isOn: state == .yes) { store.set(factorId: id, to: $0 ? .yes : .no) }
                 }
             }
         }

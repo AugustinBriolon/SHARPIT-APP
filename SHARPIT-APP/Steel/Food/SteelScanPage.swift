@@ -97,7 +97,7 @@ struct SteelScanPage: View {
             .onTapGesture { leaf = .portion(found) }
             .accessibilityAction(named: "Choisir la portion") { leaf = .portion(found) }
         } else if isLooking {
-            Text("Je cherche").font(SteelType.label).foregroundStyle(SharpitColor.slate)
+            SteelFoodWait(count: 1)
         } else if let said {
             VStack(alignment: .leading, spacing: 10) {
                 Text(said).font(SteelType.label).foregroundStyle(SharpitColor.slate)

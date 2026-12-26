@@ -10,8 +10,8 @@ struct SteelMePage: View {
     @State private var leaf: SettingsRoute?
     @State private var isLeaving = false
     @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .system
+    @SteelShown() private var showsSteel
     #if DEBUG
-    @AppStorage(SteelPreview.key) private var showsSteel = SteelPreview.isOnAtFirst
     @State private var isShowingPieces = false
     #endif
     @Environment(Clerk.self) private var clerk
@@ -70,6 +70,7 @@ struct SteelMePage: View {
                 door(.feedback, String(localized: "Donner un avis"), "square.and.pencil", .moss) { EmptyView() }
                 away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right", .slate) { isLeaving = true }
             }
+            if _showsSteel.isOffered { design }
             #if DEBUG
             pieces
             #endif
@@ -205,13 +206,18 @@ struct SteelMePage: View {
         }
     }
 
-    #if DEBUG
-    private var pieces: some View {
+    /// The way back to the shipped design, as long as both are there (`docs/adr/0089`).
+    private var design: some View {
         VStack(spacing: 0) {
             SteelHead(title: String(localized: "Pendant les travaux")).padding(.top, 28)
             Toggle(isOn: $showsSteel) { Text("Nouveau design").font(SteelType.row).tracking(-0.4) }.toggleStyle(.steel).frame(minHeight: 52)
-            Button { isShowingPieces = true } label: { SteelItem(String(localized: "Les pièces du nouveau design")) }.buttonStyle(.plain)
         }
+    }
+
+    #if DEBUG
+    private var pieces: some View {
+        Button { isShowingPieces = true } label: { SteelItem(String(localized: "Les pièces du nouveau design")) }
+        .buttonStyle(.plain)
         .sheet(isPresented: $isShowingPieces) { SteelGallery() }
     }
     #endif

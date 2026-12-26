@@ -103,6 +103,7 @@ struct SteelExercisePage: View {
                     }
                 }
                 noteLine
+                BodyCredit().padding(.top, 26)
             }
             .padding(.top, 22)
         }

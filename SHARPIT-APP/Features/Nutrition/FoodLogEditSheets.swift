@@ -77,9 +77,11 @@ struct FoodEntryEditSheet: View {
                 }
 
                 Section {
-                    Button("Supprimer l'aliment", role: .destructive) {
+                    Button(role: .destructive) {
                         Task { await store.delete(entry) }
                         dismiss()
+                    } label: {
+                        SharpitDeleteLabel(title: String(localized: "Supprimer l'aliment"))
                     }
                 }
                 .sharpitListRows()

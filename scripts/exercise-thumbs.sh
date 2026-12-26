@@ -7,7 +7,7 @@
 # exercise-thumb-<motion>-dark.heic, on the dark tile (the app picks it in the dark); the simulator
 # is put back in light appearance at the end.
 # « PAGES="1 7" » before the command does these pages again and leaves the others.
-# With « woman », the woman's body (docs/adr/0089), written as exercise-thumb-woman-<motion>[-dark].heic.
+# With « woman », the woman's body (docs/adr/0092), written as exercise-thumb-woman-<motion>[-dark].heic.
 # The app's `exercise-thumbs` demo lays fifteen stills a page on a fixed grid; each cell is cut out.
 set -e
 zmodload zsh/mathfunc

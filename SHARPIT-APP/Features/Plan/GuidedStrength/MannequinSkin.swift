@@ -3,7 +3,7 @@ import RealityKit
 import SwiftUI
 import simd
 
-/// The body of the muscles page doing an exercise (docs/adr/0089, 0090): the poses were worked out ahead on
+/// The body of the muscles page doing an exercise (docs/adr/0092, 0090): the poses were worked out ahead on
 /// this very body (`scripts/animation`), the app reads them and folds the skin on the GPU.
 @MainActor
 final class MannequinSkin {
@@ -278,4 +278,14 @@ nonisolated final class MannequinBody: @unchecked Sendable {
       if (length_squared(n) > 0) out[i].normal = normalize(n);
     }
     """
+}
+
+/// Asked by the licence of the scan, with what was changed, wherever the body is shown to be read.
+struct BodyCredit: View {
+    var body: some View {
+        Text("Corps : BodyParts3D, © The Database Center for Life Science, licence CC Attribution 4.0 International, modifié.")
+            .font(SharpitTypography.meta)
+            .foregroundStyle(SharpitColor.slate)
+            .fixedSize(horizontal: false, vertical: true)
+    }
 }

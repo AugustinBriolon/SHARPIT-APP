@@ -1,18 +1,23 @@
 import SwiftUI
 
-/// A food's picture on its round tile.
+/// A food's picture on its round tile. A name the words do not know is read by Apple's model.
 struct SteelDish: View {
-    let sign: String
+    let name: String
     var side: CGFloat = 44
 
-    init(_ name: String, side: CGFloat = 44) { (sign, self.side) = (SteelFoodWords.sign(name), side) }
+    init(_ name: String, side: CGFloat = 44) { (self.name, self.side) = (name, side) }
 
     var body: some View {
-        Text(sign)
+        Text(SteelFoodSigns.shared.sign(name))
             .font(.system(size: side * 0.5))
             .frame(width: side, height: side)
             .background(SharpitColor.tile, in: .circle)
             .accessibilityHidden(true)
+            .task(id: name) {
+                // A name being written is read once it rests.
+                try? await Task.sleep(for: .milliseconds(500))
+                if !Task.isCancelled { SteelFoodSigns.shared.ask(name) }
+            }
     }
 }
 
@@ -44,6 +49,28 @@ struct SteelFoodRow<Trailing: View>: View {
 extension SteelFoodRow where Trailing == SteelEnergy {
     init(_ name: String, note: String, kcal: Double, isToCheck: Bool = false) {
         self.init(name: name, note: note, isToCheck: isToCheck) { SteelEnergy(kcal: kcal) }
+    }
+}
+
+/// The foods on their way: their own rows, blank and breathing.
+struct SteelFoodWait: View {
+    var count = 5
+    /// Names the words know, so none is read by the model; only their length shows.
+    private static let names = ["Pain complet", "Yaourt nature, brebis", "Riz basmati", "Pavé de saumon", "Pomme"]
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(0..<count, id: \.self) { index in
+                SteelFoodRow(name: Self.names[index % Self.names.count], note: "100 g, 250 kcal") {
+                    Circle().fill(SharpitColor.tile).frame(width: 44, height: 44)
+                }
+                .redacted(reason: .placeholder)
+                .sharpitPlaceholderPulse(index: index)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Recherche…")
     }
 }
 

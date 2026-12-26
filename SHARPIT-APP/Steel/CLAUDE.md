@@ -1,6 +1,6 @@
 # Steel
 
-The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in the app's own design system since `docs/adr/0087`: their paths are new, their look is the one of the shipped screens of 2026-12-21. « Steel » is only the name of the directory and of its types; nothing looks like metal any more. Unreleased: reached in Debug builds only (`SteelPreview`, Paramètres → « Nouveau design », `-sharpit.steelPreview NO` for the shipped app).
+The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in the app's own design system since `docs/adr/0087`: their paths are new, their look is the one of the shipped screens of 2026-12-21. « Steel » is only the name of the directory and of its types; nothing looks like metal any more. Unreleased: on at first in Debug builds, off at first in TestFlight, never in the App Store (`SteelShown`, `docs/adr/0089`; Paramètres → « Nouveau design », `-sharpit.steelPreview NO` for the shipped app).
 
 **The look.** Read `docs/adr/0035`, `0043` and `0076`: a flat sheet, SF Pro in two weights, slate for what is said beside, hairlines between rows, hues on glyphs, rings and charts only. The pieces here (`SteelLeaf`, `SteelItem`, `GlassWord`, `SteelEngraving`, `SteelTrack`…) take every colour and size from `SharpitColor`, `SharpitTypography` and the Clinique primitives: never a value of their own.
 
@@ -14,10 +14,12 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **A sentence is answered by its one word on a tile** (`GlassWord`, `GlassMenu`). What answers a touch is glass (`steelGlass`, `SteelButtonStyle`), barely tinted: clear, it vanished on a white page. What is written in, or simply laid there, is `steelTile`.
 - **`steelTempered` commits the body or the plan**, in ink: one a screen at most. Everything else is `steelCold`.
 - **A number is never picked from a list**: its word opens a `SteelRule`.
-- **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`).
+- **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`; from the bar's « … », `steelBarPopover`, never a popover hung on the whole page).
+- **Red words have a red glyph**: `SharpitDeleteMenuButton` in a menu, `SharpitDeleteLabel` in a page.
+- **Sports are chosen on balls of glass** (`SteelSportGrid`), in « Tes sports » as for a trip or a constraint: the one glass inside a page.
 - **A personal value is never coloured as good or bad.** An effort takes the five zones' colours (`SteelColor.heat`), a sport its own hue.
 - **The strength session is the shipped one** (`GuidedWorkoutDockHost`): its sheet over the tabs, its line in their bar. The pages here only start it.
-- **No coloured bar in the margin of a row, 24 pt at the sides. Never sculpt or draw a human body**: what is shown is a scan (`docs/adr/0088`) or the shipped mannequin.
+- **No coloured bar in the margin of a row, 24 pt at the sides. Never sculpt or draw a human body**: what is shown is a scan (`docs/adr/0091`) or the shipped mannequin.
 
 **The coach's button is green** (`SteelCoachSign`), the only one in the bar that is not ink, and turns once on itself when touched: the bar takes a picture for a tab, so the turn is a run of pictures.
 
@@ -61,7 +63,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **What is felt is answered with a face** (`SteelFaceRule`, `GlassFaces`): the rule's own gesture, its marks turned into faces, nothing answered until it is touched. What is measured stays on `SteelRule`, which slides mark by mark when a value is set from elsewhere (a glass of water).
 
-**The muscles are on a real body in three dimensions** (`SteelHuman`, `docs/adr/0088`), a man's or a woman's after the profile, turned, pinched and touched. Every muscle read is coloured, green when fresh to red when spent (`SteelFreshness`), as the athlete asked: the one personal value with such colours. The blocky rig stays for movements and for touching a sore place only.
+**The muscles are on a real body in three dimensions** (`SteelHuman`, `docs/adr/0091`), a man's or a woman's after the profile, turned, pinched and touched. Every muscle read is coloured, green when fresh to red when spent (`SteelFreshness`), as the athlete asked: the one personal value with such colours. The blocky rig stays for movements and for touching a sore place only.
 
 **Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
 
@@ -116,8 +118,9 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **What is usual is one touch**: a line's « + » adds the food as it was last eaten and the page stays open, the line itself opens its portion. It must never take more touches than the shipped sheet.
 - **A weight slides on the rule, comes from a usual portion, or is typed** (`SteelGramsPanel`). A label's or a lab's figure has no rule: it is typed as printed.
 - **A photo leaves the iPhone only through `photoPicking`**, which asks once first, and goes out once: a second try may be a second estimate paid for.
-- **Not answered is not « no »** in the journal: a switch never touched stays silent, « Le reste, non » answers what is left in one touch. The analyses only count real answers.
-- A food's picture (`SteelFoodWords.sign`) is read in its name by whole words; a plate when nothing is recognised. A signal's sign is cut in the steel (`SteelSignals`, tested: every one has its own).
+- **Not answered is not « no »** in the journal: a switch never touched stays silent, and « no » is a switch turned on then off. No button answers for the lines left (the athlete's call, 2026-12-26). The analyses only count real answers. The day is told one sentence a line, each word with its sign in its hue.
+- A food's picture (`SteelFoodWords.sign`) is read in its name by whole words; a plate when nothing is recognised. Then Apple's model chooses it on the iPhone (`SteelFoodSigns`), from a closed list and only once its suggestions are accepted; the choice is kept, and wiped with the account. The athlete changes a picture by touching it on the food's page, logged or not (`SteelDishButton`): kept on this iPhone by the food's name, so every line of that food follows, and nothing overrules it. The words come next: they are instant and tested. Change the prompt or the list only with `docs/audits/apple-intelligence-evals/dish.swift` run on a Mac.
+- **A search waits on its own rows, blank (`SteelFoodWait`), never on a sentence.** A signal's sign is cut in the steel (`SteelSignals`, tested: every one has its own).
 - An own food's fibre, sugar, salt and saturated fat stand behind « Plus de détails »; one left untouched is sent back as it was.
 - `SteelColor.prompt` colours every empty field: a prompt draws `.primary` as its own pale grey.
 - Not drawn, because the server does not send it: reading a food's label by the camera, a target that goes down toward a weight.
@@ -142,7 +145,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The first opening, Pro and « Toi » (lot 8, 2026-12-23).** `Start/` holds what stands before the app (`SteelWelcomePage`, `SteelSignInPage`, the first questions, the consents owed again, an account that will not open), `Pro/` what is sold and where the athlete stands with it, `Me/` everything Paramètres held (`SteelMePage`).
 
-- **`AuthGate` and `AccountGate` show the steel pages when `SteelPreview` is on** (Debug only); the shipped ones stay under them untouched. `SteelSignInFlow` repeats `SharpitAuthDrawer`'s calls until that drawer goes with the Clinique screens: a fix in one goes in both.
+- **`AuthGate` and `AccountGate` show the steel pages when `SteelShown` is true**; the shipped ones stay under them untouched. `SteelSignInFlow` repeats `SharpitAuthDrawer`'s calls until that drawer goes with the Clinique screens: a fix in one goes in both.
 - **`OnboardingStore` is the shipped one, step for step.** Two of its steps may be one page (`SteelFirstStage`): the goal and its detail (`SteelAimSteps`), who and measures. « Garder la forme » has no detail step: the kind is only left standing on `.goal`.
 - **An age is said on the rule and kept as a birth date** in the middle of that year (`SteelAge`); the exact day is given in « Toi ». A height or a weight not touched stays pale and is not sent.
 - **What is agreed to is worded as shipped**, letter for letter: consents, the medical disclaimer, the renewal terms beside the button (App Review 3.1.2), what an assistant will read before its address is copied (5.1.2). Apple's and Google's buttons are drawn by their owners.

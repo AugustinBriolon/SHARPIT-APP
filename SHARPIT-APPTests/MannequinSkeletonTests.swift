@@ -82,6 +82,33 @@ import Testing
         #expect((down.turn(.chest).act([1, 0, 0])).y < -0.7, "a push-up looks at the floor")
     }
 
+    // What the biomechanics review (docs/adr/0088) asked of the poses it checked, asked of the ones the app plays.
+    @Test func aStandingLegAndAPlankAreStraight() throws {
+        let body = try #require(MannequinBody.of(.man))
+        let held: [(String, Double)] = [("barbell-curl", 0), ("lateral-raise", 0.5), ("neck-stretch", 0), ("overhead-press", 0.5), ("deadlift", 0.5), ("plank", 0)]
+        for (name, phase) in held {
+            let motion = try #require(ExerciseMotionLibrary.file.motions[name])
+            let pose = try #require(body.pose(motion, at: phase))
+            for (hip, knee, ankle) in [(MannequinSkeleton.Bone.thighL, .shinL, .footL), (.thighR, .shinR, .footR)] as [(MannequinSkeleton.Bone, MannequinSkeleton.Bone, MannequinSkeleton.Bone)] {
+                let thigh = simd_normalize(pose.joint(knee) - pose.joint(hip)), shin = simd_normalize(pose.joint(ankle) - pose.joint(knee))
+                #expect(simd_dot(thigh, shin) > 0.94, "\(name): \(knee) is bent")
+            }
+        }
+    }
+
+    @Test func aMedicineBallIsHeldAndAWallSitStaysDown() throws {
+        let body = try #require(MannequinBody.of(.man)), sit = try #require(ExerciseMotionLibrary.file.motions["wall-sit"])
+        for step in 0..<24 {
+            for name in ["medicine-ball-slam", "medicine-ball-chest-pass"] {
+                let motion = try #require(ExerciseMotionLibrary.file.motions[name])
+                let pose = try #require(body.pose(motion, at: Double(step) / 24))
+                #expect(simd_distance(pose.grips[0].at, pose.grips[1].at) < 0.4, "\(name): the hands let go of the ball at \(step)")
+            }
+            let pose = try #require(body.pose(sit, at: Double(step) / 24))
+            #expect(pose.joint(.footL).y < 0.14 && pose.joint(.footR).y < 0.14, "a wall sit is held on both feet")
+        }
+    }
+
     @Test func aBodyAtItsFullReachStaysInThePicture() {
         for (name, motion) in ExerciseMotionLibrary.file.motions {
             let (middle, radius) = Mannequin.bounds(motion)
