@@ -2,7 +2,9 @@ import Foundation
 import FoundationModels
 import Observation
 
-/// The pictures of the foods whose name `SteelFoodWords.sign` does not know, chosen by Apple's model on
+/// A food's picture: the one the athlete chose, else the one its words name, else the one Apple's model reads.
+///
+/// The model answers for the names `SteelFoodWords.sign` does not know, on
 /// this iPhone: only with the athlete's yes to its suggestions, and nothing leaves the device. One name
 /// is read at a time and its picture is kept, so a food is asked about once.
 @Observable
@@ -13,9 +15,13 @@ final class SteelFoodSigns {
     }, pick: SteelFoodSignModel.pick)
 
     nonisolated static let storageKey = "sharpit.steel.foodSigns"
+    nonisolated static let ownKey = "sharpit.steel.foodSigns.own"
     nonisolated static let limit = 500
 
+    /// Read by the model.
     private var chosen: [String: String]
+    /// Chosen by the athlete, for this food wherever it is listed: nothing takes their place.
+    private var own: [String: String]
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let isAllowed: () -> Bool
     @ObservationIgnored private let pick: @Sendable (String) async -> String?
@@ -27,17 +33,35 @@ final class SteelFoodSigns {
     init(defaults: UserDefaults, isAllowed: @escaping () -> Bool, pick: @escaping @Sendable (String) async -> String?) {
         (self.defaults, self.isAllowed, self.pick) = (defaults, isAllowed, pick)
         chosen = defaults.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
+        own = defaults.dictionary(forKey: Self.ownKey) as? [String: String] ?? [:]
     }
 
-    /// The words decide first, at once; then what the model chose; a plate until then.
+    /// The athlete's own first; then the words, at once; then what the model chose; a plate until then.
     func sign(_ name: String) -> String {
+        if let mine = own[Self.key(name)] { return mine }
         let known = SteelFoodWords.sign(name)
         return known == SteelFoodWords.plate ? chosen[Self.key(name)] ?? known : known
     }
 
+    func isOwn(_ name: String) -> Bool { own[Self.key(name)] != nil }
+
+    /// Nil gives the food back the picture read in its name.
+    func choose(_ sign: String?, for name: String) {
+        own[Self.key(name)] = sign
+        defaults.set(own, forKey: Self.ownKey)
+    }
+
+    /// The last emoji of what was written, nil when there is none: a figure or a letter is not a picture.
+    nonisolated static func emoji(in text: String) -> String? {
+        text.last { character in
+            guard let first = character.unicodeScalars.first else { return false }
+            return first.properties.isEmojiPresentation || (first.properties.isEmoji && character.unicodeScalars.contains("\u{FE0F}"))
+        }.map { String($0) }
+    }
+
     func ask(_ name: String) {
         let key = Self.key(name)
-        guard key.count >= 3, SteelFoodWords.sign(name) == SteelFoodWords.plate, chosen[key] == nil, !asked.contains(key), isAllowed() else { return }
+        guard key.count >= 3, SteelFoodWords.sign(name) == SteelFoodWords.plate, own[key] == nil, chosen[key] == nil, !asked.contains(key), isAllowed() else { return }
         asked.insert(key)
         waiting.append(key)
         guard loop == nil else { return }
@@ -63,7 +87,9 @@ final class SteelFoodSigns {
         waiting = []
         asked = []
         chosen = [:]
+        own = [:]
         defaults.removeObject(forKey: Self.storageKey)
+        defaults.removeObject(forKey: Self.ownKey)
     }
 
     private func keep(_ sign: String, for key: String) {
