@@ -319,8 +319,47 @@ import Testing
     }
     let start = try shoulders(0), turned = try shoulders(0.5)
     #expect(start.x * turned.x < 0, "the shoulders turn from one side to the other")
-    let hips = Mannequin.bones(twist, at: 0.5).first { $0.name == "thighL" }?.from.x ?? 1
-    #expect(abs(hips) < 0.01, "the hips stay square")
+    // Square, wherever the pelvis stands: the weight sits over the middle of the feet, ahead of the ankles.
+    let hips = Mannequin.bones(twist, at: 0.5)
+    let left = try #require(hips.first { $0.name == "thighL" }?.from), right = try #require(hips.first { $0.name == "thighR" }?.from)
+    #expect(abs(left.x - right.x) < 0.01, "the hips stay square")
+}
+
+// The biomechanics pass (docs/adr/0088): `scripts/exercise_biomechanics.py` reviews every motion; these
+// hold what the app itself computes from the file for the ones that broke it most.
+@Test func aFastMotionNeverJoltsBetweenTwoFrames() throws {
+    for key in ["burpee", "run", "skater", "jump-rope", "jumping-jack", "mountain-climber", "snatch", "power-clean", "wall-march"] {
+        let motion = try #require(ExerciseMotionLibrary.file.motions[key])
+        let steps = MannequinLoop.steps(duration: motion.duration)
+        let frame = Float(motion.duration) / Float(steps)
+        let poses = (0..<steps).map { Mannequin.bones(motion, at: Double($0) / Double(steps)).filter { $0.segment != "hand" && $0.segment != "foot" } }
+        for index in poses.indices {
+            // The loop closes: the last frame is followed by the first.
+            let before = poses[(index + steps - 1) % steps], after = poses[(index + 1) % steps]
+            for (here, (past, next)) in zip(poses[index], zip(before, after)) {
+                let gained = simd_length(next.to - 2 * here.to + past.to) / frame
+                #expect(gained < 0.7, "\(key): \(here.name) gains \(gained) m/s in one frame at \(index)/\(steps)")
+            }
+        }
+    }
+}
+
+@Test func aMedicineBallIsHeldAndAWallSitStaysDown() throws {
+    for key in ["medicine-ball-slam", "medicine-ball-chest-pass"] {
+        let motion = try #require(ExerciseMotionLibrary.file.motions[key])
+        for step in 0...24 {
+            let bones = Mannequin.bones(motion, at: Double(step) / 24)
+            let left = try #require(bones.first { $0.name == "handL" }?.to), right = try #require(bones.first { $0.name == "handR" }?.to)
+            // The ball is 0.24 m across: the hands lie on its sides, not wider.
+            #expect(simd_distance(left, right) < 0.36, "\(key): the hands let go of the ball at \(step)/24")
+        }
+    }
+    let hold = try #require(ExerciseMotionLibrary.file.motions["wall-sit"])
+    for step in 0...24 {
+        for shin in Mannequin.bones(hold, at: Double(step) / 24) where shin.segment == "shin" {
+            #expect(shin.to.y < 0.1, "a wall sit is held on both feet")
+        }
+    }
 }
 
 @Test func aRunningRepetitionIsCutIntoSixtyPosesASecond() {
