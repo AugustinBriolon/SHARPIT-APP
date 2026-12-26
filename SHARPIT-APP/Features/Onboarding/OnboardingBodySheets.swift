@@ -46,9 +46,11 @@ struct OnboardingZoneSheet: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: SharpitSpacing.sm)
             if isDeclared {
-                Button(String(localized: "Retirer"), role: .destructive) {
+                Button(role: .destructive) {
                     onRemove()
                     dismiss()
+                } label: {
+                    SharpitDeleteLabel(title: String(localized: "Retirer"))
                 }
                 .font(SharpitTypography.bodyEmphasis)
                 .frame(minHeight: SharpitSpacing.minimumTouchTarget)
@@ -430,9 +432,11 @@ struct HealthGroundSheet: View {
                 }
                 if isDeclared {
                     ToolbarItem(placement: .destructiveAction) {
-                        Button("Retirer", role: .destructive) {
+                        Button(role: .destructive) {
                             onRemove()
                             dismiss()
+                        } label: {
+                            SharpitDeleteLabel(title: String(localized: "Retirer"))
                         }
                     }
                 }

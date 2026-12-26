@@ -73570,22 +73570,6 @@
         }
       }
     },
-    "En ajouter, en retirer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add some, take some out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En ajouter, en retirer"
-          }
-        }
-      }
-    },
     "Déjà faite" : {
       "localizations" : {
         "en" : {
@@ -73598,22 +73582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjà faite"
-          }
-        }
-      }
-    },
-    "La relier à ton activité" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link it to your activity"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La relier à ton activité"
           }
         }
       }
@@ -76894,22 +76862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changer les exercices"
-          }
-        }
-      }
-    },
-    "Leur ordre, leurs séries, leurs charges" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Their order, sets and loads"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leur ordre, leurs séries, leurs charges"
           }
         }
       }
@@ -86658,22 +86610,6 @@
         }
       }
     },
-    "Le reste, non" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The rest, no"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le reste, non"
-          }
-        }
-      }
-    },
     "Lentilles, lait de coco" : {
       "localizations" : {
         "en" : {
@@ -87070,22 +87006,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de noté."
-          }
-        }
-      }
-    },
-    "Rien de tout ça" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None of these"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien de tout ça"
           }
         }
       }
@@ -90034,22 +89954,6 @@
         }
       }
     },
-    "quel endroit ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "where?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quel endroit ?"
-          }
-        }
-      }
-    },
     "Une ville" : {
       "localizations" : {
         "en" : {
@@ -90082,6 +89986,22 @@
         }
       }
     },
+    "je peux faire :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I can do:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "je peux faire :"
+          }
+        }
+      }
+    },
     "j’en fais moins" : {
       "localizations" : {
         "en" : {
@@ -90110,22 +90030,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "je ne m’entraîne pas"
-          }
-        }
-      }
-    },
-    "tous mes sports" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "all my sports"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tous mes sports"
           }
         }
       }

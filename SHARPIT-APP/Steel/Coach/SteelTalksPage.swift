@@ -67,7 +67,7 @@ struct SteelTalksPage: View {
         }
         .buttonStyle(.plain)
         .disabled(store.talk.isReplying && !isOpen)
-        .contextMenu { Button("Supprimer", systemImage: "trash", role: .destructive) { leaving = talk } }
+        .contextMenu { SharpitDeleteMenuButton { leaving = talk } }
         .accessibilityAction(named: "Supprimer") { leaving = talk }
         .accessibilityAddTraits(isOpen ? .isSelected : [])
     }

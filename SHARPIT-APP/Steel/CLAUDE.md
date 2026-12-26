@@ -11,7 +11,9 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **A sentence is answered by its one word on a tile** (`GlassWord`, `GlassMenu`). Glass is only the system's: bars, what is docked, the coach's field.
 - **`steelTempered` commits the body or the plan**, in ink: one a screen at most. Everything else is `steelCold`.
 - **A number is never picked from a list**: its word opens a `SteelRule`.
-- **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`).
+- **Every menu is the system's** (`SteelMenu`), and what a menu cannot hold is its popover (`steelPopover`, `steelRule`; from the bar's « … », `steelBarPopover`, never a popover hung on the whole page).
+- **Red words have a red glyph**: `SharpitDeleteMenuButton` in a menu, `SharpitDeleteLabel` in a page.
+- **Sports are chosen on balls of glass** (`SteelSportGrid`), in « Tes sports » as for a trip or a constraint: the one glass inside a page.
 - **A personal value is never coloured as good or bad.** An effort takes the five zones' colours (`SteelColor.heat`), a sport its own hue.
 - **The strength session is the shipped one** (`GuidedWorkoutDockHost`): its sheet over the tabs, its line in their bar. The pages here only start it.
 - **No coloured bar in the margin of a row, 24 pt at the sides. Never sculpt or draw a human body**: the figure is the shipped mannequin.
@@ -66,7 +68,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **What is usual is one touch**: a line's « + » adds the food as it was last eaten and the page stays open, the line itself opens its portion. It must never take more touches than the shipped sheet.
 - **A weight slides on the rule, comes from a usual portion, or is typed** (`SteelGramsPanel`). A label's or a lab's figure has no rule: it is typed as printed.
 - **A photo leaves the iPhone only through `photoPicking`**, which asks once first, and goes out once: a second try may be a second estimate paid for.
-- **Not answered is not « no »** in the journal: a switch never touched stays silent, « Le reste, non » answers what is left in one touch. The analyses only count real answers.
+- **Not answered is not « no »** in the journal: a switch never touched stays silent, and « no » is a switch turned on then off. No button answers for the lines left (the athlete's call, 2026-12-26). The analyses only count real answers. The day is told one sentence a line, each word with its sign in its hue.
 - A food's picture (`SteelFoodWords.sign`) is read in its name by whole words; a plate when nothing is recognised. A signal's sign is cut in the steel (`SteelSignals`, tested: every one has its own).
 - What an own food holds and this page does not show (fibre, sugar, salt) is sent back as it was.
 - `SteelColor.prompt` colours every empty field: a prompt draws `.primary` as its own pale grey.

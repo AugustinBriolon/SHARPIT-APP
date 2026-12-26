@@ -12,19 +12,27 @@ struct SteelFirstSports: View {
     }
 }
 
+/// Sports to turn on and off, each a ball of glass that takes its hue once chosen.
 struct SteelSportGrid: View {
     let chosen: Set<String>
+    var sports = PracticedSportCatalog.all.map(\.id)
+    var columns = 3
+    var diameter: CGFloat = 82
     let touch: (String) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 2 : 3), spacing: 24) {
-            ForEach(PracticedSportCatalog.all) { sport in
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 2 : columns), spacing: 24) {
+            ForEach(PracticedSportCatalog.all.filter { sports.contains($0.id) }) { sport in
                 let isOn = chosen.contains(sport.id)
                 Button { withAnimation(.snappy) { touch(sport.id) } } label: {
                     VStack(spacing: 8) {
-                        SteelKnob(symbol: SteelSports.symbol(sport.id), tint: isOn ? SteelSports.ink(sport.id).color : nil, diameter: 82)
-                        Text(SteelSports.name(sport.id)).font(SteelType.font(16, weight: isOn ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+                        Image(systemName: SteelSports.symbol(sport.id))
+                            .font(.system(size: diameter * 0.42, weight: .semibold))
+                            .foregroundStyle(isOn ? .white : SharpitColor.foreground)
+                            .frame(width: diameter, height: diameter)
+                            .sharpitGlassControl(in: Circle(), tint: isOn ? SteelSports.ink(sport.id).color : nil, fallback: SharpitColor.tile)
+                        Text(SteelSports.name(sport.id)).font(SteelType.font(columns > 3 ? 13 : 16, weight: isOn ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity).contentShape(.rect)
                 }

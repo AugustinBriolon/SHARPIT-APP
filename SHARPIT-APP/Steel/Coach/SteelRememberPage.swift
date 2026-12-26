@@ -9,7 +9,7 @@ struct SteelRememberPage: View {
     /// Nil where a pain cannot be told from here.
     let openZones: (() -> Void)?
 
-    private enum Word { case place, from, to, sports }
+    private enum Word { case place, from, to }
 
     @State private var draft: MemoryEntryDraft
     @State private var asking: Word?
@@ -22,6 +22,7 @@ struct SteelRememberPage: View {
     @FocusState private var isWriting: Bool
     @FocusState private var isNaming: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let suggester = OnDeviceNoteKindSuggester()
     private static let size: CGFloat = 28
@@ -34,8 +35,9 @@ struct SteelRememberPage: View {
     var body: some View {
         SteelLeaf(small: entry != nil ? draft.type.shortLabel : draft.type == .travel ? String(localized: "Un déplacement") : String(localized: "Retiens ceci")) {
             Group { if entry == nil { sentence } else { sentence.steelHead(more) } }.padding(.top, 14)
-            told.padding(.top, 24)
+            if draft.hasTraining, draft.training.mode == .normal { sports.padding(.top, 24) }
             if let consequence { Text(consequence).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 20) }
+            told.padding(.top, 24)
             suggestion.padding(.top, 20)
             if entry != nil, draft.type == .injury, !draft.hasKnownEnd {
                 SteelSoftButton(String(localized: "C’est guéri"), symbol: "checkmark") {
@@ -78,8 +80,7 @@ struct SteelRememberPage: View {
                 dates
                 training
             case .travel:
-                kind(String(localized: "Je pars pour"))
-                place
+                destination
                 dates
                 training
             case .injury:
@@ -129,11 +130,35 @@ struct SteelRememberPage: View {
 
     private func isAsking(_ word: Word) -> Binding<Bool> { Binding(get: { asking == word }, set: { if !$0, asking == word { asking = nil } }) }
 
+    /// « Je pars pour Lyon » holds on one line: a long name is drawn smaller, then cut, never sent under.
+    @ViewBuilder
+    private var destination: some View {
+        let lead = kind(String(localized: "Je pars pour"))
+        if typeSize.isAccessibilitySize {
+            lead
+            place
+        } else {
+            HStack(spacing: 6) {
+                lead.fixedSize()
+                place
+            }
+        }
+    }
+
+    /// The town alone: « Lyon, France » says no more in a sentence.
+    private var town: String {
+        let name = draft.location.prefix { $0 != "," }.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? String(localized: "où ?") : name
+    }
+
     private var place: some View {
-        GlassWord(draft.location.isEmpty ? String(localized: "quel endroit ?") : draft.location, size: Self.size) {
+        GlassWord(town, size: Self.size) {
             places.query = ""
             asking = .place
         }
+        // On the word alone, before its popover.
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .steelPopover(isPresented: isAsking(.place), width: 320) {
             VStack(alignment: .leading, spacing: 0) {
                 TextField("Une ville", text: $draft.location, prompt: Text("Une ville").foregroundStyle(SteelColor.prompt)).font(SteelType.row).submitLabel(.done).frame(minHeight: 48).focused($isNaming)
@@ -152,28 +177,24 @@ struct SteelRememberPage: View {
         }
     }
 
-    /// What stays possible, then with which sports.
-    @ViewBuilder
+    /// What stays possible; the sports themselves are touched under the sentence.
     private var training: some View {
         let mode = draft.training.mode
-        GlassMenu(Self.said(mode) + (mode == .normal ? "" : "."), size: Self.size, choices: TripTraining.Mode.allCases.map { mode in
+        return GlassMenu(mode == .normal ? String(localized: "je peux faire :") : Self.said(mode) + ".", size: Self.size, choices: TripTraining.Mode.allCases.map { mode in
             SteelChoice(title: Self.said(mode).capitalizedStart, isChosen: draft.training.mode == mode) { draft.training.mode = mode }
         })
-        if mode == .normal {
-            GlassWord(sports + ".", size: Self.size) { asking = .sports }
-                .steelPopover(isPresented: isAsking(.sports), width: 300) {
-                    VStack(spacing: 0) {
-                        ForEach(AllowedDiscipline.allCases) { sport in
-                            Toggle(isOn: Binding(get: { draft.training.sports.contains(sport) }, set: { isOn in if isOn { draft.training.sports.insert(sport) } else { draft.training.sports.remove(sport) } })) {
-                                Text(sport.label).font(SteelType.row).tracking(-0.4)
-                            }
-                            .toggleStyle(.steel).frame(minHeight: 50)
-                        }
-                    }
-                    .padding(.horizontal, 20).padding(.vertical, 10)
-                }
+    }
+
+    /// The same balls as in « Tes sports et ton matériel », all on one line.
+    private var sports: some View {
+        SteelSportGrid(chosen: Set(draft.training.sports.map(Self.ball)), sports: AllowedDiscipline.allCases.map(Self.ball), columns: 5, diameter: 56) { touched in
+            guard let sport = AllowedDiscipline.allCases.first(where: { Self.ball($0) == touched }) else { return }
+            draft.training.sports.formSymmetricDifference([sport])
         }
     }
+
+    /// The sport's name in the profile's catalog: « run » for « RUN ».
+    private static func ball(_ sport: AllowedDiscipline) -> String { sport.rawValue.lowercased() }
 
     private static func said(_ mode: TripTraining.Mode) -> String {
         switch mode {
@@ -181,12 +202,6 @@ struct SteelRememberPage: View {
         case .lighter: String(localized: "j’en fais moins")
         case .pause: String(localized: "je ne m’entraîne pas")
         }
-    }
-
-    private var sports: String {
-        if draft.training.sports.isEmpty { return String(localized: "quoi ?") }
-        guard let kept = draft.training.allowedDisciplines else { return String(localized: "tous mes sports") }
-        return kept.compactMap(AllowedDiscipline.init(rawValue:)).map { $0.label.lowercasedFirst }.formatted(.list(type: .and).locale(AppLanguage.locale))
     }
 
     // MARK: - What is written

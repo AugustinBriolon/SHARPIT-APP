@@ -77,7 +77,7 @@ struct SteelPlannedPage: View {
         }
         .steelScroll()
         .steelBar(when, isKey: item.isKey, choices: menu, openCoach: discuss)
-        .steelPopover(isPresented: Binding(get: { asking == .day }, set: { asking = $0 ? .day : nil }), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
+        .steelBarPopover(isPresented: Binding(get: { asking == .day }, set: { asking = $0 ? .day : nil }), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
         .safeAreaBar(edge: .bottom, spacing: 0) { bar }
         .steelPage()
         .onChange(of: item) { _, fresh in edit.take(fresh) }
@@ -336,17 +336,11 @@ struct SteelPlannedPage: View {
     private var menu: [SteelChoice] {
         var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure")) { asking = .day }]
         if edit.sport == .strength {
-            choices.append(SteelChoice(title: String(localized: "Changer les exercices"), effect: String(localized: "Leur ordre, leurs séries, leurs charges")) {
-                inner = .exercises
-            })
+            choices.append(SteelChoice(title: String(localized: "Changer les exercices")) { inner = .exercises })
         } else if edit.draft.steps != nil {
-            choices.append(SteelChoice(title: String(localized: "Changer les étapes"), effect: String(localized: "En ajouter, en retirer")) {
-                inner = .steps
-            })
+            choices.append(SteelChoice(title: String(localized: "Changer les étapes")) { inner = .steps })
         }
-        choices.append(SteelChoice(title: String(localized: "Déjà faite"), effect: String(localized: "La relier à ton activité")) {
-            inner = .link
-        })
+        choices.append(SteelChoice(title: String(localized: "Déjà faite")) { inner = .link })
         choices.append(SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true })
         return choices
     }
