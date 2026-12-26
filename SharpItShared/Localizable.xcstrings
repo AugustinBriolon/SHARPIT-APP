@@ -101185,6 +101185,182 @@
           }
         }
       }
+    },
+    "Dans tes séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In your training"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans tes séances"
+          }
+        }
+      }
+    },
+    "Ton labo attend" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your lab expects"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton labo attend"
+          }
+        }
+      }
+    },
+    "Chez l’adulte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In adults"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chez l’adulte"
+          }
+        }
+      }
+    },
+    "Chez la femme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In women"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chez la femme"
+          }
+        }
+      }
+    },
+    "Chez l’homme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In men"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chez l’homme"
+          }
+        }
+      }
+    },
+    "S’il est haut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it is high"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’il est haut"
+          }
+        }
+      }
+    },
+    "S’il est bas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it is low"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’il est bas"
+          }
+        }
+      }
+    },
+    "Quand tu t’entraînes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you train"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand tu t’entraînes"
+          }
+        }
+      }
+    },
+    "Ce que ça veut dire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it means"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que ça veut dire"
+          }
+        }
+      }
+    },
+    "Pas dans cette analyse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in this test"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas dans cette analyse"
+          }
+        }
+      }
+    },
+    "Repères généraux chez l’adulte (ABIM, janvier 2026). Ceux de ton labo passent avant, et seul un médecin peut conclure." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General adult ranges (ABIM, January 2026). Your lab’s own come first, and only a doctor can conclude."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repères généraux chez l’adulte (ABIM, janvier 2026). Ceux de ton labo passent avant, et seul un médecin peut conclure."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

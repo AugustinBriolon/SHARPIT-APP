@@ -106,6 +106,14 @@ nonisolated enum BloodReportParser {
     private static let leadWords = ["numeration des ", "numeration de la ", "numeration de ", "dosage de la ",
                                     "dosage des ", "dosage du ", "dosage de "]
 
+    /// Rows that open on a marker's name and measure something else: read as that marker, an ionised calcium
+    /// of 1,2 mmol/L would pass for a dangerously low calcium.
+    private static let lookalikes = [
+        "calcium ionise", "calcium corrige", "calcemie ionisee", "calcemie corrigee", "calcium urinaire", "ck-mb", "ck mb", "cpk-mb", "cpk mb", "creatine kinase mb",
+        "uree urinaire", "acide urique urinaire", "chlorures urinaires", "chlore urinaire", "phosphore urinaire", "phosphates urinaires", "magnesium urinaire", "magnesium erythrocytaire",
+        "folates erythrocytaires", "testosterone libre", "testosterone biodisponible", "cortisol libre", "cortisol urinaire", "cortisol salivaire", "zinc urinaire",
+    ]
+
     private static func analyteFirst(_ text: String) -> String {
         guard let lead = leadWords.first(where: { text.hasPrefix($0) }) else { return text }
         return String(text.dropFirst(lead.count))
@@ -113,6 +121,7 @@ nonisolated enum BloodReportParser {
 
     private static func result(in row: Row) -> ParsedBloodResult? {
         let text = analyteFirst(row.text)
+        guard !lookalikes.contains(where: text.hasPrefix) else { return nil }
         guard let (alias, marker) = aliases.first(where: { text.starts(with: $0.alias, wholeWord: true) })
         else { return nil }
         let rest = text.dropFirst(alias.count)

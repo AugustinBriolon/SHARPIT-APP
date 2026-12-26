@@ -1,12 +1,14 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A blood test: what deserves a look first, one marker through time, then the rest.
+/// A blood test: what deserves a look first, one marker through time, then the rest. A marker touched is
+/// explained in a sheet.
 struct SteelBloodPage: View {
     let store: SteelBodyStore
 
     @State private var testId: String?
     @State private var picked: String?
+    @State private var touched: SteelBloodTouched?
     @State private var reading: BloodTestReadingStore?
     @State private var isImporting = false
     @State private var isDeleting = false
@@ -23,11 +25,13 @@ struct SteelBloodPage: View {
                 history(results).padding(.top, 34)
                 sport
                 if results.count > 6 { rest(Array(results.dropFirst(6))).padding(.top, 20) }
+                others(than: results)
             } else {
                 SteelSentence(String(localized: "Aucune analyse gardée."), size: 26).padding(.top, 8)
             }
             SteelSoftButton(String(localized: "Importer"), symbol: "plus") { isImporting = true }.padding(.top, 24)
         }
+        .steelSheet(item: $touched) { SteelBloodMarkerPage(store: store, touched: $0, findings: findings(of: $0.key)) }
         .steelSheet(isPresented: $isImporting) {
             SteelBloodImportPage(store: store)
         }
@@ -72,18 +76,24 @@ struct SteelBloodPage: View {
     // MARK: - Markers
 
     private func rule(_ result: V1BloodTest.Result) -> some View {
-        Button { withAnimation(.smooth) { picked = result.markerKey } } label: {
+        Button { touched = SteelBloodTouched(key: result.markerKey, result: result) } label: {
             if let seat = Self.seat(result) {
                 SteelWideRule(name: Self.name(result.markerKey), value: result.value.formatted(), note: Self.note(result), place: seat.place, usual: seat.usual, ink: BloodMarkerReadout.isOutOfRange(result.status) ? .gold : .moss)
             } else {
                 SteelFigure(name: Self.name(result.markerKey), value: result.value.formatted())
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.sharpitPressable)
         .contentShape(.rect)
+        .accessibilityHint("Ce que ça veut dire")
     }
 
-    private static func note(_ result: V1BloodTest.Result) -> String {
+    private func findings(of key: String) -> [V1BloodTestReading.Finding] {
+        guard case .loaded(let read) = reading?.phase else { return [] }
+        return read.findings.filter { $0.markerKeys.contains(key) }
+    }
+
+    static func note(_ result: V1BloodTest.Result) -> String {
         switch result.status {
         case .low: String(localized: "sous la plage")
         case .high: String(localized: "au-dessus")
@@ -107,9 +117,13 @@ struct SteelBloodPage: View {
         if let key = picked.flatMap({ followed.contains($0) ? $0 : nil }) ?? results.map(\.markerKey).first(where: followed.contains) {
             let points = store.blood.history(of: key).points
             VStack(alignment: .leading, spacing: 0) {
-                SteelAsk(lead: Self.name(key) + ",", word: String(localized: "dans le temps."), choices: followed.map { other in
-                    SteelChoice(title: Self.name(other), isChosen: other == key) { withAnimation(.smooth) { picked = other } }
-                }, size: 22)
+                // The glass is on what changes: the marker, never the words around it.
+                SteelWordFlow {
+                    GlassMenu(Self.name(key), size: 22, choices: followed.map { other in
+                        SteelChoice(title: Self.name(other), isChosen: other == key) { withAnimation(.smooth) { picked = other } }
+                    })
+                    SteelSentence(String(localized: "dans le temps."), size: 22)
+                }
                 SteelCurve(values: points.map(\.value), ink: .gold, aim: points.last.flatMap { $0.refLow ?? $0.refHigh }).frame(height: 110).padding(.top, 14)
                 if let first = points.first, let last = points.last {
                     SteelEnds(from: "\(first.value.formatted()), \(SteelBodyWords.shortDay(first.date))", to: "\(last.value.formatted()), \(SteelBodyWords.shortDay(last.date))").padding(.top, 4)
@@ -140,7 +154,29 @@ struct SteelBloodPage: View {
         SteelFoldedItem(name: String(localized: "Les \(results.count) autres marqueurs")) {
             VStack(spacing: 0) {
                 ForEach(results, id: \.markerKey) { result in
-                    SteelItem(Self.name(result.markerKey), BloodMarkerReadout.value(result.value, unit: result.unit), note: BloodMarkerReadout.reference(low: result.refLow, high: result.refHigh))
+                    Button { touched = SteelBloodTouched(key: result.markerKey, result: result) } label: {
+                        SteelItem(Self.name(result.markerKey), BloodMarkerReadout.value(result.value, unit: result.unit), note: BloodMarkerReadout.reference(low: result.refLow, high: result.refHigh))
+                    }
+                    .buttonStyle(.sharpitPressable)
+                    .accessibilityHint("Ce que ça veut dire")
+                }
+            }
+        }
+    }
+
+    /// What this test does not hold, explained all the same: what to ask the next one for.
+    @ViewBuilder
+    private func others(than results: [V1BloodTest.Result]) -> some View {
+        let missing = BloodMarkerCatalog.all.filter { marker in !results.contains { $0.markerKey == marker.key } }
+        if !missing.isEmpty {
+            SteelFoldedItem(name: String(localized: "Pas dans cette analyse")) {
+                VStack(spacing: 0) {
+                    ForEach(missing, id: \.key) { marker in
+                        Button { touched = SteelBloodTouched(key: marker.key) } label: {
+                            SteelItem(name: marker.label) { Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
+                        }
+                        .buttonStyle(.sharpitPressable)
+                    }
                 }
             }
         }

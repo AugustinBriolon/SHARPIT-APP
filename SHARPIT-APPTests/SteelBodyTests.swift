@@ -186,6 +186,31 @@ struct SteelBodyTests {
         #expect(SteelBloodPage.seat(result(1, nil, nil)) == nil)
     }
 
+    @Test func everyBloodMarkerIsExplainedInBothLanguages() throws {
+        #expect(Set(BloodMarkerGuide.all.keys) == Set(BloodMarkerCatalog.all.map(\.key)))
+        for marker in BloodMarkerCatalog.all {
+            let guide = try #require(BloodMarkerGuide.all[marker.key])
+            for words in [guide.fr, guide.en] { #expect(![words.what, words.low, words.high].contains(""), "\(marker.key)") }
+            for norm in [guide.female, guide.male].compactMap(\.self) {
+                for bound in [norm.low, norm.high].compactMap(\.self) where bound > 0 { #expect(marker.plausible.contains(bound), "\(marker.key) \(bound)") }
+                if let low = norm.low, let high = norm.high { #expect(low < high, "\(marker.key)") }
+            }
+        }
+        // Said for one sex only, a range is not given to an athlete whose sex is not known.
+        let ferritin = try #require(BloodMarkerGuide.all["ferritin"])
+        #expect(ferritin.norm(for: .male)?.high == 336 && ferritin.norm(for: .female)?.high == 307 && ferritin.norm(for: nil) == nil)
+        #expect(BloodMarkerGuide.all["sodium"]?.norm(for: nil)?.low == 136)
+    }
+
+    @Test func aPanelOpensWhereThereIsRoom() {
+        func word(_ y: CGFloat) -> CGRect { CGRect(x: 0, y: y, width: 100, height: 36) }
+        #expect(SteelRoom.edge(of: word(160), in: 874) == .top)
+        #expect(SteelRoom.edge(of: word(735), in: 874) == .bottom)
+        // Too short on both sides: the larger one.
+        #expect(SteelRoom.edge(of: word(200), in: 600) == .top)
+        #expect(SteelRoom.edge(of: word(420), in: 600) == .bottom)
+    }
+
     @Test func aWeightIsReadToTheTenth() {
         let scale = SteelRuleScale(range: 300...2_000, unit: .tenth)
         #expect(scale.words(822) == "82,2")

@@ -62,7 +62,7 @@ private func result(_ key: String, in lines: [ReportTextLine]) -> ParsedBloodRes
     ]
     let report = BloodReportParser.parse(lines)
 
-    #expect(report.results.map(\.markerKey) == ["cholesterol_total", "cholesterol_hdl"])
+    #expect(report.results.map(\.markerKey) == ["cholesterol_total", "cholesterol_hdl", "hba1c"])
     #expect(report.results[0].value == 1.82)
 }
 
@@ -212,6 +212,14 @@ private let confirmedReport = ParsedBloodReport(sampledAt: nil, results: [
         ("Lipoprotéines de haute densité (HDL) 0,58 g/L (> 0,40)", "cholesterol_hdl", 0.58),
         ("Thyréostimuline (TSH) 1,85 mUI/L (0,40-4,00)", "tsh", 1.85),
         ("Débit de filtration glomérulaire 98 mL/min/1,73m² (> 90)", "egfr", 98),
+        ("Fer sérique 18,2 µmol/L (12,5-32,2)", "iron", 18.2),
+        ("Coefficient de saturation de la transferrine 24 % (20-40)", "transferrin_saturation", 24),
+        ("Hémoglobine glyquée (HbA1c) 5,4 % (4,0-6,0)", "hba1c", 5.4),
+        ("Urée 0,32 g/L (0,15-0,45)", "urea", 0.32),
+        ("Vitamine D (25 OH D2 + D3) 31 ng/mL (30-60)", "vitamin_d", 31),
+        ("CPK 412 U/L (< 190)", "creatine_kinase", 412),
+        ("Lp(a) 0,12 g/L (< 0,30)", "lpa", 0.12),
+        ("Phosphatases alcalines 61 U/L (30-120)", "alkaline_phosphatase", 61),
     ]
     for (text, key, value) in read {
         #expect(BloodReportParser.parse([line(text, y: 400)]).results.map(\.markerKey) == [key], "\(text)")
@@ -222,10 +230,12 @@ private let confirmedReport = ParsedBloodReport(sampledAt: nil, results: [
     #expect(creatinine == ParsedBloodResult(markerKey: "creatinine", value: 9.3, unit: "mg/L", refLow: 6.7, refHigh: 11.8, confidence: 1))
     #expect(result("creatinine", in: [line("Créatinine 9,3 mg/L (6,7-11,7)", y: 400)])?.value == 9.3)
     let unread = [
-        "Fer sérique 18,2 µmol/L (12,5-32,2)",
-        "Hémoglobine glyquée (HbA1c) 5,4 % (4,0-6,0)",
+        "Calcium ionisé 1,22 mmol/L (1,16-1,31)",
+        "CK-MB 12 U/L (< 25)",
+        "Testostérone libre 0,09 ng/mL (0,05-0,20)",
+        "Vitamine D 1,25 dihydroxy 42 pg/mL (15-60)",
         "Bilirubine libre 4,1 mg/L (< 8)",
-        "Urée 0,32 g/L (0,15-0,45)",
+        "Urée urinaire 18 g/L",
         "Prélevé le 02/12/2026 à 08:10 par Dr X",
     ]
     for text in unread {

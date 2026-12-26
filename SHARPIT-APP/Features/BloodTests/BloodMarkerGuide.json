@@ -1,0 +1,1306 @@
+{
+ "red_blood_cells": {
+  "female": {
+   "low": 4.2,
+   "high": 5.9
+  },
+  "male": {
+   "low": 4.2,
+   "high": 5.9
+  },
+  "fr": {
+   "what": "Les globules rouges, qui portent l’oxygène jusqu’à tes muscles.",
+   "low": "Souvent un manque de fer ou de vitamines, ou une perte de sang.",
+   "high": "Souvent une déshydratation, parfois un séjour en altitude ou le tabac.",
+   "training": "L’endurance augmente surtout le liquide du sang : le chiffre peut baisser sans que tu transportes moins d’oxygène."
+  },
+  "en": {
+   "what": "Red blood cells, which carry oxygen to your muscles.",
+   "low": "Often a lack of iron or vitamins, or blood loss.",
+   "high": "Often dehydration, sometimes time at altitude or smoking.",
+   "training": "Endurance training mostly adds fluid to the blood: the figure can drop while you carry just as much oxygen."
+  }
+ },
+ "hemoglobin": {
+  "female": {
+   "low": 12,
+   "high": 16
+  },
+  "male": {
+   "low": 14,
+   "high": 18
+  },
+  "fr": {
+   "what": "La protéine qui fixe l’oxygène dans tes globules rouges.",
+   "low": "C’est l’anémie : fatigue, souffle court. Le manque de fer est la cause la plus fréquente.",
+   "high": "Souvent une déshydratation, l’altitude ou le tabac.",
+   "training": "Un entraînement d’endurance peut la diluer un peu. Avec une ferritine basse, c’est un vrai manque."
+  },
+  "en": {
+   "what": "The protein that binds oxygen in your red cells.",
+   "low": "This is anaemia: tiredness, short breath. Lack of iron is the most common cause.",
+   "high": "Often dehydration, altitude or smoking.",
+   "training": "Endurance training can dilute it a little. With a low ferritin, it is a real shortage."
+  }
+ },
+ "hematocrit": {
+  "female": {
+   "low": 37,
+   "high": 47
+  },
+  "male": {
+   "low": 42,
+   "high": 50
+  },
+  "fr": {
+   "what": "La part de ton sang occupée par les globules rouges.",
+   "low": "Se lit avec l’hémoglobine : anémie, ou sang dilué.",
+   "high": "Souvent une déshydratation au moment de la prise de sang.",
+   "training": "Bois normalement la veille : un sang concentré fausse la lecture."
+  },
+  "en": {
+   "what": "The share of your blood taken up by red cells.",
+   "low": "Read with haemoglobin: anaemia, or diluted blood.",
+   "high": "Often dehydration when the sample was taken.",
+   "training": "Drink normally the day before: concentrated blood skews the reading."
+  }
+ },
+ "mcv": {
+  "female": {
+   "low": 80,
+   "high": 98
+  },
+  "male": {
+   "low": 80,
+   "high": 98
+  },
+  "fr": {
+   "what": "La taille moyenne de tes globules rouges.",
+   "low": "Des globules petits font penser à un manque de fer.",
+   "high": "Des globules grands font penser à un manque de vitamine B12 ou de folates, ou à l’alcool."
+  },
+  "en": {
+   "what": "The average size of your red cells.",
+   "low": "Small cells suggest a lack of iron.",
+   "high": "Large cells suggest a lack of vitamin B12 or folate, or alcohol."
+  }
+ },
+ "mch": {
+  "female": {
+   "low": 28,
+   "high": 32
+  },
+  "male": {
+   "low": 28,
+   "high": 32
+  },
+  "fr": {
+   "what": "La quantité d’hémoglobine dans un globule rouge.",
+   "low": "Va souvent avec un manque de fer.",
+   "high": "Va souvent avec des globules trop grands."
+  },
+  "en": {
+   "what": "How much haemoglobin a red cell holds.",
+   "low": "Often goes with a lack of iron.",
+   "high": "Often goes with cells that are too large."
+  }
+ },
+ "mchc": {
+  "female": {
+   "low": 33,
+   "high": 36
+  },
+  "male": {
+   "low": 33,
+   "high": 36
+  },
+  "fr": {
+   "what": "La concentration d’hémoglobine dans les globules rouges.",
+   "low": "Peut accompagner un manque de fer installé.",
+   "high": "Rare, parfois dû au prélèvement lui-même."
+  },
+  "en": {
+   "what": "How concentrated haemoglobin is inside red cells.",
+   "low": "Can come with a long-standing lack of iron.",
+   "high": "Rare, sometimes caused by the sample itself."
+  }
+ },
+ "rdw": {
+  "female": {
+   "low": 9,
+   "high": 14.5
+  },
+  "male": {
+   "low": 9,
+   "high": 14.5
+  },
+  "fr": {
+   "what": "À quel point tes globules rouges ont des tailles différentes.",
+   "low": "Sans signification particulière.",
+   "high": "Peut annoncer un manque de fer, de B12 ou de folates avant l’anémie."
+  },
+  "en": {
+   "what": "How much your red cells vary in size.",
+   "low": "No particular meaning.",
+   "high": "Can point to a lack of iron, B12 or folate before anaemia."
+  }
+ },
+ "white_blood_cells": {
+  "female": {
+   "low": 4,
+   "high": 11
+  },
+  "male": {
+   "low": 4,
+   "high": 11
+  },
+  "fr": {
+   "what": "Tes globules blancs, la défense de ton corps.",
+   "low": "Fréquent après un virus. Une baisse nette ou qui dure se montre à un médecin.",
+   "high": "Souvent une infection ou une inflammation, parfois le stress ou le tabac.",
+   "training": "Une séance dure les fait monter pendant quelques heures. Un entraînement régulier peut les faire baisser un peu au repos."
+  },
+  "en": {
+   "what": "Your white cells, your body’s defence.",
+   "low": "Common after a virus. A marked or lasting drop should be shown to a doctor.",
+   "high": "Often an infection or inflammation, sometimes stress or smoking.",
+   "training": "A hard session raises them for a few hours. Regular training can lower them a little at rest."
+  }
+ },
+ "neutrophils": {
+  "female": {
+   "low": 2,
+   "high": 8.25
+  },
+  "male": {
+   "low": 2,
+   "high": 8.25
+  },
+  "fr": {
+   "what": "Les globules blancs qui attaquent d’abord les bactéries.",
+   "low": "Fréquent après un virus ou avec certains médicaments. Très bas, c’est un avis médical rapide.",
+   "high": "Souvent une infection bactérienne, une inflammation ou un effort récent.",
+   "training": "Une légère baisse au repos est décrite chez les sportifs d’endurance."
+  },
+  "en": {
+   "what": "The white cells that attack bacteria first.",
+   "low": "Common after a virus or with some medicines. Very low, see a doctor quickly.",
+   "high": "Often a bacterial infection, inflammation or recent effort.",
+   "training": "A slight drop at rest is described in endurance athletes."
+  }
+ },
+ "eosinophils": {
+  "female": {
+   "low": 0,
+   "high": 0.33
+  },
+  "male": {
+   "low": 0,
+   "high": 0.33
+  },
+  "fr": {
+   "what": "Des globules blancs liés aux allergies et aux parasites.",
+   "low": "Sans signification particulière.",
+   "high": "Souvent une allergie, un asthme ou de l’eczéma, parfois un parasite après un voyage."
+  },
+  "en": {
+   "what": "White cells linked to allergies and parasites.",
+   "low": "No particular meaning.",
+   "high": "Often an allergy, asthma or eczema, sometimes a parasite after a trip."
+  }
+ },
+ "basophils": {
+  "female": {
+   "low": 0,
+   "high": 0.11
+  },
+  "male": {
+   "low": 0,
+   "high": 0.11
+  },
+  "fr": {
+   "what": "Les globules blancs les plus rares, liés aux allergies.",
+   "low": "Sans signification particulière.",
+   "high": "Souvent sans gravité. Une hausse qui dure se contrôle."
+  },
+  "en": {
+   "what": "The rarest white cells, linked to allergies.",
+   "low": "No particular meaning.",
+   "high": "Often harmless. A lasting rise should be checked."
+  }
+ },
+ "lymphocytes": {
+  "female": {
+   "low": 1.2,
+   "high": 4.95
+  },
+  "male": {
+   "low": 1.2,
+   "high": 4.95
+  },
+  "fr": {
+   "what": "Les globules blancs qui combattent les virus et gardent la mémoire des infections.",
+   "low": "Fréquent pendant une infection, un stress ou avec la cortisone.",
+   "high": "Souvent un virus récent.",
+   "training": "Ils baissent quelques heures après un effort long."
+  },
+  "en": {
+   "what": "The white cells that fight viruses and remember infections.",
+   "low": "Common during an infection, stress or with cortisone.",
+   "high": "Often a recent virus.",
+   "training": "They drop for a few hours after a long effort."
+  }
+ },
+ "monocytes": {
+  "female": {
+   "low": 0,
+   "high": 0.66
+  },
+  "male": {
+   "low": 0,
+   "high": 0.66
+  },
+  "fr": {
+   "what": "Des globules blancs qui nettoient les tissus abîmés.",
+   "low": "Rarement important seul.",
+   "high": "Souvent la fin d’une infection ou une inflammation."
+  },
+  "en": {
+   "what": "White cells that clean up damaged tissue.",
+   "low": "Rarely matters on its own.",
+   "high": "Often the end of an infection, or inflammation."
+  }
+ },
+ "platelets": {
+  "female": {
+   "low": 150,
+   "high": 450
+  },
+  "male": {
+   "low": 150,
+   "high": 450
+  },
+  "fr": {
+   "what": "Les cellules qui arrêtent les saignements.",
+   "low": "Parfois un artefact du prélèvement, un virus ou un médicament. À contrôler.",
+   "high": "Souvent une inflammation, une infection ou un manque de fer."
+  },
+  "en": {
+   "what": "The cells that stop bleeding.",
+   "low": "Sometimes a sample artefact, a virus or a medicine. Worth a recheck.",
+   "high": "Often inflammation, an infection or a lack of iron."
+  }
+ },
+ "mean_platelet_volume": {
+  "female": {
+   "low": 7,
+   "high": 9
+  },
+  "male": {
+   "low": 7,
+   "high": 9
+  },
+  "fr": {
+   "what": "La taille moyenne des plaquettes.",
+   "low": "Se lit avec le nombre de plaquettes, rarement seule.",
+   "high": "Se lit avec le nombre de plaquettes. Les bornes changent beaucoup d’un labo à l’autre."
+  },
+  "en": {
+   "what": "The average size of platelets.",
+   "low": "Read with the platelet count, rarely alone.",
+   "high": "Read with the platelet count. Bounds vary a lot between labs."
+  }
+ },
+ "albumin": {
+  "female": {
+   "low": 35,
+   "high": 55
+  },
+  "male": {
+   "low": 35,
+   "high": 55
+  },
+  "fr": {
+   "what": "La principale protéine du sang.",
+   "low": "Une inflammation, le foie, les reins ou une alimentation insuffisante.",
+   "high": "Presque toujours une déshydratation."
+  },
+  "en": {
+   "what": "The main protein in blood.",
+   "low": "Inflammation, the liver, the kidneys or not eating enough.",
+   "high": "Almost always dehydration."
+  }
+ },
+ "creatinine": {
+  "female": {
+   "low": 5,
+   "high": 11
+  },
+  "male": {
+   "low": 7,
+   "high": 13
+  },
+  "fr": {
+   "what": "Un déchet des muscles, éliminé par les reins.",
+   "low": "Souvent peu de masse musculaire.",
+   "high": "Des reins qui filtrent moins, ou beaucoup de muscle.",
+   "training": "Du muscle, de la viande, de la créatine ou une séance récente la font monter sans maladie."
+  },
+  "en": {
+   "what": "A muscle waste product cleared by the kidneys.",
+   "low": "Often low muscle mass.",
+   "high": "Kidneys filtering less, or a lot of muscle.",
+   "training": "Muscle, meat, creatine or a recent session raise it without illness."
+  }
+ },
+ "egfr": {
+  "female": {
+   "low": 90
+  },
+  "male": {
+   "low": 90
+  },
+  "fr": {
+   "what": "Une estimation de ce que tes reins filtrent, calculée à partir de la créatinine.",
+   "low": "À recontrôler au repos. Sous 60 pendant trois mois, c’est un suivi médical.",
+   "high": "Sans signification particulière.",
+   "training": "Avec beaucoup de muscle, ce calcul sous-estime tes reins. La cystatine C tranche."
+  },
+  "en": {
+   "what": "An estimate of what your kidneys filter, worked out from creatinine.",
+   "low": "Recheck at rest. Below 60 for three months calls for medical follow-up.",
+   "high": "No particular meaning.",
+   "training": "With a lot of muscle, this formula underrates your kidneys. Cystatin C settles it."
+  }
+ },
+ "ferritin": {
+  "female": {
+   "low": 24,
+   "high": 307
+  },
+  "male": {
+   "low": 24,
+   "high": 336
+  },
+  "fr": {
+   "what": "Ta réserve de fer.",
+   "low": "Tes réserves se vident, souvent avant toute anémie. Fatigue et baisse de forme possibles.",
+   "high": "Une inflammation, le foie ou un excès de fer. Ne prends pas de fer sans avis.",
+   "training": "Pour l’endurance, on surveille dès 35 µg/L, même si le labo dit normal. Évite la mesure juste après une grosse séance ou un rhume."
+  },
+  "en": {
+   "what": "Your iron store.",
+   "low": "Your stores are running low, often before any anaemia. Tiredness and lost form are possible.",
+   "high": "Inflammation, the liver or too much iron. Do not take iron without advice.",
+   "training": "For endurance, watch it below 35 µg/L even if the lab says normal. Avoid testing right after a big session or a cold."
+  }
+ },
+ "sodium": {
+  "female": {
+   "low": 136,
+   "high": 145
+  },
+  "male": {
+   "low": 136,
+   "high": 145
+  },
+  "fr": {
+   "what": "Le sel du sang, qui dit surtout l’équilibre de l’eau.",
+   "low": "Souvent trop d’eau par rapport au sel. Avec des maux de tête ou une confusion, c’est une urgence.",
+   "high": "Souvent pas assez d’eau.",
+   "training": "Sur une épreuve longue, bois à ta soif : trop boire est plus dangereux que boire peu."
+  },
+  "en": {
+   "what": "Blood salt, which mostly tells your water balance.",
+   "low": "Often too much water for the salt. With headache or confusion, it is an emergency.",
+   "high": "Often not enough water.",
+   "training": "In a long event, drink to thirst: drinking too much is more dangerous than drinking little."
+  }
+ },
+ "potassium": {
+  "female": {
+   "low": 3.5,
+   "high": 5
+  },
+  "male": {
+   "low": 3.5,
+   "high": 5
+  },
+  "fr": {
+   "what": "Un minéral qui règle le rythme du cœur et des muscles.",
+   "low": "Vomissements, diarrhée ou diurétiques. Très bas, avis médical rapide.",
+   "high": "Parfois un tube secoué. Confirmé, c’est un avis médical rapide.",
+   "training": "Il monte pendant l’effort et revient vite à la normale."
+  },
+  "en": {
+   "what": "A mineral that sets the rhythm of heart and muscles.",
+   "low": "Vomiting, diarrhoea or diuretics. Very low, see a doctor quickly.",
+   "high": "Sometimes a shaken tube. Once confirmed, see a doctor quickly.",
+   "training": "It rises during exercise and quickly returns to normal."
+  }
+ },
+ "bilirubin_total": {
+  "female": {
+   "low": 3,
+   "high": 10
+  },
+  "male": {
+   "low": 3,
+   "high": 10
+  },
+  "fr": {
+   "what": "Un pigment issu des vieux globules rouges, traité par le foie.",
+   "low": "Sans signification particulière.",
+   "high": "Souvent le syndrome de Gilbert, bénin. Avec une peau jaune, consulte vite.",
+   "training": "Le jeûne et l’effort long la font monter."
+  },
+  "en": {
+   "what": "A pigment from old red cells, handled by the liver.",
+   "low": "No particular meaning.",
+   "high": "Often Gilbert’s syndrome, harmless. With yellow skin, see a doctor quickly.",
+   "training": "Fasting and long efforts raise it."
+  }
+ },
+ "alkaline_phosphatase": {
+  "female": {
+   "low": 30,
+   "high": 120
+  },
+  "male": {
+   "low": 30,
+   "high": 120
+  },
+  "fr": {
+   "what": "Une enzyme du foie et des os.",
+   "low": "Rarement important, parfois un manque de zinc.",
+   "high": "Le foie, la bile ou un os qui se répare.",
+   "training": "Elle peut monter pendant qu’une fracture se consolide."
+  },
+  "en": {
+   "what": "An enzyme from liver and bones.",
+   "low": "Rarely matters, sometimes a lack of zinc.",
+   "high": "The liver, bile or a healing bone.",
+   "training": "It can rise while a fracture heals."
+  }
+ },
+ "ast": {
+  "female": {
+   "low": 10,
+   "high": 40
+  },
+  "male": {
+   "low": 10,
+   "high": 40
+  },
+  "fr": {
+   "what": "Une enzyme du foie, mais aussi des muscles.",
+   "low": "Sans signification particulière.",
+   "high": "Le foie, ou des muscles qui ont beaucoup travaillé.",
+   "training": "Une séance dure peut l’élever une semaine. Recontrôle après sept jours calmes."
+  },
+  "en": {
+   "what": "An enzyme from the liver, and from muscles too.",
+   "low": "No particular meaning.",
+   "high": "The liver, or muscles that worked hard.",
+   "training": "A hard session can raise it for a week. Recheck after seven easy days."
+  }
+ },
+ "alt": {
+  "female": {
+   "low": 10,
+   "high": 40
+  },
+  "male": {
+   "low": 10,
+   "high": 40
+  },
+  "fr": {
+   "what": "Une enzyme surtout du foie.",
+   "low": "Sans signification particulière.",
+   "high": "Le foie : graisse, alcool, médicament ou virus. Un gros effort aussi.",
+   "training": "Si la GGT est normale et la CK haute, le muscle est plus probable que le foie."
+  },
+  "en": {
+   "what": "An enzyme mostly from the liver.",
+   "low": "No particular meaning.",
+   "high": "The liver: fat, alcohol, a medicine or a virus. A big effort too.",
+   "training": "If GGT is normal and CK high, muscle is more likely than liver."
+  }
+ },
+ "ggt": {
+  "female": {
+   "low": 8,
+   "high": 40
+  },
+  "male": {
+   "low": 9,
+   "high": 50
+  },
+  "fr": {
+   "what": "Une enzyme du foie et de la bile.",
+   "low": "Sans signification particulière.",
+   "high": "Alcool, foie gras, bile ou certains médicaments.",
+   "training": "Elle ne vient pas du muscle : elle aide à savoir d’où montent les autres."
+  },
+  "en": {
+   "what": "An enzyme from the liver and bile.",
+   "low": "No particular meaning.",
+   "high": "Alcohol, a fatty liver, bile or some medicines.",
+   "training": "It does not come from muscle: it helps tell where the others come from."
+  }
+ },
+ "glucose_fasting": {
+  "female": {
+   "low": 0.7,
+   "high": 0.99
+  },
+  "male": {
+   "low": 0.7,
+   "high": 0.99
+  },
+  "fr": {
+   "what": "Le sucre dans ton sang, à jeun.",
+   "low": "Un jeûne long ou un effort la veille. Avec des malaises, consulte.",
+   "high": "À partir de 1,26 g/L deux fois, c’est un diabète. Entre les deux, à surveiller.",
+   "training": "Une séance très dure la veille peut la décaler un peu."
+  },
+  "en": {
+   "what": "The sugar in your blood, fasting.",
+   "low": "A long fast or exercise the day before. With faintness, see a doctor.",
+   "high": "From 1.26 g/L twice, it is diabetes. In between, keep an eye on it.",
+   "training": "A very hard session the day before can shift it a little."
+  }
+ },
+ "triglycerides": {
+  "female": {
+   "high": 1.5
+  },
+  "male": {
+   "high": 1.5
+  },
+  "fr": {
+   "what": "Les graisses du sang, venues surtout du sucre et de l’alcool.",
+   "low": "C’est bon signe.",
+   "high": "Prise non à jeun, alcool, sucre ou surpoids. Très hauts, avis médical.",
+   "training": "Une séance d’endurance la veille les fait baisser."
+  },
+  "en": {
+   "what": "Blood fats, mostly from sugar and alcohol.",
+   "low": "A good sign.",
+   "high": "Not fasting, alcohol, sugar or excess weight. Very high, see a doctor.",
+   "training": "An endurance session the day before lowers them."
+  }
+ },
+ "cholesterol_total": {
+  "female": {
+   "high": 2
+  },
+  "male": {
+   "high": 2
+  },
+  "fr": {
+   "what": "Tout le cholestérol ensemble. Seul, il dit peu de choses.",
+   "low": "Rarement important.",
+   "high": "Regarde le LDL et le HDL avant de conclure."
+  },
+  "en": {
+   "what": "All cholesterol together. On its own it says little.",
+   "low": "Rarely matters.",
+   "high": "Look at LDL and HDL before concluding."
+  }
+ },
+ "cholesterol_hdl": {
+  "female": {
+   "low": 0.5
+  },
+  "male": {
+   "low": 0.4
+  },
+  "fr": {
+   "what": "Le cholestérol que ton sang ramène au foie.",
+   "low": "Tabac, sédentarité ou surpoids.",
+   "high": "Plutôt bon signe, sans protéger à coup sûr.",
+   "training": "L’endurance régulière l’augmente souvent."
+  },
+  "en": {
+   "what": "The cholesterol your blood brings back to the liver.",
+   "low": "Smoking, inactivity or excess weight.",
+   "high": "Rather a good sign, without guaranteed protection.",
+   "training": "Regular endurance training often raises it."
+  }
+ },
+ "cholesterol_non_hdl": {
+  "fr": {
+   "what": "Tout le cholestérol qui peut se déposer dans les artères.",
+   "low": "C’est bon signe.",
+   "high": "Se lit comme le LDL. Ta cible dépend de ton risque : ton médecin la fixe."
+  },
+  "en": {
+   "what": "All the cholesterol that can settle in arteries.",
+   "low": "A good sign.",
+   "high": "Read like LDL. Your target depends on your risk: your doctor sets it."
+  }
+ },
+ "cholesterol_ldl": {
+  "female": {
+   "high": 1.3
+  },
+  "male": {
+   "high": 1.3
+  },
+  "fr": {
+   "what": "Le cholestérol qui se dépose dans les artères.",
+   "low": "C’est bon signe.",
+   "high": "L’alimentation ou l’hérédité. Ta cible dépend de ton risque : ton médecin la fixe.",
+   "training": "Être sportif ne protège pas d’un LDL haut."
+  },
+  "en": {
+   "what": "The cholesterol that settles in arteries.",
+   "low": "A good sign.",
+   "high": "Diet or heredity. Your target depends on your risk: your doctor sets it.",
+   "training": "Being an athlete does not protect you from a high LDL."
+  }
+ },
+ "crp": {
+  "female": {
+   "high": 8
+  },
+  "male": {
+   "high": 8
+  },
+  "fr": {
+   "what": "Le signe d’inflammation le plus rapide.",
+   "low": "C’est bon signe.",
+   "high": "Une infection, une blessure ou une inflammation en cours. À revoir une fois guéri.",
+   "training": "Un effort long ou très dur la fait monter un à trois jours."
+  },
+  "en": {
+   "what": "The fastest sign of inflammation.",
+   "low": "A good sign.",
+   "high": "An infection, an injury or inflammation under way. Check again once healed.",
+   "training": "A long or very hard effort raises it for one to three days."
+  }
+ },
+ "tsh": {
+  "female": {
+   "low": 0.5,
+   "high": 4
+  },
+  "male": {
+   "low": 0.5,
+   "high": 4
+  },
+  "fr": {
+   "what": "L’hormone qui commande ta thyroïde. Elle va à l’inverse : haute quand la thyroïde est lente.",
+   "low": "Une thyroïde peut-être trop active : cœur rapide, perte de poids.",
+   "high": "Une thyroïde peut-être trop lente : fatigue, froid, prise de poids. À recontrôler.",
+   "training": "Manger trop peu pour ton entraînement peut la dérégler."
+  },
+  "en": {
+   "what": "The hormone that drives your thyroid. It works in reverse: high when the thyroid is slow.",
+   "low": "Your thyroid may be overactive: fast heart, weight loss.",
+   "high": "Your thyroid may be slow: tiredness, feeling cold, weight gain. Worth a recheck.",
+   "training": "Eating too little for your training can upset it."
+  }
+ },
+ "reticulocytes": {
+  "female": {
+   "low": 25,
+   "high": 100
+  },
+  "male": {
+   "low": 25,
+   "high": 100
+  },
+  "fr": {
+   "what": "Les globules rouges tout jeunes : ils disent si ta moelle en fabrique assez.",
+   "low": "La fabrication est freinée, par exemple par un manque de fer ou de vitamines.",
+   "high": "Ton corps en fabrique plus, après une perte de sang, un traitement par fer ou de l’altitude."
+  },
+  "en": {
+   "what": "Brand-new red cells: they show whether your marrow makes enough.",
+   "low": "Production is held back, for example by a lack of iron or vitamins.",
+   "high": "Your body is making more, after blood loss, iron treatment or altitude."
+  }
+ },
+ "esr": {
+  "female": {
+   "low": 0,
+   "high": 20
+  },
+  "male": {
+   "low": 0,
+   "high": 15
+  },
+  "fr": {
+   "what": "Un signe d’inflammation lent, qui bouge en jours ou en semaines.",
+   "low": "Sans signification particulière.",
+   "high": "Une inflammation, une infection ou une anémie. Monte aussi avec l’âge."
+  },
+  "en": {
+   "what": "A slow sign of inflammation, moving over days or weeks.",
+   "low": "No particular meaning.",
+   "high": "Inflammation, an infection or anaemia. Also rises with age."
+  }
+ },
+ "fibrinogen": {
+  "female": {
+   "low": 2,
+   "high": 4
+  },
+  "male": {
+   "low": 2,
+   "high": 4
+  },
+  "fr": {
+   "what": "Une protéine qui aide le sang à coaguler.",
+   "low": "À voir avec un médecin, surtout si tu saignes facilement.",
+   "high": "Souvent une inflammation ou une infection."
+  },
+  "en": {
+   "what": "A protein that helps blood clot.",
+   "low": "Worth discussing with a doctor, above all if you bleed easily.",
+   "high": "Often inflammation or an infection."
+  }
+ },
+ "iron": {
+  "female": {
+   "low": 9,
+   "high": 27
+  },
+  "male": {
+   "low": 9,
+   "high": 27
+  },
+  "fr": {
+   "what": "Le fer qui circule au moment de la prise de sang. Il change beaucoup dans la journée.",
+   "low": "Ne suffit pas à dire que tu manques de fer : regarde la ferritine.",
+   "high": "Souvent un repas ou un comprimé de fer récent."
+  },
+  "en": {
+   "what": "The iron circulating when the sample was taken. It changes a lot over a day.",
+   "low": "Not enough to say you lack iron: look at ferritin.",
+   "high": "Often a recent meal or iron tablet."
+  }
+ },
+ "transferrin": {
+  "female": {
+   "low": 2,
+   "high": 4
+  },
+  "male": {
+   "low": 2,
+   "high": 4
+  },
+  "fr": {
+   "what": "La protéine qui transporte le fer.",
+   "low": "Une inflammation, le foie ou une alimentation insuffisante.",
+   "high": "Ton corps cherche du fer : va souvent avec une ferritine basse."
+  },
+  "en": {
+   "what": "The protein that carries iron.",
+   "low": "Inflammation, the liver or not eating enough.",
+   "high": "Your body is looking for iron: often goes with a low ferritin."
+  }
+ },
+ "transferrin_saturation": {
+  "female": {
+   "low": 20,
+   "high": 50
+  },
+  "male": {
+   "low": 20,
+   "high": 50
+  },
+  "fr": {
+   "what": "La part des transporteurs de fer qui sont chargés.",
+   "low": "Le fer manque là où il sert, même si la réserve semble correcte.",
+   "high": "Un excès de fer possible, à vérifier à jeun avec un médecin.",
+   "training": "Sous 20 % avec une ferritine basse, l’entraînement devient souvent plus dur."
+  },
+  "en": {
+   "what": "The share of iron carriers that are loaded.",
+   "low": "Iron is short where it is used, even if the store looks fine.",
+   "high": "Possibly too much iron, to be checked fasting with a doctor.",
+   "training": "Below 20% with a low ferritin, training often feels harder."
+  }
+ },
+ "vitamin_b12": {
+  "female": {
+   "low": 200,
+   "high": 800
+  },
+  "male": {
+   "low": 200,
+   "high": 800
+  },
+  "fr": {
+   "what": "Une vitamine pour le sang et les nerfs, présente dans les produits animaux.",
+   "low": "Fréquent sans viande ni complément, ou si elle est mal absorbée.",
+   "high": "Souvent un complément. Sans complément, parles-en à ton médecin.",
+   "training": "Si tu es végétalien, un complément est nécessaire."
+  },
+  "en": {
+   "what": "A vitamin for blood and nerves, found in animal foods.",
+   "low": "Common without meat or a supplement, or when poorly absorbed.",
+   "high": "Often a supplement. Without one, tell your doctor.",
+   "training": "If you are vegan, a supplement is necessary."
+  }
+ },
+ "folate": {
+  "female": {
+   "low": 1.8,
+   "high": 9
+  },
+  "male": {
+   "low": 1.8,
+   "high": 9
+  },
+  "fr": {
+   "what": "La vitamine B9, des légumes verts et des légumineuses. Elle sert à fabriquer le sang.",
+   "low": "Pas assez de végétaux, l’alcool ou certains médicaments.",
+   "high": "Souvent un complément ou une alimentation riche en végétaux."
+  },
+  "en": {
+   "what": "Vitamin B9, from greens and pulses. It helps make blood.",
+   "low": "Too few vegetables, alcohol or some medicines.",
+   "high": "Often a supplement or a diet rich in plants."
+  }
+ },
+ "vitamin_d": {
+  "female": {
+   "low": 30,
+   "high": 60
+  },
+  "male": {
+   "low": 30,
+   "high": 60
+  },
+  "fr": {
+   "what": "La vitamine du soleil, pour tes os et tes muscles.",
+   "low": "Très courant l’hiver. Un médecin fixe la dose à prendre.",
+   "high": "Un surdosage de complément est possible.",
+   "training": "Très basse, elle augmente le risque de fracture de fatigue."
+  },
+  "en": {
+   "what": "The sunshine vitamin, for your bones and muscles.",
+   "low": "Very common in winter. A doctor sets the dose to take.",
+   "high": "Too much supplement is possible.",
+   "training": "Very low, it raises the risk of a stress fracture."
+  }
+ },
+ "zinc": {
+  "female": {
+   "low": 750,
+   "high": 1400
+  },
+  "male": {
+   "low": 750,
+   "high": 1400
+  },
+  "fr": {
+   "what": "Un minéral pour l’immunité et la réparation.",
+   "low": "Un apport faible, ou une inflammation qui le fait baisser.",
+   "high": "Souvent un complément. Trop longtemps, il gêne le cuivre."
+  },
+  "en": {
+   "what": "A mineral for immunity and repair.",
+   "low": "Low intake, or inflammation bringing it down.",
+   "high": "Often a supplement. For too long, it hinders copper."
+  }
+ },
+ "magnesium": {
+  "female": {
+   "low": 0.66,
+   "high": 1.07
+  },
+  "male": {
+   "low": 0.66,
+   "high": 1.07
+  },
+  "fr": {
+   "what": "Un minéral pour les muscles et les nerfs. Le sang n’en contient qu’une petite partie.",
+   "low": "Alcool, diarrhée ou certains médicaments.",
+   "high": "Souvent les reins ou un complément trop dosé.",
+   "training": "Les crampes à l’effort viennent rarement de lui."
+  },
+  "en": {
+   "what": "A mineral for muscles and nerves. Blood holds only a small part of it.",
+   "low": "Alcohol, diarrhoea or some medicines.",
+   "high": "Often the kidneys or too strong a supplement.",
+   "training": "It is rarely the cause of cramps during exercise."
+  }
+ },
+ "calcium": {
+  "female": {
+   "low": 2.15,
+   "high": 2.55
+  },
+  "male": {
+   "low": 2.15,
+   "high": 2.55
+  },
+  "fr": {
+   "what": "Le calcium du sang, tenu dans une marge étroite.",
+   "low": "Souvent une albumine ou une vitamine D basse.",
+   "high": "À contrôler avec un médecin, parfois un excès de vitamine D."
+  },
+  "en": {
+   "what": "Blood calcium, held within a narrow margin.",
+   "low": "Often a low albumin or vitamin D.",
+   "high": "To be checked with a doctor, sometimes too much vitamin D."
+  }
+ },
+ "phosphate": {
+  "female": {
+   "low": 0.97,
+   "high": 1.45
+  },
+  "male": {
+   "low": 0.97,
+   "high": 1.45
+  },
+  "fr": {
+   "what": "Un minéral pour les os et l’énergie.",
+   "low": "Une alimentation insuffisante ou un manque de vitamine D.",
+   "high": "Souvent les reins.",
+   "training": "Il baisse quand tu manges trop peu pour ce que tu dépenses."
+  },
+  "en": {
+   "what": "A mineral for bones and energy.",
+   "low": "Not eating enough or a lack of vitamin D.",
+   "high": "Often the kidneys.",
+   "training": "It drops when you eat too little for what you burn."
+  }
+ },
+ "chloride": {
+  "female": {
+   "low": 98,
+   "high": 106
+  },
+  "male": {
+   "low": 98,
+   "high": 106
+  },
+  "fr": {
+   "what": "Il suit le sodium et l’équilibre acide du sang.",
+   "low": "Souvent des vomissements ou des diurétiques.",
+   "high": "Souvent une déshydratation ou une diarrhée."
+  },
+  "en": {
+   "what": "It follows sodium and the blood’s acid balance.",
+   "low": "Often vomiting or diuretics.",
+   "high": "Often dehydration or diarrhoea."
+  }
+ },
+ "bicarbonate": {
+  "female": {
+   "low": 23,
+   "high": 28
+  },
+  "male": {
+   "low": 23,
+   "high": 28
+  },
+  "fr": {
+   "what": "Le tampon qui empêche ton sang de devenir trop acide.",
+   "low": "Après un effort intense, une diarrhée, ou les reins.",
+   "high": "Souvent des vomissements ou des diurétiques."
+  },
+  "en": {
+   "what": "The buffer that keeps your blood from turning too acidic.",
+   "low": "After an intense effort, diarrhoea, or the kidneys.",
+   "high": "Often vomiting or diuretics."
+  }
+ },
+ "urea": {
+  "female": {
+   "low": 0.17,
+   "high": 0.43
+  },
+  "male": {
+   "low": 0.17,
+   "high": 0.43
+  },
+  "fr": {
+   "what": "Un déchet des protéines, éliminé par les reins.",
+   "low": "Peu de protéines, ou beaucoup d’eau.",
+   "high": "Pas assez d’eau, beaucoup de protéines, ou les reins.",
+   "training": "Une grosse semaine avec trop peu de glucides la fait monter."
+  },
+  "en": {
+   "what": "A protein waste product cleared by the kidneys.",
+   "low": "Little protein, or a lot of water.",
+   "high": "Not enough water, a lot of protein, or the kidneys.",
+   "training": "A big week with too few carbohydrates raises it."
+  }
+ },
+ "uric_acid": {
+  "female": {
+   "low": 30,
+   "high": 70
+  },
+  "male": {
+   "low": 30,
+   "high": 70
+  },
+  "fr": {
+   "what": "Un déchet lié à la goutte et aux calculs.",
+   "low": "Rarement important.",
+   "high": "Risque de goutte. Alcool, sodas sucrés et déshydratation l’augmentent.",
+   "training": "Il monte après un effort intense."
+  },
+  "en": {
+   "what": "A waste product linked to gout and stones.",
+   "low": "Rarely matters.",
+   "high": "A risk of gout. Alcohol, sugary drinks and dehydration raise it.",
+   "training": "It rises after intense exercise."
+  }
+ },
+ "protein_total": {
+  "female": {
+   "low": 55,
+   "high": 90
+  },
+  "male": {
+   "low": 55,
+   "high": 90
+  },
+  "fr": {
+   "what": "Toutes les protéines du sang ensemble.",
+   "low": "Une alimentation insuffisante, le foie ou les reins.",
+   "high": "Une déshydratation ou une inflammation qui dure."
+  },
+  "en": {
+   "what": "All the proteins in blood together.",
+   "low": "Not eating enough, the liver or the kidneys.",
+   "high": "Dehydration or lasting inflammation."
+  }
+ },
+ "ldh": {
+  "female": {
+   "low": 80,
+   "high": 225
+  },
+  "male": {
+   "low": 80,
+   "high": 225
+  },
+  "fr": {
+   "what": "Une enzyme présente dans presque toutes les cellules.",
+   "low": "Sans signification particulière.",
+   "high": "Des cellules abîmées, sans dire lesquelles. Parfois le prélèvement.",
+   "training": "Elle monte après un effort long ou des descentes."
+  },
+  "en": {
+   "what": "An enzyme found in almost every cell.",
+   "low": "No particular meaning.",
+   "high": "Damaged cells, without saying which. Sometimes the sample.",
+   "training": "It rises after a long effort or downhill running."
+  }
+ },
+ "creatine_kinase": {
+  "female": {
+   "low": 30,
+   "high": 135
+  },
+  "male": {
+   "low": 55,
+   "high": 170
+  },
+  "fr": {
+   "what": "L’enzyme qui sort des muscles quand ils sont abîmés.",
+   "low": "Sans signification particulière.",
+   "high": "Des muscles qui récupèrent. Avec des urines foncées ou une douleur très forte, c’est une urgence.",
+   "training": "Plusieurs fois la norme après une séance dure, c’est courant. Compare-toi à tes chiffres au repos."
+  },
+  "en": {
+   "what": "The enzyme that leaks from muscles when they are damaged.",
+   "low": "No particular meaning.",
+   "high": "Muscles recovering. With dark urine or severe pain, it is an emergency.",
+   "training": "Several times the range after a hard session is common. Compare with your own resting figures."
+  }
+ },
+ "hba1c": {
+  "female": {
+   "low": 4,
+   "high": 5.6
+  },
+  "male": {
+   "low": 4,
+   "high": 5.6
+  },
+  "fr": {
+   "what": "Ton sucre moyen des deux à trois derniers mois.",
+   "low": "Souvent des globules rouges qui vivent moins longtemps.",
+   "high": "De 5,7 à 6,4 %, un risque de diabète. À partir de 6,5 %, un diabète à confirmer.",
+   "training": "Une anémie ou un manque de fer fausse ce chiffre."
+  },
+  "en": {
+   "what": "Your average sugar over the last two to three months.",
+   "low": "Often red cells that live less long.",
+   "high": "From 5.7 to 6.4%, a risk of diabetes. From 6.5%, diabetes to be confirmed.",
+   "training": "Anaemia or a lack of iron skews this figure."
+  }
+ },
+ "insulin": {
+  "female": {
+   "high": 20
+  },
+  "male": {
+   "high": 20
+  },
+  "fr": {
+   "what": "L’hormone qui fait entrer le sucre dans tes cellules, à jeun.",
+   "low": "Courant quand on s’entraîne beaucoup.",
+   "high": "Ton corps y répond moins bien. Bouger et perdre du ventre aident."
+  },
+  "en": {
+   "what": "The hormone that moves sugar into your cells, fasting.",
+   "low": "Common when you train a lot.",
+   "high": "Your body responds to it less well. Moving and losing belly fat help."
+  }
+ },
+ "apob": {
+  "female": {
+   "high": 0.9
+  },
+  "male": {
+   "high": 0.9
+  },
+  "fr": {
+   "what": "Le nombre de particules qui peuvent boucher les artères. Plus parlant que le LDL.",
+   "low": "C’est bon signe.",
+   "high": "Se traite comme un LDL haut, selon ton risque."
+  },
+  "en": {
+   "what": "How many particles can clog arteries. Tells more than LDL.",
+   "low": "A good sign.",
+   "high": "Handled like a high LDL, depending on your risk."
+  }
+ },
+ "lpa": {
+  "female": {
+   "high": 0.3
+  },
+  "male": {
+   "high": 0.3
+  },
+  "fr": {
+   "what": "Un risque pour le cœur presque entièrement hérité. Une mesure dans la vie suffit souvent.",
+   "low": "C’est bon signe.",
+   "high": "Ni le sport ni l’alimentation ne le changent. Le reste de ton risque compte d’autant plus."
+  },
+  "en": {
+   "what": "A heart risk that is almost fully inherited. One test in a lifetime is often enough.",
+   "low": "A good sign.",
+   "high": "Neither sport nor diet changes it. The rest of your risk matters all the more."
+  }
+ },
+ "homocysteine": {
+  "female": {
+   "low": 5,
+   "high": 15
+  },
+  "male": {
+   "low": 5,
+   "high": 15
+  },
+  "fr": {
+   "what": "Un déchet des protéines, recyclé par les vitamines B9 et B12.",
+   "low": "Sans signification particulière.",
+   "high": "Souvent un manque de folates ou de B12."
+  },
+  "en": {
+   "what": "A protein by-product recycled by vitamins B9 and B12.",
+   "low": "No particular meaning.",
+   "high": "Often a lack of folate or B12."
+  }
+ },
+ "free_t4": {
+  "female": {
+   "low": 10.3,
+   "high": 23.2
+  },
+  "male": {
+   "low": 10.3,
+   "high": 23.2
+  },
+  "fr": {
+   "what": "L’hormone fabriquée par ta thyroïde.",
+   "low": "Avec une TSH haute, la thyroïde est trop lente.",
+   "high": "Avec une TSH basse, la thyroïde est trop active."
+  },
+  "en": {
+   "what": "The hormone your thyroid makes.",
+   "low": "With a high TSH, the thyroid is too slow.",
+   "high": "With a low TSH, the thyroid is overactive."
+  }
+ },
+ "free_t3": {
+  "female": {
+   "low": 3.5,
+   "high": 6.5
+  },
+  "male": {
+   "low": 3.5,
+   "high": 6.5
+  },
+  "fr": {
+   "what": "La forme active de l’hormone de la thyroïde.",
+   "low": "Une maladie, ou une alimentation insuffisante.",
+   "high": "Avec une TSH basse, la thyroïde est trop active.",
+   "training": "Basse sans maladie, elle peut dire que tu manges trop peu pour ce que tu dépenses."
+  },
+  "en": {
+   "what": "The active form of thyroid hormone.",
+   "low": "An illness, or not eating enough.",
+   "high": "With a low TSH, the thyroid is overactive.",
+   "training": "Low without illness, it can mean you eat too little for what you burn."
+  }
+ },
+ "testosterone": {
+  "female": {
+   "low": 0.18,
+   "high": 0.54
+  },
+  "male": {
+   "low": 2.91,
+   "high": 11
+  },
+  "fr": {
+   "what": "Une hormone du muscle, de l’os et de l’humeur. À mesurer le matin.",
+   "low": "Manque de sommeil, stress ou trop peu d’énergie. À confirmer sur une deuxième mesure.",
+   "high": "À voir avec un médecin.",
+   "training": "Une baisse durable avec de la fatigue peut signaler un déficit d’énergie ou un surentraînement."
+  },
+  "en": {
+   "what": "A hormone for muscle, bone and mood. Test it in the morning.",
+   "low": "Lack of sleep, stress or too little energy. Confirm with a second test.",
+   "high": "Worth discussing with a doctor.",
+   "training": "A lasting drop with tiredness can point to an energy shortfall or overtraining."
+  }
+ },
+ "cortisol": {
+  "female": {
+   "low": 138,
+   "high": 690
+  },
+  "male": {
+   "low": 138,
+   "high": 690
+  },
+  "fr": {
+   "what": "L’hormone du réveil et du stress, au plus haut le matin.",
+   "low": "À voir avec un médecin, surtout sous cortisone.",
+   "high": "Stress, effort récent, manque de sommeil ou pilule.",
+   "training": "L’heure et la séance de la veille changent tout : compare à la même heure."
+  },
+  "en": {
+   "what": "The hormone of waking and stress, highest in the morning.",
+   "low": "Worth discussing with a doctor, above all on cortisone.",
+   "high": "Stress, recent exercise, lack of sleep or the pill.",
+   "training": "The hour and the day before’s session change everything: compare at the same time of day."
+  }
+ }
+}
