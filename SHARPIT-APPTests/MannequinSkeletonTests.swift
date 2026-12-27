@@ -68,6 +68,31 @@ import Testing
         }
     }
 
+    /// What carries the body does not pivot where it stands: a push-up once turned its hands by 112 degrees.
+    @Test(arguments: SteelHumanShape.allCases) func aPlantedHandOrFootNeitherTurnsNorSlides(_ shape: SteelHumanShape) throws {
+        let body = try #require(MannequinBody.of(shape))
+        let planted: [(String, [MannequinSkeleton.Bone])] = [
+            ("push-up", [.handL, .handR]), ("handstand-push-up", [.handL, .handR]), ("wall-push-up", [.handL, .handR]), ("bench-dip", [.handL, .handR]),
+            ("quadruped-hip-extension", [.handL, .handR]), ("mountain-climber", [.handL, .handR]), ("bulgarian-split-squat", [.toesL, .footR]),
+        ]
+        for (name, bones) in planted {
+            let motion = try #require(ExerciseMotionLibrary.file.motions[name])
+            let poses = try (0..<24).map { try #require(body.pose(motion, at: Double($0) / 24)) }
+            for bone in bones {
+                func axes(_ pose: MannequinPose) -> [SIMD3<Float>] {
+                    let move = pose.moves[bone.rawValue], origin = move.place(.zero)
+                    return [SIMD3<Float>(1, 0, 0), [0, 1, 0], [0, 0, 1]].map { move.place($0) - origin }
+                }
+                let first = axes(poses[0])
+                for pose in poses {
+                    let turned = zip(axes(pose), first).map { acos(min(1, simd_dot($0, $1))) * 180 / .pi }.max() ?? 0
+                    #expect(turned < 16, "\(name): \(bone) turns by \(turned) degrees")
+                    #expect(simd_distance(pose.joint(bone), poses[0].joint(bone)) < 0.04, "\(name): \(bone) slides")
+                }
+            }
+        }
+    }
+
     @Test func whatIsHeldIsInTheHand() throws {
         let body = try #require(MannequinBody.of(.man))
         for (name, motion) in ExerciseMotionLibrary.file.motions where motion.props.contains(where: { $0.kind == .barbell && $0.grip == nil }) {

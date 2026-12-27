@@ -55,7 +55,13 @@ for _n,_m in MO.items():   # shown still, a thruster is seen at the top of its p
     if _n.startswith('thruster'): _m['still']=max(_m['keys'],key=lambda k:k['d']['upperArm'][1]+k['d']['forearm'][1])['t']
 EDIT={'chest-press-machine':lambda m:_machine(m,[-.34,1.62,.46]),'shoulder-press-machine':lambda m:_machine(m,[-.42,1.25,.46]),'sledgehammer':lambda m:_hammer(m),'external-rotation':lambda m:ends(m,forearm=([.93,0,-.36],[.6,0,.8])),'push-up-on-ball':lambda m:_spread(m,.5),'human-flag':lambda m:_near(ends(m,upperArm=([-.62,.77,0],[-.62,.77,0]),forearm=([-.62,.77,0],[-.62,.77,0]),upperArmR=([-.66,-.74,0],[-.66,-.74,0]),forearmR=([-.66,-.74,0],[-.66,-.74,0])),.02),
  'thoracic-rotation':lambda m:ends(m,upperArm=([-.1,-.72,.68],[-.05,.72,.69]),forearm=([-.72,.5,-.48],[-.8,.12,-.58]),twist=([-.28],[.55])),
- 'hyperextension':lambda m:_hyper(m),'leg-curl':lambda m:_roller(m,-.105),'leg-extension':lambda m:_roller(m,.110),
+ 'hyperextension':lambda m:_hyper(m),'stationary-bike':lambda m:_cycle(m),
+ 'push-up':lambda m:_pushup(m),
+ # the back knee goes down under the hip, not out to the side
+ 'bulgarian-split-squat':lambda m:ends(m,thighR=([-.26,-.96,-.06],[-.48,-.87,-.08]),shinR=([-.98,.07,.03],[-.8,.57,.05]),footR=([.2,-.98,0],[.2,-.98,0])),
+ # elbows higher than the hands, and wide of them
+ 'upright-row':lambda m:ends(m,upperArm=([.24,-.96,.12],[.42,.22,.88]),forearm=([.16,-.96,-.1],[.02,-.84,-.54])),
+ 'leg-curl':lambda m:_roller(m,-.105),'leg-extension':lambda m:_roller(m,.110),
  'child-pose':lambda m:ends(m,foot=([-1,.12,0],[-1,.12,0])),
  'overhead-lunge':lambda m:ends(m,upperArmR=([.05,-.6,-.8],[.05,-.6,-.8]),forearmR=([.25,-.85,-.45],[.25,-.85,-.45])) if any(p.get('hand') for p in m['props']) else m,
  'clamshell':lambda m:_clam(m),'planche':lambda m:_planche(m),'reverse-plank':lambda m:_replank(m),'shadow-boxing':lambda m:_box(m),'leg-press':lambda m:_press(m),'knees-to-chest':lambda m:_knees(m),'butterfly-stretch':lambda m:_butter(m),'rope-climb':lambda m:_rope(m),'jump-rope':lambda m:_skip(m),
@@ -116,6 +122,18 @@ def _hyper(m):
     for k in m['keys']: k['d']['foot']=[.72,-.7,0]; k['d'].pop('footR',None)
     m=ends(m,upperArm=([.12,.12,.98],[.12,-.12,.98]),forearm=([.35,.45,-.82],[.45,-.35,-.82]))   # elbows out, hands at the temples all the way
     m['props'][1].update(angle=-45.,at=[-.65,.216,0],size=[.28,.05,.45]); return m
+def _pushup(m):   # hands that stay where they are, and elbows half way between the ribs and the shoulders
+    m=json.loads(json.dumps(m))
+    for k in m['keys']:
+        up=.04*(k['p'][1]-.2)/.25; [k['d'][q].__setitem__(1,k['d'][q][1]+up*z) for q,z in(('torso',1),('thigh',-1),('shin',-1))]; k['p'][1]+=.03-.07*(.45-k['p'][1])/.25
+        for s_ in('upperArmR','forearmR'): k['d'].pop(s_,None)
+        k['d'].update(arms(k['p'],k['d']['torso'],[-.60,.075,.26],[-.60,.075,-.26],(.75,.25,.75)))
+    return m
+def _cycle(m):   # a handlebar a hand goes round
+    m=json.loads(json.dumps(m))
+    for p in m['props']:
+        if p['kind']=='block' and p['size'][2]==.5: p['size']=[.035,.035,.5]
+    return m
 def _roller(m,x):
     m=json.loads(json.dumps(m))
     for p in m['props']:
@@ -188,7 +206,7 @@ class Move:
         s.side=np.zeros(n)
         if bn in SIDE: # follows how far the trunk leans to its side
             s.side=-np.arcsin(np.clip((s.T*s.lat).sum(-1),-1,1))*SIDE[bn]*.8
-        s.plan(); s.S=s.start(); s.sided(); m_=s.markers(b.fk(s.S)); s.ref=(np.roll(m_,1,0)+2*m_+np.roll(m_,-1,0))/4
+        s.plan(); s.aim(); s.S=s.start(); s.sided(); m_=s.markers(b.fk(s.S)); s.ref=(np.roll(m_,1,0)+2*m_+np.roll(m_,-1,0))/4
         s.touch=None; s.mar={}; s.sym=s.even_sided(); s.balance()
     def box_held(s): return bool(set(s.kinds)-{'mat'})
     def plan(s):
@@ -219,6 +237,7 @@ class Move:
                 a=np.cross(L,f) if neutral else L-(L*f).sum(-1,keepdims=True)*f; bad=np.linalg.norm(a,axis=-1)<.2; a=nz(a); a[bad]=[1,0,0] if neutral else L[bad]; pos,ax=H,a
             elif 'kettlebell' in K_: pos,ax,r=(H if only else both(.045)),s.lat,.015
             elif 'rings' in K_: pos,ax,r=H,None,.015
+            elif bn=='stationary-bike': pos,ax,r=np.repeat(np.array([[.64,.99,.19*sgn]]),n,0),s.lat,.018
             elif 'pole' in K_ and not {'band','cable','dipBars'}&set(K_) and len([p for p in m['props'] if p['kind']=='pole'])==1: pp=np.array(K_['pole'].get('at') or [0,0,0]); pos,ax,r=np.stack([0*H[:,1]+pp[0],H[:,1],0*H[:,1]+pp[2]],-1),np.repeat([[0,1.,0]],n,0),.03
             elif 'cable' in K_: pos,ax=(both(max(hw,.05)),s.lat) if K_['cable'].get('grip')=='bar' else (H,None)
             elif 'band' in K_ and K_['band'].get('grip') not in('knees','ankle'): pos,ax,r=H,None,.015
@@ -238,8 +257,8 @@ class Move:
                     c=np.array(big.get('at') or [0,.325,0],float); rr=(big.get('size') or [.65])[0]/2; to_=H.mean(0)-c
                     if abs(np.linalg.norm(to_)-rr)<.14: s.big=(c,rr); e='gym'; pos=np.repeat((c+nz(to_)*rr)[None],n,0)
                 if e is None and low.mean()>.6 and bn in PLANK and np.abs(g['fa'][:,1]).mean()<.4: e='laid'; pos=np.repeat(H.mean(0)[None],n,0)
-                if e: pass
-                elif low.mean()>.6 and still and g['fa'][:,1].mean()<-.35: e='floor';pos=np.repeat(H.mean(0)[None],n,0)
+                if e or bn=='leg-curl': pass
+                elif bn=='push-up' or low.mean()>.6 and still and g['fa'][:,1].mean()<-.35: e='floor';pos=np.repeat(H.mean(0)[None],n,0)
                 elif near and still and 'ball' not in K_: e='wall';pos=np.repeat(H.mean(0)[None],n,0);s.wall=near[0]
             # a hand that comes and goes is laid flat for as long as it is down
             down=np.clip((.115-H[:,1])/.03,0,1)*(g['fa'][:,1]<-.35) if pos is None and e is None and not s.box_held() else None
@@ -263,12 +282,33 @@ class Move:
             elif stillA<.035 and ft[:,1].mean()<-.6 and toe[:,1].mean()<.12: f=dict(kind='ball',pos=np.r_[toe.mean(0)[0],.022,toe.mean(0)[2]],dir=None)
             else: f=dict(kind='free')
             if s.name=='bear-crawl': f=dict(kind='free')   # it steps
+            if s.name=='push-up' and f['kind']=='ball': f['pos'][0]+=.07; f['pos'][1]+=.02; f['dir']=np.array([-1.,0,0])   # real legs are longer than the intention's: a straight body reaches further back
             f['knee']=np.r_[kn.mean(0)[0],.068,kn.mean(0)[2]] if knee else None
             if knee and f['kind']=='flat': f=dict(kind='free',knee=f['knee'])
             if base(s.name).startswith('bulgarian') and an[:,0].mean()<s.pel[:,0].mean()-.3:
-                bx=s.box[0]; f=dict(kind='rest',knee=None,pos=np.r_[bx[0][0]-.04,bx[0][1]+bx[2][1]+.075,an.mean(0)[2]])
+                bx=s.box[0]; f=dict(kind='ball',knee=None,pos=np.r_[bx[0][0]-.04,bx[0][1]+bx[2][1]+.022,an.mean(0)[2]],dir=np.array([1.,0,0]))   # on the ball of the foot, toes tucked
             elif base(s.name).startswith('bulgarian') and f['kind']=='flat': f['pos'][0]-=.10
             s.feet[q]=f
+    def rolled(s,h):
+        H=s.hands[h]; return H['pref'] if H['closed'] or base(s.name)=='planche' else 155*D if H.get('aim') is not None and s.T[:,1].mean()>-.6 else 80*D
+    def aim(s):
+        """A hand that bears on something does not turn on it: its fingers point one way for the whole loop, the way
+        a wrist bent back lets them. Over the head for one who faces the floor, towards the feet for one who has it
+        behind, up a wall, and behind the back upside down."""
+        front=nz(np.cross(s.T,s.lat)); level=lambda v:nz(v*[1,0,1])
+        for q in 'LR':
+            H=s.hands[q]; H['aim']=None; w=np.ones(s.N) if H['down'] is None else H['down']
+            if H['kind'] not in('floor','wall','gym') and H['down'] is None: continue
+            T=nz((s.T*w[:,None]).sum(0)); fr=nz((front*w[:,None]).sum(0)); out=s.lat.mean(0)*(1 if q=='R' else -1); up=np.array([0,1.,0])
+            if H['kind']=='wall':
+                at,Rb,hf,_=s.wall; loc=(H['pos'].mean(0)-at)@Rb; i=int(np.argmax(np.abs(loc)-hf)); up=Rb[:,i]*np.sign(loc[i])
+            if H['kind']=='gym': c,rr=s.big; up=nz(H['pos'].mean(0)-c)
+            if abs(up[1])<.6: d=np.array([0,1.,0])+out*.12
+            elif T[1]<-.6: d=level(-fr)+out*.2
+            elif fr[1]<-.25: d=level(T)+out*(.2 if base(s.name).startswith('push-up') else .12)
+            elif T[1]>.6: d=level(fr)+out*.15
+            else: d=level(-T)+out*.25
+            H['aim']=nz(d-(d@up)*up)
     def even_sided(s):
         M_=np.array([1,1,-1.]); g=s.g; P=[p for p in s.m['props'] if p.get('hand') or p['kind']=='hammer']
         return not P and np.abs(s.lat[:,2]).min()>.999 and np.abs(s.ac[:,2]).min()>.999 and np.abs(s.T[:,2]).max()<.01 and np.abs(s.side).max()<.01 and np.abs(s.neck[:,2]).max()<.01 and all(np.abs(g['L'][k]-g['R'][k]*M_).max()<.012 for k in('ua','fa','th','sn','foot')) and s.feet['L']['kind']==s.feet['R']['kind']
@@ -278,7 +318,7 @@ class Move:
         fixed={'pole','wheel'}&set(K_) and not {'band','cable','dipBars'}&set(K_); hung={'pullUpBar','dipBars','rings'}&set(K_)
         for h in 'LR':
             H=s.hands[h]; g=s.g[h]
-            if H['kind'] not in('grip','ball','floor') or fixed: continue
+            if H['kind'] not in('grip','ball','floor') or fixed or s.name=='stationary-bike': continue
             if H['kind']=='floor' and not s.lean: continue
             sh,el,wr=[X[:,IX[b+h]] for b in('upperArm','foreArm','hand')]; c_=(g['ua']*g['fa']).sum(-1,keepdims=True); side_=nz(g['fa']-c_*g['ua']); fa=np.where(c_<np.cos(128*D),g['ua']*np.cos(128*D)+side_*np.sin(128*D),g['fa']); w=sh+g['ua']*np.linalg.norm(el-sh,axis=-1,keepdims=True)+fa*np.linalg.norm(wr-el,axis=-1,keepdims=True)
             at=G[h][0] if H['kind']=='grip' else s.b.at(F,'hand'+h,s.b.palm[h]['p']+s.b.palm[h]['n']*.018); new[h]=low(w+at-wr)
@@ -334,7 +374,7 @@ class Move:
                 z=nz(z*(1-w)+nz(hn)*w); z=nz(z-(z*u).sum(-1,keepdims=True)*u); z0=mv(sw,np.broadcast_to(h0,u.shape)); z0=nz(z0-(z0*u).sum(-1,keepdims=True)*u)
                 ang=np.arctan2((np.cross(z0,z)*u).sum(-1),(z0*z).sum(-1)); S[k]=np.swapaxes(Rp,-1,-2)@(axrot(u,ang)@sw)
                 q[:,SI[('elbow' if sgn==1 else 'knee')+h]]=np.arccos(np.clip((u*f).sum(-1),-1,1))
-            q[:,SI['pron'+h]]=s.hands[h]['pref'] if s.hands[h]['closed'] or base(s.name)=='planche' else 80*D
+            q[:,SI['pron'+h]]=s.rolled(h)
             q[:,SI['toe'+h]]=0
         q[:]=np.clip(q,LO,HI); return S
     # ---- props that ride on the body, from a pose
@@ -362,13 +402,15 @@ class Move:
         for h in 'LR':
             g=s.g[h];H=s.hands[h];ft=s.feet[h]
             el,wr=X[:,IX['foreArm'+h]],X[:,IX['hand'+h]]; ua=nz(el-X[:,IX['upperArm'+h]]); fa=nz(wr-el); kn,an=X[:,IX['shin'+h]],X[:,IX['foot'+h]]; th=nz(kn-X[:,IX['thigh'+h]]); sn=nz(an-kn)
-            loose=H['kind'] in('free','laid','touch') or H['weak']; still_=6. if any(t[0]=='foreArm'+h for t in getattr(s,'on',{}).values()) else 1.; add(ua-g['ua'][fr],W['limb']*still_ if loose else W['limb']*.35); add(fa-g['fa'][fr],W['limb'] if loose else W['limb']*.25)   # an arm that is held keeps its place
+            loose=H['kind'] in('free','laid','touch') or H['weak']; still_=6. if any(t[0]=='foreArm'+h for t in getattr(s,'on',{}).values()) else 1.; add(ua-g['ua'][fr],W['limb']*still_ if loose else W['limb']*(1. if base(s.name)=='upright-row' else .35)); add(fa-g['fa'][fr],W['limb'] if loose else W['limb']*.25)   # an arm that is held keeps its place
             lf=ft['kind']=='free'; add(th-g['th'][fr],W['limb'] if lf else W['limb']*.4); add(sn-g['sn'][fr],W['limb'] if lf else W['limb']*.4)
             # shoulder rhythm, and joints that stay near their rest
             ch=Rw[:,IX['chest']]; lift=np.arccos(np.clip(-(ua*(ch@np.array([0,1.,0]))).sum(-1),-1,1)); add((q[:,SI['cl_e'+h]]-np.clip((lift-50*D)*.26,0,.46))[:,None],.8); add(q[:,[SI['cl_p'+h]]],.6)
             for k,p,u0,h0,w in(('sh'+h,ch,b.u[h][0],b.h[h],.10),('hp'+h,Rw[:,0],nz(side(b.J['knee']-b.J['hip'],h)),z,.12)):
                 u=mv(S[k],np.broadcast_to(u0,(B,3))); add(mv(S[k],np.broadcast_to(h0,(B,3)))-mv(swing(np.broadcast_to(u0,u.shape),u),np.broadcast_to(h0,u.shape)),w if k[0]=='h' else (w+.45*st((.2-(u*[0,1,0]).sum(-1))/.5)*(np.linalg.norm(u-u0,axis=-1)>.35))[:,None])   # below the shoulder an arm does not wring; above it the turn has no zero
-            add(q[:,[SI['wr_f'+h],SI['wr_d'+h]]],.32); add((q[:,SI['pron'+h]]-(H['pref'] if H['closed'] or base(s.name)=='planche' else 80*D))[:,None],.3 if H['ax'] is None else .10); add(q[:,[SI['an_i'+h]]],.6)
+            add(q[:,[SI['wr_f'+h]]],.32); add(q[:,[SI['wr_d'+h]]],.55); add((q[:,SI['pron'+h]]-s.rolled(h))[:,None],.3 if H['ax'] is None else .10)
+            if H['closed']: dp=q[:,SI['pron'+h]]-s.steady[h]; add((np.sign(dp)*np.maximum(0,np.abs(dp)-28*D))[:,None],.5)   # a forearm does not wind round its bones from one end of a movement to the other
+            add(q[:,[SI['an_i'+h]]],.6)
             pt,ax=G[h]
             if H['kind']=='grip':
                 add(pt-H['pos'][fr],W['hold']*(.10 if H['weak'] else 1))
@@ -381,23 +423,21 @@ class Move:
                 pm=b.palm[h]; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); add(b.at(F,'hand'+h,pm['p']+pm['n']*.018)-H['pos'][fr],W['hold']*.6); add(n_+s.lat[fr]*(1 if h=='R' else -1),W['axis']*.5)
             elif H['kind'] in('floor','wall'):
                 pm=b.palm[h]; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); p=b.at(F,'hand'+h,pm['p']+pm['n']*.016)
-                if H['kind']=='floor': up=np.array([0,1.,0]); tg=H['pos'][fr].copy(); tg[:,1]=0
+                if H['kind']=='floor': up=np.array([0,1.,0]); tg=H['pos'][fr].copy(); tg[:,1]=0+.01*(base(s.name)=='push-up')
                 else:
                     at,Rb,hf,_=s.wall; loc=(H['pos'][fr]-at)@Rb; i=int(np.argmin(hf-np.abs(loc.mean(0)))) if (np.abs(loc.mean(0))<hf+.12).all() else 0; i=int(np.argmax(np.abs(loc.mean(0))-hf)); sg=np.sign(loc.mean(0)[i]); up=Rb[:,i]*sg; loc=loc.copy(); loc[:,i]=sg*hf[i]; tg=loc@Rb.T+at
-                add(p-tg,W['hold']*.7); add(n_+up,W['axis']*.6)
-                if base(s.name)=='planche': add(mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['d'],(B,3)))-nz(np.array([1.,0,.45*(1 if h=='R' else -1)])),W['axis']*.6)
+                add(p-tg,W['hold']*{'push-up':1.4,'quadruped-hip-extension':1.}.get(base(s.name),.7)); add(n_+up,W['axis']*.6); add(mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['d'],(B,3)))-(nz(np.array([1.,0,.45*(1 if h=='R' else -1)])) if base(s.name)=='planche' else H['aim']),W['axis']*(1.6 if base(s.name) in('push-up','mountain-climber') else .9))
             elif H['kind']=='gym':
-                pm=b.palm[h]; c,rr=s.big; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); p=b.at(F,'hand'+h,pm['p']+pm['n']*.017); add((np.linalg.norm(p-c,axis=-1)-rr)[:,None],W['hold']*.7); add(p-H['pos'][fr],W['hold']*.12); add(n_-nz(c-p),W['axis']*.6)
+                pm=b.palm[h]; c,rr=s.big; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); p=b.at(F,'hand'+h,pm['p']+pm['n']*.017); add((np.linalg.norm(p-c,axis=-1)-rr)[:,None],W['hold']*.7); add(p-H['pos'][fr],W['hold']*.12); add(n_-nz(c-p),W['axis']*.6); add(mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['d'],(B,3)))-H['aim'],W['axis']*.5)
             elif H['kind']=='touch':
                 a_,c_,t_,r_=s.on[h]; c=X[:,IX[a_]]*(1-t_)+X[:,IX[c_]]*t_; pm=b.palm[h]; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); p=b.at(F,'hand'+h,pm['p']+pm['n']*.014); add((np.linalg.norm(p-c,axis=-1)-r_)[:,None],W['hold']*.5); add(n_-nz(c-p),W['axis']*.5)
             elif H['kind']=='laid':
                 pm=b.palm[h]; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); p=b.at(F,'hand'+h,pm['p']+pm['n']*.017); top_=max([bx[0][1]+bx[2][1] for bx in s.box if bx[3]=='mat'],default=0.); add(p[:,1:2]-top_,W['hold']*.6); add(n_+[0,1.,0],W['axis']*.25)
             if H['down'] is not None:
-                pm=b.palm[h]; c=H['down'][fr][:,None]; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); add((b.at(F,'hand'+h,pm['p']+pm['n']*.016)-H['low'][fr]*[1,0,1])*c,W['hold']*.7); add((n_+[0,1.,0])*c,W['axis']*.6)
+                pm=b.palm[h]; c=H['down'][fr][:,None]; n_=mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['n'],(B,3))); add((b.at(F,'hand'+h,pm['p']+pm['n']*.016)-H['low'][fr]*[1,0,1])*c,W['hold']*.7); add((n_+[0,1.,0])*c,W['axis']*.6); add((mv(Rw[:,IX['hand'+h]],np.broadcast_to(pm['d'],(B,3)))-H['aim'])*c,W['axis']*.9)
             if ft.get('knee') is not None: add(kn-ft['knee'],W['hold']*.6)
             if ft['kind']=='flat':
-                add(an-ft['pos'],W['hold']); Rf=Rw[:,IX['foot'+h]]; add(Rf@np.array([0,1.,0])-[0,1,0],W['axis']); add(Rf@np.array([1.,0,0])-ft['dir'],1.); add(q[:,[SI['toe'+h]]],1.)
-            elif ft['kind']=='rest': add(an-ft['pos'],W['hold']); add(Rw[:,IX['foot'+h]]@np.array([1.,0,0])-nz(np.array([-1.,-.12,0])),1.5)
+                add(an-ft['pos'],W['hold']); Rf=Rw[:,IX['foot'+h]]; add(Rf@np.array([0,1.,0])-[0,1,0],W['axis']); add(Rf@np.array([1.,0,0])-ft['dir'],3.); add(q[:,[SI['toe'+h]]],1.)
             elif ft['kind']=='ball':
                 ba=b.at(F,'foot'+h,side(b.J['ball'],h)); add(ba-ft['pos'],W['hold']); Rt=Rw[:,IX['toes'+h]]; add((Rt@np.array([0,1.,0])-[0,1,0]),W['axis']*.6)
                 if ft['dir'] is not None: add(Rt@np.array([1.,0,0])-ft['dir'],1.)
@@ -473,7 +513,7 @@ class Move:
         for h in 'LR': o+= [b.at(F,'hand'+h,side(b.J['fingerTip'],h)),b.at(F,'hand'+h,side(b.J['thumbTip'],h)),b.at(F,'foot'+h,side(b.J['toe'],h))]
         o.append(b.at(F,'head',b.J['jawtip'] if 'jawtip' in b.J else b.J['head']+[.12,-.03,0])); return np.stack(o,1)
     def solve(s,W,iters=12,lam=1e-2):
-        n=s.N;S=s.S;fr=np.arange(n);eps=1e-4; ws=W['smooth'];wl=W['calm']
+        n=s.N;S=s.S;fr=np.arange(n);eps=1e-4; s.steady={h:S['q'][:,SI['pron'+h]].mean() for h in 'LR'}; ws=W['smooth'];wl=W['calm']
         def cost(S):
             r,F=s.residuals(S,fr,W); M_=s.markers(F); E=M_-s.ref; a=np.concatenate([(np.roll(E,1,0)-2*E+np.roll(E,-1,0))*ws,(np.roll(M_,1,0)-2*M_+np.roll(M_,-1,0))*wl],1); return (r**2).sum()+(a**2).sum(),r,M_,F
         c,r,M_,F=cost(S)
@@ -547,7 +587,7 @@ class Move:
                 a=np.degrees(np.arcsin(np.clip(np.linalg.norm(np.cross(G[h][1],H['ax']),axis=-1),0,1))).max()
                 if a>(26 if 'pole' in s.kinds or 'band' in s.kinds else 15): o['twist '+h]=round(float(a))
             f=s.feet[h]
-            if f['kind'] in('flat','ball','rest'):   # planted: it does not slide, nor leave the ground
+            if f['kind'] in('flat','ball'):   # planted: it does not slide, nor leave the ground
                 x=F[1][:,IX['foot'+h]] if f['kind']!='ball' else s.b.at(F,'foot'+h,side(s.b.J['ball'],h)); e=max(np.linalg.norm(x-x.mean(0),axis=-1).max(),abs(x[:,1]-f['pos'][1]).max()*.8)
             else: e=0
             if e>.015: o['foot '+h]=round(float(e)*1000)

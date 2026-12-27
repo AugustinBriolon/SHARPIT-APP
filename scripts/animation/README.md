@@ -31,6 +31,7 @@ Then `scripts/exercise-thumbs.sh`, four times, for the pictures of the lists.
 | `grip.py` | The hands: every finger folded until it touches what is held |
 | `look.py`, `survey.py` | What the app draws, near or as sheets of every movement (`TARGET=1`: the skin before its shapes are fitted) |
 | `meant.py` | The elbows and knees that stray from what was meant |
+| `joints.py` | What hands, wrists and forearms do over a loop: `python3 joints.py man.pkl` lists the planted hands that turn or slide, and the forearms that wind too far |
 | `columns.py` | No machine column through a seat or a body |
 | `export.py` | Writes the clips, their index, the skeleton, and the poses the app's tests are held to |
 

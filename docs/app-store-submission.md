@@ -168,6 +168,7 @@ was in progress. Guidelines read on 2026-12-03 (page last updated 2026-10-16).
 | A session done: every figure and kilometre on the page, one choice for the line, no more change of sport from its menu (still in the correction sheet) | pass — same data shown openly, nothing new collected | 2.1 |
 | A session done: map at its head, the line under the open map, all lines together, its name edited in place, posters to share | pass — a poster leaves only through the system share sheet, on the athlete's touch; Apple's map keeps its name on the picture; no new data, permission or purchase | 2.1, 5.1.1, 5.2.5 |
 | Welcome: an endless made-up plan that repairs itself, dragged and touched; sign-in sheet shorter, same ways in | pass — an illustration of what the plan does, Apple's button first and drawn by Apple, no data read before an account | 2.1, 2.3.1, 4.8 |
+| Exercise animations: planted hands keep their heading, forearms no longer wind, elbows of the push-up and upright rows corrected | pass — same demonstrations, drawn more exactly; no new claim, data, permission or purchase | 1.4.1, 2.1 |
 
 The connector, as decided (the athlete's call, 2026-12-03): it stays as it is, like the coach's own
 model — a third-party AI reading the athlete's data for their health management, with explicit
