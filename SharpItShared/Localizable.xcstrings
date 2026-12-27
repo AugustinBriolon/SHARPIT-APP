@@ -102416,6 +102416,22 @@
           }
         }
       }
+    },
+    "Tes blocs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes blocs"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

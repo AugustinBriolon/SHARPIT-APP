@@ -47,17 +47,13 @@ struct SteelDonePage: View {
             if let recording = store.recording, recording.hasRoute { hero(recording) }
             VStack(alignment: .leading, spacing: 0) {
                 if let recording = store.recording {
-                    // What it was drawn as, then what it was: the same order for every sport.
-                    if recording.detail.isLift { SteelWorkedBody(sets: recording.detail.strengthSets) } else if showsLanes(recording) { SteelSwimLanes(recording: recording).padding(.top, 14) }
-                    head(recording).padding(.top, showsLanes(recording) ? 30 : 20)
+                    head(recording).padding(.top, recording.hasRoute ? 20 : 10)
                     record
                     reached(recording)
-                    if !recording.detail.isLift { figures(recording).padding(.top, 28) }
-                    if SteelRace.legs(of: recording.detail).count > 1 {
-                        SteelRacedLegs(detail: recording.detail) { open(.activity($0)) }.padding(.top, 34)
-                    }
-                    felt(recording).padding(.top, Self.gap)
-                    below(recording)
+                    Group { if recording.detail.isLift { lifted(recording) } else { figures(recording) } }.padding(.top, 28)
+                    let order = SteelDonePart.order(of: recording.detail.type, isLift: recording.detail.isLift)
+                    // A panel opens over what stands below its word.
+                    ForEach(Array(order.enumerated()), id: \.element) { index, part in section(part, of: recording).zIndex(Double(order.count - index)) }
                 } else if let failure = store.failure {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Je n’arrive pas à la lire,"), size: 26)
@@ -321,23 +317,47 @@ struct SteelDonePage: View {
         return found
     }
 
+    /// One part of the page; nothing where the session has none of it.
     @ViewBuilder
-    private func below(_ recording: SteelRecording) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            reading(recording).padding(.top, Self.gap).zIndex(2)
-            if let against {
-                compared(recording, to: against).padding(.top, Self.gap).zIndex(3)
-            } else if recording.detail.isLift {
-                SteelLiftLines(report: SteelLiftReport(recording.detail.strengthSets), sets: recording.detail.strengthSets, tokenProvider: store.desk.tokenProvider).padding(.top, Self.gap)
+    private func section(_ part: SteelDonePart, of recording: SteelRecording) -> some View {
+        let detail = recording.detail
+        switch part {
+        case .legs: if SteelRace.legs(of: detail).count > 1 { SteelRacedLegs(detail: detail) { open(.activity($0)) }.padding(.top, Self.gap) }
+        case .felt: felt(recording).padding(.top, Self.gap)
+        case .pains: pains
+        case .coach: reading(recording).padding(.top, Self.gap)
+        case .compared: if let against { compared(recording, to: against).padding(.top, Self.gap) }
+        case .lanes:
+            if showsLanes(recording) {
+                VStack(alignment: .leading, spacing: 14) {
+                    SteelHead(title: String(localized: "Tes blocs"), trailing: String(localized: "aux 100 m"))
+                    SteelSwimLanes(recording: recording)
+                }
+                .padding(.top, Self.gap)
             }
-            if recording.detail.isLift { lifted(recording).padding(.top, 26) }
-            if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, Self.gap) }
-            graphs(recording)
-            SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, Self.gap)
-            SteelDoneDoors(store: store, recording: recording, small: moment(recording))
-            pains
-            kept(recording)
-            if !recording.splits.isEmpty { SteelKilometres(recording: recording).padding(.top, Self.gap) }
+        case .exercises:
+            Group {
+                if let against { compared(recording, to: against) } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SteelHead(title: String(localized: "Tes exercices"))
+                        SteelLiftLines(report: SteelLiftReport(detail.strengthSets), sets: detail.strengthSets, tokenProvider: store.desk.tokenProvider)
+                    }
+                }
+            }
+            .padding(.top, Self.gap)
+        case .body:
+            VStack(alignment: .leading, spacing: 10) {
+                SteelHead(title: String(localized: "Tes muscles"))
+                SteelWorkedBody(sets: detail.strengthSets)
+            }
+            .padding(.top, Self.gap)
+        case .zones: if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, Self.gap) }
+        case .graphs: graphs(recording)
+        case .load: SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, Self.gap)
+        case .kilometres: if !recording.splits.isEmpty { SteelKilometres(recording: recording).padding(.top, Self.gap) }
+        case .routines: SteelDoneDoors(store: store, recording: recording, small: moment(recording))
+        case .notes: notes(recording)
+        case .goal: goal(recording)
         }
     }
 
@@ -446,16 +466,20 @@ struct SteelDonePage: View {
         }
     }
 
-    /// What the athlete wrote of it, and the goal it was for.
     @ViewBuilder
-    private func kept(_ recording: SteelRecording) -> some View {
+    private func notes(_ recording: SteelRecording) -> some View {
         if let notes = recording.detail.notes, !notes.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 SteelHead(title: String(localized: "Tes notes"))
                 Text(notes).font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 34)
+            .padding(.top, Self.gap)
         }
+    }
+
+    /// What it was for.
+    @ViewBuilder
+    private func goal(_ recording: SteelRecording) -> some View {
         if let goal = recording.detail.goal ?? nil {
             SteelItem(String(localized: "Courue pour"), goal.title).padding(.top, 22)
         } else if let goal = recording.detail.plannedSession?.goal {

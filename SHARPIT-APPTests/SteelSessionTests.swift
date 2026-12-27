@@ -342,6 +342,23 @@ struct SteelSessionTests {
         }
     }
 
+    @Test("Every sport asks and hears the coach first, then shows what it is looked at for, and loses nothing")
+    func thePartsHaveAnOrder() {
+        func order(_ type: V1ActivityType, isLift: Bool = false) -> [SteelDonePart] { SteelDonePart.order(of: type, isLift: isLift) }
+        let common: Set<SteelDonePart> = [.felt, .pains, .coach, .zones, .load, .routines, .notes, .goal]
+        for type in [V1ActivityType.run, .bike, .swim, .hike, .triathlon, .strength, .other] {
+            let parts = order(type)
+            #expect(Set(parts).count == parts.count && common.isSubset(of: parts) && parts.contains(.compared) && parts.contains(.graphs))
+            #expect(Array(parts.drop { $0 == .legs }.prefix(3)) == [.felt, .pains, .coach])
+        }
+        // A swim's sets and lines come right after the coach, a run's kilometres before its load.
+        #expect(Array(order(.swim).dropFirst(3).prefix(2)) == [.lanes, .graphs])
+        #expect(order(.run).firstIndex(of: .kilometres)! < order(.run).firstIndex(of: .load)!)
+        #expect(order(.triathlon).first == .legs)
+        let lift = order(.strength, isLift: true)
+        #expect(Array(lift.dropFirst(3).prefix(2)) == [.exercises, .body] && common.isSubset(of: lift) && !lift.contains(.compared))
+    }
+
     @Test("The poster without a ground has nothing behind it, and is sent so")
     func theBarePosterIsClear() throws {
         let renderer = ImageRenderer(content: SteelDonePoster(recording: try recording(), ground: nil, look: .bare))

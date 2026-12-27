@@ -12,7 +12,8 @@ The athlete found the page of a done session confusing: five figures out of six 
 
 ## Decision
 
-- **The course alone heads the page** (`SteelDoneHero`), with one button to see it whole. A pool heads its page with its lanes, a lift with the body.
+- **The course alone heads the page** (`SteelDoneHero`), with one button to see it whole. A session without a course opens on its sentence.
+- **The parts come in order of need, a sport at a time** (`SteelDonePart`): what the athlete has to say, what the coach says, then what that sport is looked at for (a swim's sets and lines, a lift's exercises then the body, a hike's relief, a run's zones, lines and kilometres, a triathlon's legs before all), then the load and the rest.
 - **The lines have their own section, « Tes graphiques », under the zones**: one at a time, chosen right above, and one button for all of them together.
 - **How it felt is answered on the page** (`SteelFaceRow`): both scales are shown whole and one touch answers.
 - **Nothing looks like a button when it has one answer**: « Comparée au plan » is plain words until there is another session to compare to.

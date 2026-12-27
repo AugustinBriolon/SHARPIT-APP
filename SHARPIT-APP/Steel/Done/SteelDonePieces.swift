@@ -251,10 +251,13 @@ nonisolated enum SteelDoneFacts {
     /// « Tempo, 7,4 km en 40:12. »
     static func sentence(of recording: SteelRecording) -> String {
         let detail = recording.detail, name = detail.said.name
-        let distance = recording.measures.first { $0.kind == .distance }?.total
-        return switch (distance, length(of: detail)) {
         // A figure never leaves its unit, nor the time its « en ».
-        case (let distance?, let length?): String(localized: "\(name), \(distance.replacingOccurrences(of: " ", with: "\u{a0}")) en \(length).").replacingOccurrences(of: " \(length)", with: "\u{a0}\(length)")
+        func bound(_ figure: String) -> String {
+            [" h ", " h", " km", " m", " min"].reduce(figure) { $0.replacingOccurrences(of: $1, with: $1.replacingOccurrences(of: " ", with: "\u{a0}")) }
+        }
+        let distance = recording.measures.first { $0.kind == .distance }.map { bound($0.total) }
+        return switch (distance, length(of: detail).map(bound)) {
+        case (let distance?, let length?): String(localized: "\(name), \(distance) en \(length).").replacingOccurrences(of: " \(length)", with: "\u{a0}\(length)")
         case (nil, let said?), (let said?, nil): "\(name), \(said)."
         case (nil, nil): "\(name)."
         }
