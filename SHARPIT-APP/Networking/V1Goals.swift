@@ -510,6 +510,8 @@ nonisolated struct CreateGoalInput: Codable, Sendable {
     var startValue: Double?
     var currentValue: Double?
     var unit: String?
+    /// A time to beat.
+    var lowerIsBetter: Bool?
     var notes: String?
     /// ADR-082 structured race (mirrors server `createGoalSchema`).
     var discipline: String?
@@ -522,7 +524,7 @@ nonisolated struct CreateGoalInput: Codable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case title, kind, priority, targetDate, location
-        case raceFormat, targetPerformance, targetValue, startValue, currentValue, unit, notes
+        case raceFormat, targetPerformance, targetValue, startValue, currentValue, unit, lowerIsBetter, notes
         case discipline, formatKey, swimM, bikeM, runM, run2M, segments
     }
 
@@ -539,6 +541,7 @@ nonisolated struct CreateGoalInput: Codable, Sendable {
         try container.encodeIfPresent(startValue, forKey: .startValue)
         try container.encodeIfPresent(currentValue, forKey: .currentValue)
         try container.encodeIfPresent(unit, forKey: .unit)
+        try container.encodeIfPresent(lowerIsBetter, forKey: .lowerIsBetter)
         try container.encodeIfPresent(notes, forKey: .notes)
         try container.encodeIfPresent(discipline, forKey: .discipline)
         try container.encodeIfPresent(formatKey, forKey: .formatKey)

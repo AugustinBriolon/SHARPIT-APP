@@ -104,6 +104,14 @@ private actor NoteRecorder: PhysicalNoteCreating {
     private(set) var notes: [CreatePhysicalNoteInput] = []
 
     func createNote(_ input: CreatePhysicalNoteInput, token _: String) async throws { notes.append(input) }
+
+    func recordNote(_ input: CreatePhysicalNoteInput, token _: String) async throws -> String? {
+        notes.append(input)
+        return "note-\(notes.count)"
+    }
+
+    private(set) var withdrawn: [String] = []
+    func withdrawNote(id: String, token _: String) async throws { withdrawn.append(id) }
 }
 
 private actor WeightRecorder: BodyWeightWriting {
@@ -1045,6 +1053,16 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
 
     #expect(await goals.created.count == 1)
     #expect(await notes.notes.count == 1)
+
+    // Corrected from the week it stopped: the first answer is taken back, not left beside the new one.
+    store.revise(.injuries)
+    #expect(store.step == .injuries)
+    ankle.pain = 3
+    store.saveInjury(ankle)
+    await store.advance()
+    await store.flushWrites()
+    #expect(await notes.notes.count == 2)
+    #expect(await notes.withdrawn == ["note-1"])
 }
 
 @MainActor

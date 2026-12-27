@@ -20,7 +20,7 @@ nonisolated struct SteelEndlessPlan: Sendable {
         .init(days: [.init(sport: .swim, load: 0.42), .init(sport: .bike, load: 0.7), .rest(), .init(sport: .run, load: 0.55), .rest(0.16), .init(sport: .bike, load: 1), .rest()], missed: 1, again: 2),
         .init(days: [.init(sport: .strength, load: 0.34), .init(sport: .run, load: 0.78), .init(sport: .swim, load: 0.46), .rest(), .init(sport: .run, load: 0.4), .rest(0.14), .init(sport: .bike, load: 0.92)], missed: 2, again: 3),
         .init(days: [.rest(), .init(sport: .swim, load: 0.5), .init(sport: .bike, load: 0.62), .init(sport: .strength, load: 0.3), .rest(0.12), .init(sport: .run, load: 0.96), .rest()], missed: 2, again: 4),
-        .init(days: [.init(sport: .run, load: 0.44), .rest(), .init(sport: .bike, load: 0.82), .init(sport: .swim, load: 0.36), .rest(), .init(sport: .hike, load: 0.74), .rest(0.18)], missed: 3, again: 4),
+        .init(days: [.init(sport: .strength, load: 0.44), .rest(), .init(sport: .bike, load: 0.82), .init(sport: .swim, load: 0.36), .rest(), .init(sport: .run, load: 0.74), .rest(0.18)], missed: 3, again: 4),
         .init(days: [.init(sport: .swim, load: 0.38), .init(sport: .strength, load: 0.32), .init(sport: .run, load: 0.86), .rest(), .init(sport: .bike, load: 0.5), .rest(0.12), .init(sport: .run, load: 0.7)], missed: 2, again: 3),
     ]
 

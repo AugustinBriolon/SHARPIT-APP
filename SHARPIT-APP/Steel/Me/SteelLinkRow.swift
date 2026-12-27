@@ -46,6 +46,7 @@ struct SteelLinkRow: View {
 
     private var note: String {
         if source == .appleHealth, !links.appleHealth.isAvailable { return String(localized: "Indisponible sur cet appareil") }
+        if source == .appleHealth, links.appleHealth.isStarting { return String(localized: "Je lis tes dernières semaines…") }
         return links.problem(with: source) ?? source.steelPurpose
     }
 

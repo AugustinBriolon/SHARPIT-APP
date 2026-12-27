@@ -90,9 +90,13 @@ final class AppleHealthSource {
 
     /// Asks for Health access, then sends the last year — the history an athlete without Garmin
     /// has nowhere else — and from then on what is new.
-    func enable(token: @escaping () async throws -> String, historyDays: Int = AppleHealthSource.historyDays) async {
+    ///
+    /// `waits` false gives the switch back as soon as access is given: the history goes on being sent
+    /// behind it (`waitForSend` waits for it where it is needed).
+    func enable(token: @escaping () async throws -> String, historyDays: Int = AppleHealthSource.historyDays, waits: Bool = true) async {
         isStarting = true
-        defer { isStarting = false }
+        var isHandedOver = false
+        defer { if !isHandedOver { isStarting = false } }
         guard reader.isAvailable else {
             state = .failed(String(localized: "Apple Santé n'est pas disponible sur cet appareil."))
             return
@@ -106,10 +110,19 @@ final class AppleHealthSource {
         setEnabled(true)
         // Switched back on, the source may meet a server that dropped what it had: send it all.
         setSentDays([:])
-        await link(true, token: token)
+        if waits { await link(true, token: token) }
         let start = historyStart(days: historyDays)
         if marker(.days) == nil { setMarker(.days, start) }
         if marker(.workouts) == nil { setMarker(.workouts, start) }
+        guard waits else {
+            isHandedOver = true
+            Task {
+                await link(true, token: token)
+                _ = await send(token: token)
+                isStarting = false
+            }
+            return
+        }
         _ = await send(token: token)
     }
 

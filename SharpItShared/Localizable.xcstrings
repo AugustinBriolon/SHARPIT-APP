@@ -10117,22 +10117,6 @@
         }
       }
     },
-    "%lld jours" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld days"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld jours"
-          }
-        }
-      }
-    },
     "%lld jours · %lld sem." : {
       "localizations" : {
         "en" : {
@@ -90096,22 +90080,6 @@
         }
       }
     },
-    "Quel chiffre ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Which figure?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quel chiffre ?"
-          }
-        }
-      }
-    },
     "Tes sports et ton matériel" : {
       "localizations" : {
         "en" : {
@@ -90492,22 +90460,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À relier de nouveau"
-          }
-        }
-      }
-    },
-    "Juste la forme" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Just staying fit"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Juste la forme"
           }
         }
       }
@@ -94144,22 +94096,6 @@
         }
       }
     },
-    "Ta montre ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your watch?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta montre ?"
-          }
-        }
-      }
-    },
     "dès %lld" : {
       "localizations" : {
         "en" : {
@@ -94188,22 +94124,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "choisir"
-          }
-        }
-      }
-    },
-    "Quelle course ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Which race?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quelle course ?"
           }
         }
       }
@@ -102460,6 +102380,358 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "à faire"
+          }
+        }
+      }
+    },
+    "La vitesse que tu tiens environ 6 minutes à fond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The speed you hold for about 6 minutes flat out."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vitesse que tu tiens environ 6 minutes à fond."
+          }
+        }
+      }
+    },
+    "La puissance que tu tiens environ une heure." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The power you hold for about an hour."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La puissance que tu tiens environ une heure."
+          }
+        }
+      }
+    },
+    "Ton temps sur 100 m, en crawl." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your time over 100 m, front crawl."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton temps sur 100 m, en crawl."
+          }
+        }
+      }
+    },
+    "D'affilée, sans lâcher la barre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a row, without letting go of the bar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'affilée, sans lâcher la barre."
+          }
+        }
+      }
+    },
+    "La charge la plus lourde, une seule fois." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The heaviest load, once."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La charge la plus lourde, une seule fois."
+          }
+        }
+      }
+    },
+    "100 m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 m"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 m"
+          }
+        }
+      }
+    },
+    "Terre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deadlift"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terre"
+          }
+        }
+      }
+    },
+    "Je lis tes dernières semaines…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading your last weeks…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je lis tes dernières semaines…"
+          }
+        }
+      }
+    },
+    "Relie tes applis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link your apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relie tes applis"
+          }
+        }
+      }
+    },
+    "Montre, Strava, Apple Santé : le coach lit tes six dernières semaines avant d'écrire la tienne." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch, Strava, Apple Health: the coach reads your last six weeks before writing yours."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montre, Strava, Apple Santé : le coach lit tes six dernières semaines avant d'écrire la tienne."
+          }
+        }
+      }
+    },
+    "Choisis le jour de ta course" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick the day of your race"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis le jour de ta course"
+          }
+        }
+      }
+    },
+    "Pas de date, pas de chiffre : le plan vise la régularité, et monte doucement." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date, no figure: the plan aims at regularity, and builds up gently."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de date, pas de chiffre : le plan vise la régularité, et monte doucement."
+          }
+        }
+      }
+    },
+    "Un record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A best"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un record"
+          }
+        }
+      }
+    },
+    "La forme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitness"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forme"
+          }
+        }
+      }
+    },
+    "Je prépare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'm training for"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je prépare"
+          }
+        }
+      }
+    },
+    "C’est cette semaine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s this week."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est cette semaine."
+          }
+        }
+      }
+    },
+    "1 semaine pour la préparer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 week to get ready."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 semaine pour la préparer."
+          }
+        }
+      }
+    },
+    "%lld semaines pour la préparer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld weeks to get ready."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld semaines pour la préparer."
+          }
+        }
+      }
+    },
+    "Pas de séance cette semaine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session this week"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de séance cette semaine"
+          }
+        }
+      }
+    },
+    "Corriger mes réponses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct my answers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger mes réponses"
+          }
+        }
+      }
+    },
+    "%lld jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld jours"
+          }
+        }
+      }
+    },
+    "Développé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bench"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développé"
           }
         }
       }

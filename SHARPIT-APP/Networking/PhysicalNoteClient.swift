@@ -48,6 +48,19 @@ nonisolated struct PhysicalCheckinInput: Encodable, Equatable, Sendable {
 
 nonisolated protocol PhysicalNoteCreating: Sendable {
     func createNote(_ input: CreatePhysicalNoteInput, token: String) async throws
+    /// The same, with the id the server gave it.
+    func recordNote(_ input: CreatePhysicalNoteInput, token: String) async throws -> String?
+    /// Takes back a note written a moment ago.
+    func withdrawNote(id: String, token: String) async throws
+}
+
+nonisolated extension PhysicalNoteCreating {
+    func recordNote(_ input: CreatePhysicalNoteInput, token: String) async throws -> String? {
+        try await createNote(input, token: token)
+        return nil
+    }
+
+    func withdrawNote(id _: String, token _: String) async throws {}
 }
 
 /// The zones page: read them whole, change one, follow one up.
@@ -100,6 +113,14 @@ actor PhysicalNoteClient: SensitiveZoneServing {
     func createNote(_ input: CreatePhysicalNoteInput, token: String) async throws {
         _ = try await send("/api/v1/physical-notes", method: "POST", body: input, token: token)
     }
+
+    func recordNote(_ input: CreatePhysicalNoteInput, token: String) async throws -> String? {
+        struct Written: Decodable { let id: String }
+        let data = try await send("/api/v1/physical-notes", method: "POST", body: input, token: token)
+        return try? JSONDecoder().decode(Written.self, from: data).id
+    }
+
+    func withdrawNote(id: String, token: String) async throws { try await deleteNote(id: id, token: token) }
 
     func sensitiveZonesData(token: String) async throws -> Data {
         try await send("/api/v1/sensitive-zones", method: "GET", body: nil as String?, token: token)

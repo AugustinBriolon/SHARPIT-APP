@@ -22,8 +22,13 @@ struct SteelFirstWeekPage: View {
             case .unavailable:
                 SteelQuestion(title: String(localized: "Pas de semaine sans le coach IA"), note: String(localized: "Active-le dans Paramètres › Confidentialité, puis demande ta semaine depuis le Plan."))
             case .failed(let message):
-                SteelQuestion(title: String(localized: "Semaine non prête"), note: message)
-                SteelSoftButton(String(localized: "Réessayer"), symbol: "arrow.clockwise") { store.startFirstWeek() }.padding(.top, 24)
+                SteelQuestion(title: String(localized: "Pas de séance cette semaine"))
+                Text(message).font(SteelType.row).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
+                SteelButtonFlow {
+                    SteelSoftButton(String(localized: "Corriger mes réponses"), symbol: "figure.stand") { store.revise(.injuries) }
+                    SteelSoftButton(String(localized: "Réessayer"), symbol: "arrow.clockwise") { store.startFirstWeek() }
+                }
+                .padding(.top, 24)
             }
         }
         .animation(.spring(duration: 0.5, bounce: 0.2), value: store.firstWeekDrafts.count)

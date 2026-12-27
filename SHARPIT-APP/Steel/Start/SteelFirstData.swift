@@ -90,7 +90,7 @@ struct SteelFirstSources: View {
     var body: some View {
         let needsAccount = !store.hasAccount && !store.hasGuest
         VStack(alignment: .leading, spacing: 0) {
-            SteelQuestion(title: String(localized: "Ta montre ?"), note: String(localized: "Le coach lit tes six dernières semaines avant d'écrire la tienne."))
+            SteelQuestion(title: String(localized: "Relie tes applis"), note: String(localized: "Montre, Strava, Apple Santé : le coach lit tes six dernières semaines avant d'écrire la tienne."))
             VStack(spacing: 6) {
                 ForEach(SteelLinks.order) { source in
                     // The iPhone's calendar belongs to an account; the rest may feed a guest.

@@ -379,6 +379,8 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
     /// Optional custom name (« Marathon de Paris »); empty → format label.
     var raceTitle = ""
     var raceDate: Date
+    /// Not said yet, the page asks for it rather than show a day the athlete never chose.
+    var isRaceDateSaid: Bool?
     var raceLocation = ""
     /// ADR-082 structured race — required for a race intention.
     var discipline: RaceDiscipline?
@@ -443,7 +445,7 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
             // which this page does not ask: the server refused the goal (422) and the first run
             // fell to the sign-up. Sent as a named race; its distance and climb are set in Objectifs.
             guard discipline != .trail, discipline != .bike else {
-                return CreateGoalInput(title: title, kind: .race, priority: .a, targetDate: raceDate, raceFormat: format?.label)
+                return CreateGoalInput(title: title, kind: .race, priority: .a, targetDate: raceDate, location: raceLocation.trimmed.isEmpty ? nil : raceLocation.trimmed, raceFormat: format?.label)
             }
             let distances = format?.distances
             return CreateGoalInput(
@@ -467,7 +469,8 @@ nonisolated struct OnboardingIntentionDraft: Equatable, Codable, Sendable {
                 title: metricTitle.trimmed,
                 kind: .metric,
                 targetValue: metricTarget,
-                unit: metricUnit.trimmed
+                unit: metricUnit.trimmed,
+                lowerIsBetter: metricPreset?.isTime
             )
         case .habit:
             return CreateGoalInput(title: String(localized: "Garder la forme"), kind: .habit)
@@ -487,6 +490,33 @@ nonisolated struct OnboardingMetricPreset: Identifiable, Equatable, Sendable {
     let resting: Int
     /// The practiced sport it belongs to.
     let sport: String
+
+    /// A time: the lower, the better.
+    var isTime: Bool { unit == "s" }
+
+    /// What the figure is, for someone who has only heard its name.
+    var meaning: String {
+        switch id {
+        case "vma": String(localized: "La vitesse que tu tiens environ 6 minutes à fond.")
+        case "ftp": String(localized: "La puissance que tu tiens environ une heure.")
+        case "swim100": String(localized: "Ton temps sur 100 m, en crawl.")
+        case "pullups": String(localized: "D'affilée, sans lâcher la barre.")
+        default: String(localized: "La charge la plus lourde, une seule fois.")
+        }
+    }
+
+    /// Short enough to stand under a ball.
+    var shortTitle: String {
+        switch id {
+        case "swim100": String(localized: "100 m")
+        case "bench": String(localized: "Développé")
+        case "deadlift": String(localized: "Terre")
+        default: title
+        }
+    }
+
+    /// « 1:45 » for a time, else the figure and its unit.
+    func words(_ value: Int) -> String { isTime ? String(format: "%d:%02d", value / 60, value % 60) : "\(value) \(unit)" }
 
     static let all: [OnboardingMetricPreset] = [
         OnboardingMetricPreset(id: "vma", title: String(localized: "VMA"), unit: "km/h", symbol: "figure.run", range: 8...25, resting: 15, sport: "run"),

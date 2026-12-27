@@ -89,7 +89,7 @@ final class SteelLinks {
         switch source {
         case .appleHealth:
             // A guest sends six weeks, enough for a first week; an account sends the year.
-            if on { await appleHealth.enable(token: tokenProvider, historyDays: isGuest ? AppleHealthSource.firstRunHistoryDays : AppleHealthSource.historyDays) } else { await appleHealth.disable(token: tokenProvider) }
+            if on { await appleHealth.enable(token: tokenProvider, historyDays: isGuest ? AppleHealthSource.firstRunHistoryDays : AppleHealthSource.historyDays, waits: false) } else { await appleHealth.disable(token: tokenProvider) }
         case .appleCalendar:
             if on { await appleCalendar.enable(token: tokenProvider) } else { await appleCalendar.disable(token: tokenProvider) }
         case .garmin, .strava, .withings, .google:

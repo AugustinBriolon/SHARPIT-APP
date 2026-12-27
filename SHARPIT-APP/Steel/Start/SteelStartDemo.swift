@@ -50,6 +50,7 @@ private struct SteelFirstDemo: View {
                     "bike": OnboardingPractice(span: .underOneYear, sessionsPerWeek: 1, continuousMin: 180),
                 ]
                 (store.intention.discipline, store.intention.formatKey, store.intention.raceLocation) = (.triathlon, "TRI_L", "Lacanau")
+                store.intention.isRaceDateSaid = true
                 if step.rawValue > OnboardingStep.identity.rawValue { (store.identity.sex, store.identity.birthDate, store.identity.heightCm, store.identity.weightKg) = (.male, SteelAge.birth(atAge: 25), 185, 82) }
                 if step == .injuries {
                     var knee = OnboardingInjuryDraft(bodyPart: "Genou", side: .left)
