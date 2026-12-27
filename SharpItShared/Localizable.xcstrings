@@ -97681,22 +97681,6 @@
         }
       }
     },
-    "Le relief" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The relief"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le relief"
-          }
-        }
-      }
-    },
     "Lecture de ta séance" : {
       "localizations" : {
         "en" : {
@@ -97761,38 +97745,6 @@
         }
       }
     },
-    "Ta cadence, minute par minute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your cadence, minute by minute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta cadence, minute par minute"
-          }
-        }
-      }
-    },
-    "Ta puissance, minute par minute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your power, minute by minute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta puissance, minute par minute"
-          }
-        }
-      }
-    },
     "Ta saison, semaine par semaine" : {
       "localizations" : {
         "en" : {
@@ -97809,38 +97761,6 @@
         }
       }
     },
-    "Ta séance, minute par minute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your session, minute by minute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta séance, minute par minute"
-          }
-        }
-      }
-    },
-    "Ta vitesse, minute par minute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your speed, minute by minute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta vitesse, minute par minute"
-          }
-        }
-      }
-    },
     "Tes sensations" : {
       "localizations" : {
         "en" : {
@@ -97853,38 +97773,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes sensations"
-          }
-        }
-      }
-    },
-    "Ton allure, minute par minute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your pace, minute by minute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton allure, minute par minute"
-          }
-        }
-      }
-    },
-    "Ton cœur, minute par minute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your heart, minute by minute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton cœur, minute par minute"
           }
         }
       }
@@ -102273,22 +102161,6 @@
         }
       }
     },
-    "Minute par minute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minute by minute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minute par minute"
-          }
-        }
-      }
-    },
     "Cœur" : {
       "localizations" : {
         "en" : {
@@ -102493,6 +102365,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, %@ en %@."
+          }
+        }
+      }
+    },
+    "Parcours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Course"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parcours"
           }
         }
       }

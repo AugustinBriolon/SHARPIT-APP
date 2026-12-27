@@ -177,7 +177,7 @@ struct SteelSportTile: View {
     var size = SharpitTokens.tileSize
     /// For the one tile that heads a page.
     var isGlass = false
-    private var glyphShare: Double { isGlass ? 0.56 : 0.42 }
+    private var glyphShare: Double { isGlass ? 0.52 : 0.42 }
 
     var body: some View {
         if type == .other {

@@ -301,7 +301,7 @@ struct SteelSessionTests {
         #expect(SteelDoneFacts.length(of: run.detail)?.contains(":") == true)
         // The page opens on a sentence: its name, how far and how long.
         let sentence = SteelDoneFacts.sentence(of: run)
-        #expect(sentence.hasPrefix(run.detail.said.name) && sentence.contains("6 km") && sentence.contains("30:00") && sentence.hasSuffix("."))
+        #expect(sentence.hasPrefix(run.detail.said.name) && sentence.contains("6\u{a0}km") && sentence.contains("30:00") && sentence.hasSuffix("."))
     }
 
     @Test("A line is read by round values that stand where they are drawn")
@@ -340,6 +340,15 @@ struct SteelSessionTests {
             #expect(framing.canvas == SteelGround.headSize)
             #expect(width / framing.unitsPerPoint <= 291 && height / framing.unitsPerPoint <= 186)
         }
+    }
+
+    @Test("The route leaves the map by its start and is a line once its end has come")
+    func theRouteUnrolls() {
+        func far(_ index: Int, _ unrolled: Double) -> Double { SteelUnrolling.progress(of: index, among: 241, at: unrolled) }
+        for index in [0, 120, 240] { #expect(far(index, 0) == 0 && far(index, 1) == 1) }
+        #expect(far(0, 0.4) > far(120, 0.4) && far(120, 0.4) > far(240, 0.4))
+        #expect(far(240, 0.3) == 0)
+        #expect(!SteelUnrolling.progress(of: 0, among: 1, at: 0.5).isNaN)
     }
 
     @Test("The poster without a ground has nothing behind it, and is sent so")

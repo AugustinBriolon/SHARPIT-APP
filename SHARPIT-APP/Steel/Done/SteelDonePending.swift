@@ -8,16 +8,18 @@ struct SteelDonePending: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Rectangle().frame(height: SteelRouteHead.height)
-                .mask { LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+            Rectangle().frame(height: SteelDoneHero.height(hasRoute: true, barHeight: barHeight))
+                .mask { LinearGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                 .padding(.horizontal, -24).padding(.top, -barHeight)
-            VStack(alignment: .leading, spacing: 12) {
-                Circle().frame(width: 44, height: 44)
-                line(170, 22)
-                line(220, 12)
-                line(110, 12)
+            HStack(spacing: 14) {
+                Circle().frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 10) {
+                    line(190, 20)
+                    line(110, 20)
+                }
             }
-            .padding(.top, -58)
+            .padding(.top, 20)
+            line(280, 12).padding(.top, 12)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 18) {
                 ForEach(0..<9, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: 8) {
@@ -28,8 +30,6 @@ struct SteelDonePending: View {
                 }
             }
             .padding(.top, 22)
-            line(210, 18).padding(.top, 34)
-            RoundedRectangle(cornerRadius: 14, style: .continuous).frame(height: SteelTrace.large).padding(.top, 16)
         }
         .foregroundStyle(SharpitColor.tile)
         .opacity(isPale ? 0.55 : 1)

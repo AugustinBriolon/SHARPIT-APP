@@ -253,7 +253,8 @@ nonisolated enum SteelDoneFacts {
         let detail = recording.detail, name = detail.said.name
         let distance = recording.measures.first { $0.kind == .distance }?.total
         return switch (distance, length(of: detail)) {
-        case (let distance?, let length?): String(localized: "\(name), \(distance) en \(length).")
+        // A figure never leaves its unit, nor the time its « en ».
+        case (let distance?, let length?): String(localized: "\(name), \(distance.replacingOccurrences(of: " ", with: "\u{a0}")) en \(length).").replacingOccurrences(of: " \(length)", with: "\u{a0}\(length)")
         case (nil, let said?), (let said?, nil): "\(name), \(said)."
         case (nil, nil): "\(name)."
         }

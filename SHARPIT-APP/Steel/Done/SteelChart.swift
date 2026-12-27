@@ -12,10 +12,14 @@ struct SteelChart: View {
     var ghost: SteelTrace.Ghost?
     var finger: Double?
     var tall: CGFloat = 150
+    /// Drawn from its start the first time it is seen.
+    var isTraced = true
     /// Where the finger stands in the session; nil once it leaves.
     let move: (Double?) -> Void
 
-    private static let labels: CGFloat = 38
+    /// What the values take beside the line, and the hours under it.
+    static let labels: CGFloat = 38
+    static let hours: CGFloat = 20
 
     var body: some View {
         VStack(spacing: 4) {
@@ -24,24 +28,21 @@ struct SteelChart: View {
                 trace.padding(.trailing, Self.labels)
             }
             .frame(height: tall + SteelTrace.head)
-            times.padding(.trailing, Self.labels)
+            times.padding(.trailing, Self.labels).frame(height: Self.hours - 4)
         }
     }
 
     private var trace: some View {
-        SteelTrace(morph: morph, grown: 1, blend: blend, share: share, ghost: ghost, presence: ghost == nil ? 0 : 1, finger: finger, tall: tall)
-            .steelTraced(duration: 1.6)
+        let line = SteelTrace(morph: morph, grown: 1, blend: blend, share: share, ghost: ghost, presence: ghost == nil ? 0 : 1, finger: finger, tall: tall)
+        return Group { if isTraced { line.steelTraced(duration: 1.6) } else { line } }
             .overlay {
                 GeometryReader { proxy in
-                    Color.clear.contentShape(.rect).gesture(
-                        DragGesture(minimumDistance: 6)
-                            .onChanged { touch in
-                                let next = min(1, max(0, touch.location.x / max(1, proxy.size.width * share)))
-                                if Int(next * 40) != finger.map({ Int($0 * 40) }) { SharpitHaptics.play(.notch(major: false)) }
-                                move(next)
-                            }
-                            .onEnded { _ in withAnimation(.snappy) { move(nil) } }
-                    )
+                    Color.clear.contentShape(.rect).gesture(SteelReadingPan { x in
+                        guard let x else { return withAnimation(.snappy) { move(nil) } }
+                        let next = min(1, max(0, x / max(1, proxy.size.width * share)))
+                        if Int(next * 40) != finger.map({ Int($0 * 40) }) { SharpitHaptics.play(.notch(major: false)) }
+                        move(next)
+                    })
                 }
             }
     }
@@ -76,6 +77,38 @@ struct SteelChart: View {
     static func minutes(_ seconds: Double) -> String { SteelWords.duration(Int((seconds / 60).rounded())) }
 }
 
+/// A finger that goes sideways reads the line; one that goes up or down is left to the page, which could
+/// not be scrolled from a line otherwise.
+private struct SteelReadingPan: UIGestureRecognizerRepresentable {
+    /// Where the finger is, in points; nil once it has left.
+    let read: (CGFloat?) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed: read(context.converter.localLocation.x)
+        case .ended, .cancelled, .failed: read(nil)
+        default: break
+        }
+    }
+
+    func makeCoordinator(converter _: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+            let way = pan.velocity(in: pan.view)
+            return abs(way.x) > abs(way.y)
+        }
+    }
+}
+
 extension SteelRecording {
     /// What a line is drawn of, in the order its sport reads them. A distance is drawn as its speed: it is
     /// only offered where no pace is.
@@ -107,6 +140,16 @@ extension SteelMeasure.Kind {
         case .power: String(localized: "Puissance")
         case .climb: String(localized: "Relief")
         case .cadence: String(localized: "Cadence")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .heart: "heart.fill"
+        case .pace, .swimPace, .speed, .distance: "speedometer"
+        case .power: "bolt.fill"
+        case .climb: "mountain.2.fill"
+        case .cadence: "metronome.fill"
         }
     }
 }
