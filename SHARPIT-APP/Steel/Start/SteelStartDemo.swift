@@ -5,7 +5,7 @@ import SwiftUI
 enum SteelStartDemo {
     static func page(_ state: SteelDemo) -> AnyView? {
         switch state {
-        case .welcome: AnyView(SteelWelcomePage(start: {}, signIn: {}))
+        case .welcome: AnyView(SteelWelcomeDemo())
         case .signin: AnyView(SteelSignInPage(reason: String(localized: "Un compte, et elle te suit partout.")))
         case .coded: AnyView(SteelSignInPage(flow: {
             let flow = SteelSignInFlow(step: .code(email: "toi@exemple.fr"))
@@ -59,5 +59,11 @@ private struct SteelFirstDemo: View {
                 store.showForDemo(step)
             }
     }
+}
+
+/// The welcome with the sheet its second button opens.
+private struct SteelWelcomeDemo: View {
+    @State private var isSigningIn = false
+    var body: some View { SteelWelcomePage(start: {}, signIn: { isSigningIn = true }).sheet(isPresented: $isSigningIn) { SteelSignInPage() } }
 }
 #endif
