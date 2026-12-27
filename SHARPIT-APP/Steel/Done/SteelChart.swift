@@ -76,7 +76,7 @@ struct SteelChart: View {
 
 /// A finger that goes sideways reads the line; one that goes up or down is left to the page, which could
 /// not be scrolled from a line otherwise.
-private struct SteelReadingPan: UIGestureRecognizerRepresentable {
+struct SteelReadingPan: UIGestureRecognizerRepresentable {
     /// Where the finger is, in points; nil once it has left.
     let read: (CGFloat?) -> Void
 

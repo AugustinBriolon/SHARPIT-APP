@@ -74,4 +74,32 @@ struct SteelStrengthTests {
         #expect(SteelRuleScale(range: 1...120, unit: .fiveSeconds).words(9) == "45 s")
         #expect(SteelRuleScale(range: 1...120, unit: .fiveSeconds).words(18) == "1:30")
     }
+
+    @Test("A muscle of a session names the exercises that work it, those made for it first")
+    func aMuscleNamesItsExercises() throws {
+        let loads = SteelMuscleLoad.of([
+            .init(name: "Pont fessier", sets: 4), .init(name: "Squat gobelet", sets: 3), .init(name: "Squat gobelet", sets: 1),
+        ])
+        #expect(loads.first?.share == 1 && loads.map(\.share) == loads.map(\.share).sorted(by: >))
+        let quads = try #require(loads.first { $0.muscle == .quads })
+        #expect(quads.exercises.first == "Squat gobelet" && Set(quads.exercises).count == quads.exercises.count)
+        let warmup = V1ActivityStrengthSet(exercise: "Squat gobelet", sets: 1, reps: 10, durationSec: nil, weightKg: 12, kind: "WARMUP")
+        #expect(SteelMuscleLoad.of([warmup]).isEmpty)
+    }
+
+    @Test("A sport asks its own muscles, and one nobody can tell asks none")
+    func aSportHasItsMuscles() {
+        #expect(SteelMuscleLoad.of(V1ActivityType.run).map(\.muscle) == [.calves, .quads, .hamstrings, .glutes])
+        #expect(SteelMuscleLoad.of(V1ActivityType.bike).first?.muscle == .quads)
+        #expect(Set(SteelMuscleLoad.of(V1ActivityType.swim).prefix(2).map(\.muscle)) == [.lats, .delts])
+        #expect(SteelMuscleLoad.of(V1ActivityType.other).isEmpty && SteelMuscles.said([]) == nil)
+    }
+
+    @Test("The finger stops at the nearest session of the curve")
+    func theCurveStopsAtSessions() {
+        let start = Date(timeIntervalSince1970: 0)
+        let points = [0.0, 10, 40, 100].map { ExerciseProgressionReadout.Point(date: start.addingTimeInterval($0 * 86_400), value: 20 + $0, measure: .estimatedMax) }
+        #expect(SteelEvolution.shares(of: points) == [0, 0.1, 0.4, 1])
+        #expect([-0.5, 0.04, 0.06, 0.6, 0.75, 3].map { SteelEvolution.nearest(to: $0, in: points) } == [0, 0, 1, 2, 3, 3])
+    }
 }

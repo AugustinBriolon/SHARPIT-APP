@@ -85,7 +85,7 @@ struct SteelMusclesPage: View {
             ForEach(known) { entry in
                 SteelMenu(choices: feelings(entry)) {
                     HStack(spacing: 12) {
-                        SteelMuscleSign(entry: entry)
+                        if let muscle = Muscle(rawValue: entry.muscle) { SteelMuscleSign(muscle: muscle, percent: entry.freshnessPct) }
                         SteelItem(name: MuscleFreshnessReadout.name(entry), note: entry.overriddenAt == nil ? nil : String(localized: "selon toi")) {
                             HStack(spacing: 12) {
                                 SteelFreshBar(percent: entry.freshnessPct).frame(width: 72)
@@ -112,22 +112,21 @@ struct SteelMusclesPage: View {
 /// The muscle on its face of the body, framed close in a round tile, on the colour of its freshness: the
 /// shipped page's own sign.
 struct SteelMuscleSign: View {
-    let entry: V1MuscleFreshnessEntry
-    private static let side: CGFloat = 44
+    let muscle: Muscle
+    let percent: Int
+    var side: CGFloat = 44
 
     var body: some View {
-        if let muscle = Muscle(rawValue: entry.muscle) {
-            let front = MuscleFreshnessReadout.showsFront(muscle), frame = MuscleFreshnessReadout.frame(of: muscle, front: front)
-            let scale = Self.side / (max(frame.width, frame.height) * 1.6)
-            MuscleFigure(front: front) { drawn, _ in drawn == muscle ? SteelColor.heat(SteelFreshness.heat(entry.freshnessPct)) : nil }
-                .frame(width: 100 * scale, height: 200 * scale)
-                .offset(x: Self.side / 2 - frame.midX * scale, y: Self.side / 2 - frame.midY * scale)
-                .frame(width: Self.side, height: Self.side, alignment: .topLeading)
-                .background(SharpitColor.tile.opacity(0.5))
-                .clipShape(.circle)
-                .overlay { Circle().strokeBorder(SharpitColor.divider, lineWidth: 1) }
-                .accessibilityHidden(true)
-        }
+        let front = MuscleFreshnessReadout.showsFront(muscle), frame = MuscleFreshnessReadout.frame(of: muscle, front: front)
+        let scale = side / (max(frame.width, frame.height) * 1.6)
+        MuscleFigure(front: front) { drawn, _ in drawn == muscle ? SteelColor.heat(SteelFreshness.heat(percent)) : nil }
+            .frame(width: 100 * scale, height: 200 * scale)
+            .offset(x: side / 2 - frame.midX * scale, y: side / 2 - frame.midY * scale)
+            .frame(width: side, height: side, alignment: .topLeading)
+            .background(SharpitColor.tile.opacity(0.5))
+            .clipShape(.circle)
+            .overlay { Circle().strokeBorder(SharpitColor.divider, lineWidth: 1) }
+            .accessibilityHidden(true)
     }
 }
 

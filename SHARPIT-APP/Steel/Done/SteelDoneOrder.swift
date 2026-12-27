@@ -8,24 +8,24 @@ nonisolated enum SteelDonePart: Hashable, Sendable {
     case felt, pains, coach, compared
     /// The sets of a swim.
     case lanes
-    /// What was lifted, and the body it worked.
-    case exercises, body
+    /// What was lifted, and the muscles worked.
+    case exercises, muscles
     case zones, graphs, load, kilometres
     case routines, notes, goal
 
     /// A session of weights is told by its sets, whatever the sport it is filed under.
     static func order(of type: V1ActivityType, isLift: Bool) -> [SteelDonePart] {
         let sport: [SteelDonePart] = if isLift {
-            [.exercises, .body, .zones, .load]
+            [.exercises, .muscles, .zones, .load]
         } else {
             switch type {
-            case .run: [.compared, .zones, .graphs, .kilometres, .load]
+            case .run: [.compared, .zones, .graphs, .muscles, .kilometres, .load]
             // Five kilometres on a road say less than what they cost.
-            case .bike: [.compared, .zones, .graphs, .load, .kilometres]
-            case .swim: [.lanes, .graphs, .compared, .load, .zones]
+            case .bike: [.compared, .zones, .graphs, .muscles, .load, .kilometres]
+            case .swim: [.lanes, .graphs, .muscles, .compared, .load, .zones]
             // A hike is its relief.
-            case .hike: [.graphs, .kilometres, .load, .zones, .compared]
-            case .triathlon, .strength, .other: [.compared, .zones, .graphs, .load, .kilometres]
+            case .hike: [.graphs, .muscles, .kilometres, .load, .zones, .compared]
+            case .triathlon, .strength, .other: [.compared, .zones, .graphs, .muscles, .load, .kilometres]
             }
         }
         return (type == .triathlon ? [.legs] : []) + [.felt, .pains, .coach] + sport + [.routines, .notes, .goal]

@@ -47329,7 +47329,6 @@
       }
     },
     "par côté" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -77233,22 +77232,6 @@
         }
       }
     },
-    "Tu as fait travailler %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You worked %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu as fait travailler %@."
-          }
-        }
-      }
-    },
     "ton dos" : {
       "localizations" : {
         "en" : {
@@ -102429,6 +102412,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes blocs"
+          }
+        }
+      }
+    },
+    "Surtout %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostly %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surtout %@."
+          }
+        }
+      }
+    },
+    "Le mouvement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The movement"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mouvement"
+          }
+        }
+      }
+    },
+    "à faire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to do"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à faire"
           }
         }
       }

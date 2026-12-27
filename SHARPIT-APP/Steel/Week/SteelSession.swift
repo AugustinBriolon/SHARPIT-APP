@@ -91,7 +91,7 @@ enum SteelSessionReading {
         let title = titled(item.title, sport: item.activityType)
         return SteelSession(
             id: id, plannedId: item.id, activityId: item.activityId, sport: item.activityType,
-            name: title.name, minutes: item.durationMin, detail: mainStep(of: item) ?? title.detail, day: weekday(item.date, calendar),
+            name: title.name, minutes: item.durationMin, detail: exercises(of: item) ?? mainStep(of: item) ?? title.detail, day: weekday(item.date, calendar),
             hour: clock(item.startTime), state: state, effort: effort(of: item.intensity), isKey: item.isKey,
             shape: shape(of: item)
         )
@@ -142,6 +142,12 @@ enum SteelSessionReading {
         case .threshold: 0.86
         case .vo2max, .race: 1
         }
+    }
+
+    /// How many exercises a strength session holds: one of them, « 1 × 10 par côté », says nothing of the rest.
+    private static func exercises(of item: V1PlannedSessionItem) -> String? {
+        let count = StrengthExerciseDraft.exercises(in: item.strengthPrescription).filter(\.isNamed).count
+        return count > 0 ? SteelLiftWords.count(count) : nil
     }
 
     /// The step that makes the session: « 22 min, 5:20 à 5:38 ».

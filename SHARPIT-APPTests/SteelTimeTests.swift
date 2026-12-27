@@ -301,6 +301,21 @@ struct SteelTimeTests {
         #expect(SteelSessionReading.session(from: .planned(item)).detail == "3 × 8 min, 5:20–5:38/km")
     }
 
+    @Test("A strength session says how many exercises it holds, not the dose of one")
+    func theNumberOfExercises() throws {
+        let day = try #require(TrainingDayId.date("2026-12-23"))
+        let steps = V1PlannedSessionBreakdown(steps: [V1PlannedSessionStep(key: "a", label: "Clamshell", detail: "1 × 10 par côté", kind: "interval")])
+        func item(_ names: [String]) -> V1PlannedSessionItem {
+            V1PlannedSessionItem(
+                id: "p", date: day, type: "STRENGTH",
+                strengthPrescription: StrengthExerciseDraft.prescription(names.map { StrengthExerciseDraft(name: $0) }), breakdown: steps
+            )
+        }
+        #expect(SteelSessionReading.session(from: .planned(item(["Clamshell", "Planche"]))).detail == SteelLiftWords.count(2))
+        #expect(SteelLiftWords.count(1) != SteelLiftWords.count(2))
+        #expect(SteelSessionReading.session(from: .planned(item([]))).detail == "1 × 10 par côté")
+    }
+
     @Test("A session's outline rises with its work and never leaves its frame")
     func theOutline() throws {
         let profile = SteelProfile([.init(seconds: 600, effort: 0.38), .init(seconds: 1_200, effort: 0.9), .init(seconds: 480, effort: 0.32)])

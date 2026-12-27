@@ -51,30 +51,6 @@ struct SteelLiftReport: Equatable {
     }
 }
 
-/// The body after the session: the muscles it worked, the hotter the more was asked of them.
-struct SteelWorkedBody: View {
-    let sets: [V1ActivityStrengthSet]
-    @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
-    @State private var turntable = SteelTurntable(facing: 0.35)
-
-    var body: some View {
-        let works = sets.filter { StrengthSetKind(server: $0.kind) != .warmup }.map { (work: SteelMuscles.work(name: $0.exercise, catalogId: $0.exerciseCatalogId), sets: $0.sets) }
-        let worked = SteelMuscles.shares(of: works)
-        if !worked.isEmpty {
-            SteelHuman(
-                muscles: worked.map { V1MuscleFreshnessEntry(muscle: $0.key.rawValue, freshnessPct: Int(80 - 60 * $0.value), state: .fatigued, lastLoadedAt: nil) },
-                shape: shape, turntable: turntable
-            ) { _ in }
-                .frame(height: 360)
-                .background(alignment: .bottom) { SteelFloor() }
-                .accessibilityHidden(true)
-            if let said = SteelMuscles.said(works) {
-                Text(said).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 6)
-            }
-        }
-    }
-}
-
 /// The exercises done, each opening its own page.
 struct SteelLiftLines: View {
     let report: SteelLiftReport

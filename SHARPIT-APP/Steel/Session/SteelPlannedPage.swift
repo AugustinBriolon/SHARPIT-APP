@@ -64,9 +64,14 @@ struct SteelPlannedPage: View {
                 if !isLift { line.padding(.top, 22) }
                 VStack(alignment: .leading, spacing: 0) {
                     if isLift {
-                        SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed)) { looked = $0 }.padding(.top, 16)
+                        let exercises = edit.draft.exercises.filter(\.isNamed)
+                        SteelWorkedMuscles(loads: SteelMuscleLoad.of(exercises)).padding(.top, 22)
+                        SteelHead(title: SteelLiftWords.count(exercises.count)).padding(.top, 28).padding(.bottom, 4)
+                        SteelLiftPlan(exercises: exercises) { looked = $0 }
                     } else {
                         steps.padding(.top, 20)
+                        let loads = SteelMuscleLoad.of(edit.sport)
+                        if !loads.isEmpty { SteelWorkedMuscles(loads: loads).padding(.vertical, 28) }
                     }
                     change
                     watch

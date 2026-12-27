@@ -353,10 +353,11 @@ struct SteelSessionTests {
         }
         // A swim's sets and lines come right after the coach, a run's kilometres before its load.
         #expect(Array(order(.swim).dropFirst(3).prefix(2)) == [.lanes, .graphs])
+        #expect([V1ActivityType.run, .bike, .swim, .hike, .triathlon].allSatisfy { order($0).contains(.muscles) })
         #expect(order(.run).firstIndex(of: .kilometres)! < order(.run).firstIndex(of: .load)!)
         #expect(order(.triathlon).first == .legs)
         let lift = order(.strength, isLift: true)
-        #expect(Array(lift.dropFirst(3).prefix(2)) == [.exercises, .body] && common.isSubset(of: lift) && !lift.contains(.compared))
+        #expect(Array(lift.dropFirst(3).prefix(2)) == [.exercises, .muscles] && common.isSubset(of: lift) && !lift.contains(.compared))
     }
 
     @Test("The poster without a ground has nothing behind it, and is sent so")

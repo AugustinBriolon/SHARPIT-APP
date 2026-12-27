@@ -6,6 +6,11 @@ enum SteelLiftWords {
     /// enough to read. The exercise keeps its whole name for the server.
     static func name(_ whole: String) -> String { ExerciseMediaCatalog.nameCandidates(whole).first ?? whole }
 
+    /// « 6 exercices ».
+    static func count(_ exercises: Int) -> String {
+        exercises == 1 ? String(localized: "1 exercice") : String(localized: "\(exercises) exercices")
+    }
+
     /// Sets alike told once: « 3 × 12 à 20 kg, 1 × 10 à 22,5 kg ».
     static func done(_ sets: [GuidedStrengthSetTarget]) -> String {
         var runs: [[GuidedStrengthSetTarget]] = []

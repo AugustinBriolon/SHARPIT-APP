@@ -252,12 +252,13 @@ actor SteelDemoPlan: SteelPlanServing {
                 conditions: V1SessionConditions(advisories: [], weather: V1SessionWeather(minTemperatureC: 6, maxTemperatureC: 6, maxPrecipitationProbabilityPct: 10, maxWindMps: 3.3))
             ))
         }
+        // Opened by itself, it must stand in this week: tomorrow is another one on a Sunday.
         week.append(V1PlannedSessionItem(
-            id: "lift", date: day(1), startTime: "17:00", title: String(localized: "Renfo"), type: "STRENGTH", durationMin: 45, intensity: "ENDURANCE", load: 30,
+            id: "lift", date: day(state == .lift ? 0 : 1), startTime: "17:00", title: String(localized: "Renfo"), type: "STRENGTH", durationMin: 45, intensity: "ENDURANCE", load: 30,
             strengthPrescription: SteelStrengthDemo.prescription, rationale: String(localized: "Deux renfos par semaine protègent tes genoux.")
         ))
         week.append(V1PlannedSessionItem(
-            id: "mobility", date: day(2), startTime: "12:30", title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30, strengthPrescription: SteelStrengthDemo.stretches
+            id: "mobility", date: day(state == .mobility ? 0 : 2), startTime: "12:30", title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30, strengthPrescription: SteelStrengthDemo.stretches
         ))
         if state == .brick {
             week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, breakdown: ride, brickGroupId: "b", brickOrder: 0, isKey: true))

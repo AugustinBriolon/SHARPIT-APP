@@ -345,12 +345,9 @@ struct SteelDonePage: View {
                 }
             }
             .padding(.top, Self.gap)
-        case .body:
-            VStack(alignment: .leading, spacing: 10) {
-                SteelHead(title: String(localized: "Tes muscles"))
-                SteelWorkedBody(sets: detail.strengthSets)
-            }
-            .padding(.top, Self.gap)
+        case .muscles:
+            let loads = detail.isLift ? SteelMuscleLoad.of(detail.strengthSets) : SteelMuscleLoad.of(detail.type)
+            if !loads.isEmpty { SteelWorkedMuscles(loads: loads).padding(.top, Self.gap) }
         case .zones: if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, Self.gap) }
         case .graphs: graphs(recording)
         case .load: SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, Self.gap)
