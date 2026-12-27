@@ -102735,6 +102735,182 @@
           }
         }
       }
+    },
+    "Ta santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your health"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta santé"
+          }
+        }
+      }
+    },
+    "Rien de déclaré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing declared."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de déclaré."
+          }
+        }
+      }
+    },
+    "Ton plan en tient compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your plan takes it into account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton plan en tient compte."
+          }
+        }
+      }
+    },
+    "Je lis ta santé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading your health"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je lis ta santé"
+          }
+        }
+      }
+    },
+    "Je n’arrive pas à la lire." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I can’t read it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’arrive pas à la lire."
+          }
+        }
+      }
+    },
+    "Ta santé n’a pas pu être enregistrée. Réessaie dans un instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your health could not be saved. Try again in a moment."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta santé n’a pas pu être enregistrée. Réessaie dans un instant."
+          }
+        }
+      }
+    },
+    "Un médecin t’a vu après un signe d’alerte ? Touche ta réponse de nouveau : les séances reprennent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has a doctor seen you after a warning sign? Touch your answer again: sessions resume."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un médecin t’a vu après un signe d’alerte ? Touche ta réponse de nouveau : les séances reprennent."
+          }
+        }
+      }
+    },
+    "Ton souffle ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your breathing?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton souffle ?"
+          }
+        }
+      }
+    },
+    "Sifflant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheezing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sifflant"
+          }
+        }
+      }
+    },
+    "Ou toux, poitrine serrée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or a cough, a tight chest"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou toux, poitrine serrée"
+          }
+        }
+      }
+    },
+    "Garde ton traitement sur toi et parles-en à ton médecin. D’ici là, le plan reste facile. Si tu as du mal à respirer au repos, appelle les secours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep your treatment with you and tell your doctor. Until then the plan stays easy. If you struggle to breathe at rest, call emergency services."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garde ton traitement sur toi et parles-en à ton médecin. D’ici là, le plan reste facile. Si tu as du mal à respirer au repos, appelle les secours."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -5,6 +5,12 @@ nonisolated struct HealthGroundInput: Codable, Equatable, Hashable, Sendable {
     let key: String
     var stage: String
     var details: String?
+    /// Answered for again, even with the same words: what a session said of it no longer counts (web ADR-243).
+    var renewed: Bool?
+}
+
+nonisolated protocol HealthGroundServing: HealthGroundWriting {
+    func healthGrounds(token: String) async throws -> [HealthGroundInput]
 }
 
 nonisolated protocol HealthGroundWriting: Sendable {
@@ -13,7 +19,7 @@ nonisolated protocol HealthGroundWriting: Sendable {
 }
 
 /// `/api/v1/health-grounds` — health data, written once the health consent is given.
-actor HealthGroundClient: HealthGroundWriting {
+actor HealthGroundClient: HealthGroundServing {
     private let session: URLSession
     private let baseURL: URL
 
@@ -24,6 +30,16 @@ actor HealthGroundClient: HealthGroundWriting {
 
     private struct Body: Encodable {
         let grounds: [HealthGroundInput]
+    }
+
+    func healthGrounds(token: String) async throws -> [HealthGroundInput] {
+        var request = URLRequest(url: baseURL.appending(path: "/api/v1/health-grounds"))
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, response) = try await session.sharpitData(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 401 { throw SharpitAPIError.unauthorized }
+        guard (200...299).contains(status) else { throw SharpitAPIError.server }
+        return try JSONDecoder().decode([HealthGroundInput].self, from: data)
     }
 
     func replaceHealthGrounds(_ grounds: [HealthGroundInput], token: String) async throws {

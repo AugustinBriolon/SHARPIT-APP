@@ -448,8 +448,9 @@ struct SteelDonePage: View {
 
     @ViewBuilder
     private var pains: some View {
-        if !store.pains.isEmpty || store.adaptFocus != nil {
+        if !store.pains.isEmpty || store.adaptFocus != nil || store.health != nil {
             VStack(alignment: .leading, spacing: 0) {
+                if let health = store.health { SteelHealthAsked(asked: health) { answer in withAnimation(.snappy) { store.answerHealth(answer) } } }
                 ForEach(store.pains) { pain in
                     SteelItem(name: pain.zone.title, note: pain.standing, mark: SteelEngraving(mark: .symbol("bandage.fill"), ink: .rose, isLit: true)) {
                         GlassWord(String(localized: "comment ?"), size: 17) { checking = pain }

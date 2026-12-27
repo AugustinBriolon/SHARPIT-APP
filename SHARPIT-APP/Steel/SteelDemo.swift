@@ -24,7 +24,7 @@ enum SteelDemo: String {
     /// The first opening, page by page, what may stop it, and Pro.
     case welcome, signin, coded, secret, asking, level, aim, you, days, spared, agreed, linked, written, consent, stopped, offer, standing
     /// « Toi », and the pages opened from it.
-    case me, profile, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
+    case me, profile, healthy, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
     /// The coach's work on the plan.
     case adjusting, adjusted, filling, writing, filled
     /// The race a session was run for.

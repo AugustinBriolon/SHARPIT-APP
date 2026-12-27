@@ -36,6 +36,7 @@ struct SteelMePage: View {
                 door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: SteelMeWords.sports(sports) ?? "") {
                     SteelStack(ids: sports, most: 3) { SteelSportSign(sport: $0) }
                 }
+                door(.health, String(localized: "Ta santé"), "heart.fill", .rose) { EmptyView() }
                 away(String(localized: "Tes objectifs"), "flag.checkered", .indigo) { open(.goals) }
                 away(String(localized: "Ce que je retiens"), "brain.fill", .rose) { open(.memory) }
                 if store.features.isOn(.nutrition) { away(String(localized: "Tes aliments"), "fork.knife", .flame) { open(.ownFoods) } }
@@ -237,6 +238,7 @@ struct SteelMeLeafPage: View {
     var body: some View {
         switch route {
         case .account: SteelProfilePage(store: store)
+        case .health: SteelHealthPage(sex: store.athlete.sex, store: SteelHealthStore(client: store.healthGrounds, tokenProvider: store.tokenProvider))
         case .thresholds: SteelThresholdsPage(store: store, planned: { open(.planChanged) })
         case .equipment: SteelKitPage(store: store)
         case .availability: SteelFreePage(store: store)

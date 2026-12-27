@@ -450,7 +450,10 @@ private struct SteelPages<Shipped: View>: View {
     }
 
     private func doneStore(_ id: String) -> SteelDoneStore {
-        let store = SteelDoneStore(id: id, desk: desk)
+        var store = SteelDoneStore(id: id, desk: desk)
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "SharpitSteelDemo") != nil { store = SteelDoneStore(id: id, desk: desk, postSession: SteelDemoAsking()) }
+        #endif
         store.onChanged = { [router] in router.noteActivitiesChanged() }
         return store
     }

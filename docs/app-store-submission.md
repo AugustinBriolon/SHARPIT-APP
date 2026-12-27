@@ -170,6 +170,7 @@ was in progress. Guidelines read on 2026-12-03 (page last updated 2026-10-16).
 | Welcome: an endless made-up plan that repairs itself, dragged and touched; sign-in sheet shorter, same ways in | pass — an illustration of what the plan does, Apple's button first and drawn by Apple, no data read before an account | 2.1, 2.3.1, 4.8 |
 | Exercise animations: planted hands keep their heading, forearms no longer wind, elbows of the push-up and upright rows corrected | pass — same demonstrations, drawn more exactly; no new claim, data, permission or purchase | 1.4.1, 2.1 |
 | First questions: three ways to aim side by side, a day of the race asked rather than shown, sources named for what they are, an empty week that says why and lets the answer be corrected | pass — same data asked, consents before any health data leaves the iPhone as before; Apple Health asked by the system sheet on the athlete's touch; no diagnosis, a doctor is advised | 1.4.1, 2.1, 5.1.1, 5.1.3 |
+| A declared condition asked about after a session, and corrected in « Ta santé » | pass — health data under the health consent, kept with the account, exported and deleted with it; no diagnosis, each sign sends to a doctor or to emergency services | 1.4.1, 5.1.1, 5.1.3 |
 
 The connector, as decided (the athlete's call, 2026-12-03): it stays as it is, like the coach's own
 model — a third-party AI reading the athlete's data for their health management, with explicit

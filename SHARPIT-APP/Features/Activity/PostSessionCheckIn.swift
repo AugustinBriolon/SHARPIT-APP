@@ -17,6 +17,25 @@ nonisolated struct V1PostSessionCheckIn: Codable, Equatable, Sendable {
     let question: String
 }
 
+/// The declared condition asked about after a session (web ADR-243), in the server's words: three answers,
+/// the last one a sign to act on, with what to do about it.
+nonisolated struct V1HealthCheckIn: Decodable, Equatable, Sendable {
+    struct Answer: Decodable, Equatable, Identifiable, Sendable {
+        let id: String
+        let label: String
+        var detail: String?
+    }
+
+    let key: String
+    let question: String
+    let answers: [Answer]
+    /// The answer given for this session.
+    var answered: String?
+    var advice: String?
+
+    var said: Answer? { answers.first { $0.id == answered } }
+}
+
 nonisolated struct V1PostSessionStatus: Decodable, Equatable, Sendable {
     /// The question still owed for the session, nil once answered.
     let checkIn: V1PostSessionCheckIn?
@@ -24,8 +43,9 @@ nonisolated struct V1PostSessionStatus: Decodable, Equatable, Sendable {
     let adaptFocus: String?
     /// After a pain answer: « settled » or « rose » since last evening (web ADR-181), else nil.
     var overnight: String? = nil
+    var health: V1HealthCheckIn? = nil
 
-    private enum CodingKeys: String, CodingKey { case checkIn, adaptFocus, overnight }
+    private enum CodingKeys: String, CodingKey { case checkIn, adaptFocus, overnight, health }
 }
 
 nonisolated protocol PostSessionCheckInServing: Sendable {
@@ -37,10 +57,15 @@ nonisolated protocol PostSessionCheckInServing: Sendable {
     ) async throws -> V1PostSessionStatus
     /// The morning sheet's reading, 0–10, filed under yesterday's session (web ADR-181).
     func answerMorning(_ check: MorningZoneCheck, severity: Int, token: String) async throws -> V1PostSessionStatus
+    func answerHealth(_ key: String, answer: String, activityId: String, token: String) async throws -> V1PostSessionStatus
 }
 
 extension PostSessionCheckInServing {
     func answerMorning(_ check: MorningZoneCheck, severity: Int, token: String) async throws -> V1PostSessionStatus {
+        throw SharpitAPIError.server
+    }
+
+    func answerHealth(_ key: String, answer: String, activityId: String, token: String) async throws -> V1PostSessionStatus {
         throw SharpitAPIError.server
     }
 }
@@ -99,6 +124,21 @@ actor PostSessionCheckInClient: PostSessionCheckInServing {
         request.httpBody = try JSONEncoder().encode(
             Body(activityId: check.activityId, noteId: check.noteId, severity: severity)
         )
+        return try await decode(request)
+    }
+
+    func answerHealth(_ key: String, answer: String, activityId: String, token: String) async throws -> V1PostSessionStatus {
+        struct Body: Encodable {
+            let activityId: String
+            let kind = "health"
+            let groundKey: String
+            let answer: String
+        }
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(Body(activityId: activityId, groundKey: key, answer: answer))
         return try await decode(request)
     }
 

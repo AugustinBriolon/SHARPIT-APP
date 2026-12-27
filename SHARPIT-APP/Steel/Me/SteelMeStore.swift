@@ -17,6 +17,7 @@ struct SteelMeServices {
     var tests: any ThresholdTestServing = ThresholdTestClient()
     var consents: any PrivacyConsentServing = PrivacyConsentClient()
     var assistants: any ConnectedAssistantServing = ConnectedAssistantClient()
+    var healthGrounds: any HealthGroundServing = HealthGroundClient()
 }
 
 /// Everything behind « Toi »: the profile and what is set beside it, each kept by its shipped store.
@@ -31,6 +32,7 @@ final class SteelMeStore {
     let tests: ThresholdTestStore
     let privacy: PrivacySettingsStore
     let assistants: ConnectedAssistantsStore
+    let healthGrounds: any HealthGroundServing
     let displayMode: DisplayModeStore
     let features: FeatureStore
     let tokenProvider: () async throws -> String
@@ -44,6 +46,7 @@ final class SteelMeStore {
 
     init(services: SteelMeServices, tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?) {
         client = services.profile
+        healthGrounds = services.healthGrounds
         self.tokenProvider = tokenProvider
         (displayMode, features) = (services.displayMode, services.features)
         profile = AthleteProfileStore(client: services.profile, tokenProvider: tokenProvider, modelContext: modelContext)

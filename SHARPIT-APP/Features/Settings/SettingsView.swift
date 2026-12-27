@@ -300,6 +300,8 @@ struct SettingsView: View {
         switch route {
         case .account:
             AccountView(profileClient: profileClient, tokenProvider: tokenProvider, modelContext: modelContext)
+        case .health:
+            SteelHealthPage(sex: nil, store: SteelHealthStore(tokenProvider: tokenProvider))
         case .goals:
             GoalsView(store: goals)
         case .coachMemory:
@@ -346,6 +348,7 @@ struct SettingsView: View {
 
 enum SettingsRoute: Hashable {
     case account
+    case health
     case goals
     case coachMemory
     case pro

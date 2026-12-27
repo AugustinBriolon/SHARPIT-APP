@@ -18,6 +18,8 @@ final class SteelDoneStore {
     private(set) var zones: SensitiveZonesStore?
     /// What the coach would change after the answers given here.
     private(set) var adaptFocus: String?
+    /// The declared condition this session is asked about, and what was said of it.
+    private(set) var health: V1HealthCheckIn?
     private(set) var isAsking = false
     private(set) var notice: String?
     var needsPro = false
@@ -79,7 +81,29 @@ final class SteelDoneStore {
         await zones.load()
         pains = PainReassessment.due(after: detail.date, zones: zones.zones?.zones ?? [])
         guard let token = try? await desk.tokenProvider() else { return }
-        adaptFocus = (try? await postSession.postSessionStatus(activityId: id, token: token))?.adaptFocus
+        guard let status = try? await postSession.postSessionStatus(activityId: id, token: token) else { return }
+        (adaptFocus, health) = (status.adaptFocus, status.health)
+    }
+
+    /// Shown on the tap, and taken back when it could not be sent.
+    func answerHealth(_ answer: V1HealthCheckIn.Answer) {
+        guard let before = health, before.answered != answer.id else { return }
+        health?.answered = answer.id
+        health?.advice = nil
+        Task {
+            do {
+                let status = try await SharpitRetry.run {
+                    try await postSession.answerHealth(before.key, answer: answer.id, activityId: id, token: try await desk.tokenProvider())
+                }
+                // A quicker second answer keeps its own.
+                guard health?.answered == answer.id else { return }
+                (adaptFocus, health) = (status.adaptFocus, status.health)
+            } catch {
+                guard health?.answered == answer.id else { return }
+                health = before
+                SharpitWriteFailures.shared.report(String(localized: "Ta réponse n’est pas passée. Réessaie dans un instant."))
+            }
+        }
     }
 
     /// The reading against the plan lands a few seconds after the session: it is looked for a while.

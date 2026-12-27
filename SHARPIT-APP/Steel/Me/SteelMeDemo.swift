@@ -8,13 +8,13 @@ enum SteelMeDemo {
         return SteelMeServices(
             appleHealth: AppleHealthSource(reader: HealthKitReader(), client: SharpitClient()), appleCalendar: AppleCalendarSource(client: SharpitClient()),
             displayMode: DisplayModeStore(client: profile), features: FeatureStore(client: profile, snapshotDirectory: nil),
-            profile: profile, sync: SteelDemoLinks(), prefs: SteelDemoLinks(), googleCalendars: SteelDemoLinks(), tests: SteelDemoTests(), consents: SteelDemoConsents(), assistants: SteelDemoAssistants()
+            profile: profile, sync: SteelDemoLinks(), prefs: SteelDemoLinks(), googleCalendars: SteelDemoLinks(), tests: SteelDemoTests(), consents: SteelDemoConsents(), assistants: SteelDemoAssistants(), healthGrounds: SteelDemoHealth()
         )
     }
 
     static func page(_ state: SteelDemo) -> AnyView? {
         let routes: [SteelDemo: SettingsRoute] = [
-            .profile: .account, .thresholds: .thresholds, .kit: .equipment, .free: .availability, .sources: .sources, .notices: .notifications,
+            .profile: .account, .healthy: .health, .thresholds: .thresholds, .kit: .equipment, .free: .availability, .sources: .sources, .notices: .notifications,
             .followed: .features, .mine: .privacy, .opinion: .feedback,
         ]
         guard state == .me || state == .tested || routes[state] != nil else { return nil }
@@ -35,6 +35,32 @@ private struct SteelMeDemoPage: View {
         } else {
             SteelMePage(store: store, open: { _ in })
         }
+    }
+}
+
+private actor SteelDemoHealth: HealthGroundServing {
+    private var grounds = [HealthGroundInput(key: "asthma", stage: "controlled"), HealthGroundInput(key: "cardiovascular", stage: "cleared")]
+    func healthGrounds(token _: String) async throws -> [HealthGroundInput] { grounds }
+    func replaceHealthGrounds(_ next: [HealthGroundInput], token _: String) async throws { grounds = next }
+}
+
+/// Asks about breath after a session, and answers as the server does.
+actor SteelDemoAsking: PostSessionCheckInServing {
+    private var asked = V1HealthCheckIn(key: "asthma", question: String(localized: "Ton souffle ?"), answers: [
+        .init(id: "normal", label: String(localized: "Normal")), .init(id: "short", label: String(localized: "Un peu court")),
+        .init(id: "wheezing", label: String(localized: "Sifflant"), detail: String(localized: "Ou toux, poitrine serrée")),
+    ])
+
+    func postSessionStatus(activityId _: String, token _: String) async throws -> V1PostSessionStatus {
+        V1PostSessionStatus(checkIn: nil, adaptFocus: asked.answered == "wheezing" ? "Allège la suite." : nil, health: asked)
+    }
+
+    func answerPostSession(_: V1PostSessionCheckIn, answer _: String, token: String) async throws -> V1PostSessionStatus { try await postSessionStatus(activityId: "", token: token) }
+
+    func answerHealth(_: String, answer: String, activityId: String, token: String) async throws -> V1PostSessionStatus {
+        asked.answered = answer
+        asked.advice = answer == "wheezing" ? String(localized: "Garde ton traitement sur toi et parles-en à ton médecin. D’ici là, le plan reste facile. Si tu as du mal à respirer au repos, appelle les secours.") : nil
+        return try await postSessionStatus(activityId: activityId, token: token)
     }
 }
 
