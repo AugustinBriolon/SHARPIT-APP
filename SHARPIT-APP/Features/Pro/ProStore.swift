@@ -129,7 +129,8 @@ final class ProStore {
 
     /// Retries until the account token is known so the paywall never offers a purchase without it.
     func ensureAppAccountToken(using knownToken: String? = nil) async {
-        guard appAccountToken == nil else { return }
+        // Several pages ask at once: one of them is enough.
+        guard appAccountToken == nil, !isFetchingAccountToken else { return }
         isFetchingAccountToken = true
         defer { isFetchingAccountToken = false }
         do {

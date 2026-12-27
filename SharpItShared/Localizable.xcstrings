@@ -60574,6 +60574,22 @@
         }
       }
     },
+    "Synchronisé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synced"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisé"
+          }
+        }
+      }
+    },
     "Synchronisé " : {
       "localizations" : {
         "en" : {

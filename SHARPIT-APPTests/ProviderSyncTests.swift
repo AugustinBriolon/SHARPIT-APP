@@ -126,3 +126,16 @@ private func store(_ stub: StubSync) -> ProviderSyncStore {
     #expect(AppleCalendarSync.busyInterval(start: start, end: start.addingTimeInterval(-60)) == nil)
     #expect(AppleCalendarSync.busyInterval(start: start, end: start.addingTimeInterval(1_800)) != nil)
 }
+
+/// The toast says « Synchronisé » on this figure: a pull that failed must not count as one.
+@MainActor
+@Test func onlyAPullThatLandsIsCounted() async {
+    let sync = store(StubSync(calls: SyncCalls(), last: nil))
+    _ = await sync.syncNow()
+    #expect(sync.landed == 1)
+
+    let refused = store(StubSync(calls: SyncCalls(), last: nil, pullError: .server))
+    _ = await refused.syncNow()
+    #expect(refused.landed == 0)
+    #expect(refused.state == .failed)
+}

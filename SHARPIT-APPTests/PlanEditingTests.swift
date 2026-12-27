@@ -314,6 +314,46 @@ private func sessionIds(in plan: PlanStore) -> [String] {
     #expect(mutator.calls.map(\.method) == ["DELETE"])
 }
 
+/// Read again after each deletion, a week emptied by hand asked for two hundred pages (2026-12-27).
+@MainActor
+@Test func sixDeletionsReadThePlanAgainOnce() async throws {
+    let today = calendar.startOfDay(for: .now)
+    let sessions = (1...6).map { V1PlannedSessionItem(id: "s\($0)", date: today, type: "RUN") }
+    let plan = await loadedPlan(with: sessions)
+    let mutator = RecordingMutator()
+    let editor = PlanEditor(mutator: mutator, tokenProvider: { "tok" }, plan: plan, quiet: .milliseconds(300))
+    var reads = 0
+    editor.onChanged = { reads += 1 }
+
+    for session in sessions {
+        editor.delete(session)
+        try await Task.sleep(for: .milliseconds(30))
+    }
+    #expect(sessionIds(in: plan).isEmpty)
+    #expect(reads == 0)
+
+    for _ in 0..<100 where reads == 0 { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(400))
+    #expect(mutator.calls.count == 6)
+    #expect(reads == 1)
+}
+
+@MainActor
+@Test func leavingTheAppReadsAWaitingChangeAtOnce() async throws {
+    let session = V1PlannedSessionItem(id: "s1", date: calendar.startOfDay(for: .now), type: "RUN")
+    let mutator = RecordingMutator()
+    let editor = PlanEditor(mutator: mutator, tokenProvider: { "tok" }, plan: await loadedPlan(with: [session]), quiet: .seconds(60))
+    var reads = 0
+    editor.onChanged = { reads += 1 }
+
+    editor.delete(session)
+    for _ in 0..<50 where mutator.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(50))
+    editor.flush()
+    editor.flush()
+    #expect(reads == 1)
+}
+
 @MainActor
 @Test func anEditShowsAtOnceAndSendsOnlyTheChange() async throws {
     let today = calendar.startOfDay(for: .now)

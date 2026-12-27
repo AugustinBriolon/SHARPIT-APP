@@ -148,7 +148,7 @@ private struct SteelPages<Shipped: View>: View {
         linker = sessions
         let plan = PlanStore(client: sessions, activityClient: activities, tokenProvider: tokenProvider)
         _plan = State(initialValue: plan)
-        let editor = PlanEditor(mutator: sessions, tokenProvider: tokenProvider, plan: plan)
+        let editor = PlanEditor(mutator: sessions, tokenProvider: tokenProvider, plan: plan, quiet: .seconds(3))
         _editor = State(initialValue: editor)
         let desk = SteelSessionDesk(editor: editor, sessions: sessions, activities: activities, tokenProvider: tokenProvider) {
             guard let syncing else { return false }
@@ -301,6 +301,7 @@ private struct SteelPages<Shipped: View>: View {
         .onChange(of: plan.selectedOffset) { Task { await plan.loadAroundSelection() } }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
+                editor.flush()
                 CoachReplyLiveActivityController.shared.startIfNeeded(
                     conversationId: coach.talk.conversationId ?? "", question: coach.talk.messages.last { $0.role == .user }?.text, isReplying: coach.talk.isReplying
                 )

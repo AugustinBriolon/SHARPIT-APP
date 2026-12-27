@@ -54,6 +54,39 @@ import Testing
     }
 }
 
+@MainActor
+@Suite struct SharpitToastStoryTests {
+    @Test func workEndsInTheToastItStartedIn() async throws {
+        let center = SharpitToastCenter()
+        let token = center.begin("Synchronisation…")
+        center.settle(token, "Synchronisé", tone: .success)
+        #expect(center.current?.tone == .syncing, "a ring closed at once reads as a flash")
+
+        try await Task.sleep(for: SharpitToastCenter.shortestWork + .milliseconds(200))
+        #expect(center.current?.message == "Synchronisé")
+        #expect(center.current?.tone == .success)
+    }
+
+    @Test func aSuccessSweptAwayStaysUnsaidButAFailureIsSaid() {
+        let center = SharpitToastCenter()
+        let token = center.begin("Synchronisation…")
+        center.dismissCurrent()
+        center.settle(token, "Synchronisé", tone: .success)
+        #expect(center.current == nil)
+
+        center.settle(token, "Synchronisation impossible", tone: .error)
+        #expect(center.current?.tone == .error)
+    }
+
+    @Test func aSuccessDoesNotTakeThePlaceOfSomethingNewer() {
+        let center = SharpitToastCenter()
+        let token = center.begin("Synchronisation…")
+        center.show("Séance liée", symbol: "link", tone: .success, autoDismissAfter: nil)
+        center.settle(token, "Synchronisé", tone: .success)
+        #expect(center.current?.message == "Séance liée")
+    }
+}
+
 @Suite struct SharpitToastBriefTests {
     @Test(arguments: [
         ("Pas de connexion internet. Vérifie ton réseau, puis réessaie.", "Pas de connexion internet"),

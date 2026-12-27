@@ -29,6 +29,8 @@ enum SteelDemo: String {
     case adjusting, adjusted, filling, writing, filled
     /// The race a session was run for.
     case linking
+    /// The toast, from its ring to its check, then to its warning.
+    case toasting
     /// The movements' pictures, taken; the figures, live.
     case figures
 
@@ -86,6 +88,17 @@ struct SteelDemoHost: View {
         .environment(toastCenter)
         .environment(Clerk.shared)
         .environment(\.locale, AppLanguage.locale)
+        .overlay(alignment: .top) { SharpitToastHost(center: toastCenter) }
+        .task {
+            while state == .toasting, !Task.isCancelled {
+                for isGood in [true, false] {
+                    let token = toastCenter.begin(String(localized: "Synchronisation…"))
+                    try? await Task.sleep(for: .seconds(2))
+                    toastCenter.settle(token, isGood ? String(localized: "Synchronisé") : String(localized: "Synchronisation impossible"), tone: isGood ? .success : .error)
+                    try? await Task.sleep(for: .seconds(isGood ? 3 : 4.5))
+                }
+            }
+        }
         .task {
             if [.week, .crossed, .session, .brick, .lift, .mobility, .chained].contains(state) { router.select(.plan) }
             if state == .season { router.select(.activity) }
