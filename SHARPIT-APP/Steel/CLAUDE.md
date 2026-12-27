@@ -60,7 +60,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **A session is drawn as blocks** (`SteelBlocks`, 2026-12-25: `SteelLine`, `SteelEffortLine`, what it replaces in one grey): as wide as it lasts, as high and warm as it asks. The line it was before read as a relief or a pulse.
 
-**A done session's page is named parts, evenly apart** (`SteelDonePage`, `docs/adr/0094`): one drawing under the bar, the course that unrolls into the line chosen (`SteelDoneHero`), the session in a sentence, every figure, « Ton ressenti », « L’avis du coach », « Comparée », the zones poured in one bar, the kilometres on the season's vertical line. **Its figures are only read, and none stands behind a fold** (the athlete, 2026-12-27). While it is read, `SteelDonePending` holds the same places empty: a sentence there made everything jump.
+**A done session's page is named parts, evenly apart** (`SteelDonePage`, `docs/adr/0094`): the course under the bar (`SteelDoneHero`), the session in a sentence, every figure, « Ton ressenti » answered on the page (`SteelFaceRow`), « L’avis du coach », « Comparée », the zones poured in one bar, « Tes graphiques » under them, the kilometres on the season's vertical line. **Its figures are only read, and none stands behind a fold** (the athlete, 2026-12-27). While it is read, `SteelDonePending` holds the same places empty: a sentence there made everything jump.
 
 **On Semaine every row has one size** and a touch on the rail opens the session: a row made larger broke its title over two lines.
 

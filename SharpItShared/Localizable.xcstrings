@@ -102385,18 +102385,34 @@
         }
       }
     },
-    "Parcours" : {
+    "Tes graphiques" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Course"
+            "value" : "Your charts"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parcours"
+            "value" : "Tes graphiques"
+          }
+        }
+      }
+    },
+    "Comparée %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compared %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparée %@"
           }
         }
       }

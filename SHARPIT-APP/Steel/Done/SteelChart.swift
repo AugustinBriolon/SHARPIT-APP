@@ -12,14 +12,11 @@ struct SteelChart: View {
     var ghost: SteelTrace.Ghost?
     var finger: Double?
     var tall: CGFloat = 150
-    /// Drawn from its start the first time it is seen.
-    var isTraced = true
     /// Where the finger stands in the session; nil once it leaves.
     let move: (Double?) -> Void
 
-    /// What the values take beside the line, and the hours under it.
-    static let labels: CGFloat = 38
-    static let hours: CGFloat = 20
+    /// What the values take beside the line.
+    private static let labels: CGFloat = 38
 
     var body: some View {
         VStack(spacing: 4) {
@@ -28,13 +25,13 @@ struct SteelChart: View {
                 trace.padding(.trailing, Self.labels)
             }
             .frame(height: tall + SteelTrace.head)
-            times.padding(.trailing, Self.labels).frame(height: Self.hours - 4)
+            times.padding(.trailing, Self.labels)
         }
     }
 
     private var trace: some View {
-        let line = SteelTrace(morph: morph, grown: 1, blend: blend, share: share, ghost: ghost, presence: ghost == nil ? 0 : 1, finger: finger, tall: tall)
-        return Group { if isTraced { line.steelTraced(duration: 1.6) } else { line } }
+        SteelTrace(morph: morph, grown: 1, blend: blend, share: share, ghost: ghost, presence: ghost == nil ? 0 : 1, finger: finger, tall: tall)
+            .steelTraced(duration: 1.6)
             .overlay {
                 GeometryReader { proxy in
                     Color.clear.contentShape(.rect).gesture(SteelReadingPan { x in
@@ -140,16 +137,6 @@ extension SteelMeasure.Kind {
         case .power: String(localized: "Puissance")
         case .climb: String(localized: "Relief")
         case .cadence: String(localized: "Cadence")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .heart: "heart.fill"
-        case .pace, .swimPace, .speed, .distance: "speedometer"
-        case .power: "bolt.fill"
-        case .climb: "mountain.2.fill"
-        case .cadence: "metronome.fill"
         }
     }
 }

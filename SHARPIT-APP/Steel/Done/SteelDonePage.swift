@@ -41,12 +41,10 @@ struct SteelDonePage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var run = 0.0
-    /// The course first; a line once one is asked for.
-    @State private var unrolled = 0.0
 
     var body: some View {
         ScrollView {
-            if let recording = store.recording, hasHero(recording) { SteelDeferred { hero(recording) } }
+            if let recording = store.recording, recording.hasRoute { hero(recording) }
             VStack(alignment: .leading, spacing: 0) {
                 if let recording = store.recording {
                     // What it was drawn as, then what it was: the same order for every sport.
@@ -78,7 +76,7 @@ struct SteelDonePage: View {
         }
         .steelScroll()
         // At rest over the map the bar has nothing to hide.
-        .scrollEdgeEffectHidden(store.recording?.hasRoute == true && unrolled == 0 && !isMoved, for: .top)
+        .scrollEdgeEffectHidden(store.recording?.hasRoute == true && !isMoved, for: .top)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, next in isMoved = next }
         // The bar takes the name once the sentence has gone under it.
         .onScrollGeometryChange(for: Bool.self) { [head = headDepth] in $0.contentOffset.y + $0.contentInsets.top > head } action: { _, next in
@@ -134,27 +132,11 @@ struct SteelDonePage: View {
 
     /// How far down the sentence stands.
     private var headDepth: CGFloat {
-        guard let recording = store.recording, hasHero(recording) else { return 60 }
-        return SteelDoneHero.height(hasRoute: recording.hasRoute, barHeight: barHeight) - barHeight + 50
-    }
-
-    /// A pool shows its lanes and a lift its body; every other session has a course, a line, or both.
-    private func hasHero(_ recording: SteelRecording) -> Bool {
-        !recording.detail.isLift && !showsLanes(recording) && (recording.hasRoute || !recording.lines.isEmpty)
+        store.recording?.hasRoute == true ? SteelDoneHero.height - barHeight + 50 : 60
     }
 
     private func hero(_ recording: SteelRecording) -> some View {
-        let ghost = ghost(for: recording)
-        return SteelDoneHero(
-            recording: recording, ground: SteelGrounds.shared.ground(of: store.id, for: .head), morph: morph, blend: blend, run: run, unrolled: recording.hasRoute ? unrolled : 1,
-            ghost: ghost, ghostName: ghost == nil ? nil : against == .plan ? String(localized: "En fond, ce qui était prévu") : String(localized: "En fond, la fois d’avant"),
-            finger: finger, barHeight: barHeight
-        ) { finger = $0 } pick: { kind in
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.9)) { unrolled = kind == nil ? 0 : 1 }
-            if let measure = recording.measure(kind) { show(measure) }
-        } expand: {
-            if recording.hasRoute, unrolled == 0 { isMapOpen = true } else { leaf = .lines }
-        }
+        SteelDoneHero(recording: recording, ground: SteelGrounds.shared.ground(of: store.id, for: .head), morph: morph, blend: blend, run: run) { isMapOpen = true }
         // From the very top of the screen: a scroll view starts its content under the bar.
         .padding(.top, -barHeight)
         // The route is run once, when its map is there.
@@ -162,7 +144,7 @@ struct SteelDonePage: View {
             guard isThere, run == 0 else { return }
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.6)) { run = 1 }
         }
-        .task { if recording.hasRoute { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .head) } }
+        .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .head) }
     }
 
     /// The session in a sentence, as Jour and Saison open, its sign as tall as two lines of it.
@@ -201,18 +183,16 @@ struct SteelDonePage: View {
         let detail = recording.detail, feeling = SessionFeeling(stored: detail.feeling)
         return VStack(alignment: .leading, spacing: 0) {
             SteelHead(title: String(localized: "Ton ressenti")).padding(.bottom, 4)
-            SteelItem(name: String(localized: "L’effort")) {
-                GlassFaces(
-                    name: String(localized: "Ton effort"), text: detail.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst } ?? String(localized: "comment ?"), faces: .efforts,
-                    chosen: detail.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: $0)) }, size: 16
-                ) { place in withAnimation(.snappy) { store.answer(SteelEffortWord.allCases[place]) } }
+            VStack(spacing: 22) {
+                SteelFaceRow(
+                    name: String(localized: "L’effort"), faces: .efforts,
+                    chosen: detail.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: $0)) }
+                ) { place in withAnimation(SharpitMotion.gated(.snappy)) { store.answer(SteelEffortWord.allCases[place]) } }
+                SteelFaceRow(
+                    name: String(localized: "Tes sensations"), faces: .feelings, chosen: feeling.flatMap { SessionFeeling.allCases.firstIndex(of: $0) }
+                ) { place in withAnimation(SharpitMotion.gated(.snappy)) { store.answer(SessionFeeling.allCases[place]) } }
             }
-            SteelItem(name: String(localized: "Tes sensations")) {
-                GlassFaces(
-                    name: String(localized: "Ton ressenti"), text: feeling?.storedValue.lowercasedFirst ?? String(localized: "comment ?"), faces: .feelings,
-                    chosen: feeling.flatMap { SessionFeeling.allCases.firstIndex(of: $0) }, size: 16
-                ) { place in withAnimation(.snappy) { store.answer(SessionFeeling.allCases[place]) } }
-            }
+            .padding(.top, 10)
         }
     }
 
@@ -260,6 +240,45 @@ struct SteelDonePage: View {
             // The distance and the time are in the sentence.
             ForEach(recording.measures.filter { $0.kind != .distance }) { SteelFact(value: $0.total, name: $0.unit) }
             ForEach(recording.figures + SteelDoneFacts.facts(of: recording), id: \.name) { SteelFact(value: $0.value, name: $0.name) }
+        }
+    }
+
+    /// The lines, one at a time, and the way to all of them.
+    @ViewBuilder
+    private func graphs(_ recording: SteelRecording) -> some View {
+        let lines = recording.lines
+        if !lines.isEmpty, !recording.detail.isLift {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 12) {
+                    SteelHead(title: String(localized: "Tes graphiques"))
+                    if lines.count > 1 { SteelExpandButton(name: String(localized: "Toutes les courbes")) { leaf = .lines } }
+                }
+                if lines.count > 1 { SteelLinePicker(lines: lines, shown: shown, pick: show).padding(.top, 12) }
+                SteelDeferred { graph(recording) }.padding(.top, 12)
+            }
+            .padding(.top, Self.gap)
+        }
+    }
+
+    @ViewBuilder
+    private func graph(_ recording: SteelRecording) -> some View {
+        if let measure = measure(shown) {
+            let ghost = ghost(for: recording), axis = max(ghost?.axis ?? 1, 0.01)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(finger.map { recording.moment(of: measure, at: $0) } ?? measure.summary ?? measure.kind.name).font(SteelType.row).monospacedDigit().minimumScaleFactor(0.75)
+                if ghost != nil {
+                    Text(against == .plan ? "En fond, ce qui était prévu" : "En fond, la fois d’avant").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+                }
+                SteelChart(
+                    morph: morph, blend: blend, seconds: (recording.detail.duration ?? 0) * axis, share: min(1, 1 / axis), ghost: ghost?.drawn, finger: finger,
+                    tall: recording.detail.type == .hike ? 200 : 150
+                ) { finger = $0 }
+                    .accessibilityElement()
+                    .accessibilityLabel("Ta séance minute par minute")
+                    .accessibilityValue(finger.map { recording.moment(of: measure, at: $0) } ?? "")
+                    .accessibilityAdjustableAction { finger = min(1, max(0, (finger ?? 0) + ($0 == .increment ? 0.05 : -0.05))) }
+            }
+            .lineLimit(1)
         }
     }
 
@@ -313,6 +332,7 @@ struct SteelDonePage: View {
             }
             if recording.detail.isLift { lifted(recording).padding(.top, 26) }
             if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, Self.gap) }
+            graphs(recording)
             SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, Self.gap)
             SteelDoneDoors(store: store, recording: recording, small: moment(recording))
             pains
@@ -328,12 +348,15 @@ struct SteelDonePage: View {
         }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                SteelHead(title: String(localized: "Comparée")).fixedSize()
-                GlassMenu(word(for: against), size: 17, choices: comparisons.map { option in
-                    SteelChoice(title: word(for: option).trimmingCharacters(in: ["."]).capitalizedStart, isChosen: option == against) {
-                        withAnimation(.smooth(duration: 0.6)) { self.against = option }
-                    }
-                })
+                // With nothing else to compare it to, there is nothing to touch.
+                SteelHead(title: comparisons.count > 1 ? String(localized: "Comparée") : String(localized: "Comparée \(word(for: against).trimmingCharacters(in: ["."]))")).fixedSize()
+                if comparisons.count > 1 {
+                    GlassMenu(word(for: against), size: 17, choices: comparisons.map { option in
+                        SteelChoice(title: word(for: option).trimmingCharacters(in: ["."]).capitalizedStart, isChosen: option == against) {
+                            withAnimation(.smooth(duration: 0.6)) { self.against = option }
+                        }
+                    })
+                }
                 Spacer(minLength: 0)
                 if against == .plan, let score = recording.detail.plannedSession?.analysis?.complianceScore { SteelScore(score: Int(score.rounded())) }
             }

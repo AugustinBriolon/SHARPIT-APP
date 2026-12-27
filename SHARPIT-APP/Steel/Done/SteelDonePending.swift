@@ -8,7 +8,7 @@ struct SteelDonePending: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Rectangle().frame(height: SteelDoneHero.height(hasRoute: true, barHeight: barHeight))
+            Rectangle().frame(height: SteelDoneHero.height)
                 .mask { LinearGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                 .padding(.horizontal, -24).padding(.top, -barHeight)
             HStack(spacing: 14) {

@@ -12,7 +12,10 @@ The athlete found the page of a done session confusing: five figures out of six 
 
 ## Decision
 
-- **One drawing heads the page: the course unrolls into the line** (`SteelDoneHero`). The route has the same 241 points as every line, so choosing the heart or the pace pulls it off the map, start first, until it is that line. One control under it, one piece of glass with a dark seat like the app's own bar, chooses the course or a line; beside it, one button shows the same thing larger (the whole map, or every line together). A pool heads its page with its lanes, a lift with the body.
+- **The course alone heads the page** (`SteelDoneHero`), with one button to see it whole. A pool heads its page with its lanes, a lift with the body.
+- **The lines have their own section, « Tes graphiques », under the zones**: one at a time, chosen right above, and one button for all of them together.
+- **How it felt is answered on the page** (`SteelFaceRow`): both scales are shown whole and one touch answers.
+- **Nothing looks like a button when it has one answer**: « Comparée au plan » is plain words until there is another session to compare to.
 - **Then the session in a sentence** (« Tempo, 7,4 km en 40:12. »), as Jour and Saison open, its sport's sign as tall as two lines of it; then its figures, which are only read.
 - **A finger sideways reads the line, up or down it scrolls the page.**
 - **A line has marks** (`SteelChart`): the athlete's own zones for heart and power, round values for the rest, and the time below.
@@ -21,7 +24,7 @@ The athlete found the page of a done session confusing: five figures out of six 
 - **The zones are poured in one bar**, each told under it with its time, its share and the values it runs between.
 - **A session is shared as a poster**: on its map, on ink, or with no background. It is a PNG, and Apple's map keeps its name on it.
 
-A first version laid all this out as the recording did (sign over name over rows of small icons, pills on the map, tables with bars). The athlete refused it the same day: « copier-coller », no design of our own. A second kept the map and the line apart, with three rows of controls between them and a sign that floated over the streets: enlarging or adding pieces one by one had left no whole. **A reference gives what a page can do, never how it is laid out**: that comes from what the app already draws.
+A first version laid all this out as the recording did (sign over name over rows of small icons, pills on the map, tables with bars). The athlete refused it the same day: « copier-coller », no design of our own. A second kept the map and the line apart, with three rows of controls between them and a sign that floated over the streets: enlarging or adding pieces one by one had left no whole. A third unrolled the route into the line chosen, one drawing for both: it was refused too, the athlete wants the map to stay a map and the charts apart. **A reference gives what a page can do, never how it is laid out**: that comes from what the app already draws.
 
 Left out: cards around each part and a badge out of 100 (our look has neither), the order of the lines set by hand, and what we do not measure: the heart in the minutes after the session, and the share of each muscle in a run.
 
