@@ -2,20 +2,22 @@ import SwiftUI
 
 /// A session on its way: the page's own places, empty, so that nothing moves once it is read.
 struct SteelDonePending: View {
+    let barHeight: CGFloat
     @State private var isPale = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 14) {
+            Rectangle().frame(height: SteelRouteHead.height)
+                .mask { LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                .padding(.horizontal, -24).padding(.top, -barHeight)
+            VStack(alignment: .leading, spacing: 12) {
                 Circle().frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 8) {
-                    line(150, 20)
-                    line(70, 12)
-                }
+                line(170, 22)
+                line(220, 12)
+                line(110, 12)
             }
-            .frame(minHeight: 74)
-            RoundedRectangle(cornerRadius: 20, style: .continuous).frame(height: SteelGround.pageSize.height).padding(.top, 18)
+            .padding(.top, -58)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 18) {
                 ForEach(0..<9, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: 8) {

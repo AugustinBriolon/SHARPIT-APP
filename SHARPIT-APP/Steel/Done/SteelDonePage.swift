@@ -24,6 +24,18 @@ struct SteelDonePage: View {
     @State private var checking: PainReassessment?
     @State private var isCorrecting = false
     @State private var isPickingGoal = false
+    @State private var isSharing = false
+    /// « lines » : every line together, pushed over this page.
+    @State private var leaf: Leaf?
+    /// The name while it is written.
+    @State private var naming: String?
+    @FocusState private var isNaming: Bool
+    /// The head has gone under the bar, which then says the session's name.
+    @State private var isUnder = false
+    @State private var barHeight: CGFloat = 116
+
+    private enum Leaf: Hashable { case lines }
+
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,12 +44,13 @@ struct SteelDonePage: View {
 
     var body: some View {
         ScrollView {
+            if let recording = store.recording, recording.hasRoute { map(recording) }
             VStack(alignment: .leading, spacing: 0) {
                 if let recording = store.recording {
-                    head(recording).padding(.top, 10)
+                    head(recording).padding(.top, recording.hasRoute ? -58 : 10)
                     record
                     reached(recording)
-                    SteelDeferred { drawing(recording) }.padding(.top, 18)
+                    SteelDeferred { drawing(recording) }.padding(.top, 22)
                     if SteelRace.legs(of: recording.detail).count > 1 {
                         SteelRacedLegs(detail: recording.detail) { open(.activity($0)) }.padding(.top, 34)
                     }
@@ -51,7 +64,7 @@ struct SteelDonePage: View {
                     .padding(.top, 8)
                     Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
                 } else {
-                    SteelDonePending().padding(.top, 10)
+                    SteelDonePending(barHeight: barHeight)
                 }
             }
             .animation(SharpitMotion.gated(.smooth(duration: 0.3)), value: store.recording == nil)
@@ -60,7 +73,18 @@ struct SteelDonePage: View {
             .padding(.bottom, 32)
         }
         .steelScroll()
-        .steelBar(store.recording.map { SteelWords.date($0.detail.date) } ?? "", choices: menu, openCoach: discuss)
+        // Over the map the bar has nothing to hide.
+        .scrollEdgeEffectHidden(store.recording?.hasRoute == true && !isUnder, for: .top)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > (store.recording?.hasRoute == true ? 250 : 60) } action: { _, next in
+            withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder = next }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
+        .steelBar(isUnder ? store.recording?.detail.said.name ?? "" : "", choices: menu, openCoach: discuss)
+        .toolbar {
+            if store.recording != nil {
+                ToolbarItem(placement: .topBarTrailing) { Button("Partager", systemImage: "square.and.arrow.up") { isSharing = true } }
+            }
+        }
         .steelPage()
         .task { await store.load() }
         .onChange(of: store.recording?.opening, initial: true) { _, kind in if shown == nil || !isKnown(shown) { shown = kind } }
@@ -70,6 +94,8 @@ struct SteelDonePage: View {
                 SteelMapPage(recording: recording, small: moment(recording), kind: shown)
             }
         }
+        .steelSheet(isPresented: $isSharing) { if let recording = store.recording { SteelDoneSharePage(recording: recording) } }
+        .steelPush(item: $leaf) { _ in if let recording = store.recording { SteelLinesPage(recording: recording, small: recording.detail.said.name) } }
         .steelSheet(item: $checking) { pain in
             if let zones = store.zones { SteelCheckPage(zones: zones, zone: pain.zone, after: store.zoneSession) { await store.checkin(pain, $0) } }
         }
@@ -94,23 +120,63 @@ struct SteelDonePage: View {
     private func moment(_ recording: SteelRecording) -> String {
         let detail = recording.detail
         let name = detail.said.name
-        return String(localized: "\(name), \(SteelWords.inline(SteelWords.date(detail.date))) à \(SteelMomentLine.hour(of: detail.date))")
+        return String(localized: "\(name), \(SteelWords.inline(SteelWords.date(detail.date))) à \(SteelMomentLines.hour(of: detail.date))")
     }
 
     /// Between two parts of the page.
     private static let gap: CGFloat = 40
 
-    /// What it was and when: its name, never a question.
+    /// The course, whole when touched.
+    private func map(_ recording: SteelRecording) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            Button { isMapOpen = true } label: {
+                SteelDeferred {
+                    SteelRouteHead(ground: SteelGrounds.shared.ground(of: store.id, for: .head), morph: morph, blend: blend, run: run, finger: finger)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(mapLabel(recording))
+            .accessibilityHint("Ouvre la carte entière")
+            SteelSoftButton(String(localized: "Carte"), symbol: "map") { isMapOpen = true }.padding(.trailing, 24).padding(.bottom, 14).accessibilityHidden(true)
+        }
+        // From the very top of the screen: a scroll view starts its content under the bar.
+        .padding(.top, -barHeight)
+        // The route is run again once, when its map is there.
+        .onChange(of: SteelGrounds.shared.ground(of: store.id, for: .head) != nil, initial: true) { _, isThere in
+            guard isThere, run == 0 else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.6)) { run = 1 }
+        }
+        .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .head) }
+    }
+
+    /// What it was, when and where.
     private func head(_ recording: SteelRecording) -> some View {
         let detail = recording.detail
-        return HStack(alignment: .center, spacing: 14) {
-            SteelSportTile(sport: detail.face, type: detail.type)
-            VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 10) {
+            SteelSportTile(sport: detail.face, type: detail.type).background(SharpitColor.card, in: .circle)
+            if let naming {
+                TextField("Titre", text: Binding(get: { naming }, set: { self.naming = $0 }))
+                    .font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.4)
+                    .submitLabel(.done).focused($isNaming)
+                    .onAppear { isNaming = true }
+                    .onSubmit(rename)
+                    .onChange(of: isNaming) { _, isWriting in if !isWriting { rename() } }
+            } else {
                 Text(detail.said.name)
-                    .font(SteelType.font(24, weight: .semibold, relativeTo: .title2)).tracking(-0.4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                SteelMomentLine(detail: detail).padding(.vertical, -8)
+                    .font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             }
+            SteelMomentLines(detail: detail)
         }
+    }
+
+    private func rename() {
+        guard let name = naming?.trimmingCharacters(in: .whitespacesAndNewlines), let detail = store.recording?.detail else { return }
+        naming = nil
+        guard !name.isEmpty else { return }
+        var draft = ActivityDraft(detail: detail)
+        draft.title = name
+        store.correct(draft)
     }
 
     /// The two answers only the athlete has.
@@ -174,36 +240,16 @@ struct SteelDonePage: View {
                 SteelWorkedBody(sets: recording.detail.strengthSets)
             } else if showsLanes(recording) {
                 SteelSwimLanes(recording: recording)
-            } else if recording.hasRoute, recording.detail.type != .hike {
-                Button { isMapOpen = true } label: {
-                    SteelRoutePlate(
-                        ground: SteelGrounds.shared.ground(of: store.id, for: .plate), morph: morph, grown: 1,
-                        blend: blend, run: run, finger: finger, label: mapLabel(recording)
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Ouvre la carte entière")
-                // The route is run again once, when its map is there.
-                .onChange(of: SteelGrounds.shared.ground(of: store.id, for: .plate) != nil, initial: true) { _, isThere in
-                    guard isThere, run == 0 else { return }
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.6)) { run = 1 }
-                }
-                .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .plate) }
             }
             // A lift's own figures stand under what was lifted: a strength session has no route and no pace.
             if !recording.detail.isLift { figures(recording).padding(.top, 22) }
             if measure(shown) != nil, !showsLanes(recording), !recording.detail.isLift {
                 line(recording).padding(.top, 34)
-                if let summary = measure(shown)?.summary {
-                    Text(summary).font(SteelType.note).foregroundStyle(SharpitColor.slate).monospacedDigit().contentTransition(.opacity).padding(.top, 8)
-                }
+                Text(measure(shown).flatMap { measure in finger.map { recording.moment(of: measure, at: $0) } ?? measure.summary } ?? " ")
+                    .font(SteelType.note).foregroundStyle(SharpitColor.slate).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).padding(.top, 8)
                 trace(recording).padding(.top, 2)
                 if ghost(for: recording) != nil {
                     Text(against == .plan ? "En fond, ce qui était prévu" : "En fond, la fois d’avant").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 8)
-                }
-                if recording.detail.type == .hike, recording.hasRoute {
-                    SteelSoftButton(String(localized: "Voir la carte"), symbol: "map") { isMapOpen = true }
-                        .padding(.top, 20)
                 }
             }
         }
@@ -213,7 +259,7 @@ struct SteelDonePage: View {
     private func showsLanes(_ recording: SteelRecording) -> Bool { recording.detail.type == .swim && !recording.swim.isEmpty }
 
     /// A hike is its relief.
-    private var traceHeight: CGFloat { store.recording?.detail.type == .hike ? 220 : SteelTrace.large }
+    private var traceHeight: CGFloat { store.recording?.detail.type == .hike ? 220 : 150 }
 
     private func mapLabel(_ recording: SteelRecording) -> String {
         String(localized: "Ton parcours, \(recording.detail.distanceM.map(SteelMeasureWords.kilometres) ?? "")")
@@ -224,56 +270,28 @@ struct SteelDonePage: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 3)
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
             if let length = SteelDoneFacts.length(of: recording.detail) { SteelFact(value: length, name: String(localized: "durée")) }
-            // Under a finger on the line, each one says that moment.
-            ForEach(recording.measures) { measure in
-                SteelFact(value: finger.map(measure.reading) ?? measure.total, name: finger == nil ? measure.unit : unit(of: measure, in: recording))
-                    .monospacedDigit().contentTransition(.numericText())
-            }
+            ForEach(recording.measures) { SteelFact(value: $0.total, name: $0.unit) }
             ForEach(recording.figures + SteelDoneFacts.facts(of: recording), id: \.name) { SteelFact(value: $0.value, name: $0.name) }
         }
     }
 
-    /// What the line can show. A distance is drawn as its speed: it is only offered where no pace is. A heart
-    /// with its own line below is not offered twice.
-    private func lines(of recording: SteelRecording) -> [SteelMeasure] {
-        let isApart = SteelMeasureReading.heartStandsApart(recording.measures)
-        let hasPace = recording.measures.contains { [.pace, .speed, .swimPace].contains($0.kind) && $0.isDrawn }
-        return recording.measures.filter { $0.isDrawn && !($0.kind == .distance && hasPace) && !($0.kind == .heart && isApart) }
-    }
-
-    /// The line's name, and the choice of another one right above it.
+    /// The line's name, the choice of another one right above it, and the way to all of them.
     @ViewBuilder
     private func line(_ recording: SteelRecording) -> some View {
-        let lines = lines(of: recording)
+        let lines = recording.lines
         if lines.count > 1 {
             let choice = Picker("Courbe", selection: Binding(get: { shown }, set: { kind in lines.first { $0.kind == kind }.map(show) })) {
-                ForEach(lines) { Text(Self.name(of: $0.kind)).tag(Optional($0.kind)) }
+                ForEach(lines) { Text($0.kind.name).tag(Optional($0.kind)) }
             }
             VStack(alignment: .leading, spacing: 10) {
-                SteelHead(title: String(localized: "Minute par minute"))
+                HStack(spacing: 12) {
+                    SteelHead(title: String(localized: "Minute par minute"))
+                    GlassWord(String(localized: "Toutes"), size: 15) { leaf = .lines }.accessibilityLabel("Toutes les courbes")
+                }
                 if typeSize.isAccessibilitySize { choice.pickerStyle(.menu) } else { choice.pickerStyle(.segmented) }
             }
         } else {
             SteelHead(title: Self.title(of: shown))
-        }
-    }
-
-    private static func name(of kind: SteelMeasure.Kind) -> String {
-        switch kind {
-        case .heart: String(localized: "Cœur")
-        case .pace, .swimPace: String(localized: "Allure")
-        case .speed, .distance: String(localized: "Vitesse")
-        case .power: String(localized: "Puissance")
-        case .climb: String(localized: "Relief")
-        case .cadence: String(localized: "Cadence")
-        }
-    }
-
-    private func unit(of measure: SteelMeasure, in recording: SteelRecording) -> String {
-        switch measure.kind {
-        case .distance: String(localized: "à \(Int((finger ?? 0) * (recording.detail.duration ?? 0) / 60)) min")
-        case .climb: String(localized: "d’altitude")
-        default: measure.unit
         }
     }
 
@@ -298,32 +316,14 @@ struct SteelDonePage: View {
     }
 
     private func trace(_ recording: SteelRecording) -> some View {
-        let ghost = ghost(for: recording)
-        let share = ghost.map { min(1, 1 / max($0.axis, 0.01)) } ?? 1
-        return GeometryReader { proxy in
-            SteelTrace(
-                morph: morph, grown: 1, blend: blend, share: share,
-                ghost: ghost?.drawn, presence: ghost == nil ? 0 : 1, finger: finger, tall: traceHeight
-            )
-            .steelTraced(duration: 1.6)
-            .contentShape(.rect)
-            .overlay {
-                Color.clear.contentShape(.rect).gesture(
-                    DragGesture(minimumDistance: 6)
-                        .onChanged { touch in
-                            let next = min(1, max(0, touch.location.x / (proxy.size.width * share)))
-                            if Int(next * 40) != finger.map({ Int($0 * 40) }) { SharpitHaptics.play(.notch(major: false)) }
-                            finger = next
-                        }
-                        .onEnded { _ in withAnimation(.snappy) { finger = nil } }
-                )
-            }
-        }
-        .frame(height: SteelTrace.head + traceHeight)
-        .accessibilityElement()
-        .accessibilityLabel("Ta séance minute par minute")
-        .accessibilityValue(finger.flatMap { at in measure(shown).map { "\($0.reading(at: at)) \($0.unit)" } } ?? "")
-        .accessibilityAdjustableAction { finger = min(1, max(0, (finger ?? 0) + ($0 == .increment ? 0.05 : -0.05))) }
+        let ghost = ghost(for: recording), axis = max(ghost?.axis ?? 1, 0.01)
+        return SteelChart(
+            morph: morph, blend: blend, seconds: (recording.detail.duration ?? 0) * axis, share: min(1, 1 / axis), ghost: ghost?.drawn, finger: finger, tall: traceHeight
+        ) { finger = $0 }
+            .accessibilityElement()
+            .accessibilityLabel("Ta séance minute par minute")
+            .accessibilityValue(finger.flatMap { at in measure(shown).map { recording.moment(of: $0, at: at) } } ?? "")
+            .accessibilityAdjustableAction { finger = min(1, max(0, (finger ?? 0) + ($0 == .increment ? 0.05 : -0.05))) }
     }
 
     /// What stands behind the line, and how long the axis is against this session.
@@ -368,15 +368,11 @@ struct SteelDonePage: View {
             }
             if recording.detail.isLift { lifted(recording).padding(.top, 26) }
             if !recording.heartZones.isEmpty || !recording.powerZones.isEmpty { SteelZones(recording: recording).padding(.top, Self.gap) }
-            if SteelMeasureReading.heartStandsApart(recording.measures), let heart = recording.measures.first(where: { $0.kind == .heart }), heart.isDrawn {
-                SteelHead(title: String(localized: "Ton cœur"), trailing: String(localized: "\(heart.total) battements")).padding(.top, Self.gap)
-                SteelRanLine(measure: heart.alone, ink: .rose).frame(height: 90).padding(.top, 8)
-            }
             SteelDoneRules(recording: recording, usualDay: usualDay).padding(.top, Self.gap)
             SteelDoneDoors(store: store, recording: recording, small: moment(recording))
             pains
             kept(recording)
-            if !recording.splits.isEmpty { SteelKilometres(rows: recording.splits, type: recording.detail.type).padding(.top, Self.gap) }
+            if !recording.splits.isEmpty { SteelKilometres(recording: recording).padding(.top, Self.gap) }
         }
     }
 
@@ -522,6 +518,10 @@ struct SteelDonePage: View {
         }
         if let planned = detail.plannedSession, planned.id != nil {
             choices.append(choice(String(localized: "La détacher du plan"), planned.title.map { String(localized: "Ce n’était pas « \($0) »") }, symbol: "calendar.badge.minus") { withAnimation(.smooth) { store.detach() } })
+        }
+        // A session of the plan wears the plan's name: another one would not show.
+        if store.mutator != nil, detail.plannedSession?.title == nil {
+            choices.append(choice(String(localized: "Modifier le titre"), symbol: "character.cursor.ibeam") { naming = detail.title ?? detail.said.name })
         }
         if store.mutator != nil {
             choices.append(choice(String(localized: "Corriger les chiffres"), symbol: "pencil") { isCorrecting = true })

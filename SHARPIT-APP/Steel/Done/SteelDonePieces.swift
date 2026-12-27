@@ -111,71 +111,66 @@ struct SteelDoneRules: View {
     }
 }
 
-/// Time in each zone, poured in a straight length of the milled track. A zone touched stands out.
+/// Time in each zone, the hardest on top: how long, how much of the session, and between which values.
 struct SteelZones: View {
     let recording: SteelRecording
-    @State private var chosen: String?
     /// A ride with power reads on both; the power comes first.
     @State private var wantsPulse = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var areOfPower: Bool { !recording.powerZones.isEmpty && !wantsPulse }
 
     var body: some View {
         let zones = areOfPower ? recording.powerZones : recording.heartZones
-        let heats = Self.heats(zones.count)
-        let most = zones.indices.max { zones[$0].seconds < zones[$1].seconds } ?? 0
+        let heats = Self.heats(zones.count), whole = max(1, zones.reduce(0) { $0 + $1.seconds }), most = max(1, zones.map(\.seconds).max() ?? 1)
         VStack(alignment: .leading, spacing: 0) {
-            let said = zones.first { $0.id == chosen }.map(range) ?? String(localized: "surtout en zone \(most + 1)")
-            if recording.powerZones.isEmpty || recording.heartZones.isEmpty {
-                SteelHead(title: areOfPower ? String(localized: "Zones de puissance") : String(localized: "Zones cardio"), trailing: said)
-            } else {
-                SteelAsk(
-                    lead: String(localized: "Tes zones"), word: areOfPower ? String(localized: "en puissance") : String(localized: "en pouls"),
-                    choices: [reading(String(localized: "en puissance"), isPulse: false), reading(String(localized: "en pouls"), isPulse: true)], size: 22
-                )
-                Text(said).font(SteelType.note).foregroundStyle(SharpitColor.slate).contentTransition(.opacity)
-            }
-            SteelTrack(parts: zones.enumerated().map { index, zone in
-                .init(amount: zone.seconds, color: SteelColor.heat(heats[index]).opacity(chosen == nil || chosen == zone.id ? 1 : 0.22))
-            })
-            .padding(.top, 10)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 0, alignment: .leading)], alignment: .leading, spacing: 4) {
-                ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
-                    Button { withAnimation(.snappy) { chosen = chosen == zone.id ? nil : zone.id } } label: {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(zone.seconds < 30 ? "0" : SteelWords.duration(max(1, Int((zone.seconds / 60).rounded())))).font(SteelType.font(16, weight: .medium)).tracking(-0.4)
-                            HStack(spacing: 5) {
-                                Circle().fill(SteelColor.line(heats[index], isDark: colorScheme == .dark)).frame(width: 7, height: 7)
-                                Text("Zone \(index + 1)").font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
-                            }
-                        }
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .opacity(chosen == nil || chosen == zone.id ? 1 : 0.45)
-                        .contentShape(.rect)
+            HStack(spacing: 12) {
+                SteelHead(title: String(localized: "Tes zones"))
+                if !recording.powerZones.isEmpty, !recording.heartZones.isEmpty {
+                    Picker("Tes zones", selection: $wantsPulse.animation(.snappy)) {
+                        Text("Puissance").tag(false)
+                        Text("Cœur").tag(true)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityValue(range(zone))
+                    .pickerStyle(.segmented).fixedSize()
                 }
             }
-            .padding(.top, 12)
+            .padding(.bottom, 8)
+            ForEach(Array(zones.enumerated().reversed()), id: \.element.id) { index, zone in
+                row(index, zone, heat: heats[index], share: zone.seconds / whole, length: zone.seconds / most)
+            }
         }
     }
 
-    private func reading(_ title: String, isPulse: Bool) -> SteelChoice {
-        SteelChoice(title: title.capitalizedStart, isChosen: wantsPulse == isPulse) {
-            withAnimation(.snappy) {
-                wantsPulse = isPulse
-                chosen = nil
+    private func row(_ index: Int, _ zone: V1ActivityAnalysis.Zone, heat: Double, share: Double, length: Double) -> some View {
+        let isLarge = typeSize.isAccessibilitySize, isEmpty = zone.seconds < 30
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Zone \(index + 1)").font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline))
+                Text(range(zone)).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            }
+            .frame(width: isLarge ? nil : 92, alignment: .leading)
+            GeometryReader { proxy in
+                Capsule().fill(SharpitColor.divider)
+                if !isEmpty { Capsule().fill(SteelColor.line(heat, isDark: colorScheme == .dark)).frame(width: max(8, proxy.size.width * length)) }
+            }
+            .frame(height: 8)
+            HStack(spacing: 8) {
+                Text(isEmpty ? "0" : SteelWords.duration(max(1, Int((zone.seconds / 60).rounded())))).font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline)).frame(width: isLarge ? nil : 64, alignment: .trailing)
+                Text("\(Int((share * 100).rounded())) %").font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: isLarge ? nil : 42, alignment: .trailing)
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .monospacedDigit()
+        .frame(minHeight: 46)
+        .opacity(isEmpty ? 0.5 : 1)
+        .accessibilityElement(children: .combine)
     }
 
     private func range(_ zone: V1ActivityAnalysis.Zone) -> String {
-        let unit = areOfPower ? "W" : String(localized: "battements")
+        let unit = areOfPower ? "W" : "bpm"
         guard let low = zone.min.map({ Int($0.rounded()) }) else { return zone.label }
         guard let high = zone.max.map({ Int($0.rounded()) }) else { return String(localized: "dès \(low) \(unit)") }
         return low <= 0 ? String(localized: "sous \(high) \(unit)") : String(localized: "\(low) à \(high) \(unit)")
@@ -261,6 +256,12 @@ nonisolated enum SteelDoneFacts {
         detail.raceAnalysis?.total.deltaSec == nil ? detail.duration.map(SteelMeasureWords.clock) : SteelRace.length(of: detail)
     }
 
+    /// Every figure of the page, in its order.
+    @MainActor
+    static func all(of recording: SteelRecording) -> [(value: String, name: String)] {
+        (length(of: recording.detail).map { [($0, String(localized: "durée"))] } ?? []) + recording.measures.map { ($0.total, $0.unit) } + recording.figures + facts(of: recording)
+    }
+
     @MainActor
     static func facts(of recording: SteelRecording) -> [(value: String, name: String)] {
         let detail = recording.detail
@@ -280,7 +281,6 @@ nonisolated enum SteelDoneFacts {
             add(Double(detail.swimLengths.filter(\.active).count), String(localized: "longueurs"))
         }
         add(detail.calories, String(localized: "dépensées")) { "\(Int($0.rounded())) kcal" }
-        if let temperature = V1ActivityWeather(rawValue: detail.weather).temperature { facts.append(("\(Int(temperature.rounded())) °C", String(localized: "dehors"))) }
         // Said above already for a sport that has figures of its own.
         guard !recording.figures.isEmpty else { return facts }
         return facts.filter { ![String(localized: "battements max"), String(localized: "dépensées")].contains($0.name) }

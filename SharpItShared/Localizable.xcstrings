@@ -74865,22 +74865,6 @@
         }
       }
     },
-    "Voir la carte" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See the map"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voir la carte"
-          }
-        }
-      }
-    },
     "Ouvre la carte entière" : {
       "localizations" : {
         "en" : {
@@ -74925,22 +74909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "à %lld min"
-          }
-        }
-      }
-    },
-    "d’altitude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "altitude"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "d’altitude"
           }
         }
       }
@@ -76241,118 +76209,6 @@
         }
       }
     },
-    "Colorée par" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colored by"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colorée par"
-          }
-        }
-      }
-    },
-    "ton cœur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your heart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ton cœur"
-          }
-        }
-      }
-    },
-    "ton allure" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your pace"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ton allure"
-          }
-        }
-      }
-    },
-    "ta vitesse" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your speed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ta vitesse"
-          }
-        }
-      }
-    },
-    "ta puissance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your power"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ta puissance"
-          }
-        }
-      }
-    },
-    "le relief" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "the terrain"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "le relief"
-          }
-        }
-      }
-    },
-    "kilomètre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kilometre"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kilomètre"
-          }
-        }
-      }
-    },
     "Rejouer" : {
       "localizations" : {
         "en" : {
@@ -76561,22 +76417,6 @@
         }
       }
     },
-    "surtout en zone %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mostly in zone %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "surtout en zone %lld"
-          }
-        }
-      }
-    },
     "Zone %lld" : {
       "localizations" : {
         "en" : {
@@ -76717,22 +76557,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dépensées"
-          }
-        }
-      }
-    },
-    "dehors" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "outside"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dehors"
           }
         }
       }
@@ -77549,22 +77373,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "tes mollets"
-          }
-        }
-      }
-    },
-    "Ton cœur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your heart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton cœur"
           }
         }
       }
@@ -96753,22 +96561,6 @@
         }
       }
     },
-    "ta cadence" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your cadence"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ta cadence"
-          }
-        }
-      }
-    },
     "Tes zones" : {
       "localizations" : {
         "en" : {
@@ -96781,38 +96573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes zones"
-          }
-        }
-      }
-    },
-    "en puissance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "by power"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en puissance"
-          }
-        }
-      }
-    },
-    "en pouls" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "by heart rate"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en pouls"
           }
         }
       }
@@ -102589,6 +102349,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "normalisée"
+          }
+        }
+      }
+    },
+    "%@ d’altitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ d’altitude"
+          }
+        }
+      }
+    },
+    "zone %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zone %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zone %lld"
+          }
+        }
+      }
+    },
+    "à %@ et %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at %1$@ and %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à %@ et %@"
+          }
+        }
+      }
+    },
+    "Découpage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split by"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Découpage"
+          }
+        }
+      }
+    },
+    "Kilomètre %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilometre %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilomètre %@"
+          }
+        }
+      }
+    },
+    "Toutes les courbes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every line"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les courbes"
+          }
+        }
+      }
+    },
+    "Modifier le titre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit the title"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le titre"
+          }
+        }
+      }
+    },
+    "Carte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carte"
+          }
+        }
+      }
+    },
+    "%@, de %@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ to %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, de %@ à %@"
+          }
+        }
+      }
+    },
+    "Sans fond, à poser sur ta photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No background, to lay on your photo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans fond, à poser sur ta photo"
           }
         }
       }

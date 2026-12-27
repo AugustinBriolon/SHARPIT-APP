@@ -59,20 +59,10 @@ struct SteelRoutePlate: View, Animatable {
         .clipShape(.rect(cornerRadius: 20, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1) }
         .overlay {
-            if let ground { route(ground, scale: scale).transition(.opacity) }
+            if let ground { SteelRouteDrawing(way: ground.way, morph: morph, blend: blend, run: run, finger: finger, scale: scale).transition(.opacity) }
         }
         .accessibilityElement()
         .accessibilityLabel(label)
-    }
-
-    private func route(_ ground: SteelGround, scale: CGFloat) -> some View {
-        Canvas { context, size in
-            let way = ground.way.map { point in
-                CGPoint(x: size.width / 2 + point.x * scale, y: size.height / 2 + point.y * scale)
-            }
-            draw(Array(way.prefix(max(2, Int(run * Double(way.count))))), in: context, size: size)
-        }
-        .allowsHitTesting(false)
     }
 
     @ViewBuilder
@@ -82,20 +72,37 @@ struct SteelRoutePlate: View, Animatable {
         }
     }
 
-    private func draw(_ way: [CGPoint], in context: GraphicsContext, size: CGSize) {
-        guard let end = way.last else { return }
-        var track = Path()
-        track.addLines(way)
-        func pen(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
-        context.stroke(track, with: .color(isDark ? .black.opacity(0.55) : .white), style: pen(8))
-        for index in way.indices.dropLast() {
-            var piece = Path()
-            piece.move(to: way[index])
-            piece.addLine(to: way[index + 1])
-            context.stroke(piece, with: .color(morph.hue(index, blend, isDark ? \.dark : \.light)), style: pen(4.5))
+}
+
+/// The route itself, coloured by a measure, from the middle of what it is laid on.
+struct SteelRouteDrawing: View {
+    let way: [CGPoint]
+    let morph: SteelMorph
+    let blend: Double
+    let run: Double
+    var finger: Double?
+    let scale: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Canvas { context, size in
+            let isDark = colorScheme == .dark
+            let shown = way.prefix(max(2, Int(run * Double(way.count)))).map { CGPoint(x: size.width / 2 + $0.x * scale, y: size.height / 2 + $0.y * scale) }
+            guard let end = shown.last else { return }
+            var track = Path()
+            track.addLines(shown)
+            func pen(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
+            context.stroke(track, with: .color(isDark ? .black.opacity(0.55) : .white), style: pen(8))
+            for index in shown.indices.dropLast() {
+                var piece = Path()
+                piece.move(to: shown[index])
+                piece.addLine(to: shown[index + 1])
+                context.stroke(piece, with: .color(morph.hue(index, blend, isDark ? \.dark : \.light)), style: pen(4.5))
+            }
+            let stand = finger.map { shown[min(shown.count - 1, max(0, Int($0 * Double(shown.count - 1))))] } ?? end
+            SteelBead.draw(at: stand, radius: finger == nil ? 6 : 8, in: context)
         }
-        let stand = finger.map { way[min(way.count - 1, max(0, Int($0 * Double(way.count - 1))))] } ?? end
-        SteelBead.draw(at: stand, radius: finger == nil ? 6 : 8, in: context)
+        .allowsHitTesting(false)
     }
 }
 

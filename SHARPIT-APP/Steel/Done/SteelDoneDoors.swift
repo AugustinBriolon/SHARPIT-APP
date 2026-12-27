@@ -28,119 +28,114 @@ struct SteelDoneDoors: View {
     }
 }
 
-/// The session kilometre by kilometre, five at a time on a bike, as the shipped page cuts it.
+/// The session kilometre by kilometre, or by longer stretches.
 nonisolated enum SteelSplits {
     struct Row: Identifiable, Equatable, Sendable {
         let id: Int
         let name: String
         let figure: String
         let heart: Double?
+        let watts: Double?
+        let climb: Double
         /// How fast it was among the others, from 0 to 1.
         let rise: Double
     }
 
+    /// The stretches offered, in metres: the first is the one shown.
+    static func steps(of recording: SteelRecording) -> [Double] {
+        let steps: [Double] = recording.detail.type == .bike ? [5_000, 10_000] : [1_000, 5_000]
+        return steps.filter { $0 == steps[0] || (recording.stream?.samples.last?.d ?? 0) > $0 }
+    }
+
     /// Empty for a sport that is not cut, or a session shorter than one stretch.
-    static func rows(of detail: V1ActivityDetail, samples: [V1ActivityStreamSample]) -> [Row] {
-        let type = detail.type
-        guard type.supportsSplits, (samples.last?.d ?? 0) > type.splitDistance else { return [] }
-        let splits = ActivitySplit.make(samples: samples, totalDuration: detail.duration, segmentDistance: type.splitDistance)
+    static func rows(of detail: V1ActivityDetail, samples: [V1ActivityStreamSample], step: Double? = nil) -> [Row] {
+        let type = detail.type, step = step ?? type.splitDistance
+        guard type.supportsSplits, (samples.last?.d ?? 0) > step else { return [] }
+        let splits = ActivitySplit.make(samples: samples, totalDuration: detail.duration, segmentDistance: step)
         let scale = SteelMeasureReading.spread(of: splits.map { 1_000 / $0.paceSeconds }, least: 0.4)
         return splits.map { split in
-            Row(
-                id: split.id, name: split.distanceLabel,
+            let watts = samples.filter { $0.d >= Double(split.id) * step && $0.d < Double(split.id + 1) * step }.compactMap(\.watts)
+            return Row(
+                id: split.id, name: split.distanceLabel.replacingOccurrences(of: " km", with: ""),
                 figure: type == .bike ? SteelMeasureWords.decimal(3_600 / split.paceSeconds) : SteelMeasureWords.clock(split.paceSeconds),
-                heart: split.heartRate, rise: SteelMeasure.height(1_000 / split.paceSeconds, on: scale)
+                heart: split.heartRate, watts: watts.isEmpty ? nil : watts.reduce(0, +) / Double(watts.count), climb: split.elevationGain,
+                rise: SteelMeasure.height(1_000 / split.paceSeconds, on: scale)
             )
         }
     }
 }
 
-/// Every kilometre on the page itself, a thin line each: how fast, and the heart that went with it.
+/// Every kilometre in a table: its pace in a bar as long as it was fast, then what it cost.
 struct SteelKilometres: View {
-    let rows: [SteelSplits.Row]
-    let type: V1ActivityType
+    let recording: SteelRecording
+    @State private var step: Double?
+    /// Cut again only for another stretch: the recording holds the usual one.
+    @State private var others: [SteelSplits.Row]?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let rows = others ?? recording.splits, steps = SteelSplits.steps(of: recording)
+        let hasHeart = rows.contains { $0.heart != nil }, hasWatts = rows.contains { $0.watts != nil }
         VStack(alignment: .leading, spacing: 0) {
-            SteelHead(title: String(localized: "Tes kilomètres"), trailing: type == .bike ? "km/h" : String(localized: "au kilomètre")).padding(.bottom, 6)
-            ForEach(rows) { line($0) }
-        }
-    }
-
-    private func line(_ row: SteelSplits.Row) -> some View {
-        let isLarge = typeSize.isAccessibilitySize
-        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            Text(row.name).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: isLarge ? nil : 58, alignment: .leading)
-            GeometryReader { proxy in
-                Capsule().fill(SharpitColor.divider)
-                Capsule().fill(SteelColor.line(0.40 + row.rise * 0.56, isDark: colorScheme == .dark)).frame(width: max(6, proxy.size.width * row.rise))
-            }
-            .frame(height: 6)
-            Text(row.figure).font(SteelType.row).frame(width: isLarge ? nil : 54, alignment: .trailing)
-            if let heart = row.heart {
-                HStack(spacing: 4) {
-                    Image(systemName: "heart.fill").font(.system(size: 9)).accessibilityHidden(true)
-                    Text(verbatim: "\(Int(heart.rounded()))").accessibilityLabel("\(Int(heart.rounded())) battements")
+            HStack(spacing: 12) {
+                SteelHead(title: String(localized: "Tes kilomètres"))
+                if steps.count > 1 {
+                    Picker("Découpage", selection: Binding(get: { step ?? steps[0] }, set: cut)) {
+                        ForEach(steps, id: \.self) { Text(verbatim: "\(Int($0 / 1_000)) km").tag($0) }
+                    }
+                    .pickerStyle(.segmented).fixedSize()
                 }
-                .font(SteelType.note).foregroundStyle(SharpitColor.slate)
-                .frame(width: isLarge ? nil : 44, alignment: .trailing)
+            }
+            .padding(.bottom, 8)
+            row(name: "km", heart: hasHeart ? "bpm" : nil, watts: hasWatts ? "W" : nil, climb: "m +") {
+                Text(verbatim: recording.detail.type == .bike ? "km/h" : "/km").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8)
+            }
+            .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            .accessibilityHidden(true)
+            ForEach(rows) { split in
+                row(
+                    name: split.name, heart: hasHeart ? split.heart.map(whole) ?? "—" : nil, watts: hasWatts ? split.watts.map(whole) ?? "—" : nil, climb: whole(split.climb)
+                ) { bar(split) }
+                .font(SteelType.font(15, relativeTo: .subheadline))
+                .frame(minHeight: 38)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Kilomètre \(split.name)"))
+                .accessibilityValue([split.figure, split.heart.map { String(localized: "\(whole($0)) battements") }, split.watts.map { "\(whole($0)) W" }].compactMap(\.self).joined(separator: ", "))
             }
         }
         .monospacedDigit()
-        .lineLimit(1)
-        .padding(.vertical, isLarge ? 8 : 0)
-        .frame(minHeight: 36)
-        .accessibilityElement(children: .combine)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1) // a table: larger, its columns would no longer stand side by side
     }
-}
 
-/// The hour of a session; its end, its place and its weather are behind it.
-struct SteelMomentLine: View {
-    let detail: V1ActivityDetail
-    @State private var isOpen = false
+    private func whole(_ value: Double) -> String { "\(Int(value.rounded()))" }
 
-    var body: some View {
-        let weather = detail.weather.map { V1ActivityWeather(rawValue: $0) }
-        if ActivityMomentReadout.hasMore(durationSec: detail.duration, weather: weather) {
-            Button { isOpen = true } label: {
-                HStack(spacing: 6) {
-                    Text(Self.hour(of: detail.date))
-                    Image(systemName: "info.circle").accessibilityHidden(true)
-                }
-                .font(SteelType.note)
-                .foregroundStyle(SharpitColor.slate)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Voir le lieu, la météo et l’heure de fin")
-            .steelPopover(isPresented: $isOpen, width: 330) {
-                let rows = ActivityMomentReadout.rows(date: detail.date, durationSec: detail.duration, weather: weather)
-                VStack(spacing: 0) {
-                    ForEach(rows) { row in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Image(systemName: row.symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(SharpitColor.slate).frame(width: 22).accessibilityHidden(true)
-                            Text(row.label).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
-                            Spacer(minLength: 12)
-                            Text(row.value).font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline)).multilineTextAlignment(.trailing)
-                        }
-                        .padding(.vertical, 11)
-                        .overlay(alignment: .bottom) { if row.id != rows.last?.id { CliniqueDivider() } }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.horizontal, 18).padding(.vertical, 6)
-            }
+    private func cut(_ next: Double) {
+        step = next
+        others = next == SteelSplits.steps(of: recording)[0] ? nil : SteelSplits.rows(of: recording.detail, samples: recording.stream?.samples ?? [], step: next)
+    }
+
+    private func row(name: String, heart: String?, watts: String?, climb: String, @ViewBuilder pace: () -> some View) -> some View {
+        let column: CGFloat = typeSize.isAccessibilitySize ? 54 : 38
+        return HStack(spacing: 8) {
+            Text(name).frame(width: column, alignment: .leading)
+            pace()
+            if let heart { Text(heart).frame(width: column, alignment: .trailing) }
+            if let watts { Text(watts).frame(width: column, alignment: .trailing) }
+            Text(climb).frame(width: column, alignment: .trailing)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 
-    /// « 18 h 31 ».
-    static func hour(of date: Date) -> String {
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return SteelWords.clock(Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60)
+    private func bar(_ split: SteelSplits.Row) -> some View {
+        GeometryReader { proxy in
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(SteelColor.line(0.40 + split.rise * 0.56, isDark: colorScheme == .dark).opacity(0.3))
+                .frame(width: max(54, proxy.size.width * (0.35 + 0.65 * split.rise)))
+                .overlay(alignment: .leading) { Text(split.figure).font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline)).padding(.leading, 8) }
+        }
+        .frame(height: 28)
     }
 }
 

@@ -15,10 +15,14 @@ nonisolated struct SteelGround: Sendable {
 
     static let daySize = CGSize(width: 354, height: 190)
     static let pageSize = CGSize(width: 354, height: 290)
+    /// Under the bar and behind the name of its page: the route keeps to the middle.
+    static let headSize = CGSize(width: 440, height: 400)
 
     enum Use: Hashable, Sendable {
         /// The plate of a session, from the day's size to the page's.
         case plate
+        /// The head of a session's page, and its posters.
+        case head
     }
 }
 
@@ -68,6 +72,10 @@ nonisolated enum SteelEngraver {
             return Framing(unitsPerPoint: page, zoom: zoom, canvas: CGSize(
                 width: SteelGround.pageSize.width * zoom + 12, height: max(SteelGround.pageSize.height, SteelGround.daySize.height * zoom) + 12
             ))
+        case .head:
+            // Clear of the bar above and of the page below.
+            let head = SteelGround.headSize
+            return Framing(unitsPerPoint: max(width / Double(head.width - 150), height / Double(head.height - 215), 0.5), zoom: 1, canvas: head)
         }
     }
 

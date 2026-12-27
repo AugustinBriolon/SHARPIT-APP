@@ -75,7 +75,7 @@ struct SteelCorrectPage: View {
                 }
         }
         SteelItem(name: String(localized: "Début")) {
-            GlassWord(SteelMomentLine.hour(of: draft.date), size: 17) { asking = .hour }
+            GlassWord(SteelMomentLines.hour(of: draft.date), size: 17) { asking = .hour }
                 .steelPopover(isPresented: asks(.hour), width: 260) {
                     DatePicker("Début", selection: $draft.date, in: ...Date.now, displayedComponents: .hourAndMinute)
                         .datePickerStyle(.wheel).labelsHidden().environment(\.locale, AppLanguage.locale).padding(.horizontal, 12)

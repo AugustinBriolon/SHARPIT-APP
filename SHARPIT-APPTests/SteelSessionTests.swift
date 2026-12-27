@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import Sharpit
 
@@ -282,7 +283,7 @@ struct SteelSessionTests {
     @Test("Each kilometre is timed, the fastest the longest")
     func theKilometresAreCut() throws {
         let rows = try recording().splits
-        #expect(rows.map(\.name) == ["1 km", "2 km", "3 km", "4 km", "5 km", "6 km"])
+        #expect(rows.map(\.name) == ["1", "2", "3", "4", "5", "6"])
         #expect(rows.first?.figure == "5:33")
         #expect(rows[2].figure == "4:30")
         #expect(rows[2].rise > rows[5].rise && rows[5].rise > rows[0].rise)
@@ -298,6 +299,53 @@ struct SteelSessionTests {
         #expect(names.contains(String(localized: "dépensées")) && names.contains(String(localized: "battements max")))
         #expect(!SteelDoneFacts.facts(of: run).contains { $0.value == "47" })
         #expect(SteelDoneFacts.length(of: run.detail)?.contains(":") == true)
+    }
+
+    @Test("A line is read by round values that stand where they are drawn")
+    func aLineHasItsMarks() throws {
+        let run = try recording()
+        for line in run.lines {
+            #expect(!line.marks.isEmpty && Set(line.marks.map(\.label)).count == line.marks.count)
+            #expect(line.marks.allSatisfy { (0...1).contains($0.rise) })
+        }
+        // A faster pace stands higher, and is said to five seconds.
+        let pace = try #require(run.measure(.pace)?.marks)
+        #expect(pace.map(\.rise) == pace.map(\.rise).sorted())
+        #expect(pace.allSatisfy { $0.label.hasSuffix("0") || $0.label.hasSuffix("5") })
+        #expect(!run.lines.contains { $0.kind == .distance })
+    }
+
+    @Test("A moment says its value, its minute and its kilometre")
+    func aMomentIsSaid() throws {
+        let run = try recording(), heart = try #require(run.measure(.heart))
+        let said = run.moment(of: heart, at: 0.5)
+        #expect(said.hasPrefix(heart.reading(at: 0.5)) && said.contains("15 min") && said.contains("km"))
+    }
+
+    @Test("Longer stretches are offered once the session holds one, and cut from the same recording")
+    func theStretchesAreChosen() throws {
+        let run = try recording()
+        #expect(SteelSplits.steps(of: run) == [1_000, 5_000])
+        let long = SteelSplits.rows(of: run.detail, samples: run.stream?.samples ?? [], step: 5_000)
+        #expect(long.count == 2 && long[0].name == "5")
+    }
+
+    @Test("At the head of the page the route keeps clear of the bar and of the name")
+    func theRouteFitsTheHead() {
+        for (width, height) in [(4_000.0, 2_000.0), (200, 9_000), (0, 0)] {
+            let framing = SteelEngraver.framing(width: width, height: height, for: .head)
+            #expect(framing.canvas == SteelGround.headSize)
+            #expect(width / framing.unitsPerPoint <= 291 && height / framing.unitsPerPoint <= 186)
+        }
+    }
+
+    @Test("The poster without a ground has nothing behind it, and is sent so")
+    func theBarePosterIsClear() throws {
+        let renderer = ImageRenderer(content: SteelDonePoster(recording: try recording(), ground: nil, look: .bare))
+        let drawn = try #require(renderer.uiImage)
+        let sent = try #require(UIImage(data: SteelPicture(image: drawn).png())?.cgImage)
+        #expect(![.none, .noneSkipFirst, .noneSkipLast].contains(sent.alphaInfo))
+        #expect(SteelDonePoster.looks(of: try recording(), ground: nil) == [.ink, .bare])
     }
 
     @Test("The route is cut where its shade changes, and joins up again")
