@@ -54,8 +54,9 @@ struct SteelRacePage: View {
 
     private func load() async {
         failure = nil
+        if races == nil, let kept = await SharpitLastAnswer.recalled(read) { races = ActivityGoalCandidates.ordered(kept, around: date, linked: linked) }
         do {
-            races = ActivityGoalCandidates.ordered(try await read(), around: date, linked: linked)
+            races = ActivityGoalCandidates.ordered(try await SharpitLastAnswer.keeping(read), around: date, linked: linked)
         } catch {
             failure = SharpitErrorGuidance.message(for: error, subject: String(localized: "Tes objectifs"))
         }

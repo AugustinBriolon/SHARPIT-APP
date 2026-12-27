@@ -94,9 +94,14 @@ final class JournalStore {
         if !hadCache, phase != .ready { phase = .loading }
         isSettlingDay = true
         defer { isSettlingDay = false }
+        // What the journal asks for hardly changes: its rows stand at once.
+        if !hasReadPrefs, let kept = await SharpitLastAnswer.recalled({ try await client.journalPrefs(token: "") }) {
+            (prefs, isPro) = kept
+            hasReadPrefs = true
+        }
         do {
             let token = try await tokenProvider()
-            async let prefsResult = client.journalPrefs(token: token)
+            async let prefsResult = SharpitLastAnswer.keeping { [client] in try await client.journalPrefs(token: token) }
             async let entryResult = client.dayJournal(
                 trainingDayId: entry.trainingDayId,
                 token: token

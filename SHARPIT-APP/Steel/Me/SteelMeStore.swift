@@ -65,7 +65,7 @@ final class SteelMeStore {
 
     func load() async {
         async let athlete: Void = profile.load()
-        async let sources: Void = links.load()
+        async let sources: Void = SharpitLastAnswer.load(links) { await links.load() }
         async let iOS: Void = readPermission()
         _ = await (athlete, sources, iOS)
     }

@@ -138,6 +138,8 @@ private struct SteelPages<Shipped: View>: View {
         @ViewBuilder shipped: @escaping (ShellTab) -> Shipped
     ) {
         self.shipped = shipped
+        // What the iPhone kept needs no session: asked for one, it would wait for it.
+        let tokenProvider = { if SharpitLastAnswer.isRecalling { "" } else { try await tokenProvider() } }
         self.tokenProvider = tokenProvider
         self.sharpit = sharpit
         self.modelContext = modelContext
@@ -628,22 +630,39 @@ private struct SteelPages<Shipped: View>: View {
     // MARK: - Reading
 
     private func start() async {
+        // A few milliseconds: every page has its last figures before the first answer comes.
+        await recall()
         async let read: Void = day.load()
         async let week: Void = plan.loadAroundSelection()
-        async let nine: Void = weeks.load(weekStart: plan.weekStart(forOffset:))
-        async let away: Void = coach.memory.load()
+        async let nine: Void = SharpitLastAnswer.load(weeks) { await weeks.load(weekStart: plan.weekStart(forOffset:)) }
+        async let away: Void = SharpitLastAnswer.load(coach.memory) { await coach.memory.load() }
         _ = await (read, week)
         launchCurtain?.markReady()
         // The coach opens on them: read later, its first sentence changed under the eyes.
         async let sore: Void = bodily.zones.load()
         async let year: Void = season.load()
         async let athlete: Void = me.profile.load()
-        async let past: Void = review.load()
-        async let aims: Void = generation.loadGoals()
+        async let past: Void = SharpitLastAnswer.load(review) { await review.load() }
+        async let aims: Void = SharpitLastAnswer.load(generation) { await generation.loadGoals() }
         SteelHumanMesh.warm()
-        _ = await (nine, away, sore, year, athlete, past, aims)
+        _ = await (nine, away, sore, athlete, past, aims)
+        if features?.isOn(.health) ?? true { await bodily.recall() }
         await desk.readWatch()
         await pull()
+        // What the season falls short of takes the server seconds: the watch does not wait for it.
+        await year
+        await SteelMill.warm()
+        await SharpitLastAnswer.prune()
+    }
+
+    private func recall() async {
+        async let mode: Void = SharpitLastAnswer.recall(day.status) { await day.status.load() }
+        async let nine: Void = SharpitLastAnswer.recall(weeks) { await weeks.load(weekStart: plan.weekStart(forOffset:)) }
+        async let away: Void = SharpitLastAnswer.recall(coach.memory) { await coach.memory.load() }
+        async let year: Void = season.recall()
+        async let past: Void = SharpitLastAnswer.recall(review) { await review.load() }
+        async let aims: Void = SharpitLastAnswer.recall(generation) { await generation.loadGoals() }
+        _ = await (mode, nine, away, year, past, aims)
     }
 
     /// Fetches what the watch, the scale and Apple Health hold since the last time, then reads again:

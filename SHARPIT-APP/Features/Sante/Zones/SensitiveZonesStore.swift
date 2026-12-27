@@ -62,6 +62,7 @@ final class SensitiveZonesStore {
                 zones = fresh
                 phase = .loaded
             }
+        } catch is CancellationError {
         } catch SharpitAPIError.unauthorized {
             phase = .unauthorized
         } catch {

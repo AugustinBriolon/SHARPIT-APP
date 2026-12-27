@@ -33,7 +33,7 @@ struct SteelEffectsPage: View {
                 SteelSentence(String(localized: "Je compare tes jours"), size: 26).padding(.top, 8)
             }
         }
-        .task { await store.load() }
+        .task { await SharpitLastAnswer.load(store) { await store.load() } }
     }
 
     @ViewBuilder

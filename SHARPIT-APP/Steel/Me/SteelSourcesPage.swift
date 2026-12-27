@@ -46,8 +46,8 @@ struct SteelSourcesPage: View {
         } message: { Text($0.disconnectMessage) }
         .confirmsAssistantRevocation($revoking, store: store.assistants)
         .task {
-            async let sources: Void = links.load()
-            async let roles: Void = store.roles.load()
+            async let sources: Void = SharpitLastAnswer.load(links) { await links.load() }
+            async let roles: Void = SharpitLastAnswer.load(store.roles) { await store.roles.load() }
             async let assistants: Void = store.assistants.load()
             _ = await (sources, roles, assistants)
             await readCalendars()

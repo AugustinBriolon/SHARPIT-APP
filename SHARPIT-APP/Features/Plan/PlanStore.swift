@@ -185,9 +185,7 @@ final class PlanStore {
     /// of a skeleton.
     func loadAroundSelection() async {
         await load(offset: selectedOffset)
-        for neighbour in [selectedOffset - 1, selectedOffset + 1] where Self.offsets.contains(neighbour) {
-            await load(offset: neighbour)
-        }
+        await loadBeside(selectedOffset)
     }
 
     func load() async {
@@ -202,9 +200,18 @@ final class PlanStore {
         if targetOffset != selectedOffset {
             await load(offset: selectedOffset, force: true)
         }
-        for neighbour in [targetOffset - 1, targetOffset + 1] where Self.offsets.contains(neighbour) {
-            await load(offset: neighbour, force: true)
-        }
+        await loadBeside(targetOffset, force: true)
+    }
+
+    /// The weeks on either side, together.
+    private func loadBeside(_ offset: Int, force: Bool = false) async {
+        async let before: Void = loadIfHeld(offset - 1, force: force)
+        async let after: Void = loadIfHeld(offset + 1, force: force)
+        _ = await (before, after)
+    }
+
+    private func loadIfHeld(_ offset: Int, force: Bool) async {
+        if Self.offsets.contains(offset) { await load(offset: offset, force: force) }
     }
 
     /// Marks for the month view, across every week the pager holds — not only the weeks

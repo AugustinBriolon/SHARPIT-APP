@@ -57,6 +57,7 @@ final class CoachMemoryStore {
             if !isTyping { profileContextText = snap.profileContext }
             lastSavedContext = snap.profileContext
             hasLoaded = true
+        } catch is CancellationError {
         } catch SharpitAPIError.unauthorized {
             errorMessage = String(localized: "Session expirée")
         } catch {

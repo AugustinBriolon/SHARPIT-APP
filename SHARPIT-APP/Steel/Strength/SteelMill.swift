@@ -13,14 +13,33 @@ enum SteelMill {
 
     /// The same soft light from everywhere, as a `RealityView` has without being asked: a renderer of our
     /// own has none, and what the lamps miss fell to black.
-    static let daylight: EnvironmentResource? = {
+    static var daylight: EnvironmentResource? {
+        if made == nil { made = sky.flatMap { try? EnvironmentResource(equirectangular: $0) } }
+        return made
+    }
+
+    private static var made: EnvironmentResource?
+
+    /// Wakes RealityKit while nobody waits: the first figure of a launch held the screen for a second
+    /// (`docs/adr/0102`). The light is made aside; the engine and a first figure need the main thread, a turn each.
+    static func warm() async {
+        guard made == nil, let sky, let light = try? await EnvironmentResource(equirectangular: sky) else { return }
+        made = light
+        _ = try? RealityRenderer()
+        try? await Task.sleep(for: .milliseconds(100))
+        let file = await Task.detached(priority: .utility) { ExerciseMotionLibrary.file }.value
+        guard let motion = file.motions.first else { return }
+        _ = SteelFigureScene(motion.value, work: SteelMuscles.work(ofMotion: motion.key), dark: false, hold: 0, wide: 1, from: [0.8, 0.45, 1.6])
+    }
+
+    private static var sky: CGImage? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB), let context = CGContext(
             data: nil, width: 64, height: 32, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: 64, height: 32))
-        return context.makeImage().flatMap { try? EnvironmentResource(equirectangular: $0) }
-    }()
+        return context.makeImage()
+    }
 }
 
 /// A figure on its own ground, lit and framed: what the live view shows and what the pictures are taken

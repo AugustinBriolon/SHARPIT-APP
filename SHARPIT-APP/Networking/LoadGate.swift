@@ -30,6 +30,8 @@ final class LoadGate {
         staleAfter: TimeInterval = tabStaleAfter,
         _ work: @escaping @MainActor () async -> Bool
     ) async -> Bool {
+        // What the iPhone kept is shown, and says nothing of what the server has.
+        if SharpitLastAnswer.isRecalling { return await work() }
         if let inFlight, inFlight.key == key { return await inFlight.task.value }
         if !force, lastSuccessKey == key, let last = lastSuccessAt, now().timeIntervalSince(last) < staleAfter {
             return false

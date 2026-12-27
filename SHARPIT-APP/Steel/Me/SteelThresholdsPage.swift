@@ -42,8 +42,8 @@ struct SteelThresholdsPage: View {
         }
         .onDisappear { store.settle() }
         .task {
-            async let history: Void = store.profile.loadHistory()
-            async let preview: Void = store.suggestions.loadPreview()
+            async let history: Void = SharpitLastAnswer.load(store.profile) { await store.profile.loadHistory() }
+            async let preview: Void = SharpitLastAnswer.load(store.suggestions) { await store.suggestions.loadPreview() }
             async let tests: Void = store.tests.load()
             if !store.isRead { await store.profile.load() }
             _ = await (history, preview, tests)

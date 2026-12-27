@@ -76,6 +76,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 - **What is said is read apart from what is drawn.** `SteelDayReading`, `SteelWeekReading` and `SteelSessionReading` are pure and tested. The day's sentence comes from the day's own data for the hour under the finger; a session whose hour has passed is asked about, never assumed done. A shape not known is not drawn.
 - **The ring covers the day the athlete lives**, from this morning's wake-up to tonight's bedtime. Ring and rail are one shader (`Track/`), whose source is a string compiled at launch: a `.metal` file would ask every Mac and CI for a toolchain Xcode no longer ships.
+- **A page seen once never waits again** (`docs/adr/0102`): a store that asks the server is loaded through `SharpitLastAnswer.load(store) { … }`, a value a page reads by itself through `recalled` then `keeping`. Its `load` must take a `CancellationError` as nothing, and leave what is shown when a read fails.
 - **A read never sends Jour back to loading**: two reads crossing left it waiting for good.
 - **A trip is a thin strand under the rail, its plane at today** (`SteelTripLine`); trips that share days run side by side under one plane (`SteelJourney`), always on one line. A bar carrying its name was refused (2026-12-26). The same place told twice is one trip.
 - **The weekly review is read ahead by the shell** and kept: opening it shows it at once and reads it again behind.

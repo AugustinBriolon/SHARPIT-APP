@@ -67,7 +67,8 @@ final class SteelLinks {
             let token = try await tokenProvider()
             status = try await sync.syncStatus(token: token)
             isUnread = false
-            guard !isGuest else { return }
+            // Only what the server says now turns the calendar on or off.
+            guard !isGuest, !SharpitLastAnswer.isRecalling else { return }
             appleCalendar.syncLinkedFromServer(try await prefs.sourcePrefs(token: token).connected.contains(AppleCalendarSync.providerId))
         } catch is CancellationError {
         } catch {

@@ -29,8 +29,8 @@ struct SteelMarkerPage: View {
             }
         }
         .task {
-            if points.isEmpty { points = marker?.series ?? [] }
-            let read = await store.series(of: key, range: .year)
+            if points.isEmpty { points = await SharpitLastAnswer.recalled { await store.series(of: key, range: .year) } ?? marker?.series ?? [] }
+            let read = await SharpitLastAnswer.keeping { await store.series(of: key, range: .year) }
             withAnimation(.smooth) { points = read }
         }
     }

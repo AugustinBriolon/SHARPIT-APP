@@ -168,12 +168,16 @@ final class GoalStore {
             async let fetchedAchievements = fetchAchievements(token: token)
 
             let (s, a) = await (fetchedSessions, fetchedActivities)
-            self.sessions = s
-            self.activities = a
-            goals = try await fetchedGoals
+            // A read that failed leaves what was shown.
+            if let s { self.sessions = s }
+            if let a { self.activities = a }
+            let read = try await fetchedGoals
+            // The goals have their own copy, which a change made here reaches at once.
+            if !SharpitLastAnswer.isRecalling || !hasAnswer { goals = read }
             hasAnswer = true
             // A history that failed to read keeps what was shown: it is never the page's error.
             if let reached = await fetchedAchievements { self.achievements = reached }
+        } catch is CancellationError {
         } catch SharpitAPIError.unauthorized {
             errorMessage = String(localized: "Session expirée")
         } catch {
@@ -183,12 +187,12 @@ final class GoalStore {
         }
     }
 
-    private func fetchSessions(token: String) async -> [V1PlannedSessionItem] {
+    private func fetchSessions(token: String) async -> [V1PlannedSessionItem]? {
         guard let client = plannedSessionClient else { return [] }
         let now = Date()
         let from = Calendar.current.date(byAdding: .year, value: -1, to: now) ?? now
         let to = Calendar.current.date(byAdding: .year, value: 1, to: now) ?? now
-        return (try? await client.plannedSessions(from: from, to: to, token: token)) ?? []
+        return try? await client.plannedSessions(from: from, to: to, token: token)
     }
 
     func refreshAchievements() async {
@@ -200,11 +204,10 @@ final class GoalStore {
         try? await client.achievements(limit: Self.achievementsLimit, token: token)
     }
 
-    private func fetchActivities(token: String) async -> [V1ActivityListItem] {
+    private func fetchActivities(token: String) async -> [V1ActivityListItem]? {
         guard let client = activityClient else { return [] }
         // The same year back as the planned sessions beside them: what a goal's volume reads.
-        let from = Calendar.current.date(byAdding: .year, value: -1, to: .now)
-        return (try? await client.activities(from: from, to: nil, token: token)) ?? []
+        return try? await client.lastYear(token: token)
     }
 
     func volumeStats(for goal: V1Goal) -> GoalVolumeStats {

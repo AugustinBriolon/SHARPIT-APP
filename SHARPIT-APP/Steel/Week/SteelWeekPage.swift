@@ -330,7 +330,10 @@ private struct SteelWeekMonth: View {
                 plan.goToToday()
             }
         )
-        .task { marks = await plan.calendarMarks() }
+        .task {
+            marks = await SharpitLastAnswer.recalled { await plan.calendarMarks() } ?? [:]
+            marks = await SharpitLastAnswer.keeping { await plan.calendarMarks() }
+        }
     }
 }
 

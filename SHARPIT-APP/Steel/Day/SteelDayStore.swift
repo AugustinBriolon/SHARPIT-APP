@@ -109,6 +109,9 @@ final class SteelDayStore {
         known.recovery = known.recovery ?? DayReadCache.shared.lastKnown(V1RecoveryResponse.self, day: day)
         known.effort = known.effort ?? DayReadCache.shared.lastKnown(V1EffortResponse.self, day: day)
         reads[day] = known
+        if known.beats.isEmpty, let kept = await SharpitLastAnswer.recalled({ [pulse] in try await pulse?.dayHeart(day, token: "") }), let kept, reads[day]?.beats.isEmpty == true {
+            reads[day]?.beats = SteelBeat.read(kept)
+        }
         // Side by side: one after the other, the rings waited for Apple Health, then for the heart.
         async let own: Void = readPhone(day)
         async let served: Void = readServer(day)
@@ -126,7 +129,7 @@ final class SteelDayStore {
 
     /// Garmin reaches Apple Health late and little: its day comes by the server, which it tells at once.
     private func readHeart(_ day: String, token: String) async {
-        guard let watched = try? await pulse?.dayHeart(day, token: token) else { return }
+        guard let watched = try? await SharpitLastAnswer.keeping({ [pulse] in try await pulse?.dayHeart(day, token: token) }) else { return }
         reads[day, default: Read()].beats = SteelBeat.merged(SteelBeat.read(watched), reads[day]?.beats ?? [])
     }
 

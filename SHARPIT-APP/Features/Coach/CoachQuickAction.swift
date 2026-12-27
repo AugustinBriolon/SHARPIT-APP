@@ -354,6 +354,7 @@ final class CoachSubjectsStore {
 
     /// A list never read stays empty rather than waiting forever.
     private func settleEmpty() {
+        if SharpitLastAnswer.isRecalling { return }
         if planned == nil { planned = [] }
         if activities == nil { activities = [] }
     }

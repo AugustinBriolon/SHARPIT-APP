@@ -31,7 +31,12 @@ final class SteelSeasonStore {
         self.modelContext = modelContext
     }
 
-    func load() async {
+    func load() async { await SharpitLastAnswer.load(self) { await readAll() } }
+
+    /// The year as the iPhone kept it, before the server is asked.
+    func recall() async { await SharpitLastAnswer.recall(self) { await readAll() } }
+
+    private func readAll() async {
         async let records: Void = records.load()
         async let plan: Void = readPlan()
         await goals.load(keptIn: modelContext)
@@ -44,7 +49,8 @@ final class SteelSeasonStore {
         plan = read
         hasReadPlan = true
         // A line under the season: without it the page says the rest.
-        reach = read == nil ? nil : try? await plans.fetchReach(token: token)
+        guard read != nil else { return reach = nil }
+        if let short = try? await plans.fetchReach(token: token) { reach = short }
     }
 
     // MARK: - What the year says

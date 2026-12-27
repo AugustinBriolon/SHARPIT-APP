@@ -78,6 +78,7 @@ final class SanteStore {
             ResponseCache.write(data: data, key: ResponseCacheKey.healthOverview, context: modelContext)
             refreshFailed = false
             SharpitMotion.run { adopt(fresh) }
+        } catch is CancellationError {
         } catch SharpitAPIError.unauthorized {
             phase = .unauthorized
         } catch {

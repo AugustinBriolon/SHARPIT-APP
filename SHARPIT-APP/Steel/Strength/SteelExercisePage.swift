@@ -205,8 +205,9 @@ struct SteelExercisePage: View {
 
     private func read() async {
         days = days ?? StrengthLibraryStore.shared.cachedProgression(of: name)
+        if days == nil { days = await SharpitLastAnswer.recalled { try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider) } }
         do {
-            days = try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider)
+            days = try await SharpitLastAnswer.keeping { try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider) }
         } catch is CancellationError {
         } catch {
             if days == nil { failure = SharpitErrorGuidance.message(for: error, subject: String(localized: "La progression")) }

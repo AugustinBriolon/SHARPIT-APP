@@ -33,9 +33,12 @@ final class WeeklyReviewStore {
         do {
             let review = try await client.latestReview(token: try await tokenProvider())
             phase = review.map(Phase.loaded) ?? .empty
+        } catch is CancellationError {
         } catch WeeklyReviewError.proRequired {
             phase = .proRequired
         } catch {
+            // The review on screen stays: read again behind, it is not lost to a cut network.
+            if case .loaded = phase { return }
             phase = .failed(SharpitErrorGuidance.message(for: error, subject: String(localized: "Le bilan")))
         }
     }

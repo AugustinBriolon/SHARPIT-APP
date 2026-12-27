@@ -45,7 +45,10 @@ struct SteelGoalPage: View {
             }
         }
         .onChange(of: goal == nil) { _, isGone in if isGone { dismiss() } }
-        .task { linked = await store.goals.linkedActivities(goalId: id) }
+        .task {
+            linked = await SharpitLastAnswer.recalled { await store.goals.linkedActivities(goalId: id) } ?? []
+            linked = await SharpitLastAnswer.keeping { await store.goals.linkedActivities(goalId: id) }
+        }
         .steelPush(item: $leaf) { _ in
             // The days changed there are what the gap on this page is read from.
             if let me { SteelFreePage(store: me).onDisappear { Task { await store.load() } } }

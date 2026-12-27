@@ -47,6 +47,7 @@ final class SourcePrefsStore {
             }
             prefs = answer.prefs
             phase = .loaded
+        } catch is CancellationError {
         } catch {
             if phase != .loaded { phase = .failed(String(localized: "Lecture de tes sources impossible.")) }
         }

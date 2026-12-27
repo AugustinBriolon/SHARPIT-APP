@@ -89,6 +89,15 @@ extension ActivityServing {
     /// Stubs and previews have no GPS paths.
 }
 
+extension ActivityServing {
+    /// The year gone by, whole months: asked for the same way by every page, all day long, it is read once
+    /// and shared, and the copy kept answers for a month.
+    func lastYear(token: String, now: Date = .now, calendar: Calendar = .current) async throws -> [V1ActivityListItem] {
+        let from = calendar.date(byAdding: .year, value: -1, to: now).flatMap { calendar.dateInterval(of: .month, for: $0)?.start }
+        return try await activities(from: from, to: nil, token: token)
+    }
+}
+
 actor ActivityClient: ActivityServing, ActivityMutating {
     private let session: URLSession
     private let baseURL: URL
