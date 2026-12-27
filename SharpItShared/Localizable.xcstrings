@@ -74737,22 +74737,6 @@
         }
       }
     },
-    "Pour l’instant : %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For now: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour l’instant : %@"
-          }
-        }
-      }
-    },
     "La détacher du plan" : {
       "localizations" : {
         "en" : {
@@ -75133,22 +75117,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prépare"
-          }
-        }
-      }
-    },
-    "Tous les chiffres" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All the figures"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous les chiffres"
           }
         }
       }
@@ -76657,38 +76625,6 @@
         }
       }
     },
-    "durée exacte" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "exact time"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "durée exacte"
-          }
-        }
-      }
-    },
-    "puissance normalisée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "normalized power"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "puissance normalisée"
-          }
-        }
-      }
-    },
     "tours par minute" : {
       "localizations" : {
         "en" : {
@@ -76765,22 +76701,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "longueurs"
-          }
-        }
-      }
-    },
-    "effort ressenti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "perceived effort"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "effort ressenti"
           }
         }
       }
@@ -102589,6 +102509,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld h par semaine, il en faut %lld"
+          }
+        }
+      }
+    },
+    "Courbe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courbe"
+          }
+        }
+      }
+    },
+    "Minute par minute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minute by minute"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minute par minute"
+          }
+        }
+      }
+    },
+    "Cœur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cœur"
+          }
+        }
+      }
+    },
+    "Relief" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terrain"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relief"
+          }
+        }
+      }
+    },
+    "normalisée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "normalized"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "normalisée"
           }
         }
       }

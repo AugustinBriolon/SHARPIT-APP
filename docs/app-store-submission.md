@@ -165,6 +165,7 @@ was in progress. Guidelines read on 2026-12-03 (page last updated 2026-10-16).
 | A threshold test proposed on Semaine (accept, another day, not now), race forecast on Saison, aimed time per sport | pass — proposals the athlete accepts, estimates named as such, no new data, permission or purchase | 1.4.1, 2.1 |
 | Exercise programmes: every sign to see a doctor shown before starting, the next phase asked and never assumed | pass for TestFlight; **a physiotherapist's review is still owed before the App Store** (the review received 2026-12-26 is AI-assisted and unsigned) | 1.4.1 |
 | Saison: one sentence at the top, the forecast and what the week cannot hold written at their race on the line, the question on the race page | pass — same facts moved, no new data, permission or purchase | 2.1 |
+| A session done: every figure and kilometre on the page, one choice for the line, no more change of sport from its menu (still in the correction sheet) | pass — same data shown openly, nothing new collected | 2.1 |
 
 The connector, as decided (the athlete's call, 2026-12-03): it stays as it is, like the coach's own
 model — a third-party AI reading the athlete's data for their health management, with explicit

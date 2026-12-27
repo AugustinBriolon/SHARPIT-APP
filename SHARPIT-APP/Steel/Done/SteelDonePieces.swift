@@ -254,8 +254,13 @@ nonisolated enum SteelSwimReading {
     }
 }
 
-/// « Tous les chiffres »: what the page has not already said.
+/// The figures the measures leave out. The load has its rule and the effort its answer, further down.
 nonisolated enum SteelDoneFacts {
+    /// To the second; a race says how it went against its aim.
+    static func length(of detail: V1ActivityDetail) -> String? {
+        detail.raceAnalysis?.total.deltaSec == nil ? detail.duration.map(SteelMeasureWords.clock) : SteelRace.length(of: detail)
+    }
+
     @MainActor
     static func facts(of recording: SteelRecording) -> [(value: String, name: String)] {
         let detail = recording.detail
@@ -265,9 +270,8 @@ nonisolated enum SteelDoneFacts {
         func add(_ value: Double?, _ name: String, _ words: (Double) -> String = { "\(Int($0.rounded()))" }) {
             if let value, value.isFinite, value > 0 { facts.append((words(value), name)) }
         }
-        add(detail.duration, String(localized: "durée exacte"), SteelMeasureWords.clock)
         if !shown.contains(.power) { add(detail.avgPower, String(localized: "puissance")) { "\(Int($0.rounded())) W" } }
-        add(recording.stream?.analysis?.power?.normalized, String(localized: "puissance normalisée")) { "\(Int($0.rounded())) W" }
+        add(recording.stream?.analysis?.power?.normalized, String(localized: "normalisée")) { "\(Int($0.rounded())) W" }
         if !shown.contains(.cadence) { add(detail.avgCadence ?? detail.cadence, detail.type == .bike ? String(localized: "tours par minute") : String(localized: "pas par minute")) }
         add(samples.compactMap(\.hr).max(), String(localized: "battements max"))
         if detail.type == .hike { add(descent(of: recording), String(localized: "de descente")) { "\(Int($0.rounded())) m" } }
@@ -275,9 +279,7 @@ nonisolated enum SteelDoneFacts {
             add(detail.swolf, "swolf")
             add(Double(detail.swimLengths.filter(\.active).count), String(localized: "longueurs"))
         }
-        if let rpe = detail.rpe { facts.append(("\(Int(rpe.rounded())) / 10", String(localized: "effort ressenti"))) }
         add(detail.calories, String(localized: "dépensées")) { "\(Int($0.rounded())) kcal" }
-        add(detail.load, String(localized: "charge"))
         if let temperature = V1ActivityWeather(rawValue: detail.weather).temperature { facts.append(("\(Int(temperature.rounded())) °C", String(localized: "dehors"))) }
         // Said above already for a sport that has figures of its own.
         guard !recording.figures.isEmpty else { return facts }

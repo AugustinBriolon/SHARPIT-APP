@@ -1,56 +1,36 @@
 import SwiftUI
 
-/// What else a session done has to say, a line each, opening its page.
+/// The routines around a session, a line that opens their page.
 struct SteelDoneDoors: View {
     let store: SteelDoneStore
     let recording: SteelRecording
     let small: String
-    @State private var inner: Inner?
-
-    private enum Inner: Hashable { case splits, routines }
+    @State private var isOpen: Bool?
 
     var body: some View {
-        let routines = store.routines.flatMap { SessionRoutinesReadout.hasMoves($0) ? $0 : nil }
-        let hasSplits = SteelSplits.hasSome(in: recording)
-        if hasSplits || routines != nil {
-            VStack(spacing: 0) {
-                if hasSplits { door(.splits, String(localized: "Tes kilomètres")) }
-                if let routines { door(.routines, String(localized: "Avant et après"), note: said(of: routines)) }
+        if let routines = store.routines, SessionRoutinesReadout.hasMoves(routines) {
+            Button { isOpen = true } label: {
+                SteelItem(name: String(localized: "Avant et après"), note: said(of: routines)) {
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.6)
+                }
             }
+            .buttonStyle(.plain)
             .padding(.top, 26)
-            .steelPush(item: $inner) { page($0) }
-        }
-    }
-
-    private func door(_ page: Inner, _ name: String, note: String? = nil) -> some View {
-        Button { inner = page } label: {
-            SteelItem(name: name, note: note) {
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.6)
+            .steelPush(item: $isOpen) { _ in
+                SteelRoutinePage(routines: routines, small: small, sport: recording.detail.type) { store.mark($0, as: $1) }
             }
         }
-        .buttonStyle(.plain)
     }
 
     private func said(of routines: V1SessionRoutines) -> String {
         let said: [V1RoutinePart: V1RoutineStatus?] = [.warmup: routines.warmup.routineStatus, .cooldown: routines.cooldown.routineStatus]
         return ActivityRoutinesReadout.line(routines, said: said.compactMapValues(\.self)).replacingOccurrences(of: " · ", with: ", ")
     }
-
-    @ViewBuilder
-    private func page(_ inner: Inner) -> some View {
-        switch inner {
-        case .splits: SteelSplitsPage(recording: recording, small: small)
-        case .routines:
-            if let routines = store.routines {
-                SteelRoutinePage(routines: routines, small: small, sport: recording.detail.type) { store.mark($0, as: $1) }
-            }
-        }
-    }
 }
 
 /// The session kilometre by kilometre, five at a time on a bike, as the shipped page cuts it.
-enum SteelSplits {
-    struct Row: Identifiable, Equatable {
+nonisolated enum SteelSplits {
+    struct Row: Identifiable, Equatable, Sendable {
         let id: Int
         let name: String
         let figure: String
@@ -59,15 +39,11 @@ enum SteelSplits {
         let rise: Double
     }
 
-    /// Asked at every frame of a finger on the line: the splits themselves are only cut on their page.
-    static func hasSome(in recording: SteelRecording) -> Bool {
-        let type = recording.detail.type
-        return type.supportsSplits && (recording.stream?.samples.last?.d ?? 0) > type.splitDistance
-    }
-
-    static func rows(of recording: SteelRecording) -> [Row] {
-        let type = recording.detail.type
-        let splits = ActivitySplit.make(samples: recording.stream?.samples ?? [], totalDuration: recording.detail.duration, segmentDistance: type.splitDistance)
+    /// Empty for a sport that is not cut, or a session shorter than one stretch.
+    static func rows(of detail: V1ActivityDetail, samples: [V1ActivityStreamSample]) -> [Row] {
+        let type = detail.type
+        guard type.supportsSplits, (samples.last?.d ?? 0) > type.splitDistance else { return [] }
+        let splits = ActivitySplit.make(samples: samples, totalDuration: detail.duration, segmentDistance: type.splitDistance)
         let scale = SteelMeasureReading.spread(of: splits.map { 1_000 / $0.paceSeconds }, least: 0.4)
         return splits.map { split in
             Row(
@@ -79,46 +55,44 @@ enum SteelSplits {
     }
 }
 
-struct SteelSplitsPage: View {
-    private let rows: [SteelSplits.Row]
-    private let unit: String
-    private let small: String
+/// Every kilometre on the page itself, a thin line each: how fast, and the heart that went with it.
+struct SteelKilometres: View {
+    let rows: [SteelSplits.Row]
+    let type: V1ActivityType
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(recording: SteelRecording, small: String) {
-        rows = SteelSplits.rows(of: recording)
-        unit = recording.detail.type == .bike ? "km/h" : String(localized: "au kilomètre")
-        self.small = small
-    }
-
     var body: some View {
-        SteelLeaf(small: small) {
-            SteelHead(title: String(localized: "Tes kilomètres"), trailing: unit).padding(.top, 8).padding(.bottom, 6)
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: String(localized: "Tes kilomètres"), trailing: type == .bike ? "km/h" : String(localized: "au kilomètre")).padding(.bottom, 6)
             ForEach(rows) { line($0) }
         }
     }
 
     private func line(_ row: SteelSplits.Row) -> some View {
         let isLarge = typeSize.isAccessibilitySize
-        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 14))
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         return layout {
-            Text(row.name).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: isLarge ? nil : 62, alignment: .leading)
+            Text(row.name).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: isLarge ? nil : 58, alignment: .leading)
             GeometryReader { proxy in
                 Capsule().fill(SharpitColor.divider)
                 Capsule().fill(SteelColor.line(0.40 + row.rise * 0.56, isDark: colorScheme == .dark)).frame(width: max(6, proxy.size.width * row.rise))
             }
             .frame(height: 6)
-            VStack(alignment: isLarge ? .leading : .trailing, spacing: 1) {
-                Text(row.figure).font(SteelType.row).monospacedDigit()
-                if let heart = row.heart { Text("\(Int(heart.rounded())) battements").font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
+            Text(row.figure).font(SteelType.row).frame(width: isLarge ? nil : 54, alignment: .trailing)
+            if let heart = row.heart {
+                HStack(spacing: 4) {
+                    Image(systemName: "heart.fill").font(.system(size: 9)).accessibilityHidden(true)
+                    Text(verbatim: "\(Int(heart.rounded()))").accessibilityLabel("\(Int(heart.rounded())) battements")
+                }
+                .font(SteelType.note).foregroundStyle(SharpitColor.slate)
+                .frame(width: isLarge ? nil : 44, alignment: .trailing)
             }
-            .lineLimit(1)
-            .frame(width: isLarge ? nil : 92, alignment: .trailing)
         }
-        .padding(.vertical, 8)
-        .frame(minHeight: 52)
-        .overlay(alignment: .bottom) { CliniqueDivider() }
+        .monospacedDigit()
+        .lineLimit(1)
+        .padding(.vertical, isLarge ? 8 : 0)
+        .frame(minHeight: 36)
         .accessibilityElement(children: .combine)
     }
 }

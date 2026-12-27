@@ -199,13 +199,6 @@ final class SteelDoneStore {
         }
     }
 
-    func change(sport: V1ActivityType) {
-        guard let detail = recording?.detail, sport != detail.type else { return }
-        var draft = ActivityDraft(detail: detail)
-        draft.sport = sport
-        correct(draft)
-    }
-
     /// Only what the draft changes is sent.
     func correct(_ draft: ActivityDraft) {
         guard let detail = recording?.detail, let mutator else { return }

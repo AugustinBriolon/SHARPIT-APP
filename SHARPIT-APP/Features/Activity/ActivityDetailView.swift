@@ -1478,7 +1478,7 @@ private extension V1ActivityType {
 
 extension V1ActivityType {
     /// Per-kilometre splits read one sport's pace; a triathlon's legs are read by leg instead.
-    var supportsSplits: Bool {
+    nonisolated var supportsSplits: Bool {
         switch self {
         case .run, .bike, .hike:
             true
@@ -1488,7 +1488,7 @@ extension V1ActivityType {
     }
 
     /// Metres per split: a ride is read every 5 km.
-    var splitDistance: Double { self == .bike ? 5_000 : 1_000 }
+    nonisolated var splitDistance: Double { self == .bike ? 5_000 : 1_000 }
 
     /// The sports the coach can read on request — the server answers 422 for the others.
     var supportsCoachAnalysis: Bool {
@@ -1559,7 +1559,7 @@ func activityTone(_ type: V1ActivityType) -> Color {
     SharpitSportTone.label(for: type)
 }
 
-struct ActivitySplit: Identifiable, Equatable {
+nonisolated struct ActivitySplit: Identifiable, Equatable {
     let id: Int
     let distanceLabel: String
     let paceSeconds: Double
@@ -1614,7 +1614,7 @@ struct ActivitySplit: Identifiable, Equatable {
     }
 
     /// A ride reads in km/h (its 5 km segments); a run or a swim in pace per km.
-    func figure(segmentDistance: Double) -> String {
+    @MainActor func figure(segmentDistance: Double) -> String {
         guard segmentDistance >= 5_000, paceSeconds > 0 else { return ActivityFormat.pace(paceSeconds) }
         return "\(RaceAnalysisReadout.pace(3_600 / paceSeconds, .kmh)) km/h"
     }

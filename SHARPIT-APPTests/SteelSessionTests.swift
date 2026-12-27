@@ -281,13 +281,23 @@ struct SteelSessionTests {
 
     @Test("Each kilometre is timed, the fastest the longest")
     func theKilometresAreCut() throws {
-        let rows = SteelSplits.rows(of: try recording())
+        let rows = try recording().splits
         #expect(rows.map(\.name) == ["1 km", "2 km", "3 km", "4 km", "5 km", "6 km"])
         #expect(rows.first?.figure == "5:33")
         #expect(rows[2].figure == "4:30")
         #expect(rows[2].rise > rows[5].rise && rows[5].rise > rows[0].rise)
-        #expect(!SteelSplits.hasSome(in: try recording(hasStream: false)))
-        #expect(!SteelSplits.hasSome(in: try recording("SWIM")))
+        #expect(try recording(hasStream: false).splits.isEmpty)
+        #expect(try recording("SWIM").splits.isEmpty)
+    }
+
+    @Test("Every figure stands once on the page: the load and the effort are said further down")
+    func noFigureIsSaidTwice() throws {
+        let run = try recording(metrics: #""distanceM":6000,"avgHr":150,"load":47,"rpe":6,"calories":410"#)
+        let names = run.measures.map(\.unit) + SteelDoneFacts.facts(of: run).map(\.name)
+        #expect(Set(names).count == names.count)
+        #expect(names.contains(String(localized: "dépensées")) && names.contains(String(localized: "battements max")))
+        #expect(!SteelDoneFacts.facts(of: run).contains { $0.value == "47" })
+        #expect(SteelDoneFacts.length(of: run.detail)?.contains(":") == true)
     }
 
     @Test("The route is cut where its shade changes, and joins up again")

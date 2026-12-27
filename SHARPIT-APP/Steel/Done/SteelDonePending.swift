@@ -16,16 +16,16 @@ struct SteelDonePending: View {
             }
             .frame(minHeight: 74)
             RoundedRectangle(cornerRadius: 20, style: .continuous).frame(height: SteelGround.pageSize.height).padding(.top, 18)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 3), spacing: 10) {
-                ForEach(0..<6, id: \.self) { _ in
-                    VStack(spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 18) {
+                ForEach(0..<9, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 8) {
                         line(62, 18)
                         line(46, 11)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 58)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, 22)
             line(210, 18).padding(.top, 34)
             RoundedRectangle(cornerRadius: 14, style: .continuous).frame(height: SteelTrace.large).padding(.top, 16)
         }
