@@ -151,16 +151,11 @@ struct SteelMapPage: View {
 
     /// The line the route is coloured by: a finger on it walks the route.
     private var dock: some View {
-        VStack(spacing: 10) {
-            if recording.lines.count > 1 {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) { ForEach(recording.lines) { pill($0.kind) } }.padding(.horizontal, 16)
-                }
-                .scrollIndicators(.hidden).scrollClipDisabled()
-            }
+        Group {
             if let measure = measure(kind) {
                 let at = finger ?? replay.progress
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 10) {
+                    if recording.lines.count > 1 { SteelLinePicker(lines: recording.lines, shown: kind) { kind = $0.kind } }
                     Text(at.map { recording.moment(of: measure, at: $0) } ?? measure.summary ?? measure.total)
                         .font(SteelType.row).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
                     SteelChart(morph: SteelMorph(from: nil, to: measure), seconds: recording.detail.duration ?? 0, finger: at, tall: 118) { next in
@@ -177,22 +172,6 @@ struct SteelMapPage: View {
                 }
             }
         }
-    }
-
-    private func pill(_ option: SteelMeasure.Kind) -> some View {
-        let isChosen = option == kind
-        return Button { withAnimation(SharpitMotion.gated(.snappy)) { kind = option } } label: {
-            HStack(spacing: 6) {
-                Image(systemName: option.symbol).font(.system(size: 13, weight: .semibold))
-                Text(option.name).font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline))
-            }
-            .foregroundStyle(isChosen ? SharpitColor.card : SharpitColor.foreground)
-            .padding(.horizontal, 14).frame(minHeight: 44)
-            .contentShape(.capsule)
-            .glassEffect(isChosen ? .regular.tint(SharpitColor.foreground).interactive() : .regular.interactive(), in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     // MARK: - What it says

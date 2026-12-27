@@ -346,7 +346,10 @@ private enum SteelDemoRecording {
             let height = id == "hiked" ? 1_500 + 700 * pow(sin(min(1, u * 1.05) * .pi), 1.4) - 420 * u + 40 * sin(u * 21) : 40 + 6 * sin(u * 9)
             let speed = id == "played" ? max(0, 1.8 + 2.9 * sin(u * 130) * sin(u * 17)) : metres / seconds * (1 + 0.1 * sin(u * 24) + 0.12 * (u - 0.5))
             let watts = id == "rode" ? #","watts":\#(101 + 22 * sin(u * 55) + 14 * sin(u * 23))"# : ""
-            samples.append(#"{"t":\#(u * seconds),"d":\#(id == "swam" ? 0 : u * metres),"alt":\#(height),"hr":\#(beats),"speed":\#(id == "swam" ? 0 : speed)\#(watts)}"#)
+            // The ground covered at that very speed, so that no two kilometres are alike.
+            func covered(_ u: Double) -> Double { u + 0.1 * (1 - cos(24 * u)) / 24 + 0.06 * (u * u - u) }
+            let run = id == "played" ? u : covered(u) / covered(1)
+            samples.append(#"{"t":\#(u * seconds),"d":\#(id == "swam" ? 0 : run * metres),"alt":\#(height),"hr":\#(beats),"speed":\#(id == "swam" ? 0 : speed)\#(watts)}"#)
             let turn = u * 2 * .pi * 0.94
             let reach = 1 + 0.22 * sin(turn * 3) + 0.08 * sin(turn * 7)
             path.append("[\(48.8370 + 0.0082 * reach * cos(turn)),\(2.4330 + 0.0150 * reach * sin(turn))]")

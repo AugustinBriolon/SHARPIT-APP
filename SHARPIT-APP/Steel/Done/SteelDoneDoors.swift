@@ -65,14 +65,17 @@ nonisolated enum SteelSplits {
     }
 }
 
-/// Every kilometre in a table: its pace in a bar as long as it was fast, then what it cost.
+/// The session running down the page, as the season does: time goes down, speed goes right, and every
+/// kilometre says beside the line how it was run and what it cost.
 struct SteelKilometres: View {
     let recording: SteelRecording
     @State private var step: Double?
     /// Cut again only for another stretch: the recording holds the usual one.
     @State private var others: [SteelSplits.Row]?
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var tall: CGFloat = 42
+
+    private var width: CGFloat { typeSize.isAccessibilitySize ? 48 : 104 }
 
     var body: some View {
         let rows = others ?? recording.splits, steps = SteelSplits.steps(of: recording)
@@ -87,25 +90,30 @@ struct SteelKilometres: View {
                     .pickerStyle(.segmented).fixedSize()
                 }
             }
-            .padding(.bottom, 8)
-            row(name: "km", heart: hasHeart ? "bpm" : nil, watts: hasWatts ? "W" : nil, climb: "m +") {
-                Text(verbatim: recording.detail.type == .bike ? "km/h" : "/km").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8)
-            }
-            .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-            .accessibilityHidden(true)
-            ForEach(rows) { split in
-                row(
-                    name: split.name, heart: hasHeart ? split.heart.map(whole) ?? "—" : nil, watts: hasWatts ? split.watts.map(whole) ?? "—" : nil, climb: whole(split.climb)
-                ) { bar(split) }
-                .font(SteelType.font(15, relativeTo: .subheadline))
-                .frame(minHeight: 38)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "Kilomètre \(split.name)"))
-                .accessibilityValue([split.figure, split.heart.map { String(localized: "\(whole($0)) battements") }, split.watts.map { "\(whole($0)) W" }].compactMap(\.self).joined(separator: ", "))
+            .padding(.bottom, 14)
+            line(name: "km", figure: Text(verbatim: recording.detail.type == .bike ? "km/h" : "/km"), heart: hasHeart ? "bpm" : nil, watts: hasWatts ? "W" : nil, climb: "m +")
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.leading, width + 16)
+                .accessibilityHidden(true)
+            ZStack(alignment: .topLeading) {
+                SteelRunningLine(rises: rows.map(\.rise), tall: tall).frame(width: width, height: tall * CGFloat(rows.count)).steelTraced(.vertical, duration: 1.3)
+                VStack(spacing: 0) {
+                    ForEach(rows) { split in
+                        line(
+                            name: split.name, figure: Text(split.figure).font(SteelType.font(18, weight: .semibold, relativeTo: .headline)).foregroundStyle(SharpitColor.foreground),
+                            heart: hasHeart ? split.heart.map(whole) ?? "—" : nil, watts: hasWatts ? split.watts.map(whole) ?? "—" : nil, climb: whole(split.climb)
+                        )
+                        .font(SteelType.note).foregroundStyle(SharpitColor.slate)
+                        .frame(height: tall)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(String(localized: "Kilomètre \(split.name)"))
+                        .accessibilityValue([split.figure, split.heart.map { String(localized: "\(whole($0)) battements") }, split.watts.map { "\(whole($0)) W" }].compactMap(\.self).joined(separator: ", "))
+                    }
+                }
+                .padding(.leading, width + 16)
             }
         }
         .monospacedDigit()
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1) // a table: larger, its columns would no longer stand side by side
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1) // larger, what stands beside the line would no longer fit
     }
 
     private func whole(_ value: Double) -> String { "\(Int(value.rounded()))" }
@@ -115,27 +123,60 @@ struct SteelKilometres: View {
         others = next == SteelSplits.steps(of: recording)[0] ? nil : SteelSplits.rows(of: recording.detail, samples: recording.stream?.samples ?? [], step: next)
     }
 
-    private func row(name: String, heart: String?, watts: String?, climb: String, @ViewBuilder pace: () -> some View) -> some View {
-        let column: CGFloat = typeSize.isAccessibilitySize ? 54 : 38
-        return HStack(spacing: 8) {
-            Text(name).frame(width: column, alignment: .leading)
-            pace()
-            if let heart { Text(heart).frame(width: column, alignment: .trailing) }
-            if let watts { Text(watts).frame(width: column, alignment: .trailing) }
-            Text(climb).frame(width: column, alignment: .trailing)
+    private func line(name: String, figure: Text, heart: String?, watts: String?, climb: String) -> some View {
+        HStack(spacing: 6) {
+            Text(name).frame(width: 34, alignment: .leading)
+            figure.frame(maxWidth: .infinity, alignment: .leading)
+            if let heart { Text(heart).frame(width: 34, alignment: .trailing) }
+            if let watts { Text(watts).frame(width: 34, alignment: .trailing) }
+            Text(climb).frame(width: 34, alignment: .trailing)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
     }
+}
 
-    private func bar(_ split: SteelSplits.Row) -> some View {
-        GeometryReader { proxy in
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(SteelColor.line(0.40 + split.rise * 0.56, isDark: colorScheme == .dark).opacity(0.3))
-                .frame(width: max(54, proxy.size.width * (0.35 + 0.65 * split.rise)))
-                .overlay(alignment: .leading) { Text(split.figure).font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline)).padding(.leading, 8) }
+/// The drawing of it: a full line, warm where it was fast, a bead at each stretch, as on the season.
+private struct SteelRunningLine: View {
+    let rises: [Double]
+    let tall: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Canvas { context, size in
+            guard let first = rises.first, let last = rises.last else { return }
+            let isDark = colorScheme == .dark
+            func hue(_ rise: Double) -> Color { SteelColor.line(0.40 + rise * 0.56, isDark: isDark) }
+            func x(_ rise: Double) -> CGFloat { 8 + (size.width - 16) * rise }
+            let beads = rises.enumerated().map { CGPoint(x: x($1), y: tall * (CGFloat($0) + 0.5)) }
+            var line = Path()
+            line.move(to: CGPoint(x: x(first), y: 0))
+            var from = CGPoint(x: x(first), y: 0)
+            for to in beads + [CGPoint(x: x(last), y: size.height)] {
+                let middle = (from.y + to.y) / 2
+                line.addCurve(to: to, control1: CGPoint(x: from.x, y: middle), control2: CGPoint(x: to.x, y: middle))
+                from = to
+            }
+            var full = line
+            full.addLine(to: CGPoint(x: 0, y: size.height))
+            full.addLine(to: .zero)
+            full.closeSubpath()
+            let warmth = GraphicsContext.Shading.linearGradient(
+                Gradient(stops: rises.enumerated().map { .init(color: hue($1), location: (Double($0) + 0.5) / Double(rises.count)) }), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
+            )
+            context.drawLayer { layer in
+                layer.opacity = 0.6
+                layer.clipToLayer { $0.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [.black.opacity(0.12), .black]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))) }
+                layer.fill(full, with: warmth)
+            }
+            context.stroke(line, with: warmth, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            for bead in beads {
+                let disc = Path(ellipseIn: CGRect(x: bead.x - 4.5, y: bead.y - 4.5, width: 9, height: 9))
+                context.fill(disc, with: .color(SteelColor.plate))
+                context.stroke(disc, with: .color(SharpitColor.slate), lineWidth: 2)
+            }
         }
-        .frame(height: 28)
+        .accessibilityHidden(true)
     }
 }
 

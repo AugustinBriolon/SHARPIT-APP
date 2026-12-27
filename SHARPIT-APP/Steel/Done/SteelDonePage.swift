@@ -47,7 +47,7 @@ struct SteelDonePage: View {
             if let recording = store.recording, recording.hasRoute { map(recording) }
             VStack(alignment: .leading, spacing: 0) {
                 if let recording = store.recording {
-                    head(recording).padding(.top, recording.hasRoute ? -58 : 10)
+                    head(recording).padding(.top, recording.hasRoute ? -72 : 10)
                     record
                     reached(recording)
                     SteelDeferred { drawing(recording) }.padding(.top, 22)
@@ -138,7 +138,10 @@ struct SteelDonePage: View {
             .buttonStyle(.plain)
             .accessibilityLabel(mapLabel(recording))
             .accessibilityHint("Ouvre la carte entière")
-            SteelSoftButton(String(localized: "Carte"), symbol: "map") { isMapOpen = true }.padding(.trailing, 24).padding(.bottom, 14).accessibilityHidden(true)
+            Button { isMapOpen = true } label: {
+                Image(systemName: "map").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle).steelGlass(in: .circle)
+            }
+            .buttonStyle(.plain).padding(.trailing, 24).padding(.bottom, 18).accessibilityHidden(true)
         }
         // From the very top of the screen: a scroll view starts its content under the bar.
         .padding(.top, -barHeight)
@@ -150,11 +153,11 @@ struct SteelDonePage: View {
         .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .head) }
     }
 
-    /// What it was, when and where.
+    /// The session in a sentence, as Jour and Saison open, then when and where.
     private func head(_ recording: SteelRecording) -> some View {
         let detail = recording.detail
         return VStack(alignment: .leading, spacing: 10) {
-            SteelSportTile(sport: detail.face, type: detail.type).background(SharpitColor.card, in: .circle)
+            SteelSportTile(sport: detail.face, type: detail.type, size: 88, isGlass: true)
             if let naming {
                 TextField("Titre", text: Binding(get: { naming }, set: { self.naming = $0 }))
                     .font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.4)
@@ -163,8 +166,7 @@ struct SteelDonePage: View {
                     .onSubmit(rename)
                     .onChange(of: isNaming) { _, isWriting in if !isWriting { rename() } }
             } else {
-                Text(detail.said.name)
-                    .font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                SteelSentence(SteelDoneFacts.sentence(of: recording)).accessibilityAddTraits(.isHeader)
             }
             SteelMomentLines(detail: detail)
         }
@@ -269,8 +271,8 @@ struct SteelDonePage: View {
     private func figures(_ recording: SteelRecording) -> some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 3)
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
-            if let length = SteelDoneFacts.length(of: recording.detail) { SteelFact(value: length, name: String(localized: "durée")) }
-            ForEach(recording.measures) { SteelFact(value: $0.total, name: $0.unit) }
+            // The distance and the time are in the sentence.
+            ForEach(recording.measures.filter { $0.kind != .distance }) { SteelFact(value: $0.total, name: $0.unit) }
             ForEach(recording.figures + SteelDoneFacts.facts(of: recording), id: \.name) { SteelFact(value: $0.value, name: $0.name) }
         }
     }
@@ -280,15 +282,12 @@ struct SteelDonePage: View {
     private func line(_ recording: SteelRecording) -> some View {
         let lines = recording.lines
         if lines.count > 1 {
-            let choice = Picker("Courbe", selection: Binding(get: { shown }, set: { kind in lines.first { $0.kind == kind }.map(show) })) {
-                ForEach(lines) { Text($0.kind.name).tag(Optional($0.kind)) }
-            }
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     SteelHead(title: String(localized: "Minute par minute"))
                     GlassWord(String(localized: "Toutes"), size: 15) { leaf = .lines }.accessibilityLabel("Toutes les courbes")
                 }
-                if typeSize.isAccessibilitySize { choice.pickerStyle(.menu) } else { choice.pickerStyle(.segmented) }
+                SteelLinePicker(lines: lines, shown: shown, pick: show)
             }
         } else {
             SteelHead(title: Self.title(of: shown))
@@ -408,7 +407,7 @@ struct SteelDonePage: View {
 
     private func lifted(_ recording: SteelRecording) -> some View {
         let report = SteelLiftReport(recording.detail.strengthSets)
-        var facts: [(value: String, name: String)] = [(SteelDoneFacts.length(of: recording.detail) ?? "—", String(localized: "durée"))]
+        var facts: [(value: String, name: String)] = []
         if report.sets > 0 { facts.append(("\(report.sets)", String(localized: "séries"))) }
         if report.kilograms > 0 { facts.append(("\(GuidedStrengthSetTarget.volumeFigure(report.kilograms)) kg", String(localized: "soulevés"))) }
         if let heart = recording.detail.avgHr, heart > 0 { facts.append(("\(Int(heart.rounded()))", String(localized: "battements"))) }

@@ -299,6 +299,9 @@ struct SteelSessionTests {
         #expect(names.contains(String(localized: "dépensées")) && names.contains(String(localized: "battements max")))
         #expect(!SteelDoneFacts.facts(of: run).contains { $0.value == "47" })
         #expect(SteelDoneFacts.length(of: run.detail)?.contains(":") == true)
+        // The page opens on a sentence: its name, how far and how long.
+        let sentence = SteelDoneFacts.sentence(of: run)
+        #expect(sentence.hasPrefix(run.detail.said.name) && sentence.contains("6 km") && sentence.contains("30:00") && sentence.hasSuffix("."))
     }
 
     @Test("A line is read by round values that stand where they are drawn")

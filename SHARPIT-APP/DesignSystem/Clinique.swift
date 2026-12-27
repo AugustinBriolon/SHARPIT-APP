@@ -287,6 +287,8 @@ struct CliniqueScoreStrip<Columns: View>: View {
 struct CliniqueSportTile: View {
     let symbol: String
     var size: CGFloat = SharpitTokens.tileSize
+    /// How much of the disc the glyph takes.
+    var glyphShare = 0.42
     var isDimmed = false
     /// The sport whose hue the tile takes (`docs/adr/0043`); nil keeps the neutral tile.
     var sport: V1ActivityType?
@@ -299,7 +301,7 @@ struct CliniqueSportTile: View {
         let hue = sport.map(SharpitSportTone.hue(for:))
         let fill = isDimmed ? SharpitColor.tile : hue?.opacity(0.14) ?? SharpitColor.tile
         let glyph = Image(sharpitSymbol: symbol)
-            .font(.system(size: size * 0.42, weight: hue == nil ? .regular : .medium))
+            .font(.system(size: size * glyphShare, weight: hue == nil ? .regular : .medium))
             .foregroundStyle(isDimmed ? SharpitColor.slate : hue ?? SharpitColor.foreground)
             .frame(width: size, height: size)
         Group {

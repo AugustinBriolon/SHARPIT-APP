@@ -111,19 +111,18 @@ struct SteelDoneRules: View {
     }
 }
 
-/// Time in each zone, the hardest on top: how long, how much of the session, and between which values.
+/// Time in each zone, poured in one bar as wide as the session, each zone told under it with its values.
 struct SteelZones: View {
     let recording: SteelRecording
     /// A ride with power reads on both; the power comes first.
     @State private var wantsPulse = false
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var areOfPower: Bool { !recording.powerZones.isEmpty && !wantsPulse }
 
     var body: some View {
         let zones = areOfPower ? recording.powerZones : recording.heartZones
-        let heats = Self.heats(zones.count), whole = max(1, zones.reduce(0) { $0 + $1.seconds }), most = max(1, zones.map(\.seconds).max() ?? 1)
+        let heats = Self.heats(zones.count), whole = max(1, zones.reduce(0) { $0 + $1.seconds })
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 SteelHead(title: String(localized: "Tes zones"))
@@ -135,45 +134,38 @@ struct SteelZones: View {
                     .pickerStyle(.segmented).fixedSize()
                 }
             }
-            .padding(.bottom, 8)
-            ForEach(Array(zones.enumerated().reversed()), id: \.element.id) { index, zone in
-                row(index, zone, heat: heats[index], share: zone.seconds / whole, length: zone.seconds / most)
+            SteelTrack(parts: zones.enumerated().map { .init(amount: $1.seconds, color: SteelColor.line(heats[$0], isDark: colorScheme == .dark)) }).padding(.top, 12)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 4, alignment: .topLeading)], alignment: .leading, spacing: 14) {
+                ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in told(index, zone, heat: heats[index], share: zone.seconds / whole) }
             }
+            .padding(.top, 12)
         }
     }
 
-    private func row(_ index: Int, _ zone: V1ActivityAnalysis.Zone, heat: Double, share: Double, length: Double) -> some View {
-        let isLarge = typeSize.isAccessibilitySize, isEmpty = zone.seconds < 30
-        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Zone \(index + 1)").font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline))
-                Text(range(zone)).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+    private func told(_ index: Int, _ zone: V1ActivityAnalysis.Zone, heat: Double, share: Double) -> some View {
+        let isEmpty = zone.seconds < 30
+        return VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 5) {
+                Circle().fill(SteelColor.line(heat, isDark: colorScheme == .dark)).frame(width: 7, height: 7)
+                Text("Zone \(index + 1)")
             }
-            .frame(width: isLarge ? nil : 92, alignment: .leading)
-            GeometryReader { proxy in
-                Capsule().fill(SharpitColor.divider)
-                if !isEmpty { Capsule().fill(SteelColor.line(heat, isDark: colorScheme == .dark)).frame(width: max(8, proxy.size.width * length)) }
-            }
-            .frame(height: 8)
-            HStack(spacing: 8) {
-                Text(isEmpty ? "0" : SteelWords.duration(max(1, Int((zone.seconds / 60).rounded())))).font(SteelType.font(15, weight: .semibold, relativeTo: .subheadline)).frame(width: isLarge ? nil : 64, alignment: .trailing)
-                Text("\(Int((share * 100).rounded())) %").font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: isLarge ? nil : 42, alignment: .trailing)
-            }
+            .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            Text(isEmpty ? "0" : SteelWords.duration(max(1, Int((zone.seconds / 60).rounded())))).font(SteelType.font(17, weight: .semibold, relativeTo: .headline)).tracking(-0.4)
+            Text("\(Int((share * 100).rounded())) %").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            Text(range(zone)).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
+        .minimumScaleFactor(0.7)
         .monospacedDigit()
-        .frame(minHeight: 46)
         .opacity(isEmpty ? 0.5 : 1)
         .accessibilityElement(children: .combine)
     }
 
+    /// Bare: the head says whether they are watts or beats.
     private func range(_ zone: V1ActivityAnalysis.Zone) -> String {
-        let unit = areOfPower ? "W" : "bpm"
         guard let low = zone.min.map({ Int($0.rounded()) }) else { return zone.label }
-        guard let high = zone.max.map({ Int($0.rounded()) }) else { return String(localized: "dès \(low) \(unit)") }
-        return low <= 0 ? String(localized: "sous \(high) \(unit)") : String(localized: "\(low) à \(high) \(unit)")
+        guard let high = zone.max.map({ Int($0.rounded()) }) else { return String(localized: "dès \(low)") }
+        return low <= 0 ? String(localized: "sous \(high)") : String(localized: "\(low) à \(high)")
     }
 
     /// From bare steel to blue, whether the athlete's zones are five or seven.
@@ -254,6 +246,17 @@ nonisolated enum SteelDoneFacts {
     /// To the second; a race says how it went against its aim.
     static func length(of detail: V1ActivityDetail) -> String? {
         detail.raceAnalysis?.total.deltaSec == nil ? detail.duration.map(SteelMeasureWords.clock) : SteelRace.length(of: detail)
+    }
+
+    /// « Tempo, 7,4 km en 40:12. »
+    static func sentence(of recording: SteelRecording) -> String {
+        let detail = recording.detail, name = detail.said.name
+        let distance = recording.measures.first { $0.kind == .distance }?.total
+        return switch (distance, length(of: detail)) {
+        case (let distance?, let length?): String(localized: "\(name), \(distance) en \(length).")
+        case (nil, let said?), (let said?, nil): "\(name), \(said)."
+        case (nil, nil): "\(name)."
+        }
     }
 
     /// Every figure of the page, in its order.

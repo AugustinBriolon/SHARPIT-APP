@@ -45,19 +45,13 @@ struct SteelMomentLines: View {
     let detail: V1ActivityDetail
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            line("calendar", Self.time(of: detail))
-            if let place = Self.place(of: detail) { line(V1ActivityWeather(rawValue: detail.weather).city == nil ? "thermometer.medium" : "mappin.and.ellipse", place) }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Self.time(of: detail))
+            if let place = Self.place(of: detail) { Text(place) }
         }
-        .font(SteelType.note)
+        .font(SteelType.label)
         .foregroundStyle(SharpitColor.slate)
-    }
-
-    private func line(_ symbol: String, _ words: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .medium)).frame(width: 16).accessibilityHidden(true)
-            Text(words).fixedSize(horizontal: false, vertical: true)
-        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// « Vendredi 25 décembre, de 11 h 13 à 11 h 39 ».

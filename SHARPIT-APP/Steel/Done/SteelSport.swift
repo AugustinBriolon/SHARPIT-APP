@@ -174,17 +174,31 @@ struct SteelSportTile: View {
     let sport: SteelSport
     let type: V1ActivityType
     var isDimmed = false
+    var size = SharpitTokens.tileSize
+    /// For the one tile that heads a page.
+    var isGlass = false
+    private var glyphShare: Double { isGlass ? 0.56 : 0.42 }
 
     var body: some View {
         if type == .other {
-            Image(systemName: sport.symbol).font(.system(size: SharpitTokens.tileSize * 0.42, weight: .medium))
+            Image(systemName: sport.symbol).font(.system(size: size * glyphShare, weight: .medium))
                 .foregroundStyle(isDimmed ? SharpitColor.slate : sport.ink.color)
-                .frame(width: SharpitTokens.tileSize, height: SharpitTokens.tileSize)
-                .background(isDimmed ? SharpitColor.tile : sport.ink.color.opacity(0.14), in: .circle)
+                .frame(width: size, height: size)
+                .modifier(SteelTileGround(ink: isDimmed ? nil : sport.ink.color, isGlass: isGlass))
                 .accessibilityHidden(true)
         } else {
-            CliniqueSportTile(symbol: sport.symbol == type.steelSymbol ? type.symbolName : sport.symbol, isDimmed: isDimmed, sport: type)
+            CliniqueSportTile(symbol: sport.symbol == type.steelSymbol ? type.symbolName : sport.symbol, size: size, glyphShare: glyphShare, isDimmed: isDimmed, sport: type, isGlass: isGlass)
         }
+    }
+}
+
+private struct SteelTileGround: ViewModifier {
+    let ink: Color?
+    let isGlass: Bool
+
+    func body(content: Content) -> some View {
+        let fill = ink?.opacity(0.14) ?? SharpitColor.tile
+        if isGlass { content.sharpitGlassControl(in: Circle(), tint: ink?.opacity(0.22), fallback: fill) } else { content.background(fill, in: .circle) }
     }
 }
 

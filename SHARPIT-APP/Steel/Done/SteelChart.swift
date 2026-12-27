@@ -109,15 +109,20 @@ extension SteelMeasure.Kind {
         case .cadence: String(localized: "Cadence")
         }
     }
+}
 
-    var symbol: String {
-        switch self {
-        case .heart: "heart.fill"
-        case .pace, .swimPace, .speed, .distance: "speedometer"
-        case .power: "bolt.fill"
-        case .climb: "mountain.2.fill"
-        case .cadence: "metronome.fill"
+/// Which line is shown: the same control on the page and under the open map.
+struct SteelLinePicker: View {
+    let lines: [SteelMeasure]
+    let shown: SteelMeasure.Kind?
+    let pick: (SteelMeasure) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let choice = Picker("Courbe", selection: Binding(get: { shown }, set: { kind in lines.first { $0.kind == kind }.map(pick) })) {
+            ForEach(lines) { Text($0.kind.name).tag(Optional($0.kind)) }
         }
+        if typeSize.isAccessibilitySize { choice.pickerStyle(.menu) } else { choice.pickerStyle(.segmented) }
     }
 }
 
