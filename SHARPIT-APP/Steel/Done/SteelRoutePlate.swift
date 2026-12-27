@@ -154,20 +154,60 @@ struct SteelTrace: View, Animatable {
 
     var body: some View {
         let tall = Self.small + (tall - Self.small) * grown
+        ZStack {
+            // Hundreds of coloured strokes: left alone while the finger moves over them.
+            SteelTraceLine(morph: morph, grown: grown, blend: blend, share: share, ghost: ghost, presence: presence, isRead: finger != nil, tall: tall, isDark: colorScheme == .dark).equatable()
+            if let finger, let to = morph.to, to.isDrawn {
+                Canvas { context, size in
+                    let points = SteelTraceLine.points(of: morph, blend: blend, share: share, grown: grown, tall: tall, width: size.width)
+                    guard let last = points.indices.last else { return }
+                    let at = points[min(last, max(0, Int(finger * Double(last))))]
+                    var needle = Path()
+                    needle.move(to: CGPoint(x: at.x, y: Self.head - 8))
+                    needle.addLine(to: CGPoint(x: at.x, y: Self.head + tall))
+                    context.stroke(needle, with: .color(SharpitColor.foreground.opacity(0.5)), lineWidth: 1)
+                    SteelBead.draw(at: at, radius: 8, in: context)
+                }
+            }
+        }
+        .frame(height: tall + Self.head)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The line itself, drawn again only when it changes.
+private struct SteelTraceLine: View, Equatable {
+    let morph: SteelMorph
+    let grown: Double
+    let blend: Double
+    let share: Double
+    let ghost: SteelTrace.Ghost?
+    let presence: Double
+    /// Under the finger, the kilometres leave their place to what is read.
+    let isRead: Bool
+    let tall: CGFloat
+    let isDark: Bool
+
+    static func points(of morph: SteelMorph, blend: Double, share: Double, grown: Double, tall: CGFloat, width: CGFloat) -> [CGPoint] {
+        let last = (morph.to?.rise.count ?? 0) - 1
+        guard last > 0 else { return [] }
+        return (0...last).map { index in
+            CGPoint(x: 2 + (width * (1 + (share - 1) * grown) - 4) * Double(index) / Double(last), y: SteelTrace.head + tall - tall * morph.rise(index, blend))
+        }
+    }
+
+    var body: some View {
         Canvas { context, size in
-            let isDark = colorScheme == .dark
-            let field = CGRect(x: 0, y: Self.head, width: size.width, height: tall)
+            let field = CGRect(x: 0, y: SteelTrace.head, width: size.width, height: tall)
             if let ghost, presence > 0.01 { draw(ghost, in: field, context: context, isDark: isDark) }
             guard let to = morph.to, to.isDrawn else { return }
-            let last = to.rise.count - 1
-            let points = (0...last).map { index in
-                CGPoint(x: 2 + (size.width * (1 + (share - 1) * grown) - 4) * Double(index) / Double(last), y: field.maxY - tall * morph.rise(index, blend))
-            }
+            let points = Self.points(of: morph, blend: blend, share: share, grown: grown, tall: tall, width: size.width)
             // Alone, the line keeps a veil of its own warmth under it.
             if grown > 0.01, presence < 0.99, !to.hues.light.isEmpty {
                 veil(under: points, hues: isDark ? to.hues.dark : to.hues.light, floor: field.maxY, strength: grown * (1 - presence), in: context)
             }
-            for index in 0..<last {
+            for index in points.indices.dropLast() {
                 var piece = Path()
                 piece.move(to: points[index])
                 piece.addLine(to: points[index + 1])
@@ -176,22 +216,11 @@ struct SteelTrace: View, Animatable {
                     style: StrokeStyle(lineWidth: 2.7, lineCap: .round, lineJoin: .round)
                 )
             }
-            if finger == nil {
+            if !isRead {
                 say(morph.from, with: 1 - blend, over: points, in: context)
                 say(to, with: blend, over: points, in: context)
             }
-            if let finger {
-                let at = points[min(last, max(0, Int(finger * Double(last))))]
-                var needle = Path()
-                needle.move(to: CGPoint(x: at.x, y: field.minY - 8))
-                needle.addLine(to: CGPoint(x: at.x, y: field.maxY))
-                context.stroke(needle, with: .color(SharpitColor.foreground.opacity(0.5)), lineWidth: 1)
-                SteelBead.draw(at: at, radius: 8, in: context)
-            }
         }
-        .frame(height: tall + Self.head)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private func veil(under points: [CGPoint], hues: [Color], floor: CGFloat, strength: Double, in context: GraphicsContext) {
@@ -224,7 +253,7 @@ struct SteelTrace: View, Animatable {
     }
 
     /// Filled downwards, fading: the session itself keeps the only line.
-    private func draw(_ ghost: Ghost, in field: CGRect, context: GraphicsContext, isDark: Bool) {
+    private func draw(_ ghost: SteelTrace.Ghost, in field: CGRect, context: GraphicsContext, isDark: Bool) {
         let last = ghost.rise.count - 1
         guard last > 0 else { return }
         let width = field.width * ghost.share

@@ -215,6 +215,13 @@ struct SteelExercisePage: View {
 
     // MARK: - Muscles
 
+    private func row(_ muscle: Muscle, _ rank: String, level: Double) -> some View {
+        HStack(spacing: 12) {
+            SteelMuscleSign(muscle: muscle, percent: SteelMuscleLoad(muscle: muscle, share: level).percent)
+            SteelItem(ExerciseAnatomy.muscle(muscle.rawValue), rank)
+        }
+    }
+
     private var muscles: some View {
         let work = SteelMuscles.work(name: name, catalogId: catalogId)
         var levels: [Muscle: Double] = [:]
@@ -222,8 +229,9 @@ struct SteelExercisePage: View {
         if let target = work.target { levels[target] = 0.88 }
         return VStack(alignment: .leading, spacing: 0) {
             SteelBodyFigure(muscles: levels).frame(height: 380)
-            if let target = work.target { SteelItem(ExerciseAnatomy.muscle(target.rawValue), String(localized: "surtout")) }
-            ForEach(work.others, id: \.self) { SteelItem(ExerciseAnatomy.muscle($0.rawValue), String(localized: "aussi")) }
+            if let target = work.target { row(target, String(localized: "surtout"), level: 1) }
+            // As in a session: what is only called on counts for 0.4 of what is worked.
+            ForEach(work.others, id: \.self) { row($0, String(localized: "aussi"), level: 0.4) }
             if !work.isKnown { Text("Je ne sais pas encore quels muscles il travaille.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
             if let details = ExerciseMediaCatalog.details(catalogId: catalogId, name: name) {
                 SteelItem(String(localized: "Matériel"), details.equipment.lowercasedFirst).padding(.top, 14)

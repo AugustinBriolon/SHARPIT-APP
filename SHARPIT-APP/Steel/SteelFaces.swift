@@ -100,49 +100,6 @@ struct SteelFaceRule: View {
     }
 }
 
-/// The whole scale on the page, answered in one touch: the face chosen stands out and says its word.
-struct SteelFaceRow: View {
-    let name: String
-    let faces: [SteelFace]
-    let chosen: Int?
-    let answer: (Int) -> Void
-    @Namespace private var seat
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(name).font(SteelType.label)
-                Spacer(minLength: 8)
-                if let chosen { Text(faces[chosen].name).font(SteelType.row).id(chosen).transition(.blurReplace) }
-            }
-            HStack(spacing: 0) {
-                ForEach(faces.indices, id: \.self) { index in
-                    let isChosen = index == chosen
-                    Button { if !isChosen { answer(index) } } label: {
-                        Text(verbatim: faces[index].emoji).font(.system(size: 32))
-                            .scaleEffect(isChosen ? 1.12 : 0.86)
-                            .grayscale(chosen == nil || isChosen ? 0 : 1)
-                            .opacity(chosen == nil || isChosen ? 1 : 0.4)
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background { if isChosen { Capsule().fill(SharpitColor.card).shadow(color: .black.opacity(0.1), radius: 5, y: 2).matchedGeometryEffect(id: "seat", in: seat) } }
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(4)
-            .steelTile()
-        }
-        .accessibilityElement()
-        .accessibilityLabel(name)
-        .accessibilityValue(chosen.map { faces[$0].name } ?? String(localized: "pas de réponse"))
-        .accessibilityAdjustableAction { direction in
-            let next = min(faces.count - 1, max(0, (chosen ?? faces.count / 2) + (direction == .increment ? 1 : -1)))
-            if next != chosen { answer(next) }
-        }
-    }
-}
-
 /// The glass word of a sentence that opens a `SteelFaceRule`; what it stopped on is sent once it closes.
 struct GlassFaces: View {
     let name: String

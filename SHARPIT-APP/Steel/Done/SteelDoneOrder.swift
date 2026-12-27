@@ -5,7 +5,7 @@ import Foundation
 nonisolated enum SteelDonePart: Hashable, Sendable {
     /// The legs of a triathlon.
     case legs
-    case felt, pains, coach, compared
+    case felt, pains, coach
     /// The sets of a swim.
     case lanes
     /// What was lifted, and the muscles worked.
@@ -19,13 +19,13 @@ nonisolated enum SteelDonePart: Hashable, Sendable {
             [.exercises, .muscles, .zones, .load]
         } else {
             switch type {
-            case .run: [.compared, .zones, .graphs, .muscles, .kilometres, .load]
+            case .run: [.zones, .graphs, .muscles, .kilometres, .load]
             // Five kilometres on a road say less than what they cost.
-            case .bike: [.compared, .zones, .graphs, .muscles, .load, .kilometres]
-            case .swim: [.lanes, .graphs, .muscles, .compared, .load, .zones]
+            case .bike: [.zones, .graphs, .muscles, .load, .kilometres]
+            case .swim: [.lanes, .graphs, .muscles, .load, .zones]
             // A hike is its relief.
-            case .hike: [.graphs, .muscles, .kilometres, .load, .zones, .compared]
-            case .triathlon, .strength, .other: [.compared, .zones, .graphs, .muscles, .load, .kilometres]
+            case .hike: [.graphs, .muscles, .kilometres, .load, .zones]
+            case .triathlon, .strength, .other: [.zones, .graphs, .muscles, .load, .kilometres]
             }
         }
         return (type == .triathlon ? [.legs] : []) + [.felt, .pains, .coach] + sport + [.routines, .notes, .goal]

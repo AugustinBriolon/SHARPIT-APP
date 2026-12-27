@@ -74944,22 +74944,6 @@
         }
       }
     },
-    "Comparée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compared"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparée"
-          }
-        }
-      }
-    },
     "Conformité, %lld sur 100" : {
       "localizations" : {
         "en" : {
@@ -74972,38 +74956,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conformité, %lld sur 100"
-          }
-        }
-      }
-    },
-    "au plan." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "to the plan."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "au plan."
-          }
-        }
-      }
-    },
-    "au %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "to %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "au %@."
           }
         }
       }
@@ -75952,38 +75904,6 @@
         }
       }
     },
-    "Dans la cible" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On target"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans la cible"
-          }
-        }
-      }
-    },
-    "Battements" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heart rate"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Battements"
-          }
-        }
-      }
-    },
     "Séance faite," : {
       "localizations" : {
         "en" : {
@@ -76220,22 +76140,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rejouer"
-          }
-        }
-      }
-    },
-    "%@ pour %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ for %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ pour %@"
           }
         }
       }
@@ -102304,22 +102208,6 @@
         }
       }
     },
-    "Comparée %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compared %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparée %@"
-          }
-        }
-      }
-    },
     "Tes blocs" : {
       "localizations" : {
         "en" : {
@@ -102332,22 +102220,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes blocs"
-          }
-        }
-      }
-    },
-    "Surtout %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostly %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Surtout %@."
           }
         }
       }
@@ -102908,6 +102780,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Garde ton traitement sur toi et parles-en à ton médecin. D’ici là, le plan reste facile. Si tu as du mal à respirer au repos, appelle les secours."
+          }
+        }
+      }
+    },
+    "%lld min sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld min of %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min sur %lld"
+          }
+        }
+      }
+    },
+    "%lld min sur %lld, dont %lld sur %lld dans la cible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld min of %2$lld, including %3$lld of %4$lld on target"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min sur %lld, dont %lld sur %lld dans la cible"
+          }
+        }
+      }
+    },
+    "%lld exercices sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld exercises"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld exercices sur %lld"
           }
         }
       }

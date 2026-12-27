@@ -1,55 +1,5 @@
 import SwiftUI
 
-/// What was done, as a warm line on a thin groove; the notch is what it is compared to.
-struct SteelVersusRow: View {
-    let versus: SteelVersus
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
-        layout {
-            Text(versus.name).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: typeSize.isAccessibilitySize ? nil : 122, alignment: .leading)
-            Groove(done: versus.doneShare, reference: versus.referenceShare, heat: versus.heat).frame(height: 20)
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(versus.done).font(SteelType.font(16, weight: .medium))
-                Text(verbatim: " / \(versus.reference)").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .frame(width: typeSize.isAccessibilitySize ? nil : 92, alignment: .trailing)
-        }
-        .frame(minHeight: 32)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(versus.name)
-        .accessibilityValue(String(localized: "\(versus.done) pour \(versus.reference)"))
-    }
-
-    private struct Groove: View, Animatable {
-        var done: Double
-        var reference: Double
-        let heat: Double
-        @Environment(\.colorScheme) private var colorScheme
-
-        var animatableData: AnimatablePair<Double, Double> {
-            get { .init(done, reference) }
-            set { (done, reference) = (newValue.first, newValue.second) }
-        }
-
-        var body: some View {
-            Canvas { context, size in
-                func x(_ share: Double) -> CGFloat { 2 + (size.width - 4) * share }
-                func line(_ from: CGPoint, _ to: CGPoint, _ color: Color, _ width: CGFloat) {
-                    context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
-                }
-                let y = size.height / 2
-                line(CGPoint(x: x(0), y: y), CGPoint(x: x(1), y: y), SharpitColor.foreground.opacity(0.14), 2)
-                if done > 0.01 { line(CGPoint(x: x(0), y: y), CGPoint(x: x(done), y: y), SteelColor.line(heat, isDark: colorScheme == .dark), 4) }
-                line(CGPoint(x: x(reference), y: y - 8), CGPoint(x: x(reference), y: y + 8), .primary, 2.4)
-            }
-        }
-    }
-}
-
 /// The load against a usual day, and what the sport is best read by beside it.
 struct SteelDoneRules: View {
     let recording: SteelRecording

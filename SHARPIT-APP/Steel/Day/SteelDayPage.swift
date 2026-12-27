@@ -119,7 +119,7 @@ struct SteelDayPage: View {
             beats: read?.beats ?? [], moves: read?.moves ?? [],
             bouts: sessions.filter { $0.state == .done }.compactMap { session in
                 guard let start = session.hour, let minutes = session.minutes else { return nil }
-                let beats = session.activityId.flatMap { recordings.known[$0]?.measures.first { $0.kind == .heart }?.values } ?? []
+                let beats = session.activityId.flatMap { recordings[$0]?.measures.first { $0.kind == .heart }?.values } ?? []
                 return .init(start: start, hours: Double(minutes) / 60, beats: beats, effort: session.effort)
             },
             hours: hours, rest: read?.recovery?.today.restingHr ?? 55, top: topHeart ?? 188
@@ -188,7 +188,7 @@ struct SteelDayPage: View {
     private func done(_ session: SteelSession) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             SteelSessionLine(session: session, when: session.state == .ahead ? session.hour.map(SteelWords.clock) : nil) { open(.session(session.id)) }
-            if session.state == .done, let activity = session.activityId, let recording = recordings.known[activity], recording.hasRoute {
+            if session.state == .done, let activity = session.activityId, let recording = recordings[activity], recording.hasRoute {
                 let shown = recording.measures.first { $0.kind == recording.opening }
                 Button { open(.session(session.id)) } label: {
                     SteelRoutePlate(

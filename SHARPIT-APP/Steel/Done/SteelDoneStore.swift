@@ -41,14 +41,18 @@ final class SteelDoneStore {
         self.desk = desk
         self.postSession = postSession
         self.goals = goals
+        // Read ahead, the page stands whole from its first frame.
+        recallPlan()
     }
 
-    var recording: SteelRecording? { desk.recordings.known[id] }
+    var recording: SteelRecording? { desk.recordings[id] }
     var failure: String? { desk.recordings.failures[id] }
-    var lastRecording: SteelRecording? { last.flatMap { desk.recordings.known[$0.id] } }
+    var lastRecording: SteelRecording? { last.flatMap { desk.recordings[$0.id] } }
 
     func load() async {
         records = ActivityWinsReadout.records(of: id, in: RecordsClient().storedRecords())
+        await desk.recordings.readKept(id)
+        recallPlan()
         await desk.recordings.read(id, isFresh: true)
         guard let detail = recording?.detail else { return }
         async let plan: Void = readPlan(of: detail)
@@ -56,6 +60,12 @@ final class SteelDoneStore {
         async let body: Void = readBody(of: detail)
         _ = await (plan, before, body)
         await waitForReading()
+    }
+
+    /// The prescription as the iPhone last kept it.
+    private func recallPlan() {
+        guard asked == nil, let planned = recording?.detail.plannedSession?.id, let kept = desk.sessions.storedPlannedSession(id: planned) else { return }
+        (asked, routines) = (kept, kept.breakdown?.routines)
     }
 
     /// The plan is read around the day: a session may sit a day apart from the activity.
@@ -68,7 +78,9 @@ final class SteelDoneStore {
         routines = asked?.breakdown?.routines
     }
 
+    /// Only a session without a plan stands beside the one before it.
     private func readLast(of detail: V1ActivityDetail) async {
+        guard detail.plannedSession?.id == nil else { return }
         let name = detail.said.name
         last = await desk.last(like: name, sport: detail.type, before: detail.date)
         if let last { await desk.recordings.read(last.id) }

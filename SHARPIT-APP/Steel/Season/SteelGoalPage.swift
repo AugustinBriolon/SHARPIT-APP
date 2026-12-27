@@ -278,6 +278,7 @@ struct SteelGoalPage: View {
         if !linked.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Courues pour lui")).padding(.bottom, 4)
+                    .onAppear { store.desk.recordings.prepare(linked.map(\.id)) }
                 ForEach(linked) { activity in
                     Button { done = SteelDoneOpening(id: activity.id) } label: {
                         SteelItem(activity.title ?? activity.type.label, activity.duration.map(SteelSeasonWords.time) ?? "", note: SteelSeasonWords.day(activity.date), mark: SteelEngraving(mark: .symbol(activity.type.steelSymbol), ink: activity.type.steelInk, isLit: true))

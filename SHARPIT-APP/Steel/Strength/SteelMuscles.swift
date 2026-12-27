@@ -51,14 +51,6 @@ enum SteelMuscles {
     private static let bike: [Muscle: Double] = [.quads: 1 / 35, .glutes: 1 / 50, .hamstrings: 1 / 80, .calves: 1 / 100]
     private static let swim: [Muscle: Double] = [.lats: 1 / 40, .delts: 1 / 40, .triceps: 1 / 60, .upperBack: 1 / 60]
 
-    /// « Surtout tes mollets et tes cuisses. », from the hardest down.
-    static func said(_ loads: [SteelMuscleLoad]) -> String? {
-        var said: [String] = []
-        for load in loads where !said.contains(Zone(load.muscle).said) { said.append(Zone(load.muscle).said) }
-        guard !said.isEmpty else { return nil }
-        return String(localized: "Surtout \(said.prefix(2).formatted(.list(type: .and).locale(AppLanguage.locale))).")
-    }
-
     /// « tes mollets », inside a sentence.
     static func said(_ muscle: Muscle) -> String { Zone(muscle).said }
 

@@ -633,7 +633,7 @@ private struct SteelLastTime: View {
             Text("La dernière fois").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             Text(SteelMeasureWords.pace(of: item)).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).padding(.top, 1)
             Group {
-                if let measure = recordings.known[item.id]?.measures.first(where: { $0.kind == .heart }) { SteelRanLine(measure: measure) } else { Color.clear }
+                if let measure = recordings[item.id]?.measures.first(where: { $0.kind == .heart }) { SteelRanLine(measure: measure) } else { Color.clear }
             }
             .frame(height: 22)
             .padding(.top, 4)

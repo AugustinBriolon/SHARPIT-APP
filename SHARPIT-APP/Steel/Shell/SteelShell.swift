@@ -221,6 +221,8 @@ private struct SteelPages<Shipped: View>: View {
             isWarming = false
         }
         .task { await start() }
+        // Opened from any of these weeks, a session is already read.
+        .onChange(of: doneAround, initial: true) { _, ids in desk.recordings.prepare(ids) }
         // The launch picture goes as soon as the day stands, whatever is still being read.
         .onChange(of: !isWarming && day.today.showsWholeDay && !isReadingWeek, initial: true) { _, stands in if stands { launchCurtain?.markReady() } }
         .onAppear(perform: connect)
@@ -436,6 +438,22 @@ private struct SteelPages<Shipped: View>: View {
         case .doneBrick(let brick): push(.doneBrick(brick))
         case .executed(let done): push(.done(doneStore(done.activity.id)))
         }
+    }
+
+    /// The sessions done in the week shown and around today, the latest first.
+    private var doneAround: [String] {
+        Set([plan.selectedOffset, 0, -1]).flatMap { offset -> [V1ActivityListItem] in
+            guard case .loaded(let entries) = plan.phase(forOffset: offset) else { return [] }
+            return entries.flatMap { entry -> [V1ActivityListItem] in
+                switch entry {
+                case .executed(let done): return [done.activity]
+                case .doneBrick(let brick): return brick.legs.compactMap(\.activity)
+                default: return []
+                }
+            }
+        }
+        .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+        .map(\.id)
     }
 
     /// An entry of the weeks read, by its own id.

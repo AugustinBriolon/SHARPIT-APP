@@ -75,14 +75,10 @@ struct SteelStrengthTests {
         #expect(SteelRuleScale(range: 1...120, unit: .fiveSeconds).words(18) == "1:30")
     }
 
-    @Test("A muscle of a session names the exercises that work it, those made for it first")
-    func aMuscleNamesItsExercises() throws {
-        let loads = SteelMuscleLoad.of([
-            .init(name: "Pont fessier", sets: 4), .init(name: "Squat gobelet", sets: 3), .init(name: "Squat gobelet", sets: 1),
-        ])
-        #expect(loads.first?.share == 1 && loads.map(\.share) == loads.map(\.share).sorted(by: >))
-        let quads = try #require(loads.first { $0.muscle == .quads })
-        #expect(quads.exercises.first == "Squat gobelet" && Set(quads.exercises).count == quads.exercises.count)
+    @Test("The muscles of a session come hardest first, warm-ups aside")
+    func theMusclesAreRanked() {
+        let loads = SteelMuscleLoad.of([.init(name: "Pont fessier", sets: 4), .init(name: "Squat gobelet", sets: 3)])
+        #expect(loads.first?.share == 1 && loads.map(\.share) == loads.map(\.share).sorted(by: >) && loads.contains { $0.muscle == .quads })
         let warmup = V1ActivityStrengthSet(exercise: "Squat gobelet", sets: 1, reps: 10, durationSec: nil, weightKg: 12, kind: "WARMUP")
         #expect(SteelMuscleLoad.of([warmup]).isEmpty)
     }
@@ -92,7 +88,7 @@ struct SteelStrengthTests {
         #expect(SteelMuscleLoad.of(V1ActivityType.run).map(\.muscle) == [.calves, .quads, .hamstrings, .glutes])
         #expect(SteelMuscleLoad.of(V1ActivityType.bike).first?.muscle == .quads)
         #expect(Set(SteelMuscleLoad.of(V1ActivityType.swim).prefix(2).map(\.muscle)) == [.lats, .delts])
-        #expect(SteelMuscleLoad.of(V1ActivityType.other).isEmpty && SteelMuscles.said([]) == nil)
+        #expect(SteelMuscleLoad.of(V1ActivityType.other).isEmpty)
     }
 
     @Test("The finger stops at the nearest session of the curve")

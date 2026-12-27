@@ -27,6 +27,8 @@ nonisolated struct ActivityDiskCache: Sendable {
         case plannedSession
         /// The foods the athlete already uses (`FoodShelf`), to log a meal offline.
         case foodShelf
+        /// The streets under a session's course, drawn once.
+        case map
     }
 
     let directory: URL
@@ -36,6 +38,8 @@ nonisolated struct ActivityDiskCache: Sendable {
             ?? FileManager.default.temporaryDirectory)
             .appending(path: "ActivityCache", directoryHint: .isDirectory)
     )
+
+    func has(_ kind: Kind, id: String) -> Bool { FileManager.default.fileExists(atPath: fileURL(kind, id: id).path) }
 
     func read(_ kind: Kind, id: String) -> (data: Data, savedAt: Date)? {
         let url = fileURL(kind, id: id)
@@ -80,7 +84,7 @@ nonisolated enum ActivityCachePolicy {
         switch kind {
         // Only streams the server said were available are ever written, and a recorded
         // session's samples do not change.
-        case .stream: true
+        case .stream, .map: true
         case .detail: now.timeIntervalSince(savedAt) < detailLifetime
         // A plan is edited — by the athlete, the coach, an adaptation — so its copy is shown
         // but always asked again.
