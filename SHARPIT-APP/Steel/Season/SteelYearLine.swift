@@ -14,6 +14,7 @@ struct SteelYearLine: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title2) private var line: CGFloat = 38
+    @ScaledMetric(relativeTo: .subheadline) private var small: CGFloat = 17
 
     private static let width: CGFloat = 104
     private static let names: CGFloat = 132
@@ -24,8 +25,9 @@ struct SteelYearLine: View {
     private var isDark: Bool { colorScheme == .dark }
 
     var body: some View {
-        let height = max(560, CGFloat(year.stops.count - 1) * gap, CGFloat(weeks.count) * 14)
-        let places = SteelYear.places(of: year.stops.map(\.share), height: height, gap: gap)
+        let rooms = year.stops.map { Double($0.under.count) * Double(small) }
+        let height = max(560, CGFloat(year.stops.count - 1) * gap + CGFloat(rooms.dropLast().reduce(0, +)), CGFloat(weeks.count) * 14)
+        let places = SteelYear.places(of: year.stops.map(\.share), height: height, gap: gap, rooms: rooms)
         ZStack(alignment: .topLeading) {
             drawing(height)
             ForEach(Array(year.stops.enumerated()), id: \.element.id) { index, stop in
@@ -41,12 +43,13 @@ struct SteelYearLine: View {
             }
             .allowsHitTesting(false)
             ForEach(Array(year.stops.enumerated()), id: \.element.id) { index, stop in
-                name(stop).padding(.leading, Self.names).frame(height: gap).offset(y: places[index] - gap / 2)
+                name(stop).padding(.leading, Self.names).offset(y: places[index] - gap / 2)
             }
             if let picked, weeks.indices.contains(picked) { reading(picked, height: height) }
         }
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
-        .padding(.vertical, gap / 2)
+        .padding(.top, gap / 2)
+        .padding(.bottom, gap / 2 + CGFloat(rooms.last ?? 0))
     }
 
     // MARK: - The drawing
@@ -148,27 +151,32 @@ struct SteelYearLine: View {
         }
     }
 
-    private func note(_ stop: SteelYear.Stop) -> some View {
-        Text(stop.note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+    private func note(_ words: String) -> some View {
+        Text(words).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
     }
 
     private func name(_ stop: SteelYear.Stop) -> some View {
-        let isLarge = stop.kind.isLarge, isUnder = stop.kind.isNow && !typeSize.isAccessibilitySize
+        let isLarge = stop.kind.isLarge
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         return Button { open(stop) } label: {
-            layout {
-                Text(stop.name)
-                    .font(SteelType.font(isLarge ? 24 : 18, weight: isLarge ? .medium : .regular, relativeTo: .title2))
-                    .tracking(isLarge ? -0.8 : -0.2)
-                    .minimumScaleFactor(0.6)
-                    // Today's says what it counts: too long to stand beside.
-                    .overlay(alignment: .bottomLeading) { if isUnder { note(stop).fixedSize().offset(y: 15) } }
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                if !isUnder { note(stop).minimumScaleFactor(0.8).layoutPriority(1) }
+            VStack(alignment: .leading, spacing: 0) {
+                layout {
+                    Text(stop.name)
+                        .font(SteelType.font(isLarge ? 24 : 18, weight: isLarge ? .medium : .regular, relativeTo: .title2))
+                        .tracking(isLarge ? -0.8 : -0.2)
+                        .minimumScaleFactor(0.6)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    if !stop.note.isEmpty { note(stop.note).minimumScaleFactor(0.8).layoutPriority(1) }
+                }
+                .frame(height: gap)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(stop.under, id: \.self) { note($0).minimumScaleFactor(0.8).frame(height: small) }
+                }
+                .padding(.top, -6) // under its name, not under the name's own room
             }
             .lineLimit(1)
             .opacity(isLarge ? 1 : 0.82)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -180,6 +188,5 @@ struct SteelYearLine: View {
 }
 
 private extension SteelYear.Stop.Kind {
-    var isNow: Bool { if case .now = self { true } else { false } }
     var isLarge: Bool { if case .phase = self { false } else { true } }
 }

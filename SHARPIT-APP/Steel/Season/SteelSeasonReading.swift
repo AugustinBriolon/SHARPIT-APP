@@ -14,7 +14,10 @@ struct SteelYear: Equatable, Sendable {
         var id: String
         var kind: Kind
         var name: String
-        var note: String
+        /// Its date, beside the name.
+        var note = ""
+        /// What is known of it, under the name, a line each.
+        var under: [String] = []
         /// From 0, the season's first week, to 1, the end of its last.
         var share: Double
     }
@@ -22,8 +25,9 @@ struct SteelYear: Equatable, Sendable {
     var season: SteelSeasonWeeks
     var stops: [Stop]
 
-    /// Nil when nothing stands ahead: a season is on its way somewhere.
-    init?(season: SteelSeasonWeeks, goals: [V1Goal], now: Date = .now, calendar: Calendar = .current) {
+    /// Nil when nothing stands ahead: a season is on its way somewhere. `short` is what the athlete's week
+    /// cannot hold of one of the races.
+    init?(season: SteelSeasonWeeks, goals: [V1Goal], short: (goal: String, words: String)? = nil, now: Date = .now, calendar: Calendar = .current) {
         guard let first = season.weeks.first?.start, let last = season.weeks.last, let here = season.now else { return nil }
         let today = calendar.startOfDay(for: now), end = calendar.date(byAdding: .day, value: 7, to: last.start) ?? last.start
         func share(_ date: Date) -> Double { min(1, max(0, date.timeIntervalSince(first) / max(1, end.timeIntervalSince(first)))) }
@@ -34,13 +38,12 @@ struct SteelYear: Equatable, Sendable {
         var stops = season.spans.filter { $0.phase != .race }.map { span in
             Stop(id: "phase-\(span.weeks.lowerBound)", kind: .phase(span.phase), name: span.phase.label, note: SteelSeasonWords.day(season.weeks[span.weeks.lowerBound].start, now: now), share: share(season.weeks[span.weeks.lowerBound].start))
         }
-        stops.append(Stop(id: "now", kind: .now(season.weeks[here].phase), name: String(localized: "Aujourd’hui"), note: Self.load(of: season.weeks[here]) ?? "", share: share(now)))
+        stops.append(Stop(id: "now", kind: .now(season.weeks[here].phase), name: String(localized: "Aujourd’hui"), under: [Self.load(of: season.weeks[here])].compactMap(\.self), share: share(now)))
         for (goal, day) in behind {
-            stops.append(Stop(id: goal.id, kind: .goal(isRun: true), name: goal.title, note: [SteelSeasonWords.day(day, now: now), goal.result?.durationSec.map(SteelSeasonWords.time)].compactMap(\.self).joined(separator: ", "), share: share(day)))
+            stops.append(Stop(id: goal.id, kind: .goal(isRun: true), name: goal.title, note: SteelSeasonWords.day(day, now: now), under: [goal.result?.durationSec.map(SteelSeasonWords.time)].compactMap(\.self), share: share(day)))
         }
         for (goal, day) in ahead {
-            let aim = RaceTime.targetSeconds(from: goal.targetPerformance).map(SteelSeasonWords.time)
-            stops.append(Stop(id: goal.id, kind: .goal(isRun: false), name: goal.title, note: [SteelSeasonWords.day(day, now: now), aim].compactMap(\.self).joined(separator: ", "), share: share(day)))
+            stops.append(Stop(id: goal.id, kind: .goal(isRun: false), name: goal.title, note: SteelSeasonWords.day(day, now: now), under: [SteelSeasonWords.forecast(goal), short?.goal == goal.id ? short?.words : nil].compactMap(\.self), share: share(day)))
         }
         self.season = season
         self.stops = stops.enumerated().sorted { ($0.element.share, $0.offset) < ($1.element.share, $1.offset) }.map(\.element)
@@ -57,13 +60,14 @@ struct SteelYear: Equatable, Sendable {
     }
 
     /// Where each name stands, so that two close dates are never written one over the other: as near its
-    /// date as the names around it allow.
-    static func places(of shares: [Double], height: Double, gap: Double) -> [Double] {
+    /// date as the names around it allow. `rooms` is what each one takes under its name.
+    static func places(of shares: [Double], height: Double, gap: Double, rooms: [Double]? = nil) -> [Double] {
+        let steps = shares.indices.map { gap + (rooms?[$0] ?? 0) }
         var places = shares.map { $0 * height }
-        for index in places.indices.dropFirst() { places[index] = max(places[index], places[index - 1] + gap) }
+        for index in places.indices.dropFirst() { places[index] = max(places[index], places[index - 1] + steps[index - 1]) }
         guard let foot = places.last, foot > height else { return places }
         places[places.count - 1] = height
-        for index in places.indices.dropLast().reversed() { places[index] = min(places[index], places[index + 1] - gap) }
+        for index in places.indices.dropLast().reversed() { places[index] = min(places[index], places[index + 1] - steps[index]) }
         return places
     }
 }
@@ -138,15 +142,16 @@ nonisolated enum SteelSeasonWords {
         return size < 600 ? RaceTime.clock(size) : SteelWords.duration(Int((size / 60).rounded()))
     }
 
-    /// « Prévu en 5 h 38, » « 8 min à gagner. » : the time foreseen for a race ahead, against the one aimed at.
-    static func forecast(_ goal: V1Goal) -> (lead: String, word: String)? {
-        guard let projection = goal.projection else { return nil }
-        let finish = time(projection.finishSec)
-        guard let target = projection.targetSec ?? RaceTime.targetSeconds(from: goal.targetPerformance) else { return (String(localized: "Prévu en"), finish + ".") }
-        let lead = String(localized: "Prévu en \(finish),"), left = projection.finishSec - target
-        // Closer than the forecast itself can tell.
-        if abs(left) < 30 { return (lead, String(localized: "pile ton objectif.")) }
-        return (lead, left > 0 ? String(localized: "\(gap(left)) à gagner.") : String(localized: "\(gap(left)) d’avance."))
+    /// « Prévu en 5 h 38, objectif 5 h 30 » : the time foreseen for a race ahead, against the one aimed at.
+    static func forecast(_ goal: V1Goal) -> String? {
+        let foreseen = goal.projection.map { time($0.finishSec) }
+        let aim = (goal.projection?.targetSec ?? RaceTime.targetSeconds(from: goal.targetPerformance)).map(time)
+        return switch (foreseen, aim) {
+        case (let foreseen?, let aim?): String(localized: "Prévu en \(foreseen), objectif \(aim)")
+        case (let foreseen?, nil): String(localized: "Prévu en \(foreseen)")
+        case (nil, let aim?): String(localized: "Objectif \(aim)")
+        case (nil, nil): nil
+        }
     }
 
     /// « dans 123 jours », « demain », « aujourd’hui ».

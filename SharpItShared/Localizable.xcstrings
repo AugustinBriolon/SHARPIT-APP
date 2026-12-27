@@ -33,22 +33,6 @@
         }
       }
     },
-    "%@ d’avance." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ to spare."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ d’avance."
-          }
-        }
-      }
-    },
     "%@ passe à %@." : {
       "localizations" : {
         "en" : {
@@ -125,22 +109,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sur %@"
-          }
-        }
-      }
-    },
-    "%@ à gagner." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ to find."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ à gagner."
           }
         }
       }
@@ -1329,22 +1297,6 @@
         }
       }
     },
-    "pile ton objectif." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "right on your goal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pile ton objectif."
-          }
-        }
-      }
-    },
     "prends ton temps." : {
       "localizations" : {
         "en" : {
@@ -1373,38 +1325,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pressé,"
-          }
-        }
-      }
-    },
-    "Prévu en" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forecast"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prévu en"
-          }
-        }
-      }
-    },
-    "Prévu en %@," : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forecast %@,"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prévu en %@,"
           }
         }
       }
@@ -102573,6 +102493,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copié : %@"
+          }
+        }
+      }
+    },
+    "Prévu en %@, objectif %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast %1$@, goal %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu en %@, objectif %@"
+          }
+        }
+      }
+    },
+    "Prévu en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forecast %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu en %@"
+          }
+        }
+      }
+    },
+    "Objectif %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif %@"
+          }
+        }
+      }
+    },
+    "Sortie vélo de %@, il en faut %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ride, it takes %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortie vélo de %@, il en faut %@"
+          }
+        }
+      }
+    },
+    "Sortie à pied de %@, il en faut %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ run, it takes %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortie à pied de %@, il en faut %@"
+          }
+        }
+      }
+    },
+    "%lld h par semaine, il en faut %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h a week, it takes %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h par semaine, il en faut %lld"
           }
         }
       }

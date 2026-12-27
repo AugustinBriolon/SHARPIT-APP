@@ -167,9 +167,9 @@ private func aimedRace(finish: Double, target: Double?) -> V1Goal {
 
 @Test func theSeasonSaysWhereTheRaceStands() {
     let said = [(20_280, 19_800), (19_800, 20_520), (19_800, 19_815), (19_800, nil)].map { finish, target in
-        SteelSeasonWords.forecast(aimedRace(finish: finish, target: target)).map { "\($0.lead) \($0.word)" }
+        SteelSeasonWords.forecast(aimedRace(finish: finish, target: target))
     }
-    #expect(said == ["Prévu en 5 h 38, 8:00 à gagner.", "Prévu en 5 h 30, 12 min d’avance.", "Prévu en 5 h 30, pile ton objectif.", "Prévu en 5 h 30."])
+    #expect(said == ["Prévu en 5 h 38, objectif 5 h 30", "Prévu en 5 h 30, objectif 5 h 42", "Prévu en 5 h 30, objectif 5 h 30", "Prévu en 5 h 30"])
 }
 
 @Test func everySportOfARaceGetsItsShareOfTheTimeToFind() throws {

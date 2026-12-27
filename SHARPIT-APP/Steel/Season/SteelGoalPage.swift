@@ -6,6 +6,8 @@ struct SteelGoalPage: View {
     let store: SteelSeasonStore
     let id: String
     let usualDay: Double?
+    /// Where the athlete's days are changed; without it the page only says what they cannot hold.
+    var me: SteelMeStore?
     let open: SteelOpener
 
     @State private var isToday = false
@@ -17,6 +19,8 @@ struct SteelGoalPage: View {
     @State private var planNote: String?
     @State private var linked: [V1GoalLinkedActivity] = []
     @State private var done: SteelDoneOpening?
+    /// The days, pushed over this page.
+    @State private var leaf: SteelSeasonLeaf?
     @Environment(\.dismiss) private var dismiss
 
     private var goal: V1Goal? { store.goals.goal(id: id) }
@@ -42,6 +46,10 @@ struct SteelGoalPage: View {
         }
         .onChange(of: goal == nil) { _, isGone in if isGone { dismiss() } }
         .task { linked = await store.goals.linkedActivities(goalId: id) }
+        .steelPush(item: $leaf) { _ in
+            // The days changed there are what the gap on this page is read from.
+            if let me { SteelFreePage(store: me).onDisappear { Task { await store.load() } } }
+        }
         .steelSheet(isPresented: $isEditing) { SteelGoalFormPage(store: store, goal: goal) }
         .steelDone($done, desk: store.desk, usualDay: usualDay, open: open)
         .steelGoalDeletion(isPresented: $isDeleting) {
@@ -94,12 +102,26 @@ struct SteelGoalPage: View {
             forecast(projection, finish: finish).padding(.top, 14)
             aim(goal, finish: finish).padding(.top, 24)
             SteelTimeScale(low: projection.lowSec, high: projection.highSec, finish: finish, aim: projection.targetSec).padding(.top, 14)
+            days(goal)
             SteelLegsTrack(legs: Self.legs(projection)).padding(.top, 32)
             trajectory(projection)
             missing(projection)
         } else {
             aim(goal, finish: nil).padding(.top, 24)
             Text("Encore quelques séances, et je pourrai te dire ton temps d’arrivée.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 18)
+            days(goal)
+        }
+    }
+
+    /// What the athlete's week cannot hold of this race, and the days that would.
+    @ViewBuilder
+    private func days(_ goal: V1Goal) -> some View {
+        if store.plan?.goalId == goal.id, let gap = store.gap {
+            SteelWordFlow {
+                SteelSentence(gap.lead, size: 20)
+                if me != nil { GlassWord(gap.word, size: 20) { leaf = .availability } }
+            }
+            .padding(.top, 28)
         }
     }
 

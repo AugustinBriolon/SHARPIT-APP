@@ -49,7 +49,7 @@ final class SteelSeasonStore {
 
     // MARK: - What the year says
 
-    var year: SteelYear? { SteelYear(season: weeks, goals: goals.goals) }
+    var year: SteelYear? { SteelYear(season: weeks, goals: goals.goals, short: gap.flatMap { gap in plan.map { ($0.goalId, gap.short) } }) }
     /// What was done and what is asked, a week at a time.
     var weeks: SteelSeasonWeeks { SteelSeasonWeeks(plan: plan, goals: goals.goals, activities: goals.activities) }
     /// What the athlete's week cannot hold of the race the plan leads to.
