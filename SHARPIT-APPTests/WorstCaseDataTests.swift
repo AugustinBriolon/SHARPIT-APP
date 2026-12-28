@@ -12,12 +12,6 @@ struct WorstCaseDataTests {
         #expect(Optional("  Footing ").named == "Footing")
     }
 
-    @Test func aSessionWithoutANameReadsAsItsSportAlone() {
-        #expect(ActivitySheetReadout.title(sport: "Course", title: "   ") == "Course")
-        #expect(ActivitySheetReadout.title(sport: "Course", title: nil) == "Course")
-        #expect(ActivitySheetReadout.title(sport: "Course", title: "Tempo") == "Course · Tempo")
-    }
-
     @Test func everySportHasOneFrenchName() {
         let day = Date(timeIntervalSince1970: 1_700_000_000)
         func session(_ type: String?) -> V1PlannedSessionItem { V1PlannedSessionItem(id: "s", date: day, type: type) }
@@ -56,17 +50,6 @@ struct WorstCaseReadoutTests {
         #expect(line == "Ven.\u{00A0}13 · 128,4\u{00A0}km · 14\u{00A0}h\u{00A0}59")
     }
 
-    @Test func aGoalOfAnotherYearSaysItsYear() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
-        let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 15))!
-        let thisYear = calendar.date(from: DateComponents(year: 2026, month: 12, day: 6))!
-        let lastYear = calendar.date(from: DateComponents(year: 2025, month: 10, day: 11))!
-
-        #expect(!GoalsReadout.rowDate(thisYear, now: now, calendar: calendar).contains("2026"))
-        #expect(GoalsReadout.rowDate(lastYear, now: now, calendar: calendar).contains("2025"))
-    }
-
     @Test func gramsAreGroupedAndNeverTrap() {
         #expect(NutritionReadout.grams(71.2) == "71 g")
         #expect(NutritionReadout.grams(18_632.4) == "\(18_632.formatted(.number.locale(AppLanguage.locale))) g")
@@ -74,11 +57,6 @@ struct WorstCaseReadoutTests {
         #expect(NutritionReadout.grams(nil) == "—")
     }
 
-    @Test func onlyALongNoteIsCut() {
-        #expect(!SharpitExpandableText.runsLong("Bonnes sensations."))
-        #expect(SharpitExpandableText.runsLong(String(repeating: "Vent de face. ", count: 40)))
-        #expect(SharpitExpandableText.runsLong("a\nb\nc\nd\ne\nf\ng"))
-    }
 }
 
 @MainActor

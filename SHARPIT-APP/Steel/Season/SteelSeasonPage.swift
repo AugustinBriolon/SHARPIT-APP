@@ -18,8 +18,8 @@ struct SteelSeasonPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 sentence
-                forecast
-                asks
+                ask
+                SteelSides(lift: 20) {
                 if let year = store.year {
                     SteelYearLine(year: year) { stop in
                         if case .goal = stop.kind { store.goals.goal(id: stop.id).map(actions) ?? [] } else { [] }
@@ -28,14 +28,16 @@ struct SteelSeasonPage: View {
                     }
                     .padding(.top, 10)
                     key.padding(.top, 6)
-                    kept(year.season).padding(.top, 30)
                 }
+                } trailing: {
+                if let year = store.year { kept(year.season).padding(.top, 30) }
                 if store.hasReadPlan, store.plan == nil { plan }
                 undated
                 figures.padding(.top, 34)
                 behind
+                }
             }
-            .steelColumn()
+            .steelColumn(.wide)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }
@@ -59,12 +61,12 @@ struct SteelSeasonPage: View {
     private func page(_ leaf: SteelSeasonLeaf) -> some View {
         switch leaf {
         case .phase(let phase): SteelPhasePage(store: store, phase: phase, open: open)
-        case .goal(let id): SteelGoalPage(store: store, id: id, usualDay: usualDay, open: open)
+        case .goal(let id): SteelGoalPage(store: store, id: id, usualDay: usualDay, me: me, open: open)
         case .newGoal: SteelGoalFormPage(store: store, goal: nil)
         case .all: SteelAllPage(store: store, usualDay: usualDay, open: open)
         case .records: SteelRecordsPage(store: store, usualDay: usualDay, open: open)
-        // The week changed there is what the line on this page is read from.
-        case .availability: SteelFreePage(store: me).onDisappear { Task { await store.load() } }
+        // Opened from the race it is short of.
+        case .availability: EmptyView()
         }
     }
 
@@ -102,42 +104,23 @@ struct SteelSeasonPage: View {
         }
     }
 
-    /// Where the next race stands today against its target.
-    @ViewBuilder
-    private var forecast: some View {
-        if let next, let words = SteelSeasonWords.forecast(next) {
-            SteelWordFlow {
-                SteelSentence(words.lead, size: 22)
-                GlassWord(words.word, size: 22) { store.leaf = .goal(next.id) }
-            }
-            .padding(.top, 10)
-        }
-    }
-
     private var choices: [SteelChoice] {
         store.ahead.map { goal in
             SteelChoice(title: goal.title, effect: goal.targetDate.map { SteelSeasonWords.day($0) }) { store.leaf = .goal(goal.id) }
         } + [SteelChoice(title: String(localized: "Ajouter un objectif"), symbol: "plus") { store.leaf = .newGoal }]
     }
 
-    /// What the season waits for: a race run with no session yet, two races fighting for one taper.
+    /// What the season waits for, one question at a time: a race run with no session yet, then two races
+    /// fighting for one taper. What the week cannot hold stands at its race, on the line.
     @ViewBuilder
-    private var asks: some View {
-        ForEach(store.goals.racesAwaitingResult) { race in
+    private var ask: some View {
+        if let race = store.goals.racesAwaitingResult.first {
             SteelWordFlow {
                 SteelSentence(String(localized: "\(race.title) est passée,"), size: 22)
                 GlassWord(String(localized: "ton résultat ?"), size: 22) { store.leaf = .goal(race.id) }
             }
             .padding(.top, 14)
-        }
-        if let gap = store.gap {
-            SteelWordFlow {
-                SteelSentence(gap.lead, size: 22)
-                GlassWord(gap.word, size: 22) { store.leaf = .availability }
-            }
-            .padding(.top, 14)
-        }
-        ForEach(store.goals.seasonConflicts) { conflict in
+        } else if let conflict = store.goals.seasonConflicts.first {
             SteelAsk(lead: String(localized: "Deux grands objectifs trop proches,"), word: String(localized: "lequel compte ?"), choices: [conflict.kept, conflict.demoted].map { goal in
                 let other = goal.id == conflict.kept.id ? conflict.demoted : conflict.kept
                 return SteelChoice(title: goal.title, effect: String(localized: "\(other.title) devient une course étape")) {

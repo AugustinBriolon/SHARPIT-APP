@@ -1,5 +1,7 @@
 # Onboarding
 
+> Written while the first design stood. What it says of data, server routes and rules holds; what it says of a page's layout does not: the pages are in `SHARPIT-APP/Steel/` (`docs/adr/0103`).
+
 Feature notes, loaded when working in this directory. Repo-wide rules live in the root `CLAUDE.md`.
 
 **Onboarding.** A new account answers the first-login wizard before it sees the tabs, the race first —
@@ -7,42 +9,21 @@ what brought the athlete from the landing (journey audit 2026-12-11, `docs/adr/0
 Sports → Où tu en es → Objectif → Toi (first name, sex, height, birth date) → Ta semaine → Ce que tu viens chercher →
 Matériel → Blessures → Confidentialité (only when owed) → Sources → Première semaine
 (`OnboardingStep.order`; the raw values keep the declaration order, which step memories and drafts on
-iPhones store). A held button says why (`OnboardingActionBar.hint`: the identity's missing fields, the
-race's sport or distance). « Ce que tu viens chercher » says the coaching is SharpIt Pro, so the paywall
+iPhones store). « Ce que tu viens chercher » says the coaching is SharpIt Pro, so the paywall
 on the first week is no surprise. Back on the first step with an account signs out only after a
 confirmation. A write that still fails holds « Terminer » once, then lets the athlete in and says what was
 not saved in the toast. Finished, the gate shows Résumé at once — no scripted bootstrap, no second splash. The server
 decides who owes it (`onboardingCompletedAt` present and `null` on `/api/v1/athlete-profile`); the
-phone only remembers a "done" per Clerk user, so a finished athlete never waits on a profile read.
-The gate's read is retried, a refusal included (right after sign-up Clerk can hand out no token
+phone only remembers a "done" per Clerk user, so a finished athlete never waits on a profile read. The gate's read is retried, a refusal included (right after sign-up Clerk can hand out no token
 yet); if it still fails, a finished athlete is let in offline, a new one sees « Réessayer »
-(`AccountGateModel.Status.unreachable`) — let in, nothing would ever reopen the wizard.
-« Où tu en es » (`OnboardingPracticeStep`, SHARPIT-WEBAPP ADR-218) asks each endurance sport
-chosen (a triathlete: the three) since when, how many sessions a week these four weeks and how long
-without stopping today — behaviour, not a level label; « Continuer » waits for the first and the
-last of each sport, strength or mobility alone skips the page, and leaving it writes
-`trainingBackground`, which the week engine reads when nothing recorded the sport (a runner who
-cannot hold twenty minutes gets run-walks). « Ce que tu viens chercher » (`OnboardingMotivation`) shows the coaching as always in (locked: the
+(`AccountGateModel.Status.unreachable`) — let in, nothing would ever reopen the wizard. « Ce que tu viens chercher » (`OnboardingMotivation`) shows the coaching as always in (locked: the
 plan and its generation are never switched off) and four rows ticked by their fill — santé, habitudes
 (journal), nutrition, régularité — none ticked to start with; leaving it writes all four `featurePrefs`
 at once (`AthleteProfilePatch.setFeatures`), so what stays unticked is out of the app from the first
 tab, back through Paramètres › Pages et widgets. Sports accepts an endurance sport or strength alone (SHARPIT ADR-086,
 `PracticedSportCatalog.isPlannable`); a strength-only athlete gets a palier goal only and no
-Seuils row in Paramètres. Ta semaine asks the effort first (`TrainingIntensity`: Tranquille 2 · Régulier 3 · Soutenu 4 ·
-Intensif 5 sessions), two `SharpitStepButton`s nudge the count (1…7), and the week arrives spread for recovery
-(`V1TrainingAvailability.spread`) until the athlete taps a day: sessions are tokens, a chosen day a
-lime disc with its number, free days fade once all are placed (`docs/adr/0032`). Objectif offers a
-race, a figure or « Garder la forme » (`HABIT`, SHARPIT ADR-123). Corps draws the Santé silhouette
-(the figure from the declared sex); a tap opens `OnboardingZoneSheet`, one question per page
-(`ZoneQuestion`: what it is — douleur, blessure en cours, ancienne blessure encore fragile
-(`MONITORING`, no pain questions) —, the side, already given by the tap, since when (a `NotchTrack`,
-the note's `startDate`), pain 0–10 (a `NotchTrack` with the threshold at 5 and the pain-monitoring
-rule under it, notches under the finger), what the athlete can still do (a five-rung ladder)), each
-answer sliding the next page in, the answers lined up as chips that lead back, then a summary with
-« Ajouter ». « Un terrain à ménager ? » lists `HealthGroundCatalog` (mirror of SHARPIT
-ADR-124's catalog; cycle, pregnancy, postpartum for a woman only), each asking its stage on an
-ordered track (`HealthGroundSheet`, sized to its content, a stethoscope on the stages owing a medical
-go-ahead), sent as one set to `/api/v1/health-grounds`. Zones and grounds wait for the health consent. `AccountGateModel` owns the
+Seuils row in Paramètres. Objectif offers a
+race, a figure or « Garder la forme » (`HABIT`, SHARPIT ADR-123). Zones and grounds wait for the health consent. `AccountGateModel` owns the
 `OnboardingStore`, so a session refresh that resolves the gate again never rebuilds the wizard, and
 `OnboardingStepMemory` reopens the step reached after a quit. The answers and what was already written (the goal's id, the zones sent) are kept per account in `OnboardingDraftFile.account(userId)` until the wizard is finished, so a quit before the consent loses no zone and a reopened step creates no second goal; `LocalAccountData` erases it with the account's other data. Each step is written as the athlete
 leaves it: the first name on the Clerk user, the body, practiced sports, equipment,
@@ -51,8 +32,7 @@ suggestions, `OnboardingPlaceField`; a triathlete picks the distance — Sprint,
 `OnboardingTriathlonFormat`, worded as the web's triathlon predictor reads it — and any race may
 name its aim), the injuries as physical notes (`/api/v1/physical-notes`, which
 the coach reads as sensitive zones) and the consents. Injuries are health data: while the consents
-are owed they wait on the phone and are written with the privacy step, before the week is planned.
-A tap carries the step it was made on, so one delivered again after the page moved is dropped
+are owed they wait on the phone and are written with the privacy step, before the week is planned. A tap carries the step it was made on, so one delivered again after the page moved is dropped
 instead of skipping a step. Once the consents allow AI, the store asks `/api/v1/coach/plan` for the
 next seven days — towards the goal just created — while the athlete links their sources; « Ajouter
 à mon plan » sends the week back whole to `/api/v1/coach/plan/insert`, which stores it through the
@@ -73,23 +53,14 @@ to step) and the step's title stay put, and only the content under them slides i
 athlete is heading. The dial's thumb shows from the first step, at its start, with the position
 (« 1 / 10 ») inside the arc. A choice is seen by its fill — no haptic, no symbol
 animates (a wiggle on every tile read as unfinished); triathlon is the app's own symbol
-(`triathlon.circles` in the asset catalog), SF Symbols drawing none. Toi uses the design system's
-inputs: `SharpitFormField` (the label above a soft well, a ring while focused — no card),
-`SharpitSegmentedChoice` for the sex, `SharpitRulerPicker` for the height (a tape measure settling
-on each centimetre, firmer on the tens — `SharpitHaptics`, Core Haptics, prepared as the finger
-lands — nil until moved) and `SharpitDateField` (the age beside it, the wheel in a
-short sheet: opened in place it grew the page into a scroll).
+(`triathlon.circles` in the asset catalog), SF Symbols drawing none.
 
 **Clinique.** The wizard takes the sheet (`docs/adr/0035`): the header is back, the way done as
 dashes — one per step, the current one in the coach's hue — and « 3 / 10 », or « Passer » where the
 step can be skipped (the tick dial is gone); the title is the page's, the action a full-width ink
-button. A sport is a bordered tile with its glyph in a data hue; chosen, it takes an ink border and a
-check, never a fill (`SportChoiceTile`, shared with Paramètres › Matériel).
+button.
 
-**Fields, Clinique.** The wizard's progress is ink (done and current dashes alike). Every input sits
-in the shared well (`sharpitFieldWell`): the sheet's white inside a hairline that turns ink while it
-is answered, under a quiet slate label (`SharpitFieldLabel`) — no grey fill, no uppercase. A motive
-(`MotivationRow`) is a white tile lined in ink once chosen, as the sports' tiles are. Confidentialité
+**Fields, Clinique.** The wizard's progress is ink (done and current dashes alike). Confidentialité
 and Sources are lines split by hairlines, as the consent wall and Connexions draw theirs: « Tout
 accepter » and « Connecter » are outline capsules, a linked source a status pill. Every step is
 checked on screen: `-SharpitOnboardingDemo YES -SharpitOnboardingStep 4` opens the demo on a step
@@ -101,12 +72,10 @@ the pages described above where they differ. The path is Sports → Objectif →
 Confidentialité (only when owed) → Sources → Première semaine (`OnboardingStep.order`; the three new
 cases — `goalDetail`, `measures`, `account` — are declared last, so stored raw values stay valid), and
 `OnboardingStore.path` is computed: « Garder la forme » has no detail page and sends its goal from the
-choice. Sports shows every sport at once, three across, a glyph and a name (`SportChoiceGroups(isCompact:)`).
-Objectif is the three choices alone; the race's sport, distance and date, or the figure, are the next
+choice. Objectif is the three choices alone; the race's sport, distance and date, or the figure, are the next
 page, and « Passer » on either leaves both. Toi asks the first name, the sex and the birth date; the
 height has its own page on the ruler, and the identity is written once, as that page is left. No weight
-is asked: the profile holds none to write, and a scale's reading comes through Apple Santé or Withings.
-Compte reads the answers back (`OnboardingStore.recap`) under « Garde tes réponses », and its button
+is asked: the profile holds none to write, and a scale's reading comes through Apple Santé or Withings. Compte reads the answers back (`OnboardingStore.recap`) under « Garde tes réponses », and its button
 opens the sign-up drawer — the account is asked on a page that says why, never by a drawer rising over
 Corps. Confidentialité is switches: health (required), AI, Apple Intelligence where offered; the two
 documents are accepted by « Accepter et continuer », named and readable above it. Sources is switches
@@ -122,17 +91,7 @@ allow, and the replay opens on Sources with the week already being written
 (`OnboardingStore.accountSteps == [.sources, .firstWeek]`); a draft left before the consents opens the
 signed-in wizard on Confidentialité. Objectif (« Ce que tu vises ») has no button and nothing chosen:
 a tap shows the choice, then moves on (`OnboardingStep.advancesOnChoice`, `OnboardingStore.chosenGoal`,
-cleared when the page is come back to). Its detail types nothing: a race is a discipline, a distance
-and a day (chips, `OnboardingPickChip`, and the date field); a figure is one of
-`OnboardingMetricPreset`'s seven, read from the sports practiced, and its value on the ruler — a name,
-a place, an aim are set later in Objectifs. Ta semaine is a count (1…7) nudged around a flame
-(`OnboardingWeekFlame`, still under Reduce Motion and Low Power Mode) and the days preferred, each a
-lime key; the two are independent, the intensity stored follows the count
-(`TrainingIntensity.matching(sessions:)`), the page proposes three sessions spread for recovery and a
-skip drops an untouched proposal. Rows on Objectif, « Ce que tu suis aussi » and Confidentialité carry
-their glyph on a tile in their pillar's hue, filled once chosen (`MotivationRow(hue:)`,
-`OnboardingConsentCard`); Confidentialité's button is « Tout accepter et continuer », with « Continuer
-sans le coach IA » under it once health is on. Corps shows the silhouette first, the declared zones as
+cleared when the page is come back to). Corps shows the silhouette first, the declared zones as
 chips under it (a tap reopens the zone's sheet, which removes it), then the health grounds. The sex is
 chosen under a glass thumb that follows the finger (`SharpitSegmentedChoice(hasGlassThumb:)`), a date
 field carries a calendar, a tap on the ruler's figure opens the number pad, and endurance's four sports
@@ -141,9 +100,7 @@ the sports as for a runner who rides and lifts; `-SharpitOnboardingGoal metric` 
 figure.
 
 **One segmented control, a typed weight, no account page (`docs/adr/0060`, the athlete's call, 2026-12-13).**
-This replaces what is above where they differ. « Tes mesures » holds the height's ruler and the weight's
-wheel (`SharpitWheelPicker`, optional); a tap on either figure types it in place, no alert, no helper
-line. The weight is health data: `OnboardingStore.writeWeight` sends it to `/api/v1/body-weight`
+This replaces what is above where they differ. The weight is health data: `OnboardingStore.writeWeight` sends it to `/api/v1/body-weight`
 (`BodyWeightClient`) after the consents, with the injuries and the grounds. There is no « Garde tes
 réponses » page: `.account` is never in `OnboardingStore.path`, Confidentialité's button opens the
 sign-up drawer, and a draft left on `.account` reopens on the page before. The sex and Face / Dos are
@@ -173,16 +130,11 @@ and the signed-in wizard opens on the week. The Pro prompt shows only once signe
 replaces what is above where they differ. Ta semaine: one flame, no halo and no side flames, lit from
 its foot, the steppers on each side of the figure; the days are seven discs with an initial, no tray,
 the chosen ones written out beside the label. The weight's wheel has no card: five rows, the middle
-one large, the others shrinking and fading as they turn. A zone is one page (`OnboardingZoneSheet`):
-kind, side, then for a pain or an injury the staircase (`CliniqueScale`, compact), « Depuis quand » and
-« Ce que tu peux encore faire » as chips; « Ajouter » needs the kind and the side only. `ZoneQuestion`
+one large, the others shrinking and fading as they turn. `ZoneQuestion`
 is gone.
 
 **The first week, as the canvas draws it (`docs/adr/0063`, the athlete's call, 2026-12-13).** This
-replaces what is above where they differ. The wait is four lines ticked in turn
-(`OnboardingWeekReading`), the button held beneath; a session is its sport's tile, its name, the day
-and the length, « Séance clé » for the key one (`OnboardingWeekRow`); no account hint, and a free
-athlete's way out reads « Continuer gratuitement ». The written week is saved in the draft
+replaces what is above where they differ. The written week is saved in the draft
 (`generatedWeek`) as it arrives: a relaunch shows it without asking the coach again, and signed out it
 opens the wizard on it rather than the welcome.
 
@@ -190,14 +142,10 @@ opens the wizard on it rather than the welcome.
 they differ. The wait's done lines take the ink button's pair (`primary` / `primaryForeground`: a fixed
 black and lime vanished in dark mode), the line being read turns a spinner, and the lines are ticked
 from `OnboardingStore.firstWeekStartedAt`, so the page left and come back to resumes where the wait
-stands. The week opens on the coach's sentence, two lines at most — no flag line; « Séance clé » is
-`SharpitInlineTag`. The button reads « Garder ma semaine », the way out « Plus tard » in every state.
-`-SharpitOnboardingStep 9` now asks the demo's coach for the week.
+stands. The button reads « Garder ma semaine », the way out « Plus tard » in every state. `-SharpitOnboardingStep 9` now asks the demo's coach for the week.
 
 **A zone in one tap (`docs/adr/0064`, the athlete's call, 2026-12-13).** This replaces what is above
-where they differ. A tap on the silhouette opens a short sheet: the place, its side (answered by the
-finger) and three tiles — Douleur, Blessure en cours, Ancienne blessure (`ZoneChoiceTile(isCompact:)`,
-`Kind.shortLabel`). A tile adds the zone and closes the sheet; no « Ajouter ». The zone's chip opens the
+where they differ. A tile adds the zone and closes the sheet; no « Ajouter ». The zone's chip opens the
 same sheet with the staircase, « Depuis quand », « Ce que tu peux encore faire », « Enregistrer » and
 « Retirer ». A zone left at one tap is written with the pain threshold as its severity.
 
@@ -264,15 +212,10 @@ the month already spent), never before the tap.
 
 **Where you are, by sliding; the features and the kit no longer asked (`docs/adr/0083`, the athlete's call,
 2026-12-20).** This replaces what is above where they differ. The path is Sports → Où tu en es → Objectif → its
-detail → Toi → Tes mesures → Ta semaine → Corps → Confidentialité (owed) → Sources → Première semaine.
-« Où tu en es » is three compact `CliniqueScale` staircases per endurance sport (since when, sessions a week this
-month, how long without stopping), slid across, a notch per step; two sports fit one screen. « Ce que tu viens
+detail → Toi → Tes mesures → Ta semaine → Corps → Confidentialité (owed) → Sources → Première semaine. « Ce que tu viens
 chercher » and « Matériel » are gone (`OnboardingMotivationStep`, `OnboardingEquipmentStep`, the store's motivations
 and kit): every feature starts on, strength on the body's weight, both set in Paramètres; the `.motivation` and
 `.equipment` cases stay for stored raw values and move on if a draft reopens on them.
 
 **Where you are, one sentence a sport (`docs/adr/0084`, the athlete's mock-up A, 2026-12-20).** This replaces what is
-above where they differ. « Où tu en es » is one sentence per endurance sport, each part a word to touch
-(`OnboardingPracticeSentence`), and one staircase docked over « Continuer » (`OnboardingPracticeDock`, in the wizard's
-bottom inset) sets the touched word; the page opens on the first word unanswered and moves on when the finger lifts
-(`OnboardingStore.practiceFocus`). The intro line says a word is to be touched.
+above where they differ. The intro line says a word is to be touched.

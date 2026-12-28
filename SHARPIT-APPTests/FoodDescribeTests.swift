@@ -108,10 +108,7 @@ import Testing
     #expect(DescribedMealTotal(lines).kcal == 900)
     lines[0].gramsText = ""
     #expect(DescribedMealTotal(lines).kcal == 300)
-    #expect(lines[1].portionCaption == "100 g · 300 kcal")
     // Neither is a known food: the dish is flagged for a look.
-    #expect(DescribedMealTotal.hasEstimate(lines))
-    #expect(DescribedMealTotal.foodsCaption(2) == "2 aliments")
 }
 
 private func describedFood(_ name: String, grams: Double = 100) -> V1DescribedFood {
@@ -165,6 +162,4 @@ private func describedFood(_ name: String, grams: Double = 100) -> V1DescribedFo
     var dessert = DescribedDish(from: V1DescribedDish(name: "Mousse au chocolat", items: [describedFood("Mousse au chocolat")]))
     dessert.name = "  "
     #expect(dessert.drafts(trainingDayId: "2026-11-23", meal: .lunch)?.name == nil)
-    #expect(DescribedMealTotal.dishesCaption(1) == "1 plat")
-    #expect(DescribedMealTotal.dishesCaption(3) == "3 plats")
 }

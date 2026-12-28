@@ -8,7 +8,7 @@ enum SteelStrengthDemo {
      {"exercise":"Clamshell","sets":4,"reps":12,"order":0,"notes":"Garde le bassin immobile.","perSide":true},
      {"exercise":"Oiseau avec élastique (Band Pull-Apart)","sets":5,"reps":16,"weightKg":9,"order":1,"notes":"Resserre fort les omoplates."},
      {"exercise":"Rowing aux anneaux","sets":5,"reps":10,"order":2,"notes":"Corps droit, poitrine fière."},
-     {"exercise":"Squat gobelet","sets":4,"reps":12,"weightKg":22.5,"restSec":90,"restMode":"time","order":3,"notes":"Descends en 3 secondes."},
+     {"exercise":"Squat gobelet","sets":4,"reps":12,"weightKg":22.5,"restSec":90,"restMode":"time","order":3,"notes":"\#(SteelDemo.said("Descends en 3 secondes."))"},
      {"exercise":"Pont fessier","sets":4,"reps":15,"order":4,"notes":"Cherche la position neutre."},
      {"exercise":"Planche","sets":4,"reps":0,"durationSec":60,"order":5,"notes":"Dos plat, sans cambrer."}]}
     """#)
@@ -37,7 +37,7 @@ enum SteelStrengthDemo {
         switch state {
         case .exercise, .progress, .muscles:
             return AnyView(SteelExercisePage(
-                name: "Squat gobelet", next: StrengthExerciseDraft.exercises(in: prescription)[3], tokenProvider: token, view: state == .progress ? .progress : state == .muscles ? .muscles : .how,
+                name: SteelDemo.said("Squat gobelet"), next: StrengthExerciseDraft.exercises(in: prescription)[3], tokenProvider: token, view: state == .progress ? .progress : state == .muscles ? .muscles : .how,
                 days: [("2026-10-06", 16.0, 4, 10), ("2026-10-28", 16, 4, 10), ("2026-11-28", 18, 4, 10), ("2026-11-30", 18, 4, 10), ("2026-12-16", 20, 3, 12)].map { day, kilograms, sets, reps in
                     V1ExerciseSession(date: day, blocks: [.init(sets: sets, reps: reps, weightKg: kilograms, durationSec: nil)], bestWeightKg: kilograms, bestDurationSec: nil, volumeKg: 0)
                 }

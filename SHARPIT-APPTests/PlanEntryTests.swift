@@ -68,7 +68,6 @@ private func entries(
     }
     #expect(executed.activity.id == "a1")
     #expect(executed.complianceScore == 82)
-    #expect(executed.wasPlanned)
 }
 
 @Test func anActivityWithNoPlanIsShownOnItsOwn() {
@@ -78,7 +77,6 @@ private func entries(
         Issue.record("expected an executed entry")
         return
     }
-    #expect(executed.wasPlanned == false)
     #expect(executed.complianceScore == nil)
 }
 
@@ -146,7 +144,6 @@ private func entries(
         Issue.record("expected an executed entry")
         return
     }
-    #expect(executed.wasPlanned)
     #expect(executed.complianceScore == nil)
 }
 
@@ -182,7 +179,6 @@ private func entries(
         Issue.record("expected executed entry")
         return
     }
-    #expect(executed.wasPlanned)
     #expect(executed.plannedTitle == "Sortie longue")
 }
 

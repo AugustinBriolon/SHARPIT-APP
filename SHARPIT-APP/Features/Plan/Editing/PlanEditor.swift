@@ -3,29 +3,36 @@ import Observation
 
 /// The athlete's own changes to the plan: add a session, edit it, move it, delete it.
 ///
-/// Owned by `PlanView`, so a write outlives the drawer or the form that started it. An edit,
+/// Owned by the shell, so a write outlives the drawer or the form that started it. An edit,
 /// a move and a deletion show on the tap and go out behind through `SharpitRetry`; a creation
 /// waits for the server, since the plan needs its id. Every write ends in `onChanged`, which
 /// bumps the calendar revision: Plan reads the week again, Résumé, the reminders and the
 /// iPhone calendar follow. That reload is also what puts a refused change back.
+///
+/// The change is on screen already, so the pages are read again once the athlete has stopped for
+/// `quiet`: read after each one, six deletions asked the server for two hundred pages.
 @MainActor
 @Observable
 final class PlanEditor {
     private let mutator: any PlannedSessionMutating
     private let tokenProvider: () async throws -> String
     private let plan: PlanStore
-    /// Set by `PlanView` once the router is in its environment.
+    /// Set by the shell once the router is in its environment.
     @ObservationIgnored var onChanged: () -> Void = {}
     /// The write under way, and how many wait with it: a session moved then put back must reach the
     /// server in that order, and the plan is read again once, after the last.
     @ObservationIgnored private var last: Task<Void, Never>?
     @ObservationIgnored private var waiting = 0
+    @ObservationIgnored private var pause: Task<Void, Never>?
+    private let quiet: Duration
 
     init(
         mutator: any PlannedSessionMutating,
         tokenProvider: @escaping () async throws -> String,
-        plan: PlanStore
+        plan: PlanStore,
+        quiet: Duration = .zero
     ) {
+        self.quiet = quiet
         self.mutator = mutator
         self.tokenProvider = tokenProvider
         self.plan = plan
@@ -95,6 +102,7 @@ final class PlanEditor {
         _ operation: @escaping @Sendable (any PlannedSessionMutating, String) async throws -> Void
     ) {
         waiting += 1
+        pause?.cancel()
         last = Task { [previous = last] in
             await previous?.value
             defer { waiting -= 1 }
@@ -106,11 +114,29 @@ final class PlanEditor {
                 return
             } catch let SharpitAPIError.message(reason) {
                 SharpitWriteFailures.shared.report(reason)
+                return onChanged()
             } catch {
                 SharpitWriteFailures.shared.report(failure)
+                return onChanged()
             }
-            if waiting == 1 { onChanged() }
+            if waiting == 1 { onceQuiet() }
         }
+    }
+
+    private func onceQuiet() {
+        guard quiet > .zero else { return onChanged() }
+        pause = Task {
+            try? await Task.sleep(for: quiet)
+            if !Task.isCancelled { flush() }
+        }
+    }
+
+    /// Reads the plan again now, if a change still waits for it: the app is being left.
+    func flush() {
+        guard pause != nil else { return }
+        pause?.cancel()
+        pause = nil
+        onChanged()
     }
 
     static let saveFailure = String(localized: "La séance n’a pas pu être modifiée. Réessaie dans un instant.")

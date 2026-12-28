@@ -2,28 +2,6 @@ import Foundation
 import Testing
 @testable import Sharpit
 
-@Test func animatedScoreParsesInteger() {
-    let parsed = AnimatedScoreText.parse("66")
-    #expect(parsed?.value == 66)
-    #expect(parsed?.decimals == 0)
-}
-
-@Test func animatedScoreParsesDecimalComma() {
-    let parsed = AnimatedScoreText.parse("1,8")
-    #expect(parsed?.value == 1.8)
-    #expect(parsed?.decimals == 1)
-}
-
-@Test func animatedScoreProgressForIndex() {
-    #expect(AnimatedScoreText.progressFraction(from: "66") == 0.66)
-    #expect(AnimatedScoreText.progressFraction(from: "—") == nil)
-    #expect(AnimatedScoreText.progressFraction(from: "100") == 1.0)
-}
-
-@Test func animatedScoreProgressSkipsSmallEffortScale() {
-    #expect(AnimatedScoreText.progressFraction(from: "1,8") == nil)
-}
-
 @Test func sharpitMotionStaggerFormula() {
     #expect(SharpitMotion.staggerStep == 0.048)
     let delay = SharpitMotion.staggerDelay(index: 3)

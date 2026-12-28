@@ -9,12 +9,12 @@ struct SteelSignInPage: View {
     @FocusState private var isWriting: Bool
     @State private var showsPassword = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SteelKnot(size: 76, isStill: true).padding(.leading, -8)
-                SteelSentence(title, size: 34).padding(.top, 14).accessibilityAddTraits(.isHeader)
+                SteelSentence(title, size: 34).padding(.trailing, 56).accessibilityAddTraits(.isHeader)
                 Text(small).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 Group {
                     switch flow.step {
@@ -23,11 +23,11 @@ struct SteelSignInPage: View {
                     case .password: secret
                     }
                 }
-                .padding(.top, 28)
+                .padding(.top, 26)
                 if let said = flow.error ?? flow.note { Text(said).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 18).transition(.opacity) }
             }
             .steelColumn()
-            .padding(.top, 34)
+            .padding(.top, 30)
             .padding(.bottom, 24)
             .animation(.smooth(duration: 0.3), value: flow.step)
             .animation(.smooth(duration: 0.2), value: flow.error)
@@ -37,10 +37,11 @@ struct SteelSignInPage: View {
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle) }
                 .buttonStyle(.plain).steelGlass(in: .circle).accessibilityLabel("Fermer")
-                .padding(.trailing, 24).padding(.top, 24)
+                .padding(.trailing, 20).padding(.top, 20)
         }
         .steelPage()
-        .presentationDetents([.fraction(0.72), .large])
+        // As tall as what it asks: the week stays in sight behind it.
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(340), .large])
         .onChange(of: flow.isDone) { _, isDone in if isDone { dismiss() } }
     }
 
@@ -75,8 +76,8 @@ struct SteelSignInPage: View {
                 Button { Task { await flow.sendEmail() } } label: { arrow }
                     .buttonStyle(.plain).disabled(flow.email.isEmpty).accessibilityLabel("Recevoir un code")
             }
-            .padding(.leading, 20).padding(.trailing, 6)
-            .frame(minHeight: 60)
+            .padding(.leading, 20).padding(.trailing, 4)
+            .frame(minHeight: SharpitSocialSignIn.buttonHeight)
             .steelTile()
         }
         .disabled(flow.isBusy)
@@ -125,8 +126,8 @@ struct SteelSignInPage: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(showsPassword ? "Masquer le mot de passe" : "Afficher le mot de passe")
             }
-            .padding(.leading, 20).padding(.trailing, 6)
-            .frame(minHeight: 60)
+            .padding(.leading, 20).padding(.trailing, 4)
+            .frame(minHeight: SharpitSocialSignIn.buttonHeight)
             .steelTile()
             .onAppear { isWriting = true }
             Button { Task { await flow.checkPassword() } } label: { if flow.isBusy { ProgressView() } else { Text("Se connecter") } }

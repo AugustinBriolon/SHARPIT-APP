@@ -80,20 +80,6 @@ private struct StubRecovery: RecoveryServing {
 }
 
 @MainActor
-@Test func aRecoveryDayLoadsThroughTheSharedStore() async throws {
-    let client = StubRecovery(payload: try decodedRecovery())
-    let store = DayResourceStore<V1RecoveryResponse>(failureMessage: "failed", tokenProvider: { "t" }) {
-        try await client.recovery(trainingDayId: $0, token: $1)
-    }
-    await store.load()
-    guard case .loaded(let recovery) = store.phase else {
-        Issue.record("expected a loaded day")
-        return
-    }
-    #expect(recovery.limiter == "Qualité du sommeil")
-}
-
-@MainActor
 @Test func whatWeighsNamesTheWeakestDimensionAsTheLimit() throws {
     let recovery = try decodedRecovery()
     let weights = RecoveryReadout.weights(recovery)
@@ -104,7 +90,6 @@ private struct StubRecovery: RecoveryServing {
     #expect(weights[1].position == 0.525)
     #expect(weights.map(\.status) == [.good, .watch, .good])
     #expect(RecoveryReadout.summary(recovery) == "VFC dans ta norme")
-    #expect(RecoveryReadout.reliability(recovery) == "Lecture fiable à 68 % · données partielles")
     #expect(RecoveryReadout.status(for: .risk) == .alert)
     #expect(RecoveryReadout.status(score: nil) == .unknown)
 }

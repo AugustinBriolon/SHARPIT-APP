@@ -8,60 +8,21 @@ struct SteelSharePage: View {
     /// Made once the body is read: the GPU draws the figure in one of them. Empty until then.
     @State private var posters: [SteelPoster] = []
     @State private var shown: SteelPoster.ID?
-    @State private var picture: Image?
-    @State private var width: CGFloat = 402
     @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
-    @Environment(\.displayScale) private var displayScale
 
     private var front: SteelPoster? { posters.first { $0.id == shown } ?? posters.first }
 
     var body: some View {
-        ScrollView {
+        Group {
             if posters.isEmpty {
-                SteelSentence(String(localized: "Rien à montrer pour l’instant."), size: 26).padding(.top, 8).steelColumn()
+                ScrollView { SteelSentence(String(localized: "Rien à montrer pour l’instant."), size: 26).padding(.top, 8).steelColumn() }.steelScroll()
             } else {
-                VStack(spacing: 18) {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 14) {
-                            ForEach(posters) { poster in
-                                SteelPosterCard(poster: poster)
-                                    .clipShape(.rect(cornerRadius: 34, style: .continuous))
-                                    .scrollTransition(.interactive, axis: .horizontal) { card, phase in
-                                        card.scaleEffect(1 - 0.09 * abs(phase.value)).opacity(1 - 0.35 * abs(phase.value)).rotation3DEffect(.degrees(phase.value * -10), axis: (0, 1, 0), perspective: 0.5)
-                                    }
-                                    .shadow(color: .black.opacity(0.22), radius: 16, y: 10)
-                                    .accessibilityElement(children: .combine)
-                            }
-                        }
-                        .scrollTargetLayout()
-                        .padding(.vertical, 26)
-                    }
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollPosition(id: $shown)
-                    .safeAreaPadding(.horizontal, max(20, (width - SteelPosterCard.size.width) / 2))
-                    .scrollIndicators(.hidden)
-                    .scrollClipDisabled()
-                    HStack(spacing: 7) {
-                        ForEach(posters) { poster in
-                            Capsule().fill(poster.id == front?.id ? SharpitColor.foreground : SharpitColor.divider).frame(width: poster.id == front?.id ? 20 : 7, height: 7)
-                        }
-                    }
-                    .animation(SharpitMotion.gated(.snappy), value: front?.id)
-                    .accessibilityHidden(true)
-                }
+                SteelPosterStrip(posters, shown: $shown, name: front?.title ?? "") { SteelPosterCard(poster: $0) }
             }
         }
-        .steelDock {
-            if let picture, let front {
-                ShareLink(item: picture, preview: SharePreview(front.title, image: picture)) { Label("Partager", systemImage: "square.and.arrow.up") }.buttonStyle(.steelTempered)
-            }
-        }
-        .steelScroll()
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .steelBar(String(localized: "Partager"))
         .steelPage()
         .task(id: store.overview != nil) { posters = made }
-        .task(id: front?.id) { draw() }
     }
 
     private var made: [SteelPoster] {
@@ -74,12 +35,6 @@ struct SteelSharePage: View {
         return posters
     }
 
-    private func draw() {
-        guard let front else { return }
-        let renderer = ImageRenderer(content: SteelPosterCard(poster: front).clipShape(.rect(cornerRadius: 34, style: .continuous)))
-        renderer.scale = max(3, displayScale)
-        picture = renderer.uiImage.map(Image.init(uiImage:))
-    }
 }
 
 /// What one poster says, taken from what the server sent and nothing else.

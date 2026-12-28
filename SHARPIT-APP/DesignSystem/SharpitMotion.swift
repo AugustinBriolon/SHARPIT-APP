@@ -12,7 +12,6 @@ enum SharpitMotion {
     static let arrivalDuration: TimeInterval = 0.24
     static let arrivalTravel: CGFloat = 6
     static let staggerStep: TimeInterval = 0.048
-    static let countUpDuration: TimeInterval = 0.42
     static let gaugeFillDuration: TimeInterval = 0.72
     /// Past this many items a stagger stops adding delay: a long list would otherwise
     /// keep its last rows invisible for more than a second.

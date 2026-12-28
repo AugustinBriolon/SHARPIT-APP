@@ -168,19 +168,21 @@ struct SteelFirstPage: View {
 
     private var isHeld: Bool {
         switch stage {
-        case .aim: !store.intention.isValid
+        case .aim: !store.intention.isValid || isRaceDateOwed
         case .you: !store.identity.isValid
         case .data: false
         default: !store.canAdvance
         }
     }
 
+    private var isRaceDateOwed: Bool { store.intention.kind == .race && store.intention.isRaceDateSaid != true }
+
     private var missing: String? {
         guard isHeld else { return nil }
         return switch stage {
         case .sports: store.sports.isEmpty ? nil : String(localized: "Ajoute un sport d'endurance ou la musculation")
         case .level: store.practiceSports.contains { store.practice[$0]?.isAnswered == true } ? String(localized: "Dis depuis quand et combien de temps sans t'arrêter") : nil
-        case .aim: store.intention.missingHint
+        case .aim: store.intention.missingHint ?? (isRaceDateOwed ? String(localized: "Choisis le jour de ta course") : nil)
         case .you: store.identity.missing.count < 3 ? String(localized: "Il manque \(store.identity.missing.formatted(.list(type: .and).locale(AppLanguage.locale)))") : nil
         case .week: String(localized: "Choisis au moins un jour")
         default: nil

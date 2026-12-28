@@ -29,18 +29,15 @@ import UIKit
         var line = DescribedFoodLine(from: food(grams: 152), isPhotoEstimate: true)
         #expect(line.gramsText == "150")
         #expect(line.isPhotoEstimate)
-        #expect(line.portionCaption == "≈ 150 g · 375 kcal")
 
         line.gramsText = "180"
         #expect(!line.isPhotoEstimate)
-        #expect(line.portionCaption == "180 g · 450 kcal")
     }
 
     @Test func aMealToldInWordsKeepsItsWeightsAsGiven() {
         let line = DescribedFoodLine(from: food(grams: 152))
         #expect(line.gramsText == "152")
         #expect(!line.isPhotoEstimate)
-        #expect(!line.portionCaption.contains("≈"))
     }
 
     @Test func aPhotographedDishMarksEveryFoodAndTakesANameWhenTheServerGivesNone() {
@@ -114,13 +111,6 @@ import UIKit
         // No sentence to show: the status is read as any other request's.
         #expect(FoodLogClient.describeRefusal(status: 429, body: Data()) == nil)
         #expect(FoodDescribeRefusal(message: "Non.").errorDescription == "Non.")
-    }
-
-    @Test func aPhotoBeingPreparedBecomesReadyOrIsDropped() {
-        #expect(MealPhotoArrival.preparing.arrived(Data([1])) == .ready(Data([1])))
-        #expect(MealPhotoArrival.preparing.arrived(nil) == MealPhotoArrival.none)
-        // The athlete left the page meanwhile: nothing is waited for, nothing arrives.
-        #expect(MealPhotoArrival.none.arrived(Data([1])) == MealPhotoArrival.none)
     }
 
     // MARK: Pro and the notice

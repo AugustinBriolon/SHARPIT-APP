@@ -55,11 +55,6 @@ nonisolated struct V1BloodTest: Codable, Identifiable, Equatable, Sendable {
         try container.encode(results, forKey: .results)
         try container.encode(APIDate.string(from: sampledAt), forKey: .sampledAt)
     }
-
-    /// Results outside the lab's own bounds.
-    var outOfRangeCount: Int {
-        results.count { $0.status == .low || $0.status == .high }
-    }
 }
 
 /// What `GET /api/v1/blood-tests/{id}/reading` answers (SHARPIT ADR-129): the sessions before the

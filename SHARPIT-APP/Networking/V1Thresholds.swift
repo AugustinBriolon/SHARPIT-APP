@@ -36,8 +36,6 @@ nonisolated struct V1ThresholdApplyPreview: Decodable, Sendable, Equatable {
         changes = (try? container.decodeIfPresent(LossyRecordArray<V1ThresholdChange>.self, forKey: .changes))?.items ?? []
     }
 
-    var hasChanges: Bool { !changes.isEmpty }
-
     /// The proposal without the fields just applied.
     func removing(_ fields: Set<V1ThresholdField>) -> V1ThresholdApplyPreview {
         V1ThresholdApplyPreview(estimates: estimates, changes: changes.filter { !fields.contains($0.field) })

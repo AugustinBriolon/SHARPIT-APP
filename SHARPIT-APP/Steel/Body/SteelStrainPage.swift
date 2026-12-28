@@ -13,7 +13,7 @@ struct SteelStrainPage: View {
 
     var body: some View {
         SteelDayLeaf(
-            day: shown, marker: store.day.marker(.effort),
+            day: shown, marker: store.day.marker(.effort), width: .wide,
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ton effort"), symbol: "flame"))) },
             refresh: { await store.day.read(shown) }, select: { turned = $0 }
         ) { page($0) }
@@ -25,17 +25,41 @@ struct SteelStrainPage: View {
     private func page(_ day: String) -> some View {
         let effort = store.day.reads[day]?.effort
         if let effort {
+            SteelSides(lift: 28) {
             SteelAnswer(value: EffortReadout.strain(effort.strain.score), of: String(localized: "sur \(EffortReadout.strainScale)")) {
                 SteelWhy(lead: "", word: word(effort).capitalizedStart, reasons: reasons(effort), size: 22)
             }
             scale(effort).padding(.top, 10)
+            warnings(effort, day)
             origin(effort)
-            week(effort)
-            fitness(effort, day)
-            past(day)
+            } trailing: {
+                week(effort)
+                fitness(effort, day)
+                past(day)
+            }
         } else {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ton effort")) { Task { await store.day.read(day) } }
         }
+    }
+
+    /// What the server sees going wrong, said before the rest.
+    @ViewBuilder
+    private func warnings(_ effort: V1EffortResponse, _ day: String) -> some View {
+        let lines = Self.warnings(effort: effort, adaptation: store.adaptation?.trainingDayId == day ? store.adaptation : nil)
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(lines, id: \.name) { SteelItem(name: $0.name, note: $0.note, mark: .init(mark: .symbol("exclamationmark.triangle.fill"), ink: .copper, isLit: true)) { EmptyView() } }
+            }
+            .padding(.top, 22)
+        }
+    }
+
+    nonisolated static func warnings(effort: V1EffortResponse, adaptation: V1AdaptationResponse?) -> [(name: String, note: String)] {
+        [
+            effort.overreaching.map { (String(localized: "Tu forces plus que tu ne récupères"), $0.label) },
+            adaptation?.overreachingWithoutAdaptation == true ? (String(localized: "Tu charges beaucoup sans progresser"), String(localized: "Une semaine plus légère peut te relancer.")) : nil,
+            adaptation?.plateauRisk == true ? (String(localized: "Tes progrès stagnent"), String(localized: "Ton corps ne répond plus aux dernières semaines.")) : nil,
+        ].compactMap(\.self)
     }
 
     private func word(_ effort: V1EffortResponse) -> String {

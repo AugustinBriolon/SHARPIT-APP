@@ -20,6 +20,8 @@ final class SteelSeasonStore {
     /// The page open over the year.
     var leaf: SteelSeasonLeaf?
 
+    /// What the widgets and the search were last given.
+    @ObservationIgnored private(set) var shared: [V1ActivityListItem] = []
     private let plans: any TrainingPlanServing
     private let modelContext: ModelContext?
 
@@ -31,11 +33,30 @@ final class SteelSeasonStore {
         self.modelContext = modelContext
     }
 
-    func load() async {
+    func load() async { await SharpitLastAnswer.load(self) { await readAll() } }
+
+    /// The year as the iPhone kept it, before the server is asked.
+    func recall() async { await SharpitLastAnswer.recall(self) { await readAll() } }
+
+    private func readAll() async {
         async let records: Void = records.load()
         async let plan: Void = readPlan()
         await goals.load(keptIn: modelContext)
+        share(goals.activities)
         _ = await (records, plan)
+    }
+
+    /// The sessions done reach the widgets and the iPhone's search. Never from what the iPhone kept: a sync in
+    /// the background may have told the widgets more since.
+    private func share(_ activities: [V1ActivityListItem]) {
+        guard !SharpitLastAnswer.isRecalling, !activities.isEmpty, activities != shared else { return }
+        shared = activities
+        WidgetSnapshotPublisher.publish(activities)
+        SpotlightIndex.indexActivities(activities)
+        Task(priority: .utility) { [desk] in
+            guard let token = try? await desk.tokenProvider() else { return }
+            await WidgetSnapshotPublisher.publishLatestActivity(from: activities, client: desk.activities, token: token)
+        }
     }
 
     private func readPlan() async {
@@ -44,12 +65,13 @@ final class SteelSeasonStore {
         plan = read
         hasReadPlan = true
         // A line under the season: without it the page says the rest.
-        reach = read == nil ? nil : try? await plans.fetchReach(token: token)
+        guard read != nil else { return reach = nil }
+        if let short = try? await plans.fetchReach(token: token) { reach = short }
     }
 
     // MARK: - What the year says
 
-    var year: SteelYear? { SteelYear(season: weeks, goals: goals.goals) }
+    var year: SteelYear? { SteelYear(season: weeks, goals: goals.goals, short: gap.flatMap { gap in plan.map { ($0.goalId, gap.short) } }) }
     /// What was done and what is asked, a week at a time.
     var weeks: SteelSeasonWeeks { SteelSeasonWeeks(plan: plan, goals: goals.goals, activities: goals.activities) }
     /// What the athlete's week cannot hold of the race the plan leads to.

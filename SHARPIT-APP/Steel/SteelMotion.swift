@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension AnyTransition {
+    /// One step of a page leaves before the next one comes, so their words never cross.
+    static var steelTurn: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.12)), removal: .opacity.animation(.easeOut(duration: 0.12)))
+    }
+}
+
 extension View {
     /// A drawing traced once, the first time it is seen: a line from its beginning, a year from its top.
     func steelTraced(_ axis: Axis = .horizontal, duration: Double = 0.9) -> some View { modifier(SteelTraced(axis: axis, duration: duration)) }

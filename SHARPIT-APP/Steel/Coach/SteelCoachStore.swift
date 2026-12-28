@@ -46,7 +46,7 @@ final class SteelCoachStore {
     /// Read ahead, behind the thread: the menu's sessions and the past conversations are there when asked.
     func readAhead() async {
         async let quota: Void = talk.refreshQuota()
-        async let choices: Void = subjects.refresh()
+        async let choices: Void = SharpitLastAnswer.load(subjects) { await subjects.refresh() }
         async let past: Void = history.load()
         async let kept: Void = memory.load()
         _ = await (quota, choices, past, kept)

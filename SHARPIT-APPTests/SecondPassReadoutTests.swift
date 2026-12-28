@@ -42,46 +42,11 @@ private func week(_ start: Date, _ index: Int, _ phase: V1PlanPhase, load: Doubl
     #expect(MacroPlanReadout.standing(weeks, now: now.addingTimeInterval(90 * day)) == "5 semaines")
 }
 
-@Test func planWordsItsTripsAndItsGeneratorSpans() {
-    #expect(PlanAroundReadout.trips(0) == nil)
-    #expect(PlanAroundReadout.trips(1) == "1 déclaré")
-    #expect(PlanAroundReadout.trips(3) == "3 déclarés")
-    #expect(PlanGeneratorReadout.span(3) == "3 jours")
-    #expect(PlanGeneratorReadout.span(7) == "1 semaine")
-    #expect(PlanGeneratorReadout.span(14) == "2 semaines")
-}
-
 @Test func santeSharesOnlyTheCardsItCanFill() {
     let empty = V1HealthOverview(synthesis: V1HealthSynthesis(normed: 0, inNorm: 0))
     #expect(SanteShareCard.available(for: empty).isEmpty)
     let normed = V1HealthOverview(synthesis: V1HealthSynthesis(normed: 7, inNorm: 6))
     #expect(SanteShareCard.available(for: normed) == [.summary])
-}
-
-@Test func aPageTakesNoTouchWhileABackSwipeIsUnderWay() {
-    #expect(!BackSwipeTouches.allowed(during: .began))
-    #expect(!BackSwipeTouches.allowed(during: .changed))
-    #expect(BackSwipeTouches.allowed(during: .ended))
-    #expect(BackSwipeTouches.allowed(during: .cancelled))
-    #expect(BackSwipeTouches.allowed(during: .possible))
-}
-
-@Test func aMarkerSheetSumsUpItsMonthAndItsTarget() {
-    #expect(CorpsFormat.summary(trend: "− 0,6 kg sur le mois", target: "71,0 kg") == "− 0,6 kg sur le mois · visé 71,0 kg")
-    #expect(CorpsFormat.summary(trend: nil, target: "71,0 kg") == "visé 71,0 kg")
-    #expect(CorpsFormat.summary(trend: nil, target: nil) == nil)
-    #expect(BloodTestsReadout.count(1) == "1 compte rendu")
-    #expect(BloodTestsReadout.count(4) == "4 comptes rendus")
-}
-
-@Test func aCoachCardKeepsItsMarksInsideTheirTracks() {
-    #expect(CoachDataCardLayout.share(66) == 0.66)
-    #expect(CoachDataCardLayout.share(140) == 1)
-    #expect(CoachDataCardLayout.share(-3) == 0)
-    #expect(CoachDataCardLayout.effortShare(10.5) == 0.5)
-    #expect(CoachDataCardLayout.effortShare(30) == 1)
-    #expect(CoachDataCardLayout.dayNumber("2026-11-14") == "14")
-    #expect(CoachDataCardLayout.dayNumber("x") == "")
 }
 
 @Test func theJournalWordsItsAmounts() {
@@ -103,44 +68,6 @@ private func week(_ start: Date, _ index: Int, _ phase: V1PlanPhase, load: Doubl
     let sessions = [V1PlannedSessionItem(id: "s1", date: .now, type: "RUN")]
     #expect(ActivityRoutinesReadout.routines(of: "s1", in: sessions) == nil)
     #expect(ActivityRoutinesReadout.routines(of: "missing", in: sessions) == nil)
-}
-
-@Test func aScaleReadsTheStepUnderTheFinger() {
-    #expect(CliniqueScaleReadout.step(at: 0, width: 300, count: 10) == 0)
-    #expect(CliniqueScaleReadout.step(at: 199, width: 300, count: 10) == 6)
-    #expect(CliniqueScaleReadout.step(at: 300, width: 300, count: 10) == 9)
-    #expect(CliniqueScaleReadout.step(at: -40, width: 300, count: 5) == 0)
-    #expect(CliniqueScaleReadout.step(at: 900, width: 300, count: 5) == 4)
-    #expect(CliniqueScaleReadout.step(at: 10, width: 0, count: 5) == 0)
-}
-
-@Test func aScaleSaysItsAnswerInFiguresAndWords() {
-    #expect(CliniqueScaleReadout.answer(7, outOf: 10, word: SessionEffortReadout.word(7)) == "7 / 10 · Dur")
-    #expect(CliniqueScaleReadout.answer(4, outOf: 5, word: nil) == "4 / 5")
-    #expect(CliniqueScaleReadout.answer(nil, outOf: 5, word: nil) == "– / 5")
-    #expect((1...10).allSatisfy { SessionEffortReadout.word($0) != nil })
-    #expect(SessionEffortReadout.word(11) == nil)
-    #expect(WellnessReadout.ends(.energy) == ("Épuisé", "Plein"))
-}
-
-@Test func tonightsNeedIsCutByWhatAddsToIt() {
-    let parts = SleepSheetReadout.needParts(
-        need: 500, contributors: V1SleepNeededContributors(debtBoostMin: 20, strainBoostMin: 0, efficiencyBoostMin: 10)
-    )
-    #expect(parts.map(\.minutes) == [470, 20, 10])
-    #expect(parts.map(\.label) == ["habituel 7 h 50", "dette +20 min", "efficacité +10 min"])
-    #expect(SleepSheetReadout.needParts(need: 450, contributors: nil).map(\.minutes) == [450])
-}
-
-@Test func theSleepBankDrawsEachNightAgainstTheNeed() {
-    let history = [
-        V1SleepNight(date: "2026-11-09", minutes: 400), V1SleepNight(date: "2026-11-10", minutes: nil),
-        V1SleepNight(date: "2026-11-11", minutes: 480),
-    ]
-    let gaps = SleepSheetReadout.gaps(history, targetMin: 450)
-    #expect(gaps.map(\.minutes) == [-50, 30])
-    #expect(gaps.map(\.id) == ["2026-11-09", "2026-11-11"])
-    #expect(SleepSheetReadout.dayInitial("nope") == "")
 }
 
 @Test func aSessionIsOnlyLinkedToARaceStillToRun() {
@@ -355,33 +282,6 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     #expect(StrengthSetKind.warmup.status == .watch)
     #expect(StrengthSetKind.failure.status == .alert)
     #expect(StrengthSetKind.drop.status == .protect)
-}
-
-@Test func aStaircaseRisesFromAQuarterToTheWholeRow() {
-    #expect(CliniqueScaleReadout.barHeight(index: 0, count: 10, maxHeight: 100) == 23)
-    #expect(CliniqueScaleReadout.barHeight(index: 9, count: 10, maxHeight: 100) == 100)
-    #expect(CliniqueScaleReadout.barHeight(index: 0, count: 5, maxHeight: 40, lowest: 0.4) == 16)
-    #expect(CliniqueScaleReadout.barHeight(index: 0, count: 1, maxHeight: 40) == 40)
-}
-
-@Test func aScaleLightsItsBandsAndKeepsFiguresInkButForPain() {
-    #expect(CliniqueScaleHue.effort(1) == .cool)
-    #expect(CliniqueScaleHue.effort(4) == .easy)
-    #expect(CliniqueScaleHue.effort(6) == .steady)
-    #expect(CliniqueScaleHue.effort(7) == .hard)
-    #expect(CliniqueScaleHue.effort(10) == .max)
-    // Pain in Santé's bands: ink while light, caution from 4, risk from 7.
-    #expect(CliniqueScaleHue.pain(3) == .ink)
-    #expect(CliniqueScaleHue.pain(4) == .caution)
-    #expect(CliniqueScaleHue.pain(7) == .risk)
-    #expect(CliniqueScaleHue.hard.text == SharpitColor.foreground)
-    #expect(CliniqueScaleHue.caution.text == SharpitColor.signalCaution)
-    // Good news is green whichever end it sits at.
-    #expect(CliniqueScaleHue.wellness(5, highIsGood: true) == .easy)
-    #expect(CliniqueScaleHue.wellness(1, highIsGood: true) == .max)
-    #expect(CliniqueScaleHue.wellness(1, highIsGood: false) == .easy)
-    #expect(CliniqueScaleHue.wellness(5, highIsGood: false) == .max)
-    #expect(WellnessDimension.energy.highIsGood && !WellnessDimension.stress.highIsGood)
 }
 
 @Test func aFittedSheetAddsTheHomeIndicatorAndRoundsUp() {

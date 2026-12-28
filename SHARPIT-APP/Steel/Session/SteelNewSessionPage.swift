@@ -17,6 +17,7 @@ struct SteelNewSessionPage: View {
     @State private var failure: String?
     @State private var isChoosing = false
     @State private var isPickingDay = false
+    @State private var hasBegun = false
     @Environment(\.dismiss) private var dismiss
 
     /// The words answered on a rule or a stepper; the others open a menu.
@@ -48,6 +49,10 @@ struct SteelNewSessionPage: View {
                 .buttonStyle(.steelTempered)
                 .disabled(isSending || (isDone ? done.missingRequirement != nil : planned.isStrength && planned.missingRequirement() != nil))
         }
+        // A sentence begun is not thrown away by a swipe.
+        .interactiveDismissDisabled(hasBegun)
+        .onChange(of: planned) { hasBegun = true }
+        .onChange(of: done) { hasBegun = true }
         .steelSheet(isPresented: $isChoosing) {
             SteelLiftEditPage(exercises: exercises, small: String(localized: "Tes exercices"), tokenProvider: desk.tokenProvider) { chosen in
                 if isDone { done.exercises = chosen } else { planned.exercises = chosen }
@@ -343,7 +348,7 @@ struct SteelNewSessionPage: View {
                 } else {
                     var draft = planned
                     // The server asks for the session in words; from them and the intensity it writes the steps.
-                    if !draft.isStrength { draft.description = "\(SteelWords.longDuration(draft.durationMin ?? 45)), \(Self.word(draft.intensity))" }
+                    if !draft.isStrength { draft.description = SteelSessionWords.told(draft) }
                     try await desk.editor.create(draft)
                 }
                 onAdded()

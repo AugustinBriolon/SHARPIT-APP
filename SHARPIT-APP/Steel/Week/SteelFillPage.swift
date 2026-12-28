@@ -14,19 +14,32 @@ struct SteelFillPage: View {
         SteelLeaf(small: String(localized: "Remplir ma semaine")) {
             VStack(alignment: .leading, spacing: 0) {
                 if store.needsPro {
-                    SteelProAsk(lead: String(localized: "Le coach écrit ta semaine avec"), note: PlanGeneratorSheet.proMessage(freeWeekNextAt: pro?.pro?.freeWeekNextAt))
+                    SteelProAsk(lead: String(localized: "Le coach écrit ta semaine avec"), note: PlanGeneratorReadout.proMessage(freeWeekNextAt: pro?.pro?.freeWeekNextAt))
                         // Refused for a spent free week: when the next one opens.
                         .task { await pro?.load() }
                 } else {
-                    said
+                    VStack(alignment: .leading, spacing: 0) { said }.id(step).transition(.steelTurn)
                 }
             }
             .padding(.top, 8)
         } action: {
-            if !store.needsPro { actions }
+            if !store.needsPro { Group { actions }.id(step).transition(.steelTurn) }
         }
         .steelPush(item: $opened) { SteelWrittenPage(session: $0) }
+        // A week finished while the app was closed is picked up here, whatever opened the page.
+        .task { await store.resume() }
         .task { await store.loadGoals() }
+    }
+
+    /// What the page is at: a failure stays on the request, adding stays on the offer.
+    private enum Step { case request, writing, offer }
+
+    private var step: Step {
+        switch store.phase {
+        case .idle, .failed: .request
+        case .generating: .writing
+        case .ready, .inserting: .offer
+        }
     }
 
     @ViewBuilder

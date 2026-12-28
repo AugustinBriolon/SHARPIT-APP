@@ -4,7 +4,7 @@ Date: 2026-12-26
 
 ## Status
 
-Accepted. Supersedes [ADR 0085](0085-the-steel-design-is-built-beside-the-old-one.md) on one point: « TestFlight and the App Store never show it ».
+Superseded by [ADR 0103](0103-the-first-design-is-deleted.md). Superseded [ADR 0085](0085-the-steel-design-is-built-beside-the-old-one.md) on one point: « TestFlight and the App Store never show it ».
 
 ## Context
 

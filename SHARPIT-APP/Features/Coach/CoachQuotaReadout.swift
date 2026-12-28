@@ -47,11 +47,6 @@ nonisolated enum CoachQuotaReadout {
         String(localized: "sur \(quota.dailyQuestions) · 24 h glissantes")
     }
 
-    /// The share still to spend, for the bar.
-    static func remainingFraction(_ quota: V1CoachQuota) -> Double {
-        level(quota) == .spent ? 0 : 1 - min(max(quota.usedRatio, 0), 1)
-    }
-
     /// The one sentence under the figure, only when the budget asks something of the athlete.
     static func note(_ quota: V1CoachQuota, now: Date = .now) -> String? {
         if let wait = quota.retryAfterSeconds {

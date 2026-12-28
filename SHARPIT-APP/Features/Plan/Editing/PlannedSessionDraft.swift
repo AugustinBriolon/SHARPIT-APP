@@ -217,9 +217,6 @@ struct StrengthExerciseDraft: Identifiable, Equatable {
     private var preserved: [String: JSONValue]
     private let originalName: String
 
-    static let setsRange = 1...50
-    static let repsRange = 0...500
-
     init(
         id: UUID = UUID(),
         name: String = "",

@@ -1,70 +1,5 @@
 import SwiftUI
 
-/// Where the coach is while it works: one line naming what it reads, moving on every few
-/// seconds, then what it writes once it writes. Never the model's raw reasoning. Shared by the
-/// week generator and the plan adjustment, so every wait on the coach reads the same.
-struct CoachWorkingHeader: View {
-    /// What the coach goes through before writing, in order. Each fits one line on the
-    /// narrowest iPhone: a line that wrapped moved everything under it each time it changed.
-    let readingSteps: [String]
-    /// Under the reading lines.
-    let readingDetail: String
-    /// Once the coach writes, its stage replaces the reading lines.
-    var writingTitle: String?
-    var writingDetail: String?
-    /// Under the stage, e.g. that the sheet can close.
-    var note: String?
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var readingStep = 0
-
-    private var isReading: Bool { writingTitle == nil }
-
-    private var title: String {
-        writingTitle ?? readingSteps[min(readingStep, readingSteps.count - 1)]
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: SharpitSpacing.sm) {
-            ProgressView()
-                .controlSize(.regular)
-                .padding(.top, 2)
-            VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
-                Text(title)
-                    .font(SharpitTypography.sectionTitle)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .id(title)
-                    .transition(reduceMotion ? .opacity : .push(from: .bottom).combined(with: .opacity))
-                Text(writingDetail ?? readingDetail)
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .contentTransition(.numericText())
-                if let note {
-                    Text(note)
-                        .font(SharpitTypography.meta)
-                        .foregroundStyle(SharpitColor.slate)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .animation(SharpitMotion.fade, value: writingDetail)
-        .animation(SharpitMotion.reveal, value: title)
-        .clipped()
-        .task(id: isReading) { await advanceReadingSteps() }
-    }
-
-    /// Moves through the reading lines until the coach writes, stopping on the last.
-    private func advanceReadingSteps() async {
-        while isReading, readingStep < readingSteps.count - 1 {
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled, isReading else { return }
-            readingStep += 1
-        }
-    }
-}
-
 /// A full-width action in the brand's three weights (ADR-085): ink for the screen's one main
 /// action, lime for a positive live action (Pause, Valider), neutral chip for a secondary one.
 /// 52 pt tall, 16 pt continuous corner, an optional circled glyph after the title.
@@ -179,22 +114,6 @@ struct SharpitActionDock<Content: View>: View {
     }
 }
 
-/// A session's sport, as an ink tile with a lime glyph — the rows of a generated week and of an
-/// adjustment carry the same one.
-struct SharpitSportBadge: View {
-    let type: V1ActivityType
-    var size: CGFloat = 38
-
-    var body: some View {
-        Image(sharpitSymbol: type.symbolName)
-            .font(.system(size: size * 0.42, weight: .regular))
-            .foregroundStyle(SharpitSportTone.tileGlyph(for: type))
-            .frame(width: size, height: size)
-            .background(SharpitSportTone.tile(for: type), in: Circle())
-            .accessibilityHidden(true)
-    }
-}
-
 extension View {
     /// A placeholder row breathing while the coach works, each a beat after the one above.
     /// Still under Reduce Motion.
@@ -215,14 +134,5 @@ private struct PlaceholderPulse: ViewModifier {
                 .easeInOut(duration: 0.9).delay(Double(index) * 0.15)
             }
             .accessibilityHidden(true)
-    }
-}
-
-/// The glass capsule behind a row of actions, only when the row holds more than one.
-struct SharpitGroupedActions: ViewModifier {
-    let isGrouped: Bool
-
-    func body(content: Content) -> some View {
-        if isGrouped { content.sharpitGlassCapsule() } else { content }
     }
 }

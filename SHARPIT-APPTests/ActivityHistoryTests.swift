@@ -28,41 +28,6 @@ private func day(_ iso: String) -> Date { TrainingDayId.date(iso)! }
     #expect(weeks[1].summary == "1 séance · 10 min")
 }
 
-@Test func aSessionOffPlanReadsAsFree() {
-    let free = V1ActivityListItem(id: "a", date: day("2026-10-13"), duration: 3480, load: 72)
-    #expect(ActivityRowReadout.standing(free).word == "Libre")
-    #expect(ActivityRowReadout.standing(free).status == .unknown)
-    // Linked to its plan with no reading: done, never « Prévue ». With one, the coach's verdict.
-    let linked = V1ActivityListItem(id: "b", date: day("2026-10-13"), plannedSession: .init(id: "p", title: "Endurance", analysis: nil))
-    #expect(ActivityRowReadout.standing(linked).word == "Faite")
-    #expect(ActivityRowReadout.standing(linked).status == .good)
-    #expect(ActivitySheetReadout.status(.harder) == .watch)
-    #expect(ActivitySheetReadout.status(.asPlanned) == .good)
-    #expect(ActivitySheetReadout.title(sport: "Course", title: "Tempo 3 × 10 min") == "Course · Tempo 3 × 10 min")
-    #expect(ActivitySheetReadout.title(sport: "Course", title: "Course du matin") == "Course du matin")
-    #expect(ActivitySheetReadout.title(sport: "Course", title: nil) == "Course")
-    #expect(ActivitySheetReadout.variation(-6.4) == "−6 %")
-    #expect(ActivitySheetReadout.variation(0.2) == "=")
-    #expect(ActivitySheetReadout.feedback(rpe: 7, feeling: SessionFeeling(rawValue: 4)) == "7/10 · 4/5")
-    #expect(ActivitySheetReadout.feedback(rpe: nil, feeling: nil) == "Noter")
-}
-
-/// The head says when; the drawer says the rest, and only what the session has (the athlete's call,
-/// 2026-12-04): no place for a session without one, no drawer when it would only repeat the head.
-@Test func theMomentDrawerSaysOnlyWhatTheHeadDoesNot() {
-    var paris = Calendar(identifier: .gregorian)
-    paris.timeZone = TimeZone(identifier: "Europe/Paris")!
-    let start = paris.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 18, minute: 5))!
-    let weather = V1ActivityWeather(rawValue: #"{"v":4,"city":"Courbevoie","avgTempC":8.95,"condition":"rain"}"#)
-    let rows = ActivityMomentReadout.rows(date: start, durationSec: 75 * 60, weather: weather, calendar: paris)
-    #expect(rows.map(\.label) == ["Jour", "Début", "Fin", "Lieu", "Température"])
-    #expect(rows.map(\.value).suffix(3) == ["19 h 20", "Courbevoie", "9\u{00A0}°C"])
-    #expect(rows.map(\.symbol).contains { $0.unicodeScalars.contains { $0.properties.isEmojiPresentation } } == false)
-    #expect(ActivityMomentReadout.hasMore(durationSec: nil, weather: V1ActivityWeather(rawValue: nil)) == false)
-    #expect(ActivityMomentReadout.hasMore(durationSec: nil, weather: V1ActivityWeather(rawValue: #"{"v":4,"city":"Lyon"}"#)))
-    #expect(ActivitySheetReadout.moment(start, calendar: paris).hasSuffix("18\u{00A0}h\u{00A0}05"))
-}
-
 @Test func aNewPageJoinsTheListOnceAndInOrder() {
     let loaded = [V1ActivityListItem(id: "a", date: day("2026-10-13")), V1ActivityListItem(id: "b", date: day("2026-09-01"))]
     let page = [V1ActivityListItem(id: "b", date: day("2026-09-01")), V1ActivityListItem(id: "c", date: day("2026-08-01"))]

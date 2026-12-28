@@ -1,5 +1,7 @@
 # SharpIt Pro
 
+> Written while the first design stood. What it says of data, server routes and rules holds; what it says of a page's layout does not: the pages are in `SHARPIT-APP/Steel/` (`docs/adr/0103`).
+
 Feature notes, loaded when working in this directory. Repo-wide rules live in the root `CLAUDE.md`.
 
 **SharpIt Pro.** StoreKit 2, verified by the web (SHARPIT ADR-044). `ProStore` reads
@@ -13,9 +15,7 @@ Options → StoreKit Configuration; `ProProductsTests` keeps the ids in sync). T
 transactions are environment `Xcode`, unsigned by Apple: only a dev API (`next dev`) accepts
 them, so run Debug against the local API (no `SHARPIT_API_ORIGIN` override in `Local.xcconfig`) to buy end to end.
 
-**The paywall.** `SharpitProPaywallSheet` is the only one: the onboarding's first week (drawn in
-`ProWeekHero`, the wizard blurred behind), every `SharpitProTeaser`, Santé's unlock and `ProView`'s
-« Passer à Pro » open it as a sheet. It shows the week as a picture, the web's Pro perks (`ProPerkGroup`) and the two
+*It shows the week as a picture, the web's Pro perks (`ProPerkGroup`) and the two
 plans; every amount is the App Store's `Product` (`ProPriceReadout` only derives the per-month and
 the −X %, rounded down). The monthly's intro offer shows only when `isEligibleForIntroOffer` says
 the Apple Account can still take it, and is then preselected; otherwise the yearly is. Buying
@@ -25,8 +25,7 @@ waits for `appAccountToken`. No haptic on choosing a plan (root rule: notches on
 promise as the title, that the data stays free, four lines (coach, self-repairing plan, nutrition
 reading, biological age and weekly review) with a glyph in a data hue, the two plans as bordered cards
 with a radio mark and the saving as a pill, « Passer à Pro ». The onboarding's week (`ProWeekHero`)
-shows only when the paywall is opened with one. `SharpitScreenDemo pro` shows it without offers: the
-simulator has no App Store.
+shows only when the paywall is opened with one.
 
 **Hors Pro.** `SharpitProTeaser` is Clinique's « hors Pro » card everywhere it stands: the
 feature's name over the Pro pill, what it does in a sentence, « Essayer Pro » in ink, a border in the
@@ -46,7 +45,7 @@ the coach's wash, the standing as the title (« Tu es Pro » or the paywall's ti
 `ProReadout.status`, the ten perks rising to the dock (`ProPerkConveyor(fillsHeight:)`), then one
 action — « Gérer mon abonnement », or « Débloquer le coaching » that opens the paywall — and the
 renewal terms with Restaurer / Conditions / Confidentialité. `ProPerkGroup` and the server's three
-perk lists are no longer drawn. `SharpitScreenDemo pro-page` shows it.
+perk lists are no longer drawn.
 
 **Subscription detail and refund (2026-11-25).** For an App Store subscription, `ProStore.loadAppleDetail`
 reads this iPhone's current entitlement (verified only): the plan, a grace period's end and the

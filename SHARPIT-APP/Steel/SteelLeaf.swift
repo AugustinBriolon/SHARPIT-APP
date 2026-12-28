@@ -6,6 +6,7 @@ import SwiftUI
 /// docked over it.
 struct SteelLeaf<Content: View, Action: View>: View {
     let small: String
+    var width = SteelWidth.reading
     var openCoach: (() -> Void)?
     @ViewBuilder let content: Content
     @ViewBuilder let action: Action
@@ -13,7 +14,7 @@ struct SteelLeaf<Content: View, Action: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) { content }
-                .steelColumn()
+                .steelColumn(width)
                 .padding(.top, 4)
                 .padding(.bottom, 32)
         }
@@ -26,8 +27,8 @@ struct SteelLeaf<Content: View, Action: View>: View {
 }
 
 extension SteelLeaf where Action == EmptyView {
-    init(small: String, openCoach: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
-        self.init(small: small, openCoach: openCoach, content: content) { EmptyView() }
+    init(small: String, width: SteelWidth = .reading, openCoach: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+        self.init(small: small, width: width, openCoach: openCoach, content: content) { EmptyView() }
     }
 }
 

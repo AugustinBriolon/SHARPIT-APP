@@ -109,32 +109,13 @@ Clerk's `signInWithApple()` running the native authorization; Google sits under 
 both appearances (Google's light theme) with the official « G » (`SharpitGoogleSignInButton`),
 same shape and height.
 
-Signed out, the welcome (`SignInWelcome` in `AuthGate`) is Clinique like the rest (`docs/adr/0035`):
-the sheet under the brand's wash, the mark and the name, the promise (« Ton plan adaptatif. Un empêchement,
-il se recale. ») and its promise as six lines rising in a loop, built like the paywall
-(`ProPerkConveyor`, `docs/adr/0058`) — a plan built toward the race, a decision each morning, the plan
-repaired after a missed session, reasons shown, a sore zone heeded, the watch read — so the first
-screen after the App Store says what sharpit.app sold, the lines filling the height down to « Commencer » and « J'ai déjà un compte », docked. No dial, glow, particle or
-floating card. The drawer (`SharpitAuthDrawer`) opens on a title, Apple and Google first, then « ou par
-e-mail », the e-mail in the shared field well and « Recevoir un code » in `CliniqueButtonStyle`; a failure says the
-step's own sentence (the network, or nothing when the athlete closed Apple's sheet), never the SDK's raw text; the e-mailed code (and Clerk's second factor) is typed in six boxes
-(`SharpitOTPField`: digits only, the keyboard's code suggestion or a paste fills them, the sixth sends it,
-a refused code shakes and clears); Apple's and Google's buttons take the same capsule and
-keep their brands' own colours. Neither has a mock-up: they follow the system's rules.
-The welcome is the one screen that spends on delight, being seen once: on the hand-over from the
-launch splash the splash's mark flies to the welcome's own place (`LaunchMarkFlight`) over a bare
-page, then the name and the lines arrive (`.revealed`), then the mark turns slowly
-(one turn in 40 s) and the wash drifts (8 s) — both off under Reduce Motion. The drawer's
-steps slide in from the side and its error line drops in, instead of swapping in place.
+Signed out, `AuthGate` shows `SteelWelcomePage` (`docs/adr/0096`), the wizard before an account (`SteelFirstPage`) or `SteelStopPage` once a session expired; `AccountGate` shows the consents and the first questions the same way.
 
 Feature-specific behaviour (screens, flows, the web routes they mirror) lives in a `CLAUDE.md`
 inside each feature directory (`SHARPIT-APP/Features/<Feature>/CLAUDE.md`, `SharpItWidgets/CLAUDE.md`),
 loaded when working there. This file keeps the rules that hold everywhere.
 
-**Feature shape.** A feature is a `@Observable` store plus a view that only composes
-design-system components: `TodayStore` owns a `phase` enum (loading / loaded / empty /
-failed / unauthorized) and `TodayView` switches on it. Feature views must not invent
-typography, colors or spacing — that belongs to `DesignSystem/`.
+**Feature shape.** The pages are in `SHARPIT-APP/Steel/` (its `CLAUDE.md` holds their rules); `Features/` holds the `@Observable` stores, the pure readouts and the drafts they read with. A page composes design-system components and never invents typography, colours or spacing: that belongs to `DesignSystem/`.
 
 **Networking.** Protocol per resource (`TodayServing`, …) so tests inject stubs;
 `FixtureTodayClient` serves bundled JSON from `SHARPIT-APPTests/Fixtures`. Wire types live
@@ -194,8 +175,7 @@ into the snapshot, a locked widget draws `WidgetProLocked`. The plan's copy into
 Calendar is free (`docs/adr/0016`, superseding 0011's calendar part): once Apple Calendar is linked,
 `AppleCalendarSync` makes the chosen calendar equal to the next 21 days of the plan — on link and on
 the reminders' beats (launch, foreground, `calendarRevision`), events keyed by
-`sharpit://plan/session/<id>`, the « SharpIt » calendar removed on unlink. `SharpitProTeaser` stands where such a feature would sit below Pro
-and opens `ProView`; the server decides, the app only reflects `pro_required`. One week from the coach is
+`sharpit://plan/session/<id>`, the « SharpIt » calendar removed on unlink. One week from the coach is
 free every thirty days, the onboarding's included (SHARPIT-WEBAPP ADR-193, the athlete's call, 2026-12-14):
 the generator and « Garder ma semaine » are open to a Free athlete until the server refuses, and the
 teaser then names the day the next one opens (`V1Pro.freeWeekNextAt`).
@@ -231,8 +211,7 @@ first, and deleting the account wipes them at once.
 screen whenever the scene was not active is gone: it also fell over the app under the notification
 centre and Control Center. The app switcher shows the last screen, as any app's.
 
-**Drawers close by a swipe.** A drawer with a drag indicator carries no « Fermer »: its « … » is
-its only bar item (`PlannedSessionDrawer`, `BrickSessionDrawer`, `DoneBrickDrawer`). A form keeps
+*A form keeps
 its Annuler, a task sheet its Fermer.
 
 **Reading density.** `displayMode` (`essential` / `expert`) is read once into a
@@ -286,12 +265,7 @@ built in nonisolated functions: main-actor closures trap when the framework call
 queue. `FrameworkCallbackIsolationTests` fails on a HealthKit query, a speech or audio tap callback, or a
 `UNUserNotificationCenterDelegate` method built otherwise.
 
-**Screen snapshots.** `ScreenSnapshotTests` pins the surfaces fixed again and again by hand (zone
-silhouette, activity curves) as PNGs in `SHARPIT-APPTests/__Snapshots__`, hosted in a real window
-(`Snapshot.swift`, no dependency). A missing reference is recorded and fails once; re-record them
-all with `TEST_RUNNER_SNAPSHOT_RECORD=1` on the `xcodebuild test` line, and look at every PNG
-before committing it. Pre-push also cold-launches the built app five times (`scripts/smoke-launch.sh`):
-unit tests never open it, so a crash at launch only shows there.
+**Seeing a page.** Debug builds open any page on made-up data with `-SharpitSteelDemo <name>` (`SteelDemo`).
 
 ## Design system
 
@@ -318,45 +292,24 @@ softened in dark mode. The rules:
 - **A hue names a pillar** — sleep blue, recovery lime-green, nutrition orange, coach purple — on a
   ring, a glyph or a chart mark only, never as text.
 - **A status is a pill with a word** (`CliniqueStatusPill`: good, watch, alert, unknown, protect, pro).
-- **Flat sheets** (`docs/adr/0076`, the athlete's call, 2026-12-17): `cliniqueSheet(wash:)` draws the card colour; only Résumé's verdict keeps a wash. No pill on a list row: a session ends on its score as a figure (`ActivityRowMark`).
+- **Flat sheets** (`docs/adr/0076`, the athlete's call, 2026-12-17): `cliniqueSheet(wash:)` draws the card colour; only Résumé's verdict keeps a wash.
 - **A sport has its own hue** (`docs/adr/0043`): its glyph, tile, route and wash take it; its text stays ink.
 - **An Apple emoji names a thing** (`docs/adr/0044`, `SharpitEmoji`): food, weather, the body, a habit,
   a feeling — the journal, the forecast, the meals, the check-in scales. Controls keep SF Symbols, and so
   does a datum: a figure's label, a field, a date or hour chip takes a small SF Symbol in slate, never an
   emoji (the athlete's call, 2026-12-04: emojis on every label read cheap).
-- **One action stands alone; two or more share one glass bar** (the athlete's call, 2026-11-29):
-  `SharpitActionDock` counts what it holds and draws the glass only for two or more, `SharpitBareActions`
-  is the single button, and a conditional row says the same with `SharpitGroupedActions`. No card band
-  behind a lone button.
 
-The shared components draw it (`sharpitSurface`, `SharpitCardHeader`, `SharpitPill`,
-`SharpitPrimaryButton`, …) beside the Clinique primitives of `DesignSystem/Clinique.swift`
-(`CliniqueStatusPill`, `CliniqueRing`, `CliniqueSportTile`, `CliniqueButtonStyle`, `cliniqueCard()`,
-`CliniqueDivider`). App code reads the Clinique tokens (`slate`, `divider`, `outline`, `tile`,
+App code reads the Clinique tokens (`slate`, `divider`, `outline`, `tile`,
 `card`, `pillar*`, `zone*`, `status*`, `wash*`), not `mutedForeground`, `chipSurface`, `track`,
 `border`, `background` or `highlight`: those stay for the widgets and the web. Lime is the brand —
-the app icon, the sign-in screen, the switches — and, darkened, the good status and recovery.
-A Debug dataset feeds the screens that read a server (`DesignSystem/Gallery/DemoDataset.swift`):
-one athlete's sample answers — the payloads the unit tests decode, extended where a page needs more
-rows — behind in-memory clients (`DemoFoodLog`, `DemoBloodTests`, `DemoJournalAnalyses`,
-`DemoSourcePrefs`, `DemoCoachMemory`, `DemoPrivacyConsents`), so `-SharpitScreenDemo <name>` opens a
-page without an account. It is for looking at a screen, never shipped (Debug only) and never a
-source of figures for the app. Two Debug galleries show the components: `-SharpitDesignGallery YES` (the reference cards) and
-`-SharpitCliniqueGallery YES` (the primitives). Résumé, Plan, Coach, Activité, the session, Santé and the day screens (Sommeil, Récupération, Nutrition) are rebuilt on their mock-ups, checked side by side against them (`docs/adr/0035`); the screens without a mock-up followed have Clinique's colours inside their earlier structure. Apple chrome
+the app icon, the sign-in screen, the switches — and, darkened, the good status and recovery. It is for looking at a screen, never shipped (Debug only) and never a
+source of figures for the app. Résumé, Plan, Coach, Activité, the session, Santé and the day screens (Sommeil, Récupération, Nutrition) are rebuilt on their mock-ups, checked side by side against them (`docs/adr/0035`); the screens without a mock-up followed have Clinique's colours inside their earlier structure. Apple chrome
 (tab bar, navigation, Liquid Glass) stays system.
 
 A page's floating buttons are glass, never a material (`sharpitGlassControl(in: Circle(), …)`; the activity page's
 buttons were `.ultraThinMaterial`, read as a plain veil — 2026-12-05), and the one sport tile that heads a page — an
 activity's, a planned session's — is glass tinted in the sport's hue (`CliniqueSportTile(isGlass: true)`), never a list's
-tiles: glass on every row of a scrolled list costs frames.
-Liquid Glass is chrome and controls (`docs/adr/0046`): the app's own rows of choices and filter chips take a glass track (`sharpitGlassTrack`) under an ink choice — a segmented choice is one component, `SharpitSegmentedChoice`, a glass thumb on a flat track (`docs/adr/0060`; never a native `.segmented` picker) —, an empty list says so (`SharpitAllClear`); before that it was only the tab and navigation bars, toolbar controls — Plan's
-`SharpitTodayButton` sits there, left of its title; the day screens put « Aujourd'hui » beside
-the date instead (`SharpitTodayChip` in `DayDetailDatePicker`), since in the bar it merged into one
-glass pill with each screen's own actions — and controls floating over scrolled content (the coach's composer, the
-docked actions of the onboarding and the consent wall, the toast (`docs/adr/0050`); `sharpitGlassControl`,
-`sharpitGlassButton`). Content surfaces never take glass. The month view is `UICalendarView`
-(`SharpitCalendarSheet`) so a day can carry a mark: filled for an activity or data, a ring for
-a session ahead, muted for one missed or a day read empty.
+tiles: glass on every row of a scrolled list costs frames. Content surfaces never take glass.
 
 Switches are lime on every page (`SharpitSwitchStyle`, set at the app's root), the one control that
 keeps a hue: the app tint is `primary`, near-white in dark mode, which left a white knob on a white track.
@@ -371,10 +324,7 @@ by lines. Every sheet uses `.sharpitSheet()` so none falls back to system black,
 no screen uses `Color(uiColor: .systemBackground)`.
 
 Color and affordance (`docs/adr/0004`): figures and status words are ink; only caution and risk
-keep a hue (`RecoveryReadout.tone`). The intensity ramp of `SessionFeedbackTone` (light grey → lime)
-is for fills — a rating grid's ticks, a bar — never for type on a white card. Anything that opens something is a raised tile with a chevron and
-`.buttonStyle(.sharpitPressable)`, and `CoachDiscussButton` is a tinted pill placed with
-the title of what it discusses — never at the bottom of a screen. Session feeling is written in the web's words (`SessionFeeling.storedValue`).
+keep a hue (`RecoveryReadout.tone`). Session feeling is written in the web's words (`SessionFeeling.storedValue`).
 
 Motion: `SharpitMotion.selection` for controls under the finger, `reveal` for a layout change,
 `arrival` for content coming onto a screen: a 0.24 s fade over 6 pt of rise, no spring
@@ -385,47 +335,32 @@ screen's own components drawn redacted over placeholder data (Résumé, the day 
 never grey blocks of guessed sizes. What the app knows without the server is never redacted: a
 fixed list keeps its names — Nutrition's four meals, a section's title — and only the value being
 read waits; a page left and opened again paints the answer kept on the iPhone on its first frame
-(`docs/adr/0038`).
-A Clinique button is felt under the finger (`CliniqueButtonStyle`: 0.97, `selection`), as a pressable
+(`docs/adr/0038`). A Clinique button is felt under the finger (`CliniqueButtonStyle`: 0.97, `selection`), as a pressable
 tile is. A change that moves the layout rides `SharpitMotion.run` rather than jumping: the strength
-set in hand closing into its line, the map card growing for its legend. Recovery's ring sweeps when
-the screen is opened, never when a day is turned (`RecoveryRingSweep`).
-`SharpitTickGauge` is animatable: a score changed inside an animation sweeps the ticks.
-A day or a week turned to — a swipe, the calendar, « Aujourd'hui » — opens at its top, at once, never
+set in hand closing into its line, the map card growing for its legend. `SharpitTickGauge` is animatable: a score changed inside an animation sweeps the ticks. A day or a week turned to — a swipe, the calendar, « Aujourd'hui » — opens at its top, at once, never
 at the depth the previous one was read to (`scrollsToTop(whenChanged:)` on Résumé, the day screens,
 the journal and Plan's weeks; the athlete's call, 2026-11-25).
 
-The brand mark is the app icon's (`SharpIt.icon`: six dots on a hexagon, `circle.hexagonpath.fill`
-in `SharpitColor.brandMarkGradient`); `SharpitLaunchMark` shows it while a screen cannot be drawn
-yet. The web's favicons and PWA icons carry the same mark. A cold launch shows one loading screen,
+The web's favicons and PWA icons carry the same mark. A cold launch shows one loading screen,
 `SharpitLaunchSplash` (the mark breathing, nothing else), held by
 `LaunchCurtain` until the landing screen can be drawn whole — Résumé's read answered (the snapshot
 alone is the plate without its sessions, so it only shows at the ceiling), or the sign-in, the wall,
 the wizard or another tab — for at least 0.6 s and at most 3.5 s; it leaves with the backdrop fading and the mark growing a touch
 as it fades. Onto Résumé's avatar or the welcome's mark, the mark flies there instead
 (`LaunchMarkFlight`, a straight line of 0.55 s, fast then slow, `.launchMarkLanding()`), the backdrop
-held until it lands.
-Résumé's arrival and the welcome's page wait for the mark to land (`LaunchCurtain.isHandedOver`) so they are seen. The system launch screen draws the same
+held until it lands. Résumé's arrival and the welcome's page wait for the mark to land (`LaunchCurtain.isHandedOver`) so they are seen. The system launch screen draws the same
 mark (`LaunchMark`, rendered from `SharpitLaunchSplash.mark`; `LaunchBackground` is the canvas) at the
 screen's centre, where the splash puts it, so the hand-over from iOS shows no jump; re-render the
 asset if the mark changes. Never shown again on a return from the background.
 
 What makes a surface feel finished, applied everywhere new work lands:
 
-- **One component per recurring shape.** Every card opens with `SharpitCardHeader` (icon tile,
-  title, subtitle, accessory, chevron); figures use `SharpitHeroFigure` / `SharpitRowFigure`, pills
-  `SharpitPill`, bars `SharpitProgressBar` / `SharpitGoalTrack`, rows `SharpitInsetGroup` /
-  `SharpitInsetRow` with `SharpitNumberChip` / `SharpitCheckBox`, actions `SharpitPrimaryButton`
-  (primary / accent / secondary); never a local copy that drifts a point. Symbols are stroked in content; filled only for a status mark (a check, a seal).
+- Symbols are stroked in content; filled only for a status mark (a check, a seal).
 - **Anticipate.** A screen fetches what is stale before being asked (providers are pulled on launch
   and foreground, `ProviderSyncStore`) and says it quietly, never with a blocking state.
 - **Announce news, not work.** After a sync, say what came in (« 3 aliments ajoutés »); say « à jour »
   only when the athlete asked.
-- **Reward, don't nag** (`docs/adr/0045`, the athlete's call, 2026-11-29). Every win the athlete
-  earns is said and felt: a record on a session (« 🏆 Record · … », confetti the first time a fresh
-  one is seen), its progress on the last of its sport (« ↑ 6 s/km plus vite que le 21 nov. »), an
-  exercise at its best load, a saved check-in (`SharpitDoneSeal`), a full journal day and the days in
-  a row (« 🔥 4 jours d'affilée »), a kept day's seal (`NutritionGoalSeal`). Figures show at once, never
+- **Reward, don't nag** (`docs/adr/0045`, the athlete's call, 2026-11-29). Figures show at once, never
   counted up. Never a nag: no reminder of a streak lost. The App Store rating is asked only after a win the screen already shows — a full
   week in the weekly review, a goal marked reached, a guided strength session saved — through
   `ReviewPrompt.askAfterWin`: never before two weeks and three days of use, once a version, never
@@ -470,12 +405,10 @@ What makes a surface feel finished, applied everywhere new work lands:
 Screen structure follows the web causal column: state → evidence → recommendation →
 projection → limit → confidence.
 
-A tab's name is written in the bar's own row, left of its buttons (`SharpitBarTitle`), and two bar buttons stay two glass circles (`SharpitBarGap`). Coach is the exception (the athlete's call, 2026-11-24): its bar carries no name, and its four buttons are two glass groups — conversations and a new one on the left, memory and usage on the right — since four separate circles ran past the three groups a bar should hold (HIG, Toolbars). A day screen has no title: the bar carries the way back and the day as a capsule (`DayDetailDatePicker`). The tab bar stays on every sub-page — none hides it or replaces it with a floating button.
+Coach is the exception (the athlete's call, 2026-11-24): its bar carries no name, and its four buttons are two glass groups — conversations and a new one on the left, memory and usage on the right — since four separate circles ran past the three groups a bar should hold (HIG, Toolbars). The tab bar stays on every sub-page — none hides it or replaces it with a floating button.
 
 One wash, at the top of the sheet, and none in content. An ink card is the exception, not a
-screen's opening: only the weekly review's hero still stands as ink. No form, sheet or page opens on an
-ink plate: a duration, a target or a portion reads big on the sheet itself, its steppers
-(`SharpitStepButton`) and presets neutral tiles, the chosen one ink.
+screen's opening: only the weekly review's hero still stands as ink.
 
 Corners nest concentrically (HIG, iOS 26). A container declares its corner
 (`sharpitContainerCorner`, done by every `sharpitSurface`); what sits inside fills with
@@ -488,19 +421,13 @@ not insettable).
 
 **Wide screens (the iPhone Duo open, an iPad).** The app runs on iPad since `docs/adr/0076` (every orientation there, portrait on iPhone). Every tab, the welcome and every sheet sit in one
 centred column of 680 pt (`sharpitRegularColumn()`, capped by width, not size class: the Duo's open
-screen is wide yet compact). A horizontal pager ignores the horizontal safe area
-(`PlanWeekPager`): the Duo's side rail otherwise made each page narrower than the pager, and the next
-one showed beside it. Checked closed, half open and open on the `Store iPhone Duo` simulator.
+screen is wide yet compact). Checked closed, half open and open on the `Store iPhone Duo` simulator.
 
 A title stands out by its size, not its weight alone (`docs/adr/0047`): page 30, section 22, card 19,
 body 16, meta 12. A section title always uses `SharpitTypography.sectionTitle`, never a hand-written size.
 
 Text sizes. `SharpitTypography` scales its fonts through `UIFontMetrics`, so `.dynamicTypeSize(...)`
-caps do not reach them: a layout that cannot grow adapts instead. At the accessibility sizes
-(`dynamicTypeSize.isAccessibilitySize`) side-by-side rows stack — `SharpitCardHeader` puts its
-accessory on its own line and drops the tile, the strength rows, the morning proposal, the wellness
-row and Régularité's foot go vertical — fixed text columns are `@ScaledMetric`, and
-`SharpitRowFigure` and the dial centre shrink to fit. Formatters read NaN, ∞ or a value beyond `Int`
+caps do not reach them: a layout that cannot grow adapts instead. Formatters read NaN, ∞ or a value beyond `Int`
 as « — » (`Int(exactly:)`), never trap. The Debug screen demo carries `stress`, `stress-sleep` and
 `stress-strength` (six-figure volumes, two-line names, a 23 h 59 night) to check it on iPhone mini
 with `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`.
@@ -508,13 +435,8 @@ with `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`
 No card in a card. Rows inside a card (`SharpitInsetGroup`, `.sharpitSurface(.row)`) read straight on
 it, split by hairlines as Apple's grouped lists are — no grey group, no white box per row.
 
-**Secondary pages take the sheet too** (mock-ups « A · … — secondary pages » on the design canvas).
-A `List` dressed with `sharpitGroupedList()` is the white sheet, its rows lines split by hairlines
-at the sheet's margins, a section opening on its title: inside such a list `SharpitEyebrow` *is* the
-section title (`\.sharpitSectionTitles`), outside it stays a caption. `sharpitGroupedList(wash:)` adds
-the page's one wash. `SharpitCardHeader` is a section title as well — no icon tile — and a page's
-sections are no longer wrapped in cards: a card is kept for what the mock-ups box (a coach's
-reading, a question, a card in the conversation). A sheet's actions sit in one glass bar
+**Secondary pages take the sheet too** (mock-ups « A · … — secondary pages » on the design canvas). `sharpitGroupedList(wash:)` adds
+the page's one wash. A sheet's actions sit in one glass bar
 (`SharpitActionDock`). Paramètres alone keeps its groups as cards
 on the tinted canvas (`sharpitGroupedList(cards: true)`): its mock-up draws a menu of destinations. A page read on its own takes the large title; a form keeps the small one
 between « Annuler » and its action.
@@ -581,22 +503,17 @@ subject before changing that subject — earlier specs are superseded, not merge
 quiet glyph under a wash in the state's tone, a title, a sentence, one ink button. Its kinds —
 offline (« Pas de connexion », told from `SharpitErrorGuidance.offline`), failed, not found (the
 app's 404, `notFound`), session — pick the wash and the ring; `.embedded()` drops the background
-inside a screen that has its own sheet. `SharpitScreenDemo offline` / `notfound` show them.
+inside a screen that has its own sheet.
 
-**Scales.** A rating is a staircase (`CliniqueScale`, `docs/adr/0053`, the athlete's call,
-2026-12-07): one bar per step, each taller than the last, lit up to the answer, tapped or slid
-across, a notch per step and a firmer one where the colour band changes. `.hero` asks one question —
+*`.hero` asks one question —
 its name, the figure rolling up or down to the step, the word, the bars, the two ends; `.compact`
-is one row among several. Colour lights the bars (`CliniqueScaleHue`: the effort's vivid ramp, a
-row in its answer's colour), never the type, but for pain from 4 (caution, then risk). A feeling is
+is one row among several. A feeling is
 always the five tiles (`RessentiStepPicker`). A question sheet opens at the height of what it asks
 (`sharpitSheetPart()`, `sharpitFittedDetents()`), and one that saves on each answer says so in the
 toast inside it (`sharpitSaveToast`). No grid of numbered tiles.
 
-**Settings rows** carry their page's glyph on a squircle tile in the hue of what the row governs
-(`SharpitSettingsLabel(symbol:tone:)`, `SharpitSettingsGlyph`, `SharpitSettingsTone`, `docs/adr/0049`):
-a sport's, a pillar's, data, alerts, or the neutral tile for the app's own chrome. The title stays ink;
-the glyph is the hue with a quarter of ink (3:1 on its tile). Sub-pages use `SharpitRowIcon.tile(_:tone:)`. A sheet presented from a forced-dark region must be handed the
+*The title stays ink;
+the glyph is the hue with a quarter of ink (3:1 on its tile). A sheet presented from a forced-dark region must be handed the
 app's real scheme (`ActivityStatusButton.drawerScheme`), or it opens dark.
 
 **Background failures stay quiet (the athlete's remark, 2026-11-17).** Two toasts kept coming with

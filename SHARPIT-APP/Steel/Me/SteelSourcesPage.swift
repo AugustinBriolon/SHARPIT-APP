@@ -33,6 +33,7 @@ struct SteelSourcesPage: View {
             .disabled(links.status == nil && !links.isUnread)
             .padding(.top, 18)
             roles
+            VStack(alignment: .leading, spacing: 0) { calendars }.padding(.top, 14)
             helpers
         }
         .alert(leaving?.disconnectTitle ?? "", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), presenting: leaving) { source in
@@ -46,8 +47,8 @@ struct SteelSourcesPage: View {
         } message: { Text($0.disconnectMessage) }
         .confirmsAssistantRevocation($revoking, store: store.assistants)
         .task {
-            async let sources: Void = links.load()
-            async let roles: Void = store.roles.load()
+            async let sources: Void = SharpitLastAnswer.load(links) { await links.load() }
+            async let roles: Void = SharpitLastAnswer.load(store.roles) { await store.roles.load() }
             async let assistants: Void = store.assistants.load()
             _ = await (sources, roles, assistants)
             await readCalendars()
@@ -80,12 +81,17 @@ struct SteelSourcesPage: View {
                 let connected = sourceClass.providers.filter { store.roles.isConnected($0.id) }
                 SteelMenu(choices: connected.map { provider in
                     let role = store.roles.role(of: provider.id, in: sourceClass.id)
-                    return SteelChoice(title: provider.name, effect: SourcePrioritiesView.effect(of: role, in: sourceClass.id), children: store.roles.roles(for: provider.id, in: sourceClass.id).map { option in
-                        SteelChoice(title: SourcePrioritiesView.name(of: option), effect: SourcePrioritiesView.effect(of: option, in: sourceClass.id), isChosen: option == role) { Task { await store.choose(option, for: provider.id, in: sourceClass) } }
+                    return SteelChoice(title: provider.name, effect: SourceRoleReadout.effect(of: role, in: sourceClass.id), children: store.roles.roles(for: provider.id, in: sourceClass.id).map { option in
+                        SteelChoice(title: SourceRoleReadout.name(of: option), effect: SourceRoleReadout.effect(of: option, in: sourceClass.id), isChosen: option == role) { Task { await store.choose(option, for: provider.id, in: sourceClass) } }
                     })
                 }) { SteelItem(sourceClass.label, order(connected, in: sourceClass.id)) }
             }
-            calendars
+        } else if case .failed(let message) = store.roles.phase {
+            SteelWordFlow {
+                SteelSentence(message, size: 17)
+                GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.roles.load() } }
+            }
+            .padding(.top, 24)
         }
     }
 
@@ -143,7 +149,15 @@ struct SteelSourcesPage: View {
                 }
                 .frame(minHeight: 60).disabled(store.assistants.revokingId != nil)
             }
-            ForEach(ConnectedAssistantReadout.invitations(connected: store.assistants.assistants), id: \.self) { provider in
+            // Unread, an assistant that reads today would be offered as new.
+            if store.assistants.phase == .failed {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 17)
+                    GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.assistants.load() } }
+                }
+                .padding(.top, 10)
+            }
+            ForEach(store.assistants.phase == .loaded ? ConnectedAssistantReadout.invitations(connected: store.assistants.assistants) : [], id: \.self) { provider in
                 let name = ConnectedAssistantReadout.name(of: provider)
                 HStack(spacing: 14) {
                     ProviderLogo(provider: provider).frame(width: 36)

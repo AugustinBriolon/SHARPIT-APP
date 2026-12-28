@@ -98,6 +98,9 @@ final class SteelFoodStore {
 
     var isToday: Bool { dayId == TrainingDayId.today() }
 
+    /// The goal was read: written over before that, the athlete's own would be lost.
+    var knowsGoal: Bool { log.phase == .ready }
+
     // MARK: - The day
 
     /// What was eaten, from the foods on screen: the server's own total arrives a moment later.

@@ -38,9 +38,7 @@ private var utcCalendar: Calendar {
 }
 
 @Test func theSourcesFooterSaysSourcesConnectInApp() {
-    #expect(ConnectionsReadout.sourcesFooter.hasPrefix("Touche une source"))
     #expect(DisconnectableSource.oauthConnectable == [.withings, .google, .strava, .garmin])
-    #expect(ConnectionsReadout.disconnected(.strava).text == "Non connecté")
 }
 
 @Test func aFailedDisconnectionSaysTheServersReasonOrTheFix() {

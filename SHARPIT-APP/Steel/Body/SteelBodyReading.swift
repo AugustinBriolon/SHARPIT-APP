@@ -164,6 +164,47 @@ nonisolated struct SteelNightCourse: Equatable, Sendable {
     }
 }
 
+nonisolated extension SteelNightCourse {
+    /// The times woken: the stretches awake between two of sleep, a minute or more. A drawn course knows none.
+    var wakings: Int? {
+        guard !isEstimate else { return nil }
+        let minutes = end.timeIntervalSince(start) / 60
+        return stretches.dropFirst().dropLast().count { $0.depth == .awake && ($0.to - $0.from) * minutes >= 1 }
+    }
+}
+
+/// The night in figures: how long in bed, how much of it asleep, and the share of each depth.
+nonisolated enum SteelNightFigures {
+    /// From the bedtime to the waking, across midnight.
+    static func inBed(_ sleep: V1SleepResponse) -> Double? {
+        guard let bed = sleep.bedtimeMin, let wake = sleep.wakeMin else { return nil }
+        let span = (wake - bed).truncatingRemainder(dividingBy: 1_440)
+        return span < 0 ? span + 1_440 : span
+    }
+
+    static func facts(_ sleep: V1SleepResponse, wakings: Int?) -> [(value: String, name: String)] {
+        var facts: [(value: String, name: String)] = []
+        if let bed = inBed(sleep), bed > 0 {
+            facts.append((SteelBodyWords.minutes(bed), String(localized: "au lit")))
+            if let asleep = sleep.durationMin { facts.append(("\(Int(min(asleep / bed, 1) * 100)) %", String(localized: "du temps endormi"))) }
+        }
+        if let wakings { facts.append(("\(wakings)", wakings == 1 ? String(localized: "réveil") : String(localized: "réveils"))) }
+        return facts
+    }
+
+    /// Of the sleep itself: the time awake is no part of it.
+    static func share(_ depth: SteelNightCourse.Depth, of stages: V1SleepStages) -> Int? {
+        guard depth != .awake, let minutes = depth.minutes(in: stages) else { return nil }
+        let asleep = SteelNightCourse.Depth.allCases.filter { $0 != .awake }.compactMap { $0.minutes(in: stages) }.reduce(0, +)
+        return asleep > 0 ? Int((minutes / asleep * 100).rounded()) : nil
+    }
+
+    /// « profond, 18 % ».
+    static func name(_ depth: SteelNightCourse.Depth, of stages: V1SleepStages) -> String {
+        share(depth, of: stages).map { "\(depth.name), \($0) %" } ?? depth.name
+    }
+}
+
 nonisolated extension SteelNightCourse.Depth {
     /// Nil for « in bed », which says nothing about the sleep itself.
     init?(_ stage: HealthSleepSample.Stage) {

@@ -1,6 +1,6 @@
 # Steel
 
-The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in the app's own design system since `docs/adr/0087`: their paths are new, their look is the one of the shipped screens of 2026-12-21. « Steel » is only the name of the directory and of its types; nothing looks like metal any more. Unreleased: on at first in Debug builds, off at first in TestFlight, never in the App Store (`SteelShown`, `docs/adr/0089`; Paramètres → « Nouveau design », `-sharpit.steelPreview NO` for the shipped app).
+The app's pages. « Steel » is only the name of the directory and of its types: nothing looks like metal, they are dressed in the app's own design system (`docs/adr/0087`). The first design was deleted on 2026-12-28 (`docs/adr/0103`); the Git tag `first-design` keeps it. `Features/` holds what the pages read with: stores, readouts, drafts, and the few views they share (the guided strength session, the exercise list).
 
 **The look.** Read `docs/adr/0035`, `0043` and `0076`: a flat sheet, SF Pro in two weights, slate for what is said beside, hairlines between rows, hues on glyphs, rings and charts only. The pieces here (`SteelLeaf`, `SteelItem`, `GlassWord`, `SteelEngraving`, `SteelTrack`…) take every colour and size from `SharpitColor`, `SharpitTypography` and the Clinique primitives: never a value of their own.
 
@@ -60,7 +60,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **A session is drawn as blocks** (`SteelBlocks`, 2026-12-25: `SteelLine`, `SteelEffortLine`, what it replaces in one grey): as wide as it lasts, as high and warm as it asks. The line it was before read as a relief or a pulse.
 
-**A done session's page is named parts, evenly apart** (`SteelDonePage`): what and when, the map, the figures, the line of the one touched under its own name, « Ton ressenti », « L’avis du coach », « Comparée », zones. While it is read, `SteelDonePending` holds the same places empty: a sentence there made everything jump.
+**A done session's page is named parts, evenly apart** (`SteelDonePage`, `docs/adr/0094`): the course under the bar (`SteelDoneHero`), the session in a sentence, every figure, the score and what makes it, the feeling answered on one line (`SteelFeltLine`, `docs/adr/0101`), « L’avis du coach », the zones poured in one bar, « Tes graphiques » under them, the kilometres on the season's vertical line. **What follows the figures is ordered by need, a sport at a time** (`SteelDonePart`, tested): a new part takes its place there. **Its figures are only read, and none stands behind a fold** (the athlete, 2026-12-27). Sessions are read ahead (`SteelRecordings.prepare`: any new list of sessions calls it for its rows); a wait that lasts shows the system's wheel, never shapes on a loop.
 
 **On Semaine every row has one size** and a touch on the rail opens the session: a row made larger broke its title over two lines.
 
@@ -70,12 +70,19 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The muscles are on a real body in three dimensions** (`SteelHuman`, `docs/adr/0091`), a man's or a woman's after the profile, turned, pinched and touched. Every muscle read is coloured, green when fresh to red when spent (`SteelFreshness`), as the athlete asked: the one personal value with such colours. The blocky rig stays for movements and for touching a sore place only.
 
-**Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
+**No page of the first design is opened from here** (2026-12-28). A session a link names is looked for in the plan, its own week read if need be (`followPlanned`); the zone asked about the morning after is `SteelMorningCheckPage`; a session is changed whole in `SteelWholeSessionPage`. What nobody sees is part of the page too: the season gives the sessions done to the widgets and the iPhone's search (`SteelSeasonStore.share`), and a session's page tells Siri what is on screen (`sharpitOnscreenEntity`).
+
+**What the plan asks stands on Semaine, one question at a time** (`SteelPlanNews`, 2026-12-28): a trip it does not fit, else the week written ahead, else a test; Jour asks the same once the morning is said. A week the coach finished while the app was closed is picked up by `PlanGenerationStore.resume()`, at each return and on its page.
+
+**The mood belongs to the morning, not to the journal**: its word opens `SteelMorningPage` for that day. A link opens on today, whatever day was left open (`settle(_:on:)`). A read that failed is never shown as « nothing », and nothing is written over what was not read.
+
+**Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. A page redrawn keeps every action it had.
 
 **Jour and Semaine.**
 
 - **What is said is read apart from what is drawn.** `SteelDayReading`, `SteelWeekReading` and `SteelSessionReading` are pure and tested. The day's sentence comes from the day's own data for the hour under the finger; a session whose hour has passed is asked about, never assumed done. A shape not known is not drawn.
 - **The ring covers the day the athlete lives**, from this morning's wake-up to tonight's bedtime. Ring and rail are one shader (`Track/`), whose source is a string compiled at launch: a `.metal` file would ask every Mac and CI for a toolchain Xcode no longer ships.
+- **A page seen once never waits again** (`docs/adr/0102`): a store that asks the server is loaded through `SharpitLastAnswer.load(store) { … }`, a value a page reads by itself through `recalled` then `keeping`. Its `load` must take a `CancellationError` as nothing, and leave what is shown when a read fails.
 - **A read never sends Jour back to loading**: two reads crossing left it waiting for good.
 - **A trip is a thin strand under the rail, its plane at today** (`SteelTripLine`); trips that share days run side by side under one plane (`SteelJourney`), always on one line. A bar carrying its name was refused (2026-12-26). The same place told twice is one trip.
 - **The weekly review is read ahead by the shell** and kept: opening it shows it at once and reads it again behind.
@@ -87,14 +94,14 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 - **Nothing leaves before « Garder »**: `SteelSessionEdit` holds the change over the shipped `PlannedSessionDraft`; the server's advice and reasons (`told`) stay on screen while it goes there and back. A step carries a `block` only when the prescription can be rewritten; without one its length is not offered.
 - **A session of metres is drawn from its own time** (`SteelLegReading`); a step without a known length draws no line. A set's short stretches are drawn at least a minute wide: `shape` is what is drawn, `stretches` what is counted.
 - **Every line of a recording has the same 241 points** (`SteelMeasure`), shared by the route, the trace and the finger. The heart and the power are read on the athlete's own zones, on the scale a session is planned on, so what was done stands over what was asked.
-- **On a page, the map** is Apple's own picture, muted, light and dark (`SteelGrounds`), kept in memory only, the route drawn over it, coloured by the zones; opened whole (`SteelMapPage`), it is a live map.
+- **On a page, the map** is Apple's own picture, muted, light and dark (`SteelGrounds`), kept on the disk beside the sessions, the route drawn over it, coloured by the zones; opened whole (`SteelMapPage`), it is a live map.
 - **« Dans la cible »** is the time held in the main step's band (`SteelComparison.band`), read from the server's words. Nothing splits a recording into its planned steps: the watch sends no laps.
 - **« C’était facile »** is the effort (RPE 2, 4, 6, 8 or 9), not the feeling the shipped page also asks.
 - **« Tu cours où ? »** only shows or hides the forecast and is kept on the iPhone: the server has no such field.
 - **A session done wears the sport the watch named** (`SteelSport`, SHARPIT ADR-224): name, sign and family, the family saying which figures count (a match its top speed and its time running fast, yoga its lowest pulse; never a pace on a pitch). For display only: `V1ActivityType` is still what the plan, the load and the filters read. A sport Garmin adds is one line there; without it the type's own face shows. `isLift`, not the type, says a session has weights: yoga and HIIT are filed as strength.
 - Demos: `session|brick` to come, `ran|rode|swam|hiked|played` done.
 
-**Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session and what was lifted; doing it is the shipped session's. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan`, its exercises in the order they are done, each opening its own page, where the line and the steps stand; done, it is `SteelDonePage` with `SteelWorkedBody` and `SteelLiftLines`.
+**Strength (lot 3, 2026-12-23).** `Strength/` holds the exercises of a session and what was lifted; doing it is the shipped session's. A strength session to come is still `SteelPlannedPage`, with `SteelLiftPlan`, its exercises in the order they are done, each opening its own page, where the line and the steps stand; done, it is `SteelDonePage` with `SteelLiftLines`. Every session, planned or done, shows its muscles as `SteelWorkedMuscles` (ADR 0097).
 
 - **Live figures are drawn by `RealityRenderer` on a layer of ours** (`SteelFigureSurface`, `docs/adr/0086`): `RealityView` left every second scene blank when one page followed another. Only the last figure shown plays (`SteelFigureStage`).
 - **Only a session filed as strength has its exercises changed**: the server refuses them on any other sport, a mobility session included.
@@ -156,7 +163,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The first opening, Pro and « Toi » (lot 8, 2026-12-23).** `Start/` holds what stands before the app (`SteelWelcomePage`, `SteelSignInPage`, the first questions, the consents owed again, an account that will not open), `Pro/` what is sold and where the athlete stands with it, `Me/` everything Paramètres held (`SteelMePage`).
 
-- **`AuthGate` and `AccountGate` show the steel pages when `SteelShown` is true**; the shipped ones stay under them untouched. `SteelSignInFlow` repeats `SharpitAuthDrawer`'s calls until that drawer goes with the Clinique screens: a fix in one goes in both.
+- **The welcome is a plan without end that repairs itself** (`SteelWelcomeWeek`, `docs/adr/0096`): a function of the place, dragged and touched; only the days are written.
 - **`OnboardingStore` is the shipped one, step for step.** Two of its steps may be one page (`SteelFirstStage`): the goal and its detail (`SteelAimSteps`), who and measures. « Garder la forme » has no detail step: the kind is only left standing on `.goal`.
 - **An age is said on the rule and kept as a birth date** in the middle of that year (`SteelAge`); the exact day is given in « Toi ». A height or a weight not touched stays pale and is not sent.
 - **What is agreed to is worded as shipped**, letter for letter: consents, the medical disclaimer, the renewal terms beside the button (App Review 3.1.2), what an assistant will read before its address is copied (5.1.2). Apple's and Google's buttons are drawn by their owners.
@@ -173,3 +180,5 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 
 **Looking at it.** `-SharpitSteelGallery YES`, or « Les pièces du nouveau design » in « Toi ».
+
+**A page says its width** (`docs/adr/0104`): `steelColumn(.wide)` with its content in `SteelSides` stands in two halves on an iPad, `.reading` is one column of 640 pt, the bare `steelColumn()` keeps an iPhone's (forms, docks). A new main page has two halves: looked at on an iPad before it is called done.

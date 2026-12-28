@@ -37,26 +37,18 @@ runs, but Apple Health cannot be enabled. Associated Domains is not entitled yet
 ## Brand and type
 
 The app speaks Clinique (`docs/adr/0035`) in SF Pro, the system face — no fonts to fetch or
-bundle. Colours and geometry come from the web repository through `yarn tokens:ios`. Two Debug
-galleries show the components without an account, the reference cards and the Clinique primitives:
+bundle. Colours and geometry come from the web repository through `yarn tokens:ios`. Debug builds open
+any page on a made-up week, without an account (`SteelDemo` lists them all):
 
 ```bash
-xcrun simctl launch booted app.sharpit.ios -SharpitDesignGallery YES
+xcrun simctl launch booted app.sharpit.ios -SharpitSteelDemo week
 ```
 
-```bash
-xcrun simctl launch booted app.sharpit.ios -SharpitCliniqueGallery YES
-```
-
-To check the screens against extreme values (six-figure volumes, very long names, a 23 h 59
-night), open a stress screen and set the largest text size:
+To check a page against very large text:
 
 ```bash
-xcrun simctl spawn booted defaults write app.sharpit.ios SharpitScreenDemo stress
 xcrun simctl ui booted content_size accessibility-extra-extra-extra-large
 ```
-
-`stress-sleep` and `stress-strength` cover the sleep page and the guided workout.
 
 ## Pointing at a server
 

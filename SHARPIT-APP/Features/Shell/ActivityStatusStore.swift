@@ -72,11 +72,12 @@ final class ActivityStatusStore {
         if phase != .ready, phase != .saving { phase = .loading }
         do {
             let token = try await tokenProvider()
-            let read = try await client.activityStatus(token: token)
+            let read = try await SharpitLastAnswer.isRecalling ? client.activityStatus(token: token) : SharpitLastAnswer.keeping { [client] in try await client.activityStatus(token: token) }
             guard generation == writeGeneration else { return }
             confirmed = read
             store = read
-            phase = .ready
+            // As last known: the server is still to be asked.
+            if !SharpitLastAnswer.isRecalling { phase = .ready }
         } catch is CancellationError {
         } catch {
             guard generation == writeGeneration else { return }

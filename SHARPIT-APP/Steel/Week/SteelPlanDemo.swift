@@ -7,6 +7,7 @@ enum SteelPlanDemo {
         switch state {
         case .adjusting, .adjusted: AnyView(SteelAdjustDemo(isAsked: state == .adjusting))
         case .filling, .writing, .filled: AnyView(SteelFillDemo(state: state))
+        case .whole: AnyView(SteelWholeDemo())
         case .linking: AnyView(SteelRacePage(linked: nil, date: .now, read: { try await SteelDemoGoals().goals(token: "demo") }) { _ in })
         default: nil
         }
@@ -14,6 +15,20 @@ enum SteelPlanDemo {
 
     nonisolated static func day(_ offset: Int) -> String {
         TrainingDayId.today(now: Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now)
+    }
+}
+
+private struct SteelWholeDemo: View {
+    @State private var item: V1PlannedSessionItem?
+
+    var body: some View {
+        ZStack {
+            if let item {
+                let draft = PlannedSessionDraft(session: item)
+                SteelSheetRoot { SteelWholeSessionPage(item: item, original: draft, shown: draft, tokenProvider: { "demo" }) { _ in } }
+            }
+        }
+        .task { item = try? await SteelDemoPlan(state: .session).plannedSessions(from: .distantPast, to: .distantFuture, token: "demo").first { $0.id == "tempo" } }
     }
 }
 

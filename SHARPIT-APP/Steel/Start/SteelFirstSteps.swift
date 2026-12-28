@@ -7,8 +7,15 @@ struct SteelFirstSports: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Tu fais quoi ?"), note: String(localized: "Touche ceux que tu pratiques."))
-            SteelSportGrid(chosen: Set(store.sports)) { sport in store.toggleSport(sport) }.padding(.top, 34)
+            SteelSportGrid(chosen: Set(store.sports), sports: Self.offered(chosen: store.sports)) { sport in store.toggleSport(sport) }.padding(.top, 34)
         }
+    }
+}
+
+extension SteelFirstSports {
+    /// A hike is planned on top of a week, not a sport to build one on: it is added later, in « Toi ».
+    nonisolated static func offered(chosen: [String]) -> [String] {
+        ["run", "bike", "swim", "triathlon", "strength", "mobility", "stretching"] + (chosen.contains("hike") ? ["hike"] : [])
     }
 }
 
@@ -80,10 +87,7 @@ private struct SteelLevelSentence: View {
     var body: some View {
         SteelSaid(symbol: SteelSports.symbol(sport), ink: SteelSports.ink(sport)) {
             SteelSentence(SteelLevelWords.verb(sport), size: 22)
-            GlassMenu(said.span.map { SteelLevelWords.span($0) + "," } ?? String(localized: "depuis quand ?"), size: 22, choices: PracticeSpan.allCases.enumerated().map { index, span in
-                SteelChoice(title: span.clause, isChosen: said.span == span) { set(.span, index) }
-            })
-            .foregroundStyle(ink)
+            rule(.span, said.span.map { SteelLevelWords.span($0) + "," } ?? String(localized: "depuis quand ?"), step: 92)
             rule(.week, said.sessionsPerWeek.map(SteelLevelWords.week) ?? String(localized: "combien de fois"), step: 46)
             SteelSentence(String(localized: "par semaine,"), size: 22)
             SteelSentence(SteelLevelWords.hold(sport), size: 22)
@@ -117,40 +121,51 @@ private struct SteelLevelSentence: View {
     }
 }
 
-/// What the athlete aims at: a race, a figure, or nothing but keeping fit.
+/// What the athlete aims at. The three ways stand side by side, the chosen one lit, and what it asks comes
+/// under it: nothing changes place when another is touched.
 struct SteelFirstAim: View {
     @Bindable var store: OnboardingStore
     @State private var asking: Word?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    private enum Word { case day, place, time, value }
+    private enum Word { case day, place }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Tu vises quoi ?"))
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(kinds) { kind in
+                    SteelAimBall(name: Self.name(kind), symbol: kind.symbolName, ink: Self.ink(kind), isChosen: store.intention.kind == kind) { store.intention.kind = kind }
+                }
+            }
+            .padding(.top, 28)
             Group {
                 switch store.intention.kind {
                 case .race: race
                 case .metric: figure
-                case .habit: Text("Pas de date, pas de chiffre : tes semaines visent la régularité.").font(SteelType.row).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                case .habit: Text("Pas de date, pas de chiffre : le plan vise la régularité, et monte doucement.").font(SteelType.row).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 28)
-            SteelButtonFlow {
-                ForEach(others) { kind in SteelSoftButton(Self.name(kind), symbol: kind.symbolName) { withAnimation(.smooth) { store.intention.kind = kind } } }
-            }
-            .padding(.top, 40)
+            .padding(.top, 34)
+            .transition(.opacity)
         }
     }
 
-    private var others: [OnboardingIntentionKind] {
-        OnboardingIntentionKind.allCases.filter { $0 != store.intention.kind && !($0 == .race && store.isStrengthOnly) }
-    }
+    private var kinds: [OnboardingIntentionKind] { OnboardingIntentionKind.allCases.filter { !($0 == .race && store.isStrengthOnly) } }
 
     private static func name(_ kind: OnboardingIntentionKind) -> String {
         switch kind {
         case .race: String(localized: "Une course")
-        case .metric: String(localized: "Un chiffre")
-        case .habit: String(localized: "Juste la forme")
+        case .metric: String(localized: "Un record")
+        case .habit: String(localized: "La forme")
+        }
+    }
+
+    private static func ink(_ kind: OnboardingIntentionKind) -> SteelInk {
+        switch kind {
+        case .race: .indigo
+        case .metric: .copper
+        case .habit: .moss
         }
     }
 
@@ -160,24 +175,53 @@ struct SteelFirstAim: View {
 
     private var race: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SteelSaid(symbol: "flag.checkered", ink: .indigo) {
-                GlassMenu(store.intention.selectedFormat.map { SteelGoalFormPage.name($0).capitalizedStart } ?? String(localized: "Quelle course ?"), size: 24, choices: formats)
-                SteelSentence(SteelWords.at, size: 24)
-                GlassWord(store.intention.raceLocation.isEmpty ? String(localized: "quelle ville ?") : store.intention.raceLocation, size: 24) { asking = .place }
+            SteelWordFlow {
+                SteelSentence(String(localized: "Je prépare"), size: 26)
+                GlassMenu(store.intention.selectedFormat.map { SteelGoalFormPage.name($0) } ?? String(localized: "quelle course ?"), size: 26, choices: formats)
+                SteelSentence(SteelWords.at, size: 26)
+                GlassWord(store.intention.raceLocation.isEmpty ? String(localized: "quelle ville ?") : store.intention.raceLocation, size: 26) { asking = .place }
                     .steelPopover(isPresented: isAsking(.place)) { SteelTextPanel(prompt: String(localized: "La ville"), text: $store.intention.raceLocation) }
-                SteelSentence(String(localized: "le"), size: 24)
-                GlassWord(SteelSeasonWords.day(store.intention.raceDate) + ".", size: 24) { asking = .day }
+                SteelSentence(String(localized: "le"), size: 26)
+                GlassWord(isDated ? SteelSeasonWords.day(store.intention.raceDate) + "." : String(localized: "quel jour ?"), size: 26) {
+                    // The calendar opens on a day: that one is the answer until another is touched.
+                    if !isDated { withAnimation(.snappy) { store.intention.isRaceDateSaid = true } }
+                    asking = .day
+                }
                     .steelPopover(isPresented: isAsking(.day), width: 340) {
-                        DatePicker("Le jour", selection: $store.intention.raceDate, in: Date.now..., displayedComponents: .date).datePickerStyle(.graphical).labelsHidden().padding(12)
+                        DatePicker("Le jour", selection: day, in: Date.now..., displayedComponents: .date).datePickerStyle(.graphical).labelsHidden().padding(12)
                             .environment(\.locale, AppLanguage.locale)
                     }
             }
-            let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: store.intention.raceDate).day ?? 0)
-            SteelSentence(String(localized: "\(days) jours"), size: 58).contentTransition(.numericText()).padding(.top, 34)
-            Text(OnboardingIntentionDraft.preparationVerdict(weeks: days / 7)).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 2)
+            // The time left is said once there is a day to count to, and as what it leaves room for.
+            if isDated {
+                VStack(alignment: .leading, spacing: 2) {
+                    SteelSentence(Self.left(weeks: weeks), size: 34).contentTransition(.numericText())
+                    Text(OnboardingIntentionDraft.preparationVerdict(weeks: weeks)).font(SteelType.label).foregroundStyle(SharpitColor.slate)
+                }
+                .padding(.top, 34)
+            }
             if let distances = store.intention.selectedFormat?.distances {
                 SteelFacts(facts: SteelGoalFormPage.facts(distances)).padding(.top, 26)
             }
+        }
+    }
+
+    private var isDated: Bool { store.intention.isRaceDateSaid == true }
+
+    private var day: Binding<Date> {
+        Binding(get: { store.intention.raceDate }, set: { date in
+            withAnimation(.snappy) { (store.intention.raceDate, store.intention.isRaceDateSaid) = (date, true) }
+            asking = nil
+        })
+    }
+
+    private var weeks: Int { max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: store.intention.raceDate).day ?? 0) / 7 }
+
+    static func left(weeks: Int) -> String {
+        switch weeks {
+        case 0: String(localized: "C’est cette semaine.")
+        case 1: String(localized: "1 semaine pour la préparer.")
+        default: String(localized: "\(weeks) semaines pour la préparer.")
         }
     }
 
@@ -194,23 +238,59 @@ struct SteelFirstAim: View {
 
     // MARK: - A figure
 
+    /// Every figure in sight, then the one chosen: what it is, its value, and the rule that sets it.
     private var figure: some View {
         let preset = store.intention.metricPreset
-        return SteelSaid(symbol: SteelSports.symbol(preset?.sport ?? "strength"), ink: SteelSports.ink(preset?.sport ?? "strength")) {
-            GlassMenu(preset?.title ?? String(localized: "Quel chiffre ?"), size: 24, choices: OnboardingMetricPreset.offered(for: Set(store.sports)).map { option in
-                SteelChoice(title: option.title, isChosen: option == preset) {
-                    withAnimation(.snappy) {
+        return VStack(alignment: .leading, spacing: 0) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 20) {
+                ForEach(OnboardingMetricPreset.offered(for: Set(store.sports))) { option in
+                    SteelAimBall(name: option.shortTitle, symbol: option.symbol, ink: SteelSports.ink(option.sport), isChosen: option == preset, diameter: 58) {
                         store.intention.choose(option)
                         if store.intention.metricValue == nil { store.intention.metricValue = option.resting }
                     }
                 }
-            })
+            }
             if let preset {
-                SteelSentence(SteelWords.at, size: 24)
-                GlassWord("\(store.intention.metricValue ?? preset.resting) \(preset.unit).", size: 24) { asking = .value }
-                    .steelRule(preset.title, value: Binding(get: { store.intention.metricValue ?? preset.resting }, set: { store.intention.metricValue = $0 }), in: preset.range, isPresented: isAsking(.value))
+                let value = store.intention.metricValue ?? preset.resting
+                VStack(alignment: .leading, spacing: 0) {
+                    SteelSentence(preset.words(value), size: 48).contentTransition(.numericText())
+                    Text(preset.meaning).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                    SteelRule(
+                        name: preset.title, value: Binding(get: { value }, set: { store.intention.metricValue = $0 }),
+                        scale: SteelRuleScale(range: preset.range, step: 15, unit: preset.isTime ? .pace : .one)
+                    )
+                    .padding(.top, 10)
+                }
+                .padding(.top, 30)
+                .id(preset.id)
+                .transition(.opacity)
             }
         }
+    }
+}
+
+/// One way among a few, as the sports are: a ball that takes its colour once chosen.
+private struct SteelAimBall: View {
+    let name: String
+    let symbol: String
+    let ink: SteelInk
+    let isChosen: Bool
+    var diameter: CGFloat = 74
+    let choose: () -> Void
+
+    var body: some View {
+        Button { withAnimation(.snappy) { choose() } } label: {
+            VStack(spacing: 8) {
+                Image(systemName: symbol).font(.system(size: diameter * 0.4, weight: .semibold))
+                    .foregroundStyle(isChosen ? .white : SharpitColor.foreground)
+                    .frame(width: diameter, height: diameter)
+                    .sharpitGlassControl(in: Circle(), tint: isChosen ? ink.color : nil, fallback: SharpitColor.tile)
+                Text(name).font(SteelType.font(diameter > 60 ? 16 : 14, weight: isChosen ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 

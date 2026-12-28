@@ -24,6 +24,9 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
     var createdGoalId: String? = nil
     var sentIntention: OnboardingIntentionDraft? = nil
     var writtenInjuries: [OnboardingInjuryDraft]? = nil
+    /// The server's id of each, by body part: an answer corrected takes the first one away.
+    var writtenNoteIds: [String: String]? = nil
+    var sentHealthGrounds: Bool? = nil
     /// The guest athlete the answers were written to before sign-up (`docs/adr/0061`); the
     /// gate hands it to the account, then removes it from here.
     var guestToken: String? = nil
@@ -47,6 +50,8 @@ nonisolated struct OnboardingDraft: Codable, Equatable, Sendable {
         createdGoalId = nil
         sentIntention = nil
         writtenInjuries = nil
+        writtenNoteIds = nil
+        sentHealthGrounds = nil
     }
 }
 

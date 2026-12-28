@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 @testable import Sharpit
 
@@ -215,18 +216,16 @@ struct SteelSessionTests {
         #expect(SteelComparison.band(nil) == nil)
     }
 
-    @Test("Against the plan: the time, the time in the band, the load")
+    @Test("The score says what it is made of: the time, and the time in the band")
     func theSessionIsHeldAgainstItsPlan() throws {
         let asked = V1PlannedSessionItem(id: "p", date: day, title: "Tempo", type: "RUN", durationMin: 40, intensity: "THRESHOLD", load: 50, breakdown: V1PlannedSessionBreakdown(steps: [
             V1PlannedSessionStep(key: "0-0", label: "Échauffement", detail: "20 min", group: "0", kind: "warmup", seconds: 1_200),
             // 3.7 m/s is 4:30.
             V1PlannedSessionStep(key: "1-0", label: "Bloc", detail: "20 min", target: "4:25–4:35/km", group: "1", kind: "interval", seconds: 1_200),
         ]))
-        let rows = SteelComparison.toPlan(try recording(), asked: asked)
-        #expect(rows.map(\.name) == ["Durée", "Dans la cible", "Charge"])
-        #expect(rows.map(\.done) == ["30", "10", "40"])
-        #expect(rows.map(\.reference) == ["40 min", "20 min", "50"])
-        #expect(rows.allSatisfy { $0.doneShare <= 1 && $0.referenceShare <= 1 && $0.doneShare < $0.referenceShare })
+        #expect(SteelComparison.why(try recording(), asked: asked) == "30 min sur 40, dont 10 sur 20 dans la cible")
+        let free = V1PlannedSessionItem(id: "p", date: day, type: "RUN", durationMin: 40)
+        #expect(SteelComparison.why(try recording(), asked: free) == "30 min sur 40")
     }
 
     @Test("The words of an effort come back from the figure they were kept as")
@@ -281,13 +280,121 @@ struct SteelSessionTests {
 
     @Test("Each kilometre is timed, the fastest the longest")
     func theKilometresAreCut() throws {
-        let rows = SteelSplits.rows(of: try recording())
-        #expect(rows.map(\.name) == ["1 km", "2 km", "3 km", "4 km", "5 km", "6 km"])
+        let rows = try recording().splits
+        #expect(rows.map(\.name) == ["1", "2", "3", "4", "5", "6"])
         #expect(rows.first?.figure == "5:33")
         #expect(rows[2].figure == "4:30")
         #expect(rows[2].rise > rows[5].rise && rows[5].rise > rows[0].rise)
-        #expect(!SteelSplits.hasSome(in: try recording(hasStream: false)))
-        #expect(!SteelSplits.hasSome(in: try recording("SWIM")))
+        #expect(try recording(hasStream: false).splits.isEmpty)
+        #expect(try recording("SWIM").splits.isEmpty)
+    }
+
+    @Test("Every figure stands once on the page: the load and the effort are said further down")
+    func noFigureIsSaidTwice() throws {
+        let run = try recording(metrics: #""distanceM":6000,"avgHr":150,"load":47,"rpe":6,"calories":410"#)
+        let names = run.measures.map(\.unit) + SteelDoneFacts.facts(of: run).map(\.name)
+        #expect(Set(names).count == names.count)
+        #expect(names.contains(String(localized: "dépensées")) && names.contains(String(localized: "battements max")))
+        #expect(!SteelDoneFacts.facts(of: run).contains { $0.value == "47" })
+        #expect(SteelDoneFacts.length(of: run.detail)?.contains(":") == true)
+        // The page opens on a sentence: its name, how far and how long.
+        let sentence = SteelDoneFacts.sentence(of: run)
+        #expect(sentence.hasPrefix(run.detail.said.name) && sentence.contains("6\u{a0}km") && sentence.contains("30:00") && sentence.hasSuffix("."))
+    }
+
+    @Test("A line is read by round values that stand where they are drawn")
+    func aLineHasItsMarks() throws {
+        let run = try recording()
+        for line in run.lines {
+            #expect(!line.marks.isEmpty && Set(line.marks.map(\.label)).count == line.marks.count)
+            #expect(line.marks.allSatisfy { (0...1).contains($0.rise) })
+        }
+        // A faster pace stands higher, and is said to five seconds.
+        let pace = try #require(run.measure(.pace)?.marks)
+        #expect(pace.map(\.rise) == pace.map(\.rise).sorted())
+        #expect(pace.allSatisfy { $0.label.hasSuffix("0") || $0.label.hasSuffix("5") })
+        #expect(!run.lines.contains { $0.kind == .distance })
+    }
+
+    @Test("A moment says its value, its minute and its kilometre")
+    func aMomentIsSaid() throws {
+        let run = try recording(), heart = try #require(run.measure(.heart))
+        let said = run.moment(of: heart, at: 0.5)
+        #expect(said.hasPrefix(heart.reading(at: 0.5)) && said.contains("15 min") && said.contains("km"))
+    }
+
+    @Test("Longer stretches are offered once the session holds one, and cut from the same recording")
+    func theStretchesAreChosen() throws {
+        let run = try recording()
+        #expect(SteelSplits.steps(of: run) == [1_000, 5_000])
+        let long = SteelSplits.rows(of: run.detail, samples: run.stream?.samples ?? [], step: 5_000)
+        #expect(long.count == 2 && long[0].name == "5")
+    }
+
+    @Test("At the head of the page the route keeps clear of the bar and of the name")
+    func theRouteFitsTheHead() {
+        for (width, height) in [(4_000.0, 2_000.0), (200, 9_000), (0, 0)] {
+            let framing = SteelEngraver.framing(width: width, height: height, for: .head)
+            #expect(framing.canvas == SteelGround.headSize)
+            #expect(width / framing.unitsPerPoint <= 291 && height / framing.unitsPerPoint <= 186)
+        }
+    }
+
+    @Test("Every sport asks and hears the coach first, then shows what it is looked at for, and loses nothing")
+    func thePartsHaveAnOrder() {
+        func order(_ type: V1ActivityType, isLift: Bool = false) -> [SteelDonePart] { SteelDonePart.order(of: type, isLift: isLift) }
+        let common: Set<SteelDonePart> = [.felt, .pains, .coach, .zones, .load, .routines, .notes, .goal]
+        for type in [V1ActivityType.run, .bike, .swim, .hike, .triathlon, .strength, .other] {
+            let parts = order(type)
+            #expect(Set(parts).count == parts.count && common.isSubset(of: parts) && parts.contains(.graphs))
+            #expect(Array(parts.prefix(3)) == [.felt, .pains, .coach])
+        }
+        // A swim's sets and lines come right after the coach, a run's kilometres before its load.
+        #expect(Array(order(.swim).dropFirst(3).prefix(2)) == [.lanes, .graphs])
+        #expect([V1ActivityType.run, .bike, .swim, .hike, .triathlon].allSatisfy { order($0).contains(.muscles) })
+        #expect(order(.run).firstIndex(of: .kilometres)! < order(.run).firstIndex(of: .load)!)
+        // One sport of a race: what was measured, and nothing said of the whole.
+        #expect(SteelDonePart.read(of: .bike) == [.zones, .graphs, .kilometres])
+        let lift = order(.strength, isLift: true)
+        #expect(Array(lift.dropFirst(3).prefix(2)) == [.exercises, .muscles] && common.isSubset(of: lift))
+    }
+
+    @Test("Each face is the one under the finger, and a finger gone away answers nothing")
+    func theArcIsReadByTheFinger() {
+        for hangs in [false, true] {
+            let arc = SteelFeltArc(width: 354, hangs: hangs)
+            for face in 0..<SteelFeltArc.count {
+                let place = arc.place(face)
+                #expect(arc.face(at: place) == face && place.x > 27 && place.x < 327 && arc.reach.contains(place))
+            }
+            #expect(arc.face(at: CGPoint(x: 177, y: 700)) == nil)
+            #expect(arc.ask(at: arc.seat(of: .effort).x) == .effort && arc.ask(at: arc.seat(of: .feeling).x) == .feeling)
+        }
+    }
+
+    @Test("Sessions prepared are read once, the first ones first, and a long scroll keeps only the last ones")
+    func sessionsAreReadAhead() async throws {
+        let server = CountingActivities()
+        let recordings = SteelRecordings(activities: server, tokenProvider: { "t" })
+        recordings.prepare(["ran", "rode"])
+        for _ in 0..<200 where recordings["rode"] == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(recordings["ran"] != nil && recordings["rode"] != nil)
+        recordings.prepare(["ran", "rode"])
+        await recordings.read("ran")
+        #expect(server.asked == ["ran", "rode"])
+        recordings.prepare((0..<60).map { "s\($0)" })
+        for _ in 0..<200 where recordings["s\(SteelRecordings.reach - 1)"] == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(server.asked.count == 2 + SteelRecordings.reach)
+        #expect(server.asked[2] == "s0")
+    }
+
+    @Test("The poster without a ground has nothing behind it, and is sent so")
+    func theBarePosterIsClear() throws {
+        let renderer = ImageRenderer(content: SteelDonePoster(recording: try recording(), ground: nil, look: .bare))
+        let drawn = try #require(renderer.uiImage)
+        let sent = try #require(UIImage(data: SteelPicture(image: drawn).png())?.cgImage)
+        #expect(![.none, .noneSkipFirst, .noneSkipLast].contains(sent.alphaInfo))
+        #expect(SteelDonePoster.looks(of: try recording(), ground: nil) == [.ink, .bare])
     }
 
     @Test("The route is cut where its shade changes, and joins up again")
@@ -317,4 +424,18 @@ struct SteelSessionTests {
         #expect(note("breaststroke", rest: 0) == "Brasse")
         #expect(note(nil, rest: 0) == nil)
     }
+}
+
+/// Answers any session, and remembers which were asked for.
+private final class CountingActivities: ActivityServing {
+    private(set) var asked: [String] = []
+
+    func activities(token _: String) async throws -> [V1ActivityListItem] { [] }
+    func activity(id: String, token _: String) async throws -> V1ActivityDetail {
+        asked.append(id)
+        return try JSONDecoder().decode(V1ActivityDetail.self, from: Data(#"{"id":"\#(id)","type":"RUN","date":"2026-12-20T08:00:00.000Z","title":"Course","duration":1800}"#.utf8))
+    }
+    func activityStream(id _: String, token _: String) async throws -> V1ActivityStreamPayload { throw SharpitAPIError.server }
+    func generateNarrative(id: String, token: String) async throws -> V1ActivityDetail { try await activity(id: id, token: token) }
+    func updateSubjective(id _: String, rpe _: Double?, feeling _: String?, token _: String) async throws {}
 }

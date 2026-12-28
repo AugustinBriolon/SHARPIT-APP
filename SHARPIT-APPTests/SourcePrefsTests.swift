@@ -126,8 +126,8 @@ private actor StubSourcePrefs: SourcePrefsServing {
 
 @MainActor
 @Test func aRoleIsSaidAsWhatItDoes() {
-    #expect(SourcePrioritiesView.effect(of: .primary, in: "activities") == "Fait foi")
-    #expect(SourcePrioritiesView.effect(of: .backup, in: "wearable_health") == "Comble les trous")
-    #expect(SourcePrioritiesView.effect(of: .primary, in: "calendar") == "Reçoit tes séances")
-    #expect(SourcePrioritiesView.name(of: .ignored) == "Ignorée")
+    #expect(SourceRoleReadout.effect(of: .primary, in: "activities") == "Fait foi")
+    #expect(SourceRoleReadout.effect(of: .backup, in: "wearable_health") == "Comble les trous")
+    #expect(SourceRoleReadout.effect(of: .primary, in: "calendar") == "Reçoit tes séances")
+    #expect(SourceRoleReadout.name(of: .ignored) == "Ignorée")
 }

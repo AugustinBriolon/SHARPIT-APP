@@ -36,20 +36,6 @@ extension View {
     }
 }
 
-/// The reading on a chart: an ink bubble, white bold figure.
-struct SharpitChartBubble: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
-            .foregroundStyle(SharpitColor.inkSurfaceForeground)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .sharpitConcentricBackground(SharpitColor.inkSurface, minimum: 10)
-    }
-}
-
 /// A hollow lime point, for `.symbol { SharpitChartPoint() }` on a `PointMark`.
 struct SharpitChartPoint: View {
     var body: some View {

@@ -159,6 +159,7 @@ struct SteelAllPage: View {
             }
         }
         .buttonStyle(.plain)
+        .onAppear { store.desk.recordings.prepare([activity.id]) }
     }
 
     @ViewBuilder

@@ -99,6 +99,8 @@ struct SteelTimeTests {
         #expect(late.share(of: 8) == 0)
         #expect(late.share(of: 30) == 1)
         #expect(SteelWords.clock(24.5) == "0 h 30")
+        #expect(SteelWords.clock(18, in: .english) == "18:00")
+        #expect(SteelWords.clock(18.5, in: .english) == "18:30")
         // A wake-up missing or read wrong still leaves a day to stand on.
         #expect(SteelDayFacts(bedtime: 9, wake: 2).hours == 4...14)
     }
@@ -299,6 +301,21 @@ struct SteelTimeTests {
         ])
         let item = V1PlannedSessionItem(id: "p", date: day, type: "RUN", breakdown: steps)
         #expect(SteelSessionReading.session(from: .planned(item)).detail == "3 × 8 min, 5:20–5:38/km")
+    }
+
+    @Test("A strength session says how many exercises it holds, not the dose of one")
+    func theNumberOfExercises() throws {
+        let day = try #require(TrainingDayId.date("2026-12-23"))
+        let steps = V1PlannedSessionBreakdown(steps: [V1PlannedSessionStep(key: "a", label: "Clamshell", detail: "1 × 10 par côté", kind: "interval")])
+        func item(_ names: [String]) -> V1PlannedSessionItem {
+            V1PlannedSessionItem(
+                id: "p", date: day, type: "STRENGTH",
+                strengthPrescription: StrengthExerciseDraft.prescription(names.map { StrengthExerciseDraft(name: $0) }), breakdown: steps
+            )
+        }
+        #expect(SteelSessionReading.session(from: .planned(item(["Clamshell", "Planche"]))).detail == SteelLiftWords.count(2))
+        #expect(SteelLiftWords.count(1) != SteelLiftWords.count(2))
+        #expect(SteelSessionReading.session(from: .planned(item([]))).detail == "1 × 10 par côté")
     }
 
     @Test("A session's outline rises with its work and never leaves its frame")

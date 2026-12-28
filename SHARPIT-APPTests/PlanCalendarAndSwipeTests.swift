@@ -292,13 +292,6 @@ import Testing
 }
 
 @Suite struct JournalDrivingTests {
-    @Test func wordsTheMinutesLikeTheWeb() {
-        #expect(JournalDrivingFormat.minutes(nil) == "— min")
-        #expect(JournalDrivingFormat.minutes(45) == "45 min")
-        #expect(JournalDrivingFormat.minutes(90) == "1 h 30")
-        #expect(JournalDrivingFormat.minutes(120) == "2 h")
-    }
-
     @Test func theMinutesTravelWithTheDay() throws {
         let entry = try JSONDecoder().decode(
             V1DayJournalEntry.self,

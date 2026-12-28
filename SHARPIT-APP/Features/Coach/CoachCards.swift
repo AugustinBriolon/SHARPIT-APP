@@ -141,16 +141,6 @@ enum CoachWorkoutFormat {
         CoachProposal.stepKinds[step.kind] ?? step.kind
     }
 
-    /// « 1 km · Seuil », « 2 min · Récupération · Crawl ».
-    static func stepDetail(_ step: CoachWorkout.Step) -> String {
-        let amount = step.lap == true && step.minutes == nil && step.meters == nil
-            ? String(localized: "jusqu'au Lap")
-            : (step.minutes.map(duration) ?? step.meters.map(distance))
-        let effort = step.effort.map { CoachProposal.intensityLabels[$0] ?? $0 }
-        let stroke = step.stroke.flatMap { strokes[$0] }
-        return [amount, effort, stroke].compactMap { $0 }.joined(separator: " · ")
-    }
-
     /// « 3 × 10 · 20 kg · repos 90 s », « 3 × 45 s · repos au Lap ».
     static func exercise(_ exercise: CoachWorkout.Exercise) -> String {
         let work = exercise.reps == 0

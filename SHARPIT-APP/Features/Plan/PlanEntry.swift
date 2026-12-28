@@ -51,6 +51,20 @@ enum PlanEntry: Identifiable, Hashable {
     }
 }
 
+extension Sequence<PlanEntry> {
+    /// What a session of the plan is now: itself, the brick it is a leg of, or what was done for it.
+    func entry(ofSession id: String) -> PlanEntry? {
+        first { entry in
+            switch entry {
+            case .planned(let session), .missed(let session): session.id == id
+            case .brick(let brick): brick.contains(sessionId: id)
+            case .doneBrick(let brick): brick.contains(sessionId: id)
+            case .executed(let done): done.activity.plannedSession?.id == id
+            }
+        }
+    }
+}
+
 /// A brick: legs chained without a break, read and opened as one session.
 struct PlanBrick: Hashable, Identifiable {
     /// The legs' shared `brickGroupId`.
@@ -77,7 +91,6 @@ struct PlanBrick: Hashable, Identifiable {
         return loads.isEmpty ? nil : loads.reduce(0, +)
     }
 
-
     func contains(sessionId: String) -> Bool { legs.contains { $0.id == sessionId } }
 }
 
@@ -100,8 +113,6 @@ struct PlanDoneBrick: Hashable, Identifiable {
     var sports: [String] { legs.map { $0.activity?.type.label ?? $0.session.displayType } }
 
     var chain: String { sports.joined(separator: " → ") }
-
-    var symbolNames: [String] { legs.map { $0.activity?.type.symbolName ?? $0.session.symbolName } }
 
     /// What was recorded, in minutes; nil when no leg carries a duration.
     var totalDurationMin: Int? {
@@ -141,8 +152,6 @@ struct PlanExecutedEntry: Hashable {
     let plannedTitle: String?
     /// 0…100. Present only when the session was analysed against its plan.
     let complianceScore: Double?
-
-    var wasPlanned: Bool { plannedTitle != nil || complianceScore != nil }
 }
 
 enum PlanEntryBuilder {

@@ -163,6 +163,7 @@ struct SteelRecordsPage: View {
     private func row(name: String, value: String, note: String?, id: String?) -> some View {
         if let id {
             Button { done = SteelDoneOpening(id: id) } label: { SteelItem(name, value, note: note) }.buttonStyle(.plain)
+                .onAppear { store.desk.recordings.prepare([id]) }
         } else {
             SteelItem(name, value, note: note)
         }

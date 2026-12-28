@@ -67,7 +67,7 @@ struct SteelMemoryPage: View {
             Button("Annuler", role: .cancel) {}
         } message: { Text(SteelMemoryRow.name($0)) }
         .task { await memory.load() }
-        .task { await store.checkIns.load() }
+        .task { await SharpitLastAnswer.load(store.checkIns) { await store.checkIns.load() } }
     }
 
     private func away() {

@@ -122,7 +122,7 @@ from 2026-12-23 on. Checked for TestFlight, from the last accepted build (`bc6b6
 | Change | Verdict | Guideline |
 | --- | --- | --- |
 | A photo of a meal, or joined to a question for the coach, is read by the AI provider | risk — notice and explicit yes before the first one, purpose string and manifest say it, and the privacy policy since 2026-12-26 | 5.1.1(i), 5.1.2(i) |
-| The new pages of `Steel/` are offered in TestFlight behind Paramètres › « Nouveau design », off at first, never in a copy from the App Store (`docs/adr/0089`) | risk, low — a named switch, same consents, purchases and account deletion as the shipped pages; said in the notes below | 2.3.1, 2.5.19 |
+| The new design replaces the first one for everyone, without a switch (`docs/adr/0103`, 2026-12-28) | pass — same consents, purchases, restore, export and account deletion, checked page by page; screenshots of 1.4 to be redone | 2.3.3, 2.3.7 |
 | Onboarding, sore zones, coach composer and data cards, iOS 26 at least | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
 
 Second pass the same day, from build `202612261103`:
@@ -130,12 +130,29 @@ Second pass the same day, from build `202612261103`:
 | Change | Verdict | Guideline |
 | --- | --- | --- |
 | Exercises are shown on a scanned body, in the shipped pages too | pass — BodyParts3D, CC Attribution 4.0, credited at the foot of each exercise's page and of the muscles page | 5.2.1 |
-| Exercise programmes for a sore place (`Steel/`, so TestFlight only) | risk, low — no diagnosis, signs that call for a doctor stand first; a physiotherapist's review is owed before the App Store shows them | 1.4.1 |
+| Exercise programmes for a sore place | risk, accepted by the owner on 2026-12-28 — no diagnosis, signs that call for a doctor stand first; no physiotherapist has reviewed them | 1.4.1 |
 | The day's ring coloured by heart rate, steps and energy (`Steel/`) | pass — types already read and declared, read on the iPhone and not sent | 5.1.1, 5.1.3 |
 | Supersets, « Vitesse », starting strength from Semaine | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
 | The figures redrawn: hands, joints, equipment, the camera of the exercise page | pass — no new data, permission or network call; the scan is still credited where it is shown | 2.1, 5.2.1 |
 
-**Before the App Store submission**: check that Photos is published in App Privacy.
+**Before the App Store submission**, in order:
+
+1. The pain programmes ship as they are, shown to everyone: the owner's decision, 2026-12-28, without waiting for a
+   physiotherapist's review.
+2. App Privacy: check that Photos is published.
+3. All the screenshots redone, iPhone and iPad, French and English (list under « Screenshots »): the
+   ones online show the first design (2.3.3).
+4. The new design looked at on an iPad, portrait and landscape: the store page promises it.
+5. A purchase and a restore with a Sandbox account on the TestFlight build.
+6. Clerk Device Trust off, then the `review-sign-in` workflow green (see below).
+7. Version 1.4 created in App Store Connect with `metadata/version/1.4`, a build attached, and the
+   athlete's clear yes before « Submit for Review ».
+
+1.4 asks for iOS 26; 1.3 ran on iOS 18. An iPhone that stays on an older system keeps 1.3, whose
+server routes must therefore stay. What's New says it.
+
+The description no longer counts the rules: « 18 contrôles » dated from 1.0, there are more since,
+and the week is written by rules, not by the coach (SHARPIT ADR-201).
 
 Review notes to add for 1.4:
 
@@ -143,8 +160,8 @@ Review notes to add for 1.4:
 > les aliments ; Coach › « + » : une photo peut être jointe à une question. Avant la première photo, un
 > écran dit qu'elle est lue par notre fournisseur d'IA, qu'elle n'est pas conservée et que sa localisation
 > est retirée, et demande un accord explicite.
-> Paramètres › « Nouveau design » : un aperçu du prochain design, proposé aux testeurs TestFlight et éteint au
-> départ. L'environnement de review le montre aussi. La version de l'App Store ne le propose pas.
+> Toute l'app a un nouveau design : Jour, Semaine, Saison, Santé et le coach. Les réglages, l'abonnement, l'export et la
+> suppression du compte sont dans « Toi », ouvert par la photo de profil en haut de Jour.
 
 ## Version 1.1 — App Review gate (2026-12-03)
 
@@ -164,6 +181,13 @@ was in progress. Guidelines read on 2026-12-03 (page last updated 2026-10-16).
 | Strava-only compliance, zones in bpm or watts, settings tiles | pass | — |
 | A threshold test proposed on Semaine (accept, another day, not now), race forecast on Saison, aimed time per sport | pass — proposals the athlete accepts, estimates named as such, no new data, permission or purchase | 1.4.1, 2.1 |
 | Exercise programmes: every sign to see a doctor shown before starting, the next phase asked and never assumed | pass for TestFlight; **a physiotherapist's review is still owed before the App Store** (the review received 2026-12-26 is AI-assisted and unsigned) | 1.4.1 |
+| Saison: one sentence at the top, the forecast and what the week cannot hold written at their race on the line, the question on the race page | pass — same facts moved, no new data, permission or purchase | 2.1 |
+| A session done: every figure and kilometre on the page, one choice for the line, no more change of sport from its menu (still in the correction sheet) | pass — same data shown openly, nothing new collected | 2.1 |
+| A session done: map at its head, the line under the open map, all lines together, its name edited in place, posters to share | pass — a poster leaves only through the system share sheet, on the athlete's touch; Apple's map keeps its name on the picture; no new data, permission or purchase | 2.1, 5.1.1, 5.2.5 |
+| Welcome: an endless made-up plan that repairs itself, dragged and touched; sign-in sheet shorter, same ways in | pass — an illustration of what the plan does, Apple's button first and drawn by Apple, no data read before an account | 2.1, 2.3.1, 4.8 |
+| Exercise animations: planted hands keep their heading, forearms no longer wind, elbows of the push-up and upright rows corrected | pass — same demonstrations, drawn more exactly; no new claim, data, permission or purchase | 1.4.1, 2.1 |
+| First questions: three ways to aim side by side, a day of the race asked rather than shown, sources named for what they are, an empty week that says why and lets the answer be corrected | pass — same data asked, consents before any health data leaves the iPhone as before; Apple Health asked by the system sheet on the athlete's touch; no diagnosis, a doctor is advised | 1.4.1, 2.1, 5.1.1, 5.1.3 |
+| A declared condition asked about after a session, and corrected in « Ta santé » | pass — health data under the health consent, kept with the account, exported and deleted with it; no diagnosis, each sign sends to a doctor or to emergency services | 1.4.1, 5.1.1, 5.1.3 |
 
 The connector, as decided (the athlete's call, 2026-12-03): it stays as it is, like the coach's own
 model — a third-party AI reading the athlete's data for their health management, with explicit
@@ -219,11 +243,24 @@ reviewer in.
 
 ## Screenshots
 
-The app ships on iPhone only (`TARGETED_DEVICE_FAMILY = 1`, `docs/adr/0022`), so App Store
-Connect asks for the iPhone set alone.
+The app ships on iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`, iOS ADR 0076): App Store Connect
+asks for both sets, in French and in English.
 
-- iPhone 6.9" (1320 × 2868), 3 to 10 shots: Aujourd'hui (verdict du matin), Plan de la semaine,
-  « Rattraper ma semaine », Course (projection), Coach, Journal alimentaire, SharpIt Pro.
+Set for 1.4, each from a Debug build with `-SharpitSteelDemo <name>` and `-AppleLanguages "(fr)"` or
+`"(en)"`, status bar at 09:41:
+
+| # | Page | Demo | iPad |
+|---|---|---|---|
+| 1 | Jour, the morning's sentence and the ring | `day` | yes |
+| 2 | Semaine | `week` | yes |
+| 3 | Saison, the line to race day | `season` | yes |
+| 4 | Coach, an answer on the athlete's own data | `talked` | |
+| 5 | A session done, its map and its figures | `ran` | yes |
+| 6 | Sleep | `slept` | yes |
+| 7 | Meals | `fuel` | yes |
+| 8 | An exercise in 3D | `exercise` | |
+
+iPhone 6.9" is 1320 × 2868. The review screenshot of the subscription (`offer`) is redone too.
 
 ## Only the account holder can do this — in order
 

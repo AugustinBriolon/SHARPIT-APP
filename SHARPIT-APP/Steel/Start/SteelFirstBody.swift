@@ -5,8 +5,6 @@ struct SteelFirstBody: View {
     let store: OnboardingStore
     /// The place the sentence speaks of: the last one touched.
     @State private var speaking: String?
-    @State private var detailing = false
-    @State private var details = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -14,7 +12,7 @@ struct SteelFirstBody: View {
             SteelBodyFigure(marks: marks, touched: touch, offered: OnboardingInjuryDraft.bodyParts).frame(height: 330)
             if let injury { sentence(injury).padding(.top, 6) } else { Text("Touche là où ça fait mal").font(SteelType.label).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity) }
             others.padding(.top, 14)
-            grounds.padding(.top, 14)
+            SteelHealthGrounds(grounds: store.healthGrounds, sex: store.identity.sex, save: store.saveHealthGround, remove: store.removeHealthGround).padding(.top, 14)
         }
     }
 
@@ -92,48 +90,6 @@ struct SteelFirstBody: View {
         }
         ForEach(store.injuries.filter { $0.bodyPart != injury?.bodyPart }) { other in
             Button { withAnimation(.snappy) { speaking = other.bodyPart } } label: { SteelItem(other.title, other.asksForState ? other.pain.map { "\($0)" } ?? "" : "") }.buttonStyle(.plain)
-        }
-    }
-
-    // MARK: - Health
-
-    private var grounds: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(store.healthGrounds, id: \.key) { ground in
-                if let entry = HealthGroundCatalog.entry(ground.key) {
-                    SteelMenu(choices: stages(of: entry) + [SteelChoice(title: String(localized: "Retirer"), isDestructive: true) { withAnimation(.snappy) { store.removeHealthGround(ground.key) } }]) {
-                        SteelItem(entry.label, note: ground.details ?? entry.stage(ground.stage)?.label, mark: .init(mark: .symbol(entry.symbolName), ink: .rose, isLit: true, size: 26))
-                    }
-                }
-            }
-            if store.healthGrounds.contains(where: HealthGroundCatalog.needsClearance) {
-                Text("Demande l'avis de ton médecin avant les séances intenses. D'ici là, le coach reste sur une intensité modérée.")
-                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
-            }
-            SteelMenu(choices: HealthGroundCatalog.entries(for: store.identity.sex).map { entry in
-                entry.asksDetails
-                    ? SteelChoice(title: entry.label, effect: entry.question) {
-                        details = store.healthGrounds.first { $0.key == entry.key }?.details ?? ""
-                        detailing = true
-                    }
-                    : SteelChoice(title: entry.label, isChosen: store.healthGrounds.contains { $0.key == entry.key }, children: stages(of: entry))
-            }) {
-                SteelSoftLabel(title: String(localized: "Ma santé"), symbol: "heart").steelGlass()
-            }
-            .steelPopover(isPresented: $detailing) { SteelTextPanel(prompt: String(localized: "Précise en quelques mots"), text: $details, isLong: true) }
-            .onChange(of: detailing) { _, isOpen in
-                let said = details.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !isOpen, !said.isEmpty { withAnimation(.snappy) { store.saveHealthGround(HealthGroundInput(key: "other", stage: "declared", details: said)) } }
-            }
-        }
-    }
-
-    private func stages(of entry: HealthGroundCatalog.Entry) -> [SteelChoice] {
-        guard !entry.asksDetails else { return [] }
-        return entry.stages.map { stage in
-            SteelChoice(title: stage.label, isChosen: store.healthGrounds.contains { $0.key == entry.key && $0.stage == stage.id }) {
-                withAnimation(.snappy) { store.saveHealthGround(HealthGroundInput(key: entry.key, stage: stage.id)) }
-            }
         }
     }
 }

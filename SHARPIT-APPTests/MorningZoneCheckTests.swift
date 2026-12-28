@@ -34,9 +34,6 @@ import Testing
         #expect(MorningZoneOutcome(overnight: "settled") == .settled)
         #expect(MorningZoneOutcome(overnight: "rose") == .rose)
         #expect(MorningZoneOutcome(overnight: nil) == .noted)
-        #expect(MorningZoneOutcome.settled.pill?.text == "Redescendue")
-        #expect(MorningZoneOutcome.rose.pill?.status == .watch)
-        #expect(MorningZoneOutcome.noted.pill == nil)
     }
 
     @MainActor

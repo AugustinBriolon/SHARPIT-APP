@@ -91,7 +91,7 @@ enum SteelSessionReading {
         let title = titled(item.title, sport: item.activityType)
         return SteelSession(
             id: id, plannedId: item.id, activityId: item.activityId, sport: item.activityType,
-            name: title.name, minutes: item.durationMin, detail: mainStep(of: item) ?? title.detail, day: weekday(item.date, calendar),
+            name: title.name, minutes: item.durationMin, detail: exercises(of: item) ?? mainStep(of: item) ?? title.detail, day: weekday(item.date, calendar),
             hour: clock(item.startTime), state: state, effort: effort(of: item.intensity), isKey: item.isKey,
             shape: shape(of: item)
         )
@@ -144,6 +144,12 @@ enum SteelSessionReading {
         }
     }
 
+    /// How many exercises a strength session holds: one of them, « 1 × 10 par côté », says nothing of the rest.
+    private static func exercises(of item: V1PlannedSessionItem) -> String? {
+        let count = StrengthExerciseDraft.exercises(in: item.strengthPrescription).filter(\.isNamed).count
+        return count > 0 ? SteelLiftWords.count(count) : nil
+    }
+
     /// The step that makes the session: « 22 min, 5:20 à 5:38 ».
     private static func mainStep(of item: V1PlannedSessionItem) -> String? {
         guard let steps = item.breakdown?.steps else { return nil }
@@ -180,10 +186,16 @@ nonisolated enum SteelWords {
     /// « à » before an hour or a load; alone in the catalog, it is the « à » of « de 5 à 6 ».
     static var at: String { String(localized: "à \("")").trimmingCharacters(in: .whitespaces) }
 
-    /// « 18 h », « 18 h 05 ».
-    static func clock(_ hour: Double) -> String {
+    /// The end of « Tu te sens comment ? »: English asks “How do you feel?”, and « comment ? » alone is “how?”.
+    static var feeling: String { AppLanguage.current == .french ? String(localized: "comment ?") : "you feel?" }
+
+    /// « 18 h », « 18 h 05 »; « 18:05 » in English, where « 18 h » is a length.
+    static func clock(_ hour: Double) -> String { clock(hour, in: .current) }
+
+    static func clock(_ hour: Double, in language: AppLanguage) -> String {
         let minutes = Int((hour * 60).rounded())
         let (h, m) = (minutes / 60 % 24, minutes % 60)
+        if language != .french { return "\(h):\(String(format: "%02d", m))" }
         return m == 0 ? String(localized: "\(h) h") : String(localized: "\(h) h \(String(format: "%02d", m))")
     }
 

@@ -1,31 +1,6 @@
 import Foundation
 
-/// What was done beside what it is compared to, each a share of the longer of the two.
-nonisolated struct SteelVersus: Identifiable, Equatable, Sendable {
-    var name: String
-    var done: String
-    var reference: String
-    var doneShare: Double
-    var referenceShare: Double
-    var heat: Double
-
-    var id: String { name }
-
-    init?(_ name: String, done: Double?, reference: Double?, heat: Double, words: (Double) -> String, unit: String = "") {
-        guard let done, let reference, done >= 0, reference > 0 else { return nil }
-        let most = max(done, reference) / 0.94
-        self.name = name
-        self.done = words(done)
-        self.reference = [words(reference), unit].filter { !$0.isEmpty }.joined(separator: " ")
-        doneShare = done / most
-        referenceShare = reference / most
-        self.heat = heat
-    }
-}
-
 nonisolated enum SteelComparison {
-    enum Against: Hashable, Sendable { case plan, last }
-
     /// The band a step asks for, in the unit its line is kept in.
     struct Band: Equatable {
         var kind: SteelMeasure.Kind
@@ -57,50 +32,24 @@ nonisolated enum SteelComparison {
         return duration * Double(held) / Double(values.count)
     }
 
-    private static func minutes(_ value: Double) -> String { "\(Int(value.rounded()))" }
-
+    /// What the score is made of: « 40 min sur 45, dont 16 sur 20 dans la cible ».
     @MainActor
-    static func toPlan(_ recording: SteelRecording, asked: V1PlannedSessionItem) -> [SteelVersus] {
-        let legs = SteelLegReading.legs(of: asked)
-        let main = legs.filter { band($0.target) != nil }.max { $0.seconds < $1.seconds }
-        var rows = [SteelVersus(
-            String(localized: "Durée"), done: recording.detail.duration.map { $0 / 60 }, reference: asked.durationMin.map(Double.init),
-            heat: 0.5, words: minutes, unit: "min"
-        )]
-        if let main, let band = band(main.target), let held = seconds(in: band, of: recording) {
-            let peak = main.stretches.map(\.effort).max() ?? 0
-            let work = main.stretches.filter { $0.effort == peak }.reduce(0) { $0 + $1.seconds }
-            rows.append(SteelVersus(
-                String(localized: "Dans la cible"), done: held / 60, reference: work / 60, heat: 0.88, words: minutes, unit: "min"
-            ))
+    static func why(_ recording: SteelRecording, asked: V1PlannedSessionItem) -> String? {
+        func minutes(_ seconds: Double) -> Int { Int((seconds / 60).rounded()) }
+        if recording.detail.isLift {
+            let exercises = StrengthExerciseDraft.exercises(in: asked.strengthPrescription).filter(\.isNamed)
+            guard !exercises.isEmpty, !recording.detail.strengthSets.isEmpty else { return nil }
+            let missed = SteelLiftReport(recording.detail.strengthSets, asked: exercises).missed.count
+            return String(localized: "\(exercises.count - missed) exercices sur \(exercises.count)")
         }
-        rows.append(SteelVersus(
-            String(localized: "Charge"), done: recording.detail.load, reference: asked.load, heat: 0.68, words: minutes
-        ))
-        return rows.compactMap(\.self)
-    }
-
-    static func toLast(_ recording: SteelRecording, last: SteelRecording) -> [SteelVersus] {
-        func speed(_ detail: V1ActivityDetail) -> Double? {
-            detail.distanceM.flatMap { distance in detail.duration.flatMap { $0 > 0 && distance > 0 ? distance / $0 : nil } }
+        guard let done = recording.detail.duration, let planned = asked.durationMin else { return nil }
+        let main = SteelLegReading.legs(of: asked).filter { band($0.target) != nil }.max { $0.seconds < $1.seconds }
+        guard let main, let band = band(main.target), let held = seconds(in: band, of: recording) else {
+            return String(localized: "\(minutes(done)) min sur \(planned)")
         }
-        let type = recording.detail.type
-        let pace: (Double) -> String = switch type {
-        case .bike: { SteelMeasureWords.decimal($0 * 3.6) }
-        case .swim: { SteelMeasureWords.clock(100 / $0) }
-        default: { SteelMeasureWords.clock(1_000 / $0) }
-        }
-        return [
-            SteelVersus(
-                type == .bike ? String(localized: "Vitesse") : String(localized: "Allure"),
-                done: speed(recording.detail), reference: speed(last.detail), heat: 0.88, words: pace
-            ),
-            SteelVersus(String(localized: "Battements"), done: recording.detail.avgHr, reference: last.detail.avgHr, heat: 0.76, words: minutes),
-            SteelVersus(
-                String(localized: "Distance"), done: recording.detail.distanceM.map { $0 / 1_000 }, reference: last.detail.distanceM.map { $0 / 1_000 },
-                heat: 0.62, words: SteelMeasureWords.decimal, unit: "km"
-            ),
-        ].compactMap(\.self)
+        let peak = main.stretches.map(\.effort).max() ?? 0
+        let work = main.stretches.filter { $0.effort == peak }.reduce(0) { $0 + $1.seconds }
+        return String(localized: "\(minutes(done)) min sur \(planned), dont \(minutes(held)) sur \(minutes(work)) dans la cible")
     }
 
     /// How the session went against its plan, in one sentence whose word opens the reading.

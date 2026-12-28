@@ -113,10 +113,8 @@ private nonisolated func decodedZones() throws -> V1SensitiveZones {
         draft.bodyPart = "Genou"
         draft.side = "LEFT"
         #expect(draft.gaps == [.level])
-        #expect(draft.reportLine == "Genou gauche")
         draft.severity = 4
         #expect(draft.isComplete)
-        #expect(draft.reportLine == "Genou gauche · 4/10")
         #expect(draft.createInput.category == "PAIN")
     }
 
@@ -209,7 +207,6 @@ private nonisolated func decodedZones() throws -> V1SensitiveZones {
     @Test func wordsCounts() {
         #expect(SensitiveZoneReadout.upcoming(0) == nil)
         #expect(SensitiveZoneReadout.upcoming(2) == "2 séances à venir la sollicitent")
-        #expect(SensitiveZoneReadout.relapses(1) == "1 rechute")
         #expect(SensitiveZoneReadout.severity(nil) == "—")
     }
 }
@@ -363,24 +360,6 @@ private actor ZoneClient: SensitiveZoneServing {
         #expect(ZoneAlarmReadout.sentence(zone.alarm) != nil)
     }
 
-    @Test func theTrendReadsTheLastTwoWeeks() throws {
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
-        func reading(_ daysAgo: Double, _ severity: Int) throws -> V1ZoneTimelineEntry {
-            let date = ISO8601DateFormatter().string(from: now.addingTimeInterval(-daysAgo * 86_400))
-            let json = #"{"id":"\#(daysAgo)","date":"\#(date)","kind":"reading","label":"","severity":\#(severity)}"#
-            return try JSONDecoder().decode(V1ZoneTimelineEntry.self, from: Data(json.utf8))
-        }
-        let trend = try #require(ZoneTrendReadout.trend([try reading(30, 9), try reading(12, 5), try reading(1, 2)], now: now))
-        #expect(trend.direction == .down)
-        #expect(trend.from == 5)
-        #expect(trend.to == 2)
-        #expect(ZoneTrendReadout.trend([try reading(3, 2)], now: now) == nil)
-    }
-
-    @Test func aPlaceIsFoundWithoutItsAccents() {
-        #expect(SensitiveZonePlaceSearch.normalize(" ÉPAULE ") == "epaule")
-        #expect(SensitiveZonePlaceSearch.normalize("Mâchoire").contains("mach"))
-    }
 }
 
 @MainActor

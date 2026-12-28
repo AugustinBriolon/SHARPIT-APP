@@ -112,6 +112,15 @@ final class SteelBodyStore {
     }
 
     func load() async {
+        await SharpitLastAnswer.load(self) { await readAll() }
+        // The server keeps no past of it: the iPhone writes it down, one value a day.
+        if let age = self.overview?.synthesis.biologicalAge { tracks[.age] = SteelAgeLog.keep(age.years) }
+    }
+
+    /// The body as the iPhone kept it, laid out before Santé is opened.
+    func recall() async { await SharpitLastAnswer.recall(self) { await readAll() } }
+
+    private func readAll() async {
         async let overview: Void = health.load()
         async let metrics: Void = corps.load()
         async let fresh: Void = muscles.load()
@@ -121,8 +130,6 @@ final class SteelBodyStore {
         async let who: Void = readProfile()
         async let answer: Void = readAdaptation()
         _ = await (overview, metrics, fresh, sore, tests, nights, who, answer)
-        // The server keeps no past of it: the iPhone writes it down, one value a day.
-        if let age = self.overview?.synthesis.biologicalAge { tracks[.age] = SteelAgeLog.keep(age.years) }
     }
 
     func refresh() async {
@@ -157,8 +164,8 @@ final class SteelBodyStore {
     /// What was trained, day by day over a year; a day of rest counts for nothing, and is drawn so.
     private func readLoad(token: String) async -> [CorpsPoint]? {
         let calendar = Calendar.current, today = calendar.startOfDay(for: .now)
-        guard let from = calendar.date(byAdding: .day, value: -364, to: today), let to = calendar.date(byAdding: .day, value: 1, to: today),
-              let done = try? await services.activities?.activities(from: from, to: to, token: token), let first = done.map(\.date).min() else { return nil }
+        guard let from = calendar.date(byAdding: .day, value: -364, to: today),
+              let done = try? await services.activities?.lastYear(token: token), let first = done.map(\.date).min() else { return nil }
         let loads = Dictionary(grouping: done) { calendar.startOfDay(for: $0.date) }.mapValues { $0.compactMap(\.load).reduce(0, +) }
         let start = max(from, calendar.startOfDay(for: first))
         return (0...(calendar.dateComponents([.day], from: start, to: today).day ?? 0)).compactMap { step in
@@ -277,7 +284,8 @@ final class SteelBodyStore {
         patch(change)
     }
 
-    func aim(kilograms: Double) {
+    /// Nil aims at none.
+    func aim(kilograms: Double?) {
         var change = AthleteProfilePatch()
         change.setIfChanged(.targetWeightKg, double: kilograms, was: profile?.targetWeightKg)
         patch(change)

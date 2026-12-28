@@ -39,15 +39,4 @@ struct ProductEventTests {
         #expect(ProductEvent.noteSuggestionAccepted.rawValue == "note_suggestion_accepted")
     }
 
-    @MainActor
-    @Test func theNoteSuggestionIsCountedThroughTheMemoryStore() async {
-        let inbox = EventInbox()
-        let store = CoachMemoryStore(client: DemoCoachMemory(), tokenProvider: { "t" }, events: inbox)
-
-        store.report(.noteSuggestionShown)
-        store.report(.noteSuggestionAccepted)
-        try? await Task.sleep(for: .milliseconds(100))
-
-        #expect(Set(await inbox.sent.map(\.0)) == [.noteSuggestionShown, .noteSuggestionAccepted])
-    }
 }

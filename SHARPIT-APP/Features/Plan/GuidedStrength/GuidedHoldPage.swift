@@ -45,8 +45,6 @@ nonisolated struct GuidedHoldClock: Equatable, Sendable {
         ]
     }
 
-    var totalSec: Int { segments.reduce(0) { $0 + $1.seconds } }
-
     func phase(elapsed: TimeInterval) -> Phase {
         var left = max(Int(elapsed.rounded(.down)), 0)
         for segment in segments {

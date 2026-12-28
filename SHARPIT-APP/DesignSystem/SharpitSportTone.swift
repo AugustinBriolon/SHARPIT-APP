@@ -29,11 +29,6 @@ enum SharpitSportTone {
         hue(for: type).opacity(0.14)
     }
 
-    /// Glyph on the icon tile — ink.
-    static func tileGlyph(for type: V1ActivityType) -> Color {
-        hue(for: type)
-    }
-
     /// The sport's own hue (`docs/adr/0043`): a glyph, a tile, a course, a wash — never text.
     /// Chosen apart from the pillars (sleep blue, recovery lime, nutrition orange, coach purple).
     static func hue(for type: V1ActivityType) -> Color {

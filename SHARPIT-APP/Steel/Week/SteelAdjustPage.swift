@@ -14,12 +14,24 @@ struct SteelAdjustPage: View {
                 if store.needsPro {
                     SteelProAsk(lead: String(localized: "Ton plan s’adapte avec"), note: String(localized: "Séance ratée ? Le coach réajuste la suite de ta semaine. Tes séances déjà au plan restent à toi."))
                 } else {
-                    said
+                    VStack(alignment: .leading, spacing: 0) { said }.id(step).transition(.steelTurn)
                 }
             }
             .padding(.top, 8)
         } action: {
-            actions
+            Group { actions }.id(step).transition(.steelTurn)
+        }
+    }
+
+    /// What the page is at: a failure stays on the request, applying stays on the offer.
+    private enum Step { case request, reading, questions, offer }
+
+    private var step: Step {
+        switch store.phase {
+        case .idle, .failed: .request
+        case .analyzing: .reading
+        case .asking: .questions
+        case .ready, .applying: .offer
         }
     }
 

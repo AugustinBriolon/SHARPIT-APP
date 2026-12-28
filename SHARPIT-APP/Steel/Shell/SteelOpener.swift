@@ -1,7 +1,6 @@
 import Foundation
 
-/// What a steel page asks its shell to open. The pages know no other page: what has no steel page yet
-/// opens in the shipped look.
+/// What a steel page asks its shell to open. The pages know no other page.
 enum SteelOpening {
     case session(String)
     /// A session done, by its activity.
@@ -18,8 +17,8 @@ enum SteelOpening {
     case plan(Date)
     /// What a message of the coach leads to, as its notification does.
     case notification(NotificationDestination)
-    /// The morning said whole.
-    case morning
+    /// A morning said whole; nil for today's.
+    case morning(String?)
     case settings(SettingsRoute?)
     /// What the coach keeps, and the athlete's own foods.
     case memory, ownFoods

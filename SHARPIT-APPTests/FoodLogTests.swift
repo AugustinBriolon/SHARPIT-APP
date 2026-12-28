@@ -182,8 +182,6 @@ private let scoredV2JSON = """
     let health = try JSONDecoder().decode(V1FoodHealth.self, from: Data(scoredV2JSON.utf8))
     #expect(FoodHealthPresentation.verdict(health) == "1 point à surveiller\n1 point fort")
     #expect(FoodHealthPresentation.sources(health) == "Nutri-Score C (estimé) · NOVA 4")
-    #expect(FoodHealthPresentation.additiveStatus(health, isCompleting: true) == "2 additifs, lecture du détail…")
-    #expect(FoodHealthPresentation.additiveStatus(health, isCompleting: false) == "2 additifs, détail indisponible")
     #expect(FoodHealthPresentation.symbol(for: health.watchPoints[0]) == "cube")
     #expect(FoodHealthPresentation.symbol(for: .init(key: "mystery", tone: .positive, label: "?", detail: nil)) == "checkmark.circle")
 
@@ -194,7 +192,6 @@ private let scoredV2JSON = """
     quiet.additivesKnown = .list
     #expect(FoodHealthPresentation.verdict(quiet) == "Rien de marquant dans sa composition")
     #expect(FoodHealthPresentation.sources(quiet) == nil)
-    #expect(FoodHealthPresentation.additiveStatus(quiet, isCompleting: false) == nil)
 }
 
 @Test func anUnknownMealKeyReadsAsASnack() throws {
@@ -495,19 +492,6 @@ private func object(_ data: Data) throws -> [String: Any] {
     #expect(grams.mode == .grams)
     #expect(NutritionTargetSplit.prefill(from: grams) == NutritionTargetSplit(kcal: 2400, proteinPct: 25, carbsPct: 45, fatPct: 30))
     #expect(NutritionTargetSplit.prefill(from: .none) == NutritionTargetSplit(kcal: nil, proteinPct: nil, carbsPct: nil, fatPct: nil))
-}
-
-@Test func theCustomFoodFormReadsTheLabel() {
-    let draft = FoodCustomForm.draft(
-        name: " Granola ", brand: "", kcal: "450", protein: "12,5", carbs: "", fat: "18",
-        fiber: "", sugar: "20", salt: "", saturatedFat: "5", serving: "40"
-    )
-    #expect(draft == FoodCustomDraft(
-        name: "Granola", brand: nil, kcalPer100g: 450, proteinPer100g: 12.5, carbsPer100g: 0, fatPer100g: 18,
-        fiberPer100g: nil, sugarPer100g: 20, saltPer100g: nil, saturatedFatPer100g: 5, servingGrams: 40
-    ))
-    #expect(FoodCustomForm.draft(name: "", brand: "", kcal: "450", protein: "", carbs: "", fat: "", fiber: "", sugar: "", salt: "", saturatedFat: "", serving: "") == nil)
-    #expect(FoodCustomForm.draft(name: "x", brand: "", kcal: "1200", protein: "", carbs: "", fat: "", fiber: "", sugar: "", salt: "", saturatedFat: "", serving: "") == nil)
 }
 
 @Test func theMealSuggestedFollowsTheHour() throws {
@@ -1203,7 +1187,6 @@ private let dayHealthJSON = """
     #expect(store.mealHealth(.dinner) == nil)
 }
 
-
 // MARK: - Copy, saved meals and recipes (SHARPIT ADR-071)
 
 private nonisolated let skyrItem = V1SavedMealItem(
@@ -1391,65 +1374,10 @@ private nonisolated let skyrItem = V1SavedMealItem(
     #expect(decoded.recipe?.ingredients.first?.kcalPer100g == 350)
 }
 
-@Test func aMealSaysItsShareOfTheDayOnlyAgainstATarget() {
-    #expect(FoodLogMealReadout.share(of: 890, in: 2850) == "31 % de ta journée")
-    #expect(FoodLogMealReadout.share(of: 890, in: nil) == nil)
-    #expect(FoodLogMealReadout.share(of: 890, in: 0) == nil)
-    #expect(FoodLogMealReadout.share(of: 0, in: 2850) == nil)
-}
-
 @Test func addingAFoodNamesTheMealWithItsArticle() {
     #expect(FoodLogMeal.dinner.addTitle == "Ajouter au dîner")
     #expect(FoodLogMeal.snacks.addTitle == "Ajouter aux collations")
     #expect(Set(FoodLogMeal.allCases.map(\.addTitle)).count == FoodLogMeal.allCases.count)
-}
-
-// MARK: - A meal logged whole (SHARPIT ADR-134)
-
-@MainActor
-@Test func aNamedMealIsGroupedOnTheTapAndSentWithItsName() async {
-    let client = StubFoodLog()
-    let store = makeStore(client, recorder: Recorder())
-    await store.load(trainingDayId: "2026-10-01")
-    let seen = InFlightView()
-    await client.setDuringBatch {
-        await MainActor.run {
-            // Before the server answers: one meal on the page, not three foods.
-            seen.names = FoodLogMealItem.items(of: store.entries).map { item in
-                if case .group(let group) = item { return "\(group.label) ×\(group.entries.count)" }
-                return "food"
-            }
-        }
-    }
-
-    await store.add(describedDrafts, groupLabel: "Steak frites")
-    #expect(seen.names == ["Steak frites ×3"])
-    #expect(await client.batchLabels == ["Steak frites"])
-    #expect(store.entries.map(\.groupId) == ["g-stored", "g-stored", "g-stored"])
-
-    // Deleted whole on the tap, with one request.
-    await store.deleteGroup("g-stored")
-    #expect(store.entries.isEmpty)
-    #expect(await client.deletedGroups == ["g-stored"])
-}
-
-@Test func aMealPageListsANamedMealOnceAtItsFirstFood() {
-    func food(_ id: String, group: String? = nil) -> V1FoodLogEntry {
-        V1FoodLogEntry(
-            id: id, meal: .lunch, productId: nil, name: id, brand: nil, grams: 100, kcal: 100, protein: 1, carbs: 2, fat: 3,
-            groupId: group, groupLabel: group.map { _ in "Kebab complet" }
-        )
-    }
-    let items = FoodLogMealItem.items(of: [food("pomme"), food("pita", group: "g1"), food("yaourt"), food("frites", group: "g1"), food("seul", group: "g2")])
-    #expect(items.map(\.id) == ["pomme", "group-g1", "yaourt", "seul"])
-    guard case .group(let group) = items[1] else {
-        Issue.record("expected the named meal")
-        return
-    }
-    #expect(group.entries.map(\.id) == ["pita", "frites"])
-    #expect(group.kcal == 200)
-    // A meal down to one food is that food.
-    #expect(items[3] == .entry(food("seul", group: "g2")))
 }
 
 @Test func theBatchCarriesTheMealNameOnlyWhenThereIsOne() {
@@ -1459,7 +1387,6 @@ private nonisolated let skyrItem = V1SavedMealItem(
     #expect(DescribedMealTotal.name("   ") == nil)
     #expect(DescribedMealTotal.name(String(repeating: "a", count: 200))?.count == 80)
 }
-
 
 @Test func aChainsFoodSaysItsDataComesFromTheChainAndForWhichCountry() {
     var bigMac = rice

@@ -137,6 +137,12 @@ struct SteelPortionPage: View {
                 if let grade = health.grade { SteelWhy(lead: String(localized: "C’est"), word: SteelFoodWords.grade(grade) + ".", reasons: SteelFoodWords.reasons(health.highlights) + health.additives.filter { $0.risk != .none }.map { ($0.name, $0.risk.label) }, size: 22) }
                 // Against the athlete's own diet, said and not only coloured.
                 ForEach(health.incompatibleDiets) { diet in Text("\(diet.label) : \(diet.reason.lowercasedFirst)").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
+                if health.grade != nil {
+                    SteelFoldedItem(name: String(localized: "Comment est calculé le score ?")) {
+                        Text([FoodHealthPresentation.sources(health), health.coverage == .partial ? FoodHealthPresentation.partialMethod : FoodHealthPresentation.method].compactMap(\.self).joined(separator: "\n"))
+                    }
+                    Text(FoodHealthPresentation.disclaimer).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                }
             }
         }
     }

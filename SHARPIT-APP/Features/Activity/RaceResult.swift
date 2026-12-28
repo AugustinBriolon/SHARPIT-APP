@@ -12,10 +12,6 @@ nonisolated struct RaceResultModel: Sendable, Equatable {
         [RaceTime.clock(durationSec), delta?.label].compactMap { $0 }.joined(separator: " · ")
     }
 
-    var spokenSummary: String {
-        [String(localized: "Temps final \(RaceTime.spoken(durationSec))"), delta?.spokenLabel].compactMap { $0 }.joined(separator: ", ")
-    }
-
     /// Nil without a time to show: the legs' sum stands in when the session carries none.
     static func make(durationSec: Double?, legs: [V1MultisportLeg], targetPerformance: String?) -> RaceResultModel? {
         let legsTotal = legs.reduce(0) { $0 + max($1.durationSec, 0) }

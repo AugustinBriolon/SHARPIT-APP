@@ -76,22 +76,8 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
         #expect(Set(hues).isDisjoint(with: pillars))
     }
     for type in sports {
-        #expect(hex(SharpitSportTone.tileGlyph(for: type)) == hex(SharpitSportTone.hue(for: type)))
         #expect(hex(SharpitSportTone.label(for: type)) == hex(SharpitColor.foreground))
     }
-}
-
-// MARK: - Posture
-
-@Test func postureMapsOntoSemanticSignalTokens() {
-    #expect(hex(SharpitPostureStyle.color(for: .steady)) == hex(SharpitColor.primary))
-    #expect(hex(SharpitPostureStyle.color(for: .push)) == hex(SharpitColor.signalRecovery))
-    #expect(hex(SharpitPostureStyle.color(for: .uncertain)) == hex(SharpitColor.signalNeutral))
-}
-
-@Test func protectIsProtectiveAmberNeverPunitiveRed() {
-    #expect(hex(SharpitPostureStyle.color(for: .protect)) == hex(SharpitColor.signalCaution))
-    #expect(hex(SharpitPostureStyle.color(for: .protect)) != hex(SharpitColor.signalRisk))
 }
 
 // MARK: - Spacing
@@ -137,7 +123,6 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
         SharpitRadius.control, SharpitRadius.tile, SharpitRadius.small,
     ]
     #expect(ladder == [20, 16, 14, 12, 10, 8])
-    #expect(SharpitRadius.panelLarge == SharpitRadius.panel)
 }
 
 @Test func cardGeometryFollowsTheReferences() {
@@ -147,14 +132,6 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
     #expect(SharpitSpacing.controlHeight == 52)
     #expect(SharpitSpacing.rowHeight == 56)
     #expect(SharpitTokens.tileSize == 44)
-}
-
-// MARK: - Ratio
-
-@Test func ratioMajorMinorSplitWhole() {
-    let whole: CGFloat = 100
-    #expect(abs(SharpitRatio.major(of: whole) + SharpitRatio.minor(of: whole) - whole) < 0.01)
-    #expect(SharpitRatio.major(of: whole) > SharpitRatio.minor(of: whole))
 }
 
 // MARK: - Typography

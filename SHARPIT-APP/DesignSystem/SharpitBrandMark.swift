@@ -12,15 +12,3 @@ extension SharpitColor {
         endPoint: .bottom
     )
 }
-
-/// The app icon's mark — six dots on a hexagon, as `SharpIt.icon` draws it — breathing while
-/// something is read before a screen can be drawn (the gate, the wizard's first read).
-struct SharpitLaunchMark: View {
-    var body: some View {
-        Image(systemName: "circle.hexagonpath.fill")
-            .font(.system(size: 40, weight: .regular))
-            .foregroundStyle(SharpitColor.brandMarkGradient)
-            .symbolEffect(.breathe, isActive: !SharpitMotion.isCalm)
-            .accessibilityLabel("Chargement")
-    }
-}

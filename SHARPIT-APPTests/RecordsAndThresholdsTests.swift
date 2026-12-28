@@ -147,7 +147,6 @@ private nonisolated func decodedPreview() throws -> V1ThresholdApplyPreview {
         #expect(preview.changes.first?.direction == .up)
         #expect(preview.changes.last?.from == "—")
         #expect(preview.estimates.windowDays == 120)
-        #expect(preview.hasChanges)
     }
 
     @Test func theKeptProposalsBecomeTheProfileChange() throws {
@@ -163,11 +162,7 @@ private nonisolated func decodedPreview() throws -> V1ThresholdApplyPreview {
     }
 
     @Test func wordsTheCard() {
-        #expect(ThresholdSuggestionReadout.applyLabel(accepted: 2, offered: 2) == "Appliquer")
-        #expect(ThresholdSuggestionReadout.applyLabel(accepted: 1, offered: 2) == "Appliquer (1)")
-        #expect(ThresholdSuggestionReadout.applyLabel(accepted: 0, offered: 2) == "Appliquer")
         #expect(ThresholdSuggestionReadout.window(120) == "Capacité démontrée sur 120 jours, pas le record de toujours.")
-        #expect(ThresholdSuggestionReadout.directionLabel(.down) == "Baisse")
     }
 
     @Test func aRefusalSaysWhyNothingWasWritten() {
@@ -233,7 +228,6 @@ private actor StubThresholdClient: AthleteProfileServing, ThresholdEstimating {
     #expect(await client.recordedFields() == [[.ftpW]])
     #expect(profile.profile.ftpW == 265)
     #expect(suggestions.revision == 1)
-    #expect(suggestions.preview?.hasChanges == false)
 }
 
 @MainActor
@@ -277,20 +271,6 @@ private nonisolated let achievementsJSON = """
         #expect(achievements.map(\.id) == ["ga1", "ga2"])
         #expect(achievements[0].activity?.id == "a1")
         #expect(achievements[1].activity == nil)
-        #expect(achievements[1].isManual)
-    }
-
-    @Test func wordsAnAchievementAsTheWebDoes() throws {
-        let achievements = try JSONDecoder().decode(
-            LossyRecordArray<V1GoalAchievement>.self,
-            from: Data(achievementsJSON.utf8)
-        ).items
-        let weekly = GoalAchievementReadout.line(achievements[0])
-        #expect(weekly.hasPrefix("42,2 km · Semaine 27 · 2026 · "))
-
-        let chrono = GoalAchievementReadout.line(achievements[1])
-        #expect(chrono.hasPrefix("42:00 · "))
-        #expect(chrono.hasSuffix(" · marqué manuellement"))
     }
 
     @Test func aReachedGoalsSingleResultIsNotListedTwice() throws {
@@ -303,17 +283,6 @@ private nonisolated let achievementsJSON = """
         #expect(GoalOrdering.recentAchievements(achievements, reachedGoalIds: []).map(\.id) == ["ga1", "ga2"])
     }
 
-    @Test func wordsPeriodsAndUnits() {
-        #expect(GoalAchievementReadout.period("2026-07") == "juillet 2026")
-        #expect(GoalAchievementReadout.period("2026") == "Année 2026")
-        #expect(GoalAchievementReadout.period("_performance") == nil)
-        #expect(GoalAchievementReadout.value(36_000, unit: "h", metricKey: nil) == "10 h")
-        #expect(GoalAchievementReadout.value(9_000, unit: "h", metricKey: nil) == "2,5 h")
-        #expect(GoalAchievementReadout.value(3, unit: "séances", metricKey: nil) == "3 séances")
-        #expect(GoalAchievementReadout.value(1, unit: "séances", metricKey: nil) == "1 séance")
-        #expect(GoalAchievementReadout.value(3_725, unit: "chrono", metricKey: nil) == "1:02:05")
-        #expect(GoalAchievementReadout.value(nil, unit: "km", metricKey: nil) == "—")
-    }
 }
 
 @Test func aRecordFigureSplitsItsUnitButNotAClock() {

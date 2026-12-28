@@ -70,16 +70,8 @@ private func day(_ id: String) -> Date { TrainingDayId.date(id)! }
     }
 
     @Test func theMenuOffersASendThenAResend() {
-        #expect(WatchPushState.notSent.menuTitle == "Envoyer sur ma montre")
-        #expect(WatchPushState.sent.menuTitle == "Renvoyer sur ma montre")
-        #expect(WatchPushState.moved.menuTitle == "Renvoyer sur ma montre")
         #expect(WatchPushState.notSent.symbolName == "applewatch")
         #expect(WatchPushState.sent.symbolName == "applewatch.and.arrow.forward")
     }
 
-    @Test func theDrawerShowsNoMenuWhenItHasNothingToOffer() {
-        #expect(SessionActionsMenu().isEmpty)
-        #expect(!SessionActionsMenu(onLink: {}).isEmpty)
-        #expect(!SessionActionsMenu(watch: SessionMenuAction(title: "Envoyer", symbolName: "paperplane") {}).isEmpty)
-    }
 }

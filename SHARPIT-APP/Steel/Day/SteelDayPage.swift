@@ -12,6 +12,7 @@ struct SteelDayPage: View {
     @State private var held = SteelHeld<Double>()
     @State private var isAnswering = false
     @Environment(\.features) private var features
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
@@ -31,7 +32,11 @@ struct SteelDayPage: View {
             .steelDays(shown, select: turn) { day in column(day, now: now) }
             // The hour held under the finger is a look ahead: coming back to the app is now again.
             .onDisappear { held.value = nil }
-            .task(id: shown) { await readWeeks() }
+            .task(id: shown) {
+                // Unread, a day spent sick was said active.
+                if !store.today.isToday { await store.status.loadDay(shown) }
+                await readWeeks()
+            }
             .navigationTitle("Jour")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -78,6 +83,7 @@ struct SteelDayPage: View {
         let heat = heat(of: sessions, on: day, hours: facts.hours)
         return
             VStack(alignment: .leading, spacing: 0) {
+            SteelSides(lift: 10) {
                 // Redrawn alone under the finger.
                 SteelDeferred {
                     let held = day == shown ? self.held.value : nil
@@ -105,11 +111,26 @@ struct SteelDayPage: View {
                 SteelGaugeRow(gauges: store.gauges(on: day).followed(features)) { kind in
                     open(.gauge(kind))
                 }.padding(.top, 6)
+            } trailing: {
                 below(facts: facts, day: day).padding(.top, 34)
             }
-            .steelColumn()
+                if sizeClass == .regular { week(around: date(of: day)).padding(.top, 44) }
+            }
+            .steelColumn(.wide)
             .padding(.top, 2)
             .padding(.bottom, 32)
+    }
+
+    /// Where the day stands in its week, on a screen with room for both; it is changed on Semaine.
+    @ViewBuilder
+    private func week(around date: Date) -> some View {
+        let offset = plan.offset(forWeekContaining: date), days = plan.weekDays(forOffset: offset)
+        if case .loaded(let entries) = plan.phase(forOffset: offset), case let sessions = SteelSessionReading.sessions(from: entries), !sessions.isEmpty {
+            VStack(alignment: .leading, spacing: 18) {
+                SteelHead(title: SteelWeekReading.title(from: plan.weekStart(forOffset: offset)))
+                SteelWeekRail(sessions: sessions, days: days, today: offset < 0 ? 9 : offset > 0 ? -1 : SteelSessionReading.weekday(.now, .current), open: { open(.session($0.id)) })
+            }
+        }
     }
 
     /// The day's heart, each session done laid over it with its own recording.
@@ -119,7 +140,7 @@ struct SteelDayPage: View {
             beats: read?.beats ?? [], moves: read?.moves ?? [],
             bouts: sessions.filter { $0.state == .done }.compactMap { session in
                 guard let start = session.hour, let minutes = session.minutes else { return nil }
-                let beats = session.activityId.flatMap { recordings.known[$0]?.measures.first { $0.kind == .heart }?.values } ?? []
+                let beats = session.activityId.flatMap { recordings[$0]?.measures.first { $0.kind == .heart }?.values } ?? []
                 return .init(start: start, hours: Double(minutes) / 60, beats: beats, effort: session.effort)
             },
             hours: hours, rest: read?.recovery?.today.restingHr ?? 55, top: topHeart ?? 188
@@ -173,7 +194,10 @@ struct SteelDayPage: View {
     @ViewBuilder
     private func below(facts: SteelDayFacts, day: String) -> some View {
         VStack(alignment: .leading, spacing: 34) {
-            if day == TrainingDayId.today(), store.hasFeeling == false, !facts.isWaitingForData { feeling }
+            // One question at a time: how the morning is, then what the plan asks.
+            if day == TrainingDayId.today(), !facts.isWaitingForData {
+                if store.hasFeeling == false { feeling } else if !SteelPlanNews.isEmpty(store.fold) { SteelPlanNews(fold: store.fold, open: open) }
+            }
             if facts.status != .active {
                 Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             } else {
@@ -188,7 +212,7 @@ struct SteelDayPage: View {
     private func done(_ session: SteelSession) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             SteelSessionLine(session: session, when: session.state == .ahead ? session.hour.map(SteelWords.clock) : nil) { open(.session(session.id)) }
-            if session.state == .done, let activity = session.activityId, let recording = recordings.known[activity], recording.hasRoute {
+            if session.state == .done, let activity = session.activityId, let recording = recordings[activity], recording.hasRoute {
                 let shown = recording.measures.first { $0.kind == recording.opening }
                 Button { open(.session(session.id)) } label: {
                     SteelRoutePlate(
@@ -214,7 +238,7 @@ struct SteelDayPage: View {
     private var feeling: some View {
         SteelWordFlow {
             SteelSentence(String(localized: "Tu te sens"), size: 26)
-            GlassWord(String(localized: "comment ?")) { open(.morning) }
+            GlassWord(SteelWords.feeling) { open(.morning(nil)) }
         }
     }
 
@@ -289,13 +313,5 @@ extension View {
     /// A page scrolls under the system's glass, at both ends.
     func steelScroll() -> some View {
         scrollIndicators(.hidden).scrollEdgeEffectStyle(.soft, for: .all)
-    }
-
-    /// One column at the design's own width, centred on an iPad.
-    func steelColumn() -> some View {
-        frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            .frame(maxWidth: 440)
-            .frame(maxWidth: .infinity)
     }
 }

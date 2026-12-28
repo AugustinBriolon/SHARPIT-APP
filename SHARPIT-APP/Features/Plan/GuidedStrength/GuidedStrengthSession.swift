@@ -73,7 +73,7 @@ struct GuidedStrengthSetTarget: Identifiable, Equatable, Codable, Sendable {
         let rounded = (value * 10).rounded() / 10
         guard rounded.isFinite else { return String(localized: "— kg") }
         if rounded == rounded.rounded() { return Int(exactly: rounded).map { "\($0) kg" } ?? String(localized: "— kg") }
-        return String(format: String(localized: "%.1f kg"), rounded).replacingOccurrences(of: ".", with: ",")
+        return String(format: String(localized: "%.1f kg"), rounded).replacingOccurrences(of: ".", with: AppLanguage.decimalMark)
     }
 
     /// Volume figure without the unit, for the Strong-style header (`3 590`).
@@ -453,8 +453,6 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         return targets[index]
     }
 
-    var isFinished: Bool { current == nil }
-
     var completedCount: Int { targets.filter(\.isDone).count }
 
     /// Completes a specific set (Strong-style tap on a row) and carries values forward.
@@ -818,4 +816,3 @@ struct GuidedStrengthRecap {
         return String(format: "%d h %02d", minutes / 60, minutes % 60)
     }
 }
-

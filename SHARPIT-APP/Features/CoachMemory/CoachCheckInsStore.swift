@@ -85,14 +85,6 @@ nonisolated enum CoachCheckInReadout {
          ("🏁", String(localized: "Suis-je dans les temps pour ma course ?"))]
     }
 
-    /// « Lu », « Ma », … in Monday-first order, for the day chips.
-    static func dayInitial(_ weekday: Int) -> String {
-        [String(localized: "Lu"), String(localized: "Ma"),
-         String(localized: "Me"), String(localized: "Je"),
-         String(localized: "Ve"), String(localized: "Sa"),
-         String(localized: "Di")][weekday - 1]
-    }
-
     static func dayName(_ weekday: Int) -> String {
         [String(localized: "lundi"), String(localized: "mardi"), String(localized: "mercredi"), String(localized: "jeudi"),
          String(localized: "vendredi"), String(localized: "samedi"), String(localized: "dimanche")][weekday - 1]

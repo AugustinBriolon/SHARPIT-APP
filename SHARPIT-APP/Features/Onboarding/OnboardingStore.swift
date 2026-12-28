@@ -104,6 +104,9 @@ final class OnboardingStore {
     private var sentIntention: OnboardingIntentionDraft?
     /// The zones the server already holds: leaving the step again, or a retry, sends only new ones.
     private var writtenInjuries: [OnboardingInjuryDraft] = []
+    private var writtenNoteIds: [String: String] = [:]
+    /// Health grounds were sent: taking the last one away is to be sent as well.
+    private var sentHealthGrounds = false
     /// Not kept across a quit: the route replaces the day's weight, so sending it twice is harmless.
     private var writtenWeightKg: Int?
     /// Set once the week is in the plan, so a retried finish never adds it twice.
@@ -204,6 +207,8 @@ final class OnboardingStore {
         createdGoalId = draft.createdGoalId
         sentIntention = draft.sentIntention
         writtenInjuries = draft.writtenInjuries ?? []
+        writtenNoteIds = draft.writtenNoteIds ?? [:]
+        sentHealthGrounds = draft.sentHealthGrounds ?? false
     }
 
     /// A source was just linked: its history is pulled now, so the week is written from it. A
@@ -449,6 +454,8 @@ final class OnboardingStore {
             guestToken: guestToken, keptWeek: keptWeek, generatedWeek: generatedWeek, weekDecided: weekDecided ? true : nil
         )
         draft.practice = practice.isEmpty ? nil : practice
+        draft.writtenNoteIds = writtenNoteIds.isEmpty ? nil : writtenNoteIds
+        draft.sentHealthGrounds = sentHealthGrounds ? true : nil
         return draft
     }
 
@@ -620,6 +627,12 @@ final class OnboardingStore {
         requestAccount()
     }
 
+    /// Back to an earlier page to correct it: the pages after it are walked again.
+    func revise(_ step: OnboardingStep) {
+        guard !isBusy, path.contains(step) else { return }
+        move(to: step)
+    }
+
     private func moveNext() {
         guard let next else { return }
         move(to: next)
@@ -772,7 +785,7 @@ final class OnboardingStore {
             // step writes them once accepted, before the first week is planned.
             if path.contains(.privacy) {
                 break
-            } else if !declared.isEmpty || !grounds.isEmpty || identity.weightKg != nil {
+            } else if !declared.isEmpty || !grounds.isEmpty || identity.weightKg != nil || !writtenInjuries.isEmpty || sentHealthGrounds {
                 enqueue(failure: String(localized: "Impossible d'enregistrer tes blessures.")) { token in
                     try await self.write(declared, token: token)
                     try await self.write(grounds, token: token)
@@ -799,17 +812,22 @@ final class OnboardingStore {
     }
 
     private func write(_ declared: [OnboardingInjuryDraft], token: String) async throws {
-        // shortcut: a zone removed or edited after it was sent stays as sent (createNote returns
-        // no id to delete by); it is corrected in Santé › Zones. Upgrade when the route returns the note.
+        // Corrected or removed since it was sent: a 10/10 left behind would still stop the week.
+        for old in writtenInjuries where !declared.contains(old) {
+            if let id = writtenNoteIds[old.bodyPart] { try await services.physicalNotes.withdrawNote(id: id, token: token) }
+            writtenNoteIds[old.bodyPart] = nil
+            writtenInjuries.removeAll { $0 == old }
+        }
         for injury in declared where !writtenInjuries.contains(injury) {
-            try await services.physicalNotes.createNote(injury.note(), token: token)
+            writtenNoteIds[injury.bodyPart] = try await services.physicalNotes.recordNote(injury.note(), token: token)
             writtenInjuries.append(injury)
         }
     }
 
     private func write(_ grounds: [HealthGroundInput], token: String) async throws {
-        guard !grounds.isEmpty else { return }
+        guard !grounds.isEmpty || sentHealthGrounds else { return }
         try await services.healthGrounds.replaceHealthGrounds(grounds, token: token)
+        sentHealthGrounds = !grounds.isEmpty
     }
 
     /// The weight typed on « Tes mesures », as today's: health data, so it follows the consent.
@@ -854,7 +872,7 @@ final class OnboardingStore {
     /// The consents are recorded like any step. With an account the week's page follows and the
     /// coach starts writing; before one, a guest athlete is opened for that (`openGuestWeek`).
     private func leavePrivacy() async {
-        // The button says it accepts the two documents (`OnboardingPrivacyStep`).
+        // The button says it accepts the two documents.
         consents.terms = true
         consents.privacy = true
         record(.privacy)
@@ -900,6 +918,8 @@ final class OnboardingStore {
         createdGoalId = nil
         sentIntention = nil
         writtenInjuries = []
+        writtenNoteIds = [:]
+        sentHealthGrounds = false
         writtenWeightKg = nil
         failedWrites = []
         landed = [:]
@@ -1226,8 +1246,6 @@ nonisolated struct OnboardingConsents: Equatable, Codable, Sendable {
     /// Apple Intelligence's note suggestions, on this iPhone only (`docs/adr/0054`); nil when the
     /// iPhone cannot run the model, so the line is not shown and nothing is recorded.
     var onDeviceSuggestions: Bool?
-
-    var requiredAccepted: Bool { terms && privacy && health }
 
     /// The page's « Tout accepter »: every box, the optional ones included, since the first
     /// week needs the AI one.

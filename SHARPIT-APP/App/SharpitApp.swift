@@ -22,7 +22,7 @@ struct SharpitApp: App {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             CrashReporting.start()
             CrashReporting.note("app.init", category: "lifecycle")
-            Task { SteelPreview.remember(isTestFlight: await AppDistribution.prepare()) }
+            Task { await AppDistribution.prepare() }
         }
         Clerk.configure(publishableKey: ClerkConfiguration.publishableKey)
         SharpitTips.configure()
@@ -68,18 +68,8 @@ struct SharpitApp: App {
     @ViewBuilder
     private var launchedApp: some View {
         #if DEBUG
-        if OnboardingDemo.isRequested {
-            OnboardingDemoHost()
-                .sharpitAppearance()
-        } else if WeeklyReviewDemo.isRequested {
-            WeeklyReviewDemoHost()
-                .sharpitAppearance()
-        } else if CoachDemo.isRequested {
-            CoachDemoHost()
-                .sharpitAppearance()
-        } else if let screen = ScreenDemo.requested {
-            ScreenDemoHost(screen: screen)
-                .sharpitAppearance()
+        if ExerciseThumbsSheet.isRequested {
+            ExerciseThumbsSheet()
         } else if SteelDemo.requested == .figures {
             SteelFiguresBench()
         } else if let state = SteelDemo.requested {
@@ -87,12 +77,6 @@ struct SharpitApp: App {
                 .sharpitAppearance()
         } else if SteelGalleryDemo.isRequested {
             SteelGallery()
-                .sharpitAppearance()
-        } else if CliniqueGalleryDemo.isRequested {
-            CliniqueGalleryHost()
-                .sharpitAppearance()
-        } else if DesignGalleryDemo.isRequested {
-            DesignGalleryHost()
                 .sharpitAppearance()
         } else {
             app

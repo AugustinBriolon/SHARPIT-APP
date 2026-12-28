@@ -20,6 +20,8 @@ final class ProviderSyncStore {
     static let staleAfter: TimeInterval = 15 * 60
 
     private(set) var state: State = .idle
+    /// Pulls that brought the athlete's data up to date: what tells an end from a pull given up.
+    private(set) var landed = 0
     private(set) var lastSyncAt: Date?
     /// False once the server says no provider is connected: there is then nothing to pull.
     private(set) var hasProviders = true
@@ -92,11 +94,13 @@ final class ProviderSyncStore {
         do {
             let token = try await tokenProvider()
             apply(try await client.sync(token: token))
+            landed += 1
             state = .idle
             quietFailures = 0
             return true
         } catch let error as SharpitAPIError where error == .rateLimited {
             // A pull ran moments ago; what the server holds is already fresh.
+            landed += 1
             state = .idle
             return false
         } catch where Self.isCancellation(error) {

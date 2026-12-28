@@ -94,37 +94,6 @@ import Testing
 }
 
 @Suite struct CoachSwipeTests {
-    @Test func aSlowDragPastAThirdGoesBack() {
-        #expect(CoachSwipe.commits(offset: 130, velocity: 0, width: 340))
-        #expect(!CoachSwipe.commits(offset: 100, velocity: 0, width: 340))
-    }
-
-    @Test func aFlickGoesBackFromAShortDistance() {
-        #expect(CoachSwipe.commits(offset: 20, velocity: 600, width: 340))
-    }
-
-    @Test func aFlickTheOtherWayNeverCommits() {
-        #expect(!CoachSwipe.commits(offset: 200, velocity: -800, width: 340))
-    }
-
-    @Test func dragsRightOneToOneAndResistsLeft() {
-        var generator = SystemRandomNumberGenerator()
-        for _ in 0..<10_000 {
-            let right = Double.random(in: 0...1_000, using: &generator)
-            #expect(CoachSwipe.offset(for: right) == right)
-            let left = -Double.random(in: 0.001...2_000, using: &generator)
-            let moved = CoachSwipe.offset(for: left)
-            // Follows the finger, less than it, and never past the resistance's ceiling.
-            #expect(moved < 0 && moved > left && moved > -300 * 0.55 / 0.55)
-            #expect(CoachSwipe.offset(for: left * 1.5) <= moved)
-        }
-    }
-
-    @Test func theProjectionMatchesApplesDeceleration() {
-        #expect(abs(CoachSwipe.projection(of: 1_000) - 499) < 0.001)
-        #expect(CoachSwipe.relativeVelocity(500, from: 100) == -5)
-        #expect(CoachSwipe.relativeVelocity(500, from: 0) == 0)
-    }
 }
 
 @MainActor
@@ -149,4 +118,3 @@ import Testing
         #expect(!CoachSubjectPick.attachment(.plannedSession).readsDone)
     }
 }
-

@@ -47,6 +47,7 @@ final class SourcePrefsStore {
             }
             prefs = answer.prefs
             phase = .loaded
+        } catch is CancellationError {
         } catch {
             if phase != .loaded { phase = .failed(String(localized: "Lecture de tes sources impossible.")) }
         }
@@ -154,6 +155,27 @@ final class SourcePrefsStore {
             // Back to what the server holds; the read corrects it further when it answers.
             prefs = before
             await load()
+        }
+    }
+}
+
+/// A source's role in words, and what it does.
+enum SourceRoleReadout {
+    static func name(of role: SourcePrefsStore.Role) -> String {
+        switch role {
+        case .primary: String(localized: "Principale")
+        case .backup: String(localized: "En renfort")
+        case .ignored: String(localized: "Ignorée")
+        }
+    }
+
+    /// The role said as what it does; an agenda's primary receives the sessions instead.
+    static func effect(of role: SourcePrefsStore.Role, in classId: String) -> String {
+        let isCalendar = classId == "calendar"
+        switch role {
+        case .primary: return isCalendar ? String(localized: "Reçoit tes séances") : String(localized: "Fait foi")
+        case .backup: return isCalendar ? String(localized: "Créneaux lus") : String(localized: "Comble les trous")
+        case .ignored: return String(localized: "Non lue")
         }
     }
 }

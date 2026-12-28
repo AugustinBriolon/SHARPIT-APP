@@ -76,37 +76,54 @@ struct SteelExercisePage: View {
 
     // MARK: - How
 
-    /// The figure, the movement in a few lines; what surrounds it opens on demand.
+    /// The figure, what the session asks, then the movement from its first stance to its last mistake:
+    /// nothing one needs under the bar waits behind a fold.
     private var how: some View {
-        let text = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name)
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             figure(height: 290)
-            if let text {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Array(text.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: 14) {
-                            Text(verbatim: "\(index + 1)").font(SteelType.font(16, weight: .medium)).monospacedDigit().opacity(0.6)
-                            Text(step).font(SteelType.label).fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.top, 10)
+            if key != nil {
+                Label("Fais glisser pour tourner autour", systemImage: "arrow.left.and.right")
+                    .font(SteelType.caption).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity).padding(.top, 4)
+                    .accessibilityHidden(true)
+            }
+            if let next { ask(next).padding(.top, 24) }
+            if let text = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name) {
+                SteelHead(title: String(localized: "Le mouvement")).padding(.top, 30)
+                SteelMoveSteps(steps: [text.setup] + text.steps).padding(.top, 14)
+                aside(String(localized: "Respiration"), symbol: "wind", [text.breathing])
+                aside(String(localized: "À éviter"), symbol: "xmark", text.mistakes)
             }
             VStack(alignment: .leading, spacing: 0) {
                 film
-                if let text {
-                    SteelFoldedItem(name: String(localized: "Position de départ")) { Text(text.setup) }
-                    SteelFoldedItem(name: String(localized: "Respiration")) { Text(text.breathing) }
-                    SteelFoldedItem(name: String(localized: "À éviter")) {
-                        VStack(alignment: .leading, spacing: 8) { ForEach(text.mistakes, id: \.self) { Text($0) } }
-                    }
-                }
                 noteLine
                 BodyCredit().padding(.top, 26)
             }
-            .padding(.top, 22)
+            .padding(.top, 26)
         }
+    }
+
+    /// « 4 × 12, 22,5 kg, 1 min 30 », and the coach's word on it.
+    private func ask(_ next: StrengthExerciseDraft) -> some View {
+        var facts = [(value: SteelLiftWords.dose(next), name: next.perSide ? String(localized: "par côté") : String(localized: "à faire"))]
+        if let kilograms = next.weightKg, kilograms > 0 { facts.append((GuidedStrengthSetTarget.kilograms(kilograms), String(localized: "charge"))) }
+        if let rest = next.restSec, rest > 0 { facts.append((PlannedSessionFormat.durationSeconds(rest), String(localized: "repos"))) }
+        return VStack(alignment: .leading, spacing: 12) {
+            SteelFacts(facts: facts)
+            if let words = next.notes, !words.isEmpty { Text(words).font(SteelType.label).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    private func aside(_ title: String, symbol: String, _ lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SteelHead(title: title)
+            ForEach(lines, id: \.self) { line in
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate).frame(width: 26).accessibilityHidden(true)
+                    Text(line).font(SteelType.label).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.top, 28)
     }
 
     private var film: some View {
@@ -141,12 +158,14 @@ struct SteelExercisePage: View {
             if let days, !days.isEmpty {
                 SteelFacts(facts: facts(days, points)).padding(.top, 22)
                 if points.count > 1 {
-                    SteelEvolution(points: points, next: points[0].measure == .estimatedMax ? asked : nil).frame(height: 150).padding(.top, 24)
-                    HStack { Text(Self.day(points[0].date)); Spacer(); Text(Self.day(points[points.count - 1].date)) }.font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                    SteelEvolution(points: points, next: points[0].measure == .estimatedMax ? asked : nil) { date in
+                        days.first { APIDate.day($0.date) == date }.map { $0.workBlocks.map(Self.said).joined(separator: ", ") }
+                    }
+                    .padding(.top, 28)
                 }
                 SteelHead(title: String(localized: "Tes séances")).padding(.top, 28)
                 ForEach(days.reversed().prefix(20)) { day in
-                    SteelItem(APIDate.day(day.date).map(Self.day) ?? day.date, day.workBlocks.map(Self.said).joined(separator: "\n"))
+                    SteelItem(APIDate.day(day.date).map(SteelEvolution.day) ?? day.date, day.workBlocks.map(Self.said).joined(separator: "\n"))
                 }
             } else if let failure {
                 Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 26)
@@ -168,7 +187,8 @@ struct SteelExercisePage: View {
             }
         }
         if let next = next?.weightKg, next > 0 { facts.append((GuidedStrengthSetTarget.kilograms(next), String(localized: "la prochaine"))) }
-        if let best = points.max(by: { $0.value < $1.value }) {
+        // With a curve, each session's figure is read on it.
+        if points.count == 1, let best = points.first {
             facts.append((ExerciseProgressionReadout.figure(best), best.measure == .estimatedMax ? String(localized: "max estimé") : String(localized: "ta meilleure")))
         }
         return facts
@@ -183,12 +203,11 @@ struct SteelExercisePage: View {
         SteelLiftWords.done(sets: block.sets, reps: block.reps, seconds: block.durationSec, kilograms: block.weightKg)
     }
 
-    private static func day(_ date: Date) -> String { date.formatted(.dateTime.day().month(.wide).locale(AppLanguage.locale)) }
-
     private func read() async {
         days = days ?? StrengthLibraryStore.shared.cachedProgression(of: name)
+        if days == nil { days = await SharpitLastAnswer.recalled { try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider) } }
         do {
-            days = try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider)
+            days = try await SharpitLastAnswer.keeping { try await StrengthLibraryStore.shared.progression(of: name, tokenProvider: tokenProvider) }
         } catch is CancellationError {
         } catch {
             if days == nil { failure = SharpitErrorGuidance.message(for: error, subject: String(localized: "La progression")) }
@@ -197,6 +216,13 @@ struct SteelExercisePage: View {
 
     // MARK: - Muscles
 
+    private func row(_ muscle: Muscle, _ rank: String, level: Double) -> some View {
+        HStack(spacing: 12) {
+            SteelMuscleSign(muscle: muscle, percent: SteelMuscleLoad(muscle: muscle, share: level).percent)
+            SteelItem(ExerciseAnatomy.muscle(muscle.rawValue), rank)
+        }
+    }
+
     private var muscles: some View {
         let work = SteelMuscles.work(name: name, catalogId: catalogId)
         var levels: [Muscle: Double] = [:]
@@ -204,8 +230,9 @@ struct SteelExercisePage: View {
         if let target = work.target { levels[target] = 0.88 }
         return VStack(alignment: .leading, spacing: 0) {
             SteelBodyFigure(muscles: levels).frame(height: 380)
-            if let target = work.target { SteelItem(ExerciseAnatomy.muscle(target.rawValue), String(localized: "surtout")) }
-            ForEach(work.others, id: \.self) { SteelItem(ExerciseAnatomy.muscle($0.rawValue), String(localized: "aussi")) }
+            if let target = work.target { row(target, String(localized: "surtout"), level: 1) }
+            // As in a session: what is only called on counts for 0.4 of what is worked.
+            ForEach(work.others, id: \.self) { row($0, String(localized: "aussi"), level: 0.4) }
             if !work.isKnown { Text("Je ne sais pas encore quels muscles il travaille.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
             if let details = ExerciseMediaCatalog.details(catalogId: catalogId, name: name) {
                 SteelItem(String(localized: "Matériel"), details.equipment.lowercasedFirst).padding(.top, 14)
@@ -214,47 +241,25 @@ struct SteelExercisePage: View {
     }
 }
 
-/// One figure a day over time, filled downwards, the load to come as a dotted line.
-private struct SteelEvolution: View {
-    let points: [ExerciseProgressionReadout.Point]
-    let next: Double?
+/// The movement on one vertical line, stance first.
+private struct SteelMoveSteps: View {
+    let steps: [String]
 
     var body: some View {
-        let ink = SteelInk.plum.color
-        Canvas { context, size in
-            guard let first = points.first, let last = points.last, last.date > first.date else { return }
-            let values = points.map(\.value) + [next].compactMap(\.self)
-            let low = values.min() ?? 0, high = values.max() ?? 1, span = max(high - low, high * 0.08, 0.1)
-            func height(_ value: Double) -> Double { 6 + (size.height * 0.8 - 6) * (1 - (value - low) / span) }
-            let spots = points.map { point in
-                CGPoint(x: 4 + (size.width - 10) * point.date.timeIntervalSince(first.date) / last.date.timeIntervalSince(first.date), y: height(point.value))
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .top, spacing: 14) {
+                    Text(verbatim: "\(index + 1)").font(SteelType.fixed(13, weight: .semibold)).monospacedDigit()
+                        .frame(width: 26, height: 26).background(SharpitColor.tile, in: .circle)
+                    Text(step).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
+                        .padding(.bottom, index == steps.count - 1 ? 0 : 18)
+                }
+                .background(alignment: .topLeading) {
+                    if index < steps.count - 1 { Rectangle().fill(SharpitColor.divider).frame(width: 2).padding(.leading, 12).padding(.top, 26) }
+                }
+                .accessibilityElement(children: .combine)
             }
-            var line = Path()
-            line.move(to: spots[0])
-            for (from, to) in zip(spots, spots.dropFirst()) {
-                let middle = (from.x + to.x) / 2
-                line.addCurve(to: to, control1: CGPoint(x: middle, y: from.y), control2: CGPoint(x: middle, y: to.y))
-            }
-            var veil = line
-            veil.addLine(to: CGPoint(x: spots[spots.count - 1].x, y: size.height))
-            veil.addLine(to: CGPoint(x: spots[0].x, y: size.height))
-            veil.closeSubpath()
-            context.fill(veil, with: .linearGradient(Gradient(colors: [ink.opacity(0.26), ink.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            if let next {
-                var aim = Path()
-                aim.move(to: CGPoint(x: 0, y: height(next)))
-                aim.addLine(to: CGPoint(x: size.width, y: height(next)))
-                context.stroke(aim, with: .color(SharpitColor.foreground.opacity(0.6)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-            }
-            let end = spots[spots.count - 1]
-            let bead = Path(ellipseIn: CGRect(x: end.x - 4, y: end.y - 4, width: 8, height: 8))
-            context.fill(bead, with: .color(.white))
-            context.stroke(bead, with: .color(.primary), lineWidth: 2)
         }
-        .accessibilityElement()
-        .accessibilityLabel(points.first?.measure.title ?? "")
-        .accessibilityValue(ExerciseProgressionReadout.change(points) ?? "")
     }
 }
 

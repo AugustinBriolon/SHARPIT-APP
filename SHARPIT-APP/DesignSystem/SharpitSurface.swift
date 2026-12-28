@@ -7,8 +7,6 @@ enum SharpitRadius {
     static let small = SharpitTokens.chipRadius
     /// Cards (`--shape-card`, SHARPIT-WEBAPP ADR-131).
     static let panel = SharpitTokens.cardShapeRadius
-    /// The ink band — same corner as a card.
-    static let panelLarge = SharpitTokens.cardShapeRadius
     /// The grey group that holds rows.
     static let inset: CGFloat = 16
     /// A row inside an inset group.

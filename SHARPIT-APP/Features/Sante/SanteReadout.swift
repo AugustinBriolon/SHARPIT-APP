@@ -15,10 +15,6 @@ enum SanteReadout {
         return Array((outside + rest).prefix(limit))
     }
 
-    static func allBiomarkers(_ count: Int) -> String {
-        String(localized: "Voir les \(count) biomarqueurs")
-    }
-
     static func title(_ key: V1HealthMarker.Key) -> String {
         switch key {
         case .restingHr: String(localized: "FC de repos")
@@ -136,23 +132,9 @@ enum SanteReadout {
         return String(localized: "\(synthesis.inNorm) repères sur \(synthesis.normed) dans leur norme")
     }
 
-    /// « 6 biomarqueurs »: the latest blood test's table.
-    static func biomarkers(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 biomarqueur") : String(localized: "\(count) biomarqueurs")
-    }
-
     /// « 9 repères »: the measured markers' table.
     static func markers(_ count: Int) -> String {
         count == 1 ? String(localized: "1 repère") : String(localized: "\(count) repères")
-    }
-
-    /// What « Partager » sends: the check-up in plain lines, one marker each.
-    static func shareText(_ overview: V1HealthOverview) -> String {
-        let lines = overview.allMarkers.map { marker in
-            let value = value(marker)
-            return "\(title(marker.key)) : \([value.text, value.unit].compactMap { $0 }.joined(separator: " "))"
-        }
-        return ([synthesis(overview.synthesis)].compactMap { $0 } + lines).joined(separator: "\n")
     }
 
     /// The Corps metric whose longer history the web keeps, for the sheet's ranges.
@@ -210,15 +192,6 @@ enum SanteReadout {
 }
 
 extension V1HealthTone {
-    /// The arrow of a change: lime when it is good news, caution to watch, muted otherwise.
-    var markColor: Color {
-        switch self {
-        case .good: SharpitColor.statusGoodMark
-        case .neutral: SharpitColor.slate
-        case .watch: SharpitColor.signalCaution
-        }
-    }
-
     /// Colour only for a semantic state (`docs/adr/0004`).
     var color: Color {
         switch self {

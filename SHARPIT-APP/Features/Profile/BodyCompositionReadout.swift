@@ -51,33 +51,3 @@ nonisolated enum BodyCompositionReadout {
         ProfileFieldFormat.decimal(value)
     }
 }
-
-/// Which way the weight has moved, and whether that is worth a word.
-nonisolated enum BodyTrend {
-    struct Reading: Equatable {
-        let label: String
-        let tone: Color
-    }
-
-    /// A scale repeats itself to within a few hundred grams, so a move under 200 g is noise.
-    /// Reporting it would turn hydration into a trend.
-    static let noiseThresholdKg = 0.2
-
-    /// The delta between the latest weigh-in and one at least a week older.
-    ///
-    /// Neutral in tone whichever way it went: SHARPIT does not know whether this athlete is
-    /// cutting or building, so a kilo is a fact, never a verdict.
-    static func weight(latest: V1BodyMeasurement, reference: V1BodyMeasurement?) -> Reading? {
-        guard let current = latest.weightKg,
-              let previous = reference?.weightKg else { return nil }
-        let delta = current - previous
-        guard abs(delta) >= noiseThresholdKg else {
-            return Reading(label: String(localized: "Stable"), tone: SharpitColor.signalNeutral)
-        }
-        let sign = delta > 0 ? "+" : "−"
-        return Reading(
-            label: sign + ProfileFieldFormat.decimal(abs(delta)) + " kg",
-            tone: SharpitColor.signalNeutral
-        )
-    }
-}

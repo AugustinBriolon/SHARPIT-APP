@@ -61,13 +61,19 @@ struct SteelPlannedPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 sentence.padding(.top, 10)
-                if !isLift { line.padding(.top, 22) }
-                VStack(alignment: .leading, spacing: 0) {
+                SteelSides(lift: 10) {
+                    if !isLift { line.padding(.top, 22) }
                     if isLift {
-                        SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed)) { looked = $0 }.padding(.top, 16)
+                        let exercises = edit.draft.exercises.filter(\.isNamed)
+                        SteelWorkedMuscles(loads: SteelMuscleLoad.of(exercises)).padding(.top, 22)
+                        SteelHead(title: SteelLiftWords.count(exercises.count)).padding(.top, 28).padding(.bottom, 4)
+                        SteelLiftPlan(exercises: exercises) { looked = $0 }
                     } else {
                         steps.padding(.top, 20)
+                        let loads = SteelMuscleLoad.of(edit.sport)
+                        if !loads.isEmpty { SteelWorkedMuscles(loads: loads).padding(.vertical, 28) }
                     }
+                } trailing: {
                     change
                     watch
                     routines
@@ -76,7 +82,7 @@ struct SteelPlannedPage: View {
                     figures.padding(.top, 36)
                 }
             }
-            .steelColumn()
+            .steelColumn(.wide)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }
@@ -85,6 +91,7 @@ struct SteelPlannedPage: View {
         .steelBarPopover(isPresented: Binding(get: { asking == .day }, set: { asking = $0 ? .day : nil }), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
         .safeAreaBar(edge: .bottom, spacing: 0) { bar }
         .steelPage()
+        .sharpitOnscreenEntity(WidgetSnapshot.link("/plan/session/\(item.id)"))
         .onChange(of: item) { _, fresh in edit.take(fresh) }
         .task(id: item.id) { last = await desk.last(like: edit.name, sport: edit.sport, before: item.date) }
         .steelSheet(item: $inner) { inner in page(inner) }
@@ -376,7 +383,7 @@ struct SteelPlannedPage: View {
     private func page(_ inner: Inner) -> some View {
         switch inner {
         case .whole:
-            SteelWholeSessionPage(original: edit.original, shown: edit.draft, load: edit.item.load) { draft in
+            SteelWholeSessionPage(item: edit.item, original: edit.original, shown: edit.draft, tokenProvider: desk.tokenProvider) { draft in
                 edit.draft = draft
                 keep()
             }
@@ -628,7 +635,7 @@ private struct SteelLastTime: View {
             Text("La dernière fois").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             Text(SteelMeasureWords.pace(of: item)).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).padding(.top, 1)
             Group {
-                if let measure = recordings.known[item.id]?.measures.first(where: { $0.kind == .heart }) { SteelRanLine(measure: measure) } else { Color.clear }
+                if let measure = recordings[item.id]?.measures.first(where: { $0.kind == .heart }) { SteelRanLine(measure: measure) } else { Color.clear }
             }
             .frame(height: 22)
             .padding(.top, 4)

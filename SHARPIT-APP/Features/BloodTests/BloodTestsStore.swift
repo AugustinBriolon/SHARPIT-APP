@@ -47,6 +47,7 @@ final class BloodTestsStore {
             phase = .loaded
             // An athlete with no test yet is kept too: an empty history is an answer.
             if fresh.isEmpty { ResponseCache.write(fresh, key: ResponseCacheKey.bloodTests, context: modelContext) }
+        } catch is CancellationError {
         } catch SharpitAPIError.unauthorized {
             phase = .unauthorized
         } catch {

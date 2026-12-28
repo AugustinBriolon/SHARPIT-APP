@@ -9,6 +9,10 @@ enum SteelDemo: String {
     case day, week, rest, sick, empty, offline, proposal, done
     /// The week with two trips over the same days.
     case crossed
+    /// Every field of a session, and one a link names three weeks away.
+    case whole, distant
+    /// A trip the plan does not fit, and the week written ahead.
+    case announced
     case session, brick, ran, rode, swam, hiked, played
     /// Strength: to come, its mobility sister, done, and
     /// the pages opened from them.
@@ -16,7 +20,7 @@ enum SteelDemo: String {
     /// The season: its year, and the pages opened from it; a race run, a chain done.
     case season, phase, race, awaited, goal, number, all, records, power, review, raced, chained
     /// The body, and the pages opened from it.
-    case body, slept, recovered, strained, fresh, sore, hurting, aching, exercising, confirming, proposed, checking, weight, pulse, aged, blood, bleeding, shared
+    case body, slept, recovered, strained, fresh, sore, hurting, aching, exercising, confirming, proposed, checking, overnight, weight, pulse, aged, blood, bleeding, shared
     /// The meals and the journal, and the pages opened from them.
     case fuel, meal, dish, serving, told, scan, aiming, diet, crafted, cooking, journal, effects, signals, morning
     /// The coach: an empty thread, a thread for each thing an answer carries, and what it keeps.
@@ -24,11 +28,13 @@ enum SteelDemo: String {
     /// The first opening, page by page, what may stop it, and Pro.
     case welcome, signin, coded, secret, asking, level, aim, you, days, spared, agreed, linked, written, consent, stopped, offer, standing
     /// « Toi », and the pages opened from it.
-    case me, profile, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
+    case me, profile, healthy, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
     /// The coach's work on the plan.
     case adjusting, adjusted, filling, writing, filled
     /// The race a session was run for.
     case linking
+    /// The toast, from its ring to its check, then to its warning.
+    case toasting
     /// The movements' pictures, taken; the figures, live.
     case figures
 
@@ -38,6 +44,45 @@ enum SteelDemo: String {
     static var requested: SteelDemo? {
         UserDefaults.standard.string(forKey: "SharpitSteelDemo").flatMap(SteelDemo.init(rawValue:))
     }
+
+    /// What the made-up athlete wrote, in the language shown: the App Store's pictures are taken in both.
+    nonisolated static func said(_ french: String) -> String { AppLanguage.current == .french ? french : english[french] ?? french }
+
+    nonisolated private static let english = [
+        "5:20 à 5:38": "5:20 to 5:38",
+        "5:38 à 6:48": "5:38 to 6:48",
+        "Seuil": "Threshold",
+        "Niveau athlète": "Athlete level",
+        "Zone saine": "Healthy range",
+        "Dans la norme": "In range",
+        "Moyenne de ton âge": "Average for your age",
+        "Épaules enroulées": "Rounded shoulders",
+        "Bassin": "Hips",
+        "Course": "Run",
+        "Crémet d’Anjou": "Fromage frais",
+        "Clémentine": "Clementine",
+        "Squat gobelet": "Goblet squat",
+        "Foulées de Noël": "Christmas 10K",
+        "10 km en 45:00": "10 km in 45:00",
+        "Course · Tempo": "Run · Tempo",
+        "Jus d’orange": "Orange juice",
+        "Dorade": "Sea bream",
+        "Salade de lentilles": "Lentil salad",
+        "Dorade et salade": "Sea bream and salad",
+        "Soupe julienne": "Vegetable soup",
+        "Fromage de brebis": "Sheep’s cheese",
+        "Pain": "Bread",
+        "Il te manque des glucides.": "You’re short on carbs.",
+        "145 g sur 300, et une course demain.": "145 g of 300, and a run tomorrow.",
+        "Du riz ou du pain avec ta soupe.": "Rice or bread with your soup.",
+        "Descends en 3 secondes.": "Lower for 3 seconds.",
+        "Je garde le tempo ?": "Keep the tempo?",
+        "Comment était ma nuit ?": "How was my night?",
+        "Agitée : tu as passé 1 h 36 éveillé. Ta forme tient, mais ne force pas ce soir.": "Restless: you spent 1 h 36 awake. Your form holds, but don’t push tonight.",
+        "Jambes lourdes, je garde le tempo ?": "Heavy legs, do I keep the tempo?",
+        "Tempo, ce soir": "Tempo, tonight",
+        "Oui, mais plus court. Douze minutes de tempo suffisent.": "Yes, but shorter. Twelve minutes of tempo are enough.",
+    ]
 
     /// Jour's own store over the made-up day, for a test.
     static func dayStore(_ state: SteelDemo) -> SteelDayStore {
@@ -78,20 +123,30 @@ struct SteelDemoHost: View {
             status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoMemory(isCrossed: state == .crossed),
             goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services, coach: SteelCoachDemo.services(), me: SteelMeDemo.services(),
             tokenProvider: { "demo" }, modelContext: nil
-        ) { tab in
-            Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
-        }
+        )
         .environment(dock)
         .environment(router)
         .environment(toastCenter)
         .environment(Clerk.shared)
         .environment(\.locale, AppLanguage.locale)
+        .overlay(alignment: .top) { SharpitToastHost(center: toastCenter) }
         .task {
-            if [.week, .crossed, .session, .brick, .lift, .mobility, .chained].contains(state) { router.select(.plan) }
+            while state == .toasting, !Task.isCancelled {
+                for isGood in [true, false] {
+                    let token = toastCenter.begin(String(localized: "Synchronisation…"))
+                    try? await Task.sleep(for: .seconds(2))
+                    toastCenter.settle(token, isGood ? String(localized: "Synchronisé") : String(localized: "Synchronisation impossible"), tone: isGood ? .success : .error)
+                    try? await Task.sleep(for: .seconds(isGood ? 3 : 4.5))
+                }
+            }
+        }
+        .task {
+            if [.week, .crossed, .session, .brick, .lift, .mobility, .chained, .distant, .announced].contains(state) { router.select(.plan) }
             if state == .season { router.select(.activity) }
             if state == .body { router.select(.body) }
             // As a link or a notification would.
             if state == .session { router.pendingPlannedSessionId = "tempo" }
+            if state == .distant { router.pendingPlannedSessionId = "distant" }
             if state == .lift || state == .mobility { router.pendingPlannedSessionId = state.rawValue }
             if let id = state.activityId { router.openActivity(id: id) }
         }
@@ -124,6 +179,10 @@ struct SteelDemoDay: SteelDayServing, SteelHeartReading {
         var day = try await FixtureTodayClient().today(trainingDayId: trainingDayId, token: token)
         day.verdict.instruction = String(localized: "Ta nuit a été courte, reste facile.")
         if state == .empty { day.empty = V1TodayEmpty(title: "", message: nil, code: .noContent, webURL: "") }
+        if state == .announced {
+            day.planHorizon = .init(startDate: SteelPlanDemo.day(7), sessionCount: 4)
+            day.travelConflict = .init(travelId: "t", type: .travel, name: "Lyon", startDate: SteelPlanDemo.day(1), endDate: SteelPlanDemo.day(2), trainingConstraint: .allCases[0], sessionCount: 2)
+        }
         if state == .proposal {
             day.morningProposal = V1TodayMorningProposal(
                 decisionId: "d", sessionId: "tempo", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
@@ -163,7 +222,7 @@ struct SteelDemoDay: SteelDayServing, SteelHeartReading {
     }
 
     func effort(trainingDayId _: String, token _: String) async throws -> V1EffortResponse {
-        guard state != .empty, let effort = await ScreenDemoHost.effort else { throw SharpitAPIError.server }
+        guard state != .empty, let effort = await SteelDemoEffort.effort else { throw SharpitAPIError.server }
         return effort
     }
 
@@ -201,7 +260,7 @@ actor SteelDemoPlan: SteelPlanServing {
             V1PlannedSessionStep(key: "\(kind)-\(label)", label: EnduranceStepDraft.Kind(rawValue: kind)?.label ?? String(localized: "Endurance"), detail: label, target: target, kind: kind, seconds: minutes * 60)
         }
         let tempo = V1PlannedSessionBreakdown(steps: [
-            step("warmup", 10, "10 min"), step("interval", 22, "22 min", "5:20 à 5:38"), step("cooldown", 8, "8 min"),
+            step("warmup", 10, "10 min"), step("interval", 22, "22 min", SteelDemo.said("5:20 à 5:38")), step("cooldown", 8, "8 min"),
         ])
         let steps = try? JSONDecoder().decode(JSONValue.self, from: Data(#"""
         {"version":1,"sport":"RUN","blocks":[{"kind":"step","step":{"kind":"warmup","duration":{"type":"time","seconds":480}}},
@@ -223,7 +282,7 @@ actor SteelDemoPlan: SteelPlanServing {
         ])
         let off = V1PlannedSessionBreakdown(steps: [step("steady", 3, "3 min"), step("interval", 9, "9 min", "5:20–5:38/km"), step("cooldown", 3, "3 min")])
         let long = V1PlannedSessionBreakdown(steps: [
-            step("warmup", 10, "10 min"), step("steady", 50, "50 min", "5:38 à 6:48"), step("cooldown", 5, "5 min"),
+            step("warmup", 10, "10 min"), step("steady", 50, "50 min", SteelDemo.said("5:38 à 6:48")), step("cooldown", 5, "5 min"),
         ])
         var week = [
             V1PlannedSessionItem(id: "loose", date: day(-1), title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30),
@@ -239,18 +298,19 @@ actor SteelDemoPlan: SteelPlanServing {
                 conditions: V1SessionConditions(advisories: [], weather: V1SessionWeather(minTemperatureC: 6, maxTemperatureC: 6, maxPrecipitationProbabilityPct: 10, maxWindMps: 3.3))
             ))
         }
+        // Opened by itself, it must stand in this week: tomorrow is another one on a Sunday.
         week.append(V1PlannedSessionItem(
-            id: "lift", date: day(1), startTime: "17:00", title: String(localized: "Renfo"), type: "STRENGTH", durationMin: 45, intensity: "ENDURANCE", load: 30,
+            id: "lift", date: day(state == .lift ? 0 : 1), startTime: "17:00", title: String(localized: "Renfo"), type: "STRENGTH", durationMin: 45, intensity: "ENDURANCE", load: 30,
             strengthPrescription: SteelStrengthDemo.prescription, rationale: String(localized: "Deux renfos par semaine protègent tes genoux.")
         ))
         week.append(V1PlannedSessionItem(
-            id: "mobility", date: day(2), startTime: "12:30", title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30, strengthPrescription: SteelStrengthDemo.stretches
+            id: "mobility", date: day(state == .mobility ? 0 : 2), startTime: "12:30", title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30, strengthPrescription: SteelStrengthDemo.stretches
         ))
         if state == .brick {
             week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, breakdown: ride, brickGroupId: "b", brickOrder: 0, isKey: true))
             week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, breakdown: off, brickGroupId: "b", brickOrder: 1))
         }
-        week.append(V1PlannedSessionItem(id: "asked", date: today, startTime: "07:00", title: "Course · Tempo", type: "RUN", durationMin: 45, intensity: "THRESHOLD", load: 40, completed: true, activityId: "ran", breakdown: V1PlannedSessionBreakdown(steps: [
+        week.append(V1PlannedSessionItem(id: "asked", date: today, startTime: "07:00", title: SteelDemo.said("Course · Tempo"), type: "RUN", durationMin: 45, intensity: "THRESHOLD", load: 40, completed: true, activityId: "ran", breakdown: V1PlannedSessionBreakdown(steps: [
             step("warmup", 15, "15 min"), step("interval", 20, "20 min", "5:20–5:38/km"), step("cooldown", 10, "10 min"),
         ])))
         week.append(V1PlannedSessionItem(
@@ -261,6 +321,7 @@ actor SteelDemoPlan: SteelPlanServing {
             week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, completed: true, activityId: "rode", breakdown: ride, brickGroupId: "b", brickOrder: 0))
             week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, completed: true, activityId: "ran", breakdown: off, brickGroupId: "b", brickOrder: 1))
         }
+        if state == .distant { week.append(V1PlannedSessionItem(id: "distant", date: day(24), startTime: "09:00", title: String(localized: "Sortie longue"), type: "RUN", durationMin: 90, load: 80)) }
         for past in 1...7 {
             week.append(V1PlannedSessionItem(id: "p\(past)", date: day(-7 * past), type: "RUN", durationMin: 120 + past * 17, load: 90))
         }
@@ -305,7 +366,13 @@ private enum SteelDemoRecording {
          {"kind":"transition","label":"T1","durationSec":262},
          {"kind":"bike","label":"Vélo","durationSec":11400,"distanceM":90000,"avgHr":139,"sourceActivityId":"rode","pacing":{"unit":"kmh","firstHalf":28.9,"secondHalf":27.8,"changePct":3.8}},
          {"kind":"transition","label":"T2","durationSec":198},
-         {"kind":"run","label":"Course","durationSec":6430,"distanceM":21100,"avgHr":156,"sourceActivityId":"ran","pacing":{"unit":"sec_per_km","firstHalf":298,"secondHalf":311,"changePct":4.4}}]}
+         {"kind":"run","label":"Course","durationSec":6430,"distanceM":21100,"avgHr":156,"sourceActivityId":"ran","pacing":{"unit":"sec_per_km","firstHalf":298,"secondHalf":311,"changePct":4.4}}],"load":{"tss":310,"recoveryHours":48}},
+        "multisportLegs":[
+         {"kind":"swim","label":"Natation","durationSec":2110,"distanceM":1900,"avgHr":148},
+         {"kind":"transition","label":"T1","durationSec":262,"movingDurationSec":170,"transitionIndex":1},
+         {"kind":"bike","label":"Vélo","durationSec":11400,"distanceM":90000,"avgHr":139,"elevationM":640},
+         {"kind":"transition","label":"T2","durationSec":198,"movingDurationSec":120,"transitionIndex":2},
+         {"kind":"run","label":"Course","durationSec":6430,"distanceM":21100,"avgHr":156}]
         """#
         case "played": #"""
         "type":"OTHER","sport":"soccer","title":"Vincennes Football","duration":3260,"rpe":7,"measures":{"distanceM":5840,"avgHr":147,"maxHr":176,"maxSpeedMps":7.1,"calories":612}
@@ -316,7 +383,7 @@ private enum SteelDemoRecording {
         default: #"""
         "type":"RUN","title":"Course","duration":2412,"load":47,"rpe":4,"runMetrics":{"distanceM":7410,"elevationM":25,"paceSecPerKm":326,"avgHr":151,"avgCadence":161,"avgPower":366},
         "weather":"{\"avgTempC\":11}","loadImpact":{"ratio":1.6,"ctl":29,"band":"HIGH"},
-        "plannedSession":{"id":"asked","title":"Course · Tempo","analysis":{"complianceScore":75,"verdict":"LONGER","summary":"Le tempo a pris sur l’échauffement.","strengths":["Allure tenue 34 min, à 5:18","Cœur stable, sans dérive"],"improvements":["14 min de tempo en trop, prises sur l’échauffement et la fin"],"recommendation":"La prochaine fois, garde tes 15 min d’échauffement et coupe le tempo à 20."}}
+        "plannedSession":{"id":"asked","title":"\#(SteelDemo.said("Course · Tempo"))","analysis":{"complianceScore":75,"verdict":"LONGER","summary":"Le tempo a pris sur l’échauffement.","strengths":["Allure tenue 34 min, à 5:18","Cœur stable, sans dérive"],"improvements":["14 min de tempo en trop, prises sur l’échauffement et la fin"],"recommendation":"La prochaine fois, garde tes 15 min d’échauffement et coupe le tempo à 20."}}
         """#
         }
         return try JSONDecoder().decode(V1ActivityDetail.self, from: Data(#"{"id":"\#(id)","date":"\#(start)",\#(body)}"#.utf8))
@@ -346,7 +413,10 @@ private enum SteelDemoRecording {
             let height = id == "hiked" ? 1_500 + 700 * pow(sin(min(1, u * 1.05) * .pi), 1.4) - 420 * u + 40 * sin(u * 21) : 40 + 6 * sin(u * 9)
             let speed = id == "played" ? max(0, 1.8 + 2.9 * sin(u * 130) * sin(u * 17)) : metres / seconds * (1 + 0.1 * sin(u * 24) + 0.12 * (u - 0.5))
             let watts = id == "rode" ? #","watts":\#(101 + 22 * sin(u * 55) + 14 * sin(u * 23))"# : ""
-            samples.append(#"{"t":\#(u * seconds),"d":\#(id == "swam" ? 0 : u * metres),"alt":\#(height),"hr":\#(beats),"speed":\#(id == "swam" ? 0 : speed)\#(watts)}"#)
+            // The ground covered at that very speed, so that no two kilometres are alike.
+            func covered(_ u: Double) -> Double { u + 0.1 * (1 - cos(24 * u)) / 24 + 0.06 * (u * u - u) }
+            let run = id == "played" ? u : covered(u) / covered(1)
+            samples.append(#"{"t":\#(u * seconds),"d":\#(id == "swam" ? 0 : run * metres),"alt":\#(height),"hr":\#(beats),"speed":\#(id == "swam" ? 0 : speed)\#(watts)}"#)
             let turn = u * 2 * .pi * 0.94
             let reach = 1 + 0.22 * sin(turn * 3) + 0.08 * sin(turn * 7)
             path.append("[\(48.8370 + 0.0082 * reach * cos(turn)),\(2.4330 + 0.0150 * reach * sin(turn))]")
@@ -384,7 +454,7 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
         }
         if state == .season {
             done.append(V1ActivityListItem(id: "raced", type: .triathlon, date: ago(73), title: "Triathlon de Versailles", duration: 20_400, load: 310, rpe: 9))
-            done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(2), title: "Foulées de Noël", duration: 2_781, load: 60, rpe: 8, distanceM: 10_000))
+            done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(2), title: SteelDemo.said("Foulées de Noël"), duration: 2_781, load: 60, rpe: 8, distanceM: 10_000))
             done.append(V1ActivityListItem(id: "swam", type: .swim, date: ago(8), title: String(localized: "Natation"), duration: 2_700, rpe: 5, distanceM: 2_200))
             done.append(V1ActivityListItem(id: "lifted", type: .strength, date: ago(7), title: String(localized: "Renfo"), duration: 1_812, rpe: 6))
         }
@@ -399,6 +469,13 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
 
     func activity(id: String, token _: String) async throws -> V1ActivityDetail { try await SteelDemoRecording.detail(id) }
     func activityStream(id: String, token _: String) async throws -> V1ActivityStreamPayload { try await SteelDemoRecording.stream(id) }
+    func multisportStreams(id: String, token _: String) async throws -> [V1MultisportLegStream] {
+        var legs: [V1MultisportLegStream] = []
+        for (leg, own) in zip(try await SteelDemoRecording.detail(id).multisportLegs.filter { $0.kind != "transition" }, ["swam", "rode", "ran"]) {
+            legs.append(V1MultisportLegStream(leg: leg, stream: try await SteelDemoRecording.stream(own)))
+        }
+        return legs
+    }
     func generateNarrative(id _: String, token _: String) async throws -> V1ActivityDetail { throw SharpitAPIError.server }
     func createActivity(_: [String: JSONValue], token _: String) async throws -> String { "lifted" }
     func updateActivity(id _: String, fields _: [String: JSONValue], token _: String) async throws {}

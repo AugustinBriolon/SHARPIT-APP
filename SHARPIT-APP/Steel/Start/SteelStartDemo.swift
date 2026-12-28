@@ -5,7 +5,7 @@ import SwiftUI
 enum SteelStartDemo {
     static func page(_ state: SteelDemo) -> AnyView? {
         switch state {
-        case .welcome: AnyView(SteelWelcomePage(start: {}, signIn: {}))
+        case .welcome: AnyView(SteelWelcomeDemo())
         case .signin: AnyView(SteelSignInPage(reason: String(localized: "Un compte, et elle te suit partout.")))
         case .coded: AnyView(SteelSignInPage(flow: {
             let flow = SteelSignInFlow(step: .code(email: "toi@exemple.fr"))
@@ -38,7 +38,7 @@ enum SteelStartDemo {
 
 private struct SteelFirstDemo: View {
     let step: OnboardingStep
-    @State private var store = OnboardingDemoHost.store()
+    @State private var store = OnboardingDemo.store()
 
     var body: some View {
         SteelFirstPage(store: store, appleHealth: AppleHealthSource(reader: HealthKitReader(), client: SharpitClient()), tokenProvider: { "demo" }) {}
@@ -50,6 +50,7 @@ private struct SteelFirstDemo: View {
                     "bike": OnboardingPractice(span: .underOneYear, sessionsPerWeek: 1, continuousMin: 180),
                 ]
                 (store.intention.discipline, store.intention.formatKey, store.intention.raceLocation) = (.triathlon, "TRI_L", "Lacanau")
+                store.intention.isRaceDateSaid = true
                 if step.rawValue > OnboardingStep.identity.rawValue { (store.identity.sex, store.identity.birthDate, store.identity.heightCm, store.identity.weightKg) = (.male, SteelAge.birth(atAge: 25), 185, 82) }
                 if step == .injuries {
                     var knee = OnboardingInjuryDraft(bodyPart: "Genou", side: .left)
@@ -59,5 +60,11 @@ private struct SteelFirstDemo: View {
                 store.showForDemo(step)
             }
     }
+}
+
+/// The welcome with the sheet its second button opens.
+private struct SteelWelcomeDemo: View {
+    @State private var isSigningIn = false
+    var body: some View { SteelWelcomePage(start: {}, signIn: { isSigningIn = true }).sheet(isPresented: $isSigningIn) { SteelSignInPage() } }
 }
 #endif

@@ -32,23 +32,29 @@ enum SteelMuscles {
         return effort.mapValues { $0 / most }
     }
 
-    /// « Tu as fait travailler ton dos, tes fessiers et tes cuisses. », hardest first.
-    static func said(_ works: [(work: Work, sets: Int)]) -> String? {
-        var effort: [Zone: Double] = [:]
-        for (work, sets) in works {
-            for (rank, muscles) in [(1, [work.target].compactMap(\.self)), (0.4, work.others)] as [(Double, [Muscle])] {
-                for zone in Set(muscles.map(Zone.init)) { effort[zone, default: 0] += Double(sets) * rank }
-            }
+    /// The same for a sport, by what a point of its load costs each muscle: the server's own table
+    /// (`ENDURANCE_SETS_PER_TSS`), so a session promises what the freshness will say.
+    static func shares(of sport: V1ActivityType) -> [Muscle: Double] {
+        let cost: [Muscle: Double] = switch sport {
+        case .run: run
+        case .bike: bike
+        case .swim: swim
+        case .hike: [.quads: 1 / 50, .calves: 1 / 60, .glutes: 1 / 60]
+        case .triathlon: run.merging(bike, uniquingKeysWith: +).merging(swim, uniquingKeysWith: +)
+        case .strength, .other: [:]
         }
-        guard let most = effort.values.max(), most > 0 else { return nil }
-        let said = Zone.allCases.filter { effort[$0, default: 0] >= most * 0.4 }.sorted { effort[$0, default: 0] > effort[$1, default: 0] }.prefix(3).map(\.said)
-        return String(localized: "Tu as fait travailler \(said.formatted(.list(type: .and).locale(AppLanguage.locale))).")
+        let most = cost.values.max() ?? 1
+        return cost.mapValues { $0 / most }
     }
+
+    private static let run: [Muscle: Double] = [.quads: 1 / 14, .calves: 1 / 12, .hamstrings: 1 / 20, .glutes: 1 / 24]
+    private static let bike: [Muscle: Double] = [.quads: 1 / 35, .glutes: 1 / 50, .hamstrings: 1 / 80, .calves: 1 / 100]
+    private static let swim: [Muscle: Double] = [.lats: 1 / 40, .delts: 1 / 40, .triceps: 1 / 60, .upperBack: 1 / 60]
 
     /// « tes mollets », inside a sentence.
     static func said(_ muscle: Muscle) -> String { Zone(muscle).said }
 
-    private enum Zone: CaseIterable {
+    private enum Zone {
         case back, chest, shoulders, arms, belly, glutes, thighs, calves
 
         init(_ muscle: Muscle) {

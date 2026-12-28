@@ -15,7 +15,7 @@ struct SteelRecoveryPage: View {
 
     var body: some View {
         SteelDayLeaf(
-            day: shown, marker: store.day.marker(.recovery),
+            day: shown, marker: store.day.marker(.recovery), width: .wide,
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ta récupération"), symbol: "heart"))) },
             refresh: { await store.day.read(shown) }, select: { turned = $0 }
         ) { page($0) }
@@ -26,19 +26,30 @@ struct SteelRecoveryPage: View {
     @ViewBuilder
     private func page(_ day: String) -> some View {
         let recovery = store.day.reads[day]?.recovery
+        SteelSides(lift: 22) {
         if let recovery, let score = recovery.readinessScore {
             SteelAnswer(value: "\(Int(score.rounded()))", of: String(localized: "sur 100")) { SteelSentence(recovery.rationale.first ?? recovery.signal.label, size: 22) }
             SteelStraight(at: min(1, max(0, score / 100)), range: Self.sound, ink: .moss).padding(.top, 10)
             SteelEnds(from: String(localized: "à plat"), to: String(localized: "prêt")).padding(.top, 2)
+            if let ahead = Self.ahead(recovery.estimatedRecoveryDays) { Text(ahead).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
             parts(recovery, day)
         } else if recovery == nil {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta récupération")) { Task { await store.day.read(day) } }
         } else {
             SteelSentence(recovery?.isCalibrating == true ? String(localized: "J’apprends ton rythme, encore quelques nuits.") : String(localized: "Pas encore de lecture ce matin."), size: 26).padding(.top, 8)
         }
+        } trailing: {
         if let recovery { signs(recovery) }
         if day == TrainingDayId.today(), store.day.hasFeeling == false { feeling.padding(.top, 34) }
         if recovery?.readinessScore != nil { past(day) }
+        }
+    }
+
+    /// Nothing is said once the body is recovered: the mark above says it.
+    nonisolated static func ahead(_ days: Double?) -> String? {
+        guard let days, days > 0 else { return nil }
+        let whole = Int(days.rounded(.up))
+        return whole == 1 ? String(localized: "Tu devrais être remis demain.") : String(localized: "Tu devrais être remis dans \(whole) jours.")
     }
 
     /// What stood out this morning, and what the reading rests on.
@@ -97,7 +108,7 @@ struct SteelRecoveryPage: View {
     private var feeling: some View {
         SteelWordFlow {
             SteelSentence(String(localized: "Tu te sens"), size: 26)
-            GlassFaces(name: String(localized: "Ton ressenti"), text: String(localized: "comment ?"), faces: .feelings, chosen: nil) { place in
+            GlassFaces(name: String(localized: "Ton ressenti"), text: SteelWords.feeling, faces: .feelings, chosen: nil) { place in
                 withAnimation(.smooth) { store.day.answer(SessionFeeling.allCases[place]) { open(.feelingSaved) } }
             }
         }

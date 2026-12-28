@@ -15,10 +15,14 @@ nonisolated struct SteelGround: Sendable {
 
     static let daySize = CGSize(width: 354, height: 190)
     static let pageSize = CGSize(width: 354, height: 290)
+    /// Under the bar and behind the name of its page: the route keeps to the middle.
+    static let headSize = CGSize(width: 440, height: 400)
 
     enum Use: Hashable, Sendable {
         /// The plate of a session, from the day's size to the page's.
         case plate
+        /// The head of a session's page, and its posters.
+        case head
     }
 }
 
@@ -32,7 +36,6 @@ final class SteelGrounds {
         var use: SteelGround.Use
     }
 
-    // shortcut: kept in memory only, so each launch asks MapKit once more; write them to disk if the plate is seen arriving too often.
     private var cuts: [Key: SteelGround] = [:]
     @ObservationIgnored private var cutting: Set<Key> = []
 
@@ -42,8 +45,17 @@ final class SteelGrounds {
         let key = Key(id: id, use: use)
         guard cuts[key]?.light == nil, route.count > 8, cutting.insert(key).inserted else { return }
         defer { cutting.remove(key) }
-        guard let ground = await SteelEngraver.engrave(route, for: use) else { return }
+        // The course stands at once, the streets come under it.
+        if cuts[key] == nil { cuts[key] = await SteelEngraver.lay(route, for: use) }
+        guard let ground = await SteelEngraver.engrave(route, of: id, for: use) else { return }
         withAnimation(.easeOut(duration: 0.4)) { cuts[key] = ground }
+    }
+
+    /// Draws a map ahead and leaves it on the disk: in memory, a week of them would weigh a hundred megabytes.
+    func keep(_ id: String, route: [V1ActivityCoordinate], for use: SteelGround.Use) async {
+        let key = Key(id: id, use: use)
+        guard cuts[key]?.light == nil, route.count > 8, !cutting.contains(key) else { return }
+        await SteelEngraver.keep(route, of: id, for: use)
     }
 }
 
@@ -68,39 +80,93 @@ nonisolated enum SteelEngraver {
             return Framing(unitsPerPoint: page, zoom: zoom, canvas: CGSize(
                 width: SteelGround.pageSize.width * zoom + 12, height: max(SteelGround.pageSize.height, SteelGround.daySize.height * zoom) + 12
             ))
+        case .head:
+            // Clear of the bar above and of the page below.
+            let head = SteelGround.headSize
+            return Framing(unitsPerPoint: max(width / Double(head.width - 150), height / Double(head.height - 215), 0.5), zoom: 1, canvas: head)
         }
     }
 
+    /// The course alone, before its streets.
     @concurrent
-    static func engrave(_ route: [V1ActivityCoordinate], for use: SteelGround.Use) async -> SteelGround? {
-        let marks = route.map { MKMapPoint(CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)) }
+    static func lay(_ route: [V1ActivityCoordinate], for use: SteelGround.Use) async -> SteelGround? {
+        let marks = marks(of: route)
+        guard let (bounds, _, framing) = area(of: marks, for: use) else { return nil }
+        let xs = SteelMeasureReading.resampled(marks.map { ($0.x - bounds.midX) / framing.unitsPerPoint }, reach: reach(marks.count))
+        let ys = SteelMeasureReading.resampled(marks.map { ($0.y - bounds.midY) / framing.unitsPerPoint }, reach: reach(marks.count))
+        return SteelGround(light: nil, dark: nil, size: framing.canvas, way: zip(xs, ys).map { CGPoint(x: $0, y: $1) }, zoom: framing.zoom)
+    }
+
+    @concurrent
+    static func engrave(_ route: [V1ActivityCoordinate], of id: String, for use: SteelGround.Use) async -> SteelGround? {
+        guard let bare = await lay(route, for: use), let (_, area, framing) = area(of: marks(of: route), for: use) else { return nil }
+        async let light = picture(of: area, size: framing.canvas, .light, session: id)
+        async let dark = picture(of: area, size: framing.canvas, .dark, session: id)
+        return await SteelGround(light: light, dark: dark, size: bare.size, way: bare.way, zoom: bare.zoom)
+    }
+
+    @concurrent
+    static func keep(_ route: [V1ActivityCoordinate], of id: String, for use: SteelGround.Use) async {
+        guard let (_, area, framing) = area(of: marks(of: route), for: use) else { return }
+        for style in [UIUserInterfaceStyle.light, .dark] where !SteelGroundShelf.has(name(id, area, style)) {
+            _ = await picture(of: area, size: framing.canvas, style, session: id)
+        }
+    }
+
+    private static func marks(of route: [V1ActivityCoordinate]) -> [MKMapPoint] {
+        route.map { MKMapPoint(CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)) }
+    }
+
+    private static func area(of marks: [MKMapPoint], for use: SteelGround.Use) -> (bounds: MKMapRect, area: MKMapRect, framing: Framing)? {
         guard let first = marks.first else { return nil }
         let bounds = marks.dropFirst().reduce(MKMapRect(origin: first, size: .init())) { $0.union(MKMapRect(origin: $1, size: .init())) }
         let framing = framing(width: bounds.width, height: bounds.height, for: use)
         let (width, height) = (Double(framing.canvas.width) * framing.unitsPerPoint, Double(framing.canvas.height) * framing.unitsPerPoint)
+        return (bounds, MKMapRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height), framing)
+    }
 
-        let area = MKMapRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height)
-        async let light = picture(of: area, size: framing.canvas, .light)
-        async let dark = picture(of: area, size: framing.canvas, .dark)
-        let xs = SteelMeasureReading.resampled(marks.map { ($0.x - bounds.midX) / framing.unitsPerPoint }, reach: reach(marks.count))
-        let ys = SteelMeasureReading.resampled(marks.map { ($0.y - bounds.midY) / framing.unitsPerPoint }, reach: reach(marks.count))
-        return await SteelGround(light: light, dark: dark, size: framing.canvas, way: zip(xs, ys).map { CGPoint(x: $0, y: $1) }, zoom: framing.zoom)
+    /// A course drawn again, or framed another way, is another map.
+    static func name(_ id: String, _ area: MKMapRect, _ style: UIUserInterfaceStyle) -> String {
+        "\(id)-\(Int(area.midX))-\(Int(area.midY))-\(Int(area.width))-\(style == .dark ? "dark" : "light")"
     }
 
     /// Calms the jitter of the GPS without cutting its corners.
     private static func reach(_ count: Int) -> Double { max(1, Double(count) / Double(SteelMeasure.points)) }
 
-    private static func picture(of area: MKMapRect, size: CGSize, _ style: UIUserInterfaceStyle) async -> CGImage? {
+    private static func picture(of area: MKMapRect, size: CGSize, _ style: UIUserInterfaceStyle, session id: String) async -> CGImage? {
+        let name = name(id, area, style)
+        if let kept = SteelGroundShelf.read(name) { return kept }
         let options = MKMapSnapshotter.Options()
         options.mapRect = area
-        options.size = size
+        // MapKit draws nothing at a scale the screen does not have: twice on an iPad and on some iPhones. The plate is then
+        // drawn larger, which gives back the detail; an iPad also shows it larger.
+        let (screen, isPad) = await MainActor.run { (UIScreen.main.scale, UIDevice.current.userInterfaceIdiom == .pad) }
+        let grown = isPad ? SteelDoneHero.widest : max(1, 3 / screen)
+        options.size = CGSize(width: size.width * grown, height: size.height * grown)
         let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         look.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = look
         options.traitCollection = UITraitCollection {
             $0.userInterfaceStyle = style
-            $0.displayScale = 3
+            $0.displayScale = screen
         }
-        return try? await MKMapSnapshotter(options: options).start().image.cgImage
+        guard let drawn = try? await MKMapSnapshotter(options: options).start().image.cgImage else { return nil }
+        SteelGroundShelf.write(drawn, name)
+        return drawn
+    }
+}
+
+/// The maps already drawn, beside the sessions they belong to: they leave with them at sign-out.
+nonisolated enum SteelGroundShelf {
+    static func has(_ name: String) -> Bool { ActivityDiskCache.shared.has(.map, id: name) }
+
+    /// Decoded here, off the main thread, not at the first drawing.
+    static func read(_ name: String) -> CGImage? {
+        ActivityDiskCache.shared.read(.map, id: name).flatMap { UIImage(data: $0.data)?.preparingForDisplay()?.cgImage }
+    }
+
+    static func write(_ picture: CGImage, _ name: String) {
+        guard let data = UIImage(cgImage: picture).heicData() else { return }
+        ActivityDiskCache.shared.write(data, .map, id: name)
     }
 }

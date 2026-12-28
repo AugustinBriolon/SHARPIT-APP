@@ -22,7 +22,6 @@ private func replacing(_ key: String, with value: JSONValue, in part: JSONValue)
     let blocks = try #require(workout.endurancePrescription?.blocks)
     #expect(blocks.map(\.repeats) == [1, 6, 1])
     #expect(blocks[1].steps.map(\.kind) == ["interval", "recovery"])
-    #expect(CoachWorkoutFormat.stepDetail(blocks[1].steps[0]) == "1 km · Seuil")
     #expect(CoachWorkoutFormat.stepKind(blocks[1].steps[0]) == "Travail")
     #expect(workout.warnings.count == 1)
 }

@@ -11,7 +11,8 @@ struct SteelWeekRail: View {
     /// Changes when the athlete says yes to the week.
     var cheer = 0
     let open: (SteelSession) -> Void
-    let move: (SteelSession, Int) -> Void
+    /// Nil where the week is only shown.
+    var move: ((SteelSession, Int) -> Void)?
 
     @State private var held: String?
     @State private var pull: CGFloat = 0
@@ -67,7 +68,7 @@ struct SteelWeekRail: View {
             .offset(y: isHeld ? -9 : 0)
             .position(x: place + (isHeld ? pull : 0), y: Self.seatHeight / 2)
             .zIndex(isHeld ? 2 : 1)
-            .gesture(grip(on: session, width: width), isEnabled: session.canMove && today < 7)
+            .gesture(grip(on: session, width: width), isEnabled: move != nil && session.canMove && today < 7)
             .onTapGesture { open(session) }
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)
@@ -75,7 +76,7 @@ struct SteelWeekRail: View {
             .accessibilityValue(state(of: session))
             .accessibilityAdjustableAction { direction in
                 guard session.canMove else { return }
-                move(session, clamped(session.day + (direction == .increment ? 1 : -1)))
+                move?(session, clamped(session.day + (direction == .increment ? 1 : -1)))
             }
     }
 
@@ -97,7 +98,7 @@ struct SteelWeekRail: View {
                 withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
                     held = nil
                     pull = 0
-                    if landed != session.day || session.state == .missed { move(session, landed) }
+                    if landed != session.day || session.state == .missed { move?(session, landed) }
                 }
             }
     }

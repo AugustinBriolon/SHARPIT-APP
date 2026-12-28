@@ -110,35 +110,3 @@ struct CoachInboxAction: Equatable {
         self.destination = destination
     }
 }
-
-/// The inbox message's action, one line under it as the follow-ups read.
-struct CoachInboxActionLine: View {
-    let action: CoachInboxAction
-    let onOpen: (NotificationDestination) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CliniqueDivider()
-            Button {
-                onOpen(action.destination)
-            } label: {
-                HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(SharpitColor.pillarCoach)
-                        .accessibilityHidden(true)
-                    Text(action.label)
-                        .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline))
-                        .foregroundStyle(SharpitColor.foreground)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 12)
-                .frame(minHeight: SharpitSpacing.minimumTouchTarget)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.sharpitPressable)
-        }
-        .padding(.top, SharpitSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}

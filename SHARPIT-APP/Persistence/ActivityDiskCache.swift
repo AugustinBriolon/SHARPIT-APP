@@ -27,6 +27,10 @@ nonisolated struct ActivityDiskCache: Sendable {
         case plannedSession
         /// The foods the athlete already uses (`FoodShelf`), to log a meal offline.
         case foodShelf
+        /// The streets under a session's course, drawn once.
+        case map
+        /// The server's last answer to a read, whichever page asked (`SharpitLastAnswer`).
+        case lastAnswer
     }
 
     let directory: URL
@@ -36,6 +40,8 @@ nonisolated struct ActivityDiskCache: Sendable {
             ?? FileManager.default.temporaryDirectory)
             .appending(path: "ActivityCache", directoryHint: .isDirectory)
     )
+
+    func has(_ kind: Kind, id: String) -> Bool { FileManager.default.fileExists(atPath: fileURL(kind, id: id).path) }
 
     func read(_ kind: Kind, id: String) -> (data: Data, savedAt: Date)? {
         let url = fileURL(kind, id: id)
@@ -59,6 +65,14 @@ nonisolated struct ActivityDiskCache: Sendable {
         try? FileManager.default.removeItem(at: fileURL(kind, id: id))
     }
 
+    func removeAll(_ kind: Kind, savedBefore date: Date) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for file in files where file.lastPathComponent.hasSuffix("-\(kind.rawValue).json") {
+            guard let saved = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, saved < date else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     /// Everything, at sign-out — one athlete's sessions are not the next one's.
     func removeAll() {
         try? FileManager.default.removeItem(at: directory)
@@ -80,7 +94,7 @@ nonisolated enum ActivityCachePolicy {
         switch kind {
         // Only streams the server said were available are ever written, and a recorded
         // session's samples do not change.
-        case .stream: true
+        case .stream, .map: true
         case .detail: now.timeIntervalSince(savedAt) < detailLifetime
         // A plan is edited — by the athlete, the coach, an adaptation — so its copy is shown
         // but always asked again.
@@ -90,7 +104,7 @@ nonisolated enum ActivityCachePolicy {
         // Painted, then always asked again.
         case .listRead: false
         // The server's copy wins as soon as it answers.
-        case .plannedSession, .foodShelf: false
+        case .plannedSession, .foodShelf, .lastAnswer: false
         }
     }
 

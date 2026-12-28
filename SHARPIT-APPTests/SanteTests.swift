@@ -178,26 +178,6 @@ private actor StubHealthClient: HealthOverviewServing {
     #expect(SanteHeroReadout.ageNote(age(31, civil: nil)) == nil)
 }
 
-@Test func aTrendIsDrawnOnItsOwnSpan() {
-    let start = Date(timeIntervalSince1970: 0)
-    let points = [50.0, 47, 53].enumerated().map { CorpsPoint(date: start.addingTimeInterval(Double($0.offset) * 86_400), value: $0.element) }
-    #expect(SanteTrendReadout.normalised(points).map(\.value) == [0.5, 0, 1])
-    #expect(SanteTrendReadout.normalised([points[0], points[0]]).map(\.value) == [0.5, 0.5])
-    #expect(SanteTrendReadout.normalised([]).isEmpty)
-    let marker = V1HealthMarker(key: .hrv, value: 60, series: points)
-    #expect(SanteTrendReadout.drawable([marker, V1HealthMarker(key: .weight, value: 70)]) == [marker])
-}
-
-@Test func aTableRowSaysTheStatusAsAWord() {
-    let good = SanteTable.Row(V1HealthMarker(key: .restingHr, value: 47, norm: V1HealthNorm(band: "b", label: "Niveau athlète", tone: .good, reference: "")))
-    #expect(good.name == "FC de repos")
-    #expect(good.status?.word == "Bon")
-    #expect(good.value == "47 bpm")
-    #expect(SanteTable.Row(V1HealthMarker(key: .weight, value: 71.4)).status == nil)
-    #expect(SanteReadout.biomarkers(6) == "6 biomarqueurs")
-    #expect(SanteReadout.markers(1) == "1 repère")
-}
-
 // MARK: - Biological age v2 (SHARPIT ADR-166)
 
 @Test func theAgeV2DecodesWhatItRestsOnAndAnOldPayloadStillDecodes() throws {

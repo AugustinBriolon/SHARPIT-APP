@@ -25,15 +25,6 @@ enum RecoveryReadout {
         }
     }
 
-    static func pillarCaption(_ key: String) -> String {
-        switch key {
-        case "autonomic": String(localized: "Autonome")
-        case "wellness": "Bien-être"
-        case "load": String(localized: "Charge")
-        default: key
-        }
-    }
-
     /// A dimension score's tone, with the web's `mapScoreToColorClass` bands.
     static func scoreTone(_ score: Double?) -> Color {
         guard let score else { return SharpitColor.signalNeutral }
@@ -96,13 +87,6 @@ enum RecoveryReadout {
     /// The sentence under the state: why, in the server's first words; else the advised intensity.
     static func summary(_ recovery: V1RecoveryResponse) -> String {
         recovery.rationale.first ?? String(localized: "Intensité conseillée : \(recovery.intensity)")
-    }
-
-    /// « Lecture fiable à 82 % · données complètes ».
-    static func reliability(_ recovery: V1RecoveryResponse) -> String {
-        let completeness = String(localized: "données \(recovery.completenessLabel.lowercased())")
-        guard let pct = recovery.confidencePct else { return completeness.capitalizedFirst }
-        return String(localized: "Lecture fiable à \(Int(pct.rounded())) % · \(completeness)")
     }
 
     /// A line of « Ce qui pèse ».

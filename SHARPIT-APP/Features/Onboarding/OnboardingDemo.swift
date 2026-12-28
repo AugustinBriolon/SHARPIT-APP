@@ -2,21 +2,9 @@
 import Foundation
 import SwiftUI
 
-/// The first-login wizard on in-memory services, for building and checking it by hand in the
-/// simulator without an account or a server. Debug builds only: launched with the
-/// `-SharpitOnboardingDemo` argument (`SharpitApp`).
+/// The first-login wizard on in-memory services, without an account or a server. Debug builds only.
 enum OnboardingDemo {
-    static var isRequested: Bool {
-        ProcessInfo.processInfo.arguments.contains("-SharpitOnboardingDemo")
-    }
-}
-
-struct OnboardingDemoHost: View {
-    @State private var finished = false
-    // Held, not built in `body`: a redraw handed the view a fresh store stuck on loading.
-    @State private var store = OnboardingDemoHost.store()
-
-    /// The wizard's store on made-up services, for either design.
+    /// The wizard's store on made-up services.
     static func store() -> OnboardingStore {
         OnboardingStore(
             services: OnboardingServices(
@@ -38,31 +26,6 @@ struct OnboardingDemoHost: View {
             hasAccount: !UserDefaults.standard.bool(forKey: "SharpitOnboardingGuest"),
             tokenProvider: { "demo" }
         )
-    }
-
-    var body: some View {
-        if finished {
-            ContentUnavailableView(
-                String(localized: "Onboarding terminé"),
-                systemImage: "checkmark.circle",
-                description: Text("Relance l'app pour le refaire.")
-            )
-        } else {
-            OnboardingView(
-                store: store,
-                appleHealth: AppleHealthSource(reader: HealthKitReader(), client: SharpitClient()),
-                tokenProvider: { "demo" }
-            ) {
-                finished = true
-            }
-            .onAppear {
-                // `-SharpitOnboardingStep 4` opens on that step (the launch argument is a default).
-                let asked = UserDefaults.standard.object(forKey: "SharpitOnboardingStep") as? Int ?? Int(UserDefaults.standard.string(forKey: "SharpitOnboardingStep") ?? "")
-                // `-SharpitOnboardingGoal metric` opens the goal's detail on the figure.
-                let goal = UserDefaults.standard.string(forKey: "SharpitOnboardingGoal").flatMap(OnboardingIntentionKind.init(rawValue:))
-                if let step = asked.flatMap(OnboardingStep.init(rawValue:)) { store.showForDemo(step, goal: goal) }
-            }
-        }
     }
 }
 

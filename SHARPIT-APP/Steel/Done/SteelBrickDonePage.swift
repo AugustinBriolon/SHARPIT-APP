@@ -24,11 +24,11 @@ struct SteelBrickDonePage: View {
                 }
                 .padding(.top, 4)
                 VStack(alignment: .leading, spacing: 0) {
-                    SteelLegsTrack(legs: legs) { done = SteelDoneOpening(id: $0) }.padding(.top, 26)
+                    SteelLegsTrack(legs: legs, open: { done = SteelDoneOpening(id: $0) }).padding(.top, 26)
                     if let evaluation, evaluation.phase == .ready { asks(evaluation).padding(.top, 34) }
                 }
             }
-            .steelColumn()
+            .steelColumn(.reading)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }

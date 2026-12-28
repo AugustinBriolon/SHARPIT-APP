@@ -34,7 +34,8 @@ struct SteelSeasonTests {
         #expect(year.stops[2].kind == .now(.base) && year.stops[0].kind == .goal(isRun: true))
         #expect(year.stops.map(\.share) == year.stops.map(\.share).sorted())
         #expect((0.4...0.8).contains(year.stops[2].share))
-        #expect(year.stops.last?.note.hasSuffix("5 h 15") == true)
+        #expect(year.stops.last?.note == SteelSeasonWords.day(day(33), now: now))
+        #expect(year.stops.last?.under.first?.hasSuffix("5 h 15") == true)
     }
 
     @Test("Nothing ahead draws no season; a race without a plan has its history all the same")
@@ -52,6 +53,16 @@ struct SteelSeasonTests {
         #expect(places.last == 520)
         #expect(places.first == 0)
         #expect(SteelYear.places(of: [0, 0.5, 1], height: 520, gap: 38) == [0, 260, 520])
+        // What a name carries under it is kept clear of the next one.
+        #expect(SteelYear.places(of: [0, 0.02, 0.99, 1], height: 520, gap: 38, rooms: [34, 0, 17, 0]) == [0, 72, 465, 520])
+    }
+
+    @Test("What the week cannot hold stands at the race it is short of")
+    func theGapStandsAtItsRace() throws {
+        let goals = [race("a", in: 33), race("b", in: 60)]
+        let year = try #require(SteelYear(season: SteelSeasonWeeks(plan: nil, goals: goals, activities: [], today: now), goals: goals, short: ("b", "2 h sur 5 h"), now: now))
+        #expect(year.stops.first { $0.id == "b" }?.under.last == "2 h sur 5 h")
+        #expect(year.stops.first { $0.id == "a" }?.under.count == 1)
     }
 
     @Test("The season sets what was done against what is asked, a week at a time")
@@ -203,6 +214,7 @@ struct SteelSeasonTests {
         let week = #""reach":{"hours":12.4,"longRideMin":275,"longRunMin":150}"#
         let saturday = try #require(try reach("{\(needs),\"enough\":false,\"lever\":{\"openWeekday\":6,\"sessionsPerWeek\":null,\(week)}}"))
         #expect(saturday.lead.contains("2 h") && saturday.lead.contains("5 h") && saturday.lead.contains("Bayman"))
+        #expect(saturday.short.contains("2 h") && saturday.short.contains("5 h"))
         let sessions = try #require(try reach("{\(needs),\"enough\":false,\"lever\":{\"openWeekday\":null,\"sessionsPerWeek\":7,\(week)}}"))
         #expect(sessions.word.contains("7") && sessions.word != saturday.word)
         #expect(try reach("{\(needs),\"enough\":true,\"lever\":null}") == nil)

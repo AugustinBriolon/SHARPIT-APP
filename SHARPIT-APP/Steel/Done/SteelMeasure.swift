@@ -23,9 +23,16 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
     var splits: [Split] = []
     /// « 151 en moyenne, 176 au plus haut »; nil for a distance, and when nothing was recorded.
     var summary: String?
+    /// The values the line is read by: the athlete's zones, else round figures.
+    var marks: [Mark] = []
 
     var id: Kind { kind }
     var isDrawn: Bool { rise.count > 1 }
+
+    struct Mark: Equatable, Sendable {
+        var rise: Double
+        var label: String
+    }
 
     struct Split: Equatable, Sendable {
         var share: Double
@@ -46,9 +53,10 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
     }
 
     /// What it reads at a share of the session.
-    func reading(at share: Double) -> String {
-        guard !values.isEmpty else { return total }
-        return words(for: values[min(values.count - 1, max(0, Int((share * Double(values.count - 1)).rounded())))])
+    func reading(at share: Double) -> String { value(at: share).map(words(for:)) ?? total }
+
+    func value(at share: Double) -> Double? {
+        values.isEmpty ? nil : values[min(values.count - 1, max(0, Int((share * Double(values.count - 1)).rounded())))]
     }
 
     func words(for value: Double) -> String {
@@ -71,6 +79,7 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
         copy.rise = values.map { Self.height($0, on: copy.scale) }
         copy.heat = heat.map { max(0.5, $0) }
         copy.hues = Hues(copy.heat)
+        copy.marks = SteelMeasureReading.marks(on: copy.scale, of: kind)
         return copy
     }
 
@@ -160,6 +169,10 @@ nonisolated enum SteelMeasureReading {
             let heat = efforts(values, bounds: bounds ?? [])
             measure.heat = heat
             measure.rise = heat.map { pow($0, 1.4) }
+            // The first zone starts at rest: its floor is no mark.
+            let read = effort(among: values, bounds: bounds ?? [])
+            let steps = isZoned(bounds ?? []) ? Array((bounds ?? []).dropFirst()) : round(spread(of: values, least: 12), of: kind)
+            measure.marks = steps.map { .init(rise: pow(read($0), 1.4), label: "\(Int($0.rounded()))") }
             // Nothing was asked to stand beside it: an easy ride would lie flat on the scale of all efforts.
             if detail.type == .bike, detail.plannedSession == nil { measure = measure.alone }
         case .climb:
@@ -167,9 +180,11 @@ nonisolated enum SteelMeasureReading {
             let low = values.min() ?? 0
             measure.scale = low...max(low + 15, values.max() ?? 0)
             measure.rise = values.map { SteelMeasure.height($0, on: measure.scale) }
+            measure.marks = marks(on: measure.scale, of: kind)
             measure.heat = detail.type == .hike ? measure.rise.map { 0.34 + $0 * 0.4 } : measure.rise.map { _ in 0.34 }
         case .pace, .speed, .swimPace, .cadence:
             measure.scale = spread(of: values, least: kind == .cadence ? 10 : 0.4)
+            measure.marks = marks(on: measure.scale, of: kind)
             measure.rise = values.map { SteelMeasure.height($0, on: measure.scale) }
             measure.heat = measure.rise.map { 0.44 + $0 * 0.5 }
         case .distance:
@@ -178,6 +193,7 @@ nonisolated enum SteelMeasureReading {
             guard !steps.isEmpty else {
                 guard !speeds.isEmpty else { return SteelMeasure(kind: kind, total: total, unit: unit) }
                 measure.scale = spread(of: speeds, least: 0.4)
+                measure.marks = marks(on: measure.scale, of: .speed)
                 measure.rise = speeds.map { SteelMeasure.height($0, on: measure.scale) }
                 measure.heat = measure.rise.map { 0.44 + $0 * 0.5 }
                 break
@@ -284,12 +300,16 @@ nonisolated enum SteelMeasureReading {
 
     /// How hard each point was, on the scale a session is planned on: from the athlete's own zones, else
     /// from the session's easiest to its hardest.
-    static func efforts(_ values: [Double], bounds: [Double]) -> [Double] {
+    static func efforts(_ values: [Double], bounds: [Double]) -> [Double] { values.map(effort(among: values, bounds: bounds)) }
+
+    private static func isZoned(_ bounds: [Double]) -> Bool { bounds.count >= 4 && zip(bounds, bounds.dropFirst()).allSatisfy { $0 < $1 } }
+
+    private static func effort(among values: [Double], bounds: [Double]) -> (Double) -> Double {
         let marks = [0.46, 0.60, 0.74, 0.86, 0.95, 1]
-        if bounds.count >= 4, zip(bounds, bounds.dropFirst()).allSatisfy({ $0 < $1 }) {
+        if isZoned(bounds) {
             // The first zone starts at rest: its own floor says nothing.
             let steps = zip(bounds.dropFirst(), marks).map { (value: $0, effort: $1) }
-            return values.map { value in
+            return { value in
                 guard value > steps[0].value else { return max(0.3, 0.46 - (steps[0].value - value) / steps[0].value * 0.6) }
                 for (low, high) in zip(steps, steps.dropFirst()) where value <= high.value {
                     return low.effort + (value - low.value) / (high.value - low.value) * (high.effort - low.effort)
@@ -298,7 +318,29 @@ nonisolated enum SteelMeasureReading {
             }
         }
         let scale = spread(of: values, least: 12)
-        return values.map { min(0.92, max(0.32, 0.38 + ($0 - scale.lowerBound) / (scale.upperBound - scale.lowerBound) * 0.5)) }
+        return { min(0.92, max(0.32, 0.38 + ($0 - scale.lowerBound) / (scale.upperBound - scale.lowerBound) * 0.5)) }
+    }
+
+    /// The foot, the middle and the head of a scale, said in round figures.
+    static func marks(on scale: ClosedRange<Double>, of kind: SteelMeasure.Kind) -> [SteelMeasure.Mark] {
+        let measure = SteelMeasure(kind: kind, total: "", unit: "")
+        return round(scale, of: kind).map { .init(rise: SteelMeasure.height($0, on: scale), label: measure.words(for: $0).components(separatedBy: " ")[0]) }
+    }
+
+    private static func round(_ scale: ClosedRange<Double>, of kind: SteelMeasure.Kind) -> [Double] {
+        func near(_ value: Double, _ step: Double) -> Double { (value / step).rounded() * step }
+        var found: [Double] = []
+        for value in [scale.lowerBound, (scale.lowerBound + scale.upperBound) / 2, scale.upperBound] {
+            let said: Double = switch kind {
+            // Rounded as it is said, in seconds or in km/h: a speed in metres a second is never read.
+            case .pace: value > 0.5 ? 1_000 / near(1_000 / value, 5) : value
+            case .swimPace: value > 0.2 ? 100 / near(100 / value, 1) : value
+            case .speed: near(value * 3.6, 0.5) / 3.6
+            case .heart, .cadence, .climb, .power, .distance: near(value, scale.upperBound - scale.lowerBound > 40 ? 10 : scale.upperBound - scale.lowerBound > 12 ? 5 : 1)
+            }
+            if !found.contains(said) { found.append(said) }
+        }
+        return found
     }
 
     /// Between its slowest and fastest twentieths, so that a stop or a jump of the GPS does not flatten the rest.

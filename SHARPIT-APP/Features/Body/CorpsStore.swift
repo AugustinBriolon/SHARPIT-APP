@@ -106,6 +106,7 @@ final class CorpsStore {
             return
         }
         if outcomes.allSatisfy({ $0 == .failed }) {
+            if SharpitLastAnswer.isRecalling { return }
             if metrics.isEmpty { phase = .failed(String(localized: "Lecture de ton corps impossible.")) }
             return
         }
@@ -128,7 +129,8 @@ final class CorpsStore {
             metrics = assembled
             phase = assembled.isEmpty ? .empty : .loaded
         }
-        await mirrorLatestWeightToAppleHealth(results.1.value ?? [])
+        // Only what the server says now goes to Santé.
+        if !SharpitLastAnswer.isRecalling { await mirrorLatestWeightToAppleHealth(results.1.value ?? []) }
     }
 
     /// Pushes the latest weigh-in that did not come from Apple Santé into Santé, so Withings /

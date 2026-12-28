@@ -190,30 +190,6 @@ import Testing
     #expect(reopened.phase == .failed(RessentiDuJourStore.saveFailureMessage))
 }
 
-@MainActor
-@Test func morningFeelBadgeClearsOptimisticallyAndRestoresOnFailure() {
-    var count = 3
-    let badge = MorningFeelBadge(
-        readCount: { count },
-        writeCount: { count = $0 }
-    )
-    #expect(!badge.isAwaitingConfirmation)
-    badge.clearOptimistically()
-    #expect(count == 0)
-    #expect(badge.isAwaitingConfirmation)
-
-    badge.restore()
-    #expect(count == 3)
-    #expect(!badge.isAwaitingConfirmation)
-
-    count = 2
-    badge.clearOptimistically()
-    #expect(count == 0)
-    badge.confirmCleared()
-    #expect(count == 0)
-    #expect(!badge.isAwaitingConfirmation)
-}
-
 @Test func bannerDismissCommitsPastFortyPercentOrFastFlick() {
     let height: CGFloat = 100
     #expect(SharpitBannerDismiss.shouldDismiss(height: height, translationY: -40, velocityY: 0))

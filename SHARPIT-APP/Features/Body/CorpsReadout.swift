@@ -441,12 +441,4 @@ enum BiologicalAgeReadout {
         case let years: return String(localized: "\(-years) ans de plus que ton âge civil")
         }
     }
-
-    /// Compared in whole years, as shown: nil when the two read the same, so an equal age is
-    /// never tinted as older.
-    static func isYounger(_ age: V1BiologicalAge) -> Bool? {
-        guard let civil = age.chronologicalYears else { return nil }
-        let gap = Int(civil.rounded()) - Int(age.years.rounded())
-        return gap == 0 ? nil : gap > 0
-    }
 }

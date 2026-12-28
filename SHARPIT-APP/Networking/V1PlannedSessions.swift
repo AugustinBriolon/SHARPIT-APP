@@ -207,8 +207,6 @@ nonisolated struct V1SessionRoutine: Codable, Sendable, Hashable {
     /// What the athlete said they did with it, as the server stores it; nil until said.
     var status: String? = nil
 
-    var isCustom: Bool { source == "coach" }
-    var isOptional: Bool { optional ?? false }
     /// An unknown word from a newer server reads as unsaid rather than failing the decode.
     var routineStatus: V1RoutineStatus? { status.flatMap(V1RoutineStatus.init(rawValue:)) }
 }
@@ -314,73 +312,6 @@ nonisolated struct V1PlannedSessionStep: Codable, Sendable, Hashable, Identifiab
         seconds = try? container.decodeIfPresent(Double.self, forKey: .seconds)
         guideCeiling = try? container.decodeIfPresent(String.self, forKey: .guideCeiling)
         guideFeel = try? container.decodeIfPresent(String.self, forKey: .guideFeel)
-    }
-}
-
-/// A session's shape: its steps laid end to end, each as long as it lasts and as tall as it is
-/// hard — a repeated set unrolled. Drawn only when every step is timed.
-nonisolated struct SessionShapeSegment: Hashable, Sendable {
-    let kind: String
-    let seconds: Double
-
-    /// How tall the step stands, 0…1: the work is the top, a rest the floor.
-    var level: Double {
-        switch kind {
-        case "interval": 1
-        case "warmup": 0.5
-        case "cooldown": 0.42
-        case "recovery": 0.3
-        case "rest": 0.18
-        default: 0.6
-        }
-    }
-
-    var isWork: Bool { kind == "interval" }
-
-    static func segments(from steps: [V1PlannedSessionStep]) -> [SessionShapeSegment]? {
-        var segments: [SessionShapeSegment] = []
-        for set in PlannedStepSet.sets(from: steps) {
-            var once: [SessionShapeSegment] = []
-            for step in set.steps {
-                guard let kind = step.kind, let seconds = step.seconds, seconds > 0 else { return nil }
-                once.append(SessionShapeSegment(kind: kind, seconds: seconds))
-            }
-            for _ in 0..<max(1, set.repeatCount) { segments += once }
-        }
-        return segments.count > 1 ? segments : nil
-    }
-}
-
-/// Steps done together, `repeatCount` times. A plain step is a set of one, done once.
-///
-/// Listed flat, a 5 × (bloc + récup) reads as five blocks then five recoveries; gathered, it
-/// reads as the block and its recovery, five times — which is what the athlete does.
-nonisolated struct PlannedStepSet: Hashable, Identifiable, Sendable {
-    let id: String
-    let repeatCount: Int
-    let steps: [V1PlannedSessionStep]
-
-    var isRepeated: Bool { repeatCount > 1 }
-
-    static func sets(from steps: [V1PlannedSessionStep]) -> [PlannedStepSet] {
-        var sets: [PlannedStepSet] = []
-        for step in steps {
-            let group = groupKey(of: step)
-            if let last = sets.last, last.id == group {
-                sets[sets.count - 1] = PlannedStepSet(id: group, repeatCount: last.repeatCount, steps: last.steps + [step])
-            } else {
-                sets.append(PlannedStepSet(id: group, repeatCount: step.repeatCount, steps: [step]))
-            }
-        }
-        return sets
-    }
-
-    /// The server's group, else — on a breakdown read before it sent one — the block half of
-    /// an endurance key (`block-step`), for a repeated step only: a plain step stands alone.
-    private static func groupKey(of step: V1PlannedSessionStep) -> String {
-        if let group = step.group { return group }
-        guard step.repeatCount > 1, let block = step.key.split(separator: "-").first else { return step.key }
-        return "legacy-\(block)"
     }
 }
 

@@ -25,7 +25,7 @@ struct SteelStartTests {
 
     @Test("« Garder la forme » chosen on the goal's own page still goes on", arguments: [OnboardingIntentionKind.race, .habit])
     func habitLeavesTheGoal(_ kind: OnboardingIntentionKind) async {
-        let store = OnboardingDemoHost.store()
+        let store = OnboardingDemo.store()
         await store.load()
         store.showForDemo(.goalDetail)
         store.intention.kind = kind
@@ -37,7 +37,7 @@ struct SteelStartTests {
 
     @Test("Back from the goal lands on the level, whatever was aimed at")
     func backFromTheGoal() async {
-        let store = OnboardingDemoHost.store()
+        let store = OnboardingDemo.store()
         await store.load()
         store.showForDemo(.goalDetail)
         store.intention.kind = .habit
@@ -227,5 +227,29 @@ struct SteelStartTests {
         #expect(SteelSignInFlow.words(CancellationError(), fallback: "x") == nil)
         #expect(SteelSignInFlow.words(URLError(.notConnectedToInternet), fallback: "x") != "x")
         #expect(SteelSignInFlow.words(SharpitAPIError.server, fallback: "x") == "x")
+    }
+
+    @Test func aHikeIsNoSportToBuildAWeekOn() {
+        #expect(!SteelFirstSports.offered(chosen: ["run"]).contains("hike"))
+        #expect(SteelFirstSports.offered(chosen: ["run", "hike"]).contains("hike"))
+    }
+
+    @Test func aTimeToBeatIsSentAsOne() throws {
+        var draft = OnboardingIntentionDraft()
+        draft.kind = .metric
+        let swim = try #require(OnboardingMetricPreset.all.first { $0.id == "swim100" })
+        draft.choose(swim)
+        draft.metricValue = 105
+        #expect(draft.goalInput?.lowerIsBetter == true && swim.words(105) == "1:45")
+        let bike = try #require(OnboardingMetricPreset.all.first { $0.id == "ftp" })
+        draft.choose(bike)
+        draft.metricValue = 250
+        #expect(draft.goalInput?.lowerIsBetter == false && bike.words(250) == "250 W")
+    }
+
+    @Test func aRideKeepsItsCity() {
+        var draft = OnboardingIntentionDraft()
+        (draft.kind, draft.discipline, draft.formatKey, draft.raceLocation) = (.race, .bike, "BIKE_CUSTOM", "Annecy")
+        #expect(draft.goalInput?.location == "Annecy")
     }
 }

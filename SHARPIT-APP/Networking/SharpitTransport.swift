@@ -34,9 +34,18 @@ nonisolated extension URLSession {
         sleep: @escaping @Sendable (Duration) async throws -> Void = SharpitRetry.defaultSleep
     ) async throws -> (Data, URLResponse) {
         let isRead = (request.httpMethod ?? "GET").uppercased() == "GET"
+        if SharpitLastAnswer.isRecalling {
+            guard isRead, let url = request.url, let kept = SharpitLastAnswer.kept(for: url),
+                  let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
+            else { throw CancellationError() }
+            return (kept, response)
+        }
         if isRead, self === URLSession.shared { await SharpitOutbox.shared.flushBeforeRead() }
+        let generation = SharpitLastAnswer.generation
         guard let reads = reads ?? (self === URLSession.shared ? SharpitReadShare.shared : nil) else {
-            return try await send(request, isRead: isRead, sleep: sleep)
+            let answer = try await send(request, isRead: isRead, sleep: sleep)
+            if isRead { keepLast(answer, of: request, askedIn: generation) }
+            return answer
         }
         guard isRead, let key = SharpitReadShare.key(for: request, in: self) else {
             await reads.forget()
@@ -45,9 +54,15 @@ nonisolated extension URLSession {
         let result = try await reads.read(key: key, isFresh: isFresh) { [self] in
             try await send(request, isRead: true, sleep: sleep)
         }
+        keepLast(result, of: request, askedIn: generation)
         // The shared read outlives a screen that left; that screen still hears it left.
         try Task.checkCancellation()
         return result
+    }
+
+    private func keepLast(_ answer: (Data, URLResponse), of request: URLRequest, askedIn generation: Int) {
+        guard let url = request.url, let http = answer.1 as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return }
+        SharpitLastAnswer.keep(answer.0, for: url, generation: generation)
     }
 
     private func send(

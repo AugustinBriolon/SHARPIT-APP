@@ -25,13 +25,6 @@ enum WatchPushState: Equatable {
         ["RUN", "BIKE", "SWIM"].contains(type?.uppercased() ?? "")
     }
 
-    /// The « … » entry says where the session stands: a resend is what is offered once sent.
-    var menuTitle: String {
-        self == .notSent
-            ? String(localized: "Envoyer sur ma montre")
-            : String(localized: "Renvoyer sur ma montre")
-    }
-
     var symbolName: String {
         self == .notSent ? "applewatch" : "applewatch.and.arrow.forward"
     }

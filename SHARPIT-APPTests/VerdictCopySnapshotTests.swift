@@ -19,29 +19,6 @@ import Testing
     }
 }
 
-@Test func limiterChipFormatsByDensity() {
-    #expect(LimiterChipCopy.text(codes: [], isExpert: false) == nil)
-    #expect(LimiterChipCopy.text(codes: [.unknown("x")], isExpert: false) == nil)
-
-    #expect(
-        LimiterChipCopy.text(codes: [.hrvLow], isExpert: false)
-            == "Frein · Corps pas encore récupéré"
-    )
-    #expect(
-        LimiterChipCopy.text(codes: [.hrvLow], isExpert: true)
-            == "Frein · VFC basse"
-    )
-
-    #expect(
-        LimiterChipCopy.text(codes: [.hrvLow, .sleepShort], isExpert: false)
-            == "Frein · 2 signaux"
-    )
-    #expect(
-        LimiterChipCopy.text(codes: [.hrvLow, .sleepShort], isExpert: true)
-            == "Frein · VFC basse, Sommeil court"
-    )
-}
-
 @Test func unresolvedPlaceholderFallsBackWithoutEchoingText() {
     let tainted = "Repos car {limiter} est bas"
     #expect(VerdictCopySanitizer.containsUnresolvedPlaceholder(tainted))

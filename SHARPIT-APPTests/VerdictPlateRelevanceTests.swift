@@ -71,25 +71,3 @@ private func plate(
     )
     #expect(plate(tier: .insufficient).estimationNote == "Données insuffisantes pour un verdict fiable")
 }
-
-@MainActor
-@Test(arguments: [UIUserInterfaceStyle.light, .dark])
-func verdictPlateReadsStateDecisionWhyAndFacts(style: UIUserInterfaceStyle) async throws {
-    var model = plate(
-        limiters: [.hrvLow, .sleepShort],
-        supports: [.subjectiveOk],
-        tier: .partial,
-        gaps: ["Baseline VFC partielle (moins de 14 j)"]
-    )
-    model.statusLabel = "Repos"
-    model.stateCode = .recover
-    model.showHeadline = false
-    model.instruction = "Privilégie le repos ou une marche très légère."
-    model.explanationEssential = "Ta forme ressentie est bonne, mais ton corps n’a pas encore récupéré et ta nuit a été trop courte."
-    model.yesterdayLabel = "Hier : Prudence"
-    try await assertSnapshot(
-        VerdictHero(plate: model).background(SharpitColor.card),
-        named: "verdict-plate",
-        style: style
-    )
-}

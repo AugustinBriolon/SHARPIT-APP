@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import SwiftData
 import SwiftUI
-import TipKit
 
 /// One training day of the in-app food log (SHARPIT ADR-061): its entries by meal, the
 /// athlete's targets and the foods logged lately.
@@ -20,6 +19,9 @@ final class FoodLogStore {
         case ready
         case failed(String)
     }
+
+    /// Why the day could not be read.
+    var failure: String? { if case .failed(let message) = phase { message } else { nil } }
 
     /// One meal of the day and what was logged in it, oldest first.
     struct MealSection: Equatable, Identifiable {
@@ -158,7 +160,6 @@ final class FoodLogStore {
         draft.id = id
         let pending = Self.pendingEntry(for: draft)
         entries.append(pending)
-        Task { await CopyMealTip.foodLogged.donate() }
         do {
             let stored = try await SharpitRetry.run(keptAs: .change("food:\(id)")) { [draft] in
                 try await client.add(draft, token: try await tokenProvider())

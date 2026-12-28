@@ -89,6 +89,7 @@ struct SteelDayLeaf<Content: View>: View {
     let day: String
     var name: (String) -> String = TrainingDayId.displayName
     var marker: DataDaysMarker?
+    var width = SteelWidth.reading
     var openCoach: (() -> Void)?
     var refresh: (() async -> Void)?
     let select: (String) -> Void
@@ -108,7 +109,7 @@ struct SteelDayLeaf<Content: View>: View {
     }
 
     private func column(_ day: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) { content(day) }.steelColumn().padding(.top, 4).padding(.bottom, 32)
+        VStack(alignment: .leading, spacing: 0) { content(day) }.steelColumn(width).padding(.top, 4).padding(.bottom, 32)
     }
 }
 

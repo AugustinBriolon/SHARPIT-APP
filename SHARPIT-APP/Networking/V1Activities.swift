@@ -495,11 +495,11 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     /// One leg of this multisport session read as a session of its own sport, so the page's
     /// sport sections take it as they take any session. Pace is derived as the server words it:
     /// per km for a run, per 100 m for a swim, none for a ride.
-    func leg(_ leg: V1MultisportLeg) -> V1ActivityDetail {
+    func leg(_ leg: V1MultisportLeg, after seconds: Double = 0) -> V1ActivityDetail {
         let distance = leg.distanceM.flatMap { $0 > 0 ? $0 : nil }
         let type = leg.activityType
         return V1ActivityDetail(
-            id: id, type: type, date: date, title: leg.label, duration: leg.durationSec, load: nil,
+            id: id, type: type, date: date.addingTimeInterval(seconds), title: leg.label, duration: leg.durationSec, load: nil,
             rpe: nil, feeling: nil, weather: nil, notes: nil,
             distanceM: distance, elevationM: leg.elevationM,
             paceSecPerKm: type == .run ? distance.map { leg.durationSec / $0 * 1_000 } : nil,
@@ -508,10 +508,6 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             calories: leg.calories, strengthSets: [], plannedSession: nil, narrativeAnalysis: nil,
             stream: nil, multisportLegs: [], goal: nil, raceAnalysis: nil
         )
-    }
-
-    var strengthSetCount: Int {
-        strengthSets.reduce(0) { $0 + $1.sets }
     }
 
     /// Nil when nothing was lifted with a load.

@@ -56,13 +56,6 @@ nonisolated enum ProfileFieldFormat {
         return decimal(Double(minutes) / 60)
     }
 
-    /// `"8,5"` → `510`, rounded to the minute as the web rounds it.
-    static func parseHours(_ text: String) -> Int? {
-        guard let hours = parseDecimal(text) else { return nil }
-        let minutes = Int((hours * 60).rounded())
-        return minutes > 0 ? minutes : nil
-    }
-
     /// `1990-04-12`, the day the server's `@db.Date` reads.
     ///
     /// UTC, because that is the calendar the column stores: a local midnight in Paris is the
@@ -73,21 +66,8 @@ nonisolated enum ProfileFieldFormat {
         return date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
     }
 
-    /// Two birth dates are the same when they name the same UTC day. Comparing instants
-    /// would resend an unchanged date on every save, because the server answers midnight UTC
-    /// and a picker holds whatever moment it was given.
-    static func isSameDay(_ lhs: Date?, _ rhs: Date?) -> Bool {
-        isoDay(lhs) == isoDay(rhs)
-    }
-
     static func integer(_ value: Int?) -> String {
         value.map(String.init) ?? ""
-    }
-
-    static func parseInteger(_ text: String) -> Int? {
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let value = Int(trimmed), value > 0 else { return nil }
-        return value
     }
 
     /// One decimal, as a weight is weighed. The comma is the French decimal separator and

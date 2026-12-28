@@ -31,6 +31,8 @@ final class AthleteProfileStore {
     private let failures: SharpitWriteFailures
     @ObservationIgnored private var writeChain: Task<Void, Never>?
     @ObservationIgnored private var pendingWrites = 0
+    /// The server gave the snapshots; as the iPhone kept them, they are still to be asked for.
+    @ObservationIgnored private var hasReadHistory = false
 
     init(
         client: any AthleteProfileServing,
@@ -87,9 +89,11 @@ final class AthleteProfileStore {
 
     /// The threshold snapshots, loaded on demand: only Seuils reads them.
     func loadHistory() async {
-        guard history.isEmpty else { return }
+        guard !hasReadHistory else { return }
         guard let token = try? await tokenProvider() else { return }
-        history = (try? await client.thresholdHistory(token: token)) ?? []
+        guard let read = try? await client.thresholdHistory(token: token) else { return }
+        history = read
+        hasReadHistory = !read.isEmpty && !SharpitLastAnswer.isRecalling
     }
 
     /// Applies a patch at once and writes it behind: the screen never waits on the server.

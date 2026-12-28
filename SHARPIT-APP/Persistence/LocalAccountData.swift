@@ -51,6 +51,7 @@ enum LocalAccountData {
         disk: ActivityDiskCache = .shared,
         dayReads: DayReadCache = .shared
     ) {
+        SharpitLastAnswer.forget()
         disk.removeAll()
         dayReads.clear()
         SharpitOutbox.shared.erase()

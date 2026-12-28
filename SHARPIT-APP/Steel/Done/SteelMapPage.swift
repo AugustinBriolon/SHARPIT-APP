@@ -7,6 +7,8 @@ struct SteelMapPage: View {
     let small: String
     /// The route in the map's own points, turned once: a replay draws it thirty times a second.
     private let whole: [CLLocationCoordinate2D]
+    /// The kilometres, where they were passed.
+    private let stones: [(name: String, place: CLLocationCoordinate2D)]
     @State private var kind: SteelMeasure.Kind?
     @State private var stretches: [RouteIntensity.Segment] = []
     @State private var replay = RouteReplay()
@@ -14,6 +16,8 @@ struct SteelMapPage: View {
     @State private var position: MapCameraPosition
     @State private var camera: MapCamera?
     @State private var isOffRoute = false
+    /// Where the finger stands on the line, and on the route.
+    @State private var finger: Double?
     @Namespace private var scope
     @Environment(\.colorScheme) private var colorScheme
 
@@ -22,6 +26,7 @@ struct SteelMapPage: View {
         self.small = small
         _kind = State(initialValue: kind)
         whole = recording.route.map(SteelMapRoute.place)
+        stones = SteelMapRoute.stones(of: recording)
         _position = State(initialValue: .rect(SteelMapRoute.frame(of: recording.route)))
     }
 
@@ -68,6 +73,20 @@ struct SteelMapPage: View {
         if replay.progress == nil, let finish = recording.route.last {
             Annotation("Arrivée", coordinate: SteelMapRoute.place(finish)) { bead(14, isEnd: true) }.annotationTitles(.hidden)
         }
+        if finger == nil, replay.progress == nil {
+            ForEach(stones, id: \.name) { stone in
+                Annotation("", coordinate: stone.place) { tag(stone.name) }.annotationTitles(.hidden)
+            }
+        }
+        if let finger, let place = SteelMapRoute.point(of: recording.route, at: finger) {
+            Annotation("", coordinate: SteelMapRoute.place(place), anchor: .bottom) {
+                VStack(spacing: 4) {
+                    if let metres = recording.measure(.distance), !metres.values.isEmpty { tag(metres.reading(at: finger), isDark: true) }
+                    bead(18)
+                }
+                .offset(y: 9)
+            }
+        }
         if replay.progress != nil, let head = run.last?.coordinates.last {
             Annotation("", coordinate: SteelMapRoute.place(head)) { bead(18) }
         }
@@ -85,6 +104,12 @@ struct SteelMapPage: View {
 
     private func bead(_ size: CGFloat, isEnd: Bool = false) -> some View {
         Circle().fill(isEnd ? Color.black : Color.white).stroke(isEnd ? Color.white : Color.black.opacity(0.6), lineWidth: 2).frame(width: size, height: size)
+    }
+
+    private func tag(_ words: String, isDark: Bool = false) -> some View {
+        Text(words).font(SteelType.fixed(12, weight: .semibold)).monospacedDigit()
+            .foregroundStyle(isDark ? Color.white : .black).padding(.horizontal, 8).padding(.vertical, 4)
+            .background(isDark ? Color.black : .white, in: .capsule).shadow(color: .black.opacity(0.2), radius: 2, y: 1)
     }
 
     // MARK: - What the finger touches
@@ -106,6 +131,8 @@ struct SteelMapPage: View {
                     .accessibilityLabel("Recentrer la carte")
                     .transition(.opacity)
             }
+            Button { replay.toggle() } label: { control(Image(systemName: replay.state == .playing ? "pause.fill" : "play.fill").contentTransition(.symbolEffect(.replace))) }
+                .accessibilityLabel(replay.state == .playing ? String(localized: "Pause") : String(localized: "Rejouer"))
             MapCompass(scope: scope)
         }
         .buttonStyle(.plain)
@@ -122,57 +149,34 @@ struct SteelMapPage: View {
         }
     }
 
+    /// The line the route is coloured by: a finger on it walks the route.
     private var dock: some View {
-        let isPlaying = replay.state == .playing
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                if choices.isEmpty { Spacer(minLength: 0) } else {
-                    SteelAsk(lead: String(localized: "Colorée par"), word: Self.word(kind) + ".", choices: choices, size: 22)
+        Group {
+            if let measure = measure(kind) {
+                let at = finger ?? replay.progress
+                VStack(alignment: .leading, spacing: 10) {
+                    if recording.lines.count > 1 { SteelLinePicker(lines: recording.lines, shown: kind) { kind = $0.kind } }
+                    Text(at.map { recording.moment(of: measure, at: $0) } ?? measure.summary ?? measure.total)
+                        .font(SteelType.row).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                    SteelChart(morph: SteelMorph(from: nil, to: measure), seconds: recording.detail.duration ?? 0, finger: at, tall: 118) { next in
+                        if next != nil { replay.stop() }
+                        finger = next
+                    }
+                    .id(measure.kind)
                 }
-                Button { replay.toggle() } label: { control(Image(systemName: isPlaying ? "pause.fill" : "play.fill").contentTransition(.symbolEffect(.replace))) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isPlaying ? String(localized: "Pause") : String(localized: "Rejouer"))
+                .steelColumn()
+                .padding(.vertical, 16)
+                .background {
+                    UnevenRoundedRectangle(topLeadingRadius: SharpitRadius.panel, topTrailingRadius: SharpitRadius.panel, style: .continuous)
+                        .fill(SharpitColor.card).ignoresSafeArea(edges: .bottom)
+                }
             }
-            SteelFacts(facts: facts)
-        }
-        .steelColumn()
-        .padding(.vertical, 16)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: SharpitRadius.panel, topTrailingRadius: SharpitRadius.panel, style: .continuous)
-                .fill(SharpitColor.card).ignoresSafeArea(edges: .bottom)
         }
     }
 
     // MARK: - What it says
 
-    private func measure(_ kind: SteelMeasure.Kind?) -> SteelMeasure? { kind.flatMap { kind in recording.measures.first { $0.kind == kind } } }
-
-    private var facts: [(value: String, name: String)] {
-        let place = replay.progress
-        let minute = Int(((place ?? 1) * (recording.detail.duration ?? 0) / 60).rounded())
-        return recording.measures.filter(\.isDrawn).prefix(3).map { measure in
-            guard let place else { return (measure.total, measure.unit) }
-            return (measure.reading(at: place), measure.kind == .distance ? String(localized: "à \(minute) min") : measure.kind == .climb ? String(localized: "d’altitude") : measure.unit)
-        }
-    }
-
-    private var choices: [SteelChoice] {
-        recording.measures.filter(\.isDrawn).map(\.kind).map { option in
-            SteelChoice(title: Self.word(option).capitalizedStart, isChosen: option == kind) { kind = option }
-        }
-    }
-
-    private static func word(_ kind: SteelMeasure.Kind?) -> String {
-        switch kind {
-        case .heart: String(localized: "ton cœur")
-        case .pace, .swimPace: String(localized: "ton allure")
-        case .speed: String(localized: "ta vitesse")
-        case .power: String(localized: "ta puissance")
-        case .climb: String(localized: "le relief")
-        case .cadence: String(localized: "ta cadence")
-        case .distance, nil: String(localized: "kilomètre")
-        }
-    }
+    private func measure(_ kind: SteelMeasure.Kind?) -> SteelMeasure? { recording.measure(kind) }
 }
 
 /// A route as the real map draws it.
@@ -200,11 +204,28 @@ nonisolated enum SteelMapRoute {
         return found
     }
 
+    /// Points are spread evenly over the session, as its lines are.
+    static func point(of route: [V1ActivityCoordinate], at share: Double) -> V1ActivityCoordinate? {
+        route.isEmpty ? nil : route[min(route.count - 1, max(0, Int((share * Double(route.count - 1)).rounded())))]
+    }
+
+    /// Eight kilometres at most are told: more would hide the route.
+    static func stones(of recording: SteelRecording) -> [(name: String, place: CLLocationCoordinate2D)] {
+        guard let metres = recording.measures.first(where: { $0.kind == .distance })?.values, let whole = metres.last, whole >= 1_000 else { return [] }
+        let every = [1, 2, 5, 10, 20, 50].first { whole / 1_000 / Double($0) <= 8 } ?? 100
+        return stride(from: every, through: Int(whole / 1_000), by: every).compactMap { kilometre in
+            guard let index = metres.firstIndex(where: { $0 >= Double(kilometre) * 1_000 }),
+                  let at = point(of: recording.route, at: Double(index) / Double(metres.count - 1)) else { return nil }
+            return ("\(kilometre) km", place(at))
+        }
+    }
+
     /// The route with some air around it.
     @MainActor
     static func frame(of route: [V1ActivityCoordinate]) -> MKMapRect {
         let bounds = MKPolyline(coordinates: route.map(place), count: route.count).boundingMapRect
         let air = max(bounds.width * 0.17, bounds.height * 0.17, 500)
-        return bounds.insetBy(dx: -air, dy: -air)
+        // Wider at the sides, where the controls stand.
+        return bounds.insetBy(dx: -air * 1.7, dy: -air)
     }
 }

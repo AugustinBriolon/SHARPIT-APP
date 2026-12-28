@@ -317,21 +317,6 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
     #expect(CoachThreadLayout.showsJumpToLatest(contentHeight: 1_200, visibleBottom: 790))
 }
 
-// MARK: - Composer button
-
-@Test func anEmptyFieldOffersTheMicrophone() {
-    #expect(CoachComposerAction(isReplying: false, isDictating: false, draft: "") == .dictate)
-    #expect(CoachComposerAction(isReplying: false, isDictating: false, draft: "   ") == .dictate)
-}
-
-@Test func wordsOfferToSendListeningToStopAndAnAnswerWaits() {
-    #expect(CoachComposerAction(isReplying: false, isDictating: false, draft: "Ma nuit ?") == .send)
-    #expect(CoachComposerAction(isReplying: false, isDictating: true, draft: "Ma nuit") == .stopDictation)
-    #expect(CoachComposerAction(isReplying: true, isDictating: false, draft: "") == .waiting)
-    #expect(CoachComposerAction(isReplying: true, isDictating: false, draft: "").accessibilityLabel == "Arrêter la réponse")
-    #expect(CoachComposerAction(isReplying: true, isDictating: false, draft: "").isProminent)
-}
-
 @Test func returnAtEndOfACleanLineSendsButPasteWithNewlinesDoesNot() {
     #expect(CoachComposerDraft.shouldSendOnNewline(old: "Bonjour", new: "Bonjour\n"))
     #expect(!CoachComposerDraft.shouldSendOnNewline(old: "", new: "ligne1\nligne2\n"))

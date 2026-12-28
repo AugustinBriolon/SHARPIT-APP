@@ -1,5 +1,7 @@
 # Consent and privacy
 
+> Written while the first design stood. What it says of data, server routes and rules holds; what it says of a page's layout does not: the pages are in `SHARPIT-APP/Steel/` (`docs/adr/0103`).
+
 Feature notes, loaded when working in this directory. Repo-wide rules live in the root `CLAUDE.md`.
 
 **Consent.** `AccountGate` sits between `AuthGate` and `RootView`. A new account meets the
@@ -33,11 +35,6 @@ ADR-167): `/api/v1/connected-assistants` lists the AI assistants reading through
 and « Retirer » (or a swipe) after a destructive confirmation. The revocation waits for the server: a
 404 drops the row, a 502 `revoke_failed` keeps it and says under the section to remove the connector in
 the assistant too — never « access cut » when Clerk refused.
-
-**Clinique.** The wall follows its mock-up (`docs/adr/0035`): « Avant de continuer », the consents
-as lines under « Nécessaires pour utiliser SharpIt » and « Facultatifs, modifiables à tout moment »
-(`ConsentLabel`: what it is, what it covers), « Tout accepter » (ticks every line and saves) over
-« Continuer avec ma sélection » (the required three ticked). `SharpitScreenDemo consent` shows it.
 
 The settings page is never redacted while the consents are read: its words are static, only the
 switches wait (disabled) for the server.

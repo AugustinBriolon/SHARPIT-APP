@@ -530,5 +530,3 @@ final class AppleCalendarSync {
         }
     }
 }
-
-typealias PlanCalendarSync = AppleCalendarSync

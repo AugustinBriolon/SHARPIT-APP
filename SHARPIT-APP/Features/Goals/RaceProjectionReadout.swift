@@ -28,14 +28,6 @@ struct RaceProjectionReadout: Sendable, Equatable {
         self.now = now
     }
 
-    /// « 5h41 », at race day.
-    var finishLabel: String { GoalAnalyticsEngine.formatDuration(projection.finishSec) }
-
-    /// « 5h35 – 5h48 »
-    var rangeLabel: String {
-        "\(GoalAnalyticsEngine.formatDuration(projection.lowSec)) – \(GoalAnalyticsEngine.formatDuration(projection.highSec))"
-    }
-
     /// « −7:12 vs objectif »; nil when the race names no target.
     var delta: RaceDelta? { projection.deltaSec.map(RaceDelta.init(seconds:)) }
 
@@ -46,20 +38,6 @@ struct RaceProjectionReadout: Sendable, Equatable {
         case .high?: String(localized: "fiabilité bonne")
         case nil: nil
         }
-    }
-
-    /// « Si c'était aujourd'hui : 5h52 »
-    var todayLine: String? {
-        projection.todaySec.map { String(localized: "Si c'était aujourd'hui : \(GoalAnalyticsEngine.formatDuration($0))") }
-    }
-
-    /// « Régularité : 82 % des séances faites · fiabilité moyenne »: how far to trust the range.
-    var confidenceLine: String? {
-        let regularity = projection.regularity.map { value in
-            String(localized: "Régularité : \(Int((min(max(value, 0), 1) * 100).rounded())) % des séances faites")
-        }
-        let parts = [regularity, confidenceLabel].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// The weekly race-day projections then the current one; empty below two points, a line of

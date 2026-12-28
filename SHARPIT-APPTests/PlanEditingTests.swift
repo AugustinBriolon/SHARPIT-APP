@@ -100,38 +100,6 @@ private func coachRun() -> V1PlannedSessionItem {
     #expect(fields["endurancePrescription"]?["sport"] == .string("RUN"))
 }
 
-@Test func editedStepsAreWrittenWholeAndOnlyWhenTheyChanged() throws {
-    let prescription: JSONValue = .object([
-        "version": .number(1),
-        "sport": .string("RUN"),
-        "blocks": .array([
-            .object(["kind": .string("repeat"), "iterations": .number(5), "steps": .array([
-                .object([
-                    "kind": .string("interval"),
-                    "duration": .object(["type": .string("time"), "seconds": .number(180)]),
-                    "target": .object(["metric": .string("pace"), "pctMin": .number(98)]),
-                ]),
-            ])]),
-        ]),
-    ])
-    let session = V1PlannedSessionItem(
-        id: "s2", date: day("2026-10-07"), startTime: nil, title: "Seuil", type: "RUN",
-        durationMin: 50, intensity: "THRESHOLD", endurancePrescription: prescription
-    )
-    let original = PlannedSessionDraft(session: session)
-    #expect(original.changes(from: original)["endurancePrescription"] == nil)
-
-    var draft = original
-    let block = try #require(draft.steps?.blocks.first)
-    draft.steps?.setIterations(6, ofBlock: block.id)
-    let written = draft.changes(from: original)["endurancePrescription"]
-    #expect(written?["blocks"]?.array?.first?["iterations"]?.number == 6)
-    #expect(written?["blocks"]?.array?.first?["steps"]?.array?.first?["target"]?["pctMin"]?.number == 98)
-
-    let shown = session.applying(draft)
-    #expect(PlannedStepSet.sets(from: shown.breakdown?.steps ?? []).first?.repeatCount == 6)
-}
-
 @Test func theKeyMarkIsWrittenWhenTheAthleteChangesIt() {
     let original = PlannedSessionDraft(session: coachRun())
     #expect(original.isKey)
@@ -223,17 +191,6 @@ private func coachRun() -> V1PlannedSessionItem {
     #expect(PlannedSessionClient.refusal(in: Data("oops".utf8)) == nil)
 }
 
-// MARK: - Moving
-
-@Test func aSessionMovesToTheComingWeekButNotToItsOwnDay() {
-    let now = day("2026-10-05")
-    let session = V1PlannedSessionItem(id: "s1", date: day("2026-10-07"))
-    let days = PlanMoveDays.days(for: session, now: now)
-    #expect(days.count == 6)
-    #expect(!days.contains { calendar.isDate($0, inSameDayAs: session.date) })
-    #expect(PlanMoveDays.label(now, now: now) == "Aujourd’hui")
-}
-
 // MARK: - Editor
 
 /// Keeps what it was sent, or refuses as told.
@@ -312,6 +269,46 @@ private func sessionIds(in plan: PlanStore) -> [String] {
     for _ in 0..<50 where !changed { try await Task.sleep(for: .milliseconds(10)) }
     #expect(changed)
     #expect(mutator.calls.map(\.method) == ["DELETE"])
+}
+
+/// Read again after each deletion, a week emptied by hand asked for two hundred pages (2026-12-27).
+@MainActor
+@Test func sixDeletionsReadThePlanAgainOnce() async throws {
+    let today = calendar.startOfDay(for: .now)
+    let sessions = (1...6).map { V1PlannedSessionItem(id: "s\($0)", date: today, type: "RUN") }
+    let plan = await loadedPlan(with: sessions)
+    let mutator = RecordingMutator()
+    let editor = PlanEditor(mutator: mutator, tokenProvider: { "tok" }, plan: plan, quiet: .milliseconds(300))
+    var reads = 0
+    editor.onChanged = { reads += 1 }
+
+    for session in sessions {
+        editor.delete(session)
+        try await Task.sleep(for: .milliseconds(30))
+    }
+    #expect(sessionIds(in: plan).isEmpty)
+    #expect(reads == 0)
+
+    for _ in 0..<100 where reads == 0 { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(400))
+    #expect(mutator.calls.count == 6)
+    #expect(reads == 1)
+}
+
+@MainActor
+@Test func leavingTheAppReadsAWaitingChangeAtOnce() async throws {
+    let session = V1PlannedSessionItem(id: "s1", date: calendar.startOfDay(for: .now), type: "RUN")
+    let mutator = RecordingMutator()
+    let editor = PlanEditor(mutator: mutator, tokenProvider: { "tok" }, plan: await loadedPlan(with: [session]), quiet: .seconds(60))
+    var reads = 0
+    editor.onChanged = { reads += 1 }
+
+    editor.delete(session)
+    for _ in 0..<50 where mutator.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(50))
+    editor.flush()
+    editor.flush()
+    #expect(reads == 1)
 }
 
 @MainActor

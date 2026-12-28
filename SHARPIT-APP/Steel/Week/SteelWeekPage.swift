@@ -6,6 +6,8 @@ struct SteelWeekPage: View {
     let editor: PlanEditor
     let offer: SteelWeekOffer
     let trips: [CoachMemoryEntry]
+    /// Today as the server last read it, for what it says of the plan.
+    var news: TodayFold?
     let tests: ThresholdTestStore
     let open: SteelOpener
 
@@ -68,17 +70,22 @@ struct SteelWeekPage: View {
         return VStack(alignment: .leading, spacing: 0) {
             sentence(offset).padding(.top, 8)
             if isShown, let moved { undoLine(moved) }
-            if isShown, plan.isCurrentWeek { SteelTestOffer(tests: tests, open: open).padding(.top, 14) }
+            if isShown, plan.isCurrentWeek {
+                if SteelPlanNews.isEmpty(news) { SteelTestOffer(tests: tests, open: open).padding(.top, 14) } else { SteelPlanNews(fold: news, open: open).padding(.top, 14) }
+            }
             SteelWeekRail(
                 sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, open: { open(.session($0.id)) }, move: move
             )
             .padding(.top, 20)
             if !trips.isEmpty { SteelTripLine(journeys: SteelJourney.gathered(trips), today: today) { open(.trips) } }
-            rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
-            SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
-                .padding(.top, 36)
+            SteelSides(lift: 8) {
+                rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
+            } trailing: {
+                SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
+                    .padding(.top, 36)
+            }
         }
-        .steelColumn()
+        .steelColumn(.wide)
         .padding(.top, 2)
         .padding(.bottom, 32)
     }
@@ -281,7 +288,8 @@ struct SteelWeekPage: View {
 
     /// The next free day of this week, wherever the session was missed; none left, the coach reworks the week.
     private func catchUp(_ session: SteelSession) {
-        guard let day = SteelWeekReading.freeDay(for: sessions(0), today: today(0)) else {
+        // A brick moves whole, which only the coach does.
+        guard session.canMove, let day = SteelWeekReading.freeDay(for: sessions(0), today: today(0)) else {
             return open(.adapter(String(localized: "J’ai manqué \(session.name), comment la rattraper ?")))
         }
         move(session, to: plan.weekDays(forOffset: 0)[day])
@@ -330,7 +338,10 @@ private struct SteelWeekMonth: View {
                 plan.goToToday()
             }
         )
-        .task { marks = await plan.calendarMarks() }
+        .task {
+            marks = await SharpitLastAnswer.recalled { await plan.calendarMarks() } ?? [:]
+            marks = await SharpitLastAnswer.keeping { await plan.calendarMarks() }
+        }
     }
 }
 
@@ -359,7 +370,7 @@ private struct SteelWeekRow: View {
 
     private var word: String? {
         if let change { return change.isKept ? String(localized: "Refuser") : String(localized: "Accepter") }
-        return isMissed && session.canMove ? String(localized: "Rattraper") : nil
+        return isMissed ? String(localized: "Rattraper") : nil
     }
 
     private var content: some View {

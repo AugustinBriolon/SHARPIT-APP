@@ -143,12 +143,6 @@ private extension StubReviewClient {
     #expect(sections.wins.isEmpty)
 }
 
-@Test func weeklyFiguresReadAsColours() {
-    #expect(WeeklyReviewTone.ratio(0.8) == SharpitColor.foreground)
-    #expect(WeeklyReviewTone.ratio(0.4) == SharpitColor.signalRisk)
-    #expect(WeeklyReviewTone.sleep(minutes: 380) == SharpitColor.signalCaution)
-}
-
 @Test func theStripReadsSessionsVolumeAndLoadAndTheWeekIsNamedByItsDays() {
     var stats = V1WeeklyStats()
     stats.sessionsDone = 5
@@ -224,12 +218,6 @@ private extension StubReviewClient {
     #expect(NutritionRegularityReadout.span(logged: 10, days: 14) == "10 jours notés sur 14")
 }
 
-@Test func theCoachsReadingBreathesTwoSentencesAParagraph() {
-    let text = "Tu as tenu 4:41/km. Le bloc n'a pas dérivé. Ta nuit t'a aidé. Garde ce rythme."
-    #expect(ActivityNarrativeReadout.paragraphs(text) == ["Tu as tenu 4:41/km. Le bloc n'a pas dérivé.", "Ta nuit t'a aidé. Garde ce rythme."])
-    #expect(ActivityNarrativeReadout.paragraphs("Une phrase") == ["Une phrase"])
-}
-
 @Test func aPoolSwimReadsAsSetsSplitByItsRests() {
     func length(_ seconds: Double, _ strokes: Int?, _ stroke: String? = "freestyle", active: Bool = true) -> V1SwimLength {
         V1SwimLength(startSec: 0, durationSec: seconds, distanceM: active ? 25 : 0, active: active, strokes: strokes, stroke: stroke)
@@ -258,21 +246,4 @@ private extension StubReviewClient {
     #expect(sets[0].restSec == 8.4) // its rest, the misfire and the rest after it
     #expect(sets[1].distanceM == 150) // the mis-cut length still counts in the distance
     #expect(sets[1].swolf == 74) // (52 + 24 + 50 + 22) / 2: the 12 s length is out
-}
-
-@Test func aSwimsLengthsLieOverItsRecordingAsPaceAndSwolf() {
-    let lengths = [
-        V1SwimLength(startSec: 0, durationSec: 50, distanceM: 50, active: true, strokes: 20, stroke: "freestyle"),
-        V1SwimLength(startSec: 50, durationSec: 30, distanceM: 0, active: false, strokes: nil, stroke: nil),
-        V1SwimLength(startSec: 80, durationSec: 12, distanceM: 50, active: true, strokes: 6, stroke: "freestyle"),
-    ]
-    let recording = [10.0, 60, 85].map { V1ActivityStreamSample(t: $0, d: 0, alt: nil, hr: 130, watts: nil, cadence: nil, speed: nil) }
-    let laid = SwimReadout.samples(recording, lengths: lengths)
-    #expect(laid.map(\.hr) == [130, 130, 130])
-    #expect(ActivityChartMetric.swimPace.value(for: laid[0]) == 100) // 50 m in 50 s
-    #expect(laid[0].swolf == 70)
-    #expect(laid[1].speed == nil && laid[1].swolf == nil) // at the wall
-    #expect(laid[2].speed == nil) // a mis-cut length is no pace
-    #expect(ActivityChartMetric.available(in: laid, sport: .swim) == [.heartRate, .swimPace, .swolf])
-    #expect(SwimReadout.samples([], lengths: lengths).count == 19) // every 5 s over 92 s
 }

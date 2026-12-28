@@ -5,10 +5,13 @@ protocol PlannedSessionServing: Sendable {
     /// The same window as last answered, from the iPhone: what Plan paints on a relaunch before
     /// the server replies. Nil when it was never read.
     nonisolated func storedPlannedSessions(from: Date, to: Date) -> [V1PlannedSessionItem]?
+    /// One session as last answered, in any window.
+    nonisolated func storedPlannedSession(id: String) -> V1PlannedSessionItem?
 }
 
 extension PlannedSessionServing {
     nonisolated func storedPlannedSessions(from _: Date, to _: Date) -> [V1PlannedSessionItem]? { nil }
+    nonisolated func storedPlannedSession(id _: String) -> V1PlannedSessionItem? { nil }
 }
 
 /// Pairs a prescription with the activity that carried it out, or unpairs it.

@@ -22,7 +22,6 @@ private func listed(_ id: String, _ type: String, daysAgo: Int, duration: Int, d
     ]))
     let wins = ActivityWinsReadout.records(of: "a1", in: records)
     #expect(wins.map(\.label) == ["Plus longue sortie"])
-    #expect(ActivityWinsReadout.recordPill(wins) == "🏆 Record · Plus longue sortie")
     #expect(ActivityWinsReadout.isFresh(wins))
     #expect(!ActivityWinsReadout.isFresh([ActivityRecordWin(label: "x", date: .now.addingTimeInterval(-30 * 86_400))]))
 }
@@ -63,15 +62,14 @@ private func listed(_ id: String, _ type: String, daysAgo: Int, duration: Int, d
     #expect(records == ["Développé couché"])
 }
 
-@Test func aStreakCountsBackFromTodayOrYesterday() {
-    let calendar = Calendar(identifier: .gregorian)
-    let today = Date(timeIntervalSince1970: 1_795_694_400)
-    func day(_ back: Int) -> Date { calendar.date(byAdding: .day, value: -back, to: today)! }
-    let answered: Set<Int> = [1, 2, 3, 5]
-    let count = JournalStreak.count(endingOn: today, calendar: calendar) { date in
-        let back = calendar.dateComponents([.day], from: date, to: today).day ?? 0
-        return answered.contains(back) ? true : (back > 30 ? nil : false)
-    }
-    #expect(count == 3)
-    #expect(day(0) == today)
+@Test func aRecordIsCelebratedOnceAndTheOldestAreForgottenFirst() throws {
+    let name = "wins-\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    #expect(ActivityCelebrations.claim("first", defaults: defaults))
+    #expect(!ActivityCelebrations.claim("first", defaults: defaults))
+    for index in 0..<199 { #expect(ActivityCelebrations.claim("a\(index)", defaults: defaults)) }
+    #expect(!ActivityCelebrations.claim("first", defaults: defaults))
+    #expect(ActivityCelebrations.claim("one more", defaults: defaults))
+    #expect(!ActivityCelebrations.claim("a0", defaults: defaults))
+    #expect(ActivityCelebrations.claim("first", defaults: defaults))
 }

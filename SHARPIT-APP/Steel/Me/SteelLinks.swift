@@ -49,7 +49,7 @@ final class SteelLinks {
     /// A provider whose permission ran out is to be linked again, not switched off.
     func isLinked(_ source: ManagedSource) -> Bool { all.contains(source) && !hasLapsed(source) }
 
-    private func hasLapsed(_ source: ManagedSource) -> Bool {
+    func hasLapsed(_ source: ManagedSource) -> Bool {
         source.oauth.map { status?.needsReconnect.contains($0.statusKey) == true } ?? false
     }
 
@@ -67,7 +67,8 @@ final class SteelLinks {
             let token = try await tokenProvider()
             status = try await sync.syncStatus(token: token)
             isUnread = false
-            guard !isGuest else { return }
+            // Only what the server says now turns the calendar on or off.
+            guard !isGuest, !SharpitLastAnswer.isRecalling else { return }
             appleCalendar.syncLinkedFromServer(try await prefs.sourcePrefs(token: token).connected.contains(AppleCalendarSync.providerId))
         } catch is CancellationError {
         } catch {
@@ -89,7 +90,7 @@ final class SteelLinks {
         switch source {
         case .appleHealth:
             // A guest sends six weeks, enough for a first week; an account sends the year.
-            if on { await appleHealth.enable(token: tokenProvider, historyDays: isGuest ? AppleHealthSource.firstRunHistoryDays : AppleHealthSource.historyDays) } else { await appleHealth.disable(token: tokenProvider) }
+            if on { await appleHealth.enable(token: tokenProvider, historyDays: isGuest ? AppleHealthSource.firstRunHistoryDays : AppleHealthSource.historyDays, waits: false) } else { await appleHealth.disable(token: tokenProvider) }
         case .appleCalendar:
             if on { await appleCalendar.enable(token: tokenProvider) } else { await appleCalendar.disable(token: tokenProvider) }
         case .garmin, .strava, .withings, .google:

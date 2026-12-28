@@ -10,7 +10,6 @@ struct SteelMePage: View {
     @State private var leaf: SettingsRoute?
     @State private var isLeaving = false
     @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .system
-    @SteelShown() private var showsSteel
     #if DEBUG
     @State private var isShowingPieces = false
     #endif
@@ -36,6 +35,7 @@ struct SteelMePage: View {
                 door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: SteelMeWords.sports(sports) ?? "") {
                     SteelStack(ids: sports, most: 3) { SteelSportSign(sport: $0) }
                 }
+                door(.health, String(localized: "Ta santé"), "heart.fill", .rose) { EmptyView() }
                 away(String(localized: "Tes objectifs"), "flag.checkered", .indigo) { open(.goals) }
                 away(String(localized: "Ce que je retiens"), "brain.fill", .rose) { open(.memory) }
                 if store.features.isOn(.nutrition) { away(String(localized: "Tes aliments"), "fork.knife", .flame) { open(.ownFoods) } }
@@ -70,7 +70,6 @@ struct SteelMePage: View {
                 door(.feedback, String(localized: "Donner un avis"), "square.and.pencil", .moss) { EmptyView() }
                 away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right", .slate) { isLeaving = true }
             }
-            if _showsSteel.isOffered { design }
             #if DEBUG
             pieces
             #endif
@@ -206,14 +205,6 @@ struct SteelMePage: View {
         }
     }
 
-    /// The way back to the shipped design, as long as both are there (`docs/adr/0089`).
-    private var design: some View {
-        VStack(spacing: 0) {
-            SteelHead(title: String(localized: "Pendant les travaux")).padding(.top, 28)
-            Toggle(isOn: $showsSteel) { Text("Nouveau design").font(SteelType.row).tracking(-0.4) }.toggleStyle(.steel).frame(minHeight: 52)
-        }
-    }
-
     #if DEBUG
     private var pieces: some View {
         Button { isShowingPieces = true } label: { SteelItem(String(localized: "Les pièces du nouveau design")) }
@@ -237,6 +228,7 @@ struct SteelMeLeafPage: View {
     var body: some View {
         switch route {
         case .account: SteelProfilePage(store: store)
+        case .health: SteelHealthPage(sex: store.athlete.sex, store: SteelHealthStore(client: store.healthGrounds, tokenProvider: store.tokenProvider))
         case .thresholds: SteelThresholdsPage(store: store, planned: { open(.planChanged) })
         case .equipment: SteelKitPage(store: store)
         case .availability: SteelFreePage(store: store)
