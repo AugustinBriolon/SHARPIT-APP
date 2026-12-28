@@ -11,8 +11,6 @@ struct SteelTellPage: View {
     /// How long the athlete stops writing before the meal is read ahead of them.
     private static let rest: Duration = .milliseconds(400)
     private static let wordsWorthReading = 5
-    /// One page leaves before the next one comes, so their words never cross.
-    private static let turn: AnyTransition = .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.12)), removal: .opacity.animation(.easeOut(duration: 0.12)))
 
     @State private var meal: FoodLogMeal
     @State private var time: FoodEatenTime
@@ -67,15 +65,15 @@ struct SteelTellPage: View {
         SteelLeaf(small: SteelFoodWords.meal(meal)) {
             VStack(alignment: .leading, spacing: 0) {
                 switch phase {
-                case .telling: VStack(alignment: .leading, spacing: 0) { telling }.transition(Self.turn)
-                case .reading: VStack(alignment: .leading, spacing: 0) { underWay }.transition(Self.turn)
-                case .understood: VStack(alignment: .leading, spacing: 0) { understood }.transition(Self.turn)
+                case .telling: VStack(alignment: .leading, spacing: 0) { telling }.transition(.steelTurn)
+                case .reading: VStack(alignment: .leading, spacing: 0) { underWay }.transition(.steelTurn)
+                case .understood: VStack(alignment: .leading, spacing: 0) { understood }.transition(.steelTurn)
                 }
             }
             .overlayPreferenceValue(SteelSpots.self) { spots in pictures(at: spots) }
         } action: {
             // One button all along, under the same thumb: only what it does changes.
-            Button { act() } label: { Text(actionTitle).contentTransition(.numericText()).id(phase).transition(Self.turn) }
+            Button { act() } label: { Text(actionTitle).contentTransition(.numericText()).id(phase).transition(.steelTurn) }
                 .buttonStyle(phase == .reading ? .steelCold : .steelTempered)
                 .disabled(!canAct)
                 .animation(.snappy, value: actionTitle)
