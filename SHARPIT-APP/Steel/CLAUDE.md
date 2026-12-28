@@ -72,6 +72,10 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **No page of the first design is opened from here** (2026-12-28). A session a link names is looked for in the plan, its own week read if need be (`followPlanned`); the zone asked about the morning after is `SteelMorningCheckPage`; a session is changed whole in `SteelWholeSessionPage`. What nobody sees is part of the page too: the season gives the sessions done to the widgets and the iPhone's search (`SteelSeasonStore.share`), and a session's page tells Siri what is on screen (`sharpitOnscreenEntity`).
 
+**What the plan asks stands on Semaine, one question at a time** (`SteelPlanNews`, 2026-12-28): a trip it does not fit, else the week written ahead, else a test; Jour asks the same once the morning is said. A week the coach finished while the app was closed is picked up by `PlanGenerationStore.resume()`, at each return and on its page.
+
+**The mood belongs to the morning, not to the journal**: its word opens `SteelMorningPage` for that day. A link opens on today, whatever day was left open (`settle(_:on:)`). A read that failed is never shown as « nothing », and nothing is written over what was not read.
+
 **Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
 
 **Jour and Semaine.**

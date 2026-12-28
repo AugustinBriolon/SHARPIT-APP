@@ -118,10 +118,8 @@ struct SteelJournalPage: View {
                 if hasMood {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Humeur :"), size: 26)
-                        GlassFaces(
-                            name: String(localized: "Ton humeur"), text: day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?"), faces: .scale(of: .mood),
-                            chosen: [SteelFace].scale(of: .mood).firstIndex { $0.name == day.moodLabel }
-                        ) { store.applyMoodLabel([SteelFace].scale(of: .mood)[$0].name) }
+                        // The morning holds it, with what else was said then: told here alone, the coach never heard it.
+                        GlassWord(day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?")) { open(.morning(day.entry.trainingDayId)) }
                     }
                 }
             }
@@ -171,6 +169,9 @@ struct SteelJournalPage: View {
                 ForEach(lines, id: \.0) { id, label in
                     let state = day.entry.state(of: id)
                     SteelSwitchLine(id: id, name: label, note: state == .no ? String(localized: "non") : nil, isInked: true, isOn: state == .yes) { store.set(factorId: id, to: $0 ? .yes : .no) }
+                        // Touched by mistake, a line would count in what the habits change.
+                        .contextMenu { if state != .unset { Button("Retirer ma réponse", systemImage: "arrow.uturn.backward") { store.set(factorId: id, to: .unset) } } }
+                        .accessibilityAction(named: "Retirer ma réponse") { store.set(factorId: id, to: .unset) }
                 }
             }
         }

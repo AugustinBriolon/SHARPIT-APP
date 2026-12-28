@@ -26,6 +26,8 @@ struct SteelFillPage: View {
             if !store.needsPro { actions }
         }
         .steelPush(item: $opened) { SteelWrittenPage(session: $0) }
+        // A week finished while the app was closed is picked up here, whatever opened the page.
+        .task { await store.resume() }
         .task { await store.loadGoals() }
     }
 

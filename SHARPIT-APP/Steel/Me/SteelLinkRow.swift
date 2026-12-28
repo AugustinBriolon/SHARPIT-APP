@@ -25,15 +25,25 @@ struct SteelLinkRow: View {
             } else {
                 words
                 Spacer(minLength: 8)
-                Button { if let before { before() } else { turn(true) } } label: {
-                    Text("Relier").font(SteelType.font(16, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
+                // Its permission has run out: linked again, or let go for good.
+                if let letGo, links.hasLapsed(source) {
+                    SteelMenu(choices: [
+                        SteelChoice(title: String(localized: "Relier"), symbol: "link") { turn(true) }, SteelChoice(title: source.disconnectLabel, isDestructive: true, action: letGo),
+                    ]) { label }
+                    .steelGlass().accessibilityLabel("Relier \(source.name)")
+                } else {
+                    Button { if let before { before() } else { turn(true) } } label: { label }
+                        .buttonStyle(.plain).steelGlass()
+                        .accessibilityLabel("Relier \(source.name)")
                 }
-                .buttonStyle(.plain).steelGlass()
-                .accessibilityLabel("Relier \(source.name)")
             }
         }
         .frame(minHeight: 60)
         .disabled(links.busy != nil || (source == .appleHealth && !links.appleHealth.isAvailable))
+    }
+
+    private var label: some View {
+        Text("Relier").font(SteelType.font(16, weight: .medium)).padding(.horizontal, 18).frame(minHeight: 44).contentShape(.capsule)
     }
 
     private var words: some View {

@@ -371,6 +371,7 @@ struct SteelDonePage: View {
                 if let next = analysis.recommendation ?? analysis.summary {
                     Text(next).font(SteelType.font(16)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 }
+                if let narrative = detail.narrativeAnalysis { SteelFoldedItem(name: narrative.headline) { Text(narrative.narrative) } }
                 if let asking = store.isAsking ? String(localized: "Ton coach lit ta séance.") : store.notice {
                     Text(asking).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
                 }

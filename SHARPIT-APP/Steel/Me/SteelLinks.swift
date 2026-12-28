@@ -49,7 +49,7 @@ final class SteelLinks {
     /// A provider whose permission ran out is to be linked again, not switched off.
     func isLinked(_ source: ManagedSource) -> Bool { all.contains(source) && !hasLapsed(source) }
 
-    private func hasLapsed(_ source: ManagedSource) -> Bool {
+    func hasLapsed(_ source: ManagedSource) -> Bool {
         source.oauth.map { status?.needsReconnect.contains($0.statusKey) == true } ?? false
     }
 

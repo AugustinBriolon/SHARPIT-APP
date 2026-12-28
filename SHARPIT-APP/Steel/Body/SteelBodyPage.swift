@@ -33,6 +33,7 @@ struct SteelBodyPage: View {
             today(day).padding(.top, 34)
             slow
             beside.padding(.top, 34)
+            BodyCredit().padding(.top, 26)
         }
         .refreshable { await store.refresh() }
         .toolbar {

@@ -26,6 +26,13 @@ struct SteelBloodPage: View {
                 sport
                 if results.count > 6 { rest(Array(results.dropFirst(6))).padding(.top, 20) }
                 others(than: results)
+            } else if case .failed(let message) = store.blood.phase {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
+                    GlassWord(String(localized: "réessayer ?")) { Task { await store.blood.load() } }
+                }
+                .padding(.top, 8)
+                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
             } else {
                 SteelSentence(String(localized: "Aucune analyse gardée."), size: 26).padding(.top, 8)
             }
@@ -263,11 +270,19 @@ struct SteelBloodImportPage: View {
                 written = row.id
             }
             .steelPopover(isPresented: Binding(get: { written == row.id }, set: { if !$0, written == row.id { written = nil } }), width: 220) {
-                SteelTextPanel(prompt: row.marker?.unit ?? "", text: $text, keyboard: .decimalPad)
-                    .onChange(of: text) { _, typed in
-                        guard let index = reader.draft?.rows.firstIndex(where: { $0.id == row.id }) else { return }
-                        reader.draft?.rows[index].value = ProfileFieldFormat.parseDecimal(typed)
+                VStack(spacing: 0) {
+                    SteelTextPanel(prompt: row.marker?.unit ?? "", text: $text, keyboard: .decimalPad)
+                        .onChange(of: text) { _, typed in
+                            guard let index = reader.draft?.rows.firstIndex(where: { $0.id == row.id }) else { return }
+                            reader.draft?.rows[index].value = ProfileFieldFormat.parseDecimal(typed)
+                        }
+                    // Read by mistake, one line kept the whole test from being saved.
+                    Button("Retirer cette ligne") {
+                        written = nil
+                        withAnimation(.snappy) { reader.draft?.rows.removeAll { $0.id == row.id } }
                     }
+                    .font(SteelType.label).padding(.bottom, 16)
+                }
             }
         }
     }

@@ -33,6 +33,7 @@ struct SteelSourcesPage: View {
             .disabled(links.status == nil && !links.isUnread)
             .padding(.top, 18)
             roles
+            VStack(alignment: .leading, spacing: 0) { calendars }.padding(.top, 14)
             helpers
         }
         .alert(leaving?.disconnectTitle ?? "", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), presenting: leaving) { source in
@@ -85,7 +86,12 @@ struct SteelSourcesPage: View {
                     })
                 }) { SteelItem(sourceClass.label, order(connected, in: sourceClass.id)) }
             }
-            calendars
+        } else if case .failed(let message) = store.roles.phase {
+            SteelWordFlow {
+                SteelSentence(message, size: 17)
+                GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.roles.load() } }
+            }
+            .padding(.top, 24)
         }
     }
 
@@ -143,7 +149,15 @@ struct SteelSourcesPage: View {
                 }
                 .frame(minHeight: 60).disabled(store.assistants.revokingId != nil)
             }
-            ForEach(ConnectedAssistantReadout.invitations(connected: store.assistants.assistants), id: \.self) { provider in
+            // Unread, an assistant that reads today would be offered as new.
+            if store.assistants.phase == .failed {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 17)
+                    GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.assistants.load() } }
+                }
+                .padding(.top, 10)
+            }
+            ForEach(store.assistants.phase == .loaded ? ConnectedAssistantReadout.invitations(connected: store.assistants.assistants) : [], id: \.self) { provider in
                 let name = ConnectedAssistantReadout.name(of: provider)
                 HStack(spacing: 14) {
                     ProviderLogo(provider: provider).frame(width: 36)

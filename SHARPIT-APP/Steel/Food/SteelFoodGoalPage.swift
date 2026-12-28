@@ -25,6 +25,20 @@ struct SteelFoodGoalPage: View {
     private var made: Double { Double(carbs * 4 + protein * 4 + fat * 9) }
 
     var body: some View {
+        if store.knowsGoal { form } else { unread }
+    }
+
+    private var unread: some View {
+        SteelLeaf(small: String(localized: "Ton objectif")) {
+            SteelWordFlow {
+                SteelSentence(store.log.failure == nil ? String(localized: "Je lis ton objectif") : String(localized: "Je n’arrive pas à le lire,"), size: 26)
+                if store.log.failure != nil { GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } } }
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private var form: some View {
         SteelLeaf(small: String(localized: "Ton objectif")) {
             SteelWordFlow {
                 SteelSentence(String(localized: "Je vise"), size: 26)

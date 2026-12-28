@@ -127,6 +127,7 @@ struct SteelMarkerPage: View {
             }
             // Opened and closed without a move, the rule has said nothing.
             .onChange(of: isAiming) { _, isOpen in if !isOpen, aim != Int(((kept ?? marker.value) * 2).rounded()) { store.aim(kilograms: Double(aim) / 2) } }
+            if profile.targetWeightKg != nil { SteelSoftButton(String(localized: "Ne plus viser de poids")) { store.aim(kilograms: nil) }.padding(.top, 12) }
         }
     }
 

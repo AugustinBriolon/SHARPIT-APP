@@ -106,8 +106,8 @@ private struct SteelFoodDay: View {
     @ViewBuilder
     private var sentence: some View {
         let eaten = store.eaten.kcal
-        if store.log.phase == .loading, !store.log.hasEntries, store.day == nil {
-            if let failure = store.failure {
+        if store.log.phase != .ready, !store.log.hasEntries, store.day == nil {
+            if let failure = store.failure ?? store.log.failure {
                 VStack(alignment: .leading, spacing: 6) {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Je n’arrive pas à lire ta journée,"), size: 26)

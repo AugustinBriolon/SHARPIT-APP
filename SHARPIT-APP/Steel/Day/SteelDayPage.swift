@@ -31,7 +31,11 @@ struct SteelDayPage: View {
             .steelDays(shown, select: turn) { day in column(day, now: now) }
             // The hour held under the finger is a look ahead: coming back to the app is now again.
             .onDisappear { held.value = nil }
-            .task(id: shown) { await readWeeks() }
+            .task(id: shown) {
+                // Unread, a day spent sick was said active.
+                if !store.today.isToday { await store.status.loadDay(shown) }
+                await readWeeks()
+            }
             .navigationTitle("Jour")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -173,7 +177,10 @@ struct SteelDayPage: View {
     @ViewBuilder
     private func below(facts: SteelDayFacts, day: String) -> some View {
         VStack(alignment: .leading, spacing: 34) {
-            if day == TrainingDayId.today(), store.hasFeeling == false, !facts.isWaitingForData { feeling }
+            // One question at a time: how the morning is, then what the plan asks.
+            if day == TrainingDayId.today(), !facts.isWaitingForData {
+                if store.hasFeeling == false { feeling } else if !SteelPlanNews.isEmpty(store.fold) { SteelPlanNews(fold: store.fold, open: open) }
+            }
             if facts.status != .active {
                 Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             } else {
@@ -214,7 +221,7 @@ struct SteelDayPage: View {
     private var feeling: some View {
         SteelWordFlow {
             SteelSentence(String(localized: "Tu te sens"), size: 26)
-            GlassWord(String(localized: "comment ?")) { open(.morning) }
+            GlassWord(String(localized: "comment ?")) { open(.morning(nil)) }
         }
     }
 

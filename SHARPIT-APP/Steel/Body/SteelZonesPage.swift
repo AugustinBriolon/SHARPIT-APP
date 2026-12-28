@@ -17,6 +17,7 @@ struct SteelZonesPage: View {
             SteelSoftButton(String(localized: "J’ai mal quelque part"), symbol: "plus") { inner = .hurt }
                 .padding(.top, 18)
             healed.padding(.top, 34)
+            Text("Indicateur Sharpit pour adapter tes séances, pas un avis médical.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
         }
         .steelPush(item: $inner.only { $0 != .hurt }) { leaf in
             SteelBodyLeafPage(store: store, leaf: leaf, open: open)
@@ -102,6 +103,10 @@ struct SteelZonePage: View {
         SteelLeaf(small: small) {
             if let zone {
                 sentence(zone).steelHead(choices(zone)).padding(.top, 8)
+                if !zone.bodyPartRecognized {
+                    Text("Zone non reconnue : le plan ne peut pas vérifier qu'il l'épargne. Choisis-la sur le corps pour qu'il le fasse.")
+                        .font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                }
                 curve(zone)
                 if !zone.isResolved { healing(zone) }
                 programme(zone)
@@ -380,6 +385,13 @@ struct SteelHurtPage: View {
             if let suggestion {
                 GlassWord(String(localized: "Plutôt « \(suggestion) » ?"), size: 17) { draft.title = suggestion }
                     .transition(.opacity)
+            }
+            // A place the body here does not show is kept under the athlete's own name.
+            if draft.region == nil, !draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                GlassWord(String(localized: "Garder « \(draft.title) »"), size: 17) {
+                    withAnimation(.snappy) { (draft.customBodyPart, draft.side) = (draft.title, "NA") }
+                    if draft.severity == nil { draft.severity = 4 }
+                }
             }
             if let unread { Text(unread).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
         }

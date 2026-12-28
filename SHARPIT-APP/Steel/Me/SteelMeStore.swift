@@ -57,6 +57,13 @@ final class SteelMeStore {
         tests = ThresholdTestStore(client: services.tests, tokenProvider: tokenProvider, modelContext: modelContext)
         privacy = PrivacySettingsStore(client: services.consents, tokenProvider: tokenProvider)
         assistants = ConnectedAssistantsStore(client: services.assistants, tokenProvider: tokenProvider)
+        // Just linked, a source brings what it holds now rather than at the next sync.
+        links.linked = { [weak links, roles] in
+            Task {
+                await links?.pull()
+                await roles.load()
+            }
+        }
     }
 
     var athlete: V1AthleteProfile { profile.profile }

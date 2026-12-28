@@ -176,15 +176,17 @@ struct SteelSignalsPage: View {
 struct SteelMorningPage: View {
     @State var store: MorningWellnessStore
     let open: SteelOpener
+    /// The day told: today, or one gone by.
+    var day = TrainingDayId.today()
     /// The mood's own word, for the day's journal.
-    var onSaid: () -> Void = {}
+    var onSaid: (String?) -> Void = { _ in }
 
     @State private var isWriting = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        SteelLeaf(small: TrainingDayId.displayName(TrainingDayId.today())) {
-            SteelSentence(String(localized: "Comment tu vas ce matin ?"), size: 26).padding(.top, 8)
+        SteelLeaf(small: TrainingDayId.displayName(day)) {
+            SteelSentence(isToday ? String(localized: "Comment tu vas ce matin ?") : String(localized: "Comment tu allais ce matin-là ?"), size: 26).padding(.top, 8)
             VStack(spacing: 26) {
                 line(String(localized: "Ton moral"), .mood)
                 line(String(localized: "Ton énergie"), .energy)
@@ -196,21 +198,25 @@ struct SteelMorningPage: View {
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que ton coach doit savoir"), text: $store.notes, isLong: true) }
                 .padding(.top, 26)
             if case .failed(let message) = store.phase { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 16) }
-            HStack(spacing: 10) {
-                SteelSoftButton(String(localized: "Je suis malade")) { leave(.status) }
-                SteelSoftButton(String(localized: "J’ai mal")) { leave(.zones) }
+            if isToday {
+                HStack(spacing: 10) {
+                    SteelSoftButton(String(localized: "Je suis malade")) { leave(.status) }
+                    SteelSoftButton(String(localized: "J’ai mal")) { leave(.zones) }
+                }
+                .padding(.top, 26)
             }
-            .padding(.top, 26)
         } action: {
             Button("C’est noté") {
                 guard store.submit() != nil else { return }
-                onSaid()
+                onSaid(store.picks[.mood].flatMap { WellnessScore.allCases.firstIndex(of: $0) }.map { [SteelFace].scale(of: .mood)[$0].name })
                 dismiss()
             }
             .buttonStyle(.steelTempered).disabled(!store.canSubmit)
         }
         .task { await store.load() }
     }
+
+    private var isToday: Bool { day == TrainingDayId.today() }
 
     private func leave(_ opening: SteelOpening) {
         dismiss()

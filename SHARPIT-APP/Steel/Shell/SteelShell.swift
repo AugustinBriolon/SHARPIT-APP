@@ -74,6 +74,7 @@ private struct SteelPages: View {
     @State private var catchUp: PlanCatchUp?
 
     @Environment(ShellRouter.self) private var router
+    @Environment(SharpitToastCenter.self) private var toasts: SharpitToastCenter?
     @Environment(CoachInboxStore.self) private var inbox: CoachInboxStore?
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
     @Environment(GuidedWorkoutDock.self) private var workout: GuidedWorkoutDock?
@@ -117,8 +118,10 @@ private struct SteelPages: View {
         func hash(into hasher: inout Hasher) { hasher.combine(id) }
     }
 
-    private enum Sheet: Identifiable {
-        case adapter, generator, status, newSession, morning
+    private enum Sheet: Identifiable, Equatable {
+        case adapter, generator, status, newSession
+        /// How a morning was; nil for today's.
+        case morning(String?)
         /// The zone asked about the morning after.
         case zone(MorningZoneCheck)
 
@@ -186,7 +189,7 @@ private struct SteelPages: View {
             }
             Tab(ShellTab.plan.steelName, systemImage: ShellTab.plan.steelSymbol, value: ShellTab.plan) {
                 stack(.plan) {
-                    SteelWeekPage(plan: plan, weeks: weeks, editor: editor, offer: offer, trips: coach.memory.entries.filter { $0.type == .travel }, tests: me.tests, open: open)
+                    SteelWeekPage(plan: plan, weeks: weeks, editor: editor, offer: offer, trips: coach.memory.entries.filter { $0.type == .travel }, news: day.today.isToday ? day.fold : nil, tests: me.tests, open: open)
                 }
             }
             Tab(ShellTab.activity.steelName, systemImage: ShellTab.activity.steelSymbol, value: ShellTab.activity) {
@@ -266,6 +269,9 @@ private struct SteelPages: View {
             router.pendingTodayPage = nil
             // A link shows what it names, not that over what was left open.
             paths[.today] = []
+            // It speaks of today, whatever day was left open.
+            if !day.today.isToday { Task { await day.select(day: .now) } }
+            bodily.settle(.fuel, on: TrainingDayId.today())
             guard asked != .overview else { return }
             let meal = FoodLogMeal.suggested(at: .now)
             let route: Route = switch asked {
@@ -279,7 +285,12 @@ private struct SteelPages: View {
         .onChange(of: router.pendingJournal, initial: true) { _, isAsked in
             guard isAsked else { return }
             router.pendingJournal = false
+            bodily.settle(.journal, on: TrainingDayId.today())
             push(.journal)
+        }
+        .onChange(of: generation.isReady) { _, isReady in
+            guard isReady, sheet != .generator else { return }
+            toasts?.show(String(localized: "Ta semaine est prête"), symbol: "calendar.badge.checkmark", tone: .success, autoDismissAfter: 4)
         }
         .onChange(of: router.isShowingPlanGenerator, initial: true) { _, isAsked in if isAsked { sheet = .generator } }
         .onChange(of: router.pendingAdaptFocus, initial: true) { _, focus in
@@ -315,6 +326,7 @@ private struct SteelPages: View {
                 )
             }
             guard phase == .active else { return }
+            Task { await generation.resume() }
             Task {
                 await day.load()
                 await pull()
@@ -396,7 +408,9 @@ private struct SteelPages: View {
             }
         case .memory: push(.memory)
         case .workout(let session): if let workout, let followed { workout.start(session, finish: followed) }
-        case .ownFoods: push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
+        case .ownFoods:
+            bodily.settle(.fuel, on: TrainingDayId.today())
+            push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
         case .coach: router.select(.coach)
         case .plan(let day):
             plan.selectedOffset = plan.offset(forWeekContaining: day)
@@ -406,7 +420,7 @@ private struct SteelPages: View {
             bodily.settle(.journal)
             push(.journal)
         case .zones: push(.zones)
-        case .morning: sheet = .morning
+        case .morning(let asked): sheet = .morning(asked)
         case .status: sheet = .status
         case .race: showSeason(season.goals.nextRace.map { .goal($0.id) })
         case .goals: showSeason()
@@ -620,12 +634,17 @@ private struct SteelPages: View {
                     onAdded: { router.noteActivitiesChanged() }
                 )
             }
-        case .morning:
+        case .morning(let asked):
+            let dayId = asked ?? TrainingDayId.today()
             SteelSheetRoot {
-                SteelMorningPage(store: MorningWellnessStore(client: wellness, tokenProvider: tokenProvider) { router.noteMorningCheckIn() }, open: { next in
+                SteelMorningPage(store: MorningWellnessStore(client: wellness, tokenProvider: tokenProvider, trainingDayId: dayId) { router.noteMorningCheckIn() }, open: { next in
                     self.sheet = nil
                     open(next)
-                }) { day.said() }
+                }, day: dayId) { mood in
+                    if dayId == TrainingDayId.today() { day.said() }
+                    // The journal only shows the mood: the morning keeps it.
+                    if let mood, bodily.journal.trainingDayId == dayId { bodily.journal.applyMoodLabel(mood) }
+                }
             }
         }
     }

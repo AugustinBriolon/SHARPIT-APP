@@ -47,4 +47,31 @@ struct SteelCoverTests {
         #expect(season.shared == season.goals.activities)
         #expect(SpotlightEntryStore.shared.all().contains { $0.kind == .activity })
     }
+
+    @Test("What goes wrong with the load is said, and nothing when nothing does")
+    func warned() async throws {
+        let day = SteelDemoBodyDay(), id = TrainingDayId.today()
+        let effort = try await day.effort(trainingDayId: id, token: ""), calm = try await day.adaptation(trainingDayId: id, token: "")
+        #expect(SteelStrainPage.warnings(effort: effort, adaptation: calm).isEmpty)
+        #expect(SteelStrainPage.warnings(effort: effort, adaptation: nil).isEmpty)
+    }
+
+    @Test("A goal of a figure gains a day, or loses it, and the server is told")
+    func datedOrNot() {
+        var dated = GoalDraft.new()
+        dated.kind = .metric
+        var undated = dated
+        undated.hasTargetDate = false
+        #expect(undated.changes(from: dated)["targetDate"] == .null)
+        #expect(dated.changes(from: undated)["targetDate"] != nil)
+    }
+
+    @Test("A sore place the body does not show is kept under the athlete's words")
+    func ownPlace() {
+        var draft = SensitiveZoneDraft.newReport()
+        #expect(draft.region == nil)
+        (draft.customBodyPart, draft.side, draft.severity) = ("mâchoire", "NA", 4)
+        #expect(draft.region == "mâchoire")
+        #expect(draft.isComplete)
+    }
 }

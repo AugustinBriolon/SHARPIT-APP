@@ -284,7 +284,8 @@ final class SteelBodyStore {
         patch(change)
     }
 
-    func aim(kilograms: Double) {
+    /// Nil aims at none.
+    func aim(kilograms: Double?) {
         var change = AthleteProfilePatch()
         change.setIfChanged(.targetWeightKg, double: kilograms, was: profile?.targetWeightKg)
         patch(change)

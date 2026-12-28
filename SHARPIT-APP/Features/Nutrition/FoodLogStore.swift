@@ -21,6 +21,9 @@ final class FoodLogStore {
         case failed(String)
     }
 
+    /// Why the day could not be read.
+    var failure: String? { if case .failed(let message) = phase { message } else { nil } }
+
     /// One meal of the day and what was logged in it, oldest first.
     struct MealSection: Equatable, Identifiable {
         let meal: FoodLogMeal

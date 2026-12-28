@@ -214,8 +214,12 @@ struct SteelGoalFormPage: View {
                     words(isTimed ? String(localized: "en") : SteelWords.at)
                     glass(value, .value).steelRule(String(localized: "Ton but"), value: goalSteps, in: figureRange, unit: figureUnit, isPresented: isAsking(.value))
                 }
-                words(String(localized: "avant le"))
-                day
+                if draft.hasTargetDate {
+                    words(String(localized: "avant le"))
+                    day
+                } else {
+                    GlassWord(String(localized: "sans date."), size: 30) { withAnimation(.snappy) { draft.hasTargetDate = true } }
+                }
             }
             let facts = figureFacts
             if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, 34) }
@@ -295,7 +299,7 @@ struct SteelGoalFormPage: View {
             if let record = power(seconds) { facts = [(RecordsReadout.watts(record.watts), String(localized: "ton record")), (RecordsReadout.watts(Double(goalSteps.wrappedValue) - record.watts), String(localized: "à gagner"))] }
         case .own: break
         }
-        return facts + (days > 0 ? [(String(localized: "\(days) jours"), String(localized: "devant toi"))] : [])
+        return facts + (days > 0 && draft.hasTargetDate ? [(String(localized: "\(days) jours"), String(localized: "devant toi"))] : [])
     }
 
     // MARK: - Keep fit
@@ -325,6 +329,14 @@ struct SteelGoalFormPage: View {
         glass(SteelSeasonWords.day(draft.targetDate) + (draft.kind == .race ? "" : "."), .day).steelPopover(isPresented: isAsking(.day), width: 340) {
             DatePicker("Le jour", selection: $draft.targetDate, in: Date.now..., displayedComponents: .date).datePickerStyle(.graphical).labelsHidden().padding(12)
                 .environment(\.locale, AppLanguage.locale)
+            // A race has its day; a figure may wait for none.
+            if draft.kind == .metric {
+                Button("Sans date") {
+                    asking = nil
+                    withAnimation(.snappy) { draft.hasTargetDate = false }
+                }
+                .font(SteelType.label).padding(.bottom, 16)
+            }
         }
     }
 
@@ -363,7 +375,8 @@ struct SteelGoalFormPage: View {
         var draft = draft
         // A race is known by its town before its distance.
         if draft.kind == .race, draft.title.isEmpty { draft.title = draft.location }
-        if draft.kind == .habit { draft.title = GoalKind.habit.label }
+        // « Pas de date », says its page.
+        if draft.kind == .habit { (draft.title, draft.hasTargetDate) = (GoalKind.habit.label, false) }
         guard draft.kind == .metric else { return draft.creation }
         var record: Double?
         switch figure {

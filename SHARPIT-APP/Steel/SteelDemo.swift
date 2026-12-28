@@ -11,6 +11,8 @@ enum SteelDemo: String {
     case crossed
     /// Every field of a session, and one a link names three weeks away.
     case whole, distant
+    /// A trip the plan does not fit, and the week written ahead.
+    case announced
     case session, brick, ran, rode, swam, hiked, played
     /// Strength: to come, its mobility sister, done, and
     /// the pages opened from them.
@@ -100,7 +102,7 @@ struct SteelDemoHost: View {
             }
         }
         .task {
-            if [.week, .crossed, .session, .brick, .lift, .mobility, .chained, .distant].contains(state) { router.select(.plan) }
+            if [.week, .crossed, .session, .brick, .lift, .mobility, .chained, .distant, .announced].contains(state) { router.select(.plan) }
             if state == .season { router.select(.activity) }
             if state == .body { router.select(.body) }
             // As a link or a notification would.
@@ -138,6 +140,10 @@ struct SteelDemoDay: SteelDayServing, SteelHeartReading {
         var day = try await FixtureTodayClient().today(trainingDayId: trainingDayId, token: token)
         day.verdict.instruction = String(localized: "Ta nuit a été courte, reste facile.")
         if state == .empty { day.empty = V1TodayEmpty(title: "", message: nil, code: .noContent, webURL: "") }
+        if state == .announced {
+            day.planHorizon = .init(startDate: SteelPlanDemo.day(7), sessionCount: 4)
+            day.travelConflict = .init(travelId: "t", type: .travel, name: "Lyon", startDate: SteelPlanDemo.day(1), endDate: SteelPlanDemo.day(2), trainingConstraint: .allCases[0], sessionCount: 2)
+        }
         if state == .proposal {
             day.morningProposal = V1TodayMorningProposal(
                 decisionId: "d", sessionId: "tempo", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
