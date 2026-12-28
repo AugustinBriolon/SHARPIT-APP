@@ -135,7 +135,23 @@ Second pass the same day, from build `202612261103`:
 | Supersets, « Vitesse », starting strength from Semaine | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
 | The figures redrawn: hands, joints, equipment, the camera of the exercise page | pass — no new data, permission or network call; the scan is still credited where it is shown | 2.1, 5.2.1 |
 
-**Before the App Store submission**: check that Photos is published in App Privacy.
+**Before the App Store submission**, in order:
+
+1. A physiotherapist's signed review of the pain programmes, or the programmes hidden from the build.
+2. App Privacy: check that Photos is published.
+3. All the screenshots redone, iPhone and iPad, French and English (list under « Screenshots »): the
+   ones online show the first design (2.3.3).
+4. The new design looked at on an iPad, portrait and landscape: the store page promises it.
+5. A purchase and a restore with a Sandbox account on the TestFlight build.
+6. Clerk Device Trust off, then the `review-sign-in` workflow green (see below).
+7. Version 1.4 created in App Store Connect with `metadata/version/1.4`, a build attached, and the
+   athlete's clear yes before « Submit for Review ».
+
+1.4 asks for iOS 26; 1.3 ran on iOS 18. An iPhone that stays on an older system keeps 1.3, whose
+server routes must therefore stay. What's New says it.
+
+The description no longer counts the rules: « 18 contrôles » dated from 1.0, there are more since,
+and the week is written by rules, not by the coach (SHARPIT ADR-201).
 
 Review notes to add for 1.4:
 
@@ -226,11 +242,24 @@ reviewer in.
 
 ## Screenshots
 
-The app ships on iPhone only (`TARGETED_DEVICE_FAMILY = 1`, `docs/adr/0022`), so App Store
-Connect asks for the iPhone set alone.
+The app ships on iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`, iOS ADR 0076): App Store Connect
+asks for both sets, in French and in English.
 
-- iPhone 6.9" (1320 × 2868), 3 to 10 shots: Aujourd'hui (verdict du matin), Plan de la semaine,
-  « Rattraper ma semaine », Course (projection), Coach, Journal alimentaire, SharpIt Pro.
+Set for 1.4, each from a Debug build with `-SharpitSteelDemo <name>` and `-AppleLanguages "(fr)"` or
+`"(en)"`, status bar at 09:41:
+
+| # | Page | Demo | iPad |
+|---|---|---|---|
+| 1 | Jour, the morning's sentence and the ring | `day` | yes |
+| 2 | Semaine | `week` | yes |
+| 3 | Saison, the line to race day | `season` | yes |
+| 4 | Coach, an answer on the athlete's own data | `talked` | |
+| 5 | A session done, its map and its figures | `ran` | yes |
+| 6 | Sleep | `slept` | yes |
+| 7 | Meals | `fuel` | yes |
+| 8 | An exercise in 3D | `exercise` | |
+
+iPhone 6.9" is 1320 × 2868. The review screenshot of the subscription (`offer`) is redone too.
 
 ## Only the account holder can do this — in order
 
