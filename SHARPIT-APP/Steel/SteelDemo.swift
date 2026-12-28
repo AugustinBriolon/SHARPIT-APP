@@ -9,6 +9,8 @@ enum SteelDemo: String {
     case day, week, rest, sick, empty, offline, proposal, done
     /// The week with two trips over the same days.
     case crossed
+    /// Every field of a session, and one a link names three weeks away.
+    case whole, distant
     case session, brick, ran, rode, swam, hiked, played
     /// Strength: to come, its mobility sister, done, and
     /// the pages opened from them.
@@ -16,7 +18,7 @@ enum SteelDemo: String {
     /// The season: its year, and the pages opened from it; a race run, a chain done.
     case season, phase, race, awaited, goal, number, all, records, power, review, raced, chained
     /// The body, and the pages opened from it.
-    case body, slept, recovered, strained, fresh, sore, hurting, aching, exercising, confirming, proposed, checking, weight, pulse, aged, blood, bleeding, shared
+    case body, slept, recovered, strained, fresh, sore, hurting, aching, exercising, confirming, proposed, checking, overnight, weight, pulse, aged, blood, bleeding, shared
     /// The meals and the journal, and the pages opened from them.
     case fuel, meal, dish, serving, told, scan, aiming, diet, crafted, cooking, journal, effects, signals, morning
     /// The coach: an empty thread, a thread for each thing an answer carries, and what it keeps.
@@ -80,9 +82,7 @@ struct SteelDemoHost: View {
             status: SteelDemoStatus(isSick: state == .sick), wellness: SteelDemoWellness(), trips: SteelDemoMemory(isCrossed: state == .crossed),
             goals: SteelDemoGoals(), trainingPlans: SteelDemoPlans(), records: SteelDemoRecords(), reviews: SteelDemoReviews(), body: SteelBodyDemo.services, coach: SteelCoachDemo.services(), me: SteelMeDemo.services(),
             tokenProvider: { "demo" }, modelContext: nil
-        ) { tab in
-            Text(verbatim: "\(tab)").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
-        }
+        )
         .environment(dock)
         .environment(router)
         .environment(toastCenter)
@@ -100,11 +100,12 @@ struct SteelDemoHost: View {
             }
         }
         .task {
-            if [.week, .crossed, .session, .brick, .lift, .mobility, .chained].contains(state) { router.select(.plan) }
+            if [.week, .crossed, .session, .brick, .lift, .mobility, .chained, .distant].contains(state) { router.select(.plan) }
             if state == .season { router.select(.activity) }
             if state == .body { router.select(.body) }
             // As a link or a notification would.
             if state == .session { router.pendingPlannedSessionId = "tempo" }
+            if state == .distant { router.pendingPlannedSessionId = "distant" }
             if state == .lift || state == .mobility { router.pendingPlannedSessionId = state.rawValue }
             if let id = state.activityId { router.openActivity(id: id) }
         }
@@ -275,6 +276,7 @@ actor SteelDemoPlan: SteelPlanServing {
             week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, completed: true, activityId: "rode", breakdown: ride, brickGroupId: "b", brickOrder: 0))
             week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, completed: true, activityId: "ran", breakdown: off, brickGroupId: "b", brickOrder: 1))
         }
+        if state == .distant { week.append(V1PlannedSessionItem(id: "distant", date: day(24), startTime: "09:00", title: String(localized: "Sortie longue"), type: "RUN", durationMin: 90, load: 80)) }
         for past in 1...7 {
             week.append(V1PlannedSessionItem(id: "p\(past)", date: day(-7 * past), type: "RUN", durationMin: 120 + past * 17, load: 90))
         }

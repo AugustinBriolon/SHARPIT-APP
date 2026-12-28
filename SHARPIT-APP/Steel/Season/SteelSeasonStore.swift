@@ -20,6 +20,8 @@ final class SteelSeasonStore {
     /// The page open over the year.
     var leaf: SteelSeasonLeaf?
 
+    /// What the widgets and the search were last given.
+    @ObservationIgnored private(set) var shared: [V1ActivityListItem] = []
     private let plans: any TrainingPlanServing
     private let modelContext: ModelContext?
 
@@ -40,7 +42,21 @@ final class SteelSeasonStore {
         async let records: Void = records.load()
         async let plan: Void = readPlan()
         await goals.load(keptIn: modelContext)
+        share(goals.activities)
         _ = await (records, plan)
+    }
+
+    /// The sessions done reach the widgets and the iPhone's search. Never from what the iPhone kept: a sync in
+    /// the background may have told the widgets more since.
+    private func share(_ activities: [V1ActivityListItem]) {
+        guard !SharpitLastAnswer.isRecalling, !activities.isEmpty, activities != shared else { return }
+        shared = activities
+        WidgetSnapshotPublisher.publish(activities)
+        SpotlightIndex.indexActivities(activities)
+        Task(priority: .utility) { [desk] in
+            guard let token = try? await desk.tokenProvider() else { return }
+            await WidgetSnapshotPublisher.publishLatestActivity(from: activities, client: desk.activities, token: token)
+        }
     }
 
     private func readPlan() async {

@@ -7,8 +7,8 @@ typealias SteelPlanServing = PlannedSessionServing & PlannedSessionLinking & Pla
 
 /// Makes the pages below once. The root view is read again at every change of tab, and each time it made
 /// every store anew, reading the database on the way, only to throw them away.
-struct SteelShell<Shipped: View>: View {
-    private let make: () -> SteelPages<Shipped>
+struct SteelShell: View {
+    private let make: () -> SteelPages
 
     init(
         sharpit: any SteelDayServing, sessions: any SteelPlanServing, activities: any ActivityServing,
@@ -16,14 +16,13 @@ struct SteelShell<Shipped: View>: View {
         goals: any GoalServing = GoalClient(), trainingPlans: any TrainingPlanServing = TrainingPlanClient(),
         records: any RecordsServing = RecordsClient(), reviews: any WeeklyReviewServing = WeeklyReviewClient(),
         body: SteelBodyServices? = nil, coach: SteelCoachServices = SteelCoachServices(), me: SteelMeServices, syncing: (any SyncServing)? = nil, appleHealth: AppleHealthSource? = nil,
-        tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?,
-        @ViewBuilder shipped: @escaping (ShellTab) -> Shipped
+        tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?
     ) {
         make = {
             SteelPages(
                 sharpit: sharpit, sessions: sessions, activities: activities, status: status, wellness: wellness, trips: trips,
                 goals: goals, trainingPlans: trainingPlans, records: records, reviews: reviews, body: body, coach: coach,
-                me: me, syncing: syncing, appleHealth: appleHealth, tokenProvider: tokenProvider, modelContext: modelContext, shipped: shipped
+                me: me, syncing: syncing, appleHealth: appleHealth, tokenProvider: tokenProvider, modelContext: modelContext
             )
         }
     }
@@ -42,9 +41,7 @@ private struct SteelOnce<Page: View>: View, Equatable {
 /// The app: the system's own bar, which stays under every page. Jour, Semaine and Saison are the three
 /// times, the body stands beside them, and the coach on a round button of its own. A page read is pushed in its tab, what is
 /// written comes in a sheet.
-private struct SteelPages<Shipped: View>: View {
-    /// The shipped page of a tab.
-    @ViewBuilder let shipped: (ShellTab) -> Shipped
+private struct SteelPages: View {
     let tokenProvider: () async throws -> String
 
     @State private var day: SteelDayStore
@@ -87,7 +84,7 @@ private struct SteelPages<Shipped: View>: View {
     private let sharpit: any SteelDayServing
     private let modelContext: ModelContext?
     private let activities: any ActivityServing
-    private let linker: any PlannedSessionLinking
+    private let sessions: any SteelPlanServing
     private let wellness: any WellnessServing
 
     private enum Route: Hashable {
@@ -122,8 +119,8 @@ private struct SteelPages<Shipped: View>: View {
 
     private enum Sheet: Identifiable {
         case adapter, generator, status, newSession, morning
-        /// What only the shipped tab knows how to do.
-        case shipped(ShellTab)
+        /// The zone asked about the morning after.
+        case zone(MorningZoneCheck)
 
         var id: String { "\(self)" }
     }
@@ -134,10 +131,8 @@ private struct SteelPages<Shipped: View>: View {
         goals: any GoalServing = GoalClient(), trainingPlans: any TrainingPlanServing = TrainingPlanClient(),
         records: any RecordsServing = RecordsClient(), reviews: any WeeklyReviewServing = WeeklyReviewClient(),
         body: SteelBodyServices? = nil, coach: SteelCoachServices = SteelCoachServices(), me: SteelMeServices, syncing: (any SyncServing)? = nil, appleHealth: AppleHealthSource? = nil,
-        tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?,
-        @ViewBuilder shipped: @escaping (ShellTab) -> Shipped
+        tokenProvider: @escaping () async throws -> String, modelContext: ModelContext?
     ) {
-        self.shipped = shipped
         // What the iPhone kept needs no session: asked for one, it would wait for it.
         let tokenProvider = { if SharpitLastAnswer.isRecalling { "" } else { try await tokenProvider() } }
         self.tokenProvider = tokenProvider
@@ -147,7 +142,7 @@ private struct SteelPages<Shipped: View>: View {
         _sync = State(initialValue: syncing.map { ProviderSyncStore(client: $0, tokenProvider: tokenProvider) })
         self.activities = activities
         self.wellness = wellness
-        linker = sessions
+        self.sessions = sessions
         let plan = PlanStore(client: sessions, activityClient: activities, tokenProvider: tokenProvider)
         _plan = State(initialValue: plan)
         let editor = PlanEditor(mutator: sessions, tokenProvider: tokenProvider, plan: plan, quiet: .seconds(3))
@@ -249,7 +244,12 @@ private struct SteelPages<Shipped: View>: View {
             router.planFocusDay = nil
             plan.selectedOffset = plan.offset(forWeekContaining: day)
         }
-        .onChange(of: askedSession, initial: true) { _, id in if let id { followPlanned(id) } }
+        // Once this week is read, or cannot be: most are in it.
+        .onChange(of: isReadingWeek ? nil : router.pendingPlannedSessionId, initial: true) { _, id in
+            guard let id else { return }
+            router.pendingPlannedSessionId = nil
+            Task { await followPlanned(id) }
+        }
         .onChange(of: router.isShowingGoals, initial: true) { _, isAsked in if isAsked { showSeason() } }
         .onChange(of: router.isShowingSettings, initial: true) { _, isAsked in
             guard isAsked else { return }
@@ -298,7 +298,11 @@ private struct SteelPages<Shipped: View>: View {
             router.pendingTravelConflict = nil
             adapt(PlanTripAdaptation.focus(for: conflict))
         }
-        .onChange(of: shippedRequest, initial: true) { _, tab in if let tab { sheet = .shipped(tab) } }
+        .onChange(of: router.pendingMorningCheck, initial: true) { _, check in
+            guard let check else { return }
+            router.pendingMorningCheck = nil
+            sheet = .zone(check)
+        }
         .onChange(of: paths[.today]?.isEmpty) { _, isBack in if isBack == true { Task { await day.load() } } }
         .onChange(of: router.calendarRevision) { Task { await readAgain() } }
         .onChange(of: router.checkInRevision) { Task { await day.load(force: true) } }
@@ -433,7 +437,10 @@ private struct SteelPages<Shipped: View>: View {
     }
 
     private func openSession(_ id: String) {
-        guard let entry = entry(id) else { return }
+        if let entry = entry(id) { show(entry) }
+    }
+
+    private func show(_ entry: PlanEntry) {
         switch entry {
         case .planned(let item), .missed(let item): push(.planned(item))
         case .brick(let brick): push(.brick(brick))
@@ -459,14 +466,14 @@ private struct SteelPages<Shipped: View>: View {
     }
 
     /// An entry of the weeks read, by its own id.
-    private func entry(_ id: String) -> PlanEntry? {
+    private func entry(_ id: String) -> PlanEntry? { known.first { $0.id == id } }
+
+    private var known: [PlanEntry] {
         // Jour's day may be far back, and what comes next a week after.
         let shown = TrainingDayId.date(day.today.dayId).map(plan.offset(forWeekContaining:)) ?? 0
-        let known = Set(SteelWeeksStore.offsets + [plan.selectedOffset, 2, shown, shown + 1, shown + 2])
-        for offset in known {
-            if case .loaded(let entries) = plan.phase(forOffset: offset), let entry = entries.first(where: { $0.id == id }) { return entry }
+        return Set(SteelWeeksStore.offsets + [plan.selectedOffset, 2, shown, shown + 1, shown + 2]).flatMap { offset -> [PlanEntry] in
+            if case .loaded(let entries) = plan.phase(forOffset: offset) { entries } else { [] }
         }
-        return nil
     }
 
     private func doneStore(_ id: String) -> SteelDoneStore {
@@ -560,23 +567,28 @@ private struct SteelPages<Shipped: View>: View {
         season.leaf = leaf
     }
 
-    /// A session to come asked for by a link, when the weeks read hold it.
-    private func followPlanned(_ id: String) {
-        router.pendingPlannedSessionId = nil
-        openSession(id)
+    /// A session asked for by a link. One of a week not read yet, as the iPhone's search may name, shows its week first.
+    private func followPlanned(_ id: String) async {
+        if let entry = known.entry(ofSession: id) { return show(entry) }
+        guard let date = await sessionDate(id) else {
+            return SharpitWriteFailures.shared.report(String(localized: "Je ne trouve plus cette séance dans ton plan."))
+        }
+        plan.selectedOffset = plan.offset(forWeekContaining: date)
+        await plan.loadAroundSelection()
+        if let entry = known.entry(ofSession: id) { show(entry) }
     }
 
-    /// The row of the session a link asks for, once its week is read.
-    private var askedSession: String? {
-        router.pendingPlannedSessionId.flatMap { id in (entry("planned-\(id)") ?? entry("missed-\(id)"))?.id }
+    /// The day of a session, from the year already read, else asked for.
+    private func sessionDate(_ id: String) async -> Date? {
+        if let session = season.goals.sessions.first(where: { $0.id == id }) { return session.date }
+        let calendar = Calendar.current
+        guard let from = calendar.date(byAdding: .month, value: -2, to: .now), let to = calendar.date(byAdding: .month, value: 6, to: .now),
+              let token = try? await tokenProvider(), let read = try? await sessions.plannedSessions(from: from, to: to, token: token)
+        else { return nil }
+        return read.first { $0.id == id }?.date
     }
 
     private var isReadingWeek: Bool { if case .loading = plan.phase(forOffset: 0) { true } else { false } }
-
-    /// A page asked for that only the shipped tab knows how to open.
-    private var shippedRequest: ShellTab? {
-        router.pendingPlannedSessionId != nil && askedSession == nil && !isReadingWeek ? .plan : nil
-    }
 
     /// A sheet has gone.
     private func settled() {
@@ -599,7 +611,8 @@ private struct SteelPages<Shipped: View>: View {
             SteelSheetRoot { SteelFillPage(store: generation) { router.noteCalendarChanged() } }
         case .status:
             SteelSheetRoot(detents: [.height(290), .large]) { SteelStatePage(store: day.status, day: day.today.isToday ? nil : day.today.dayId) }
-        case .shipped(let tab): shipped(tab)
+        case .zone(let check):
+            SteelSheetRoot(detents: [.medium, .large]) { SteelMorningCheckPage(check: check, tokenProvider: tokenProvider) { adapt($0) } }
         case .newSession:
             SteelSheetRoot {
                 SteelNewSessionPage(
@@ -620,7 +633,7 @@ private struct SteelPages<Shipped: View>: View {
     /// A strength session followed on the iPhone gives its page once it is kept.
     private var followed: GuidedStrengthFinishContext? {
         (activities as? any ActivityMutating).map { mutator in
-            GuidedStrengthFinishContext(client: mutator, linker: linker, tokenProvider: tokenProvider) { id in
+            GuidedStrengthFinishContext(client: mutator, linker: sessions, tokenProvider: tokenProvider) { id in
                 router.noteActivitiesChanged()
                 push(.done(doneStore(id)))
             }

@@ -70,6 +70,8 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The muscles are on a real body in three dimensions** (`SteelHuman`, `docs/adr/0091`), a man's or a woman's after the profile, turned, pinched and touched. Every muscle read is coloured, green when fresh to red when spent (`SteelFreshness`), as the athlete asked: the one personal value with such colours. The blocky rig stays for movements and for touching a sore place only.
 
+**No page of the first design is opened from here** (2026-12-28). A session a link names is looked for in the plan, its own week read if need be (`followPlanned`); the zone asked about the morning after is `SteelMorningCheckPage`; a session is changed whole in `SteelWholeSessionPage`. What nobody sees is part of the page too: the season gives the sessions done to the widgets and the iPhone's search (`SteelSeasonStore.share`), and a session's page tells Siri what is on screen (`sharpitOnscreenEntity`).
+
 **Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
 
 **Jour and Semaine.**

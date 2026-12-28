@@ -87,6 +87,7 @@ struct SteelDonePage: View {
             }
         }
         .steelPage()
+        .sharpitOnscreenEntity(WidgetSnapshot.link("/activity/\(store.id)"))
         .task { await store.load() }
         .onChange(of: store.recording?.opening, initial: true) { _, kind in if shown == nil || !isKnown(shown) { shown = kind } }
         .steelSheet(isPresented: $isMapOpen) {

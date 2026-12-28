@@ -343,7 +343,7 @@ struct SteelNewSessionPage: View {
                 } else {
                     var draft = planned
                     // The server asks for the session in words; from them and the intensity it writes the steps.
-                    if !draft.isStrength { draft.description = "\(SteelWords.longDuration(draft.durationMin ?? 45)), \(Self.word(draft.intensity))" }
+                    if !draft.isStrength { draft.description = SteelSessionWords.told(draft) }
                     try await desk.editor.create(draft)
                 }
                 onAdded()

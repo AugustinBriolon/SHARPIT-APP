@@ -90,6 +90,7 @@ struct SteelPlannedPage: View {
         .steelBarPopover(isPresented: Binding(get: { asking == .day }, set: { asking = $0 ? .day : nil }), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
         .safeAreaBar(edge: .bottom, spacing: 0) { bar }
         .steelPage()
+        .sharpitOnscreenEntity(WidgetSnapshot.link("/plan/session/\(item.id)"))
         .onChange(of: item) { _, fresh in edit.take(fresh) }
         .task(id: item.id) { last = await desk.last(like: edit.name, sport: edit.sport, before: item.date) }
         .steelSheet(item: $inner) { inner in page(inner) }
@@ -381,7 +382,7 @@ struct SteelPlannedPage: View {
     private func page(_ inner: Inner) -> some View {
         switch inner {
         case .whole:
-            SteelWholeSessionPage(original: edit.original, shown: edit.draft, load: edit.item.load) { draft in
+            SteelWholeSessionPage(item: edit.item, original: edit.original, shown: edit.draft, tokenProvider: desk.tokenProvider) { draft in
                 edit.draft = draft
                 keep()
             }

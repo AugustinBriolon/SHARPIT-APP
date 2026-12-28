@@ -64,7 +64,7 @@ struct RootView: View {
         // The sheet sits above this view's overlay, so the toast host is mounted again
         // inside it — otherwise sync / connect toasts hide behind Paramètres.
         // The next-morning check, over whichever tab is showing (web ADR-181).
-        .sheet(item: $router.pendingMorningCheck) { check in
+        .sheet(item: showsSteel ? .constant(nil) : $router.pendingMorningCheck) { check in
             MorningZoneCheckSheet(check: check, tokenProvider: liveToken) { focus in
                 router.open(.adapt(focus: focus))
             }
@@ -250,7 +250,7 @@ struct RootView: View {
                 status: activityStatusClient, wellness: wellnessClient, trips: CoachMemoryClient(),
                 me: SteelMeServices(appleHealth: appleHealth, appleCalendar: appleCalendar, displayMode: displayMode, features: features),
                 syncing: sharpitClient, appleHealth: appleHealth,
-                tokenProvider: liveToken, modelContext: modelContext, shipped: page(of:)
+                tokenProvider: liveToken, modelContext: modelContext
             )
             .environment(workoutDock)
         } else {

@@ -22,6 +22,14 @@ enum SteelBodyDemo {
         if state == .exercising { return AnyView(SteelProgrammeDemoPage(zone: "shoulders", programme: "rounded-shoulders")) }
         if state == .confirming { return AnyView(SteelProgrammeDemoPage(zone: "hips", programme: "patellofemoral")) }
         if state == .proposed { return AnyView(SteelProgrammeDemoPage(zone: "knee", programme: "patellofemoral")) }
+        if state == .overnight {
+            return AnyView(SteelSheetRoot(detents: [.medium, .large]) {
+                SteelMorningCheckPage(
+                    check: MorningZoneCheck(noteId: "n", activityId: "a", zoneTitle: "Genou droit", sessionName: "ta course seuil", eveningSeverity: 4),
+                    client: SteelDemoNight(), tokenProvider: { "demo" }
+                ) { _ in }
+            })
+        }
         guard state == .checking || leaves[state] != nil else { return nil }
         return AnyView(SteelBodyDemoPage(leaf: leaves[state]))
     }
@@ -57,6 +65,17 @@ private struct SteelProgrammeDemoPage: View {
             if store.zones.zones != nil { SteelProgrammePage(store: store, zoneId: zone, programmeId: programme) { _ in } }
         }
         .task { await store.zones.load() }
+    }
+}
+
+/// Two points more than last evening ask for a lighter week.
+nonisolated private struct SteelDemoNight: PostSessionCheckInServing {
+    func postSessionStatus(activityId _: String, token _: String) async throws -> V1PostSessionStatus { throw SharpitAPIError.server }
+    func answerPostSession(_: V1PostSessionCheckIn, answer _: String, token _: String) async throws -> V1PostSessionStatus { throw SharpitAPIError.server }
+    func answerHealth(_: String, answer _: String, activityId _: String, token _: String) async throws -> V1PostSessionStatus { throw SharpitAPIError.server }
+    func answerMorning(_ check: MorningZoneCheck, severity: Int, token _: String) async throws -> V1PostSessionStatus {
+        let rose = severity >= check.eveningSeverity + 2
+        return try JSONDecoder().decode(V1PostSessionStatus.self, from: Data(#"{"checkIn":null,"adaptFocus":\#(rose ? #""genou""# : "null"),"overnight":"\#(rose ? "rose" : "settled")"}"#.utf8))
     }
 }
 

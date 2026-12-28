@@ -51,6 +51,20 @@ enum PlanEntry: Identifiable, Hashable {
     }
 }
 
+extension Sequence<PlanEntry> {
+    /// What a session of the plan is now: itself, the brick it is a leg of, or what was done for it.
+    func entry(ofSession id: String) -> PlanEntry? {
+        first { entry in
+            switch entry {
+            case .planned(let session), .missed(let session): session.id == id
+            case .brick(let brick): brick.contains(sessionId: id)
+            case .doneBrick(let brick): brick.contains(sessionId: id)
+            case .executed(let done): done.activity.plannedSession?.id == id
+            }
+        }
+    }
+}
+
 /// A brick: legs chained without a break, read and opened as one session.
 struct PlanBrick: Hashable, Identifiable {
     /// The legs' shared `brickGroupId`.
