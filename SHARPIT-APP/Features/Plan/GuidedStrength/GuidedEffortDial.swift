@@ -150,7 +150,8 @@ struct GuidedConfetti: View {
     @State private var pieces: [Piece] = []
 
     var body: some View {
-        Group {
+        // A view of its own even while empty: the task below never started on an empty `Group`.
+        ZStack {
             if !reduceMotion, !SharpitPower.shared.isLow, let startedAt {
                 TimelineView(.animation) { context in
                     let t = context.date.timeIntervalSince(startedAt)
