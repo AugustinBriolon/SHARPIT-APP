@@ -20446,6 +20446,22 @@
         }
       }
     },
+    "Enregistré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré"
+          }
+        }
+      }
+    },
     "Enregistrement impossible. Réessaie dans un instant." : {
       "localizations" : {
         "en" : {

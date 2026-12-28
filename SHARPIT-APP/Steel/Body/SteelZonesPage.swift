@@ -234,6 +234,7 @@ struct SteelCheckPage: View {
 
     @State private var draft: ZoneCheckinDraft
     @State private var isSaving = false
+    @State private var isKept = false
     @State private var isWriting = false
     @Environment(\.dismiss) private var dismiss
 
@@ -289,6 +290,7 @@ struct SteelCheckPage: View {
         } action: {
             Button("Noter") { save() }.buttonStyle(.steelTempered).disabled(isSaving)
         }
+        .sharpitDoneSeal(isKept)
     }
 
     private static let impacts: [(value: ZoneCheckinImpact, said: String)] = [
@@ -300,7 +302,11 @@ struct SteelCheckPage: View {
     private func save() {
         isSaving = true
         Task {
-            if await keep(draft) { dismiss() }
+            if await keep(draft) {
+                isKept = true
+                try? await Task.sleep(for: SharpitWinTiming.seal)
+                dismiss()
+            }
             isSaving = false
         }
     }

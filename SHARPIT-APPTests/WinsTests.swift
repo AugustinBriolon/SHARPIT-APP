@@ -61,3 +61,15 @@ private func listed(_ id: String, _ type: String, daysAgo: Int, duration: Int, d
     }
     #expect(records == ["Développé couché"])
 }
+
+@Test func aRecordIsCelebratedOnceAndTheOldestAreForgottenFirst() throws {
+    let name = "wins-\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    #expect(ActivityCelebrations.claim("first", defaults: defaults))
+    #expect(!ActivityCelebrations.claim("first", defaults: defaults))
+    for index in 0..<199 { #expect(ActivityCelebrations.claim("a\(index)", defaults: defaults)) }
+    #expect(!ActivityCelebrations.claim("first", defaults: defaults))
+    #expect(ActivityCelebrations.claim("one more", defaults: defaults))
+    #expect(!ActivityCelebrations.claim("a0", defaults: defaults))
+    #expect(ActivityCelebrations.claim("first", defaults: defaults))
+}

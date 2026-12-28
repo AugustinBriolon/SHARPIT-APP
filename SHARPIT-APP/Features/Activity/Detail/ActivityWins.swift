@@ -102,3 +102,16 @@ nonisolated enum ActivityWinsReadout {
         return distance / 1_000 / (duration / 3_600)
     }
 }
+
+/// Which records were already celebrated on this iPhone: the burst falls the first time only.
+enum ActivityCelebrations {
+    private static let key = "celebratedRecordActivityIds"
+
+    /// True the first time it is asked for `id`; remembers the answer. The oldest are forgotten first.
+    static func claim(_ id: String, defaults: UserDefaults = .standard) -> Bool {
+        let seen = defaults.stringArray(forKey: key) ?? []
+        guard !seen.contains(id) else { return false }
+        defaults.set(Array((seen + [id]).suffix(200)), forKey: key)
+        return true
+    }
+}

@@ -18,6 +18,7 @@ struct SteelDonePage: View {
     }
     @State private var findings: V1PlannedSessionAnalysis?
     @State private var showsWords = false
+    @State private var isCelebrating = false
     @State private var isMapOpen = false
     @State private var isDeleting = false
     @State private var checking: PainReassessment?
@@ -105,6 +106,13 @@ struct SteelDonePage: View {
         .steelPage()
         .sharpitOnscreenEntity(WidgetSnapshot.link("/activity/\(store.id)"))
         .task { await store.load() }
+        // A fresh record is a win: paper falls once, the first time its session is seen (ADR 0045).
+        .overlay { if isCelebrating { GuidedConfetti().ignoresSafeArea() } }
+        .onChange(of: store.recording != nil && ActivityWinsReadout.isFresh(store.records), initial: true) { _, isWin in
+            guard isWin, ActivityCelebrations.claim(store.id) else { return }
+            SharpitHaptics.play(.success)
+            isCelebrating = true
+        }
         .onChange(of: store.recording?.opening, initial: true) { _, kind in if shown == nil || !isKnown(shown) { shown = kind } }
         // Another sport opens on its own line.
         .onChange(of: leg) { (from, shown, finger, run) = (nil, read?.opening, nil, 0) }

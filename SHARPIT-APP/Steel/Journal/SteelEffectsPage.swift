@@ -182,6 +182,7 @@ struct SteelMorningPage: View {
     var onSaid: (String?) -> Void = { _ in }
 
     @State private var isWriting = false
+    @State private var isKept = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -209,10 +210,15 @@ struct SteelMorningPage: View {
             Button("C’est noté") {
                 guard store.submit() != nil else { return }
                 onSaid(store.picks[.mood].flatMap { WellnessScore.allCases.firstIndex(of: $0) }.map { [SteelFace].scale(of: .mood)[$0].name })
-                dismiss()
+                isKept = true
+                Task {
+                    try? await Task.sleep(for: SharpitWinTiming.seal)
+                    dismiss()
+                }
             }
-            .buttonStyle(.steelTempered).disabled(!store.canSubmit)
+            .buttonStyle(.steelTempered).disabled(!store.canSubmit || isKept)
         }
+        .sharpitDoneSeal(isKept)
         .task { await store.load() }
     }
 
