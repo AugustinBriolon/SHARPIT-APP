@@ -3,7 +3,7 @@ import Observation
 
 /// Journal → Analyses: what the athlete's habits go with, read from `/api/v1/journal/analyses`.
 ///
-/// Owned by `JournalView`, so reopening the page shows the last reading at once and refreshes it
+/// Kept by the shell, so reopening the page shows the last reading at once and refreshes it
 /// quietly — a refresh that fails keeps what is on screen.
 @MainActor
 @Observable
@@ -48,23 +48,5 @@ final class JournalAnalysesStore {
                 phase = .failed(SharpitErrorGuidance.message(for: error, subject: String(localized: "Les analyses du journal")))
             }
         }
-    }
-}
-
-/// How the analyses read where the server sends numbers rather than words.
-nonisolated enum JournalAnalysesReadout {
-    /// « 4 / 7 jours · encore 3 », as the web's progress line.
-    static func progress(_ analyses: V1JournalAnalyses) -> String {
-        let count = String(localized: "\(min(analyses.daysWithSignal, analyses.minDays)) / \(analyses.minDays) jours")
-        return analyses.remainingDays > 0 ? String(localized: "\(count) · encore \(analyses.remainingDays)") : count
-    }
-
-    /// « 7 jours avec · 22 sans ».
-    static func sample(_ row: V1JournalAnalysesRow) -> String {
-        String(localized: "\(days(row.nYes)) avec · \(row.nNo) sans")
-    }
-
-    static func days(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 jour") : "\(count) jours"
     }
 }

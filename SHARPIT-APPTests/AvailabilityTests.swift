@@ -48,12 +48,7 @@ private func athleteWeek() -> V1TrainingAvailability {
 
 @Test func aDayReadsInWords() {
     let monday = V1DayPlan(slots: [V1TimeWindow(start: "12:00", end: "14:00")], length: .long, sports: ["BIKE"])
-    #expect(AvailabilityReadout.daySummary(monday, isFree: true) == "Séances longues · 12:00–14:00 · Vélo")
-    #expect(AvailabilityReadout.daySummary(nil, isFree: true) == "Libre")
-    #expect(AvailabilityReadout.daySummary(nil, isFree: false) == "Pas de préférence")
     #expect(AvailabilityReadout.clock(AvailabilityReadout.date("07:30")) == "07:30")
-    #expect(AvailabilityReadout.gapLabel(0) == "Libre")
-    #expect(AvailabilityReadout.gapLabel(4) == "4 h")
 }
 
 /// 2026-11-29: a filter with nothing in it says so — and that nothing tired is good news.

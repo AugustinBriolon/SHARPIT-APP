@@ -44,15 +44,6 @@ nonisolated enum VerdictStateCode: Equatable, Hashable, Sendable {
         }
     }
 
-    /// Softest → strongest mapping onto the plate's status tone.
-    var statusTone: PackTierTone {
-        switch self {
-        case .recover, .caution: .caution
-        case .insufficientData, .unknown: .muted
-        case .trainEasy, .trainSmart, .trainHard, .raceReady: .highlight
-        }
-    }
-
     var symbolName: String {
         switch self {
         case .recover: "bed.double.fill"

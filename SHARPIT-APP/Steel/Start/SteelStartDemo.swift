@@ -38,7 +38,7 @@ enum SteelStartDemo {
 
 private struct SteelFirstDemo: View {
     let step: OnboardingStep
-    @State private var store = OnboardingDemoHost.store()
+    @State private var store = OnboardingDemo.store()
 
     var body: some View {
         SteelFirstPage(store: store, appleHealth: AppleHealthSource(reader: HealthKitReader(), client: SharpitClient()), tokenProvider: { "demo" }) {}

@@ -21,10 +21,4 @@ extension View {
         keyboardType(keyboard)
             .writingToolsBehavior(SharpitKeyboard.allowsWritingTools(keyboard) ? .automatic : .disabled)
     }
-
-    /// A prose field whose words carry quantities the server parses (« 2 œufs, 300 g de riz »):
-    /// Writing Tools stay off, as on a figure.
-    func sharpitQuantityProse() -> some View {
-        writingToolsBehavior(.disabled)
-    }
 }

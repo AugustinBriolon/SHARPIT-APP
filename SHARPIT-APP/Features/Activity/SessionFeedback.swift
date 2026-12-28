@@ -106,36 +106,3 @@ enum SessionVerdict: String, Sendable {
         }
     }
 }
-
-/// Semantic tones for the numbers a session carries. Color here is state, never decoration:
-/// each ramp reuses a ramp the web already defines.
-enum SessionFeedbackTone {
-    /// Effort follows the web's intensity ramp, recovery → VO2.
-    static func effort(_ rpe: Int) -> Color {
-        switch rpe {
-        case ...2: SharpitColor.signalRecovery
-        case 3...4: SharpitColor.signalBase
-        case 5...6: SharpitColor.signalTempo
-        case 7...8: SharpitColor.signalThreshold
-        default: SharpitColor.signalVo2
-        }
-    }
-
-    static func feeling(_ feeling: SessionFeeling) -> Color {
-        switch feeling {
-        case .veryBad: SharpitColor.signalRisk
-        case .bad: SharpitColor.signalCaution
-        case .okay: SharpitColor.signalNeutral
-        case .good: SharpitColor.signalRecovery
-        case .veryGood: SharpitColor.signalBase
-        }
-    }
-
-    static func compliance(_ score: Double) -> Color {
-        switch score {
-        case 85...: SharpitColor.foreground
-        case 60..<85: SharpitColor.signalCaution
-        default: SharpitColor.signalRisk
-        }
-    }
-}

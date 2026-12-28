@@ -1,43 +1,6 @@
 import Charts
 import SwiftUI
 
-/// « Progression » of one exercise, pushed from its card in the guided session: its picture and
-/// name over `ExerciseProgressionContent`.
-struct ExerciseProgressionPage: View {
-    let name: String
-    let tokenProvider: () async throws -> String
-    var preloaded: [V1ExerciseSession]?
-
-    /// `preloaded` skips the read: the Debug screen demo, which has no server.
-    init(name: String, tokenProvider: @escaping () async throws -> String, preloaded: [V1ExerciseSession]? = nil) {
-        self.name = name
-        self.tokenProvider = tokenProvider
-        self.preloaded = preloaded
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: SharpitSpacing.md) {
-                if let motion = ExerciseMotionLibrary.motion(name: name) {
-                    ExerciseMannequinView(motion: motion)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 180)
-                        .clipShape(RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous))
-                }
-                Text(name)
-                    .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
-                    .tracking(-0.5)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .accessibilityAddTraits(.isHeader)
-                ExerciseProgressionContent(name: name, tokenProvider: tokenProvider, preloaded: preloaded)
-            }
-            .padding(.horizontal, SharpitSpacing.pageInset)
-            .padding(.vertical, SharpitSpacing.md)
-        }
-        .navigationTitle("Évolution")
-    }
-}
-
 /// The days an exercise was done: the best load (or the longest hold) of each as a line, then
 /// every day's sets, newest first. Read from the sets already logged
 /// (`/api/v1/strength-exercises/progression`, under each of the exercise's spellings). Laid in a

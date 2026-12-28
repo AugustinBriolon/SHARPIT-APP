@@ -113,14 +113,6 @@ private func coachPrescription() -> JSONValue {
         ])) == nil)
     }
 
-    @Test func theLocalBreakdownGathersARepeatAsTheDrawerDoes() throws {
-        let draft = try #require(EnduranceStepsDraft(json: coachPrescription()))
-        let sets = PlannedStepSet.sets(from: draft.breakdown.steps)
-        #expect(sets.map(\.repeatCount) == [1, 5, 1])
-        #expect(sets[1].steps.map(\.detail) == ["3 min", "90 s"])
-        #expect(sets[1].steps[0].notes == "Relâché")
-    }
-
     @Test func theSummaryIsTheWrittenDeroule() throws {
         let draft = try #require(EnduranceStepsDraft(json: coachPrescription()))
         #expect(draft.summary == "15 min échauffement, 5 × (3 min effort, 90 s récupération), 10 min retour au calme")

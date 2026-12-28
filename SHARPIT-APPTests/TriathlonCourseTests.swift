@@ -43,7 +43,6 @@ private func coordinate(_ lat: Double, _ lon: Double = 2) -> V1ActivityCoordinat
 
 @MainActor
 struct TriathlonCourseTests {
-
     // MARK: Slicing the parent
 
     @Test func eachLegTakesItsTimeWindowOfTheParentRecording() {
@@ -155,12 +154,6 @@ struct TriathlonCourseTests {
         #expect(race.leg(legs[2]).paceSecPerKm == nil)
     }
 
-    @Test func aTransitionSaysWhatItsRecordingCarries() {
-        let rows = TriathlonTransitionReadout.rows(legs[1])
-        #expect(rows.map(\.label) == ["Distance", "En mouvement", "À l’arrêt", "FC moyenne"])
-        #expect(rows.map(\.value) == ["80 m", "0:07", "0:03", "151 bpm"])
-        #expect(TriathlonTransitionReadout.rows(legs[3]).isEmpty)
-    }
 }
 
 struct TriathlonLegTapTests {

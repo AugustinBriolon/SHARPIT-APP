@@ -21,15 +21,6 @@ nonisolated enum ActivityWinsReadout {
         }
     }
 
-    /// « 🏆 Record · Plus longue sortie », « 🏆 2 records ».
-    static func recordPill(_ wins: [ActivityRecordWin]) -> String? {
-        switch wins.count {
-        case 0: nil
-        case 1: String(localized: "🏆 Record · \(wins[0].label)")
-        default: String(localized: "🏆 \(wins.count) records")
-        }
-    }
-
     /// Worth a burst only while fresh: a record seen weeks later is still said, not celebrated.
     static func isFresh(_ wins: [ActivityRecordWin], now: Date = .now) -> Bool {
         wins.contains { now.timeIntervalSince($0.date) < 14 * 86_400 }
@@ -109,20 +100,5 @@ nonisolated enum ActivityWinsReadout {
     private static func speedOf(_ duration: Double?, _ distance: Double?) -> Double? {
         guard let duration, let distance, duration > 0, distance > 0 else { return nil }
         return distance / 1_000 / (duration / 3_600)
-    }
-}
-
-/// The confetti a fresh record earns, once per session on this iPhone.
-@MainActor
-enum ActivityCelebrations {
-    private static let key = "celebratedRecordActivityIds"
-
-    /// True the first time it is asked for `id`; remembers the answer.
-    static func claim(_ id: String, defaults: UserDefaults = .standard) -> Bool {
-        var seen = Set(defaults.stringArray(forKey: key) ?? [])
-        guard !seen.contains(id) else { return false }
-        seen.insert(id)
-        defaults.set(Array(seen.suffix(200)), forKey: key)
-        return true
     }
 }

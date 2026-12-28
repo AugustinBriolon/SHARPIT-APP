@@ -62,36 +62,3 @@ struct PlanCatchUp: Equatable, Sendable {
         return "le " + date.sharpitFormatted(.dateTime.weekday(.wide).day().month(.wide)).lowercased()
     }
 }
-
-/// What a missed session's « Rattraper ma semaine » does — set by Plan, read by its rows.
-struct PlanCatchUpAction {
-    let run: (PlanCatchUp) -> Void
-    func callAsFunction(_ catchUp: PlanCatchUp) { run(catchUp) }
-}
-
-extension EnvironmentValues {
-    @Entry var planCatchUp: PlanCatchUpAction?
-}
-
-/// The offer under a missed session: small, in the primary tone, one tap to the coach's proposal.
-struct PlanCatchUpButton: View {
-    let catchUp: PlanCatchUp
-    let action: PlanCatchUpAction
-
-    var body: some View {
-        Button {
-            action(catchUp)
-        } label: {
-            Label("Rattraper ma semaine", systemImage: "arrow.triangle.2.circlepath")
-                .font(SharpitTypography.meta.weight(.semibold))
-                .foregroundStyle(SharpitColor.primary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(SharpitColor.primary.opacity(0.10), in: Capsule())
-                .frame(minHeight: SharpitSpacing.minimumTouchTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.sharpitPressable)
-        .accessibilityHint("Le coach propose la suite de ta semaine")
-    }
-}

@@ -92,7 +92,4 @@ private func connectOAuth(
         appleCalendarLinked: true
     )
     #expect(linked.count == 6)
-    #expect(ConnectionsReadout.sourcesSummary(linked) == "6 sources connectées")
-    #expect(ConnectionsReadout.sourcesSummary([.appleHealth]) == "Apple Santé connecté")
-    #expect(ConnectionsReadout.sourcesSummary([]) == "Aucune source connectée")
 }

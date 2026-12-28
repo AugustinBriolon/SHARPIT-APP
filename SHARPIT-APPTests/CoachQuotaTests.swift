@@ -36,8 +36,6 @@ private func quota(
     #expect(CoachQuotaReadout.remainingCaption(quota(remaining: 1, usedRatio: 0.9)) == "échange restant")
     #expect(CoachQuotaReadout.remainingCaption(quota(remaining: 24, usedRatio: 0.6)) == "échanges restants")
     #expect(CoachQuotaReadout.window(quota(isPro: true, remaining: 24, usedRatio: 0.6)) == "sur 62 · 24 h glissantes")
-    #expect(CoachQuotaReadout.remainingFraction(quota(remaining: 4, usedRatio: 0.25)) == 0.75)
-    #expect(CoachQuotaReadout.remainingFraction(quota(remaining: 0, usedRatio: 0.9)) == 0)
 }
 
 @Test func theUsageSheetSpeaksOnlyWhenTheBudgetAsksSomething() {
@@ -86,12 +84,4 @@ private struct StubQuota: CoachQuotaServing {
 @Test func settingsReadTheSpentShare() {
     #expect(CoachQuotaReadout.usedPercent(quota(remaining: 4, usedRatio: 0.384)) == "38 %")
     #expect(CoachQuotaReadout.usedPercent(quota(remaining: 0, usedRatio: 1.2)) == "100 %")
-}
-
-/// Chips wrap onto a new row instead of scrolling sideways.
-@Test func aFlowLayoutWrapsWhatDoesNotFit() {
-    let sizes = Array(repeating: CGSize(width: 60, height: 32), count: 5)
-    let rows = SharpitFlowLayout.rows(of: sizes, width: 200, spacing: 8)
-    #expect(rows.map(\.indices) == [[0, 1, 2], [3, 4]])
-    #expect(SharpitFlowLayout.rows(of: [CGSize(width: 300, height: 10)], width: 200, spacing: 8).count == 1)
 }

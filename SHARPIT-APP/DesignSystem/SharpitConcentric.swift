@@ -14,11 +14,6 @@ extension View {
     func sharpitConcentricBackground<S: ShapeStyle>(_ style: S, minimum radius: CGFloat) -> some View {
         modifier(SharpitConcentricBackground(style: style, radius: radius))
     }
-
-    /// Clips this view to a corner concentric to its container, `minimum` at least.
-    func sharpitConcentricClip(minimum radius: CGFloat) -> some View {
-        modifier(SharpitConcentricClip(radius: radius))
-    }
 }
 
 private struct SharpitContainerCorner: ViewModifier {

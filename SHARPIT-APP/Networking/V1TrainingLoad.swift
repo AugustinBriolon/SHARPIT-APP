@@ -41,11 +41,6 @@ nonisolated protocol TrainingLoadServing: Sendable {
 
 /// How the expert reading names the load — the web's Effort words and its form band.
 enum TrainingLoadReadout {
-    /// The web's `FORM_BAND`: net form usually sits between −20 and +10.
-    static let formBand: ClosedRange<Double> = -20...10
-
-    static func isInFormBand(_ tsb: Double) -> Bool { formBand.contains(tsb) }
-
     /// « +4 », « −12 », « 0 » — with a true minus.
     static func signed(_ value: Double) -> String {
         let rounded = Int(value.rounded())

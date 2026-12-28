@@ -230,7 +230,6 @@ import Testing
         // The athlete's choice is the check.
         #expect(!line.needsCheck)
         #expect(line.alternatives.map(\.name) == ["Riz blanc"])
-        #expect(DescribedFoodLine.alternativeCaption(line.alternatives[0]) == "Estimation · 130 kcal/100 g")
 
         line.choose(try #require(line.alternatives.first))
         #expect(line.name == "Riz blanc")

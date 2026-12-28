@@ -453,8 +453,6 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         return targets[index]
     }
 
-    var isFinished: Bool { current == nil }
-
     var completedCount: Int { targets.filter(\.isDone).count }
 
     /// Completes a specific set (Strong-style tap on a row) and carries values forward.
@@ -818,4 +816,3 @@ struct GuidedStrengthRecap {
         return String(format: "%d h %02d", minutes / 60, minutes % 60)
     }
 }
-

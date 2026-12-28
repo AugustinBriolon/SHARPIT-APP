@@ -40,8 +40,7 @@ private let renews = Date(timeIntervalSince1970: 1_798_000_000)
 
 @Test func aSpentFreeWeekNamesTheDayTheNextOpens() throws {
     let next = try #require(APIDate.instant("2027-01-13T10:00:00.000Z"))
-    let message = PlanGeneratorSheet.proMessage(freeWeekNextAt: next, locale: Locale(identifier: "fr_FR"))
+    let message = PlanGeneratorReadout.proMessage(freeWeekNextAt: next, locale: Locale(identifier: "fr_FR"))
     #expect(message.contains("la prochaine s'ouvre le 13 janvier"))
-    #expect(!PlanGeneratorSheet.proMessage(freeWeekNextAt: nil).contains("offerte"))
+    #expect(!PlanGeneratorReadout.proMessage(freeWeekNextAt: nil).contains("offerte"))
 }
-

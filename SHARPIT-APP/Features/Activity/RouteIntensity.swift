@@ -67,20 +67,6 @@ nonisolated struct RouteIntensity: Equatable, Sendable {
         return min(max(Int(share * Double(levels)), 0), levels - 1)
     }
 
-    /// « 128 – 171 bpm », « 4'11" – 5'02" /km » for a run, « 24,5 – 33,0 km/h » otherwise: what
-    /// the colours span, easiest first.
-    @MainActor func rangeText(asPace: Bool) -> String {
-        switch metric {
-        case .heartRate:
-            return "\(Int(low.rounded())) – \(Int(high.rounded())) bpm"
-        case .speed where asPace:
-            return "\(ActivityFormat.paceClock(1_000 / low)) – \(ActivityFormat.paceClock(1_000 / high)) /km"
-        case .speed:
-            let kmh = { (speed: Double) in String(format: "%.1f", speed * 3.6).replacingOccurrences(of: ".", with: ",") }
-            return "\(kmh(low)) – \(kmh(high)) km/h"
-        }
-    }
-
     private static func value(of sample: V1ActivityStreamSample, _ metric: Metric) -> Double? {
         let raw = metric == .heartRate ? sample.hr : sample.speed
         guard let raw, raw > 0 else { return nil }
@@ -116,25 +102,5 @@ nonisolated struct RouteIntensity: Equatable, Sendable {
             }
         }
         return result
-    }
-}
-
-/// How the expanded map draws the route: by heart rate, by speed, or in the sport's one colour.
-enum RouteColouring: Hashable, Sendable {
-    case heartRate
-    case speed
-    case plain
-
-    var metric: RouteIntensity.Metric? {
-        switch self {
-        case .heartRate: .heartRate
-        case .speed: .speed
-        case .plain: nil
-        }
-    }
-
-    /// The choices a recording offers, « Uni » last; empty when it has nothing to colour by.
-    static func options(for metrics: [RouteIntensity.Metric]) -> [RouteColouring] {
-        metrics.isEmpty ? [] : metrics.map { $0 == .heartRate ? .heartRate : .speed } + [.plain]
     }
 }

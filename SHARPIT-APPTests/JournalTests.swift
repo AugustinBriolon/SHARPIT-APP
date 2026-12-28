@@ -1047,24 +1047,6 @@ func journalStatusesAreToldApart(status: Int, expected: SharpitAPIError?) {
     }
 }
 
-// MARK: - Readout
-
-@Test func waterIsReadInLitresAndAnUnansweredSignalIsToNote() {
-    let french = Locale(identifier: "fr_FR")
-    #expect(JournalReadout.litres(1_200, locale: french) == "1,2 L")
-    #expect(JournalReadout.litres(2_000, locale: french) == "2 L")
-    #expect(JournalReadout.litres(0, locale: french) == nil)
-    #expect(JournalReadout.litres(nil, locale: french) == nil)
-    #expect(JournalReadout.answer(.unset) == "À noter")
-    #expect(JournalReadout.answer(.yes) == "Oui")
-}
-
-@Test func aSecondTapOnAnAnswerTakesItBack() {
-    #expect(JournalReadout.tapped(.yes, from: .unset) == .yes)
-    #expect(JournalReadout.tapped(.no, from: .yes) == .no)
-    #expect(JournalReadout.tapped(.yes, from: .yes) == .unset)
-}
-
 // MARK: - Day check-in reminders
 
 private let checkInCalendar: Calendar = {

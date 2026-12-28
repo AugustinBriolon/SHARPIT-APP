@@ -144,7 +144,6 @@ private let overviewJSON = """
 
     #expect(BiologicalAgeReadout.years(age.years) == "33")
     #expect(BiologicalAgeReadout.comparison(age) == "Âge civil 36 ans · 3 ans de moins")
-    #expect(BiologicalAgeReadout.isYounger(age) == true)
 }
 
 @Test func anOlderBiologicalAgeSaysSoPlainly() {
@@ -155,7 +154,6 @@ private let overviewJSON = """
     // An age that reads the same as the civil one is neither younger nor older, even a few
     // months over it.
     let almost = V1BiologicalAge(years: 36.3, chronologicalYears: 36, method: nil, confidence: nil, computedAt: nil)
-    #expect(BiologicalAgeReadout.isYounger(almost) == nil)
     #expect(BiologicalAgeReadout.gap(almost) == "Comme ton âge civil")
     #expect(BiologicalAgeReadout.gap(one) == "1 an de plus que ton âge civil")
 }

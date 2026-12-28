@@ -25,7 +25,7 @@ struct SteelStartTests {
 
     @Test("« Garder la forme » chosen on the goal's own page still goes on", arguments: [OnboardingIntentionKind.race, .habit])
     func habitLeavesTheGoal(_ kind: OnboardingIntentionKind) async {
-        let store = OnboardingDemoHost.store()
+        let store = OnboardingDemo.store()
         await store.load()
         store.showForDemo(.goalDetail)
         store.intention.kind = kind
@@ -37,7 +37,7 @@ struct SteelStartTests {
 
     @Test("Back from the goal lands on the level, whatever was aimed at")
     func backFromTheGoal() async {
-        let store = OnboardingDemoHost.store()
+        let store = OnboardingDemo.store()
         await store.load()
         store.showForDemo(.goalDetail)
         store.intention.kind = .habit

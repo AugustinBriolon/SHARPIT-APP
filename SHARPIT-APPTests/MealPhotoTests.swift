@@ -20,10 +20,3 @@ import Testing
     let entity = MealPhotoEntity(id: MealPhotoLabels.seed(["Pizza", "Salade verte"]))
     #expect(entity.dishes == ["Pizza", "Salade verte"])
 }
-
-@Test func theAddSheetOpensOnTheStartItWasAskedFor() {
-    #expect(FoodAddStart.search.path.isEmpty)
-    #expect(FoodAddStart.describe("pizza").path == [.describe])
-    #expect(FoodAddStart.describe("pizza").describeSeed == "pizza")
-    #expect(FoodAddStart.scan.describeSeed.isEmpty)
-}

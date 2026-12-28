@@ -96,83 +96,6 @@ nonisolated enum MealPhotoAllowanceReadout {
     }
 }
 
-/// A Free athlete's week of photos is spent: the day the next one opens and the way to Pro,
-/// never a camera that would send nothing.
-struct MealPhotoCapTeaser: View {
-    let quota: V1MealPhotoQuota
-
-    var body: some View {
-        List {
-            Section {
-                SharpitProTeaser(
-                    title: String(localized: "Photographier mon repas"),
-                    message: MealPhotoAllowanceReadout.capMessage(quota)
-                )
-                .listRowInsets(EdgeInsets(top: SharpitSpacing.sm, leading: 0, bottom: SharpitSpacing.sm, trailing: 0))
-                .listRowBackground(Color.clear)
-            }
-            .sharpitListRows()
-        }
-        .sharpitGroupedList()
-    }
-}
-
-/// The coach's reading of a photographed meal against the day (Pro): the server's computed
-/// sentences in the bordered card a coach reading takes, led by the coach's quote tile.
-struct MealPhotoCoachReading: View {
-    let sentences: [String]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("La lecture du coach")
-                .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
-                .foregroundStyle(SharpitColor.slate)
-            HStack(alignment: .top, spacing: 12) {
-                CoachMemoryTile(look: ("quote.opening", SharpitColor.pillarCoach))
-                Text(sentences.joined(separator: " "))
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .body))
-                    .lineSpacing(4)
-                    .foregroundStyle(SharpitColor.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// What Pro adds to a photo's read, as one quiet line at the foot of a Free athlete's review:
-/// it opens the paywall and blocks nothing.
-struct MealPhotoProLine: View {
-    @Environment(ProStore.self) private var pro: ProStore?
-    @State private var isShowingPaywall = false
-
-    var body: some View {
-        Button { isShowingPaywall = true } label: {
-            HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
-                Text("Avec Pro : la lecture du coach, la confiance par aliment, préciser à la voix")
-                    .font(SharpitTypography.meta)
-                    .foregroundStyle(SharpitColor.slate)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                CliniqueStatusPill("Pro", status: .pro)
-            }
-            .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget, alignment: .leading)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.sharpitPressable)
-        .disabled(pro == nil)
-        .accessibilityHint("Ouvre SharpIt Pro")
-        .sheet(isPresented: $isShowingPaywall) {
-            if let pro { SharpitProPaywallSheet(store: pro) }
-        }
-    }
-}
-
 /// Where a described food's figures come from, in plain words (`docs/adr/0080`): shown to
 /// everyone, on every food.
 nonisolated enum DescribedFoodSource: String, Sendable {
@@ -211,4 +134,3 @@ enum MealPhotoReadingRule {
         return abs(eatenMinute - nowMinute) <= toleranceMinutes
     }
 }
-

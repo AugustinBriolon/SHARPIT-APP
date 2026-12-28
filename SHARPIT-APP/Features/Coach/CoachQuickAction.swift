@@ -116,14 +116,6 @@ enum CoachSessionChoices {
     }
 }
 
-/// The « + » card's pages: what can be joined to the message, or the sessions to pick one from.
-enum CoachPanelPage: Equatable {
-    case actions
-    case camera
-    case photos
-    case subjects(CoachSubjectPick)
-}
-
 /// What the « + » joins to the message, as ChatGPT's « + » joins a file (the athlete's call,
 /// 2026-12-19, twice: the « + » repeated the lines over the box). The lines say what to ask;
 /// the « + » brings what words cannot — a photo, or one session picked from the plan or the log.
@@ -163,9 +155,6 @@ enum CoachAttachment: CaseIterable, Identifiable {
         case .doneSession: "checkmark.circle"
         }
     }
-
-    /// Opens a second page of the card rather than a system sheet.
-    var asksWhich: Bool { self == .plannedSession || self == .doneSession }
 }
 
 /// Which list a picker shows, and why it was opened: a starting point over the box, or the « + ».

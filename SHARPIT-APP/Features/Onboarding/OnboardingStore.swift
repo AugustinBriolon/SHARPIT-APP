@@ -872,7 +872,7 @@ final class OnboardingStore {
     /// The consents are recorded like any step. With an account the week's page follows and the
     /// coach starts writing; before one, a guest athlete is opened for that (`openGuestWeek`).
     private func leavePrivacy() async {
-        // The button says it accepts the two documents (`OnboardingPrivacyStep`).
+        // The button says it accepts the two documents.
         consents.terms = true
         consents.privacy = true
         record(.privacy)
@@ -1246,8 +1246,6 @@ nonisolated struct OnboardingConsents: Equatable, Codable, Sendable {
     /// Apple Intelligence's note suggestions, on this iPhone only (`docs/adr/0054`); nil when the
     /// iPhone cannot run the model, so the line is not shown and nothing is recorded.
     var onDeviceSuggestions: Bool?
-
-    var requiredAccepted: Bool { terms && privacy && health }
 
     /// The page's « Tout accepter »: every box, the optional ones included, since the first
     /// week needs the AI one.

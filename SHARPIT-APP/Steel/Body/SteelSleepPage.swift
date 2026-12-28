@@ -208,7 +208,7 @@ struct SteelSleepPage: View {
     /// A bedtime of one's own; without one, SharpIt works it out each evening.
     private func bedtime(_ profile: V1AthleteProfile) -> some View {
         Button {
-            bed = SleepTargetsSheet.date(fromMinutes: profile.sleepBedtimeTargetMin ?? 1_350)
+            bed = SleepTargetFormat.date(fromMinutes: profile.sleepBedtimeTargetMin ?? 1_350)
             hadBed = profile.sleepBedtimeTargetMin != nil
             isSettingBed = true
         } label: {
@@ -217,7 +217,7 @@ struct SteelSleepPage: View {
         .buttonStyle(.sharpitPressable)
         .steelPopover(isPresented: $isSettingBed, width: 300) {
             VStack(spacing: 12) {
-                DatePicker("Ton heure de coucher", selection: Binding(get: { bed }, set: { (bed, unsent) = ($0, SleepTargetsSheet.minutes(from: $0)) }), displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
+                DatePicker("Ton heure de coucher", selection: Binding(get: { bed }, set: { (bed, unsent) = ($0, SleepTargetFormat.minutes(from: $0)) }), displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
                 if hadBed { GlassWord(String(localized: "Suivre l’heure conseillée"), size: 15) { followAdvice() } }
             }
             .padding(16)

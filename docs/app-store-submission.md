@@ -122,7 +122,7 @@ from 2026-12-23 on. Checked for TestFlight, from the last accepted build (`bc6b6
 | Change | Verdict | Guideline |
 | --- | --- | --- |
 | A photo of a meal, or joined to a question for the coach, is read by the AI provider | risk — notice and explicit yes before the first one, purpose string and manifest say it, and the privacy policy since 2026-12-26 | 5.1.1(i), 5.1.2(i) |
-| The new pages of `Steel/` are offered in TestFlight behind Paramètres › « Nouveau design », off at first, never in a copy from the App Store (`docs/adr/0089`) | risk, low — a named switch, same consents, purchases and account deletion as the shipped pages; said in the notes below | 2.3.1, 2.5.19 |
+| The new design replaces the first one for everyone, without a switch (`docs/adr/0103`, 2026-12-28) | pass — same consents, purchases, restore, export and account deletion, checked page by page; screenshots of 1.4 to be redone | 2.3.3, 2.3.7 |
 | Onboarding, sore zones, coach composer and data cards, iOS 26 at least | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
 
 Second pass the same day, from build `202612261103`:
@@ -130,7 +130,7 @@ Second pass the same day, from build `202612261103`:
 | Change | Verdict | Guideline |
 | --- | --- | --- |
 | Exercises are shown on a scanned body, in the shipped pages too | pass — BodyParts3D, CC Attribution 4.0, credited at the foot of each exercise's page and of the muscles page | 5.2.1 |
-| Exercise programmes for a sore place (`Steel/`, so TestFlight only) | risk, low — no diagnosis, signs that call for a doctor stand first; a physiotherapist's review is owed before the App Store shows them | 1.4.1 |
+| Exercise programmes for a sore place | **owed before submission** — 1.4 shows them to everyone: no diagnosis, signs that call for a doctor stand first, but a physiotherapist's review was promised first | 1.4.1 |
 | The day's ring coloured by heart rate, steps and energy (`Steel/`) | pass — types already read and declared, read on the iPhone and not sent | 5.1.1, 5.1.3 |
 | Supersets, « Vitesse », starting strength from Semaine | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
 | The figures redrawn: hands, joints, equipment, the camera of the exercise page | pass — no new data, permission or network call; the scan is still credited where it is shown | 2.1, 5.2.1 |
@@ -143,8 +143,8 @@ Review notes to add for 1.4:
 > les aliments ; Coach › « + » : une photo peut être jointe à une question. Avant la première photo, un
 > écran dit qu'elle est lue par notre fournisseur d'IA, qu'elle n'est pas conservée et que sa localisation
 > est retirée, et demande un accord explicite.
-> Paramètres › « Nouveau design » : un aperçu du prochain design, proposé aux testeurs TestFlight et éteint au
-> départ. L'environnement de review le montre aussi. La version de l'App Store ne le propose pas.
+> Toute l'app a un nouveau design : Jour, Semaine, Saison, Santé et le coach. Les réglages, l'abonnement, l'export et la
+> suppression du compte sont dans « Toi », ouvert par la photo de profil en haut de Jour.
 
 ## Version 1.1 — App Review gate (2026-12-03)
 

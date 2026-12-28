@@ -510,10 +510,6 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         )
     }
 
-    var strengthSetCount: Int {
-        strengthSets.reduce(0) { $0 + $1.sets }
-    }
-
     /// Nil when nothing was lifted with a load.
     var strengthVolumeKg: Double? {
         let volume = strengthSets.reduce(0.0) { $0 + Double($1.sets * $1.reps) * ($1.weightKg ?? 0) }

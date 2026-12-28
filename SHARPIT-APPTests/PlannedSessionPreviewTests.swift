@@ -145,7 +145,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     """#
     let breakdown = try JSONDecoder().decode(V1PlannedSessionBreakdown.self, from: Data(json.utf8))
     #expect(breakdown.routines?.warmup.moves.map(\.name) == ["Montées de genoux"])
-    #expect(breakdown.routines?.cooldown.isCustom == true)
     #expect(breakdown.routines?.cooldown.moves.first?.cue == "Sans douleur")
 
     let older = try JSONDecoder().decode(
@@ -159,7 +158,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     {"moves":[],"minutes":0,"source":"library","optional":true,"status":"SHORTENED"}
     """#
     let routine = try JSONDecoder().decode(V1SessionRoutine.self, from: Data(json.utf8))
-    #expect(routine.isOptional)
     #expect(routine.routineStatus == .shortened)
 
     let newer = try JSONDecoder().decode(
@@ -167,7 +165,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
         from: Data(#"{"moves":[],"minutes":0,"source":"library","status":"HALF"}"#.utf8)
     )
     #expect(newer.routineStatus == nil)
-    #expect(!newer.isOptional)
 }
 
 @Test func aRoutineStatusIsWrittenToItsOwnFieldAndCleared() {
@@ -178,110 +175,12 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     #expect(fields["cooldownStatus"] == .null)
 }
 
-// MARK: - Repeated sets
-
-@Test func aBlockAndItsRecoveryRepeatAsOneSet() {
-    let sets = PlannedStepSet.sets(from: [
-        V1PlannedSessionStep(key: "0-0", label: "Échauffement", group: "0"),
-        V1PlannedSessionStep(key: "1-0", label: "Bloc", group: "1", repeatCount: 5),
-        V1PlannedSessionStep(key: "1-1", label: "Récup", group: "1", repeatCount: 5),
-        V1PlannedSessionStep(key: "2-0", label: "Retour au calme", group: "2"),
-    ])
-
-    #expect(sets.map(\.repeatCount) == [1, 5, 1])
-    #expect(sets[1].steps.map(\.label) == ["Bloc", "Récup"])
-}
-
-@Test func aBreakdownReadBeforeGroupsKeepsItsRepeatedBlockTogether() {
-    // No `group` on the wire: the block half of the key still pairs a repeated block.
-    let sets = PlannedStepSet.sets(from: [
-        V1PlannedSessionStep(key: "0-0", label: "Échauffement"),
-        V1PlannedSessionStep(key: "1-0", label: "Bloc", repeatCount: 4),
-        V1PlannedSessionStep(key: "1-1", label: "Récup", repeatCount: 4),
-    ])
-
-    #expect(sets.count == 2)
-    #expect(sets[1].steps.count == 2)
-}
-
-@Test func strengthSetsWithoutGroupsStayApart() {
-    let sets = PlannedStepSet.sets(from: [
-        V1PlannedSessionStep(key: "strength-0", label: "Squat", detail: "4 × 8"),
-        V1PlannedSessionStep(key: "strength-1", label: "Fentes", detail: "3 × 10"),
-    ])
-
-    #expect(sets.count == 2)
-}
-
-/// Long mobility exercise names used to widen the drawer past the phone and allow
-/// horizontal scroll — the rail must wrap inside a phone-width column.
-@MainActor
-@Test func aLongStrengthStepFitsInsideAPhoneWidth() {
-    let steps = [
-        V1PlannedSessionStep(
-            key: "strength-0",
-            label: "Étirements dynamiques hanches et ischio-jambiers unilatéraux",
-            detail: "3 × 45 s",
-            target: "Bande légère",
-            notes: "Garder le bassin neutre"
-        ),
-    ]
-    let host = UIHostingController(
-        rootView: PlannedSessionBreakdownList(steps: steps, derived: false)
-            .padding(SharpitSpacing.pageInset)
-            .frame(width: 375, alignment: .leading)
-    )
-    host.view.bounds = CGRect(x: 0, y: 0, width: 375, height: 2_000)
-    host.view.layoutIfNeeded()
-    let fitted = host.sizeThatFits(in: CGSize(width: 375, height: UIView.layoutFittingExpandedSize.height))
-    #expect(fitted.width <= 375.5)
-}
-
 @Test func aGroupSentByTheServerIsDecoded() throws {
     let json = #"{ "key": "1-0", "label": "Bloc", "group": "1", "repeat": 5 }"#
     let step = try JSONDecoder().decode(V1PlannedSessionStep.self, from: Data(json.utf8))
 
     #expect(step.group == "1")
     #expect(step.repeatCount == 5)
-}
-
-// MARK: - Bricks
-
-@Test func aTodayBrickLineOpensAsItsLegsAndReadsThemFromThePlan() {
-    let card = SessionCardModel(
-        id: "brick-group", kind: .planned, title: "Brick · Vélo → Course", subtitle: nil, metrics: [],
-        sport: "Triathlon", priority: true, plannedSessionId: "bike",
-        brickLegs: [
-            V1TodayBrickLeg(id: "bike", type: "BIKE", title: "Vélo", durationMin: 60),
-            V1TodayBrickLeg(id: "run", type: "RUN", title: "Course", durationMin: 20),
-        ]
-    )
-    let brick = PlannedBrickPreview(card: card, date: nil)
-
-    #expect(brick?.chain == "Vélo → Course")
-    #expect(brick?.totalDurationMin == 80)
-
-    let step = V1PlannedSessionStep(key: "0-0", label: "Bloc")
-    let plan = [
-        V1PlannedSessionItem(id: "run", date: .now, title: "Course", type: "RUN", durationMin: 20,
-                             breakdown: V1PlannedSessionBreakdown(steps: [step])),
-        V1PlannedSessionItem(id: "bike", date: .now, title: "Vélo", type: "BIKE", durationMin: 60,
-                             breakdown: V1PlannedSessionBreakdown(steps: [step])),
-    ]
-    let refreshed = brick?.refreshed(from: plan)
-    #expect(refreshed?.legs.map(\.sessionId) == ["bike", "run"])
-    #expect(refreshed?.legs.allSatisfy { !$0.steps.isEmpty } == true)
-    // A leg gone from the plan: the drawer keeps what it had rather than half a brick.
-    #expect(brick?.refreshed(from: [plan[0]]) == nil)
-}
-
-@Test func aPlainTodayLineIsNoBrick() {
-    let card = SessionCardModel(
-        id: "s1", kind: .planned, title: "Seuil", subtitle: nil, metrics: [], sport: "Course",
-        priority: true, plannedSessionId: "s1"
-    )
-
-    #expect(PlannedBrickPreview(card: card, date: nil) == nil)
 }
 
 @Test func aBrickPlateReadsItsChainAndEachLegsLength() {
@@ -295,8 +194,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     )
 
     #expect(card.brickChain == "Vélo → Course")
-    #expect(card.brickLegMetrics?.map(\.label) == ["Vélo", "Course", "Total"])
-    #expect(card.brickLegMetrics?.last?.value == "80")
 }
 
 /// A strength line from Résumé carries its exercises, so « Lancer la séance » shows as the
@@ -329,38 +226,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     let json = #"{ "id": "s1", "kind": "planned", "title": "Seuil", "subtitle": null, "metrics": [] }"#
     let session = try JSONDecoder().decode(V1TodaySession.self, from: Data(json.utf8))
     #expect(session.strengthPrescription == nil)
-}
-
-// The drawer adds the routines to the session's own time: the athlete blocks all three.
-
-@Test func theSequenceAddsTheRoutinesToTheSession() throws {
-    let sequence = try #require(SessionSequence.of(durationMin: 50, routines: PlannedSessionPreview.demo.routines))
-
-    #expect(sequence.parts.map(\.kind) == [.before, .session, .after])
-    #expect(sequence.parts.map(\.minutes) == [4, 50, 3])
-    #expect(sequence.totalMinutes == 57)
-}
-
-@Test func aSessionWithoutRoutinesOrDurationHasNoSequence() {
-    #expect(SessionSequence.of(durationMin: 50, routines: nil) == nil)
-    #expect(SessionSequence.of(durationMin: nil, routines: PlannedSessionPreview.demo.routines) == nil)
-    #expect(SessionSequence.of(durationMin: 0, routines: PlannedSessionPreview.demo.routines) == nil)
-}
-
-@Test func anEmptyRoutineLeavesNoPartInTheSequence() throws {
-    let empty = V1SessionRoutine(moves: [], minutes: 0, source: "library")
-    let routines = V1SessionRoutines(warmup: empty, cooldown: try #require(PlannedSessionPreview.demo.routines).cooldown)
-
-    let sequence = try #require(SessionSequence.of(durationMin: 40, routines: routines))
-
-    #expect(sequence.parts.map(\.kind) == [.session, .after])
-    #expect(sequence.totalMinutes == 43)
-}
-
-@Test func aPlannedSessionIsTitledBySportThenName() {
-    #expect(PlannedSessionReadout.title(sport: "Vélo", title: "Seuil 2 × 12 min") == "Vélo · Seuil 2 × 12 min")
-    #expect(PlannedSessionReadout.title(sport: "Natation", title: "Natation technique") == "Natation technique")
-    #expect(PlannedSessionReadout.title(sport: "Course", title: "Course") == "Course")
 }
 
 @Test func theAdapterCountsWhatItApplies() {
@@ -403,24 +268,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
 @Test func aTestDayCapitalisesOnlyItsFirstLetter() throws {
     let day = try #require(ThresholdTestReadout.days().dropFirst(2).first)
     #expect(day.label.dropFirst() == day.label.dropFirst().lowercased())
-}
-
-/// The session's shape unrolls a repeated set and needs every step timed.
-@Test func aSessionsShapeUnrollsItsRepeats() {
-    let steps = [
-        V1PlannedSessionStep(key: "0-0", label: "Échauffement", group: "0", kind: "warmup", seconds: 900),
-        V1PlannedSessionStep(key: "1-0", label: "Bloc", group: "1", repeatCount: 3, kind: "interval", seconds: 480),
-        V1PlannedSessionStep(key: "1-1", label: "Récup", group: "1", repeatCount: 3, kind: "recovery", seconds: 120),
-        V1PlannedSessionStep(key: "2-0", label: "Retour au calme", group: "2", kind: "cooldown", seconds: 600),
-    ]
-
-    let shape = SessionShapeSegment.segments(from: steps)
-
-    #expect(shape?.map(\.kind) == ["warmup", "interval", "recovery", "interval", "recovery", "interval", "recovery", "cooldown"])
-    #expect(shape?.reduce(0) { $0 + $1.seconds } == 3300)
-    // An older server, or a distance step: no shape rather than a wrong one.
-    #expect(SessionShapeSegment.segments(from: [V1PlannedSessionStep(key: "0-0", label: "Bloc"), steps[0]]) == nil)
-    #expect(SessionShapeSegment.segments(from: [steps[0]]) == nil)
 }
 
 @Test func aStepReadsItsKindAndLengthWhenSent() throws {

@@ -19,7 +19,7 @@ nonisolated struct V1TodayResponse: Codable, Sendable, Equatable {
     var stress: V1TodayStress? = nil
     var energyBank: V1TodayEnergyBank? = nil
     var targetBand: V1TodayTargetBand? = nil
-    /// Chronological day events. Callers: TodayTimelineStrip. API: GET /api/v1/today. User: fix all.
+    /// Chronological day events. API: GET /api/v1/today.
     var timeline: [V1DayTimelineEvent]? = nil
     /// A week SharpIt wrote because the plan was running out, waiting to be looked at (ADR-095).
     var planHorizon: V1TodayPlanHorizon? = nil
@@ -235,7 +235,6 @@ nonisolated enum V1TodayPackTier: String, Codable, Sendable {
     case insufficient = "INSUFFICIENT"
 }
 
-
 nonisolated struct V1TodayWeather: Codable, Sendable, Equatable {
     var city: String
     var tempC: Double
@@ -317,16 +316,6 @@ nonisolated enum V1TodaySignalKey: String, Codable, Sendable {
     case effort
     case adaptation
     case stress
-
-    var instrumentLabel: String {
-        switch self {
-        case .sleep: String(localized: "Nuit")
-        case .recovery: String(localized: "Récup")
-        case .effort: String(localized: "Effort")
-        case .adaptation: "Adapt."
-        case .stress: String(localized: "Stress") // ADR-079. Callers: ResumeScoreRow.
-        }
-    }
 
     var instrumentSymbol: String {
         switch self {

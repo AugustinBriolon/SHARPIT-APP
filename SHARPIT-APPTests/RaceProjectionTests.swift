@@ -64,16 +64,12 @@ import Testing
         let readout = RaceProjectionReadout(try #require(try decodeGoal(fullProjection).projection), now: now)
         #expect(readout.trajectory.map(\.finishSec) == [21780, 21000, 20460])
         #expect(readout.trajectoryLine == "−22 min en 8 semaines")
-        #expect(readout.todayLine == "Si c'était aujourd'hui : 5h52")
-        #expect(readout.confidenceLine == "Régularité : 82 % des séances faites · fiabilité moyenne")
     }
 
     @Test func aLoneProjectionDrawsNoTrajectory() {
         let readout = RaceProjectionReadout(V1RaceProjection(finishSec: 3000, lowSec: 2900, highSec: 3100))
         #expect(readout.trajectory.isEmpty)
         #expect(readout.trajectoryLine == nil)
-        #expect(readout.todayLine == nil)
-        #expect(readout.confidenceLine == nil)
     }
 
     @Test func trajectoryReadsSlowerAndStable() {
@@ -121,8 +117,6 @@ import Testing
 
     @Test func readoutSaysRangeGapConfidenceAndSources() throws {
         let readout = RaceProjectionReadout(try #require(try decodeGoal(fullProjection).projection))
-        #expect(readout.finishLabel == "5h41")
-        #expect(readout.rangeLabel == "5h35 – 5h48")
         #expect(readout.delta?.label == "−19:00 vs objectif")
         #expect(readout.confidenceLabel == "fiabilité moyenne")
         #expect(readout.legs.map(\.segment.label) == ["Natation", "T1", "Vélo", "T2", "Course"])
@@ -138,7 +132,6 @@ import Testing
         #expect(readout.delta == nil)
         #expect(readout.confidenceLabel == nil)
         #expect(readout.legs.isEmpty)
-        #expect(readout.rangeLabel == "44min – 46min")
     }
 
     @Test func plannedSaysWhenItWasRecalculated() {
@@ -151,7 +144,6 @@ import Testing
     @Test func storeReadsTheServerProjectionForRacesOnly() throws {
         let store = GoalStore(client: StubGoalClient(stubbedGoals: []), plannedSessionClient: nil, profileClient: nil, activityClient: nil, tokenProvider: { "t" })
         let race = try decodeGoal(fullProjection)
-        #expect(store.raceProjection(for: race)?.finishLabel == "5h41")
         #expect(store.raceProjection(for: try decodeGoal(nil)) == nil)
         var metric = race
         metric.kind = .metric

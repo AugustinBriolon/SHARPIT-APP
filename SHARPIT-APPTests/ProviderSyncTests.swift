@@ -102,15 +102,6 @@ private func store(_ stub: StubSync) -> ProviderSyncStore {
     #expect(await calls.pulls == 1)
 }
 
-@Test func theSyncLineReadsTheAgeOfTheData() {
-    #expect(SyncReadout.caption(state: .syncing, lastSyncAt: nil, now: now) == "Synchronisation…")
-    #expect(SyncReadout.caption(state: .idle, lastSyncAt: nil, now: now) == nil)
-    #expect(SyncReadout.caption(state: .idle, lastSyncAt: now.addingTimeInterval(-20), now: now) == "Synchronisé à l'instant")
-    #expect(SyncReadout.caption(state: .idle, lastSyncAt: now.addingTimeInterval(-12 * 60), now: now) == "Synchronisé il y a 12 min")
-    #expect(SyncReadout.caption(state: .idle, lastSyncAt: now.addingTimeInterval(-3 * 3_600), now: now) == "Synchronisé il y a 3 h")
-    #expect(SyncReadout.caption(state: .failed, lastSyncAt: now, now: now) == "Synchronisation impossible")
-}
-
 @Test func syncStatusDecodesMillisecondTimestamps() throws {
     let json = #"{"apiVersion":1,"lastSyncAt":"2026-09-21T09:00:00.123Z","providers":[{"key":"garmin","label":"Garmin","lastSyncAt":"2026-09-21T09:00:00.123Z"}],"needsReconnect":[]}"#
     let status = try JSONDecoder().decode(V1SyncStatus.self, from: Data(json.utf8))

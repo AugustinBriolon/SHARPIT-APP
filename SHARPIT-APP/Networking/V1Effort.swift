@@ -31,9 +31,9 @@ nonisolated struct V1EffortResponse: Decodable, Sendable, Equatable {
     let weeklyTss: [V1EffortWeek]
     let confidencePct: Double?
     let completenessLabel: String
-    /// ADR-079 target band. Callers: EffortView. API: GET /api/v1/effort.
+    /// ADR-079 target band. API: GET /api/v1/effort.
     var targetBand: V1TodayTargetBand? = nil
-    /// Cardio Load (CTL/ATL/TSB) — distinct from day Strain. Callers: EffortView. API: GET /api/v1/effort. User: fix all.
+    /// Cardio Load (CTL/ATL/TSB) — distinct from day Strain. API: GET /api/v1/effort.
     var cardioLoad: V1EffortCardioLoad? = nil
     var activeStrain: V1EffortStrainSplit? = nil
     var passiveStrain: V1EffortStrainSplit? = nil

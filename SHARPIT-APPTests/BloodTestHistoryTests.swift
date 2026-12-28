@@ -36,7 +36,6 @@ private let newer = V1BloodTest(id: "t2", sampledAt: day("2026-05-12"), results:
 
     #expect(test.sampledAt == day("2026-05-12"))
     #expect(test.results.map(\.status) == [.low, .noReference])
-    #expect(test.outOfRangeCount == 1)
 }
 
 // MARK: - History
@@ -46,9 +45,7 @@ private let newer = V1BloodTest(id: "t2", sampledAt: day("2026-05-12"), results:
     let ferritin = BloodMarkerHistory(markerKey: "ferritin", tests: [newer, older])
 
     #expect(tsh.points.map(\.testId) == ["t2"])
-    #expect(tsh.lastChange == nil)
     #expect(ferritin.points.map(\.value) == [40, 25])
-    #expect(ferritin.lastChange == -15)
     #expect(ferritin.latest?.status == .low)
 }
 

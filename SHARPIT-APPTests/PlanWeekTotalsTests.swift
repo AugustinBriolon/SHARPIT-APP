@@ -64,25 +64,3 @@ private func session(_ id: String, minutes: Int?, load: Double?) -> V1PlannedSes
     #expect(PlanWeekTotals.duration(minutes: 120) == "2 h")
     #expect(PlanWeekTotals.duration(minutes: 65) == "1 h 05")
 }
-
-@Test func aWeekIsPlacedInItsPhaseAndTheRaceCountedDown() {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
-    calendar.firstWeekday = 2
-    func monday(_ day: Int, month: Int = 11) -> Date {
-        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
-    }
-    let phases: [V1PlanPhase] = [.build, .build, .peak, .peak, .peak, .taper]
-    let weeks = phases.enumerated().map { index, phase in
-        V1PlanWeek(weekStart: monday(19 + index * 7, month: 10), weekIndex: index, phase: phase, targetLoad: 400)
-    }
-    let plan = V1TrainingPlan(id: "p", goalId: "g", raceDate: monday(21, month: 12), startDate: monday(19, month: 10), weeks: weeks)
-
-    #expect(PlanPhaseReadout.line(plan, weekStart: monday(9), calendar: calendar) == "Spécifique · sem. 2 sur 3")
-    #expect(PlanPhaseReadout.line(plan, weekStart: monday(19, month: 10), calendar: calendar) == "Développement · sem. 1 sur 2")
-    #expect(PlanPhaseReadout.line(plan, weekStart: monday(4, month: 1), calendar: calendar) == nil)
-    #expect(PlanPhaseReadout.line(nil, weekStart: monday(9), calendar: calendar) == nil)
-    #expect(PlanPhaseReadout.countdown(plan, now: monday(14), calendar: calendar) == "course dans 37 j")
-    #expect(PlanPhaseReadout.countdown(plan, now: monday(20, month: 12), calendar: calendar) == "course demain")
-    #expect(PlanPhaseReadout.countdown(plan, now: monday(22, month: 12), calendar: calendar) == nil)
-}

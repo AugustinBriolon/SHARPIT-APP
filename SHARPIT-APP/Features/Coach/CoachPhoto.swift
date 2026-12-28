@@ -53,56 +53,6 @@ nonisolated enum CoachPhoto {
     }
 }
 
-/// The photo waiting in the composer, or shown in a question's bubble.
-struct CoachPhotoThumbnail: View {
-    let jpeg: Data
-    var side: CGFloat = 64
-    var onRemove: (() -> Void)?
-
-    var body: some View {
-        if let image = UIImage(data: jpeg) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: side, height: side)
-                .clipShape(RoundedRectangle(cornerRadius: side * 0.22, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: side * 0.22, style: .continuous).strokeBorder(SharpitColor.outline, lineWidth: 1)
-                }
-                .overlay(alignment: .topTrailing) {
-                    if let onRemove {
-                        Button(action: onRemove) {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(SharpitColor.primaryForeground)
-                                .frame(width: 22, height: 22)
-                                .background(SharpitColor.primary, in: Circle())
-                                // 44 pt under the thumb around a 22 pt mark.
-                                .frame(width: 44, height: 44)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.sharpitPressable)
-                        .offset(x: 14, y: -14)
-                        .accessibilityLabel("Retirer la photo")
-                    }
-                }
-                .accessibilityLabel("Photo jointe")
-        }
-    }
-}
-
-/// « Photo » where a stored question carried one: its bytes were never kept.
-struct CoachPhotoMark: View {
-    var body: some View {
-        Label("Photo", systemImage: "photo")
-            .font(SharpitTypography.meta)
-            .foregroundStyle(SharpitColor.slate)
-            .padding(.horizontal, SharpitSpacing.sm)
-            .padding(.vertical, SharpitSpacing.xxs)
-            .background(SharpitColor.tile, in: Capsule())
-    }
-}
-
 /// The system camera, for one picture.
 struct CoachCamera: UIViewControllerRepresentable {
     let onImage: (UIImage?) -> Void

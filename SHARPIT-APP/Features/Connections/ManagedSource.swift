@@ -53,24 +53,6 @@ nonisolated enum ManagedSource: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Why linking it is worth it, in what the coach does with it.
-    var benefit: String {
-        switch self {
-        case .appleHealth:
-            String(localized: "Le coach lit tes séances, ton sommeil et ton cœur au repos pour mesurer ta récupération et ajuster ton plan, sans rien saisir.")
-        case .appleCalendar:
-            String(localized: "Tes séances apparaissent dans ton agenda et le coach évite tes créneaux déjà pris en construisant ta semaine.")
-        case .withings:
-            String(localized: "Ta balance envoie poids et composition corporelle : le coach suit ta tendance plutôt qu'une pesée isolée.")
-        case .google:
-            String(localized: "Le coach voit tes créneaux libres dans Google Agenda et place tes séances quand tu es disponible.")
-        case .strava:
-            String(localized: "Tes sorties Strava rejoignent ton historique : le coach compte toute ta charge, même hors montre.")
-        case .garmin:
-            String(localized: "Tes séances, ton sommeil et ta VFC Garmin arrivent seuls : le coach lit ta récupération sans rien saisir.")
-        }
-    }
-
     var disconnectTitle: String { String(localized: "Déconnecter \(name) ?") }
 
     var disconnectLabel: String { String(localized: "Déconnecter \(name)") }

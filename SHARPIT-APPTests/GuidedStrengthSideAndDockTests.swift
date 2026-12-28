@@ -43,7 +43,6 @@ private let hipStretch: JSONValue = .object([
 
 @Test func aOneSidedHoldCountsInThenChainsBothSidesWithASwitch() {
     let clock = GuidedHoldClock(durationSec: 30, perSide: true)
-    #expect(clock.totalSec == 5 + 30 + 5 + 30)
     #expect(clock.phase(elapsed: 0) == .running(.prepare, remaining: 5))
     #expect(clock.phase(elapsed: 5) == .running(.hold(side: 0), remaining: 30))
     #expect(clock.phase(elapsed: 34.9) == .running(.hold(side: 0), remaining: 1))

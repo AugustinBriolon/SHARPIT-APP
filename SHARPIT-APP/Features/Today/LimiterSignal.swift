@@ -104,23 +104,3 @@ nonisolated enum SupportSignalCode: String, Sendable, CaseIterable {
         }
     }
 }
-
-/// Frein chip copy for the verdict plate — density-aware, never jargon defaults.
-nonisolated enum LimiterChipCopy {
-    static let prefix = String(localized: "Frein")
-
-    /// Nil when there is nothing known to show (empty, null, or only unknown codes).
-    static func text(codes: [LimiterSignalCode], isExpert: Bool) -> String? {
-        let known = codes.filter(\.isKnown)
-        guard !known.isEmpty else { return nil }
-        if known.count == 1, let label = known[0].label(isExpert: isExpert) {
-            return "\(prefix) · \(label)"
-        }
-        if isExpert {
-            let joined = known.compactMap { $0.label(isExpert: true) }.joined(separator: ", ")
-            guard !joined.isEmpty else { return nil }
-            return "\(prefix) · \(joined)"
-        }
-        return String(localized: "\(prefix) · \(known.count) signaux")
-    }
-}

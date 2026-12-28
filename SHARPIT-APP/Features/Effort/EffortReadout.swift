@@ -83,15 +83,6 @@ enum EffortReadout {
         return acwr.formatted(.number.precision(.fractionLength(2)).locale(AppLanguage.locale))
     }
 
-    /// The web's `acwrZoneLabel`.
-    static func rampZone(_ acwr: Double) -> String? {
-        guard acwr > 0 else { return nil }
-        if acwr < 0.9 { return "Sous-charge" }
-        if acwr <= 1.3 { return String(localized: "Zone optimale") }
-        if acwr <= 1.5 { return String(localized: "Alerte") }
-        return String(localized: "Danger")
-    }
-
     /// The ramp's zone as a status: the sweet spot reads good, either side is to watch.
     static func rampStatus(_ acwr: Double) -> CliniqueStatus {
         rampSweetSpot.contains(acwr) ? .good : .watch
@@ -122,11 +113,9 @@ enum EffortReadout {
         return String(date.formatted(.dateTime.weekday(.narrow).locale(locale)).prefix(1)).uppercased()
     }
 
-
     static func form(_ tsb: Double?) -> String {
         tsb.map { TrainingLoadReadout.signed($0) } ?? "—"
     }
-
 
     /// « 8 400 » steps, the French way.
     static func steps(_ value: Double) -> String {

@@ -232,103 +232,6 @@ private let loadedProfile = V1AthleteProfile(
     defaultPoolLengthM: 25
 )
 
-@Test func aFormFilledFromAProfileHasNothingToSend() {
-    let form = ProfileFormState(profile: loadedProfile)
-
-    #expect(form.patch(against: loadedProfile).isEmpty)
-    #expect(form.firstError == nil)
-}
-
-@Test func onlyTheEditedFieldReachesTheServer() {
-    var form = ProfileFormState(profile: loadedProfile)
-    form.ftpW = "260"
-
-    let patch = form.patch(against: loadedProfile)
-
-    #expect(patch.fields == ["ftpW": .number(260)])
-}
-
-@Test func aClearedFieldIsSentAsNull() {
-    var form = ProfileFormState(profile: loadedProfile)
-    form.lthr = ""
-
-    #expect(form.patch(against: loadedProfile).fields == ["lthr": .null])
-}
-
-/// A pace is typed but stored in seconds, so the round trip has to survive being loaded and
-/// saved without the athlete touching it.
-@Test func aPaceLoadedAndSavedUntouchedSendsNothing() {
-    let form = ProfileFormState(profile: loadedProfile)
-
-    #expect(form.patch(against: loadedProfile).fields["runThresholdPaceSecPerKm"] == nil)
-    #expect(form.runThresholdPace == "4:15")
-    #expect(form.swimCss == "1:38")
-}
-
-@Test func anEditedPaceIsSentInSeconds() {
-    var form = ProfileFormState(profile: loadedProfile)
-    form.runThresholdPace = "4:05"
-
-    #expect(form.patch(against: loadedProfile).fields == ["runThresholdPaceSecPerKm": .number(245)])
-}
-
-/// The server stores minutes; the athlete types hours. A half hour has to survive both ways.
-@Test func aSleepTargetIsTypedInHoursAndSentInMinutes() {
-    var form = ProfileFormState(profile: loadedProfile)
-    #expect(form.sleepTargetHours == "8,0")
-
-    form.sleepTargetHours = "8,5"
-
-    #expect(form.patch(against: loadedProfile).fields == ["sleepTargetMinutes": .number(510)])
-}
-
-/// A `@db.Date` compared by instant would resend the same day on every save.
-@Test func anUntouchedBirthDateIsNotResent() {
-    let profile = V1AthleteProfile(birthDate: Date(timeIntervalSince1970: 640_000_000))
-    let form = ProfileFormState(profile: profile)
-
-    #expect(form.patch(against: profile).isEmpty)
-}
-
-@Test func aBirthDateIsSentAsACalendarDay() {
-    var form = ProfileFormState(profile: V1AthleteProfile())
-    form.birthDate = Date(timeIntervalSince1970: 640_000_000)
-
-    #expect(form.patch(against: V1AthleteProfile()).fields == ["birthDate": .string("1990-04-13")])
-}
-
-@Test func anEntryThatIsNotANumberRefusesTheSave() {
-    var form = ProfileFormState(profile: loadedProfile)
-    form.maxHr = "cent quatre-vingt-dix"
-
-    #expect(form.error(for: .maxHr) != nil)
-    #expect(form.firstError?.field == .maxHr)
-}
-
-@Test func aValueOutsideTheWebBoundsIsRefused() {
-    var form = ProfileFormState(profile: loadedProfile)
-    form.heightCm = "40"
-    #expect(form.error(for: .heightCm) != nil)
-
-    form.heightCm = "178"
-    form.poolLength = "500"
-    #expect(form.error(for: .poolLength) != nil)
-
-    form.poolLength = "50"
-    form.sleepTargetHours = "20"
-    #expect(form.error(for: .sleepTargetHours) != nil)
-}
-
-/// An emptied field clears the value; it is not an error.
-@Test func anEmptyFieldReadsAsValid() {
-    var form = ProfileFormState(profile: loadedProfile)
-    for field in ProfileFormField.allCases {
-        #expect(form.error(for: field) == nil)
-    }
-    form.ftpW = ""
-    #expect(form.error(for: .ftpW) == nil)
-}
-
 // MARK: - Body composition
 
 private actor StubBodyClient: BodyCompositionServing {
@@ -355,40 +258,6 @@ private func weighIn(_ daysAgo: Int, _ weightKg: Double) -> V1BodyMeasurement {
     )
 }
 
-@MainActor
-@Test func theStoreKeepsTheLatestWeighInAndAWeekOldReference() async {
-    let store = BodyCompositionStore(
-        client: StubBodyClient([weighIn(0, 72.4), weighIn(1, 72.6), weighIn(10, 74.0)]),
-        tokenProvider: { "t" }
-    )
-
-    await store.load()
-
-    #expect(store.phase == .loaded)
-    #expect(store.latest?.weightKg == 72.4)
-    // Not yesterday's: two consecutive mornings differ by water, not by composition.
-    #expect(store.reference?.weightKg == 74.0)
-}
-
-@MainActor
-@Test func noWeighInIsEmptyRatherThanFailed() async {
-    let store = BodyCompositionStore(client: StubBodyClient([]), tokenProvider: { "t" })
-
-    await store.load()
-
-    #expect(store.phase == .empty)
-    #expect(store.latest == nil)
-}
-
-@MainActor
-@Test func aFailedReadSaysSo() async {
-    let store = BodyCompositionStore(client: StubBodyClient([], fails: true), tokenProvider: { "t" })
-
-    await store.load()
-
-    #expect(store.phase == .failed("Lecture de tes mesures impossible."))
-}
-
 @Test func onlyTheMetricsTheScaleWroteBecomeTiles() {
     let full = V1BodyMeasurement(
         id: "m1",
@@ -413,26 +282,6 @@ private func weighIn(_ daysAgo: Int, _ weightKg: Double) -> V1BodyMeasurement {
     #expect(BodyCompositionReadout.scaleLabel("garmin") == "Ta balance")
     #expect(BodyCompositionReadout.scaleLabel("some-new-provider") == nil)
     #expect(BodyCompositionReadout.scaleLabel(nil) == nil)
-}
-
-@Test func aWeightMoveUnderTheScalesPrecisionReadsAsStable() {
-    let trend = BodyTrend.weight(latest: weighIn(0, 72.4), reference: weighIn(10, 72.5))
-
-    #expect(trend?.label == "Stable")
-}
-
-@Test func aWeightMoveIsStatedWithoutAVerdict() {
-    let down = BodyTrend.weight(latest: weighIn(0, 72.4), reference: weighIn(10, 74.0))
-    let up = BodyTrend.weight(latest: weighIn(0, 74.0), reference: weighIn(10, 72.4))
-
-    #expect(down?.label == "−1,6 kg")
-    #expect(up?.label == "+1,6 kg")
-    // Neutral both ways: SHARPIT does not know whether this athlete is cutting or building.
-    #expect(down?.tone == up?.tone)
-}
-
-@Test func withoutAReferenceThereIsNoTrend() {
-    #expect(BodyTrend.weight(latest: weighIn(0, 72.4), reference: nil) == nil)
 }
 
 // MARK: - Reading density

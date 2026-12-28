@@ -40,9 +40,6 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         .privacy, .sources, .firstWeek, .account,
     ]
 
-    /// A page whose answer is one tap: it has no button, the tap moves on.
-    var advancesOnChoice: Bool { self == .goal }
-
     /// Bare names — the header owns the counting.
     var label: String {
         switch self {
@@ -564,23 +561,6 @@ nonisolated extension OnboardingIntentionDraft {
         default: String(localized: "Large : on construit d'abord la base.")
         }
     }
-}
-
-/// How a weekly count of sessions reads on the week page: its name, and how the days chosen
-/// stand against it.
-nonisolated enum OnboardingWeekLevel {
-    static func label(sessions: Int) -> String {
-        switch sessions {
-        case ...1: String(localized: "Découverte")
-        case 2: String(localized: "Tranquille")
-        case 3: String(localized: "Régulier")
-        case 4: String(localized: "Soutenu")
-        case 5: String(localized: "Intensif")
-        case 6: String(localized: "Très intensif")
-        default: String(localized: "Tous les jours")
-        }
-    }
-
 }
 
 /// Weekday labels for the availability step, indexed by `Date#getDay` as the web stores them.

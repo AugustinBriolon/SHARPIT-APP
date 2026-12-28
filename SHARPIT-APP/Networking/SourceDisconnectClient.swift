@@ -63,10 +63,6 @@ nonisolated enum DisconnectableSource: String, CaseIterable, Identifiable, Senda
         }
     }
 
-    var confirmLabel: String { String(localized: "Déconnecter \(name)") }
-
-    var disconnectedMessage: String { String(localized: "\(name) déconnecté") }
-
     /// The sources that read as connected in a sync status, in the screen's order.
     static func connected(in status: V1SyncStatus?) -> [DisconnectableSource] {
         guard let status else { return [] }

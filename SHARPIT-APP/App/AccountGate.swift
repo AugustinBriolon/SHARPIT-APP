@@ -209,34 +209,12 @@ struct AccountGate<Content: View>: View {
         return token
     })
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
-    @SteelShown() private var showsSteel
     @ViewBuilder var content: () -> Content
-
-    /// The steel pages where the app is not open yet; nil leaves the shipped ones.
-    private var steelStop: AnyView? {
-        guard showsSteel else { return nil }
-        switch model.status {
-        case .checking, .ready: return nil
-        case .consent(let reason):
-            return AnyView(SteelConsentPage(reason: reason, initial: model.consents, client: PrivacyConsentClient(), tokenProvider: liveToken) { consents in
-                await model.consentAccepted(consents, tokenProvider: liveToken)
-            })
-        case .onboarding:
-            guard let store = model.onboardingStore else { return nil }
-            return AnyView(SteelFirstPage(store: store, appleHealth: appleHealth, appleCalendar: appleCalendar, tokenProvider: liveToken) { model.onboardingFinished() })
-        case .unreachable(let message):
-            return AnyView(SteelStopPage(
-                title: String(localized: "Je n’arrive pas à ouvrir ton compte."), note: message, action: String(localized: "Réessayer"),
-                act: { Task { await model.retry(tokenProvider: liveToken) } },
-                other: (String(localized: "Se déconnecter"), { Task { try? await clerk.auth.signOut() } })
-            ))
-        }
-    }
 
     var body: some View {
         ZStack {
             SharpitCanvasBackground()
-            if let steelStop { steelStop.transition(.opacity) } else { shipped }
+            page
         }
         // The wall, the wizard or a failure is the screen: the splash may go. Ready waits on Résumé.
         .onChange(of: model.status, initial: true) { _, status in
@@ -265,52 +243,32 @@ struct AccountGate<Content: View>: View {
     }
 
     @ViewBuilder
-    private var shipped: some View {
+    private var page: some View {
         switch model.status {
         case .checking:
             // A neutral mark, never a screen's skeleton: where the athlete lands is not
             // known yet. The splash itself, so the curtain lifting at its ceiling shows the
             // same mark at the same place rather than a smaller one under the safe area.
-            SharpitLaunchSplash()
-                .transition(.opacity)
+            SharpitLaunchSplash().transition(.opacity)
         case .consent(let reason):
-            PrivacyConsentWallView(
-                reason: reason,
-                initial: model.consents,
-                client: PrivacyConsentClient(),
-                tokenProvider: liveToken
-            ) { consents in
+            SteelConsentPage(reason: reason, initial: model.consents, client: PrivacyConsentClient(), tokenProvider: liveToken) { consents in
                 await model.consentAccepted(consents, tokenProvider: liveToken)
             }
-            .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 1.02))))
+            .transition(.opacity)
         case .onboarding:
             if let store = model.onboardingStore {
-                OnboardingView(
-                    store: store,
-                    appleHealth: appleHealth,
-                    appleCalendar: appleCalendar,
-                    tokenProvider: liveToken
-                ) {
-                    model.onboardingFinished()
-                }
-                .transition(.opacity)
+                SteelFirstPage(store: store, appleHealth: appleHealth, appleCalendar: appleCalendar, tokenProvider: liveToken) { model.onboardingFinished() }
+                    .transition(.opacity)
             }
         case .unreachable(let message):
-            SharpitStateMessage.failed(message) {
-                Task { await model.retry(tokenProvider: liveToken) }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button("Se déconnecter") {
-                    Task { try? await clerk.auth.signOut() }
-                }
-                .font(SharpitTypography.meta)
-                .foregroundStyle(SharpitColor.slate)
-                .padding(.bottom, SharpitSpacing.lg)
-            }
+            SteelStopPage(
+                title: String(localized: "Je n’arrive pas à ouvrir ton compte."), note: message, action: String(localized: "Réessayer"),
+                act: { Task { await model.retry(tokenProvider: liveToken) } },
+                other: (String(localized: "Se déconnecter"), { Task { try? await clerk.auth.signOut() } })
+            )
             .transition(.opacity)
         case .ready:
-            content()
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            content().transition(.opacity.combined(with: .scale(scale: 0.98)))
         }
     }
 

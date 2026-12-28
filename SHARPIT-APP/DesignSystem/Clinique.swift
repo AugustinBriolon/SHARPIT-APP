@@ -374,13 +374,6 @@ struct CliniqueButtonStyle: ButtonStyle {
     }
 }
 
-extension ButtonStyle where Self == CliniqueButtonStyle {
-    static var cliniquePrimary: CliniqueButtonStyle { CliniqueButtonStyle(kind: .primary) }
-    static var cliniquePrimaryLarge: CliniqueButtonStyle { CliniqueButtonStyle(kind: .primary, isLarge: true) }
-    static var cliniqueOutline: CliniqueButtonStyle { CliniqueButtonStyle(kind: .outline) }
-    static var cliniquePlain: CliniqueButtonStyle { CliniqueButtonStyle(kind: .plain) }
-}
-
 /// The tint a sheet fades from at its top: the screen's status, or its pillar.
 nonisolated enum CliniqueWash: CaseIterable, Sendable {
     case good
@@ -399,24 +392,6 @@ nonisolated enum CliniqueWash: CaseIterable, Sendable {
         case .sleep: SharpitColor.washSleep
         case .coach: SharpitColor.washCoach
         }
-    }
-}
-
-/// A tab's label: a real SF Symbol the tab bar draws itself — outline when idle, filled and tinted
-/// when selected, scaled with the bar, as Apple's own apps do (HIG, Tab bars). It used to be drawn
-/// into a fixed outline bitmap, which kept it thin and still in every state and read as dated (the
-/// athlete's remark, 2026-11-28).
-struct SharpitTabLabel: View {
-    let title: String
-    let systemImage: String
-
-    init(_ title: String, systemImage: String) {
-        self.title = title
-        self.systemImage = systemImage
-    }
-
-    var body: some View {
-        Label(title, systemImage: systemImage)
     }
 }
 
@@ -448,34 +423,6 @@ extension View {
         return padding(SharpitSpacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(shape.strokeBorder(border, lineWidth: 1))
-    }
-
-    /// A sheet that rises over a backdrop band: its top corners rounded, its wash under them.
-    func cliniqueRisingSheet(wash: CliniqueWash, height: CGFloat = 150) -> some View {
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: SharpitTokens.sheetShapeRadius, topTrailingRadius: SharpitTokens.sheetShapeRadius,
-            style: .continuous
-        )
-        return background(alignment: .top) {
-            ZStack(alignment: .top) {
-                SharpitColor.card
-                LinearGradient(colors: [wash.color, SharpitColor.card], startPoint: .top, endPoint: .bottom)
-                    .frame(height: height)
-            }
-            .clipShape(shape)
-        }
-    }
-
-    /// The page behind a rising sheet: the backdrop at the top, where the date sits and where a
-    /// pull shows, and the sheet's own colour below it, so a short day never ends on the backdrop.
-    func cliniqueBackdropPage() -> some View {
-        background {
-            VStack(spacing: 0) {
-                CliniqueBackdrop().frame(height: 360)
-                SharpitColor.card
-            }
-            .ignoresSafeArea()
-        }
     }
 
     /// The sheet surface with its one wash at the top; everything below is the card colour.

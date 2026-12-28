@@ -14,7 +14,7 @@ struct SteelFillPage: View {
         SteelLeaf(small: String(localized: "Remplir ma semaine")) {
             VStack(alignment: .leading, spacing: 0) {
                 if store.needsPro {
-                    SteelProAsk(lead: String(localized: "Le coach écrit ta semaine avec"), note: PlanGeneratorSheet.proMessage(freeWeekNextAt: pro?.pro?.freeWeekNextAt))
+                    SteelProAsk(lead: String(localized: "Le coach écrit ta semaine avec"), note: PlanGeneratorReadout.proMessage(freeWeekNextAt: pro?.pro?.freeWeekNextAt))
                         // Refused for a spent free week: when the next one opens.
                         .task { await pro?.load() }
                 } else {

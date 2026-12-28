@@ -85,24 +85,6 @@ extension EnvironmentValues {
     @Entry var sharpitListCards = false
 }
 
-/// A section title in the app's eyebrow voice, so a grouped list reads like the screens
-/// around it instead of like a system settings page dropped in.
-extension Section where Parent == SharpitEyebrow, Content: View, Footer == EmptyView {
-    init(eyebrow: String, @ViewBuilder content: () -> Content) {
-        self.init(content: content, header: { SharpitEyebrow(eyebrow) })
-    }
-}
-
-extension Section where Parent == SharpitEyebrow, Content: View, Footer == SharpitListFooter {
-    init(eyebrow: String, footer: String, @ViewBuilder content: () -> Content) {
-        self.init(
-            content: content,
-            header: { SharpitEyebrow(eyebrow) },
-            footer: { SharpitListFooter(footer) }
-        )
-    }
-}
-
 /// A section footer in the brand's small face. The system footer would fall back to SF Pro.
 struct SharpitListFooter: View {
     let text: String

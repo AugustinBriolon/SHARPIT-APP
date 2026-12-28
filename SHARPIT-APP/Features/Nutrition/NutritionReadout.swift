@@ -74,11 +74,6 @@ enum NutritionReadout {
         return figure == "—" ? figure : "\(figure) g"
     }
 
-    /// `1,8 g/kg` — one decimal, French separator.
-    static func perKg(_ value: Double) -> String {
-        "\(value.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale))) g/kg"
-    }
-
     /// How full a goal bar is, 0…1. Past the goal the bar is simply full; the figure says by how much.
     static func fill(pct: Double?) -> Double {
         guard let pct else { return 0 }
@@ -93,12 +88,6 @@ enum NutritionReadout {
     /// Within 10 % of the goal reads as on track; further either way asks for attention.
     static func isOnGoal(pct: Double) -> Bool {
         (90...110).contains(pct)
-    }
-
-    /// The goal bar fills in lime, the brand's progress, until the day runs past the goal.
-    static func goalBarTone(pct: Double?) -> Color {
-        guard let pct, pct > 110 else { return SharpitColor.statusGoodMark }
-        return SharpitColor.signalCaution
     }
 
     /// Off track is a warm « elevated » read, never the risk red: nutrition coaching does not shame.
@@ -145,11 +134,6 @@ enum NutritionReadout {
         "\(value.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))) kg"
     }
 
-    /// `3 repas`, `1 repas`, `Aucun repas`.
-    static func mealsCount(_ count: Int) -> String {
-        count == 0 ? String(localized: "Aucun repas") : String(localized: "\(count) repas")
-    }
-
     /// The SF Symbol for a meal, by the food log's meal key.
     /// A meal's Apple emoji (`docs/adr/0044`).
     static func mealEmoji(_ name: String) -> String {
@@ -161,12 +145,6 @@ enum NutritionReadout {
         default: "🍴"
         }
     }
-
-    /// The loaded card's shape while the day loads.
-    static let placeholderDay = V1NutritionDay(
-        calories: 1_850, protein: 110, carbohydrates: 220, fat: 60, fiber: nil, sugar: nil,
-        complete: false, goals: nil, fuelDensity: nil, meals: []
-    )
 
     /// A day with nothing noted, read against the athlete's targets: everything is left to eat.
     static func emptyDay(targets: V1NutritionTargets) -> V1NutritionDay {
@@ -204,36 +182,11 @@ enum NutritionReadout {
         )
     }
 
-    /// The page's shape while a day loads.
-    static var placeholderResponse: V1NutritionResponse {
-        let line = V1NutritionMacro(consumed: 1_850, goal: 2_400, remaining: 550, pct: 77)
-        let macro = V1NutritionMacro(consumed: 100, goal: 140, remaining: 40, pct: 71)
-        return V1NutritionResponse(
-            trainingDayId: TrainingDayId.today(now: .now),
-            day: V1NutritionDay(
-                calories: 1_850, protein: 100, carbohydrates: 220, fat: 60, fiber: nil, sugar: nil,
-                complete: false,
-                goals: V1NutritionGoals(calories: line, protein: macro, carbohydrates: macro, fat: macro, exerciseCalories: 300, calorieBudget: 2_700),
-                fuelDensity: nil,
-                meals: [
-                    V1NutritionMeal(name: "breakfast", label: String(localized: "Petit-déjeuner"), calories: 520, protein: 25, carbs: 70, fat: 14, entries: []),
-                    V1NutritionMeal(name: "lunch", label: String(localized: "Déjeuner"), calories: 780, protein: 40, carbs: 90, fat: 25, entries: []),
-                ]
-            )
-        )
-    }
-
     /// Under the ring's figure: what is left of the goal, what went past it, or what was eaten
     /// when no goal is set.
     /// « Restant », or « Au-delà » once the goal is passed.
     static func remainingCaption(_ remaining: Double) -> String {
         remaining < 0 ? String(localized: "Au-delà") : String(localized: "Restant")
-    }
-
-    /// « Régime en cours : sans lactose », or whether the day is still open.
-    static func dayFrame(diet: [String], isComplete: Bool) -> String {
-        if !diet.isEmpty { return String(localized: "Régime en cours : \(diet.joined(separator: ", ").lowercased())") }
-        return isComplete ? String(localized: "Journée close") : String(localized: "Journée en cours")
     }
 
     /// A meal's foods on one line: « Flocons d'avoine, banane, boisson soja ».

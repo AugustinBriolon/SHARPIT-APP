@@ -1,28 +1,5 @@
 import SwiftUI
 
-/// Optical ratios for divisions *inside* a component.
-///
-/// φ used to be this app's spacing law. It is not any more (ADR-041): a 13 / 21 / 34 pt
-/// ladder fights UIKit's 4/8 pt grid and the system layout margins, and the mismatch is
-/// what read as unfinished. φ keeps the job it is good at — splitting the air inside a
-/// gauge or a plate — and `SharpitSpacing` owns the space between things.
-enum SharpitRatio {
-    /// φ = (1 + √5) / 2
-    static let phi: CGFloat = 1.618033988749895
-    /// 1/φ ≈ 0.618 — major segment of a whole
-    static let majorFactor: CGFloat = 1 / phi
-    /// 1/φ² ≈ 0.382 — minor segment of a whole
-    static let minorFactor: CGFloat = 1 / (phi * phi)
-
-    /// Larger part of a φ split (≈ 61.8% of `whole`).
-    static func major(of whole: CGFloat) -> CGFloat { whole * majorFactor }
-
-    /// Smaller part of a φ split (≈ 38.2% of `whole`).
-    static func minor(of whole: CGFloat) -> CGFloat { whole * minorFactor }
-
-    static func rounded(_ value: CGFloat) -> CGFloat { value.rounded() }
-}
-
 /// Spacing on the Apple 4/8 pt grid, named after the web's density tiers.
 ///
 /// `design.md` describes three densities — dense for metrics (12–16), standard for
@@ -46,8 +23,6 @@ enum SharpitSpacing {
     static let pageInset: CGFloat = md
     /// Reading width on a wide screen (an iPad, the iPhone Duo open): a phone column, centred.
     static let regularColumn: CGFloat = 680
-    /// From this width a screen lays its parts side by side (the iPhone Duo open is ~860 pt).
-    static let wideLayout: CGFloat = 760
     /// Gap between the causal-column sections of a screen.
     static let section: CGFloat = lg
     /// Card padding (`--space-card`).
@@ -77,12 +52,6 @@ extension View {
     func sharpitRegularColumn() -> some View {
         modifier(SharpitRegularColumn())
     }
-
-    /// Résumé's margins on a wide screen (an iPad, the Duo open): the backdrop's ink down both sides,
-    /// so the column reads as a page laid on it — the top band alone left white beside it.
-    func sharpitWideBackdrop() -> some View {
-        background { CliniqueBackdrop().ignoresSafeArea() }
-    }
 }
 
 private struct SharpitRegularColumn: ViewModifier {
@@ -92,17 +61,5 @@ private struct SharpitRegularColumn: ViewModifier {
         content
             .frame(maxWidth: SharpitSpacing.regularColumn, maxHeight: .infinity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// Hairline weights. The web draws its separation with a 1px border, not a shadow.
-enum SharpitStroke {
-    static let hairline: CGFloat = 1
-}
-
-/// Posture colors — `V1TodayPosture.tone`, shared with the widgets.
-enum SharpitPostureStyle {
-    static func color(for posture: V1TodayPosture) -> Color {
-        posture.tone
     }
 }

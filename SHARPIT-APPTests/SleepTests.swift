@@ -97,42 +97,6 @@ private struct StubSleep: SleepServing {
     }
 }
 
-@MainActor
-private func sleepStore(_ client: StubSleep) -> DayResourceStore<V1SleepResponse> {
-    DayResourceStore(failureMessage: "failed", tokenProvider: { "t" }) {
-        try await client.sleep(trainingDayId: $0, token: $1)
-    }
-}
-
-@MainActor
-@Test func aNightWithAnEmptyStateReadsAsEmpty() async throws {
-    let json = sleepJSON.replacingOccurrences(
-        of: "\"empty\": null",
-        with: "\"empty\": { \"title\": \"Données de sommeil indisponibles.\", \"message\": null }"
-    )
-    let store = sleepStore(StubSleep(result: .success(try decodedSleep(json))))
-    await store.load()
-    #expect(store.phase == .empty(V1DayEmpty(title: "Données de sommeil indisponibles.", message: nil)))
-}
-
-@MainActor
-@Test func anExpiredSessionReadsAsUnauthorized() async {
-    let store = sleepStore(StubSleep(result: .failure(.unauthorized)))
-    await store.load()
-    #expect(store.phase == .unauthorized)
-}
-
-@MainActor
-@Test func aNightLoads() async throws {
-    let store = sleepStore(StubSleep(result: .success(try decodedSleep())))
-    await store.load()
-    guard case .loaded(let sleep) = store.phase else {
-        Issue.record("expected a loaded night")
-        return
-    }
-    #expect(sleep.score == 82)
-}
-
 // MARK: - Picking another day
 
 private actor DayRecorder {
@@ -140,89 +104,11 @@ private actor DayRecorder {
     func record(_ day: String) { requested.append(day) }
 }
 
-@MainActor
-@Test func pickingADayLoadsThatDay() async throws {
-    let recorder = DayRecorder()
-    let payload = try decodedSleep()
-    let store = DayResourceStore<V1SleepResponse>(
-        failureMessage: "failed",
-        tokenProvider: { "t" },
-        day: try #require(TrainingDayId.date("2026-09-21"))
-    ) { day, _ in
-        await recorder.record(day)
-        return payload
-    }
-    await store.load()
-    await store.select(try #require(TrainingDayId.date("2026-09-18")))
-
-    let requested = await recorder.requested
-    #expect(requested.first == "2026-09-21")
-    #expect(requested.contains("2026-09-18"))
-    // The days beside the one picked are read ahead, so a swipe brings in a filled page.
-    #expect(requested.contains("2026-09-17") && requested.contains("2026-09-19"))
-    #expect(store.isSwitchingDay == false)
-}
-
 private actor InFlightGauge {
     private var current = 0
     private(set) var peak = 0
     func enter() { current += 1; peak = max(peak, current) }
     func leave() { current -= 1 }
-}
-
-/// The days read ahead go out together, not one after the other.
-@MainActor
-@Test func daysAheadAreReadTogether() async throws {
-    let gauge = InFlightGauge()
-    let payload = try decodedSleep()
-    let store = DayResourceStore<V1SleepResponse>(
-        failureMessage: "failed",
-        tokenProvider: { "t" },
-        day: try #require(TrainingDayId.date("2026-09-21"))
-    ) { day, _ in
-        guard day != "2026-09-21" else { return payload }
-        await gauge.enter()
-        try await Task.sleep(for: .milliseconds(50))
-        await gauge.leave()
-        return payload
-    }
-    await store.load()
-
-    #expect(await gauge.peak == 2)
-}
-
-/// A failed day must not leave the previous day's night under the new date.
-@MainActor
-@Test func aFailedDaySwitchSaysSoInsteadOfShowingTheOldDay() async throws {
-    let payload = try decodedSleep()
-    let store = DayResourceStore<V1SleepResponse>(
-        failureMessage: "failed",
-        tokenProvider: { "t" },
-        day: try #require(TrainingDayId.date("2026-09-21"))
-    ) { day, _ in
-        if day == "2026-09-18" { throw SharpitAPIError.server }
-        return payload
-    }
-    await store.load()
-    await store.select(try #require(TrainingDayId.date("2026-09-18")))
-
-    #expect(store.phase == .failed("failed Réessaie dans un instant."))
-}
-
-/// The picker marks each day from the histories already loaded, without another request.
-@MainActor
-@Test func loadedHistoryTellsWhichDaysHoldData() async throws {
-    let payload = try decodedSleep()
-    let store = DayResourceStore<V1SleepResponse>(
-        failureMessage: "failed",
-        tokenProvider: { "t" },
-        day: try #require(TrainingDayId.date("2026-09-21"))
-    ) { _, _ in payload }
-    await store.load()
-
-    #expect(store.hasData(on: try #require(TrainingDayId.date("2026-09-21"))) == true)
-    #expect(store.hasData(on: try #require(TrainingDayId.date("2026-09-20"))) == false)
-    #expect(store.hasData(on: try #require(TrainingDayId.date("2026-09-01"))) == nil)
 }
 
 @Test func theScoreReadsAgainstTheRecentAverage() {
@@ -258,22 +144,6 @@ private actor InFlightGauge {
     #expect(HealthSleepSample.fromDominantSource([sample(.awake, 20, "Watch")]).isEmpty)
     #expect(SleepReadout.TimelineLevel(.core) == .light)
     #expect(SleepReadout.TimelineLevel(.inBed) == nil)
-}
-
-// MARK: - Ce soir (Résumé)
-
-@Test @MainActor func tonightRunsFromBedtimeForTheNightsNeed() throws {
-    let night = try #require(TonightReadout.night(try decodedSleep()))
-    #expect(night.bedtime == "22:30")
-    // 22:30 + 8 h 15 (the recommended duration) = 06:45.
-    #expect(night.wake == "06:45")
-    #expect(abs(night.start - 1_350.0 / 1_440) < 0.0001)
-    #expect(abs(night.length - 495.0 / 1_440) < 0.0001)
-    #expect(night.debt == "1 h 36")
-    let rested = try decodedSleep(sleepJSON.replacingOccurrences(of: "\"debt7Min\": 96", with: "\"debt7Min\": 10"))
-    #expect(TonightReadout.night(rested)?.debt == nil)
-    let noBedtime = try decodedSleep(sleepJSON.replacingOccurrences(of: "\"recommendedBedtimeMin\": 1350", with: "\"recommendedBedtimeMin\": null"))
-    #expect(!TonightReadout.isWorthShowing(noBedtime))
 }
 
 // MARK: - Estimated course

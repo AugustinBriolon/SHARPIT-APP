@@ -16,7 +16,7 @@ struct TodayFold: Sendable, Equatable {
     var race: RaceMomentModel? = nil
     /// ADR-079. Callers: WidgetSnapshotPublisher. API: V1TodayResponse.energyBank.
     var energyBank: V1TodayEnergyBank? = nil
-    /// Day timeline. Callers: TodayView. API: V1TodayResponse.timeline. User: fix all.
+    /// Day timeline. API: V1TodayResponse.timeline.
     var timeline: [V1DayTimelineEvent] = []
     /// Painted from the on-disk snapshot, which keeps the verdict only (no health measures):
     /// sessions and gauges are unknown, not empty, until the network answers.
@@ -78,12 +78,6 @@ struct InkPlateModel: Sendable, Equatable {
         case .full, nil:
             return nil
         }
-    }
-
-    /// Whether the large headline should paint (false when the server says so, or empty).
-    var displaysHeadline: Bool {
-        guard showHeadline else { return false }
-        return !headline.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 
@@ -152,23 +146,6 @@ enum PackTierTone: Equatable {
         case .full, .none:
             return .highlight
         }
-    }
-
-    /// Status row dot — prefers the stable state code; falls back to legacy go/stop labels.
-    static func statusDot(for statusLabel: String, stateCode: VerdictStateCode? = nil) -> PackTierTone {
-        if let stateCode {
-            return stateCode.statusTone
-        }
-        let label = statusLabel.uppercased()
-        if label.contains("ROUGE") || label.contains("STOP") || label.contains("REPOS") {
-            return .muted
-        }
-        if label.contains("ORANGE") || label.contains("JAUNE") || label.contains("AMBRE")
-            || label.contains("PRUDENCE")
-        {
-            return .caution
-        }
-        return .highlight
     }
 }
 

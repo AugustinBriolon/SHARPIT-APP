@@ -84,9 +84,6 @@ private let streamsJSON = #"""
     #expect(TrainingLoadReadout.signed(-9.4) == "−9")
     #expect(TrainingLoadReadout.signed(4.6) == "+5")
     #expect(TrainingLoadReadout.signed(0.2) == "0")
-    #expect(TrainingLoadReadout.isInFormBand(-9.4))
-    #expect(!TrainingLoadReadout.isInFormBand(-24))
-    #expect(!TrainingLoadReadout.isInFormBand(12))
 }
 
 @Test func aHeartRateOnlyStreamIsNotTakenForTheFullRecording() throws {

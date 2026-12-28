@@ -41,19 +41,6 @@ private actor StubJournalAnalyses: JournalAnalysesServing {
         #expect(analyses.leads.first?.ticks.map(\.label) == ["30", "50", "70", "90"])
     }
 
-    @Test func staysClosedUntilEnoughDaysAreNoted() throws {
-        let analyses = try decode(notReadyJSON)
-        #expect(!analyses.isReady)
-        #expect(analyses.remainingDays == 3)
-        #expect(JournalAnalysesReadout.progress(analyses) == "4 / 7 jours · encore 3")
-        #expect(!analyses.hasAssociations)
-    }
-
-    @Test func aRowSaysHowManyDaysItStandsOn() throws {
-        let row = try #require(try decode(readyJSON).drags.first?.rows.first)
-        #expect(JournalAnalysesReadout.sample(row) == "7 jours avec · 22 sans")
-    }
-
     @MainActor @Test func aFailedRefreshKeepsTheReadingShown() async throws {
         let ready = try decode(readyJSON)
         let store = JournalAnalysesStore(

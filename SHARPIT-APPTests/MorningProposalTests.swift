@@ -96,16 +96,6 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     #expect(SharpitWriteFailures.shared.latest?.message == "Cette proposition n’est plus en attente")
 }
 
-@Test func aChangeReadsItsIntensityAndDuration() {
-    #expect(MorningProposalReadout.headlineParts(proposal.from) == ["Seuil", "40 min"])
-    #expect(MorningProposalReadout.headlineParts(.init(intensityLabel: nil, durationMin: 30, description: nil)) == ["30 min"])
-    #expect(MorningProposalReadout.headlineParts(.init(intensityLabel: nil, durationMin: nil, description: nil)) == ["Séance"])
-    #expect(MorningProposalReadout.change(
-        from: .init(intensityLabel: "Endurance", durationMin: 75, description: nil),
-        to: .init(intensityLabel: "Récupération", durationMin: 55, description: nil)
-    ) == "Endurance 75 min → Récupération 55 min")
-}
-
 @Test func aProposalReadFromTheNightAloneSaysTheCheckInIsToDo() throws {
     let json = """
     { "checkInDone": false, "decisionId": "d1", "sessionId": "s1", "direction": "DOWN",
@@ -123,50 +113,8 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     #expect(PlanHorizonReadout.title(V1TodayPlanHorizon(startDate: "bad", sessionCount: 1)) == "1 séance")
 }
 
-
-@Test func theProposalNamesTheBlocksAndCarriesItsProof() throws {
-    let json = """
-    { "decisionId": "d1", "sessionId": "s1", "direction": "UP",
-      "changeSummary": "3 × 8 min tempo · charge 45 → 53", "why": "Dans ta plage",
-      "from": { "intensityLabel": "Endurance", "durationMin": 75, "description": null },
-      "to": { "intensityLabel": "Tempo", "durationMin": 75, "description": null },
-      "changes": [{ "label": "Blocs", "from": "Aucun", "to": "3 × 8 min tempo" }],
-      "evidence": [{ "key": "HRV_TREND", "label": "VFC sur 7 jours", "value": "70 ms",
-                     "reference": "67 à 73 ms", "status": "GOOD" }] }
-    """
-    let decoded = try JSONDecoder().decode(V1TodayMorningProposal.self, from: Data(json.utf8))
-    #expect(MorningProposalReadout.title(decoded) == "3 × 8 min tempo")
-    #expect(decoded.evidence?.first?.status == .good)
-    #expect(MorningProposalReadout.title(proposal) == "Seuil 40 min → Endurance 35 min")
-}
-
 private func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> V1SessionShapes.Step {
     .init(seconds: minutes * 60, cost: cost, isWork: isWork)
-}
-
-@Test func theTwoVersionsShareTheirAxesSoTheirAreasCompare() {
-    let layout = SessionCompareLayout(shapes: V1SessionShapes(from: [step(60, 0.4)], to: [step(20, 0.4), step(10, 0.8, true)]))
-    #expect(layout.seconds == 3600)
-    #expect(layout.from == [.init(x: 0, width: 1, height: 0.5, isWork: false)])
-    // Half as long: the new version stops halfway, and its work stands at the top.
-    #expect(layout.to.map(\.x) == [0, 20.0 / 60])
-    #expect(layout.to.last?.height == 1)
-    let area = { (bars: [SessionCompareLayout.Bar]) in bars.reduce(0) { $0 + $1.width * $1.height } }
-    #expect(abs(area(layout.to) / area(layout.from) - (20 * 0.4 + 10 * 0.8) / (60 * 0.4)) < 0.0001)
-}
-
-@Test func anEmptyShapeDrawsNothingRatherThanCrash() {
-    let layout = SessionCompareLayout(shapes: V1SessionShapes(from: [], to: []))
-    #expect(layout.from.isEmpty && layout.to.isEmpty)
-}
-
-@Test func theTitleIsNotRepeatedUnderItself() {
-    let blocks = V1SessionChangeRow(label: "Blocs", from: "Aucun", to: "3 × 8 min tempo")
-    let load = V1SessionChangeRow(label: "Charge", from: "45", to: "53", delta: "+18 %")
-    #expect(SessionChangeReadout.beyond("3 × 8 min tempo", [blocks, load]) == [load])
-    #expect(SessionChangeReadout.beyond("+1 série : Squat", [blocks, load]) == [blocks, load])
-    let sets = V1SessionChangeRow(label: "Séries", from: "3", to: "1", delta: "−67 %")
-    #expect(SessionChangeReadout.beyond("+1 série : Squat", [sets]) == [sets])
 }
 
 @Test func theFiguresOutOfRangeComeFirstAndAreCounted() {

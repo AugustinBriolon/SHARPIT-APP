@@ -93,7 +93,7 @@ struct SteelJournalPage: View {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Tu as bu"), size: 26)
                         GlassWord((day.entry.hydrationMl ?? 0) == 0 ? String(localized: "combien d’eau ?") : String(localized: "\(SteelJournalWords.litres(day.entry.hydrationMl ?? 0)) d’eau") + (hasCoffee ? "" : "."), sign: SteelSignals.sign("metric_hydration")) { ask(.water, at: (day.entry.hydrationMl ?? 0) / 50) }
-                            .steelPopover(isPresented: shown(.water), width: 330) { panel(HydrationInputSheet.amount, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
+                            .steelPopover(isPresented: shown(.water), width: 330) { panel(.hydration, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
                     }
                 }
                 if hasCoffee {
@@ -102,7 +102,7 @@ struct SteelJournalPage: View {
                         GlassWord(SteelJournalWords.caffeine(day.entry.caffeineMg ?? 0) + ".", sign: SteelSignals.sign("metric_caffeine")) { ask(.coffee, at: (day.entry.caffeineMg ?? 0) / 10) }
                             .steelPopover(isPresented: shown(.coffee), width: 330) {
                                 VStack(spacing: 0) {
-                                    panel(CaffeineInputSheet.amount, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
+                                    panel(.caffeine, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
                                     lastCoffee
                                 }
                             }

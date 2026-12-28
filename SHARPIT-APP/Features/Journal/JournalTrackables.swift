@@ -373,16 +373,4 @@ nonisolated enum JournalCatalogue {
     static func inWindow(_ window: JournalDayWindow) -> [JournalTrackable] {
         all.filter { $0.window == window }
     }
-
-    static let customEmoji = "✨"
-}
-
-/// « 45 min », « 1 h 30 », « — min » — the web's `formatDrivingMinutes`.
-nonisolated enum JournalDrivingFormat {
-    static func minutes(_ value: Int?) -> String {
-        guard let value else { return String(localized: "— min") }
-        if value < 60 { return "\(value) min" }
-        let rest = value % 60
-        return rest == 0 ? "\(value / 60) h" : "\(value / 60) h \(String(format: "%02d", rest))"
-    }
 }

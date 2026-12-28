@@ -81,8 +81,8 @@ struct SteelSourcesPage: View {
                 let connected = sourceClass.providers.filter { store.roles.isConnected($0.id) }
                 SteelMenu(choices: connected.map { provider in
                     let role = store.roles.role(of: provider.id, in: sourceClass.id)
-                    return SteelChoice(title: provider.name, effect: SourcePrioritiesView.effect(of: role, in: sourceClass.id), children: store.roles.roles(for: provider.id, in: sourceClass.id).map { option in
-                        SteelChoice(title: SourcePrioritiesView.name(of: option), effect: SourcePrioritiesView.effect(of: option, in: sourceClass.id), isChosen: option == role) { Task { await store.choose(option, for: provider.id, in: sourceClass) } }
+                    return SteelChoice(title: provider.name, effect: SourceRoleReadout.effect(of: role, in: sourceClass.id), children: store.roles.roles(for: provider.id, in: sourceClass.id).map { option in
+                        SteelChoice(title: SourceRoleReadout.name(of: option), effect: SourceRoleReadout.effect(of: option, in: sourceClass.id), isChosen: option == role) { Task { await store.choose(option, for: provider.id, in: sourceClass) } }
                     })
                 }) { SteelItem(sourceClass.label, order(connected, in: sourceClass.id)) }
             }

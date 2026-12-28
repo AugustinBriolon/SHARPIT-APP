@@ -3,7 +3,7 @@ import Observation
 
 /// The athlete's own changes to the plan: add a session, edit it, move it, delete it.
 ///
-/// Owned by `PlanView`, so a write outlives the drawer or the form that started it. An edit,
+/// Owned by the shell, so a write outlives the drawer or the form that started it. An edit,
 /// a move and a deletion show on the tap and go out behind through `SharpitRetry`; a creation
 /// waits for the server, since the plan needs its id. Every write ends in `onChanged`, which
 /// bumps the calendar revision: Plan reads the week again, Résumé, the reminders and the
@@ -17,7 +17,7 @@ final class PlanEditor {
     private let mutator: any PlannedSessionMutating
     private let tokenProvider: () async throws -> String
     private let plan: PlanStore
-    /// Set by `PlanView` once the router is in its environment.
+    /// Set by the shell once the router is in its environment.
     @ObservationIgnored var onChanged: () -> Void = {}
     /// The write under way, and how many wait with it: a session moved then put back must reach the
     /// server in that order, and the plan is read again once, after the last.

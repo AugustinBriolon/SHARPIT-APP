@@ -1,64 +1,6 @@
 import Charts
 import SwiftUI
 
-/// A pool swim's sets, read from its lengths (SHARPIT `garmin-fit-swim.ts`, the watch's FIT): what
-/// was swum, its time, its pace per 100 m, its swolf and the rest after it. The pace and the swolf
-/// over time are measures of the session's curves (`SwimReadout.samples`).
-struct ActivitySwimSection: View {
-    let lengths: [V1SwimLength]
-
-    private var intervals: [SwimInterval] { SwimReadout.intervals(lengths) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ActivitySectionHeader(
-                title: String(localized: "Séries"),
-                trailing: SwimReadout.headline(lengths: lengths, intervals: intervals)
-            )
-            setsTable
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var setsTable: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Série").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Temps").frame(width: 56, alignment: .trailing)
-                Text("/100 m").frame(width: 56, alignment: .trailing)
-                Text("Swolf").frame(width: 46, alignment: .trailing)
-                Text("Repos").frame(width: 50, alignment: .trailing)
-            }
-            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote))
-            .foregroundStyle(SharpitColor.slate)
-            .padding(.bottom, 8)
-            ForEach(intervals) { interval in
-                CliniqueDivider()
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(Int(interval.distanceM)) m")
-                            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
-                        Text(SwimReadout.strokeLabel(interval.stroke))
-                            .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
-                            .foregroundStyle(SharpitColor.slate)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(SwimReadout.clock(interval.durationSec)).frame(width: 56, alignment: .trailing)
-                    Text(interval.paceSecPer100m.map(ActivityFormat.paceClock) ?? "—").frame(width: 56, alignment: .trailing)
-                    Text(interval.swolf.map { "\($0)" } ?? "—").frame(width: 46, alignment: .trailing)
-                    Text(interval.restSec > 0 ? SwimReadout.clock(interval.restSec) : "—")
-                        .foregroundStyle(SharpitColor.slate)
-                        .frame(width: 50, alignment: .trailing)
-                }
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .callout, digits: true))
-                .foregroundStyle(SharpitColor.foreground)
-                .padding(.vertical, 10)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
 /// A set of a pool swim: active lengths in a row, and the rest that follows.
 nonisolated struct SwimInterval: Identifiable, Equatable {
     let id: Int

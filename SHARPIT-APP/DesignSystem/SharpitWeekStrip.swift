@@ -1,58 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// One day of the strip: weekday letter, the date in a circle, and a slot for a mark.
-struct SharpitStripDay<Mark: View>: View {
-    enum Emphasis {
-        /// Filled ink circle — the day the screen is about.
-        case filled
-        /// Primary-colored figure — today, when it is not the filled one.
-        case accent
-        case plain
-        /// A day that cannot be picked.
-        case unavailable
-    }
-
-    let day: Date
-    let emphasis: Emphasis
-    @ViewBuilder let mark: Mark
-
-    var body: some View {
-        VStack(spacing: SharpitSpacing.xxs) {
-            Text(day.sharpitFormatted(.dateTime.weekday(.narrow)))
-                .font(SharpitTypography.label)
-                .tracking(SharpitTypography.labelTracking)
-                .foregroundStyle(SharpitColor.slate)
-
-            Text(day.sharpitFormatted(.dateTime.day()))
-                .font(SharpitTypography.instrument)
-                .foregroundStyle(figureColor)
-                .frame(width: 34, height: 34)
-                .background(emphasis == .filled ? SharpitColor.primary : Color.clear, in: Circle())
-                .animation(SharpitMotion.selection, value: emphasis == .filled)
-
-            mark
-                .frame(width: 6, height: 6)
-        }
-        .contentShape(Rectangle())
-        .opacity(emphasis == .unavailable ? 0.35 : 1)
-    }
-
-    private var figureColor: Color {
-        switch emphasis {
-        case .filled: SharpitColor.primaryForeground
-        case .accent: SharpitColor.primary
-        case .plain, .unavailable: SharpitColor.foreground
-        }
-    }
-}
-
-extension SharpitStripDay where Mark == Color {
-    init(day: Date, emphasis: Emphasis) {
-        self.init(day: day, emphasis: emphasis) { Color.clear }
-    }
-}
-
 /// What a day carries in the month view — shape as well as colour, as on the strips.
 nonisolated enum SharpitCalendarMark: Equatable, Sendable {
     /// Something happened: an activity recorded, a day with data.
@@ -79,97 +27,6 @@ nonisolated enum SharpitCalendarMark: Equatable, Sendable {
             day = next
         }
         return marks
-    }
-}
-
-/// A month, to jump to any day a strip holds.
-///
-/// The system calendar (`UICalendarView`) rather than a hand-drawn grid: it already handles
-/// month paging, the French locale and Monday-first weeks — and unlike the graphical
-/// `DatePicker`, it can mark a day, so the athlete sees which dates hold something before
-/// tapping one.
-struct SharpitCalendarSheet: View {
-    let title: String
-    let weeks: SharpitWeeks
-    let range: ClosedRange<Date>
-    let marks: [Date: SharpitCalendarMark]
-    let legend: [(SharpitCalendarMark, String)]
-    let onPick: (Date) -> Void
-    let onToday: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    private let initial: Date
-
-    init(
-        title: String,
-        initial: Date,
-        weeks: SharpitWeeks,
-        range: ClosedRange<Date>? = nil,
-        marks: [Date: SharpitCalendarMark] = [:],
-        legend: [(SharpitCalendarMark, String)] = [],
-        onPick: @escaping (Date) -> Void,
-        onToday: @escaping () -> Void
-    ) {
-        self.title = title
-        self.weeks = weeks
-        self.range = range ?? weeks.selectableDates
-        self.marks = marks
-        self.legend = legend
-        self.onPick = onPick
-        self.onToday = onToday
-        self.initial = initial
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-                    SharpitCalendarView(
-                        calendar: weeks.calendar,
-                        range: range,
-                        selected: initial,
-                        marks: marks
-                    ) { day in
-                        onPick(day)
-                        dismiss()
-                    }
-                    .accessibilityLabel(title)
-
-                    if !legend.isEmpty {
-                        HStack(spacing: SharpitSpacing.md) {
-                            ForEach(Array(legend.enumerated()), id: \.offset) { _, entry in
-                                HStack(spacing: SharpitSpacing.xxs) {
-                                    SharpitCalendarMarkSwatch(mark: entry.0)
-                                    Text(entry.1)
-                                        .font(SharpitTypography.meta)
-                                        .foregroundStyle(SharpitColor.slate)
-                                }
-                            }
-                        }
-                        .padding(.horizontal, SharpitSpacing.xs)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.horizontal, SharpitSpacing.pageInset)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .navigationTitle("Calendrier")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Aujourd'hui") {
-                        onToday()
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fermer") { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.fraction(0.66), .large])
-        .sharpitSheet()
-        .presentationDragIndicator(.visible)
     }
 }
 
@@ -279,4 +136,3 @@ struct SharpitCalendarView: UIViewRepresentable {
         }
     }
 }
-

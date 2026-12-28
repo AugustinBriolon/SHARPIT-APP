@@ -72,31 +72,3 @@ nonisolated struct FoodEatenTime: Equatable, Sendable {
         return String(format: "%02d:%02d", wrapped / 60, wrapped % 60)
     }
 }
-
-/// « Heure » beside the meal: the system's compact time picker. Setting it marks the time as the
-/// athlete's own, so it is sent even where it opened on the meal's usual hour.
-struct FoodEatenTimePicker: View {
-    @Binding var time: FoodEatenTime
-
-    /// The picker works on dates: today's date at the minute, read back as a minute.
-    private var date: Binding<Date> {
-        Binding(
-            get: {
-                let start = Calendar.current.startOfDay(for: .now)
-                return Calendar.current.date(byAdding: .minute, value: time.minute, to: start) ?? start
-            },
-            set: { newValue in
-                let minute = FoodEatenTime.minuteOfDay(newValue)
-                guard minute != time.minute else { return }
-                time.minute = minute
-                time.isSet = true
-            }
-        )
-    }
-
-    var body: some View {
-        DatePicker("Heure", selection: date, displayedComponents: .hourAndMinute)
-            .datePickerStyle(.compact)
-            .tint(SharpitColor.primary)
-    }
-}

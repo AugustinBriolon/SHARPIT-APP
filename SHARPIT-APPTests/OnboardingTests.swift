@@ -93,7 +93,6 @@ private final class RecordingPlanClient: CoachPlanServing {
         ])
     }
 
-
     func insertWeek(_ sessions: [V1GeneratedSession], goalId: String?, token _: String) async throws {
         if insertProOnly { throw SharpitAPIError.proRequired }
         inserted.append((sessions, goalId))
@@ -720,12 +719,6 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     #expect(!store.canContinueFromWeek)
     store.toggleWeekday(1)
     #expect(store.availability.availableWeekdays == [1])
-}
-
-@Test func theIntensityFollowsTheCount() {
-    #expect((1...7).map(TrainingIntensity.matching(sessions:)) == [.easy, .easy, .steady, .hard, .max, .max, .max])
-    #expect(OnboardingWeekLevel.label(sessions: 1) != OnboardingWeekLevel.label(sessions: 2))
-    #expect(Set((1...7).map(OnboardingWeekLevel.label(sessions:))).count == 7)
 }
 
 @Test func theTrainingWeekPatchCarriesTheIntensity() {
@@ -2221,7 +2214,6 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(!defaults.bool(forKey: Source.enabledKey(userId: "user_off")))
     #expect(Source.firstRunHistoryDays == 42)
 }
-
 
 // MARK: - Où tu en es (SHARPIT-WEBAPP ADR-218)
 

@@ -4,9 +4,6 @@ import Foundation
 import Observation
 
 /// Signing in and signing up, apart from what draws them: Apple, Google, or an e-mail and what proves it.
-///
-/// shortcut: the same calls as `SharpitAuthDrawer`, which the release still shows; that drawer goes with
-/// the Clinique screens.
 @MainActor
 @Observable
 final class SteelSignInFlow {
@@ -211,4 +208,12 @@ final class SteelSignInFlow {
         if (error as NSError).domain == NSURLErrorDomain { return String(localized: "Pas de connexion. Vérifie ton réseau et réessaie.") }
         return fallback
     }
+}
+
+extension SignIn.Status {
+    /// Clerk accepted the password on a device it has never seen and wants an e-mailed code as a
+    /// second factor. Left unhandled, this is the sign-in error App Review met on a fresh iPad.
+    /// A reviewer cannot read that code: Device Trust must be off in Clerk before every review
+    /// submission and back on once approved (docs/app-store-submission.md).
+    var awaitsClientTrustCode: Bool { self == .needsClientTrust }
 }

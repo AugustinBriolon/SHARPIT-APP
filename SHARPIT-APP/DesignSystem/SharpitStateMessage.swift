@@ -118,16 +118,6 @@ extension SharpitStateMessage {
         return copy
     }
 
-    /// The token was refused: only signing in again helps, so there is nothing to retry.
-    static func sessionExpired() -> SharpitStateMessage {
-        SharpitStateMessage(
-            title: String(localized: "Session expirée"),
-            symbol: "person.crop.circle.badge.exclamationmark",
-            detail: String(localized: "Reconnecte-toi pour continuer."),
-            kind: .session
-        )
-    }
-
     /// A read that failed, in the server's or the guidance's words; no network reads as such.
     static func failed(_ message: String, retry: (() -> Void)? = nil) -> SharpitStateMessage {
         let isOffline = message == SharpitErrorGuidance.offline

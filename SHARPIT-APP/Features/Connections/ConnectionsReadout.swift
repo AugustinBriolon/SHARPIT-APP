@@ -23,15 +23,6 @@ enum ConnectionsReadout {
         return sources
     }
 
-    /// Paramètres' line under « Sources de données »: the one source by name, else how many.
-    static func sourcesSummary(_ linked: Set<ManagedSource>) -> String {
-        switch linked.count {
-        case 0: String(localized: "Aucune source connectée")
-        case 1: String(localized: "\(linked.first!.name) connecté")
-        default: String(localized: "\(linked.count) sources connectées")
-        }
-    }
-
     struct Badge: Equatable {
         let text: String
         let tone: Tone
@@ -64,24 +55,11 @@ enum ConnectionsReadout {
         return Line(text: ManagedSource.appleHealth.purpose, isProblem: false)
     }
 
-    static func appleCalendarSubtitle(state: AppleCalendarSource.State) -> Line {
-        if case .failed(let message) = state { return Line(text: message, isProblem: true) }
-        return Line(text: ManagedSource.appleCalendar.purpose, isProblem: false)
-    }
-
     /// A source linked, read as connected: what it brings, in the positive tone.
     static func connected(_ source: DisconnectableSource) -> Badge {
         Badge(text: source.purpose, tone: .positive)
     }
 
-    static func disconnected(_: DisconnectableSource) -> Badge {
-        Badge(text: String(localized: "Non connecté"), tone: .neutral)
-    }
-
-    static let sourcesFooter =
-        String(localized: "Touche une source connectée pour la gérer ou la déconnecter.")
-
-    /// Connected sources first, then the ones still to link — each in the screen's order.
     /// A source the device cannot run (Apple Health on an iPad) is never offered.
     static func split(
         linked: Set<ManagedSource>,
@@ -108,5 +86,4 @@ enum ConnectionsReadout {
             String(localized: "Déconnexion de \(source.name) impossible")
         }
     }
-
 }

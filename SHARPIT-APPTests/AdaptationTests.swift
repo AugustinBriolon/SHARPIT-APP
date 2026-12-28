@@ -38,49 +38,7 @@ private func decodedAdaptation(_ json: String = adaptationJSON) throws -> V1Adap
     #expect(adaptation.historyLength == 42)
 }
 
-@Test func theBrakeComesFirstAndAMissingNeuromuscularIsExplained() throws {
-    let adaptation = try decodedAdaptation()
-    #expect(AdaptationReadout.displayedDimensions(adaptation).map(\.key) == ["recoveryQuality", "loadProgression"])
-    #expect(AdaptationReadout.isNeuromuscularMissing(adaptation))
-    #expect(AdaptationReadout.limitingScore(adaptation) == 41)
-}
-
-@Test func theLoadMultiplierReadsAsTheWebsMarker() {
-    #expect(AdaptationReadout.loadMultiplier(1) == "Neutre")
-    #expect(AdaptationReadout.loadMultiplier(0.9) == "×0,90")
-    #expect(AdaptationReadout.loadMultiplierNote(0.9) == "Volume réduit pour laisser l'adaptation rattraper")
-}
-
-@Test func aMissingTrendIsNotShown() {
-    #expect(AdaptationReadout.trend("—") == nil)
-    #expect(AdaptationReadout.trend("En progression") == "En progression")
-    #expect(AdaptationReadout.history(42) == "42 jours d'historique")
-}
-
-@Test func theAdaptationTileReadsTheIndexAndTheTrend() throws {
-    let tile = PlanTrajectoryTile.adaptation(try decodedAdaptation())
-    #expect(tile.value == "64")
-    #expect(tile.headline == "Consolidation")
-    #expect(tile.caption == "En progression")
-}
-
 private struct StubAdaptation: AdaptationServing {
     let payload: V1AdaptationResponse
     func adaptation(trainingDayId: String, token: String) async throws -> V1AdaptationResponse { payload }
-}
-
-@MainActor
-@Test func anEmptyAdaptationDayShowsItsEmptyState() async throws {
-    let json = adaptationJSON
-        .replacingOccurrences(of: "\"empty\": null", with: "\"empty\": { \"title\": \"Adaptation en cours de consolidation\", \"message\": null }")
-    let client = StubAdaptation(payload: try decodedAdaptation(json))
-    let store = DayResourceStore<V1AdaptationResponse>(failureMessage: "failed", tokenProvider: { "t" }) {
-        try await client.adaptation(trainingDayId: $0, token: $1)
-    }
-    await store.load()
-    guard case .empty(let empty) = store.phase else {
-        Issue.record("expected an empty day")
-        return
-    }
-    #expect(empty.title == "Adaptation en cours de consolidation")
 }

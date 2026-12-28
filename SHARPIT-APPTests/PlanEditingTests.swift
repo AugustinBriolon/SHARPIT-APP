@@ -100,38 +100,6 @@ private func coachRun() -> V1PlannedSessionItem {
     #expect(fields["endurancePrescription"]?["sport"] == .string("RUN"))
 }
 
-@Test func editedStepsAreWrittenWholeAndOnlyWhenTheyChanged() throws {
-    let prescription: JSONValue = .object([
-        "version": .number(1),
-        "sport": .string("RUN"),
-        "blocks": .array([
-            .object(["kind": .string("repeat"), "iterations": .number(5), "steps": .array([
-                .object([
-                    "kind": .string("interval"),
-                    "duration": .object(["type": .string("time"), "seconds": .number(180)]),
-                    "target": .object(["metric": .string("pace"), "pctMin": .number(98)]),
-                ]),
-            ])]),
-        ]),
-    ])
-    let session = V1PlannedSessionItem(
-        id: "s2", date: day("2026-10-07"), startTime: nil, title: "Seuil", type: "RUN",
-        durationMin: 50, intensity: "THRESHOLD", endurancePrescription: prescription
-    )
-    let original = PlannedSessionDraft(session: session)
-    #expect(original.changes(from: original)["endurancePrescription"] == nil)
-
-    var draft = original
-    let block = try #require(draft.steps?.blocks.first)
-    draft.steps?.setIterations(6, ofBlock: block.id)
-    let written = draft.changes(from: original)["endurancePrescription"]
-    #expect(written?["blocks"]?.array?.first?["iterations"]?.number == 6)
-    #expect(written?["blocks"]?.array?.first?["steps"]?.array?.first?["target"]?["pctMin"]?.number == 98)
-
-    let shown = session.applying(draft)
-    #expect(PlannedStepSet.sets(from: shown.breakdown?.steps ?? []).first?.repeatCount == 6)
-}
-
 @Test func theKeyMarkIsWrittenWhenTheAthleteChangesIt() {
     let original = PlannedSessionDraft(session: coachRun())
     #expect(original.isKey)
@@ -221,17 +189,6 @@ private func coachRun() -> V1PlannedSessionItem {
     #expect(PlannedSessionClient.refusal(in: Data(body.utf8)) == "Le déroulé de la séance est requis")
     #expect(PlannedSessionClient.refusal(in: Data(#"{"error":"Séance introuvable"}"#.utf8)) == "Séance introuvable")
     #expect(PlannedSessionClient.refusal(in: Data("oops".utf8)) == nil)
-}
-
-// MARK: - Moving
-
-@Test func aSessionMovesToTheComingWeekButNotToItsOwnDay() {
-    let now = day("2026-10-05")
-    let session = V1PlannedSessionItem(id: "s1", date: day("2026-10-07"))
-    let days = PlanMoveDays.days(for: session, now: now)
-    #expect(days.count == 6)
-    #expect(!days.contains { calendar.isDate($0, inSameDayAs: session.date) })
-    #expect(PlanMoveDays.label(now, now: now) == "Aujourd’hui")
 }
 
 // MARK: - Editor

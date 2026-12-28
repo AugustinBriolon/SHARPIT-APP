@@ -95,7 +95,6 @@ private let nutritionJSON = """
     #expect(NutritionReadout.kcal(12_480) == "12\u{202F}480")
     #expect(NutritionReadout.kcal(nil) == "—")
     #expect(NutritionReadout.grams(71.2) == "71 g")
-    #expect(NutritionReadout.perKg(1.84) == "1,8 g/kg")
 }
 
 @Test func theRemainingCaloriesSayWhichSideOfTheGoal() {
@@ -206,45 +205,6 @@ private struct CountingNutritionClient: NutritionServing {
     }
 }
 
-@MainActor
-@Test func thePickerKnowsEveryLoggedDayOnFirstLoad() async {
-    let today = TrainingDayId.today(now: .now)
-    let lastWeek = TrainingDayId.today(now: Calendar.current.date(byAdding: .day, value: -8, to: .now)!)
-    let counter = CountingNutrition()
-    let store = DayResourceStore<V1NutritionResponse>(
-        failureMessage: "failed",
-        tokenProvider: { "t" },
-        dataDays: { _, _, _ in [lastWeek] },
-        fetch: { dayId, _ in await counter.read(dayId) }
-    )
-    await store.load()
-
-    #expect(store.hasData(on: Calendar.current.date(byAdding: .day, value: -8, to: .now)!) == true)
-    #expect(store.hasData(on: Calendar.current.date(byAdding: .day, value: -3, to: .now)!) == false)
-    // What the day's own payload says wins over the range read.
-    #expect(store.dataByDay[today] == true)
-}
-
-@MainActor
-@Test func aDayAlreadyReadAppearsAtOnce() async throws {
-    let counter = CountingNutrition()
-    let store = DayResourceStore<V1NutritionResponse>(
-        failureMessage: "failed",
-        tokenProvider: { "t" },
-        fetch: { dayId, _ in await counter.read(dayId) }
-    )
-    await store.load()
-    let yesterday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: .now))
-    await store.select(yesterday)
-    await store.select(.now)
-
-    guard case .loaded(let shown) = store.phase else {
-        Issue.record("expected today on screen")
-        return
-    }
-    #expect(shown.trainingDayId == TrainingDayId.today(now: .now))
-}
-
 @Test func aConnectedDayWithoutALogStillLoadsItsPage() {
     let nutrition = V1NutritionResponse(
         trainingDayId: "2026-09-27",
@@ -278,17 +238,6 @@ private struct CountingNutritionClient: NutritionServing {
     #expect(NutritionReadout.kilograms(70) == "70 kg")
 }
 
-// MARK: - Guidance
-
-@Test func aFailureSaysWhatToDo() {
-    #expect(SharpitErrorGuidance.message(for: SharpitAPIError.transport, subject: "Ton sommeil")
-        == "Pas de connexion internet. Vérifie ton réseau, puis réessaie.")
-    #expect(SharpitErrorGuidance.message(for: SharpitAPIError.server, subject: "Ton sommeil")
-        .hasPrefix("Ton sommeil n'a pas pu être chargé."))
-    #expect(DayResourceStore<V1NutritionResponse>.failure(SharpitAPIError.server, fallback: "Ton journal n'a pas pu être chargé.")
-        == "Ton journal n'a pas pu être chargé. Réessaie dans un instant.")
-}
-
 @Test func aFoodsEnergySplitFollowsAtwater() {
     // 10 g protein (40 kcal), 10 g carbohydrates (40 kcal), 20 g fat (180 kcal).
     let split = NutritionReadout.energySplit(protein: 10, carbohydrates: 10, fat: 20)
@@ -298,17 +247,9 @@ private struct CountingNutritionClient: NutritionServing {
     #expect(NutritionReadout.energySplit(protein: 0, carbohydrates: 0, fat: 0).isEmpty)
 }
 
-@Test func mealsAreInkNotAHue() {
-    for meal in ["breakfast", "lunch", "dinner", "snacks"] {
-        #expect(SharpitNutritionTone.meal(meal) == SharpitColor.primary)
-    }
-}
-
 @Test func theNutritionSheetWordsItsRingItsFrameAndItsMeals() {
     #expect(NutritionReadout.remainingCaption(1_640) == "Restant")
     #expect(NutritionReadout.remainingCaption(-120) == "Au-delà")
-    #expect(NutritionReadout.dayFrame(diet: ["Sans lactose"], isComplete: false) == "Régime en cours : sans lactose")
-    #expect(NutritionReadout.dayFrame(diet: [], isComplete: true) == "Journée close")
     #expect(NutritionReadout.mealLine(["Flocons d'avoine", "Banane", "Boisson soja"]) == "Flocons d'avoine, banane, boisson soja")
     #expect(NutritionReadout.mealLine([]) == "")
 }

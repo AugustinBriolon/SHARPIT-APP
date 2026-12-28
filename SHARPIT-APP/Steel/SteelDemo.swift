@@ -183,7 +183,7 @@ struct SteelDemoDay: SteelDayServing, SteelHeartReading {
     }
 
     func effort(trainingDayId _: String, token _: String) async throws -> V1EffortResponse {
-        guard state != .empty, let effort = await ScreenDemoHost.effort else { throw SharpitAPIError.server }
+        guard state != .empty, let effort = await SteelDemoEffort.effort else { throw SharpitAPIError.server }
         return effort
     }
 

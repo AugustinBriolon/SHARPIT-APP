@@ -1,6 +1,6 @@
 # Steel
 
-The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in the app's own design system since `docs/adr/0087`: their paths are new, their look is the one of the shipped screens of 2026-12-21. « Steel » is only the name of the directory and of its types; nothing looks like metal any more. Unreleased: on at first in Debug builds, off at first in TestFlight, never in the App Store (`SteelShown`, `docs/adr/0089`; Paramètres → « Nouveau design », `-sharpit.steelPreview NO` for the shipped app).
+The app's pages. « Steel » is only the name of the directory and of its types: nothing looks like metal, they are dressed in the app's own design system (`docs/adr/0087`). The first design was deleted on 2026-12-28 (`docs/adr/0103`); the Git tag `first-design` keeps it. `Features/` holds what the pages read with: stores, readouts, drafts, and the few views they share (the guided strength session, the exercise list).
 
 **The look.** Read `docs/adr/0035`, `0043` and `0076`: a flat sheet, SF Pro in two weights, slate for what is said beside, hairlines between rows, hues on glyphs, rings and charts only. The pieces here (`SteelLeaf`, `SteelItem`, `GlassWord`, `SteelEngraving`, `SteelTrack`…) take every colour and size from `SharpitColor`, `SharpitTypography` and the Clinique primitives: never a value of their own.
 
@@ -76,7 +76,7 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The mood belongs to the morning, not to the journal**: its word opens `SteelMorningPage` for that day. A link opens on today, whatever day was left open (`settle(_:on:)`). A read that failed is never shown as « nothing », and nothing is written over what was not read.
 
-**Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. Before a shipped screen goes, its actions are looked for here one by one.
+**Nothing the shipped app could do is lost.** What is always possible sits in the « … » of the bar (Semaine: adjust, fill, review, trips), what is rare behind a long press or a word. A page redrawn keeps every action it had.
 
 **Jour and Semaine.**
 
@@ -163,7 +163,6 @@ The new pages, built beside the shipped screens (`docs/adr/0085`) and dressed in
 
 **The first opening, Pro and « Toi » (lot 8, 2026-12-23).** `Start/` holds what stands before the app (`SteelWelcomePage`, `SteelSignInPage`, the first questions, the consents owed again, an account that will not open), `Pro/` what is sold and where the athlete stands with it, `Me/` everything Paramètres held (`SteelMePage`).
 
-- **`AuthGate` and `AccountGate` show the steel pages when `SteelShown` is true**; the shipped ones stay under them untouched. `SteelSignInFlow` repeats `SharpitAuthDrawer`'s calls until that drawer goes with the Clinique screens: a fix in one goes in both.
 - **The welcome is a plan without end that repairs itself** (`SteelWelcomeWeek`, `docs/adr/0096`): a function of the place, dragged and touched; only the days are written.
 - **`OnboardingStore` is the shipped one, step for step.** Two of its steps may be one page (`SteelFirstStage`): the goal and its detail (`SteelAimSteps`), who and measures. « Garder la forme » has no detail step: the kind is only left standing on `.goal`.
 - **An age is said on the rule and kept as a birth date** in the middle of that year (`SteelAge`); the exact day is given in « Toi ». A height or a weight not touched stays pale and is not sent.

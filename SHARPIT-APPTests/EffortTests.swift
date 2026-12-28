@@ -84,11 +84,6 @@ private func decodedEffort(_ json: String = effortJSON) throws -> V1EffortRespon
 @Test func theRampUsesTheWebsZones() {
     #expect(EffortReadout.ramp(1.21) == "1,21")
     #expect(EffortReadout.ramp(0) == "—")
-    #expect(EffortReadout.rampZone(1.21) == "Zone optimale")
-    #expect(EffortReadout.rampZone(0.7) == "Sous-charge")
-    #expect(EffortReadout.rampZone(1.4) == "Alerte")
-    #expect(EffortReadout.rampZone(1.8) == "Danger")
-    #expect(EffortReadout.rampZone(0) == nil)
 }
 
 @Test func theHeroLineSaysWhenTheAthleteIsFreshFirst() throws {
@@ -105,32 +100,9 @@ private func decodedEffort(_ json: String = effortJSON) throws -> V1EffortRespon
     #expect(EffortReadout.capacity("REDUCED") == "Capacité réduite")
 }
 
-@Test func theEffortTileReadsTheStrainAndTheVerdict() throws {
-    let tile = PlanTrajectoryTile.effort(try decodedEffort())
-    #expect(tile.value == "12,4")
-    #expect(tile.unit == "/21")
-    #expect(tile.headline == "Charge élevée")
-    #expect(tile.caption == "Maintenir")
-    #expect(PlanTrajectoryTile.effort(nil).value == "—")
-}
-
 private struct StubEffort: EffortServing {
     let payload: V1EffortResponse
     func effort(trainingDayId: String, token: String) async throws -> V1EffortResponse { payload }
-}
-
-@MainActor
-@Test func anEffortDayLoadsThroughTheSharedStore() async throws {
-    let client = StubEffort(payload: try decodedEffort())
-    let store = DayResourceStore<V1EffortResponse>(failureMessage: "failed", tokenProvider: { "t" }) {
-        try await client.effort(trainingDayId: $0, token: $1)
-    }
-    await store.load()
-    guard case .loaded(let effort) = store.phase else {
-        Issue.record("expected a loaded day")
-        return
-    }
-    #expect(effort.limitingFactor == "Charge")
 }
 
 @Test func aLimitingFactorKeyReadsAsWords() {

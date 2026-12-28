@@ -23,15 +23,6 @@ nonisolated enum BloodMarkerReadout {
         }
     }
 
-    /// Under « Analyses de sang »: how many tests are kept, or what importing one keeps.
-    static func testsLine(_ count: Int?) -> String {
-        switch count {
-        case nil, 0?: String(localized: "Importe un compte rendu : seules les valeurs sont gardées, jamais le document.")
-        case 1?: String(localized: "1 analyse gardée")
-        case let count?: String(localized: "\(count) analyses gardées")
-        }
-    }
-
     static func isOutOfRange(_ status: BloodMarkerStatus) -> Bool {
         status == .low || status == .high
     }
@@ -77,12 +68,6 @@ nonisolated struct BloodMarkerHistory: Equatable, Sendable {
 
     var marker: BloodMarker? { BloodMarkerCatalog.marker(markerKey) }
     var latest: Point? { points.last }
-
-    /// The change between the last two tests that measured it.
-    var lastChange: Double? {
-        guard points.count > 1 else { return nil }
-        return points[points.count - 1].value - points[points.count - 2].value
-    }
 
     /// Markers measured in at least two tests, in the catalog's order: the ones with an evolution.
     static func followed(in tests: [V1BloodTest]) -> [BloodMarkerHistory] {

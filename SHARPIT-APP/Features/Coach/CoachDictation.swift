@@ -4,50 +4,6 @@ import Observation
 import QuartzCore
 import Speech
 
-/// What the composer's one round button does, from what the athlete has on hand.
-///
-/// One control, four meanings, never two buttons: an empty field offers the microphone, words
-/// offer to send, listening offers to stop, and while the coach answers the button waits.
-enum CoachComposerAction: Equatable {
-    case dictate
-    case stopDictation
-    case send
-    case waiting
-
-    init(isReplying: Bool, isDictating: Bool, draft: String) {
-        if isReplying {
-            self = .waiting
-        } else if isDictating {
-            self = .stopDictation
-        } else if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            self = .dictate
-        } else {
-            self = .send
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .dictate: "mic"
-        case .stopDictation: "waveform"
-        case .send: "arrow.up"
-        case .waiting: "stop.fill"
-        }
-    }
-
-    var accessibilityLabel: String {
-        switch self {
-        case .dictate: String(localized: "Dicter un message")
-        case .stopDictation: String(localized: "Arrêter la dictée")
-        case .send: String(localized: "Envoyer")
-        case .waiting: String(localized: "Arrêter la réponse")
-        }
-    }
-
-    /// Filled with the brand colour when it is the way forward: sending, listening, or stopping.
-    var isProminent: Bool { self == .send || self == .stopDictation || self == .waiting }
-}
-
 /// Return sends; a paste that brings newlines stays in the field for editing.
 enum CoachComposerDraft {
     /// True only when the athlete pressed Return at the end of a line with no prior newlines

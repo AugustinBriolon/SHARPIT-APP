@@ -250,27 +250,3 @@ nonisolated enum PostSessionCheckInNotification {
         return content
     }
 }
-
-/// Under the session's figures when its answers call for it (a zone at 5/10 or worse, a session
-/// felt very hard, or a harder one coming): one line that opens « Ajuster le planning » with the
-/// reason already said, as « Rattraper ma semaine » does for a missed one.
-struct PostSessionAdaptRow: View {
-    let action: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ActivitySectionHeader(title: String(localized: "Après ta réponse"), trailing: nil)
-            ActivityContextRow(
-                title: String(localized: "Ajuster le planning"),
-                value: String(localized: "Alléger la suite"),
-                action: action,
-                symbol: "calendar.badge.clock"
-            )
-        }
-    }
-}
-
-extension EnvironmentValues {
-    /// What « Ajuster le planning » opens with when this session's answers call for it.
-    @Entry var postSessionAdaptFocus: String? = nil
-}

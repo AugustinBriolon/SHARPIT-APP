@@ -30,7 +30,6 @@ import Testing
     @Test func doneRaceReadsItsTimeAgainstTheAim() {
         let goal = race(status: .done, result: V1GoalRaceResult(activityId: "tri", durationSec: 20403))
         #expect(goal.isReached)
-        #expect(GoalFormat.raceCardLine(goal) == "Terminée · 5:40:03 · −19:57 vs objectif")
     }
 
     @Test func doneRaceWithoutAimOrTimeStaysShort() {
@@ -42,7 +41,6 @@ import Testing
     @Test func awaitingRaceStaysInProgressAndSaysSo() {
         let goal = race(status: .awaitingResult)
         #expect(!goal.isReached)
-        #expect(GoalFormat.raceCardLine(goal) == "Ta course est passée · résultat à lier")
     }
 
     @Test func validationShowsDoneOnTheTap() {

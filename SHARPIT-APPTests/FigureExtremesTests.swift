@@ -49,12 +49,3 @@ private let unreadable: [Double] = [.nan, .infinity, -.infinity, 1e300, -1e300]
     }
     #expect(SleepReadout.duration(0) == "0 min")
 }
-
-@Test func strengthLoadsReadUnreadableValuesAsMissing() {
-    for value in unreadable {
-        #expect(GuidedStrengthSetTarget.kilograms(value) == "— kg")
-        #expect(StrengthExerciseReadout.kilograms(value) == "— kg")
-    }
-    #expect(StrengthExerciseReadout.kilograms(0) == "0 kg")
-    #expect(StrengthExerciseReadout.kilograms(1_250.25) == "1250,3 kg")
-}

@@ -93,11 +93,3 @@ private let hotWetContext = #"""
     // An unreadable change never costs the session.
     #expect(try session(#"{"id":"s1","date":"2026-11-27T00:00:00.000Z","change":{"at":"nope"}}"#).change == nil)
 }
-
-@Test func aChangeIsDatedInWords() {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "UTC")!
-    let now = Date(timeIntervalSince1970: 1_795_694_400) // 2026-11-26, noon UTC
-    #expect(SessionChangeReadout.when(now.addingTimeInterval(-4 * 3600), now: now, calendar: calendar) == "Modifiée ce matin")
-    #expect(SessionChangeReadout.when(now.addingTimeInterval(-86_400), now: now, calendar: calendar) == "Modifiée hier")
-}

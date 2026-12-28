@@ -200,42 +200,6 @@ nonisolated enum DemoDataset {
     """#
 }
 
-struct DemoJournalAnalyses: JournalAnalysesServing {
-    func journalAnalyses(token: String) async throws -> V1JournalAnalyses {
-        try JSONDecoder().decode(V1JournalAnalyses.self, from: Data(DemoDataset.journalAnalyses.utf8))
-    }
-}
-
-/// Keeps the choices made for the page's life, as the web would, so a role changed stays changed.
-actor DemoSourcePrefs: SourcePrefsServing {
-    private var prefs: V1SourcePrefs?
-
-    func sourcePrefs(token: String) async throws -> V1SourcePrefsResponse {
-        let answer = try JSONDecoder().decode(V1SourcePrefsResponse.self, from: Data(DemoDataset.sourcePrefs.utf8))
-        guard let prefs else { return answer }
-        return V1SourcePrefsResponse(prefs: prefs, connected: answer.connected, classes: answer.classes)
-    }
-
-    func updateSourcePrefs(_ action: SourcePrefsAction, dataClass: String, provider: String, token: String) async throws -> V1SourcePrefs {
-        var current = try await sourcePrefs(token: token).prefs
-        var slot = current.sources(for: dataClass)
-        switch action {
-        case .enable:
-            if !slot.enabled.contains(provider) { slot.enabled.append(provider) }
-            if slot.primary == nil { slot.primary = provider }
-        case .disable:
-            slot.enabled.removeAll { $0 == provider }
-            if slot.primary == provider { slot.primary = slot.enabled.first }
-        case .setPrimary:
-            if !slot.enabled.contains(provider) { slot.enabled.append(provider) }
-            slot.primary = provider
-        }
-        current.classes[dataClass] = slot
-        prefs = current
-        return current
-    }
-}
-
 struct DemoBloodTests: BloodTestServing {
     private struct Body: Decodable { let bloodTests: [V1BloodTest] }
 
@@ -246,69 +210,4 @@ struct DemoBloodTests: BloodTestServing {
     func deleteBloodTest(id: String, token: String) async throws {}
 }
 
-struct DemoCoachMemory: CoachMemoryServing {
-    func snapshot(token: String) async throws -> CoachMemorySnapshot {
-        try JSONDecoder().decode(CoachMemorySnapshot.self, from: Data(DemoDataset.coachMemory.utf8))
-    }
-
-    func saveProfileContext(_ context: String, token: String) async throws {}
-    func createEntry(_ input: CreateCoachMemoryInput, token: String) async throws -> CoachMemoryEntry { throw SharpitAPIError.server }
-    func updateEntry(id: String, _ input: CreateCoachMemoryInput, token: String) async throws -> CoachMemoryEntry { throw SharpitAPIError.server }
-    func deleteEntry(id: String, token: String) async throws {}
-}
-
-/// Two scheduled points, one paused; a new one is kept for the page's life.
-struct DemoCoachCheckIns: CoachCheckInServing {
-    func checkIns(token: String) async throws -> [V1CoachCheckIn] {
-        [
-            V1CoachCheckIn(id: "c1", instruction: "Ai-je assez récupéré de ma dernière séance ?", moment: .morning, weekdays: [1, 4], once: false, active: true),
-            V1CoachCheckIn(id: "c2", instruction: "Suis-je dans les temps pour ma course ?", moment: .midday, weekdays: [], once: false, active: false),
-        ]
-    }
-
-    func create(_ draft: CoachCheckInDraft, token: String) async throws -> V1CoachCheckIn {
-        V1CoachCheckIn(
-            id: UUID().uuidString, instruction: draft.instruction, moment: draft.moment,
-            weekdays: draft.weekdays.sorted(), once: draft.once, active: true
-        )
-    }
-
-    func setActive(id: String, active: Bool, token: String) async throws {}
-    func delete(id: String, token: String) async throws {}
-}
-
-/// The morning answer read as the server reads it (web ADR-181): settled at or under last
-/// evening and 5/10, rose by 2 or more — the latter offering « Alléger la suite ».
-struct DemoMorningCheck: PostSessionCheckInServing {
-    static let check = MorningZoneCheck(
-        noteId: "n1", activityId: "a1", zoneTitle: "Genou droit", sessionName: "ta course seuil", eveningSeverity: 4
-    )
-
-    func postSessionStatus(activityId: String, token: String) async throws -> V1PostSessionStatus {
-        V1PostSessionStatus(checkIn: nil, adaptFocus: nil)
-    }
-
-    func answerPostSession(_ checkIn: V1PostSessionCheckIn, answer: String, token: String) async throws -> V1PostSessionStatus {
-        V1PostSessionStatus(checkIn: nil, adaptFocus: nil)
-    }
-
-    func answerMorning(_ check: MorningZoneCheck, severity: Int, token: String) async throws -> V1PostSessionStatus {
-        try? await Task.sleep(for: .milliseconds(400))
-        if severity >= check.eveningSeverity + 2 {
-            return V1PostSessionStatus(checkIn: nil, adaptFocus: "Allège ma semaine.", overnight: "rose")
-        }
-        let settled = severity <= check.eveningSeverity && severity <= 5
-        return V1PostSessionStatus(checkIn: nil, adaptFocus: nil, overnight: settled ? "settled" : nil)
-    }
-}
-
-struct DemoPrivacyConsents: PrivacyConsentServing {
-    private static let consents = V1PrivacyConsents(
-        termsAcceptedAt: .now, privacyAcceptedAt: .now, privacyVersion: "2026-11-03", healthDataConsentAt: .now,
-        aiProcessingConsentAt: .now, unofficialProvidersAckAt: nil, currentPrivacyVersion: "2026-11-03"
-    )
-
-    func consents(token: String) async throws -> V1PrivacyConsents { Self.consents }
-    func updateConsents(_ update: PrivacyConsentUpdate, token: String) async throws -> V1PrivacyConsents { Self.consents }
-}
 #endif

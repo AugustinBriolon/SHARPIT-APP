@@ -26,7 +26,7 @@ enum SharpitAPIError: Error, Equatable, LocalizedError {
     /// Google OAuth token expired or revoked — relink Google Agenda, not the SharpIt session.
     case googleNeedsReconnect(String)
     /// `403 { error: 'pro_required' }`: coaching is SharpIt Pro (SHARPIT ADR-097). A screen shows
-    /// `SharpitProTeaser` for it, never an error line.
+    /// the Pro line for it, never an error line.
     case proRequired
 
     /// Whether a refusal's body is the server's `pro_required` — or, for the session analysis,

@@ -456,19 +456,6 @@ nonisolated struct V1Goal: Identifiable, Codable, Sendable, Equatable {
         return components.day
     }
 
-    /// Macro phase label derived from days remaining, matching the periodization in the web app:
-    /// <= 7 days: Course
-    /// <= 21 days: Affûtage
-    /// <= 56 days: Spécifique
-    /// > 56 days: Développement
-    var phaseLabel: String? {
-        guard let days = daysRemaining, days >= 0 else { return nil }
-        if days <= 7 { return String(localized: "Course") }
-        if days <= 21 { return String(localized: "Affûtage") }
-        if days <= 56 { return String(localized: "Spécifique") }
-        return String(localized: "Développement")
-    }
-
     /// Full countdown label matching the web app: e.g. "J-19 jours restants"
     var countdownText: String? {
         guard let days = daysRemaining else { return nil }
@@ -479,12 +466,6 @@ nonisolated struct V1Goal: Identifiable, Codable, Sendable, Equatable {
         } else {
             return String(localized: "Épreuve passée")
         }
-    }
-
-    /// Subtitle combining target performance and training phase (e.g. "Sub 6h · Affûtage")
-    var performanceAndPhaseSubtitle: String? {
-        let items = [targetPerformance, phaseLabel].compactMap { $0 }.filter { !$0.isEmpty }
-        return items.isEmpty ? nil : items.joined(separator: " · ")
     }
 
     /// Progress fraction between 0.0 and 1.0 for metrics.

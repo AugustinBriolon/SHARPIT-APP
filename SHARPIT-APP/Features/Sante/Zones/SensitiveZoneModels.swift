@@ -28,16 +28,6 @@ nonisolated enum SensitiveZoneOptions {
         }
     }
 
-    static func categorySymbol(_ value: String) -> String {
-        switch value {
-        case "PAIN": "bolt"
-        case "INJURY": "bandage"
-        case "MOBILITY": "figure.flexibility"
-        case "POSTURE": "figure.stand"
-        default: "ellipsis.circle"
-        }
-    }
-
     /// Same threshold as the onboarding pain track: above it, the coach lightens load on the zone.
     static let painThreshold = 5
 
@@ -157,13 +147,6 @@ nonisolated struct SensitiveZoneDraft: Equatable, Sendable {
     }
 
     var isComplete: Bool { gaps.isEmpty }
-
-    /// « Genou gauche · 4/10 », what the send button says it will record.
-    var reportLine: String? {
-        guard let place = SensitiveZoneBody.caption(part: region, side: side) ?? region else { return nil }
-        guard let severity else { return place }
-        return "\(place) · \(severity)/10"
-    }
 
     private var trimmedDescription: String? {
         let text = description.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -331,13 +314,6 @@ nonisolated enum ZoneAlarmReadout {
         let moment = PainMoment.from(entry.moment).map { $0.label.lowercased() }
         return [day, moment, entry.sessionTitle].compactMap { $0 }.joined(separator: " · ")
     }
-
-    /// « dernier point : 3, il y a 2 jours ».
-    @MainActor static func lastPoint(_ zone: V1SensitiveZone, now: Date = Date(), locale: Locale = SharpitLocale.current) -> String? {
-        guard let last = zone.readings.last, let severity = last.severity else { return nil }
-        let ago = last.date.formatted(.relative(presentation: .named).locale(locale))
-        return String(localized: "dernier point : \(severity), \(ago)")
-    }
 }
 
 /// The status changes a zone offers, in the order they read.
@@ -443,14 +419,6 @@ nonisolated enum SensitiveZoneReadout {
         case 0: nil
         case 1: String(localized: "1 séance à venir la sollicite")
         default: String(localized: "\(count) séances à venir la sollicitent")
-        }
-    }
-
-    static func relapses(_ count: Int) -> String? {
-        switch count {
-        case 0: nil
-        case 1: String(localized: "1 rechute")
-        default: "\(count) rechutes"
         }
     }
 

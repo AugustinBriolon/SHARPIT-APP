@@ -27,18 +27,6 @@ import Testing
     #expect(SessionVerdict(rawValue: "UNKNOWN") == nil)
 }
 
-@Test func complianceTonesFollowTheScoreBands() {
-    #expect(SessionFeedbackTone.compliance(95) == SharpitColor.foreground)
-    #expect(SessionFeedbackTone.compliance(70) == SharpitColor.signalCaution)
-    #expect(SessionFeedbackTone.compliance(40) == SharpitColor.signalRisk)
-}
-
-@Test func effortClimbsTheIntensityRamp() {
-    #expect(SessionFeedbackTone.effort(1) == SharpitColor.signalRecovery)
-    #expect(SessionFeedbackTone.effort(6) == SharpitColor.signalTempo)
-    #expect(SessionFeedbackTone.effort(10) == SharpitColor.signalVo2)
-}
-
 // MARK: - Store
 
 private actor SubjectiveRecorder {

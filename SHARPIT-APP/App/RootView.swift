@@ -14,7 +14,6 @@ struct RootView: View {
     /// One client for reading the plan and for linking, so both share a session.
     private let plannedSessionClient = PlannedSessionClient()
     private let activityStatusClient = ActivityStatusClient()
-    private let journalClient = JournalClient()
     private let wellnessClient = WellnessClient()
     private let sharpitClient = SharpitClient()
     /// One client for Profil, Seuils, Corps and the reading density, so they share a session.
@@ -44,7 +43,6 @@ struct RootView: View {
     /// Nil in previews and demo hosts, which open no links.
     @Environment(IncomingLinkInbox.self) private var linkInbox: IncomingLinkInbox?
     @Environment(LaunchCurtain.self) private var launchCurtain: LaunchCurtain?
-    @SteelShown() private var showsSteel
 
     var body: some View {
         shell
@@ -60,30 +58,6 @@ struct RootView: View {
             Task { await refreshDayCheckIns() }
         }
         .background(SharpitCanvasBackground())
-        // Paramètres is a sheet over whichever tab is showing, opened from the avatar.
-        // The sheet sits above this view's overlay, so the toast host is mounted again
-        // inside it — otherwise sync / connect toasts hide behind Paramètres.
-        // The next-morning check, over whichever tab is showing (web ADR-181).
-        .sheet(item: showsSteel ? .constant(nil) : $router.pendingMorningCheck) { check in
-            MorningZoneCheckSheet(check: check, tokenProvider: liveToken) { focus in
-                router.open(.adapt(focus: focus))
-            }
-        }
-        .sheet(isPresented: settingsSheet) {
-            SettingsView(
-                appleHealth: appleHealth,
-                appleCalendar: appleCalendar,
-                syncClient: sharpitClient,
-                profileClient: profileClient,
-                displayMode: displayMode,
-                features: features,
-                tokenProvider: liveToken,
-                modelContext: modelContext,
-                openingOn: router.settingsRoute
-            )
-            .environment(toastCenter)
-            .overlay(alignment: .top) { SharpitToastHost(center: toastCenter) }
-        }
         .overlay(alignment: .top) { SharpitToastHost(center: toastCenter) }
         // A write retried in the background and still refused: said once, wherever the athlete is.
         .onChange(of: SharpitWriteFailures.shared.latest) { _, failure in
@@ -232,132 +206,17 @@ struct RootView: View {
         // date strips rendered "M T W T F S S" under French copy.
         .environment(\.locale, AppLanguage.locale)
         .environment(coachInbox)
-        .modifier(LiquidTabBarModifier())
     }
 
-    /// Paramètres, unless the steel design is on: its shell has its own page for them.
-    private var settingsSheet: Binding<Bool> {
-        if showsSteel { return .constant(false) }
-        return Bindable(router).isShowingSettings
-    }
-
-    /// The app's own shape: five tabs, or the steel design where it is offered and turned on (`docs/adr/0089`).
-    @ViewBuilder
     private var shell: some View {
-        if showsSteel {
-            SteelShell(
-                sharpit: sharpitClient, sessions: plannedSessionClient, activities: ActivityClient(),
-                status: activityStatusClient, wellness: wellnessClient, trips: CoachMemoryClient(),
-                me: SteelMeServices(appleHealth: appleHealth, appleCalendar: appleCalendar, displayMode: displayMode, features: features),
-                syncing: sharpitClient, appleHealth: appleHealth,
-                tokenProvider: liveToken, modelContext: modelContext
-            )
-            .environment(workoutDock)
-        } else {
-            tabs
-        }
-    }
-
-    @ViewBuilder
-    private func page(of tab: ShellTab) -> some View {
-        switch tab {
-        case .today: todayPage
-        case .plan: planPage
-        case .coach: coachPage
-        case .activity: activityPage
-        case .body: bodyPage
-        }
-    }
-
-    private var tabs: some View {
-        TabView(selection: Binding(get: { router.selectedTab }, set: { router.tabBarSelected($0) })) {
-            Tab(value: ShellTab.today) {
-                todayPage
-            } label: {
-                SharpitTabLabel(String(localized: "Résumé"), systemImage: "house")
-            }
-            Tab(value: ShellTab.plan) {
-                planPage
-            } label: {
-                SharpitTabLabel(ShellDestination.plan.title, systemImage: ShellDestination.plan.systemImage)
-            }
-            Tab(value: ShellTab.coach) {
-                coachPage
-            } label: {
-                SharpitTabLabel(ShellDestination.coach.title, systemImage: ShellDestination.coach.systemImage)
-            }
-            .badge(coachInbox.unreadCount)
-            Tab(value: ShellTab.activity) {
-                activityPage
-            } label: {
-                SharpitTabLabel(ShellDestination.activity.title, systemImage: ShellDestination.activity.systemImage)
-            }
-            if features.isOn(.health) {
-                Tab(value: ShellTab.body) {
-                    bodyPage
-                } label: {
-                    SharpitTabLabel(ShellDestination.body.title, systemImage: ShellDestination.body.systemImage)
-                }
-            }
-        }
-        .tabViewStyle(.sidebarAdaptable)
-        .modifier(GuidedWorkoutDockHost(dock: workoutDock))
-    }
-
-    private var todayPage: some View {
-        TodayView(
-            client: SharpitClient(),
-            tokenProvider: liveToken,
-            modelContext: modelContext,
-            activityStatusClient: activityStatusClient,
-            journalClient: journalClient,
-            wellnessClient: wellnessClient,
-            signalClient: sharpitClient,
-            nutritionClient: sharpitClient,
-            syncClient: sharpitClient,
-            appleHealth: appleHealth
+        SteelShell(
+            sharpit: sharpitClient, sessions: plannedSessionClient, activities: ActivityClient(),
+            status: activityStatusClient, wellness: wellnessClient, trips: CoachMemoryClient(),
+            me: SteelMeServices(appleHealth: appleHealth, appleCalendar: appleCalendar, displayMode: displayMode, features: features),
+            syncing: sharpitClient, appleHealth: appleHealth,
+            tokenProvider: liveToken, modelContext: modelContext
         )
-        .sharpitRegularColumn()
-        .sharpitWideBackdrop()
-    }
-
-    private var planPage: some View {
-        PlanView(
-            client: plannedSessionClient,
-            linker: plannedSessionClient,
-            activityClient: ActivityClient(),
-            tokenProvider: liveToken
-        )
-    }
-
-    private var coachPage: some View {
-        CoachView(
-            client: CoachChatClient(),
-            conversations: CoachConversationClient(),
-            quota: CoachQuotaClient(),
-            sessions: plannedSessionClient,
-            activities: ActivityClient(),
-            tokenProvider: liveToken
-        )
-        .sharpitRegularColumn()
-    }
-
-    private var activityPage: some View {
-        ActivityView(
-            client: ActivityClient(),
-            tokenProvider: liveToken
-        )
-        .sharpitRegularColumn()
-    }
-
-    private var bodyPage: some View {
-        SanteView(
-            profileClient: profileClient,
-            recoveryClient: sharpitClient,
-            tokenProvider: liveToken,
-            modelContext: modelContext
-        )
-        .sharpitRegularColumn()
+        .environment(workoutDock)
     }
 
     @MainActor
@@ -496,19 +355,6 @@ struct RootView: View {
                     autoDismissAfter: 4
                 )
             }
-        }
-    }
-}
-
-private struct LiquidTabBarModifier: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
-                .toolbarBackground(.thinMaterial, for: .tabBar)
-                .toolbarBackground(.visible, for: .tabBar)
         }
     }
 }
