@@ -88,6 +88,7 @@ struct SteelLiftLines: View {
             }
         }
         .task { await StrengthLibraryStore.shared.load(tokenProvider: tokenProvider) }
+        .task { await SteelMill.warm() }
         .steelPush(item: $looked) { line in
             SteelExercisePage(name: line.name, catalogId: line.catalogId, tokenProvider: tokenProvider)
         }

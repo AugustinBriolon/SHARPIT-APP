@@ -24,7 +24,9 @@ About fifteen stores already kept their last answer, each in its own way. The se
 
 ## The first figure of a launch
 
-Timed page by page, one opening held the main thread whatever the machine did: an exercise's, for more than a second in the simulator. It was the first `RealityRenderer` of the process (237 to 777 ms) and its first scene (60 to 250 ms); the second ones take 5 and 10 ms. RealityKit wants the main thread for both. `SteelMill.warm()` makes the light first, by its asynchronous initialiser, which starts most of the engine aside, then the rest a turn at a time, once the launch has nothing left to read.
+Timed page by page, one opening held the main thread whatever the machine did: an exercise's, for more than a second in the simulator. It was the first `RealityRenderer` of the process (237 to 777 ms) and its first scene (60 to 250 ms); the second ones take 5 and 10 ms. On the athlete's iPhone the whole costs about 230 ms, 150 of them the light, whose asynchronous initialiser works on the main thread there all the same.
+
+RealityKit wants the main thread, so the cost is moved, not removed. `SteelMill.warm()` runs on a strength session's page, once it has come in and before an exercise is touched. Run at the end of the launch, it froze Jour for 251 ms eleven seconds after the opening, for everybody and every time: seen on the iPhone, never in the simulator.
 
 ## What is never recalled
 

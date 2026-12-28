@@ -20,10 +20,11 @@ enum SteelMill {
 
     private static var made: EnvironmentResource?
 
-    /// Wakes RealityKit while nobody waits: the first figure of a launch held the screen for a second
-    /// (`docs/adr/0102`). The light is made aside; the engine and a first figure need the main thread, a turn each.
+    /// Wakes RealityKit on the page whose exercises may be opened, once it has come in: the first figure of a
+    /// launch holds the screen for a quarter of a second (`docs/adr/0102`), and only strength pays for it.
     static func warm() async {
-        guard made == nil, let sky, let light = try? await EnvironmentResource(equirectangular: sky) else { return }
+        try? await Task.sleep(for: .milliseconds(600))
+        guard !Task.isCancelled, made == nil, let sky, let light = try? await EnvironmentResource(equirectangular: sky) else { return }
         made = light
         _ = try? RealityRenderer()
         try? await Task.sleep(for: .milliseconds(100))

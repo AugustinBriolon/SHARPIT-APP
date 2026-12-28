@@ -116,6 +116,7 @@ struct SteelLiftPlan: View {
                 .accessibilityHint("Comment faire, ton évolution, les muscles")
             }
         }
+        .task { await SteelMill.warm() }
     }
 
     /// « 22,5 kg, descends en 3 secondes. »

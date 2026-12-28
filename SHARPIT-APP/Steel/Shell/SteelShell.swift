@@ -651,7 +651,6 @@ private struct SteelPages<Shipped: View>: View {
         await pull()
         // What the season falls short of takes the server seconds: the watch does not wait for it.
         await year
-        await SteelMill.warm()
         await SharpitLastAnswer.prune()
     }
 
