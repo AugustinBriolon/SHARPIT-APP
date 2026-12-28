@@ -21,19 +21,23 @@ struct SteelBodyPage: View {
     @State private var turntable = SteelTurntable(facing: 0.35)
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.features) private var features
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
         let day = TrainingDayId.today()
-        SteelLeaf(small: String(localized: "Santé")) {
+        SteelLeaf(small: String(localized: "Santé"), width: .wide) {
             sentence(day).padding(.top, 8)
-            figure.padding(.top, 14)
-            watched
-            today(day).padding(.top, 34)
-            slow
-            beside.padding(.top, 34)
-            BodyCredit().padding(.top, 26)
+            SteelSides(lift: 20) {
+                figure.padding(.top, 14)
+                watched
+            } trailing: {
+                today(day).padding(.top, 34)
+                slow
+                beside.padding(.top, 34)
+                BodyCredit().padding(.top, 26)
+            }
         }
         .refreshable { await store.refresh() }
         .toolbar {
@@ -100,11 +104,13 @@ struct SteelBodyPage: View {
         }
     }
 
+    private var isRegular: Bool { sizeClass == .regular }
+
     private var figure: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
             SteelHuman(muscles: store.muscles.reading?.muscles ?? [], shape: SteelHumanShape(store.sex, chosen: shape), turntable: turntable) { _ in store.leaf = .muscles }
-                .frame(width: 168, height: 350)
+                .frame(width: isRegular ? 230 : 168, height: isRegular ? 480 : 350)
                 .background(alignment: .bottom) { SteelFloor() }
                 .accessibilityAddTraits(.isButton)
             VStack(spacing: 10) {

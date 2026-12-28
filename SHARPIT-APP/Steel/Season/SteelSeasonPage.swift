@@ -19,6 +19,7 @@ struct SteelSeasonPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 sentence
                 ask
+                SteelSides(lift: 20) {
                 if let year = store.year {
                     SteelYearLine(year: year) { stop in
                         if case .goal = stop.kind { store.goals.goal(id: stop.id).map(actions) ?? [] } else { [] }
@@ -27,14 +28,16 @@ struct SteelSeasonPage: View {
                     }
                     .padding(.top, 10)
                     key.padding(.top, 6)
-                    kept(year.season).padding(.top, 30)
                 }
+                } trailing: {
+                if let year = store.year { kept(year.season).padding(.top, 30) }
                 if store.hasReadPlan, store.plan == nil { plan }
                 undated
                 figures.padding(.top, 34)
                 behind
+                }
             }
-            .steelColumn()
+            .steelColumn(.wide)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }

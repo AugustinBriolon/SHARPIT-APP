@@ -1750,7 +1750,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You feel"
+            "value" : "How do"
           }
         },
         "fr" : {
@@ -58167,7 +58167,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Night of %1$@ to %2$@"
+            "value" : "Night to %2$@"
           }
         },
         "fr" : {
@@ -78670,6 +78670,230 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sans date."
+          }
+        }
+      }
+    },
+    "Toute la course" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The whole race"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute la course"
+          }
+        }
+      }
+    },
+    "À récupérer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To recover"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À récupérer"
+          }
+        }
+      }
+    },
+    "environ %lld h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about %lld h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %lld h"
+          }
+        }
+      }
+    },
+    "%@ en mouvement, %@ à l’arrêt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ moving, %@ standing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ en mouvement, %@ à l’arrêt"
+          }
+        }
+      }
+    },
+    "de charge, sur la semaine d’avant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "load, on the week before"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de charge, sur la semaine d’avant"
+          }
+        }
+      }
+    },
+    "de sommeil par nuit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of sleep a night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de sommeil par nuit"
+          }
+        }
+      }
+    },
+    "de récupération" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recovery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de récupération"
+          }
+        }
+      }
+    },
+    "au lit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in bed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "au lit"
+          }
+        }
+      }
+    },
+    "du temps endormi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of it asleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "du temps endormi"
+          }
+        }
+      }
+    },
+    "réveil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waking"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réveil"
+          }
+        }
+      }
+    },
+    "réveils" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wakings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réveils"
+          }
+        }
+      }
+    },
+    "Tu devrais être remis demain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You should be recovered tomorrow."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu devrais être remis demain."
+          }
+        }
+      }
+    },
+    "Tu devrais être remis dans %lld jours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You should be recovered in %lld days."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu devrais être remis dans %lld jours."
+          }
+        }
+      }
+    },
+    "Lit toute la page pour ce sport" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads the whole page for this sport"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit toute la page pour ce sport"
           }
         }
       }

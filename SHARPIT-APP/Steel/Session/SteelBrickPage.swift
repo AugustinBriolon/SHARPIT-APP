@@ -56,7 +56,7 @@ struct SteelBrickPage: View {
                     }
                 }
             }
-            .steelColumn()
+            .steelColumn(.reading)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }

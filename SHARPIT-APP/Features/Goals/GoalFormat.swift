@@ -27,7 +27,7 @@ enum GoalFormat {
     static func number(_ value: Double) -> String {
         value.truncatingRemainder(dividingBy: 1) == 0
             ? String(Int(value))
-            : String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
+            : String(format: "%.1f", value).replacingOccurrences(of: ".", with: AppLanguage.decimalMark)
     }
 }
 

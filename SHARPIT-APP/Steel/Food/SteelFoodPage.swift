@@ -37,7 +37,7 @@ struct SteelFoodPage: View {
 
     var body: some View {
         SteelDayLeaf(
-            day: store.dayId, marker: marker,
+            day: store.dayId, marker: marker, width: .wide,
             openCoach: { open(.discuss(CoachDiscussContext(target: .nutrition(trainingDayId: store.dayId), label: String(localized: "Ta nutrition du jour")))) },
             refresh: { await store.load() }, select: { day in Task { await store.show(day: day) } }
         ) { day in SteelFoodDay(store: store.on(day), leaf: $leaf, isAskingPro: $isAskingPro) }
@@ -83,13 +83,14 @@ private struct SteelFoodDay: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Group {
+        SteelSides(lift: 14) {
             sentence.steelHead(choices).padding(.top, 8)
             if let goal = store.goal {
                 SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: store.eaten[$0] * $0.kcalPerGram, color: $0.ink.color) }, total: max(goal, store.eaten.kcal), height: 34).padding(.top, 22)
             }
             macros.padding(.top, 22)
             ways.padding(.top, 30)
+        } trailing: {
             meals.padding(.top, 22)
             reading.padding(.top, 34)
             behind.padding(.top, 34)

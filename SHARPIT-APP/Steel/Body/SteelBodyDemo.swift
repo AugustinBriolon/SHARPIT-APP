@@ -121,7 +121,7 @@ struct SteelDemoBodyDay: SteelDayServing, AdaptationServing {
           "recommendedBedtimeMin": 1350, "recommendedDurationMin": 505, "sleepNeededMin": 505,
           "sleepNeededContributors": { "debtBoostMin": 25, "strainBoostMin": 0, "efficiencyBoostMin": 0 }, "debt7Min": 60, "debt14Min": 80, "recoveryNote": null,
           "history": [\#(history)], "insights": [], "confidencePct": 80,
-          "tonight": { "bedtimeMin": 1350, "windDownStartMin": 1305, "tomorrow": { "sportLabel": "Course", "startTime": "12:45" } } }
+          "tonight": { "bedtimeMin": 1350, "windDownStartMin": 1305, "tomorrow": { "sportLabel": "\#(SteelDemo.said("Course"))", "startTime": "12:45" } } }
         """#.utf8))
     }
 
@@ -214,9 +214,9 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
         return Data(#"""
         {"synthesis":{"biologicalAge":{"years":23,"chronologicalYears":25,"confidenceBand":"medium","contributions":[{"key":"restingHr","years":-2},{"key":"vo2max","years":-0.3}],
           "missingBloodMarkers":["albumin","creatinine","glucose_fasting","crp"]},"normed":8,"inNorm":7,"highlights":[]},"watch":[],
-         "vitals":[\#(marker("restingHr", 48, "Niveau athlète", swing: 4)),\#(marker("hrv", 56, nil, swing: 9)),\#(marker("sleep", 440, nil, swing: 70)),\#(marker("vo2max", 54, "Moyenne de ton âge", swing: 0))],
-         "body":[\#(marker("weight", 82.2, nil, swing: 0.9, target: 78)),\#(marker("bodyFatPct", 10.7, "Niveau athlète", swing: 0.6)),\#(marker("visceralFat", 1.5, "Zone saine", swing: 0))],
-         "daily":[\#(marker("steps", 8_061, nil, swing: 2_400)),\#(marker("respiration", 14.6, "Dans la norme", swing: 0.7))]}
+         "vitals":[\#(marker("restingHr", 48, SteelDemo.said("Niveau athlète"), swing: 4)),\#(marker("hrv", 56, nil, swing: 9)),\#(marker("sleep", 440, nil, swing: 70)),\#(marker("vo2max", 54, SteelDemo.said("Moyenne de ton âge"), swing: 0))],
+         "body":[\#(marker("weight", 82.2, nil, swing: 0.9, target: 78)),\#(marker("bodyFatPct", 10.7, SteelDemo.said("Niveau athlète"), swing: 0.6)),\#(marker("visceralFat", 1.5, SteelDemo.said("Zone saine"), swing: 0))],
+         "daily":[\#(marker("steps", 8_061, nil, swing: 2_400)),\#(marker("respiration", 14.6, SteelDemo.said("Dans la norme"), swing: 0.7))]}
         """#.utf8)
     }
 }
@@ -279,8 +279,8 @@ private actor SteelDemoZones: SensitiveZoneServing {
         {"bodyParts":["Pied","Cheville","Tendon d'Achille","Mollet","Tibia","Genou","Quadriceps","Ischio","Adducteurs","Hanche","Fessier","Psoas","Bassin","Lombaires","Dos","Abdominaux","Pectoraux","Trapèzes","Épaule","Bras","Coude","Poignet","Cou"],
          "recentSessions":[{"id":"a1","kind":"activity","title":"Tempo 40 min","type":"RUN","date":"\#(SteelSeasonDemo.day(-1).toAPI)"}],
          "zones":[\#(isGone ? "" : knee + ",")
-          \#(zone("shoulders", "Épaules enroulées", "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.", more: isFollowing ? #","programme":\#(SteelProgrammeDemo.followed)"# : "")),
-          \#(zone("hips", "Bassin", "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.", more: isConfirming ? #","programme":\#(SteelProgrammeDemo.confirming(isDone: isConfirmed))"# : "")),
+          \#(zone("shoulders", SteelDemo.said("Épaules enroulées"), "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.", more: isFollowing ? #","programme":\#(SteelProgrammeDemo.followed)"# : "")),
+          \#(zone("hips", SteelDemo.said("Bassin"), "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.", more: isConfirming ? #","programme":\#(SteelProgrammeDemo.confirming(isDone: isConfirmed))"# : "")),
           \#(zone("thigh", "Biceps fémoral", "Ischio", "RIGHT", 0, "none", "Sans effet", "", status: "RESOLVED", more: #","resolvedAt":"\#(SteelSeasonDemo.day(-79).toAPI)""#))]}
         """#.utf8)
     }

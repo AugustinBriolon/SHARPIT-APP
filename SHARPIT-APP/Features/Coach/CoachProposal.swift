@@ -261,7 +261,7 @@ nonisolated struct CoachProposal: Equatable, Identifiable {
     }
 
     private static func formatted(_ value: Double) -> String {
-        value == value.rounded() ? "\(Int(value))" : String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
+        value == value.rounded() ? "\(Int(value))" : String(format: "%.1f", value).replacingOccurrences(of: ".", with: AppLanguage.decimalMark)
     }
 
     /// « 2026-09-26 » → « samedi 26 septembre »; anything else as it came.

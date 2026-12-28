@@ -27,7 +27,7 @@ struct SteelReviewPage: View {
     }
 
     var body: some View {
-        SteelLeaf(small: small) {
+        SteelLeaf(small: small, width: .wide) {
             switch store.phase {
             case .loading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, 8)
             case .loaded(let review): said(review)
@@ -79,8 +79,14 @@ struct SteelReviewPage: View {
     private func said(_ review: V1WeeklyReview) -> some View {
         let sections = WeeklyReviewSections(markdown: review.content)
         sentence(review, sections: sections).padding(.top, 8)
+        SteelSides(lift: 4) {
         if let start { SteelPastRail(balls: Self.balls(activities, from: start), start: start).padding(.top, 22) }
-        if let stats = review.stats { sums(stats).padding(.top, 24) }
+        if let stats = review.stats {
+            sums(stats).padding(.top, 24)
+            let facts = Self.facts(stats)
+            if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, 26) }
+        }
+        } trailing: {
         findings(sections).padding(.top, 24)
         if review.computedReason == .pro {
             ask(String(localized: "Ce que ton coach en pense,"), String(localized: "avec Pro.")) { showsPaywall = true }.padding(.top, 14)
@@ -102,6 +108,7 @@ struct SteelReviewPage: View {
         if review.computedReason == nil {
             SteelSoftButton(store.isWriting ? String(localized: "Ton coach relit ta semaine") : String(localized: "Refaire le bilan")) { Task { await store.write() } }
                 .disabled(store.isWriting).opacity(store.isWriting ? 0.6 : 1).padding(.top, 16)
+        }
         }
     }
 
@@ -128,6 +135,18 @@ struct SteelReviewPage: View {
         if WeeklyReviewReadout.isFull(stats) { return String(localized: "bonne semaine.") }
         guard planned > 0 else { return nil }
         return Double(done) / Double(planned) >= 0.5 ? String(localized: "presque pleine.") : String(localized: "semaine légère.")
+    }
+
+    /// The load against the week before, and how the body lived this one.
+    static func facts(_ stats: V1WeeklyStats) -> [(value: String, name: String)] {
+        var facts: [(value: String, name: String)] = []
+        if let load = stats.totalLoad, let before = stats.prevTotalLoad, before > 0 {
+            let change = Int(((load - before) / before * 100).rounded())
+            facts.append(("\(change > 0 ? "+" : change < 0 ? "−" : "")\(abs(change)) %", String(localized: "de charge, sur la semaine d’avant")))
+        }
+        if let sleep = stats.sleep?.avgDurationMin, sleep > 0 { facts.append((SteelBodyWords.minutes(sleep), String(localized: "de sommeil par nuit"))) }
+        if let form = stats.recovery?.avgReadiness { facts.append((String(localized: "\(Int(form.rounded())) sur 100"), String(localized: "de récupération"))) }
+        return facts
     }
 
     @ViewBuilder

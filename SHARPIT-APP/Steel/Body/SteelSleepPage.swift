@@ -23,7 +23,7 @@ struct SteelSleepPage: View {
 
     var body: some View {
         SteelDayLeaf(
-            day: shown, name: Self.name, marker: store.day.marker(.sleep),
+            day: shown, name: Self.name, marker: store.day.marker(.sleep), width: .wide,
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: Self.name(shown), symbol: "moon.zzz"))) },
             refresh: { await store.day.read(shown) }, select: { turned = $0 }
         ) { page($0) }
@@ -39,13 +39,19 @@ struct SteelSleepPage: View {
     private func page(_ day: String) -> some View {
         let sleep = store.day.reads[day]?.sleep
         if let sleep, let minutes = sleep.durationMin {
+            SteelSides(lift: 28) {
             SteelAnswer(value: SteelBodyWords.minutes(minutes), of: String(localized: "sur \(SteelBodyWords.minutes(sleep.targetMin))")) {
                 SteelWhy(lead: "", word: (SteelBodyWords.night(sleep) ?? String(localized: "ta nuit.")).capitalizedStart, reasons: reasons(sleep), size: 22)
             }
             night(sleep).padding(.top, 18)
-            tonight(sleep)
-            habits(sleep)
-            past(sleep)
+            let figures = SteelNightFigures.facts(sleep, wakings: store.courses[sleep.trainingDayId]?.wakings)
+            if !figures.isEmpty { SteelFacts(facts: figures).padding(.top, 26) }
+            } trailing: {
+                tonight(sleep)
+                habits(sleep)
+                past(sleep)
+                settings(sleep)
+            }
         } else {
             if sleep == nil {
                 SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta nuit")) { Task { await store.day.read(day) } }
@@ -56,8 +62,8 @@ struct SteelSleepPage: View {
                 tonight(sleep)
                 past(sleep)
             }
+            settings(sleep)
         }
-        settings(sleep)
     }
 
     /// « Nuit du 21 au 22 décembre ».
@@ -117,7 +123,7 @@ struct SteelSleepPage: View {
                 Text(depth.minutes(in: stages).map(SteelBodyWords.minutes) ?? "—").font(SteelType.font(16, weight: .medium)).tracking(-0.6)
                 HStack(spacing: 5) {
                     Circle().fill(depth.ink.color).frame(width: 7, height: 7)
-                    Text(depth.name).font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
+                    Text(SteelNightFigures.name(depth, of: stages)).font(SteelType.font(12, relativeTo: .caption)).foregroundStyle(SharpitColor.slate)
                 }
             }
             .fixedSize()

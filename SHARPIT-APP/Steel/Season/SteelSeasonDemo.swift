@@ -75,8 +75,8 @@ struct SteelDemoGoals: GoalServing {
         return [
             V1Goal(id: "lacanau", title: "Lacanau", kind: .race, targetDate: SteelSeasonDemo.day(123), location: "Lacanau", priority: .b, raceFormat: "Triathlon L", targetPerformance: "5h15", discipline: "TRIATHLON", formatKey: "TRI_L", createdAt: SteelSeasonDemo.day(-60), status: .upcoming, projection: projection),
             V1Goal(id: "bayman", title: "Bayman", kind: .race, targetDate: SteelSeasonDemo.day(291), location: "Mont-Saint-Michel", priority: .a, raceFormat: "Triathlon XXL", targetPerformance: "12h00", discipline: "TRIATHLON", formatKey: "TRI_XXL", status: .upcoming),
-            V1Goal(id: "ten", title: "10 km en 45:00", kind: .metric, startValue: 47.2, currentValue: 46.35, targetValue: 45, unit: "min", targetDate: SteelSeasonDemo.day(68)),
-            V1Goal(id: "awaited", title: "Foulées de Noël", kind: .race, targetDate: SteelSeasonDemo.day(-2), priority: .c, raceFormat: "10 km", status: .awaitingResult),
+            V1Goal(id: "ten", title: SteelDemo.said("10 km en 45:00"), kind: .metric, startValue: 47.2, currentValue: 46.35, targetValue: 45, unit: "min", targetDate: SteelSeasonDemo.day(68)),
+            V1Goal(id: "awaited", title: SteelDemo.said("Foulées de Noël"), kind: .race, targetDate: SteelSeasonDemo.day(-2), priority: .c, raceFormat: "10 km", status: .awaitingResult),
             V1Goal(id: "versailles", title: "Versailles", kind: .race, targetDate: SteelSeasonDemo.day(-73), location: "Versailles", achieved: true, priority: .a, raceFormat: "Triathlon L", targetPerformance: "6h00", status: .done, result: .init(activityId: "raced", durationSec: 20_400)),
         ]
     }
@@ -162,7 +162,8 @@ struct SteelDemoReviews: WeeklyReviewServing {
         - Commence par ta mobilité, lundi à 12 h 30
         """, stats: V1WeeklyStats(
             byType: [.init(type: "BIKE", count: 2, durationMin: 160), .init(type: "SWIM", count: 1, durationMin: 45), .init(type: "STRENGTH", count: 1, durationMin: 30), .init(type: "RUN", count: 1, durationMin: 25)],
-            sessionsDone: 5, sessionsPlanned: 5, sessionsCompleted: 5, totalLoad: 226, totalDurationMin: 260
+            sessionsDone: 5, sessionsPlanned: 5, sessionsCompleted: 5, totalLoad: 226, totalDurationMin: 260,
+            prevTotalLoad: 198, sleep: .init(avgDurationMin: 528), recovery: .init(avgReadiness: 71)
         ))
     }
 }

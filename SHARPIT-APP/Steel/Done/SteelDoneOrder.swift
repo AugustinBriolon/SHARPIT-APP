@@ -3,8 +3,6 @@ import Foundation
 /// What follows a session's sentence and figures, the most wanted first: what the athlete has to say, what
 /// the coach says of it, what its sport is really looked at for, then the detail.
 nonisolated enum SteelDonePart: Hashable, Sendable {
-    /// The legs of a triathlon.
-    case legs
     case felt, pains, coach
     /// The sets of a swim.
     case lanes
@@ -12,6 +10,11 @@ nonisolated enum SteelDonePart: Hashable, Sendable {
     case exercises, muscles
     case zones, graphs, load, kilometres
     case routines, notes, goal
+
+    /// One sport of a race: what was measured of it. What is said of a session is said of the whole.
+    static func read(of type: V1ActivityType) -> [SteelDonePart] {
+        order(of: type, isLift: false).filter { [.lanes, .zones, .graphs, .kilometres].contains($0) }
+    }
 
     /// A session of weights is told by its sets, whatever the sport it is filed under.
     static func order(of type: V1ActivityType, isLift: Bool) -> [SteelDonePart] {
@@ -28,6 +31,6 @@ nonisolated enum SteelDonePart: Hashable, Sendable {
             case .triathlon, .strength, .other: [.zones, .graphs, .muscles, .load, .kilometres]
             }
         }
-        return (type == .triathlon ? [.legs] : []) + [.felt, .pains, .coach] + sport + [.routines, .notes, .goal]
+        return [.felt, .pains, .coach] + sport + [.routines, .notes, .goal]
     }
 }

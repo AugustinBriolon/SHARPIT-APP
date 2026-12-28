@@ -180,3 +180,5 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 Haptics go through `SharpitHaptics`, a notch under the finger only: `sensoryFeedback` froze the first touch for seconds.
 
 **Looking at it.** `-SharpitSteelGallery YES`, or « Les pièces du nouveau design » in « Toi ».
+
+**A page says its width** (`docs/adr/0104`): `steelColumn(.wide)` with its content in `SteelSides` stands in two halves on an iPad, `.reading` is one column of 640 pt, the bare `steelColumn()` keeps an iPhone's (forms, docks). A new main page has two halves: looked at on an iPad before it is called done.

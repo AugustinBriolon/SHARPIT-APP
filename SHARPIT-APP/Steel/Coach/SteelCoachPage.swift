@@ -184,7 +184,7 @@ struct SteelCoachPage: View {
                 Color.clear.frame(height: 1).id(CoachThreadLayout.endId)
             }
             .scrollTargetLayout()
-            .steelColumn()
+            .steelColumn(.reading)
             .padding(.top, 8)
             .padding(.bottom, 12)
         }

@@ -10,11 +10,18 @@ nonisolated struct SteelRecording: Equatable, Sendable {
     var swim: [SwimInterval]
     /// Kilometre by kilometre, cut once; empty for a sport or a length that has none.
     var splits: [SteelSplits.Row]
+    /// A triathlon's sports, each read as a session of its own, by its place among the legs.
+    var legs: [Int: SteelRecording] = [:]
+    /// What its map is kept under: a leg has its own.
+    var groundId: String
+    /// The race's own reading of a leg, when its recording came without one.
+    private var racedZones: [V1ActivityAnalysis.Zone] = []
 
     /// `legRoute` is a triathlon's course put together from its legs, when the race itself has none.
     init(detail: V1ActivityDetail, stream: V1ActivityStreamPayload?, legRoute: [V1ActivityCoordinate] = []) {
         self.detail = detail
         self.stream = stream
+        groundId = detail.id
         measures = SteelMeasureReading.measures(of: detail, stream: stream)
         let recorded = stream?.route ?? []
         let kept = recorded.isEmpty ? detail.stream?.route ?? [] : recorded
@@ -28,8 +35,32 @@ nonisolated struct SteelRecording: Equatable, Sendable {
 
     var hasRoute: Bool { route.count > 8 && detail.type != .swim }
     /// Both empty when no time was spent in any; the power is only read on a bike.
-    var heartZones: [V1ActivityAnalysis.Zone] { Self.lived(stream?.analysis?.hr?.zones) }
+    var heartZones: [V1ActivityAnalysis.Zone] { let own = Self.lived(stream?.analysis?.hr?.zones); return own.isEmpty ? racedZones : own }
     var powerZones: [V1ActivityAnalysis.Zone] { detail.type == .bike ? Self.lived(stream?.analysis?.power?.zones) : [] }
+
+    /// Each sport of a race with the best recording at hand (`TriathlonCourse`); the changes have none to read.
+    static func legs(of race: V1ActivityDetail, stream: V1ActivityStreamPayload?, legStreams: [V1MultisportLegStream]) -> [Int: SteelRecording] {
+        let read = (race.raceAnalysis?.legs ?? []).filter { $0.durationSec > 0 }
+        let timed = race.multisportLegs.map(\.durationSec).filter { $0 > 0 }
+        var legs: [Int: SteelRecording] = [:]
+        for track in TriathlonCourse.tracks(legs: race.multisportLegs, parent: stream, legStreams: legStreams) where !track.segment.isTransition {
+            guard track.route.count > 1 || track.samples.count > 1 else { continue }
+            var leg = SteelRecording(detail: race.leg(track.leg, after: timed.prefix(track.id).reduce(0, +)), stream: V1ActivityStreamPayload(
+                available: true, path: track.route.map { [$0.latitude, $0.longitude] }, samples: track.samples, stats: nil, analysis: track.analysis
+            ))
+            leg.groundId = "\(race.id)-\(track.id)"
+            if read.indices.contains(track.id) { leg.racedZones = zones(read[track.id].hrZonesSec) }
+            legs[track.id] = leg
+        }
+        return legs
+    }
+
+    private static func zones(_ seconds: [Double]?) -> [V1ActivityAnalysis.Zone] {
+        guard let seconds, seconds.count == 5 else { return [] }
+        let total = seconds.reduce(0, +)
+        guard total > 0 else { return [] }
+        return seconds.enumerated().map { .init(id: "Z\($0 + 1)", label: "Z\($0 + 1)", shortLabel: "Z\($0 + 1)", seconds: $1, percent: $1 / total * 100) }
+    }
 
     private static func lived(_ zones: [V1ActivityAnalysis.Zone]?) -> [V1ActivityAnalysis.Zone] {
         zones.flatMap { $0.contains { $0.seconds > 0 } ? $0 : nil } ?? []
@@ -131,7 +162,7 @@ final class SteelRecordings {
             if self[id] == nil { await take(detail, stream: nil) }
             let stream = await recorded ?? self[id]?.stream
             await take(detail, stream: stream)
-            if detail.type == .triathlon, self[id]?.route.isEmpty == true { await readLegs(of: detail, stream: stream, token: token) }
+            if detail.type == .triathlon { await readLegs(of: detail, stream: stream, token: token) }
         } catch is CancellationError {
         } catch {
             guard self[id] == nil else { return }
@@ -141,8 +172,8 @@ final class SteelRecordings {
 
     private func readLegs(of detail: V1ActivityDetail, stream: V1ActivityStreamPayload?, token: String) async {
         guard let legs = try? await activities.multisportStreams(id: detail.id, token: token) else { return }
-        let route = TriathlonCourse.tracks(legs: detail.multisportLegs, parent: stream, legStreams: legs).flatMap(\.route)
-        if !route.isEmpty { shelf(detail.id).recording = SteelRecording(detail: detail, stream: stream, legRoute: route) }
+        let recording = await Self.reading(detail, stream, legs: legs)
+        if self[detail.id] != recording { shelf(detail.id).recording = recording }
     }
 
     /// The athlete's own change, shown before the server has it.
@@ -161,13 +192,22 @@ final class SteelRecordings {
     }
 
     private func take(_ detail: V1ActivityDetail, stream: V1ActivityStreamPayload?) async {
-        let recording = await Self.reading(detail, stream)
+        var recording = await Self.reading(detail, stream)
+        // Read again, a race keeps its sports until they are read too.
+        if recording.legs.isEmpty, let known = self[detail.id], !known.legs.isEmpty {
+            recording.legs = known.legs
+            if recording.route.isEmpty { recording.route = known.route }
+        }
         if self[detail.id] != recording { shelf(detail.id).recording = recording }
     }
 
     /// Hundreds of samples and as many colours: off the main thread.
     @concurrent
-    private nonisolated static func reading(_ detail: V1ActivityDetail, _ stream: V1ActivityStreamPayload?) async -> SteelRecording {
-        SteelRecording(detail: detail, stream: stream)
+    private nonisolated static func reading(_ detail: V1ActivityDetail, _ stream: V1ActivityStreamPayload?, legs: [V1MultisportLegStream] = []) async -> SteelRecording {
+        guard detail.type == .triathlon, !legs.isEmpty || stream != nil else { return SteelRecording(detail: detail, stream: stream) }
+        let route = TriathlonCourse.tracks(legs: detail.multisportLegs, parent: stream, legStreams: legs).flatMap(\.route)
+        var race = SteelRecording(detail: detail, stream: stream, legRoute: route)
+        race.legs = SteelRecording.legs(of: detail, stream: stream, legStreams: legs)
+        return race
     }
 }

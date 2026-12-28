@@ -78,11 +78,14 @@ struct SteelWeekPage: View {
             )
             .padding(.top, 20)
             if !trips.isEmpty { SteelTripLine(journeys: SteelJourney.gathered(trips), today: today) { open(.trips) } }
-            rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
-            SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
-                .padding(.top, 36)
+            SteelSides(lift: 8) {
+                rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
+            } trailing: {
+                SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
+                    .padding(.top, 36)
+            }
         }
-        .steelColumn()
+        .steelColumn(.wide)
         .padding(.top, 2)
         .padding(.bottom, 32)
     }

@@ -73,7 +73,7 @@ struct GuidedStrengthSetTarget: Identifiable, Equatable, Codable, Sendable {
         let rounded = (value * 10).rounded() / 10
         guard rounded.isFinite else { return String(localized: "— kg") }
         if rounded == rounded.rounded() { return Int(exactly: rounded).map { "\($0) kg" } ?? String(localized: "— kg") }
-        return String(format: String(localized: "%.1f kg"), rounded).replacingOccurrences(of: ".", with: ",")
+        return String(format: String(localized: "%.1f kg"), rounded).replacingOccurrences(of: ".", with: AppLanguage.decimalMark)
     }
 
     /// Volume figure without the unit, for the Strong-style header (`3 590`).

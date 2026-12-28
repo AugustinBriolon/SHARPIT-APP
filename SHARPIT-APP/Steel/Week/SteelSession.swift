@@ -186,10 +186,16 @@ nonisolated enum SteelWords {
     /// « à » before an hour or a load; alone in the catalog, it is the « à » of « de 5 à 6 ».
     static var at: String { String(localized: "à \("")").trimmingCharacters(in: .whitespaces) }
 
-    /// « 18 h », « 18 h 05 ».
-    static func clock(_ hour: Double) -> String {
+    /// The end of « Tu te sens comment ? »: English asks “How do you feel?”, and « comment ? » alone is “how?”.
+    static var feeling: String { AppLanguage.current == .french ? String(localized: "comment ?") : "you feel?" }
+
+    /// « 18 h », « 18 h 05 »; « 18:05 » in English, where « 18 h » is a length.
+    static func clock(_ hour: Double) -> String { clock(hour, in: .current) }
+
+    static func clock(_ hour: Double, in language: AppLanguage) -> String {
         let minutes = Int((hour * 60).rounded())
         let (h, m) = (minutes / 60 % 24, minutes % 60)
+        if language != .french { return "\(h):\(String(format: "%02d", m))" }
         return m == 0 ? String(localized: "\(h) h") : String(localized: "\(h) h \(String(format: "%02d", m))")
     }
 

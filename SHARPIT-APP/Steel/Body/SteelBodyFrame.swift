@@ -90,7 +90,7 @@ struct SteelNightStair: View {
                 ForEach(SteelNightCourse.Depth.allCases, id: \.self) { depth in
                     VStack(alignment: .leading, spacing: 0) {
                         Text(depth.minutes(in: stages).map(SteelBodyWords.minutes) ?? "—").font(SteelType.font(16, weight: .semibold)).tracking(-0.4)
-                        Text(depth.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+                        Text(SteelNightFigures.name(depth, of: stages)).font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .frame(width: names, height: row, alignment: .leading)
                     .accessibilityElement(children: .combine)

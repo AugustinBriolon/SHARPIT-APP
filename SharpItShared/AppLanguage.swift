@@ -40,6 +40,9 @@ nonisolated enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     /// The language this process shows: `fr` or `en`. A device in neither gets English.
     static let current: AppLanguage = AppLanguage(code: Bundle.main.preferredLocalizations.first ?? "en") ?? .english
 
+    /// « 22,5 kg », “22.5 kg”.
+    static let decimalMark = current == .french ? "," : "."
+
     /// Formats in the language shown, with the device's region (decimal comma, week start…).
     static let locale = Locale(languageCode: .init(current.rawValue), languageRegion: Locale.current.region)
 

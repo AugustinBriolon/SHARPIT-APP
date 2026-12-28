@@ -36,26 +36,42 @@ struct SteelDonePage: View {
 
     private enum Leaf: Hashable { case lines }
 
+    /// The sport of a race the whole page reads; nil for the race itself.
+    @State private var leg: Int?
+    private var read: SteelRecording? { store.recording.map { race in leg.flatMap { race.legs[$0] } ?? race } }
+
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var run = 0.0
 
     var body: some View {
         ScrollView {
-            if let recording = store.recording, recording.hasRoute { hero(recording) }
+            if let recording = read, recording.hasRoute { hero(recording).id(recording.groundId) }
             VStack(alignment: .leading, spacing: 0) {
-                if let recording = store.recording {
+                if let recording = read {
                     head(recording).padding(.top, recording.hasRoute ? 20 : 10)
-                    record
-                    reached(recording)
+                    if leg == nil {
+                        record
+                        reached(recording)
+                    }
+                    let order = leg == nil ? SteelDonePart.order(of: recording.detail.type, isLift: recording.detail.isLift) : SteelDonePart.read(of: recording.detail.type)
+                    // What is said of it, then what was measured.
+                    let said = order.prefix { [.felt, .pains, .coach].contains($0) }
+                    SteelSides(lift: 16) {
+                    if let race = store.recording, SteelRace.legs(of: race.detail).count > 1 {
+                        SteelRacedLegs(recording: race, picked: $leg) { open(.activity($0)) }.padding(.top, 24)
+                    }
                     if let score = recording.detail.plannedSession?.analysis?.complianceScore {
                         SteelScore(score: Int(score.rounded()), why: store.asked.flatMap { SteelComparison.why(recording, asked: $0) }).padding(.top, 22)
                     }
                     Group { if recording.detail.isLift { lifted(recording) } else { figures(recording) } }.padding(.top, 28)
-                    let order = SteelDonePart.order(of: recording.detail.type, isLift: recording.detail.isLift)
                     // A panel opens over what stands below its word.
-                    ForEach(Array(order.enumerated()), id: \.element) { index, part in section(part, of: recording).zIndex(part == .felt ? 100 : Double(order.count - index)) }
+                    ForEach(Array(said.enumerated()), id: \.element) { index, part in section(part, of: recording).zIndex(part == .felt ? 100 : Double(order.count - index)) }
+                    } trailing: {
+                        ForEach(Array(order.dropFirst(said.count).enumerated()), id: \.element) { index, part in section(part, of: recording).zIndex(Double(order.count - index)) }
+                    }
                 } else if let failure = store.failure {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Je n’arrive pas à la lire,"), size: 26)
@@ -67,20 +83,20 @@ struct SteelDonePage: View {
                     SteelDonePending()
                 }
             }
-            .steelColumn()
+            .steelColumn(.wide)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }
         .steelScroll()
         // At rest over the map the bar has nothing to hide.
-        .scrollEdgeEffectHidden(store.recording?.hasRoute == true && !isMoved, for: .top)
+        .scrollEdgeEffectHidden(read?.hasRoute == true && !isMoved, for: .top)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, next in isMoved = next }
         // The bar takes the name once the sentence has gone under it.
         .onScrollGeometryChange(for: Bool.self) { [head = headDepth] in $0.contentOffset.y + $0.contentInsets.top > head } action: { _, next in
             withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder = next }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
-        .steelBar(isUnder ? store.recording?.detail.said.name ?? "" : "", choices: menu, openCoach: discuss)
+        .steelBar(isUnder ? read?.detail.said.name ?? "" : "", choices: menu, openCoach: discuss)
         .toolbar {
             if store.recording != nil {
                 ToolbarItem(placement: .topBarTrailing) { Button("Partager", systemImage: "square.and.arrow.up") { isSharing = true } }
@@ -90,13 +106,15 @@ struct SteelDonePage: View {
         .sharpitOnscreenEntity(WidgetSnapshot.link("/activity/\(store.id)"))
         .task { await store.load() }
         .onChange(of: store.recording?.opening, initial: true) { _, kind in if shown == nil || !isKnown(shown) { shown = kind } }
+        // Another sport opens on its own line.
+        .onChange(of: leg) { (from, shown, finger, run) = (nil, read?.opening, nil, 0) }
         .steelSheet(isPresented: $isMapOpen) {
-            if let recording = store.recording {
+            if let recording = read {
                 SteelMapPage(recording: recording, small: moment(recording), kind: shown)
             }
         }
         .steelSheet(isPresented: $isSharing) { if let recording = store.recording { SteelDoneSharePage(recording: recording) } }
-        .steelPush(item: $leaf) { _ in if let recording = store.recording { SteelLinesPage(recording: recording, small: recording.detail.said.name) } }
+        .steelPush(item: $leaf) { _ in if let recording = read { SteelLinesPage(recording: recording, small: recording.detail.said.name) } }
         .steelSheet(item: $checking) { pain in
             if let zones = store.zones { SteelCheckPage(zones: zones, zone: pain.zone, after: store.zoneSession) { await store.checkin(pain, $0) } }
         }
@@ -129,19 +147,19 @@ struct SteelDonePage: View {
 
     /// How far down the sentence stands.
     private var headDepth: CGFloat {
-        store.recording?.hasRoute == true ? SteelDoneHero.height - barHeight + 50 : 60
+        read?.hasRoute == true ? SteelDoneHero.height(isWide: sizeClass == .regular) - barHeight + 50 : 60
     }
 
     private func hero(_ recording: SteelRecording) -> some View {
-        SteelDoneHero(recording: recording, ground: SteelGrounds.shared.ground(of: store.id, for: .head), morph: morph, blend: blend, run: run) { isMapOpen = true }
+        SteelDoneHero(recording: recording, ground: SteelGrounds.shared.ground(of: recording.groundId, for: .head), morph: morph, blend: blend, run: run) { isMapOpen = true }
         // From the very top of the screen: a scroll view starts its content under the bar.
         .padding(.top, -barHeight)
         // The route is run once, when its map is there.
-        .onChange(of: SteelGrounds.shared.ground(of: store.id, for: .head) != nil, initial: true) { _, isThere in
+        .onChange(of: SteelGrounds.shared.ground(of: recording.groundId, for: .head) != nil, initial: true) { _, isThere in
             guard isThere, run == 0 else { return }
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.6)) { run = 1 }
         }
-        .task { await SteelGrounds.shared.cut(store.id, route: recording.route, for: .head) }
+        .task { await SteelGrounds.shared.cut(recording.groundId, route: recording.route, for: .head) }
     }
 
     /// The session in a sentence, as Jour and Saison open, its sign as tall as two lines of it.
@@ -216,7 +234,7 @@ struct SteelDonePage: View {
     // MARK: - The plate, the figures, the line
 
     private func measure(_ kind: SteelMeasure.Kind?) -> SteelMeasure? {
-        kind.flatMap { kind in store.recording?.measures.first { $0.kind == kind } }
+        kind.flatMap { kind in read?.measures.first { $0.kind == kind } }
     }
 
     private func isKnown(_ kind: SteelMeasure.Kind?) -> Bool { measure(kind)?.isDrawn == true }
@@ -285,7 +303,8 @@ struct SteelDonePage: View {
 
     /// What stands behind the line, and how long the axis is against this session.
     private func ghost(for recording: SteelRecording) -> (drawn: SteelTrace.Ghost, axis: Double)? {
-        guard let measure = measure(shown), let done = recording.detail.duration, done > 0 else { return nil }
+        // A plan, or the time before, speaks of the whole race.
+        guard leg == nil, let measure = measure(shown), let done = recording.detail.duration, done > 0 else { return nil }
         if hasPlan {
             // Only an effort is asked: a height or a kilometre is not.
             guard measure.kind == .heart || measure.kind == .power, let asked = store.asked,
@@ -311,7 +330,6 @@ struct SteelDonePage: View {
     private func section(_ part: SteelDonePart, of recording: SteelRecording) -> some View {
         let detail = recording.detail
         switch part {
-        case .legs: if SteelRace.legs(of: detail).count > 1 { SteelRacedLegs(detail: detail) { open(.activity($0)) }.padding(.top, Self.gap) }
         case .felt: felt(recording).padding(.top, Self.gap)
         case .pains: pains
         case .coach: reading(recording).padding(.top, Self.gap)

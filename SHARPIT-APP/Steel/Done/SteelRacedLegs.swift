@@ -15,8 +15,17 @@ nonisolated enum SteelRace {
             : delta < 0 ? String(localized: "\(SteelSeasonWords.gap(delta)) d’avance") : String(localized: "\(SteelSeasonWords.gap(delta)) de retard")
     }
 
+    /// « 1:40 en mouvement, 2:42 à l’arrêt », for a change between two sports.
+    static func pause(_ leg: V1MultisportLeg) -> String? {
+        guard let moving = leg.movingDurationSec, moving > 0, moving < leg.durationSec else { return nil }
+        return String(localized: "\(SteelMeasureWords.clock(moving)) en mouvement, \(SteelMeasureWords.clock(leg.durationSec - moving)) à l’arrêt")
+    }
+
     static func legs(of detail: V1ActivityDetail) -> [V1MultisportLeg] {
-        (detail.raceAnalysis?.legs.map(\.multisportLeg) ?? detail.multisportLegs).filter { $0.durationSec > 0 }
+        let recorded = detail.multisportLegs.filter { $0.durationSec > 0 }
+        let read = (detail.raceAnalysis?.legs.map(\.multisportLeg) ?? []).filter { $0.durationSec > 0 }
+        // The recorded ones say more: the time moving, the climb.
+        return recorded.count >= read.count ? recorded : read
     }
 
     /// « 90 km, 28,3 km/h, 142 battements ».
@@ -34,9 +43,14 @@ nonisolated enum SteelRace {
     }
 }
 
+/// The legs of a race: the one touched is what the whole page then reads.
 struct SteelRacedLegs: View {
-    let detail: V1ActivityDetail
+    let recording: SteelRecording
+    @Binding var picked: Int?
+    /// A sport the race's own recording does not hold opens its session.
     let open: (String) -> Void
+
+    private var detail: V1ActivityDetail { recording.detail }
 
     var body: some View {
         let legs = SteelRace.legs(of: detail)
@@ -44,10 +58,14 @@ struct SteelRacedLegs: View {
             SteelLegsTrack(legs: zip(legs, RaceLegsTimeline.segments(legs)).map { leg, segment in
                 .init(
                     id: segment.id, sport: segment.sport, name: segment.isTransition ? String(localized: "Transition") : segment.label,
-                    seconds: segment.durationSec, note: SteelRace.note(on: leg, sport: segment.sport), activityId: leg.sourceActivityId
+                    seconds: segment.durationSec, note: segment.isTransition ? SteelRace.pause(leg) : SteelRace.note(on: leg, sport: segment.sport), activityId: leg.sourceActivityId
                 )
-            }, open: open)
-            if let analysis = detail.raceAnalysis {
+            }, picked: picked, pickable: Set(recording.legs.keys), pick: { id in withAnimation(.smooth) { picked = id == picked ? nil : id } }, open: open)
+            if picked != nil { SteelSoftButton(String(localized: "Toute la course"), symbol: "arrow.uturn.backward") { withAnimation(.smooth) { picked = nil } } }
+            if picked == nil, let hours = detail.raceAnalysis?.load?.recoveryHours, hours > 0 {
+                SteelItem(String(localized: "À récupérer"), String(localized: "environ \(Int(hours.rounded())) h"))
+            }
+            if picked == nil, let analysis = detail.raceAnalysis {
                 let halves = RaceAnalysisReadout.effortRows(analysis)
                 if !halves.isEmpty {
                     SteelFoldedItem(name: String(localized: "Première et deuxième moitié")) {

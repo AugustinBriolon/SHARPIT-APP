@@ -347,13 +347,14 @@ struct SteelSessionTests {
         for type in [V1ActivityType.run, .bike, .swim, .hike, .triathlon, .strength, .other] {
             let parts = order(type)
             #expect(Set(parts).count == parts.count && common.isSubset(of: parts) && parts.contains(.graphs))
-            #expect(Array(parts.drop { $0 == .legs }.prefix(3)) == [.felt, .pains, .coach])
+            #expect(Array(parts.prefix(3)) == [.felt, .pains, .coach])
         }
         // A swim's sets and lines come right after the coach, a run's kilometres before its load.
         #expect(Array(order(.swim).dropFirst(3).prefix(2)) == [.lanes, .graphs])
         #expect([V1ActivityType.run, .bike, .swim, .hike, .triathlon].allSatisfy { order($0).contains(.muscles) })
         #expect(order(.run).firstIndex(of: .kilometres)! < order(.run).firstIndex(of: .load)!)
-        #expect(order(.triathlon).first == .legs)
+        // One sport of a race: what was measured, and nothing said of the whole.
+        #expect(SteelDonePart.read(of: .bike) == [.zones, .graphs, .kilometres])
         let lift = order(.strength, isLift: true)
         #expect(Array(lift.dropFirst(3).prefix(2)) == [.exercises, .muscles] && common.isSubset(of: lift))
     }

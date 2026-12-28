@@ -99,6 +99,8 @@ struct SteelTimeTests {
         #expect(late.share(of: 8) == 0)
         #expect(late.share(of: 30) == 1)
         #expect(SteelWords.clock(24.5) == "0 h 30")
+        #expect(SteelWords.clock(18, in: .english) == "18:00")
+        #expect(SteelWords.clock(18.5, in: .english) == "18:30")
         // A wake-up missing or read wrong still leaves a day to stand on.
         #expect(SteelDayFacts(bedtime: 9, wake: 2).hours == 4...14)
     }

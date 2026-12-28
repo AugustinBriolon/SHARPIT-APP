@@ -22,10 +22,10 @@ enum SteelCoachDemo {
 
     nonisolated static func json(_ text: String) -> JSONValue { (try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))) ?? .null }
 
-    nonisolated static func text(_ words: String) -> JSONValue { .object(["type": .string("text"), "text": .string(words)]) }
+    nonisolated static func text(_ words: String) -> JSONValue { .object(["type": .string("text"), "text": .string(SteelDemo.said(words))]) }
 
     nonisolated static let proposal = json(#"""
-    {"type":"tool-updatePlannedSession","toolCallId":"change","state":"approval-requested","approval":{"id":"yes"},"input":{"id":"tempo","title":"Course · Tempo","type":"RUN","durationMin":30,"intensity":"TEMPO","startTime":"18:00",
+    {"type":"tool-updatePlannedSession","toolCallId":"change","state":"approval-requested","approval":{"id":"yes"},"input":{"id":"tempo","title":"\#(SteelDemo.said("Course · Tempo"))","type":"RUN","durationMin":30,"intensity":"TEMPO","startTime":"18:00",
      "endurancePrescription":{"blocks":[{"steps":[{"kind":"warmup","minutes":10,"effort":"ENDURANCE"}]},{"steps":[{"kind":"interval","minutes":12,"effort":"TEMPO"}]},{"steps":[{"kind":"cooldown","minutes":8,"effort":"RECOVERY"}]}]}}}
     """#)
 
@@ -91,11 +91,11 @@ private struct SteelDemoTalks: CoachConversationServing {
         let talks: [(String, String, Double)] = [
             ("talked", "Je garde le tempo ?", 0.01), ("trip", "Que faire pendant mon déplacement ?", 1.2), ("back", "Mes épaules enroulées", 2.4), ("week", "Bilan de la semaine", 3.1), ("swim", "Natation, bien poser le bras", 12), ("race", "Reprendre après Versailles", 21),
         ]
-        return talks.map { CoachConversationSummary(id: $0.0, title: $0.1, updatedAt: .now.addingTimeInterval(-$0.2 * 86_400)) }
+        return talks.map { CoachConversationSummary(id: $0.0, title: SteelDemo.said($0.1), updatedAt: .now.addingTimeInterval(-$0.2 * 86_400)) }
     }
 
     func conversation(id: String, token _: String) async throws -> CoachConversation {
-        func asked(_ text: String, _ context: CoachDiscussContext? = nil, photo: Bool = false) -> CoachMessage { CoachMessage(role: .user, text: text, context: context, hadPhoto: photo) }
+        func asked(_ text: String, _ context: CoachDiscussContext? = nil, photo: Bool = false) -> CoachMessage { CoachMessage(role: .user, text: SteelDemo.said(text), context: context, hadPhoto: photo) }
         func said(_ parts: JSONValue...) -> CoachMessage { CoachMessage(role: .assistant, text: CoachUIParts.text(in: parts), parts: parts) }
         let messages: [CoachMessage] = switch id {
         case "plated":
@@ -110,7 +110,7 @@ private struct SteelDemoTalks: CoachConversationServing {
             [asked("Je pars en week-end"), said(SteelCoachDemo.json(#"{"type":"tool-askQuestions","toolCallId":"q","state":"output-available","output":{"ok":true,"schemaVersion":1},"input":{"questions":[{"question":"Tu auras un vélo ?","choices":["Oui","Non","Peut-être"]}]}}"#))]
         default:
             [asked("Comment était ma nuit ?"), said(SteelCoachDemo.json(DemoDataset.coachSleepVsReadiness), SteelCoachDemo.text("Agitée : tu as passé 1 h 36 éveillé. Ta forme tient, mais ne force pas ce soir.")),
-             asked("Jambes lourdes, je garde le tempo ?", CoachDiscussContext(target: .plannedSession(sessionId: "tempo"), label: "Tempo, ce soir")), said(SteelCoachDemo.text("Oui, mais plus court. Douze minutes de tempo suffisent."), SteelCoachDemo.proposal)]
+             asked("Jambes lourdes, je garde le tempo ?", CoachDiscussContext(target: .plannedSession(sessionId: "tempo"), label: SteelDemo.said("Tempo, ce soir"))), said(SteelCoachDemo.text("Oui, mais plus court. Douze minutes de tempo suffisent."), SteelCoachDemo.proposal)]
         }
         return CoachConversation(id: id, messages: messages)
     }

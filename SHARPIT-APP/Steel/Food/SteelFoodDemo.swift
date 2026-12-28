@@ -67,11 +67,11 @@ actor SteelDemoMeals: FoodLogServing {
             V1FoodLogEntry(id: id, meal: meal, productId: id, name: name, grams: grams, kcal: kcal, protein: protein, carbs: carbs, fat: fat, groupId: group.map { _ in "g" }, groupLabel: group, eatenMinute: minute)
         }
         entries = [
-            entry("j", .breakfast, "Jus d’orange", 150, 68, 15, 1, 0, at: 560),
-            entry("d", .lunch, "Dorade", 120, 122, 0, 25, 2, at: 765, group: "Dorade et salade"), entry("l", .lunch, "Salade de lentilles", 250, 188, 28, 12, 4, at: 765, group: "Dorade et salade"),
+            entry("j", .breakfast, SteelDemo.said("Jus d’orange"), 150, 68, 15, 1, 0, at: 560),
+            entry("d", .lunch, SteelDemo.said("Dorade"), 120, 122, 0, 25, 2, at: 765, group: SteelDemo.said("Dorade et salade")), entry("l", .lunch, SteelDemo.said("Salade de lentilles"), 250, 188, 28, 12, 4, at: 765, group: SteelDemo.said("Dorade et salade")),
             entry("g", .lunch, "Gouda", 30, 104, 0, 8, 8, at: 765), entry("t", .lunch, "Tiramisu", 80, 224, 24, 4, 13, at: 765),
-            entry("s", .dinner, "Soupe julienne", 300, 123, 18, 4, 4, at: 1_180), entry("b", .dinner, "Fromage de brebis", 40, 154, 0, 10, 13, at: 1_180), entry("p", .dinner, "Pain", 60, 156, 32, 5, 1, at: 1_180),
-            entry("c", .dinner, "Crémet d’Anjou", 100, 300, 20, 2, 21, at: 1_180), entry("m", .dinner, "Clémentine", 80, 38, 8, 1, 0, at: 1_180),
+            entry("s", .dinner, SteelDemo.said("Soupe julienne"), 300, 123, 18, 4, 4, at: 1_180), entry("b", .dinner, SteelDemo.said("Fromage de brebis"), 40, 154, 0, 10, 13, at: 1_180), entry("p", .dinner, SteelDemo.said("Pain"), 60, 156, 32, 5, 1, at: 1_180),
+            entry("c", .dinner, SteelDemo.said("Crémet d’Anjou"), 100, 300, 20, 2, 21, at: 1_180), entry("m", .dinner, SteelDemo.said("Clémentine"), 80, 38, 8, 1, 0, at: 1_180),
         ]
         func item(_ name: String, _ kcal: Double) -> V1SavedMealItem { V1SavedMealItem(productId: nil, name: name, brand: nil, grams: 100, kcal: kcal, protein: 8, carbs: 30, fat: 8, fiber: nil, sugar: nil) }
         kept = [
@@ -215,8 +215,8 @@ struct SteelDemoTable: NutritionServing {
                 calories: line(1_477, 2_400), protein: line(72, 90), carbohydrates: line(145, 300), fat: line(66, 93), exerciseCalories: 210, calorieBudget: 2_610
             ), fuelDensity: nil, meals: []),
             coachReading: .ready(.init(
-                status: "FINAL", refreshing: false, verdict: .init(headline: "Il te manque des glucides.", tone: .watch),
-                findings: [.init(job: "fuel", text: "145 g sur 300, et une course demain.")], action: .init(text: "Du riz ou du pain avec ta soupe."), flaggedEntries: [.init(meal: "lunch", entry: "Gouda", reason: "diet_conflict")]
+                status: "FINAL", refreshing: false, verdict: .init(headline: SteelDemo.said("Il te manque des glucides."), tone: .watch),
+                findings: [.init(job: "fuel", text: SteelDemo.said("145 g sur 300, et une course demain."))], action: .init(text: SteelDemo.said("Du riz ou du pain avec ta soupe.")), flaggedEntries: [.init(meal: "lunch", entry: "Gouda", reason: "diet_conflict")]
             )),
             history: past.enumerated().map { V1NutritionHistoryDay(date: APIDate.dayString(SteelSeasonDemo.day($0 - 13)), calories: $1, goalCalories: 2_400, adherence: adherence($1)) }
         )

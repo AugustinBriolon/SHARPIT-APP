@@ -130,14 +130,15 @@ Second pass the same day, from build `202612261103`:
 | Change | Verdict | Guideline |
 | --- | --- | --- |
 | Exercises are shown on a scanned body, in the shipped pages too | pass — BodyParts3D, CC Attribution 4.0, credited at the foot of each exercise's page and of the muscles page | 5.2.1 |
-| Exercise programmes for a sore place | **owed before submission** — 1.4 shows them to everyone: no diagnosis, signs that call for a doctor stand first, but a physiotherapist's review was promised first | 1.4.1 |
+| Exercise programmes for a sore place | risk, accepted by the owner on 2026-12-28 — no diagnosis, signs that call for a doctor stand first; no physiotherapist has reviewed them | 1.4.1 |
 | The day's ring coloured by heart rate, steps and energy (`Steel/`) | pass — types already read and declared, read on the iPhone and not sent | 5.1.1, 5.1.3 |
 | Supersets, « Vitesse », starting strength from Semaine | pass — no new permission, background mode or purchase | 2.1, 2.5.1 |
 | The figures redrawn: hands, joints, equipment, the camera of the exercise page | pass — no new data, permission or network call; the scan is still credited where it is shown | 2.1, 5.2.1 |
 
 **Before the App Store submission**, in order:
 
-1. A physiotherapist's signed review of the pain programmes, or the programmes hidden from the build.
+1. The pain programmes ship as they are, shown to everyone: the owner's decision, 2026-12-28, without waiting for a
+   physiotherapist's review.
 2. App Privacy: check that Photos is published.
 3. All the screenshots redone, iPhone and iPad, French and English (list under « Screenshots »): the
    ones online show the first design (2.3.3).

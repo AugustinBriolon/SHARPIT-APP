@@ -70,7 +70,7 @@ nonisolated struct ActivitySplit: Identifiable, Equatable {
                 id: index,
                 distanceLabel: endDistance - startDistance < segmentDistance
                     // Where the split ends, like the whole ones: « 13,8 km », not its own 3,8.
-                    ? String(format: String(localized: "%.1f km"), endDistance / 1_000).replacingOccurrences(of: ".", with: ",")
+                    ? String(format: String(localized: "%.1f km"), endDistance / 1_000).replacingOccurrences(of: ".", with: AppLanguage.decimalMark)
                     : "\(Int(endDistance / 1_000)) km",
                 paceSeconds: pace,
                 variation: (pace / overallPace - 1) * 100,

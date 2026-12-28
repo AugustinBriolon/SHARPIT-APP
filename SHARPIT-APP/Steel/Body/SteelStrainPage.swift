@@ -13,7 +13,7 @@ struct SteelStrainPage: View {
 
     var body: some View {
         SteelDayLeaf(
-            day: shown, marker: store.day.marker(.effort),
+            day: shown, marker: store.day.marker(.effort), width: .wide,
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: String(localized: "Ton effort"), symbol: "flame"))) },
             refresh: { await store.day.read(shown) }, select: { turned = $0 }
         ) { page($0) }
@@ -25,15 +25,18 @@ struct SteelStrainPage: View {
     private func page(_ day: String) -> some View {
         let effort = store.day.reads[day]?.effort
         if let effort {
+            SteelSides(lift: 28) {
             SteelAnswer(value: EffortReadout.strain(effort.strain.score), of: String(localized: "sur \(EffortReadout.strainScale)")) {
                 SteelWhy(lead: "", word: word(effort).capitalizedStart, reasons: reasons(effort), size: 22)
             }
             scale(effort).padding(.top, 10)
             warnings(effort, day)
             origin(effort)
-            week(effort)
-            fitness(effort, day)
-            past(day)
+            } trailing: {
+                week(effort)
+                fitness(effort, day)
+                past(day)
+            }
         } else {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ton effort")) { Task { await store.day.read(day) } }
         }

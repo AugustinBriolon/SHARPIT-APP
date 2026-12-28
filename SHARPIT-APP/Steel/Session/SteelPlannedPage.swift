@@ -61,8 +61,8 @@ struct SteelPlannedPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 sentence.padding(.top, 10)
-                if !isLift { line.padding(.top, 22) }
-                VStack(alignment: .leading, spacing: 0) {
+                SteelSides(lift: 10) {
+                    if !isLift { line.padding(.top, 22) }
                     if isLift {
                         let exercises = edit.draft.exercises.filter(\.isNamed)
                         SteelWorkedMuscles(loads: SteelMuscleLoad.of(exercises)).padding(.top, 22)
@@ -73,6 +73,7 @@ struct SteelPlannedPage: View {
                         let loads = SteelMuscleLoad.of(edit.sport)
                         if !loads.isEmpty { SteelWorkedMuscles(loads: loads).padding(.vertical, 28) }
                     }
+                } trailing: {
                     change
                     watch
                     routines
@@ -81,7 +82,7 @@ struct SteelPlannedPage: View {
                     figures.padding(.top, 36)
                 }
             }
-            .steelColumn()
+            .steelColumn(.wide)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }
