@@ -194,6 +194,18 @@ Pass of 2026-12-29 on the pages of « Toi » (guidelines read the same day):
 | --- | --- | --- |
 | « Tes objectifs » and « Tes aliments » are pages of their own, opened from « Toi » | pass — the same goals and foods, arranged; nothing new asked, sent or sold | 2.1, 5.1.1 |
 
+Pass of 2026-12-29 on the day's decision, the coach and Garmin's credit (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Today's change of plan is settled in the coach's sheet over Jour, at a length the athlete chooses, and can be taken back | pass — nothing new asked, sent or sold; the coach answers behind the same AI consent and never writes the plan itself | 2.1, 5.1.2(i) |
+| The effort a length leads to is shown against the athlete's zone | pass — a training load of the app's own, no health measure nor accuracy claimed | 1.4.1 |
+| Two buttons on the morning's notification | pass — they name no length, direction nor health figure, ask for the unlock, and the same choice stands in the app | 4.5.4, 2.5.16 |
+| Answers given while the coach still writes are carried out; the mark only counts messages | pass — a dead end removed | 2.1 |
+| « Garmin » and the watch's model beside its measures | pass — the credit Garmin's API Brand Guidelines ask for, only on what a Garmin watch measured | 5.2.1, 5.2.2 |
+| « Body Battery » as the name of the watch's own measure | risk, unchanged — to be asked of Garmin before an App Store submission; no bar to TestFlight | 5.2.1 |
+| Maps, rings, texts and lines on iPad and iPhone | pass — display only | 2.1 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
@@ -205,7 +217,9 @@ Review notes to add for 1.4:
 > Jour, sous les quatre mesures : une courbe de la journée. « Body Battery » est la mesure de la montre Garmin de
 > l'utilisateur, reçue avec son accord par le Garmin Connect Developer Program. Sans elle, la courbe s'appelle
 > « Énergie » : une estimation calculée d'après la fréquence cardiaque et le sommeil, indiquée comme telle, sans
-> valeur médicale. Semaine : une séance faite porte une coche et, si elle était prévue, sa note sur 100.
+> valeur médicale. Semaine : une séance faite porte une coche et, si elle était prévue, sa
+> conformité au plan. Jour, certains matins : le coach propose d'alléger ou de renforcer la séance ; la proposition se règle dans
+> une feuille, ou par deux boutons sur la notification du matin.
 
 ## Version 1.1 — App Review gate (2026-12-03)
 
