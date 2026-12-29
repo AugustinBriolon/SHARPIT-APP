@@ -27,8 +27,6 @@ struct SteelBatteryPart: View {
 
     let battery: SteelBattery
     let figures: Figures
-    /// What a touch beside the curve opens; nil where the page is already the one.
-    var open: (() -> Void)?
 
     /// The ten minutes under the finger.
     @State private var finger: Int?
@@ -47,7 +45,7 @@ struct SteelBatteryPart: View {
         if factor != nil || !shown.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 if let factor, let now = battery.levels.last {
-                    door { SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"), trailing: battery.said(at: finger) ?? String(localized: "\(now) sur 100")).monospacedDigit() }
+                    SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"), trailing: battery.said(at: finger) ?? String(localized: "\(now) sur 100")).monospacedDigit().accessibilityElement(children: .combine)
                     SteelLane(factor: factor, ink: .moss, height: 110, read: finger, reading: read, glance: { place in
                         read(place)
                         glances += 1
@@ -55,18 +53,17 @@ struct SteelBatteryPart: View {
                     .padding(.top, 12)
                     if !battery.isMeasured { Text("Calculée d’après ton cœur et ta nuit").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 6) }
                 }
-                door {
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(shown) { figure in
-                            HStack(alignment: .center, spacing: 10) {
-                                Image(systemName: figure.symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(figure.ink.color).frame(width: 26).accessibilityHidden(true)
-                                SteelFact(value: figure.value, name: figure.name)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(shown) { figure in
+                        HStack(alignment: .center, spacing: 10) {
+                            Image(systemName: figure.symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(figure.ink.color).frame(width: 26).accessibilityHidden(true)
+                            SteelFact(value: figure.value, name: figure.name)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.top, factor == nil ? 0 : 18)
                 }
+                .padding(.top, factor == nil ? 0 : 18)
+                .accessibilityElement(children: .combine)
             }
             // A point touched is read for a moment.
             .task(id: glances) {
@@ -74,15 +71,6 @@ struct SteelBatteryPart: View {
                 try? await Task.sleep(for: .seconds(2))
                 if !Task.isCancelled { finger = nil }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func door(@ViewBuilder _ content: () -> some View) -> some View {
-        if let open {
-            Button(action: open) { content().contentShape(.rect) }.buttonStyle(.plain).accessibilityElement(children: .combine)
-        } else {
-            content().accessibilityElement(children: .combine)
         }
     }
 

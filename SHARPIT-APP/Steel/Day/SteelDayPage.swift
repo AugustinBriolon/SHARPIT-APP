@@ -206,7 +206,7 @@ struct SteelDayPage: View {
             }
             if let read = store.reads[day] {
                 let signals = read.effort?.composition.signals
-                SteelBatteryPart(battery: read.battery, figures: .day(steps: signals?.steps, stress: signals?.stress)) { open(.gauge(.effort)) }
+                SteelBatteryPart(battery: read.battery, figures: .day(steps: signals?.steps, stress: signals?.stress))
                     .steelRises()
             }
         }
