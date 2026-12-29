@@ -107,7 +107,7 @@ private struct SteelFoodDay: View {
     @ViewBuilder
     private var sentence: some View {
         let eaten = store.eaten.kcal
-        if store.log.phase != .ready, !store.log.hasEntries, store.day == nil {
+        if store.lacksDay {
             if let failure = store.failure ?? store.log.failure {
                 VStack(alignment: .leading, spacing: 6) {
                     SteelWordFlow {
@@ -174,6 +174,8 @@ private struct SteelFoodDay: View {
                         Text(aim.map { "/ \(Int($0.rounded())) g" } ?? "g").font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                     }
                     .fixedSize()
+                    .redacted(reason: store.lacksDay ? .placeholder : [])
+                    .accessibilityHidden(store.lacksDay)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -228,7 +230,7 @@ private struct SteelFoodDay: View {
                 let isEmpty = section.entries.isEmpty, isSkipped = store.log.isSkipped(section.meal)
                 let marked = SteelFoodStore.flagLine(store.flags(in: section.meal))
                 Button { leaf = isEmpty && !isSkipped ? .add(section.meal) : .meal(section.meal) } label: {
-                    SteelItem(name: SteelFoodWords.meal(section.meal), note: isSkipped ? String(localized: "sauté") : isEmpty ? String(localized: "rien de noté") : line(marked, section.entries.map(\.name)), mark: SteelEngraving(mark: .letters(NutritionReadout.mealEmoji(section.meal.rawValue)))) {
+                    SteelItem(name: SteelFoodWords.meal(section.meal), note: isSkipped ? String(localized: "sauté") : isEmpty ? String(localized: "rien de noté") : line(marked, section.entries.map(\.name)), mark: SteelEngraving(mark: .letters(NutritionReadout.mealEmoji(section.meal.rawValue))), lacksNote: store.lacksMeals && !isSkipped) {
                         if !isEmpty { SteelEnergy(kcal: section.kcal) } else if !isSkipped { Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).opacity(0.6) }
                     }
                     .lineLimit(marked == nil ? 2 : 3)

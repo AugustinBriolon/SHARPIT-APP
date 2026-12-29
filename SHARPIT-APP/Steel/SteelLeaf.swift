@@ -79,6 +79,8 @@ struct SteelItem<Trailing: View>: View {
     var note: String?
     var mark: SteelEngraving?
     var isStrong = false
+    /// The note is not known yet: only its place shows.
+    var lacksNote = false
     @ViewBuilder let trailing: Trailing
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -90,7 +92,10 @@ struct SteelItem<Trailing: View>: View {
             layout {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name).font(SteelType.font(16, weight: .medium))
-                    if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
+                    if let note {
+                        Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                            .redacted(reason: lacksNote ? .placeholder : []).accessibilityHidden(lacksNote)
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

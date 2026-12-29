@@ -127,6 +127,14 @@ struct SteelFoodTests {
         #expect(abs(store.food.eaten.kcal - before - 122.4) < 0.2)
     }
 
+    /// « Rien de noté » was said of meals nobody had read yet.
+    @Test @MainActor func mealsNotReadAreNotSaidEmpty() async {
+        let store = SteelBodyDemo.store()
+        #expect(store.food.lacksMeals && store.food.lacksDay)
+        await store.food.load()
+        #expect(!store.food.lacksMeals && !store.food.lacksDay)
+    }
+
     @Test @MainActor func theGoalCountsTheTraining() async {
         let store = SteelBodyDemo.store()
         await store.food.load()

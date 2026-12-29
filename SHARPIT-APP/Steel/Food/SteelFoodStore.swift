@@ -103,6 +103,11 @@ final class SteelFoodStore {
 
     // MARK: - The day
 
+    /// The meals are not read, yet or at all: a blank one is not known to be empty.
+    var lacksMeals: Bool { log.phase != .ready && !log.hasEntries }
+    /// Nor does the server's own total say what was eaten.
+    var lacksDay: Bool { lacksMeals && day == nil }
+
     /// What was eaten, from the foods on screen: the server's own total arrives a moment later.
     var eaten: SteelMacros {
         log.hasEntries ? SteelMacros(log.entries) : day?.day.map { SteelMacros(kcal: $0.calories, carbs: $0.carbohydrates, protein: $0.protein, fat: $0.fat) } ?? .zero
