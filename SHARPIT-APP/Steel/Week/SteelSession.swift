@@ -29,10 +29,18 @@ nonisolated struct SteelSession: Identifiable, Hashable, Sendable {
     var shape: [Stretch]?
     /// The sport as the watch named it, once done.
     var watched: String?
+    /// How close to the plan it was, out of 100; nil for a session no plan asked for.
+    var score: Int?
 
     var face: SteelSport { .of(sport, key: watched) }
     var look: SteelSeatLook { .init(symbol: face.symbol, state: state, ink: face.ink) }
     var canMove: Bool { plannedId != nil && state != .done }
+    /// The score stands where the length does: the length then opens the line under the name.
+    var line: String? {
+        guard score != nil else { return detail }
+        let said = [minutes.map(SteelWords.duration), detail?.lowercasedFirst].compactMap(\.self)
+        return said.isEmpty ? nil : said.joined(separator: ", ")
+    }
 }
 
 nonisolated extension V1ActivityType {
@@ -104,9 +112,9 @@ enum SteelSessionReading {
             id: id, activityId: item.id, sport: item.type,
             name: title.name,
             minutes: item.duration.map { Int(($0 / 60).rounded()) },
-            detail: done.complianceScore.map { String(localized: "Conformité \(Int($0.rounded()))") } ?? title.detail,
+            detail: done.verdict.flatMap(SessionVerdict.init(rawValue:))?.label ?? title.detail,
             day: weekday(item.date, calendar), hour: hour(of: item.date, calendar), state: .done,
-            effort: item.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62, watched: item.sport
+            effort: item.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62, watched: item.sport, score: done.complianceScore.map { Int($0.rounded()) }
         )
     }
 

@@ -375,7 +375,7 @@ private struct SteelWeekRow: View {
 
     private var content: some View {
         HStack(alignment: .top, spacing: 12) {
-            SteelSportTile(sport: session.face, type: session.sport, isDimmed: isMissed)
+            SteelSessionTile(session: session)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(when).font(SteelType.note).foregroundStyle(SharpitColor.slate)
@@ -394,6 +394,7 @@ private struct SteelWeekRow: View {
                     SteelLine(shape: shape, height: 26).frame(maxWidth: lineWidth, alignment: .leading).padding(.top, 8)
                 }
             }
+            if let score = session.score { SteelScoreRing(score: score, size: 44) }
         }
         .multilineTextAlignment(.leading)
         .contentShape(.rect)
@@ -403,7 +404,7 @@ private struct SteelWeekRow: View {
 
     private var line: String? {
         if let change { return change.reason }
-        return session.detail
+        return session.line
     }
 
     @ViewBuilder
@@ -412,7 +413,7 @@ private struct SteelWeekRow: View {
         if let change, change.isKept {
             if let was { Text(was).font(SteelType.note).strikethrough().opacity(0.66) }
             Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(17, weight: .semibold)).tracking(-0.4)
-        } else if let was, !isMissed {
+        } else if let was, !isMissed, session.score == nil {
             Text(was).font(SteelType.font(17, weight: .semibold)).tracking(-0.4)
         }
     }

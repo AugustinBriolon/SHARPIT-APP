@@ -192,6 +192,24 @@ struct SteelSportTile: View {
     }
 }
 
+/// A session's sign in a list: the same one planned or done, a check beside it once done.
+struct SteelSessionTile: View {
+    let session: SteelSession
+
+    var body: some View {
+        SteelSportTile(sport: session.face, type: session.sport, isDimmed: session.state == .missed)
+            .overlay(alignment: .bottomTrailing) {
+                if session.state == .done {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 17, weight: .semibold))
+                        .symbolRenderingMode(.palette).foregroundStyle(SharpitColor.card, SharpitColor.foreground)
+                        .background(SharpitColor.card, in: .circle.inset(by: -2))
+                        .offset(x: 3, y: 3)
+                        .accessibilityLabel("faite")
+                }
+            }
+    }
+}
+
 private struct SteelTileGround: ViewModifier {
     let ink: Color?
     let isGlass: Bool

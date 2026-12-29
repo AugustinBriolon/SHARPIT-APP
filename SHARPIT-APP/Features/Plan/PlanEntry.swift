@@ -152,6 +152,8 @@ struct PlanExecutedEntry: Hashable {
     let plannedTitle: String?
     /// 0…100. Present only when the session was analysed against its plan.
     let complianceScore: Double?
+    /// How it went against the plan, in the server's code (`SessionVerdict`).
+    var verdict: String? = nil
 }
 
 enum PlanEntryBuilder {
@@ -179,13 +181,14 @@ enum PlanEntryBuilder {
         let executed = activities.filter { !inDoneBrick.contains($0.id) }.map { activity in
             let matchingPlanned = planned.first { session in session.realizes(activity) }
             let title = activity.plannedSession?.title ?? matchingPlanned?.title ?? (matchingPlanned != nil ? matchingPlanned?.displayType : nil)
-            let score = activity.plannedSession?.analysis?.complianceScore
+            let analysis = activity.plannedSession?.analysis
 
             return PlanEntry.executed(
                 PlanExecutedEntry(
                     activity: activity,
                     plannedTitle: title,
-                    complianceScore: score
+                    complianceScore: analysis?.complianceScore,
+                    verdict: analysis?.verdict
                 )
             )
         }

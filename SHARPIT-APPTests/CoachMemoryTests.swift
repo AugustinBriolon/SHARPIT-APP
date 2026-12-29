@@ -489,3 +489,11 @@ private final class RefusingCoachMemoryClient: CoachMemoryServing, @unchecked Se
     #expect(note.isComplete)
     #expect(note.input().label == nil)
 }
+
+@Test func theTripsAlreadyOverAreReadApart() throws {
+    let trip = #"{"id":"t","type":"TRAVEL","locationLabel":"Lyon","startDate":"2026-12-21","endDate":"2026-12-27"}"#
+    let read = try JSONDecoder().decode(CoachMemorySnapshot.self, from: Data(#"{"entries":[],"profileContext":"","pastTrips":[\#(trip)]}"#.utf8))
+    #expect(read.entries.isEmpty && read.pastTrips.map(\.id) == ["t"])
+    // A server before SHARPIT ADR-245 says nothing of them.
+    #expect(try JSONDecoder().decode(CoachMemorySnapshot.self, from: Data(#"{"entries":[],"profileContext":""}"#.utf8)).pastTrips.isEmpty)
+}

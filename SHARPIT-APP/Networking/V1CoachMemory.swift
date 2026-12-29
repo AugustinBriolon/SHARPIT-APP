@@ -189,15 +189,18 @@ nonisolated struct CoachMemorySnapshot: Codable, Sendable, Equatable {
     var entries: [CoachMemoryEntry]
     var activeId: String?
     var profileContext: String
+    /// The trips already over, the latest first (SHARPIT ADR-245): looked back on, never planned around.
+    var pastTrips: [CoachMemoryEntry]
 
     enum CodingKeys: String, CodingKey {
-        case entries, activeId, profileContext
+        case entries, activeId, profileContext, pastTrips
     }
 
-    init(entries: [CoachMemoryEntry] = [], activeId: String? = nil, profileContext: String = "") {
+    init(entries: [CoachMemoryEntry] = [], activeId: String? = nil, profileContext: String = "", pastTrips: [CoachMemoryEntry] = []) {
         self.entries = entries
         self.activeId = activeId
         self.profileContext = profileContext
+        self.pastTrips = pastTrips
     }
 
     init(from decoder: Decoder) throws {
@@ -205,6 +208,7 @@ nonisolated struct CoachMemorySnapshot: Codable, Sendable, Equatable {
         entries = (try? container.decode([CoachMemoryEntry].self, forKey: .entries)) ?? []
         activeId = try container.decodeIfPresent(String.self, forKey: .activeId)
         profileContext = (try? container.decodeIfPresent(String.self, forKey: .profileContext)) ?? ""
+        pastTrips = (try? container.decode([CoachMemoryEntry].self, forKey: .pastTrips)) ?? []
     }
 }
 

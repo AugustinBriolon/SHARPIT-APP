@@ -225,7 +225,7 @@ struct SteelMemoryPage: View {
     /// Gone by, out of the way and still there to be forgotten.
     @ViewBuilder
     private var over: some View {
-        let past = entries([.travel, .constraint, .injury]).filter { Self.isOver($0) }
+        let past = (memory.pastTrips + entries([.travel, .constraint, .injury]).filter { Self.isOver($0) }).sorted { $0.startDate < $1.startDate }
         if !past.isEmpty {
             SteelFoldedItem(name: String(localized: "Passé")) {
                 VStack(spacing: 0) { ForEach(past.reversed()) { row($0) } }.foregroundStyle(.primary)
@@ -396,6 +396,12 @@ struct SteelTripsPage: View {
                 }
             }
             SteelSoftButton(String(localized: "Un départ"), symbol: "plus") { leaf = .new }.padding(.top, 26)
+            if !memory.pastTrips.isEmpty {
+                SteelHead(title: String(localized: "Passé")).padding(.top, 30)
+                ForEach(memory.pastTrips) { entry in
+                    Button { leaf = .entry(entry) } label: { SteelMemoryRow(entry: entry) }.buttonStyle(.plain)
+                }
+            }
         }
         .steelSheet(item: $leaf) { leaf in
             Group {

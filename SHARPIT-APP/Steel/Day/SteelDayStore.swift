@@ -24,6 +24,8 @@ final class SteelDayStore {
         /// The heart through the day, from Apple Health.
         var beats: [SteelBeat] = []
         var moves: [SteelMove] = []
+        /// The battery through the day.
+        var battery = SteelBattery()
         /// The server answered, or could not.
         var isAsked = false
     }
@@ -37,7 +39,7 @@ final class SteelDayStore {
     private var fedDay: String?
     private let meals: any NutritionServing
     private let heart: any SteelHeartReading
-    /// The watch's own, by the server; nil for a demo, whose heart is made up.
+    /// The watch's own, by the server; a demo makes it up or has none.
     private let pulse: (any DayHeartServing)?
     private let signals: any SleepServing & RecoveryServing & EffortServing
     private let wellness: any WellnessServing
@@ -56,7 +58,7 @@ final class SteelDayStore {
         tokenProvider: @escaping () async throws -> String,
         modelContext: ModelContext?
     ) {
-        self.pulse = pulse
+        self.pulse = signals as? any DayHeartServing ?? pulse
         self.today = TodayStore(client: today, tokenProvider: tokenProvider, modelContext: modelContext)
         self.nutrition = NutritionTodayStore(client: nutrition, tokenProvider: tokenProvider, modelContext: modelContext)
         self.status = ActivityStatusStore(client: status, tokenProvider: tokenProvider)
@@ -111,6 +113,7 @@ final class SteelDayStore {
         reads[day] = known
         if known.beats.isEmpty, let kept = await SharpitLastAnswer.recalled({ [pulse] in try await pulse?.dayHeart(day, token: "") }), let kept, reads[day]?.beats.isEmpty == true {
             reads[day]?.beats = SteelBeat.read(kept)
+            reads[day]?.battery = SteelBattery(kept)
         }
         // Side by side: one after the other, the rings waited for Apple Health, then for the heart.
         async let own: Void = readPhone(day)
@@ -131,6 +134,7 @@ final class SteelDayStore {
     private func readHeart(_ day: String, token: String) async {
         guard let watched = try? await SharpitLastAnswer.keeping({ [pulse] in try await pulse?.dayHeart(day, token: token) }) else { return }
         reads[day, default: Read()].beats = SteelBeat.merged(SteelBeat.read(watched), reads[day]?.beats ?? [])
+        reads[day, default: Read()].battery = SteelBattery(watched)
     }
 
     private func readServer(_ day: String) async {

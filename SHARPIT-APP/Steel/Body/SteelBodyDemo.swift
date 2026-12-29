@@ -101,7 +101,20 @@ private struct SteelBodyDemoPage: View {
 }
 
 /// The day of the other demos, with the history the body's pages stand on.
-struct SteelDemoBodyDay: SteelDayServing, AdaptationServing {
+struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing {
+    /// Filled by the night, spent by the day, the watch off for a while.
+    func dayHeart(_: String, token _: String) async throws -> V1DayHeart {
+        Self.battery(until: 21)
+    }
+
+    nonisolated static func battery(until end: Double, source: String = "garmin") -> V1DayHeart {
+        V1DayHeart(slotMinutes: 10, bpm: [], battery: (0..<144).map { slot in
+            let hour = Double(slot) / 6
+            guard hour < end, !(9.3...10.4).contains(hour) else { return nil }
+            return Int(hour < 7 ? 34 + hour * 7.4 : 86 - (hour - 7) * 3.4 - (hour > 12.5 ? 9 : 0))
+        }, batterySource: source)
+    }
+
     private let base = SteelDemoDay(state: .day)
 
     func today(trainingDayId: String, token: String) async throws -> V1TodayResponse { try await base.today(trainingDayId: trainingDayId, token: token) }

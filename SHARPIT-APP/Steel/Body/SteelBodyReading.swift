@@ -48,6 +48,14 @@ nonisolated struct SteelFactor: Equatable, Sendable {
         axis = Self.ticks(dates, now: now, calendar: calendar)
     }
 
+    /// A level through one day, slot by slot from midnight, the hours under it.
+    init?(day slots: [Int?]) {
+        guard slots.compactMap(\.self).count > 1 else { return nil }
+        values = slots.map { $0.map(Double.init) }
+        usual = slots.map { _ in nil }
+        axis = [0.0, 6, 12, 18].map { Tick(name: SteelWords.clock($0), at: $0 / 24) }
+    }
+
     /// Weeks, each the mean of its days.
     init?(weeks points: [CorpsPoint], last count: Int, floor: Double, calendar: Calendar = .current) {
         let weeks = Dictionary(grouping: points) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? $0.date }

@@ -211,7 +211,11 @@ actor SteelDemoMemory: CoachMemoryServing {
         entries.insert(CoachMemoryEntry(id: "crossed", type: .travel, locationLabel: "Saint-Germain-en-Laye, France", startDate: .now, endDate: .now.addingTimeInterval(86_400), trainingConstraint: .reduced), at: 1)
     }
 
-    func snapshot(token _: String) async throws -> CoachMemorySnapshot { CoachMemorySnapshot(entries: entries, activeId: nil, profileContext: words) }
+    func snapshot(token _: String) async throws -> CoachMemorySnapshot { 
+        CoachMemorySnapshot(entries: entries, activeId: nil, profileContext: words, pastTrips: [
+            CoachMemoryEntry(id: "gone", type: .travel, locationLabel: "Strasbourg, France", startDate: .now.addingTimeInterval(-8 * 86_400), endDate: .now.addingTimeInterval(-4 * 86_400)),
+        ])
+    }
     func saveProfileContext(_ context: String, token _: String) async throws { words = context }
     func createEntry(_ input: CreateCoachMemoryInput, token _: String) async throws -> CoachMemoryEntry {
         let made = entry(UUID().uuidString, input)

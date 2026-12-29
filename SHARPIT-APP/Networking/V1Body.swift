@@ -169,10 +169,14 @@ nonisolated protocol DaySeriesServing: Sendable {
 }
 
 /// The heart through one day as the watch sent it to the server, a mean a slot from midnight; nil where it
-/// read nothing (SHARPIT ADR-223).
+/// read nothing (SHARPIT ADR-223); beside it the battery, the watch's own or SHARPIT's reading of the heart (ADR-244, 246);
+/// absent from an older server.
 nonisolated struct V1DayHeart: Decodable, Sendable, Equatable {
     let slotMinutes: Int
     let bpm: [Int?]
+    var battery: [Int?]? = nil
+    /// « garmin » as measured, « sharpit » as computed.
+    var batterySource: String? = nil
 }
 
 nonisolated protocol DayHeartServing: Sendable {

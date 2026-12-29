@@ -32,6 +32,7 @@ struct SteelStrainPage: View {
             scale(effort).padding(.top, 10)
             warnings(effort, day)
             origin(effort)
+            SteelBatteryPart(battery: store.day.reads[day]?.battery ?? .init(), figures: .ends).padding(.top, 36)
             } trailing: {
                 week(effort)
                 fitness(effort, day)

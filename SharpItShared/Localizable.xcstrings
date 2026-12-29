@@ -78913,6 +78913,22 @@
           }
         }
       }
+    },
+    "Calculée d’après ton cœur et ta nuit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worked out from your heart and your night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculée d’après ton cœur et ta nuit"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

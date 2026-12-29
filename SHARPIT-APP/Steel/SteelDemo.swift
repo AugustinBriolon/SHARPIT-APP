@@ -153,8 +153,13 @@ struct SteelDemoHost: View {
     }
 }
 
-struct SteelDemoDay: SteelDayServing, SteelHeartReading {
+struct SteelDemoDay: SteelDayServing, SteelHeartReading, DayHeartServing {
     let state: SteelDemo
+
+    /// Computed on the day of rest, the watch's own on the others.
+    func dayHeart(_: String, token _: String) async throws -> V1DayHeart {
+        SteelDemoBodyDay.battery(until: 21, source: state == .rest ? "sharpit" : "garmin")
+    }
 
     /// A quiet morning, a walk at noon, a tense hour, and the watch left aside for a while.
     func beats(on day: Date) async -> [SteelBeat] {
@@ -446,6 +451,10 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
         var done = [V1ActivityListItem(id: "ride", type: .bike, date: ago(2), title: String(localized: "Vélo, tempo"), duration: 4_500, load: 62, rpe: 6)]
         if state == .done || state == .day {
             done.append(V1ActivityListItem(id: "easy", type: .bike, date: ago(0), title: String(localized: "Vélo"), duration: 1_500, load: 18, rpe: 2))
+        }
+        if state == .week {
+            let read = V1PlannedSessionAnalysis(complianceScore: 75, verdict: "LONGER", summary: nil, remarks: nil, strengths: nil, improvements: nil, scoreTags: nil, recommendation: nil, physicalReassessments: nil)
+            done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0), title: String(localized: "Tempo"), duration: 2_412, load: 47, rpe: 4, distanceM: 7_410, plannedSession: .init(id: "asked", title: SteelDemo.said("Course · Tempo"), analysis: read)))
         }
         if state == .ran || state == .done { done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0), title: String(localized: "Tempo"), duration: 2_412, load: 47, rpe: 4, distanceM: 7_410)) }
         if state == .chained {

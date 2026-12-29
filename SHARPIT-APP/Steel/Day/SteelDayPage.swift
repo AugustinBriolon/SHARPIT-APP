@@ -204,6 +204,14 @@ struct SteelDayPage: View {
                 // This day's own, and no other: what comes tomorrow is on Semaine.
                 ForEach(facts.sessions) { session in done(session).steelRises() }
             }
+            if let read = store.reads[day] {
+                let signals = read.effort?.composition.signals
+                Button { open(.gauge(.effort)) } label: {
+                    SteelBatteryPart(battery: read.battery, figures: .day(steps: signals?.steps, stress: signals?.stress)).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .steelRises()
+            }
         }
     }
 
@@ -288,18 +296,19 @@ struct SteelSessionLine: View {
     var body: some View {
         Button(action: open) {
             HStack(alignment: .top, spacing: 12) {
-                SteelSportTile(sport: session.face, type: session.sport, isDimmed: session.state == .missed)
+                SteelSessionTile(session: session)
                 VStack(alignment: .leading, spacing: 2) {
                     if let when { Text(when).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(session.name).font(SteelType.font(18, weight: .semibold))
                         Spacer(minLength: 8)
-                        if let minutes = session.minutes { Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold)).layoutPriority(1) }
+                        if let minutes = session.minutes, session.score == nil { Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold)).layoutPriority(1) }
                     }
-                    if let detail = session.detail { Text(detail).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                    if let line = session.line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     if session.state == .ahead, let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
                 }
                 .frame(minHeight: 44, alignment: .leading)
+                if let score = session.score { SteelScoreRing(score: score, size: 44) }
             }
             .multilineTextAlignment(.leading)
             .contentShape(.rect)

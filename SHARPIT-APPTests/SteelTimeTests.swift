@@ -341,4 +341,27 @@ struct SteelTimeTests {
         #expect(store.today.phase != .loading)
         #expect(store.isWaitingForData == (state == .empty))
     }
+
+    @Test("A session the plan asked for carries its score, its length then opening its line; another has none")
+    func aScoreStandsForTheLength() {
+        let planned = V1ActivityPlannedSession(id: "p", title: "Course · Tempo", analysis: V1PlannedSessionAnalysis(
+            complianceScore: 74.6, verdict: "LONGER", summary: nil, remarks: nil, strengths: nil, improvements: nil, scoreTags: nil, recommendation: nil, physicalReassessments: nil
+        ))
+        func read(_ planned: V1ActivityPlannedSession?) -> SteelSession? {
+            let run = V1ActivityListItem(id: "a", type: .run, date: .now, title: "Tempo", duration: 2_520, plannedSession: planned)
+            return PlanEntryBuilder.entries(planned: [], activities: [run]).first.map { SteelSessionReading.session(from: $0) }
+        }
+        #expect(read(planned)?.score == 75 && read(planned)?.line == "42 min, plus long")
+        #expect(read(nil)?.score == nil && read(nil)?.line == read(nil)?.detail)
+    }
+
+    @Test("A battery is drawn over its whole day, holes kept, and not at all without a level")
+    func theBatteryOfADay() throws {
+        let factor = try #require(SteelFactor(day: [80, nil, 78, nil]))
+        #expect(factor.values == [80, nil, 78, nil] && factor.axis.map(\.at) == [0, 0.25, 0.5, 0.75])
+        #expect(SteelFactor(day: []) == nil && SteelFactor(day: [nil, 60]) == nil)
+        // Only a computed one is told apart: a server that says no source sent the watch's.
+        #expect(SteelBattery(V1DayHeart(slotMinutes: 10, bpm: [], battery: [60, nil], batterySource: "sharpit")) == SteelBattery(slots: [60, nil], isMeasured: false))
+        #expect(SteelBattery(V1DayHeart(slotMinutes: 10, bpm: [], battery: [60])).isMeasured && SteelBattery(V1DayHeart(slotMinutes: 10, bpm: [54])).levels.isEmpty)
+    }
 }

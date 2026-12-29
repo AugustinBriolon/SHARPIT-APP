@@ -43,6 +43,8 @@ final class CoachMemoryStore {
         snapshot.entries
     }
 
+    var pastTrips: [CoachMemoryEntry] { snapshot.pastTrips }
+
     func load() async {
         guard !isLoading else { return }
         isLoading = true
@@ -141,6 +143,7 @@ final class CoachMemoryStore {
     func deleteEntry(id: String) async {
         var current = snapshot
         current.entries.removeAll { $0.id == id }
+        current.pastTrips.removeAll { $0.id == id }
         self.snapshot = current
         do {
             try await SharpitRetry.run {

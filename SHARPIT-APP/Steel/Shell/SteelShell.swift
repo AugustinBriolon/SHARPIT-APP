@@ -189,7 +189,7 @@ private struct SteelPages: View {
             }
             Tab(ShellTab.plan.steelName, systemImage: ShellTab.plan.steelSymbol, value: ShellTab.plan) {
                 stack(.plan) {
-                    SteelWeekPage(plan: plan, weeks: weeks, editor: editor, offer: offer, trips: coach.memory.entries.filter { $0.type == .travel }, news: day.today.isToday ? day.fold : nil, tests: me.tests, open: open)
+                    SteelWeekPage(plan: plan, weeks: weeks, editor: editor, offer: offer, trips: coach.memory.entries.filter { $0.type == .travel } + coach.memory.pastTrips, news: day.today.isToday ? day.fold : nil, tests: me.tests, open: open)
                 }
             }
             Tab(ShellTab.activity.steelName, systemImage: ShellTab.activity.steelSymbol, value: ShellTab.activity) {
