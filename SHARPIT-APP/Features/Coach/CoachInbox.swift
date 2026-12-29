@@ -10,7 +10,7 @@ nonisolated struct V1CoachInbox: Decodable, Equatable, Sendable {
     let conversationId: String?
     /// When each inbox message arrived, ISO 8601 in UTC, newest first.
     let recent: [String]
-    /// What each of them is about, in the same order; nil from a server older than SHARPIT ADR-247.
+    /// What each of them is about, in the same order; nil from a server older than SHARPIT ADR-248.
     var kinds: [String]?
 
     /// What is counted as mail: the morning's proposal is read live from the day, not from its message.

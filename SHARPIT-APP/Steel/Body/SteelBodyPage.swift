@@ -106,11 +106,24 @@ struct SteelBodyPage: View {
 
     private var isRegular: Bool { sizeClass == .regular }
 
+    /// Large where its panels still say their names beside it: with the sidebar open, half an iPad mini is an iPhone.
+    @ViewBuilder
     private var figure: some View {
+        if isRegular {
+            ViewThatFits(in: .horizontal) {
+                figure(isLarge: true)
+                figure(isLarge: false)
+            }
+        } else {
+            figure(isLarge: false)
+        }
+    }
+
+    private func figure(isLarge: Bool) -> some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 24)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
             SteelHuman(muscles: store.muscles.reading?.muscles ?? [], shape: SteelHumanShape(store.sex, chosen: shape), turntable: turntable) { _ in store.leaf = .muscles }
-                .frame(width: isRegular ? 230 : 168, height: isRegular ? 480 : 350)
+                .frame(width: isLarge ? 230 : 168, height: isLarge ? 480 : 350)
                 .background(alignment: .bottom) { SteelFloor() }
                 .accessibilityAddTraits(.isButton)
             VStack(spacing: 10) {
