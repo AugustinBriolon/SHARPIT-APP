@@ -189,7 +189,7 @@ struct SteelDonePage: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 Label {
-                    Text([SteelMomentLines.time(of: detail), SteelMomentLines.place(of: detail)].compactMap(\.self).joined(separator: ", ")).fixedSize(horizontal: false, vertical: true)
+                    Text(SteelMomentLines.time(of: detail)).fixedSize(horizontal: false, vertical: true)
                 } icon: { Image(systemName: "calendar").frame(width: 18) }
                 if let credit = detail.credit {
                     Label { Text(credit) } icon: { Image("Provider/Garmin").resizable().scaledToFit().frame(width: 16, height: 16).clipShape(.rect(cornerRadius: 4, style: .continuous)).frame(width: 18).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 } }
