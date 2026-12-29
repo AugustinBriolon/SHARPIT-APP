@@ -206,6 +206,14 @@ Pass of 2026-12-29 on the day's decision, the coach and Garmin's credit (guideli
 | « Body Battery » as the name of the watch's own measure | risk, unchanged — to be asked of Garmin before an App Store submission; no bar to TestFlight | 5.2.1 |
 | Maps, rings, texts and lines on iPad and iPhone | pass — display only | 2.1 |
 
+Second pass of 2026-12-29 on the day's decision, the one commit since `9d0a86f2` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| The proposal names its cause, with the morning's recovery score | pass — an index of the app's own, already shown on Jour; no accuracy nor medical claim | 1.4.1 |
+| A session's check is green or gold, with « Comme prévu », in place of a percent; softer haptics under the grip | pass — display only | 2.1 |
+| The morning notification's buttons are reworded | pass — still no health figure in them | 4.5.4 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
