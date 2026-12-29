@@ -203,12 +203,12 @@ private struct SteelPages: View {
             }
             Tab(value: ShellTab.coach, role: Self.apart) {
                 stack(.coach) {
-                    SteelCoachPage(store: coach, facts: coachFacts, food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], open: open, wayBack: wayBack)
+                    SteelCoachPage(store: coach, facts: coachFacts, food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], open: open, day: coachDay, wayBack: wayBack)
                 }
             } label: {
                 SteelCoachSign(spin: spin)
             }
-            .badge(inbox?.unreadCount ?? 0)
+            .badge((inbox?.unreadCount ?? 0) + (day.isOfferNew ? 1 : 0))
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -234,7 +234,10 @@ private struct SteelPages: View {
                 // Once the page stands: read as it comes, they redraw it in its move.
                 try? await Task.sleep(for: .milliseconds(700))
                 bodily.settle(.fuel)
-                await bodily.zones.load()
+                async let sore: Void = bodily.zones.load()
+                // The proposal it opens on is the day's, as it stands now.
+                async let today: Void = day.load()
+                _ = await (sore, today)
             }
         }
         .onChange(of: router.pendingActivityId, initial: true) { _, id in
@@ -564,8 +567,30 @@ private struct SteelPages: View {
         return SteelCoachFacts(
             hour: hour, pain: pain.map { .init(name: $0.title, levels: $0.readings.compactMap { $0.severity.map(Double.init) }, since: $0.readings.first?.date) },
             nightMinutes: day.sleep?.durationMin, nightTarget: day.sleep?.targetMin,
-            session: next.flatMap { session in session.plannedId.map { .init(id: $0, name: session.name, hour: session.hour) } }, talksFood: features?.isOn(.nutrition) ?? true
+            session: next.flatMap { session in session.plannedId.map { .init(id: $0, name: session.name, hour: session.hour) } }, talksFood: features?.isOn(.nutrition) ?? true,
+            instruction: day.fold(on: TrainingDayId.today())?.plate.safeInstruction,
+            offer: day.offer.map { .init(isEasier: $0.direction == .down, why: $0.why) }, answer: offerAnswer
         )
+    }
+
+    /// Today's, once nothing newer waits.
+    private var offerAnswer: SteelOfferAnswer? {
+        day.offer == nil ? day.offerAnswer.flatMap { $0.day == TrainingDayId.today() ? $0 : nil } : nil
+    }
+
+    private var coachDay: SteelCoachDay {
+        let offer = day.offer.map { proposal in
+            let item = planned(proposal.sessionId), sport = proposal.sessionType.flatMap(V1ActivityType.init(rawValue:)) ?? item?.activityType
+            let name = sport.map { SteelSessionReading.titled(item?.title, sport: $0).name } ?? item?.title
+            return SteelDayOffer(proposal: proposal, name: name ?? String(localized: "Ta séance"), hour: item.flatMap { SteelSessionReading.clock($0.startTime) })
+        }
+        let day = day, router = router
+        return SteelCoachDay(
+            offer: offer, answer: offerAnswer, isNew: day.isOfferNew, asksFeeling: day.hasFeeling == false && offerAnswer == nil, seen: { day.offerSeen() }
+        ) { accept in
+            // Not tied to the page: closing it must not cut the answer.
+            Task { if await day.answerOffer(accept: accept, name: offer?.name ?? "") { router.noteCalendarChanged() } }
+        }
     }
 
     /// The next race's town, for the page that sells Pro.

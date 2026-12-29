@@ -159,8 +159,18 @@ struct SteelDemoHost: View {
     }
 }
 
-struct SteelDemoDay: SteelDayServing, SteelHeartReading, DayHeartServing {
+/// The made-up proposal, gone once it is answered; new at each launch.
+actor SteelDemoOffer {
+    static let shared = SteelDemoOffer()
+    nonisolated let id = UUID().uuidString
+    private(set) var isWaiting = true
+    func answer() { isWaiting = false }
+}
+
+struct SteelDemoDay: SteelDayServing, SteelHeartReading, DayHeartServing, MorningProposalServing {
     let state: SteelDemo
+
+    func respondToMorningProposal(decisionId _: String, accept _: Bool, token _: String) async throws { await SteelDemoOffer.shared.answer() }
 
     /// Computed on the day of rest, the watch's own on the others.
     func dayHeart(_: String, token _: String) async throws -> V1DayHeart {
@@ -194,9 +204,9 @@ struct SteelDemoDay: SteelDayServing, SteelHeartReading, DayHeartServing {
             day.planHorizon = .init(startDate: SteelPlanDemo.day(7), sessionCount: 4)
             day.travelConflict = .init(travelId: "t", type: .travel, name: "Lyon", startDate: SteelPlanDemo.day(1), endDate: SteelPlanDemo.day(2), trainingConstraint: .allCases[0], sessionCount: 2)
         }
-        if state == .proposal {
+        if state == .proposal, await SteelDemoOffer.shared.isWaiting {
             day.morningProposal = V1TodayMorningProposal(
-                decisionId: "d", sessionId: "tempo", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
+                decisionId: SteelDemoOffer.shared.id, sessionId: "tempo", sessionType: "RUN", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
                 why: String(localized: "Ta nuit a été courte."), from: .init(durationMin: 40), to: .init(durationMin: 30), evidence: [
                     V1BodySignal(label: String(localized: "Sommeil"), value: "6 h 36", reference: "8 h 09", status: .low),
                     V1BodySignal(label: String(localized: "VFC"), value: "56 ms", reference: "69 ms", status: .low),

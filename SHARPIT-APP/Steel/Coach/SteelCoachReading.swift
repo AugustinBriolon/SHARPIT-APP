@@ -23,6 +23,16 @@ nonisolated struct SteelCoachFacts: Equatable, Sendable {
     /// Today's next session.
     var session: Session?
     var talksFood = true
+    /// The day's verdict, in the server's own words.
+    var instruction: String?
+    /// Why the night changes today's session, while the proposal waits; what was answered, once it is.
+    var offer: Offer?
+    var answer: SteelOfferAnswer?
+
+    struct Offer: Equatable, Sendable {
+        var isEasier: Bool
+        var why: String
+    }
 }
 
 /// A question the athlete can send with one touch.
@@ -56,6 +66,17 @@ enum SteelCoachReading {
     /// One thing worth bringing up, or nothing at all: the coach never makes up a reason to talk.
     static func opening(_ facts: SteelCoachFacts) -> SteelCoachOpening {
         let week = CoachDiscuss.describe(.planning(horizonDays: 7))
+        // What waits for an answer comes before anything else.
+        if let offer = facts.offer {
+            return SteelCoachOpening(lead: offer.isEasier ? String(localized: "On allège aujourd’hui ?") : String(localized: "On en fait un peu plus ?"), why: offer.why)
+        }
+        if let answer = facts.answer {
+            let lead = !answer.isAccepted ? String(localized: "On garde ton plan,") : answer.isEasier ? String(localized: "C’est allégé,") : String(localized: "C’est renforcé,")
+            return SteelCoachOpening(
+                lead: lead, word: String(localized: "comment la faire ?"), question: String(localized: "Comment bien faire ma séance d’aujourd’hui ?"),
+                context: about(.init(id: answer.sessionId, name: answer.name))
+            )
+        }
         if let pain = facts.pain, pain.levels.count > 2, let last = pain.levels.last, let worst = pain.levels.max(), worst >= 3, last <= 1 {
             let from = [pain.name, pain.since.map(SteelBodyWords.shortDay)].compactMap(\.self).joined(separator: ", ")
             return SteelCoachOpening(
@@ -75,10 +96,10 @@ enum SteelCoachReading {
         if let session = facts.session {
             return SteelCoachOpening(
                 lead: "\(session.name)" + (session.hour.map { " \(SteelWords.at) \(SteelWords.clock($0))" } ?? "") + ",", word: String(localized: "comment la faire ?"),
-                question: String(localized: "Comment bien faire ma séance d’aujourd’hui ?"), context: about(session)
+                question: String(localized: "Comment bien faire ma séance d’aujourd’hui ?"), context: about(session), why: facts.instruction
             )
         }
-        return SteelCoachOpening(lead: String(localized: "Dis-moi tout."))
+        return SteelCoachOpening(lead: String(localized: "Dis-moi tout."), why: facts.instruction)
     }
 
     static func hints(_ facts: SteelCoachFacts) -> [SteelCoachHint] {
@@ -95,6 +116,12 @@ enum SteelCoachReading {
         hints.append(.init(text: String(localized: "Ajuste ma semaine"), symbol: "calendar", ink: .moss, context: week))
         hints.append(.init(text: String(localized: "Comment va ma forme ?"), symbol: "chart.line.uptrend.xyaxis", ink: .plum, context: CoachDiscuss.describe(.today)))
         return hints
+    }
+
+    /// The thread is about today's proposal: begun from it, or left on the message that announced it.
+    nonisolated static func speaksOfOffer(_ messages: [CoachMessage], on day: String) -> Bool {
+        if let first = messages.first(where: { $0.role == .user })?.context, first.target == .morningBrief(trainingDayId: day) { return true }
+        return messages.last.map { CoachInboxAction.isMorning($0, on: day) } ?? false
     }
 
     private static func about(_ session: SteelCoachFacts.Session) -> CoachDiscussContext {

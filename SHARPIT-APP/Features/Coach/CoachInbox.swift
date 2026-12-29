@@ -10,6 +10,14 @@ nonisolated struct V1CoachInbox: Decodable, Equatable, Sendable {
     let conversationId: String?
     /// When each inbox message arrived, ISO 8601 in UTC, newest first.
     let recent: [String]
+    /// What each of them is about, in the same order; nil from a server older than SHARPIT ADR-247.
+    var kinds: [String]?
+
+    /// What is counted as mail: the morning's proposal is read live from the day, not from its message.
+    var mail: [String] {
+        guard let kinds, kinds.count == recent.count else { return recent }
+        return zip(recent, kinds).filter { $1 != "morning" }.map(\.0)
+    }
 }
 
 nonisolated protocol CoachInboxServing: Sendable {
@@ -66,7 +74,7 @@ final class CoachInboxStore {
               let inbox = try? await client.inbox(token: bearer)
         else { return }
         conversationId = inbox.conversationId
-        recent = inbox.recent
+        recent = inbox.mail
     }
 
     /// The athlete has the inbox on screen: everything in it is read.
@@ -100,7 +108,8 @@ struct CoachInboxAction: Equatable {
     let destination: NotificationDestination
 
     init?(message: CoachMessage) {
-        guard message.role == .assistant,
+        // The proposal itself stands in the thread while it waits; past its day the way to it led nowhere.
+        guard message.role == .assistant, !Self.isMorning(message),
               let action = message.stored?["metadata"]?["inbox"]?["action"],
               let label = action["label"]?.string, !label.isEmpty,
               let userInfo = action.foundationObject as? [String: Any],
@@ -108,5 +117,10 @@ struct CoachInboxAction: Equatable {
         else { return nil }
         self.label = label
         self.destination = destination
+    }
+
+    nonisolated static func isMorning(_ message: CoachMessage, on day: String? = nil) -> Bool {
+        guard let inbox = message.stored?["metadata"]?["inbox"], inbox["kind"]?.string == "morning" else { return false }
+        return day.map { inbox["key"]?.string == "morning:\($0)" } ?? true
     }
 }

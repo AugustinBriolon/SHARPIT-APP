@@ -262,7 +262,9 @@ struct SteelDayPage: View {
     }
 
     private func answer(_ accept: Bool) {
-        Task { if await store.today.respondToMorningProposal(accept: accept) { open(.planChanged) } }
+        guard let proposal = store.offer else { return }
+        let name = sessions.first { $0.plannedId == proposal.sessionId }?.name ?? String(localized: "Ta séance")
+        Task { if await store.answerOffer(accept: accept, name: name) { open(.planChanged) } }
     }
 
     private func act(on action: SteelDaySentence.Action) {

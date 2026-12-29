@@ -57,6 +57,13 @@ private actor StubInbox: CoachInboxServing {
         #expect(store.unreadCount == 2)
     }
 
+    /// The morning's proposal is read live from the day: counted here too, one proposal made two marks.
+    @Test func theMorningProposalIsNotMail() async throws {
+        let inbox = try JSONDecoder().decode(V1CoachInbox.self, from: Data(#"{"conversationId":"c1","recent":["b","a"],"kinds":["morning","weekly"]}"#.utf8))
+        #expect(inbox.mail == ["a"])
+        #expect(twoMessages.mail == twoMessages.recent)
+    }
+
     @Test func theInboxDecodesWithoutAConversation() throws {
         let inbox = try JSONDecoder().decode(V1CoachInbox.self, from: Data(#"{"apiVersion":1,"conversationId":null,"recent":[]}"#.utf8))
         #expect(inbox.conversationId == nil)
@@ -88,6 +95,31 @@ private actor StubInbox: CoachInboxServing {
             "url": .string("/plan/review"),
         ]))))
         #expect(action.destination == .weeklyReview)
+    }
+
+    /// « Voir la proposition » led to Jour, whatever was open there, and to nothing once the day was over.
+    @Test func theMorningMessageLeadsNowhereElse() {
+        let message = CoachMessage(
+            role: .assistant, text: "Je te propose un ajustement.",
+            stored: .object(["metadata": .object(["inbox": .object([
+                "kind": .string("morning"), "key": .string("morning:2026-12-29"),
+                "action": .object(["label": .string("Voir la proposition"), "url": .string("/today")]),
+            ])])])
+        )
+        #expect(CoachInboxAction(message: message) == nil)
+        #expect(SteelCoachReading.speaksOfOffer([message], on: "2026-12-29"))
+        #expect(!SteelCoachReading.speaksOfOffer([message], on: "2026-12-30"))
+        let asked = CoachMessage(role: .user, text: "Pourquoi ?", context: CoachDiscuss.describe(.morningBrief(trainingDayId: "2026-12-30")))
+        #expect(SteelCoachReading.speaksOfOffer([asked, CoachMessage(role: .assistant, text: "Ta nuit.")], on: "2026-12-30"))
+        #expect(!SteelCoachReading.speaksOfOffer([], on: "2026-12-30"))
+    }
+
+    /// Opened from a notification, the day showed under the page left open over it.
+    @Test func aWayToTheDayClosesWhatStoodOverIt() {
+        let router = ShellRouter()
+        router.open(.tab(.today))
+        #expect(router.pendingTodayPage == .overview)
+        #expect(router.selectedTab == .today)
     }
 
     @Test func anOrdinaryAnswerOffersNothing() {

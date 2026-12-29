@@ -147,6 +147,8 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 - Not drawn, because the server does not send it: reading a food's label by the camera, a target that goes down toward a weight.
 - Demos: `fuel|meal|dish|serving|told|scan|aiming|diet|crafted|cooking`, `journal|effects|signals|morning`.
 
+**Today's proposal is answered in the coach** (`SteelOfferCard`, SHARPIT ADR-247; the athlete, 2026-12-29: its message led to Jour, under whatever page was open there, and never changed). Read live from the day (`SteelDayStore.offer`), it stands on the empty thread and at the foot of the talk about it, and Jour asks the same one: answered in either, it waits in neither. A new one opens a conversation of its own on arriving, never under the eyes, and is what the bar's mark counts. A question asked in front of it carries « Brief du matin », which tells the coach about it. A way to Jour closes what stood over it.
+
 **What the coach keeps** (`SteelMemoryPage`, 2026-12-25) opens on how much it knows and on a field to tell it more, then the athlete's words in a few lines, their body, the days apart, their habits, when it writes, and an example of what was never told; what is over folds away. A held row is corrected or forgotten. Its sign is the brain everywhere.
 
 **Jour's bar holds the journal and the state, no menu**; « comment ? » opens the whole morning page at once. **On « Toi » a setting is a row** (name, what is chosen, the others behind it), never a sentence: « Je te parle avec les sigles » was not understood.

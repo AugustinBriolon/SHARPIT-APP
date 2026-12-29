@@ -66,6 +66,8 @@ enum LocalAccountData {
         SteelFoodSigns.shared.erase()
         defaults.removeObject(forKey: PhotoSendingPreference.storageKey)
         defaults.removeObject(forKey: SteelAgeLog.key)
+        defaults.removeObject(forKey: SteelOfferAnswer.key)
+        defaults.removeObject(forKey: SteelDayStore.seenOfferKey)
         defaults.removeObject(forKey: SteelHumanShape.key)
         defaults.removeObject(forKey: ownerKey)
         WidgetSnapshotPublisher.erase()

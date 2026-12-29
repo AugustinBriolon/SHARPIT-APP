@@ -150,3 +150,39 @@ private func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> 
     #expect(decoded.evidence?.first?.days?.first?.value == 420)
     #expect(decoded.evidence?.first?.high == nil)
 }
+
+#if DEBUG
+/// The coach and Jour answer the same proposal: once answered from one, it waits in neither.
+@Test @MainActor func aProposalAnsweredIsKeptForTheDayAndAskedNoMore() async {
+    let store = SteelDemo.dayStore(.proposal)
+    await store.load()
+    let decision = store.offer?.decisionId
+    #expect(decision != nil)
+    #expect(store.isOfferNew)
+    store.offerSeen()
+    #expect(!store.isOfferNew)
+    _ = await store.answerOffer(accept: true, name: "Tempo")
+    #expect(store.offer == nil)
+    #expect(store.offerAnswer?.decisionId == decision)
+    #expect(store.offerAnswer?.isAccepted == true)
+    #expect(SteelOfferAnswer.kept(on: TrainingDayId.today())?.decisionId == decision)
+    #expect(SteelOfferAnswer.kept(on: "2000-01-01") == nil)
+    UserDefaults.standard.removeObject(forKey: SteelOfferAnswer.key)
+}
+#endif
+
+/// What waits for an answer is what the coach opens on; answered, it says what was decided.
+@Test @MainActor func theCoachOpensOnTheProposal() {
+    var facts = SteelCoachFacts(hour: 8, session: .init(id: "s", name: "Tempo", hour: 18), instruction: "Reste facile.")
+    #expect(SteelCoachReading.opening(facts).why == "Reste facile.")
+    facts.offer = .init(isEasier: true, why: "Ta nuit a été courte.")
+    #expect(SteelCoachReading.opening(facts).why == "Ta nuit a été courte.")
+    #expect(SteelCoachReading.opening(facts).question == nil)
+    facts.offer = nil
+    let answer = SteelOfferAnswer(day: "2026-12-29", decisionId: "d", sessionId: "s", name: "Tempo", isAccepted: true, isEasier: true, minutes: 30)
+    facts.answer = answer
+    #expect(SteelCoachReading.opening(facts).context?.target == .plannedSession(sessionId: "s"))
+    var refused = answer
+    refused.isAccepted = false
+    #expect(SteelOfferSettled.said(answer) != SteelOfferSettled.said(refused))
+}

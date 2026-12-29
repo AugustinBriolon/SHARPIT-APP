@@ -14,6 +14,10 @@ final class SteelDayStore {
     private(set) var reads: [String: Read] = [:]
     /// This morning's answer, nil until it is known whether there is one.
     private(set) var hasFeeling: Bool?
+    /// What became of today's proposal.
+    private(set) var offerAnswer = SteelOfferAnswer.kept(on: TrainingDayId.today())
+    private var seenOffer = UserDefaults.standard.string(forKey: SteelDayStore.seenOfferKey)
+    static let seenOfferKey = "sharpit.dayOffer.seen"
 
     struct Read {
         var sleep: V1SleepResponse?
@@ -59,7 +63,7 @@ final class SteelDayStore {
         modelContext: ModelContext?
     ) {
         self.pulse = signals as? any DayHeartServing ?? pulse
-        self.today = TodayStore(client: today, tokenProvider: tokenProvider, modelContext: modelContext)
+        self.today = TodayStore(client: today, proposals: today as? any MorningProposalServing ?? SharpitClient(), tokenProvider: tokenProvider, modelContext: modelContext)
         self.nutrition = NutritionTodayStore(client: nutrition, tokenProvider: tokenProvider, modelContext: modelContext)
         self.status = ActivityStatusStore(client: status, tokenProvider: tokenProvider)
         self.signals = signals
@@ -204,11 +208,43 @@ final class SteelDayStore {
         })
     }
 
+    // MARK: - Today's proposal
+
+    /// The proposal waiting for today, whatever day Jour was left on.
+    var offer: V1TodayMorningProposal? {
+        let waiting = fold(on: TrainingDayId.today())?.morningProposal
+        return waiting?.decisionId == offerAnswer?.decisionId ? nil : waiting
+    }
+
+    /// One the athlete has not had on screen yet.
+    var isOfferNew: Bool { offer.map { $0.decisionId != seenOffer } ?? false }
+
+    func offerSeen() {
+        guard isOfferNew, let offer else { return }
+        seenOffer = offer.decisionId
+        UserDefaults.standard.set(offer.decisionId, forKey: Self.seenOfferKey)
+    }
+
+    /// Answers it, from Jour as from the coach. Returns whether the plan changed.
+    func answerOffer(accept: Bool, name: String) async -> Bool {
+        guard let offer else { return false }
+        // The store of the day answers for the day it shows.
+        if !today.isToday { await select(day: .now) }
+        offerAnswer = SteelOfferAnswer(
+            day: TrainingDayId.today(), decisionId: offer.decisionId, sessionId: offer.sessionId, name: name,
+            isAccepted: accept, isEasier: offer.direction == .down, minutes: offer.to.durationMin
+        )
+        let hasChanged = await today.respondToMorningProposal(accept: accept)
+        // Not taken by the server: it is asked again.
+        if hasChanged != accept || fold(on: TrainingDayId.today())?.morningProposal?.decisionId == offer.decisionId { offerAnswer = nil } else { offerAnswer?.keep() }
+        return hasChanged
+    }
+
     // MARK: - Read
 
     var fold: TodayFold? { fold(on: today.dayId) }
 
-    private func fold(on day: String) -> TodayFold? {
+    func fold(on day: String) -> TodayFold? {
         if case .loaded(let fold) = today.phase, fold.trainingDayId == day { return fold }
         return TrainingDayId.date(day).flatMap(today.knownFold(on:))
     }
@@ -232,7 +268,7 @@ final class SteelDayStore {
             sessions: sessions,
             status: day == TrainingDayId.today() ? status.current : .active,
             race: fold?.race.flatMap { $0.result == nil ? $0.title : nil },
-            proposal: fold?.morningProposal.map {
+            proposal: fold?.morningProposal.flatMap { $0.decisionId == offerAnswer?.decisionId ? nil : $0 }.map {
                 .init(isEasier: $0.direction == .down, minutes: $0.to.durationMin, why: $0.why)
             },
             instruction: fold?.plate.safeInstruction,

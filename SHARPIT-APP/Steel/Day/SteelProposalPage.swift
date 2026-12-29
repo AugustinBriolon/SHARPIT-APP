@@ -11,14 +11,11 @@ struct SteelProposalPage: View {
         SteelLeaf(small: name) {
             SteelSentence(proposal.why, size: 26).padding(.top, 14)
             SteelSentence(question, size: 26).padding(.top, 2)
-            if let shapes = proposal.shapes { drawing(shapes).padding(.top, 26) }
+            if let shapes = proposal.shapes { SteelProposalDrawing(shapes: shapes).padding(.top, 26) }
             Text(proposal.changeSummary).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
             if let evidence = proposal.evidence, !evidence.isEmpty {
                 SteelHead(title: String(localized: "Ce que dit ton corps")).padding(.top, 32)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 26, alignment: .topLeading)], alignment: .leading, spacing: 26) {
-                    ForEach(BodySignalReadout.ordered(evidence).prefix(4), id: \.label, content: rule)
-                }
-                .padding(.top, 10)
+                SteelProposalEvidence(evidence: evidence).padding(.top, 10)
             }
             SteelSoftButton(keepTitle) { say(false) }.padding(.top, 34)
         } action: {
@@ -39,9 +36,14 @@ struct SteelProposalPage: View {
         answer(accept)
         dismiss()
     }
+}
 
-    /// The session as planned in plain steel, the one offered over it, both on the longer one's time.
-    private func drawing(_ shapes: V1SessionShapes) -> some View {
+/// The session as planned in plain steel, the one offered over it, both on the longer one's time.
+struct SteelProposalDrawing: View {
+    let shapes: V1SessionShapes
+    var height: CGFloat = 120
+
+    var body: some View {
         let most = max((shapes.from + shapes.to).map(\.cost).max() ?? 1, 0.01)
         func stretches(_ steps: [V1SessionShapes.Step]) -> [SteelSession.Stretch] {
             // The server gives what a minute costs, which grows as the square of the effort.
@@ -53,11 +55,22 @@ struct SteelProposalPage: View {
             ZStack(alignment: .bottomLeading) {
                 SteelBlocks(stretches: stretches(shapes.from).map { ($0.seconds, $0.effort, 0.12) }, isDark: false, ink: SharpitColor.foreground)
                     .frame(width: proxy.size.width * was / whole)
-                SteelLine(shape: stretches(shapes.to), height: 120).frame(width: proxy.size.width * now / whole)
+                SteelLine(shape: stretches(shapes.to), height: height).frame(width: proxy.size.width * now / whole)
             }
         }
-        .frame(height: 120)
+        .frame(height: height)
         .accessibilityHidden(true)
+    }
+}
+
+/// What the body said, each figure against the athlete's own range.
+struct SteelProposalEvidence: View {
+    let evidence: [V1BodySignal]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 26, alignment: .topLeading)], alignment: .leading, spacing: 26) {
+            ForEach(BodySignalReadout.ordered(evidence).prefix(4), id: \.label, content: rule)
+        }
     }
 
     private func rule(_ signal: V1BodySignal) -> some View {

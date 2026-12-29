@@ -9,6 +9,8 @@ struct SteelCoachPage: View {
     /// The open pains and injuries, told to the body.
     let pains: [V1SensitiveZone]
     let open: SteelOpener
+    /// Today's proposal, live.
+    var day = SteelCoachDay()
     /// The bar folded into one button; nil where the bar stays.
     var wayBack: SteelWayBack?
 
@@ -39,6 +41,8 @@ struct SteelCoachPage: View {
     /// The coach's own button, at the foot of the screen, where the page comes from.
     @State private var button = CGPoint(x: 350, y: 822)
     @State private var dictation = CoachDictation()
+    /// How long the thread was when the proposal was answered: said there, it is not said again further down.
+    @State private var settledAt: Int?
     @FocusState private var isWriting: Bool
     @Environment(ShellRouter.self) private var router
     @Environment(ProStore.self) private var pro: ProStore?
@@ -91,7 +95,12 @@ struct SteelCoachPage: View {
                 }
             }
             .sheet(isPresented: $isAskingPro, onDismiss: { Task { await talk.refreshQuota(force: true) } }) { if let pro { SteelProPage(store: pro) } }
-            .task(id: visits) { if visits > 0 { await store.readAhead() } }
+            .task(id: visits) {
+                guard visits > 0 else { return }
+                showOffer(isArriving: true)
+                await store.readAhead()
+            }
+            .onChange(of: day.offer?.proposal.decisionId) { showOffer(isArriving: false) }
             .task(id: router.pendingCoachContext) { takeSubject() }
             .task(id: [visits, inbox?.unreadCount ?? 0]) { if visits > 0 { await openInbox() } }
             // Its tab touched again: the thread goes to its latest.
@@ -162,7 +171,7 @@ struct SteelCoachPage: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 if talk.isEmpty {
-                    SteelCoachStart(facts: facts, isHere: isHere, button: button, ask: ask).transition(.opacity)
+                    SteelCoachStart(facts: facts, day: day, isHere: isHere, button: button, ask: ask, open: open).transition(.opacity)
                         // Dimmed, not gone: under the next page two texts are not read at once, and nothing stands blank.
                         .opacity(unfolds ? 0.2 : 1).animation(unfolds ? .easeOut(duration: 0.12) : nil, value: unfolds)
                 }
@@ -175,6 +184,7 @@ struct SteelCoachPage: View {
                     if !turns.current.isEmpty { Color.clear.containerRelativeFrame(.vertical) { length, _ in max(0, length - 40) } }
                     VStack(alignment: .leading, spacing: 18) {
                         ForEach(turns.current) { turn($0) }
+                        if !talk.isReplying, SteelCoachReading.speaksOfOffer(talk.messages, on: TrainingDayId.today()) { offered }
                         if let failure = talk.failure {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
@@ -217,6 +227,20 @@ struct SteelCoachPage: View {
         .onChange(of: talk.endAnchorRevision) { if !talk.isEmpty { go(to: CoachThreadLayout.endId, anchor: .bottom) } }
     }
 
+    /// Today's proposal under the talk about it, still to be answered.
+    @ViewBuilder
+    private var offered: some View {
+        if let offer = day.offer {
+            SteelOfferCard(offer: offer) { accept in
+                settledAt = talk.messages.count
+                day.settle(accept)
+            }
+            .transition(.opacity)
+        } else if let answer = day.answer, settledAt == talk.messages.count {
+            SteelOfferSettled(answer: answer, open: open).transition(.opacity)
+        }
+    }
+
     private func turn(_ message: CoachMessage) -> some View {
         SteelTurn(
             store: store, food: food, message: message,
@@ -252,6 +276,8 @@ struct SteelCoachPage: View {
         dictation.stop()
         isWriting = false
         guard talk.canSend else { return }
+        // Asked in front of the proposal, a question is about it: the coach reads it, and it stays in the thread.
+        if talk.isEmpty, day.offer != nil, talk.pendingContext == nil { talk.attach(brief) }
         rises = true
         // Not tied to the page: closing it must not cut the answer.
         Task { await talk.send() }
@@ -266,11 +292,32 @@ struct SteelCoachPage: View {
 
     /// Brought from another page: its subject, and the question already touched there.
     private func takeSubject() {
-        if let context = router.consumeCoachContext() { talk.attach(context) }
+        if let context = router.consumeCoachContext() {
+            // The morning's notification opens on the day itself, not at the foot of an older talk.
+            if context == brief, !isBusy, !SteelCoachReading.speaksOfOffer(talk.messages, on: TrainingDayId.today()) { talk.startNewConversation() }
+            talk.attach(context)
+        }
         guard let question = router.consumeCoachQuestion() else { return }
         talk.draft = question
         // Over an answer or a proposal waiting it stays in the field: sent, it would refuse the proposal.
         if !talk.isReplying, !talk.hasPendingApproval { send() }
+    }
+
+    private var brief: CoachDiscussContext { CoachDiscuss.describe(.morningBrief(trainingDayId: TrainingDayId.today())) }
+
+    private var isBusy: Bool {
+        talk.isReplying || talk.hasPendingApproval || !talk.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || talk.pendingContext != nil
+            || router.pendingCoachContext != nil || router.pendingCoachQuestion != nil
+    }
+
+    /// A new proposal opens a thread of its own on arriving, the last one kept in the history; never under the eyes.
+    private func showOffer(isArriving: Bool) {
+        guard router.selectedTab == .coach, day.isNew else { return }
+        if !talk.isEmpty, !SteelCoachReading.speaksOfOffer(talk.messages, on: TrainingDayId.today()) {
+            guard isArriving, !isBusy else { return }
+            talk.startNewConversation()
+        }
+        day.seen()
     }
 
     /// The bar's mark promised them: arriving shows them, but never over an exchange under way.
@@ -280,8 +327,8 @@ struct SteelCoachPage: View {
         owesInbox = false
         let opening = CoachInboxOpening.decide(
             unread: inbox.unreadCount, isInboxOnScreen: talk.conversationId == id, isThreadEmpty: talk.messages.isEmpty,
-            isBusy: talk.isReplying || talk.hasPendingApproval || !talk.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || talk.pendingContext != nil
-                || router.pendingCoachContext != nil || router.pendingCoachQuestion != nil,
+            // Today's proposal goes first: the mark stays on for the rest.
+            isBusy: isBusy || day.offer != nil,
             isArriving: isArriving
         )
         if opening != .nothing, await talk.open(conversationId: id) { inbox.markSeen() }
@@ -307,9 +354,11 @@ private struct SteelComesIn: ViewModifier {
 /// An empty thread: the one thing worth bringing up, and a few ways in.
 private struct SteelCoachStart: View {
     let facts: SteelCoachFacts
+    let day: SteelCoachDay
     let isHere: Bool
     let button: CGPoint
     let ask: (String, CoachDiscussContext?) -> Void
+    let open: SteelOpener
 
     var body: some View {
         let opening = SteelCoachReading.opening(facts)
@@ -335,6 +384,26 @@ private struct SteelCoachStart: View {
                 .padding(.top, 22)
                 .modifier(SteelComesIn(isHere: isHere, order: 1))
             }
+            VStack(alignment: .leading, spacing: 0) {
+                if let offer = day.offer {
+                    SteelOfferCard(offer: offer, answer: day.settle) {
+                        ask(String(localized: "Pourquoi tu me proposes ça aujourd’hui ?"), CoachDiscuss.describe(.morningBrief(trainingDayId: TrainingDayId.today())))
+                    }
+                    .padding(.top, 26).transition(.opacity)
+                } else if let answer = day.answer {
+                    SteelOfferSettled(answer: answer, open: open).padding(.top, 14).transition(.opacity)
+                }
+                if day.asksFeeling {
+                    SteelWordFlow {
+                        SteelSentence(String(localized: "Tu te sens"), size: 22)
+                        GlassWord(SteelWords.feeling, size: 22) { open(.morning(nil)) }
+                    }
+                    .padding(.top, 26)
+                    Text("Ta réponse peut changer ce que je te propose.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 4)
+                }
+            }
+            .animation(SharpitMotion.gated(.smooth(duration: 0.3)), value: day.offer)
+            .modifier(SteelComesIn(isHere: isHere, order: 1))
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(SteelCoachReading.hints(facts).enumerated()), id: \.element.id) { index, hint in
                     Button { ask(hint.text, hint.context) } label: {

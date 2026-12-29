@@ -145,6 +145,9 @@ final class ShellRouter {
         let settingsWasUp = isShowingSettings
         if case .settings = destination {} else { isShowingSettings = false }
         switch destination {
+        // The day itself: left open, a page of another subject stood over it.
+        case .tab(.today):
+            openToday(.overview)
         case .tab(let tab):
             select(tab)
         case .planGenerator:
