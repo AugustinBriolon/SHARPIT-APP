@@ -211,10 +211,10 @@ struct SteelBodyTests {
             return (said.name, said.value, said.note)
         }
         #expect(try said("sleep", read.sleep) == ("Ta nuit", "6 h 36", "1 h 24 de moins que visé"))
-        // A night not read yet leaves its mark, said to be one.
-        #expect(try said("sleep", nil) == ("Ta nuit", "50", "sur 100"))
+        // A night not read yet leaves its mark, alone.
+        #expect(try said("sleep", nil) == ("Ta nuit", "50", ""))
         #expect(try said("autonomic", nil).value == "56 ms")
-        #expect(try said("loadContext", nil) == ("Ton entraînement", "84", "sur 100"))
+        #expect(try said("loadContext", nil) == ("Ton entraînement", "84", ""))
     }
 
     @Test func aPanelOpensWhereThereIsRoom() {

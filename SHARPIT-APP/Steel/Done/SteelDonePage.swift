@@ -187,9 +187,26 @@ struct SteelDonePage: View {
                     SteelSentence(SteelDoneFacts.sentence(of: recording)).accessibilityAddTraits(.isHeader)
                 }
             }
-            Text([SteelMomentLines.time(of: detail), SteelMomentLines.place(of: detail)].compactMap(\.self).joined(separator: ", "))
-                .font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
-            if let credit = detail.credit { Text(credit).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, -8) }
+            VStack(alignment: .leading, spacing: 5) {
+                Label {
+                    Text([SteelMomentLines.time(of: detail), SteelMomentLines.place(of: detail)].compactMap(\.self).joined(separator: ", ")).fixedSize(horizontal: false, vertical: true)
+                } icon: { Image(systemName: "calendar").frame(width: 18) }
+                if let credit = detail.credit {
+                    Label { Text(credit) } icon: { Image("Provider/Garmin").resizable().scaledToFit().frame(width: 16, height: 16).clipShape(.rect(cornerRadius: 4, style: .continuous)).frame(width: 18).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 } }
+                }
+            }
+            .labelStyle(SteelSignedLine())
+            .font(SteelType.note).foregroundStyle(SharpitColor.slate)
+        }
+    }
+
+    /// A quiet line behind its sign, the signs one under the other.
+    private struct SteelSignedLine: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                configuration.icon.accessibilityHidden(true)
+                configuration.title
+            }
         }
     }
 

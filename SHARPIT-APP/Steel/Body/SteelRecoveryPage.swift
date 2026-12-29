@@ -28,10 +28,16 @@ struct SteelRecoveryPage: View {
         let recovery = store.day.reads[day]?.recovery
         SteelSides(lift: 22) {
         if let recovery, let score = recovery.readinessScore {
-            SteelAnswer(value: "\(Int(score.rounded()))", of: String(localized: "sur 100")) { SteelSentence(recovery.rationale.first ?? recovery.signal.label, size: 22) }
-            SteelStraight(at: min(1, max(0, score / 100)), range: Self.sound, ink: .moss).padding(.top, 10)
-            SteelEnds(from: String(localized: "à plat"), to: String(localized: "prêt")).padding(.top, 2)
-            if let ahead = Self.ahead(recovery.estimatedRecoveryDays) { Text(ahead).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            HStack(spacing: 18) {
+                SteelScoreRing(score: Int(score.rounded()), size: 104, ink: SteelInk.moss.color, name: String(localized: "Récupération"))
+                    .padding(.horizontal, 5) // its line is drawn astride its edge
+                VStack(alignment: .leading, spacing: 4) {
+                    SteelSentence(recovery.rationale.first ?? recovery.signal.label, size: 22)
+                    if let ahead = Self.ahead(recovery.estimatedRecoveryDays) { Text(ahead).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
+                    SteelCredit()
+                }
+            }
+            .padding(.top, 14)
             parts(recovery, day)
         } else if recovery == nil {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta récupération")) { Task { await store.day.read(day) } }
@@ -87,9 +93,9 @@ struct SteelRecoveryPage: View {
         }
     }
 
-    /// Said by its own measure when there is one, else by its mark out of 100 — never called a load.
+    /// Said by its own measure when there is one, else by its mark alone, never called a load.
     static func said(_ part: V1RecoveryDimension, _ recovery: V1RecoveryResponse, _ sleep: V1SleepResponse?) -> (name: String, value: String, note: String, place: Double?, usual: ClosedRange<Double>, ink: SteelInk) {
-        let score = part.score.map { "\(Int($0.rounded()))" } ?? "—", place = part.score.map { min(1, max(0, $0 / 100)) }, of = String(localized: "sur 100")
+        let score = part.score.map { "\(Int($0.rounded()))" } ?? "—", place = part.score.map { min(1, max(0, $0 / 100)) }, of = ""
         switch part.key {
         case "autonomic":
             guard let hrv = recovery.today.hrv, let low = recovery.today.hrvBaselineLow, let high = recovery.today.hrvBaselineHigh, low < high else { return (RecoveryReadout.dimensionLabel(part.key), score, of, place, sound, .moss) }

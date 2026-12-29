@@ -73,16 +73,15 @@ struct SteelBatteryPart: View {
         }
     }
 
-    /// Its name and whose it is, then the level, large, beside the battery it fills.
+    /// Its name and whose it is; the level in its ring at the end, with its hour.
     private func head(level: Int, hour: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"), trailing: hour).monospacedDigit()
-            Text(battery.isMeasured ? "Garmin" : String(localized: "Calculée d’après ton cœur et ta nuit")).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-            HStack(spacing: 14) {
-                Text(verbatim: "\(level)").font(SteelType.font(52, weight: .semibold, relativeTo: .largeTitle)).tracking(-2).monospacedDigit().contentTransition(.numericText(value: Double(level)))
-                SteelCell(level: Double(level) / 100)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"))
+                Text(battery.isMeasured ? "Garmin" : String(localized: "Calculée d’après ton cœur et ta nuit")).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             }
-            .padding(.top, 2)
+            Text(hour).font(SteelType.note).foregroundStyle(SharpitColor.slate).monospacedDigit().fixedSize()
+            SteelScoreRing(score: level, size: 52, ink: SteelInk.moss.color)
         }
         .animation(finger == nil ? SharpitMotion.gated(.snappy(duration: 0.3)) : nil, value: level)
         .accessibilityElement(children: .ignore)
@@ -110,25 +109,5 @@ struct SteelBatteryPart: View {
                 stress.map { Figure(symbol: "waveform.path.ecg", ink: .plum, value: "\(Int($0.rounded()))", name: String(localized: "stress")) },
             ].compactMap(\.self)
         }
-    }
-}
-
-/// A battery lying down, filled to its level.
-private struct SteelCell: View {
-    let level: Double
-
-    var body: some View {
-        HStack(spacing: 2.5) {
-            GeometryReader { proxy in
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(SteelInk.moss.color)
-                    // Nearly empty it still shows, rounded.
-                    .frame(width: max(10, proxy.size.width * min(1, max(0, level))))
-            }
-            .padding(4)
-            .background(SharpitColor.divider, in: .rect(cornerRadius: 11, style: .continuous))
-            .frame(width: 74, height: 36)
-            Capsule().fill(SharpitColor.divider).frame(width: 4, height: 13)
-        }
-        .accessibilityHidden(true)
     }
 }

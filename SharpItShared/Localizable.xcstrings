@@ -609,18 +609,18 @@
         }
       }
     },
-    "Conformité %lld" : {
+    "Conformité" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compliance %lld"
+            "value" : "Compliance"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conformité %lld"
+            "value" : "Conformité"
           }
         }
       }
@@ -77182,38 +77182,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "conseillée"
-          }
-        }
-      }
-    },
-    "à plat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "drained"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "à plat"
-          }
-        }
-      }
-    },
-    "prêt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ready"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "prêt"
           }
         }
       }

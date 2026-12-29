@@ -37,19 +37,22 @@ struct SteelScore: View {
     }
 }
 
-/// The score alone, for a page as for a row.
+/// A figure out of a hundred, alone in the ring it fills: nothing else says « sur 100 ».
 struct SteelScoreRing: View {
     let score: Int
     var size: CGFloat = 56
+    var ink = SteelColor.fill
+    var name = String(localized: "Conformité")
 
     var body: some View {
         ZStack {
             Circle().stroke(SharpitColor.divider, lineWidth: size / 11)
-            Circle().trim(from: 0, to: Double(score) / 100).stroke(SteelColor.fill, style: StrokeStyle(lineWidth: size / 11, lineCap: .round)).rotationEffect(.degrees(-90))
-            Text(verbatim: "\(score)").font(SteelType.fixed(size * 0.33, weight: .semibold))
+            Circle().trim(from: 0, to: min(1, max(0, Double(score) / 100))).stroke(ink, style: StrokeStyle(lineWidth: size / 11, lineCap: .round)).rotationEffect(.degrees(-90))
+            Text(verbatim: "\(score)").font(SteelType.fixed(size * 0.33, weight: .semibold)).monospacedDigit().contentTransition(.numericText(value: Double(score)))
         }
         .frame(width: size, height: size)
         .accessibilityElement()
-        .accessibilityLabel("Conformité \(score)")
+        .accessibilityLabel(name)
+        .accessibilityValue("\(score)")
     }
 }

@@ -200,7 +200,7 @@ struct SteelBodyPage: View {
             ForEach(gauges) { gauge in
                 SteelBodyLine(
                     name: gauge.name, note: why(gauge.kind, day), symbol: Self.symbol(gauge.kind), ink: gauge.ink,
-                    values: Array(past(gauge.kind, day).suffix(14)), value: gauge.kind == .recovery && gauge.filled != nil ? "\(gauge.says) / 100" : gauge.says
+                    values: Array(past(gauge.kind, day).suffix(14)), value: gauge.says
                 ) { store.leaf = leaf(of: gauge.kind) }
             }
         }

@@ -41,7 +41,7 @@ struct SteelCause: View {
                 Text(value).font(SteelType.font(17, weight: .semibold)).contentTransition(.numericText())
             }
             SteelMarks(ink: ink.color, place: place, usual: usual).frame(height: 18)
-            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            if !note.isEmpty { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
         }
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
