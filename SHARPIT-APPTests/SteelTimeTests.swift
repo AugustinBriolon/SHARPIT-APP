@@ -1,6 +1,8 @@
 import CoreGraphics
 import Foundation
+import QuartzCore
 import Testing
+import UIKit
 @testable import Sharpit
 
 /// Jour, Semaine and the track that bends from one to the other.
@@ -19,6 +21,21 @@ struct SteelTimeTests {
         }
         #expect(SteelTrackGeometry.ringShare(at: CGPoint(x: 190, y: 400), crown: crown) == 0)
         #expect(SteelTrackGeometry.ringShare(at: CGPoint(x: 210, y: 400), crown: crown) == 1)
+    }
+
+    /// Drawn before its new size was known, a ring stayed stretched once the iPad had turned.
+    @Test("The ring waits for its size to be drawn")
+    @MainActor
+    func theRingWaitsForItsSize() {
+        let view = SteelTrackLayerView(frame: .zero)
+        var pose = SteelTrackLayerView.Pose(fold: 0, crown: CGPoint(x: 200, y: 27), rail: .zero, railLength: 331, filled: 0.5, bead: 0, isDark: false)
+        view.take(pose)
+        view.layoutIfNeeded()
+        view.take(pose)
+        #expect(!view.layer.needsLayout())
+        pose.crown.x = 300
+        view.take(pose)
+        #expect(view.layer.needsLayout())
     }
 
     @Test("Unfolded, the track is the rail; folded, the ring's own arc")

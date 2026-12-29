@@ -101,6 +101,9 @@ final class SteelTrackLayerView: UIView {
         if next != uniforms || pose.tints != tints {
             (uniforms, tints) = (next, pose.tints)
             isStale = true
+            // Drawn by the layout alone, once its size is known: drawn here too, a turn of the iPad showed the new
+            // ring stretched from the old width.
+            setNeedsLayout()
         }
     }
 
@@ -143,6 +146,5 @@ struct SteelTrackSurface: UIViewRepresentable {
 
     func updateUIView(_ view: SteelTrackLayerView, context _: Context) {
         view.take(pose)
-        view.draw(withViews: true)
     }
 }
