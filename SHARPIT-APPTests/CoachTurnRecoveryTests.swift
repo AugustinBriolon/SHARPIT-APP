@@ -112,4 +112,50 @@ private struct SilentCoachClient: CoachChatServing {
         #expect(await turns.stops == ["c1"])
         #expect(coach.failure == "Réponse arrêtée.")
     }
+
+    /// A text question left without its answer goes again with one touch, as the same turn: the server replaces a
+    /// message whose id it already has, so the conversation never holds it twice.
+    @Test func aLostQuestionIsAskedAgainAsTheSameTurn() async {
+        let client = RecoveringCoachClient(failure: CoachChatError.streamFailed("Le coach est occupé."))
+        let coach = CoachStore(client: client, conversations: ServerThread(), tokenProvider: { "token" })
+        coach.draft = "Que faire demain ?"
+        await coach.send()
+        #expect(coach.canAskAgain)
+
+        client.failure = nil
+        await coach.askAgain()
+
+        #expect(coach.messages.map(\.role) == [.user, .assistant])
+        #expect(coach.messages.last?.text == "Un footing.")
+        #expect(coach.failure == nil && !coach.canAskAgain)
+        #expect(client.requests.count == 2)
+        #expect(client.requests[0] == client.requests[1])
+    }
+
+    @Test func anotherTryIsNotOfferedWhereItCannotHelp() async {
+        for failure in [CoachChatError.refused(status: 413, message: nil), SharpitAPIError.unauthorized, SharpitAPIError.proRequired] as [any Error] {
+            let coach = CoachStore(client: RecoveringCoachClient(failure: failure), tokenProvider: { "token" })
+            coach.draft = "Alors ?"
+            await coach.send()
+            #expect(!coach.canAskAgain)
+            await coach.askAgain()
+            #expect(coach.messages.map(\.role) == [.user])
+        }
+    }
+}
+
+/// Fails until told otherwise, and keeps what it was asked.
+@MainActor
+private final class RecoveringCoachClient: CoachChatServing {
+    var failure: (any Error)?
+    private(set) var requests: [CoachChatRequest] = []
+    init(failure: any Error) { self.failure = failure }
+    func reply(to request: CoachChatRequest, token _: String) -> AsyncThrowingStream<JSONValue, Error> {
+        requests.append(request)
+        let failure = failure
+        return AsyncThrowingStream { continuation in
+            if failure == nil { StubCoachClient.textChunks(["Un footing."]).forEach { continuation.yield($0) } }
+            continuation.finish(throwing: failure)
+        }
+    }
 }

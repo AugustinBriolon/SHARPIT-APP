@@ -175,7 +175,14 @@ struct SteelCoachPage: View {
                     if !turns.current.isEmpty { Color.clear.containerRelativeFrame(.vertical) { length, _ in max(0, length - 40) } }
                     VStack(alignment: .leading, spacing: 18) {
                         ForEach(turns.current) { turn($0) }
-                        if let failure = talk.failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
+                        if let failure = talk.failure {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                                // Not tied to the page: closing it must not cut the answer.
+                                if talk.canAskAgain { GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await talk.askAgain() } } }
+                            }
+                            .transition(.opacity.animation(SharpitMotion.gated(.easeOut(duration: SharpitMotion.fadeDuration))))
+                        }
                     }
                 }
                 .id(CoachThreadLayout.turnId(turns.current.first?.id))

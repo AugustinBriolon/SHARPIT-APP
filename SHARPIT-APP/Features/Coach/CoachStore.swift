@@ -14,7 +14,9 @@ final class CoachStore {
     /// The stream was cut while the coach was writing; its answer is being read back from the
     /// conversation once it is saved (SHARPIT ADR-156).
     private(set) var isRecovering = false
-    private(set) var failure: String?
+    private(set) var failure: String? { didSet { isQuestionLost = false } }
+    /// The last question got no whole answer, for a reason another try may not meet.
+    private var isQuestionLost = false
     /// The server's id for this conversation, once it has been saved. Nil for a new one.
     private(set) var conversationId: String?
     /// Bumped when the thread should jump to its end — opening history. The view scrolls; the
@@ -194,6 +196,22 @@ final class CoachStore {
         await runStream(into: answer.id, turn: question, history: history)
     }
 
+    /// Whether the question left without its answer can go again.
+    var canAskAgain: Bool { isQuestionLost && !isReplying && !isOutOfQuota && !needsPro }
+
+    /// Sends the last question again as it was. It keeps its id, so the server takes it for the one it may already have
+    /// saved, and what had come of its answer goes, there as here.
+    func askAgain() async {
+        guard canAskAgain, let index = messages.lastIndex(where: { $0.role == .user }) else { return }
+        messages.removeSubrange((index + 1)...)
+        failure = nil
+        userStoppedReply = false
+        let answer = CoachMessage(role: .assistant, text: "", parts: [])
+        let history = messages
+        messages.append(answer)
+        await runStream(into: answer.id, turn: messages[index], history: history)
+    }
+
     /// The athlete's answer to a proposal card. Once every proposal of the step has one, the
     /// turn goes back to the server, which carries out the approved ones and goes on writing in
     /// the same message — the web's `addToolApprovalResponse` and `sendAutomaticallyWhen`.
@@ -321,6 +339,7 @@ final class CoachStore {
             if !CoachUIParts.hasContent(assembler.parts) {
                 dropEmptyAnswer()
                 failure = String(localized: "Le coach n'a pas répondu. Réessaie.")
+                isQuestionLost = holdsQuestion(turn)
                 CoachReplyLiveActivityController.shared.markFailed()
             } else {
                 CoachReplyLiveActivityController.shared.markReady(
@@ -354,6 +373,8 @@ final class CoachStore {
             dropEmptyAnswer()
             returnToComposer(turn)
             failure = error.errorDescription
+            // Too long a conversation is refused again, however often it is sent.
+            if case .refused(status: 413, _) = error {} else { isQuestionLost = holdsQuestion(turn) }
             CoachReplyLiveActivityController.shared.markFailed()
         } catch {
             // The connection was cut, not the answer: it goes on and is saved server-side.
@@ -362,8 +383,14 @@ final class CoachStore {
             dropEmptyAnswer()
             returnToComposer(turn)
             failure = String(localized: "La réponse n'a pas abouti. Réessaie.")
+            isQuestionLost = holdsQuestion(turn)
             CoachReplyLiveActivityController.shared.markFailed()
         }
+    }
+
+    /// Not one that went back to the composer, nor an answer to a proposal, whose card has its own « Réessayer ».
+    private func holdsQuestion(_ turn: CoachMessage) -> Bool {
+        turn.role == .user && messages.last { $0.role == .user }?.id == turn.id
     }
 
     /// A question with a photo, refused or lost before any answer, goes back in the composer:
