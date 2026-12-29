@@ -5,10 +5,33 @@ import UIKit
 /// on itself when it is touched.
 struct SteelCoachSign: View {
     let spin: SteelCoachSpin
+    /// Drawn in the picture, well within the button, and said in the name, which the round button never shows; none at zero.
+    var count = 0
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Label { Text("Coach") } icon: { Image(uiImage: SteelCoachSpin.frames(isDark: colorScheme == .dark)[spin.frame]) }
+        Label { Text(count > 0 ? "Coach, \(count) \(String(localized: "à lire"))" : "Coach") } icon: { Image(uiImage: count > 0 ? Self.counted(count, on: mark) : mark) }
+    }
+
+    private var mark: UIImage { SteelCoachSpin.frames(isDark: colorScheme == .dark)[spin.frame] }
+
+    /// The mark stays at the centre of the picture, so that it does not move when the count comes or goes.
+    private static func counted(_ count: Int, on mark: UIImage) -> UIImage {
+        let side: CGFloat = 36, disc = CGRect(x: side - 15, y: 0, width: 15, height: 15)
+        let words = NSAttributedString(string: count > 9 ? "9+" : "\(count)", attributes: [
+            .font: UIFont.systemFont(ofSize: count > 9 ? 8.5 : 10.5, weight: .semibold), .foregroundColor: UIColor.white,
+        ])
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
+            mark.draw(at: CGPoint(x: (side - mark.size.width) / 2, y: (side - mark.size.height) / 2))
+            context.cgContext.setBlendMode(.clear)
+            context.cgContext.fillEllipse(in: disc.insetBy(dx: -1.5, dy: -1.5))
+            context.cgContext.setBlendMode(.normal)
+            UIColor.systemRed.setFill()
+            context.cgContext.fillEllipse(in: disc)
+            let size = words.size()
+            words.draw(at: CGPoint(x: disc.midX - size.width / 2, y: disc.midY - size.height / 2))
+        }
+        .withRenderingMode(.alwaysOriginal)
     }
 }
 

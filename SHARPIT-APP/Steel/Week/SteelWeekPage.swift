@@ -404,7 +404,6 @@ private struct SteelWeekRow: View {
                     SteelLine(shape: shape, height: 26).frame(maxWidth: lineWidth, alignment: .leading).padding(.top, 8)
                 }
             }
-            if let score = session.score { SteelScoreRing(score: score, size: 44) }
         }
         .multilineTextAlignment(.leading)
         .contentShape(.rect)
@@ -423,7 +422,9 @@ private struct SteelWeekRow: View {
         if let change, change.isKept {
             if let was { Text(was).font(SteelType.note).strikethrough().opacity(0.66) }
             Text(change.minutes.map(SteelWords.duration) ?? String(localized: "repos")).font(SteelType.font(17, weight: .semibold)).tracking(-0.4)
-        } else if let was, !isMissed, session.score == nil {
+        } else if let score = session.score {
+            SteelScoreWord(score: score, size: 17)
+        } else if let was, !isMissed {
             Text(was).font(SteelType.font(17, weight: .semibold)).tracking(-0.4)
         }
     }

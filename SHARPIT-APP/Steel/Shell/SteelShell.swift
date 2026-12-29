@@ -206,9 +206,9 @@ private struct SteelPages: View {
                     SteelCoachPage(store: coach, facts: coachFacts, food: bodily.food, pains: bodily.zones.zones?.openPains ?? [], open: open, day: coachDay, wayBack: wayBack)
                 }
             } label: {
-                SteelCoachSign(spin: spin)
+                SteelCoachSign(spin: spin, count: drawsCoachCount ? coachCount : 0)
             }
-            .badge((inbox?.unreadCount ?? 0) + (day.isOfferNew ? 1 : 0))
+            .badge(drawsCoachCount ? 0 : coachCount)
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -362,6 +362,12 @@ private struct SteelPages: View {
         let tabs = [ShellTab.today, .plan, .activity, .body].filter { $0 != .body || features?.isOn(.health) != false }
         return SteelWayBack(tab: tab, tabs: tabs) { router.select(tab) }
     }
+
+    /// What the coach has to say that was not read.
+    private var coachCount: Int { (inbox?.unreadCount ?? 0) + (day.isOfferNew ? 1 : 0) }
+
+    /// On a bar that folds, the system's badge is cut by the button's edge for half a second each time.
+    private var drawsCoachCount: Bool { width == .compact }
 
     /// What the system sets apart from the bar, on a round button of its own.
     private static var apart: TabRole {

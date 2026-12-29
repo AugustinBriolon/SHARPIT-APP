@@ -302,13 +302,16 @@ struct SteelSessionLine: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(session.name).font(SteelType.font(18, weight: .semibold))
                         Spacer(minLength: 8)
-                        if let minutes = session.minutes, session.score == nil { Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold)).layoutPriority(1) }
+                        if let score = session.score {
+                            SteelScoreWord(score: score, size: 18).layoutPriority(1)
+                        } else if let minutes = session.minutes {
+                            Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold)).layoutPriority(1)
+                        }
                     }
                     if let line = session.line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     if session.state == .ahead, let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
                 }
                 .frame(minHeight: 44, alignment: .leading)
-                if let score = session.score { SteelScoreRing(score: score, size: 44) }
             }
             .multilineTextAlignment(.leading)
             .contentShape(.rect)

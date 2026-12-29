@@ -73,15 +73,15 @@ struct SteelBatteryPart: View {
         }
     }
 
-    /// Its name and whose it is; the level in its ring at the end, with its hour.
+    /// Its name and whose it is; the level at the end, with its hour: the curve under it shows how full.
     private func head(level: Int, hour: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"))
                 Text(battery.isMeasured ? "Garmin" : String(localized: "Calculée d’après ton cœur et ta nuit")).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             }
             Text(hour).font(SteelType.note).foregroundStyle(SharpitColor.slate).monospacedDigit().fixedSize()
-            SteelScoreRing(score: level, size: 52, ink: SteelInk.moss.color)
+            Text(verbatim: "\(level)").font(SteelType.font(34, weight: .semibold, relativeTo: .title)).tracking(-0.8).monospacedDigit().contentTransition(.numericText(value: Double(level))).fixedSize()
         }
         .animation(finger == nil ? SharpitMotion.gated(.snappy(duration: 0.3)) : nil, value: level)
         .accessibilityElement(children: .ignore)
