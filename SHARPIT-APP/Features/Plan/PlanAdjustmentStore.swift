@@ -46,6 +46,8 @@ final class PlanAdjustmentStore {
     func start() async {
         phase = .analyzing
         applyError = nil
+        // Pro may have been taken since the refusal: the server says it again if not.
+        needsPro = false
         do {
             let result = try await client.adaptPlan(
                 days: Self.horizonDays,

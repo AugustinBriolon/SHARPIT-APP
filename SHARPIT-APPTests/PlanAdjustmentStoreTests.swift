@@ -114,6 +114,55 @@ private final class AdjustmentClient: PlanAdjustmentServing {
     #expect(store.phase == .idle)
 }
 
+/// « Je suis fatigué » that failed used to leave the week on a sentence with nothing to touch.
+@MainActor
+@Test func aFailedWeekOfferCanBeAskedAgainOrLeft() async throws {
+    let client = AdjustmentClient()
+    client.fails = true
+    let offer = SteelWeekOffer(adjustment: PlanAdjustmentStore(client: client, tokenProvider: { "t" }))
+
+    offer.ask(.tired)
+    #expect(offer.isReading || offer.adjustment.phase == .idle)
+    try await settled(offer) { offer.isStuck }
+    #expect(offer.ask == .again)
+    #expect(offer.word != nil)
+
+    client.fails = false
+    offer.askAgain()
+    try await settled(offer) { offer.isWaiting }
+    #expect(client.answers.count == 2)
+    #expect(client.focus == SteelWeekOffer.Reason.tired.focus)
+    #expect(offer.ask == nil)
+
+    client.fails = true
+    offer.askAgain()
+    try await settled(offer) { offer.isStuck }
+    offer.cancel()
+    #expect(offer.lead == nil, "the week asks its own question again")
+}
+
+@MainActor
+@Test func aWeekOfferRefusedForProLeadsToProThenAnswers() async throws {
+    let client = AdjustmentClient()
+    client.proOnly = true
+    let offer = SteelWeekOffer(adjustment: PlanAdjustmentStore(client: client, tokenProvider: { "t" }))
+
+    offer.ask(.short)
+    try await settled(offer) { offer.isStuck }
+    #expect(offer.ask == .pro)
+
+    client.proOnly = false
+    offer.askAgain()
+    try await settled(offer) { offer.isWaiting }
+    #expect(!offer.isStuck, "Pro taken since is not refused from memory")
+}
+
+@MainActor
+private func settled(_: SteelWeekOffer, until isDone: () -> Bool) async throws {
+    for _ in 0..<500 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+    try #require(isDone())
+}
+
 private let timeQuestion = CoachQuestions.Item(question: "Combien de temps as-tu cette semaine ?", choices: ["Moins de 4 h", "4 à 6 h"])
 private let dayQuestion = CoachQuestions.Item(question: "Un jour est-il pris ?", choices: ["Aucun", "Jeudi"])
 

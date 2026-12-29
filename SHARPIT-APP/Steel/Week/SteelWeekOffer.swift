@@ -63,6 +63,21 @@ final class SteelWeekOffer {
         }
     }
 
+    /// The same thing asked again, after a failure or once Pro is taken.
+    func askAgain() {
+        if let reason { ask(reason) }
+    }
+
+    /// The coach reads the week.
+    var isReading: Bool { reason != nil && adjustment.isAnalyzing }
+
+    /// It could not answer: the week's own question is one touch away, never lost under the refusal.
+    var isStuck: Bool {
+        guard reason != nil else { return false }
+        if case .failed = adjustment.phase { return true }
+        return adjustment.needsPro
+    }
+
     /// Something waits for a yes: the bar makes room for it.
     var isWaiting: Bool {
         guard reason != nil else { return false }
@@ -77,16 +92,19 @@ final class SteelWeekOffer {
 
     var lead: String? {
         guard let reason else { return nil }
-        if adjustment.needsPro { return String(localized: "Le coach est dans SharpIt Pro.") }
+        if adjustment.needsPro { return String(localized: "Ton plan s’adapte avec") }
         return switch adjustment.phase {
         case .analyzing: String(localized: "Je regarde ta semaine")
-        case .failed: String(localized: "Je n’y arrive pas pour l’instant.")
+        case .failed: String(localized: "Je n’y arrive pas,")
         case .ready, .applying: reason.said
         case .idle, .asking: nil
         }
     }
 
+    var ask: SteelWeekSentence.Ask? { isStuck ? adjustment.needsPro ? .pro : .again : nil }
+
     var word: String? {
+        if let ask { return ask == .pro ? "SharpIt Pro." : String(localized: "réessayer ?") }
         guard let ready else { return nil }
         if ready.result.changes.isEmpty { return String(localized: "rien à changer.") }
         let spared = Self.spared(in: ready.result.changes, kept: ready.selected, before: minutesBefore)

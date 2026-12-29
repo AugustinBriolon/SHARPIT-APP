@@ -833,22 +833,6 @@
         }
       }
     },
-    "Je n’y arrive pas pour l’instant." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I can't do it right now."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’y arrive pas pour l’instant."
-          }
-        }
-      }
-    },
     "Je n’y arrive pas," : {
       "localizations" : {
         "en" : {
@@ -989,22 +973,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "J’ai mal quelque part"
-          }
-        }
-      }
-    },
-    "Le coach est dans SharpIt Pro." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The coach is part of SharpIt Pro."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le coach est dans SharpIt Pro."
           }
         }
       }

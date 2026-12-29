@@ -2,7 +2,7 @@ import Foundation
 
 /// What the head of Semaine says: how the week stands, and the one thing it asks.
 nonisolated struct SteelWeekSentence: Equatable, Sendable {
-    enum Ask: Equatable, Sendable { case isItRight, review, fill }
+    enum Ask: Equatable, Sendable { case isItRight, review, fill, again, pro }
 
     var lead: String
     /// Nil where there is nothing to ask.

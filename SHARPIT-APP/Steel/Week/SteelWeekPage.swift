@@ -12,6 +12,8 @@ struct SteelWeekPage: View {
     let open: SteelOpener
 
     @State private var isPicking = false
+    @State private var isAskingPro = false
+    @Environment(ProStore.self) private var pro: ProStore?
     /// What was said yes to, kept so that the week does not ask twice.
     @AppStorage("sharpit.week.agreed") private var agreedSessions = ""
     /// Bumped by a yes: the week's sessions answer it.
@@ -39,6 +41,7 @@ struct SteelWeekPage: View {
         }
         .safeAreaBar(edge: .bottom, spacing: 0) { if offer.isWaiting { answer } }
         .animation(.smooth(duration: 0.35), value: offer.isWaiting)
+        .animation(SharpitMotion.gated(.smooth(duration: 0.35)), value: offer.isStuck)
         .steelBar(SteelWeekReading.title(from: plan.weekStart))
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -59,6 +62,7 @@ struct SteelWeekPage: View {
             moved = nil
             offer.cancel()
         }
+        .sheet(isPresented: $isAskingPro, onDismiss: { if pro?.pro?.isPro == true { offer.askAgain() } }) { if let pro { SteelProPage(store: pro) } }
         .task { await tests.load() }
         .task(id: plan.selectedOffset) { await weeks.show(plan.selectedOffset, weekStart: plan.weekStart(forOffset:)) }
         .steelPage()
@@ -70,6 +74,9 @@ struct SteelWeekPage: View {
         return VStack(alignment: .leading, spacing: 0) {
             sentence(offset).padding(.top, 8)
             if isShown, let moved { undoLine(moved) }
+            if isShown, offer.isStuck {
+                GlassWord(String(localized: "Annuler"), size: 17) { withAnimation(.smooth) { offer.cancel() } }.padding(.top, 7).transition(.opacity)
+            }
             if isShown, plan.isCurrentWeek {
                 if SteelPlanNews.isEmpty(news) { SteelTestOffer(tests: tests, open: open).padding(.top, 14) } else { SteelPlanNews(fold: news, open: open).padding(.top, 14) }
             }
@@ -137,11 +144,12 @@ struct SteelWeekPage: View {
             if let word = reading.word {
                 if reading.ask == .isItRight { GlassMenu(word, choices: choices(offset)) } else { GlassWord(word) { press(reading.ask) } }
             }
+            if offset == plan.selectedOffset, offer.isReading { SteelKnot(size: 34) }
         }
     }
 
     private func shownSentence(_ offset: Int) -> SteelWeekSentence {
-        if offset == plan.selectedOffset, let lead = offer.lead { return .init(lead: lead, word: offer.word, ask: nil) }
+        if offset == plan.selectedOffset, let lead = offer.lead { return .init(lead: lead, word: offer.word, ask: offer.ask) }
         switch plan.phase(forOffset: offset) {
         case .loading: return .init(lead: String(localized: "Je lis ta semaine"))
         case .error: return .init(lead: String(localized: "Je n’y arrive pas,"), word: String(localized: "réessayer ?"), ask: nil)
@@ -244,6 +252,8 @@ struct SteelWeekPage: View {
         case .isItRight: break
         case .review: open(.review)
         case .fill: open(.generator)
+        case .again: offer.askAgain()
+        case .pro: isAskingPro = true
         case nil:
             if case .error = plan.phase { Task { await plan.reload() } }
         }
