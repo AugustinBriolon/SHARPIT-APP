@@ -33,6 +33,38 @@
         }
       }
     },
+    "%@ est relié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is linked"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est relié"
+          }
+        }
+      }
+    },
+    "%@ n’est pas relié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn’t linked"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas relié"
+          }
+        }
+      }
+    },
     "%@ passe à %@." : {
       "localizations" : {
         "en" : {
@@ -321,6 +353,38 @@
         }
       }
     },
+    "Autorise SharpIt dans la fenêtre d’iOS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow SharpIt in the iOS window"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorise SharpIt dans la fenêtre d’iOS"
+          }
+        }
+      }
+    },
+    "Autorise SharpIt sur sa page" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow SharpIt on its page"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorise SharpIt sur sa page"
+          }
+        }
+      }
+    },
     "Bienvenue" : {
       "localizations" : {
         "en" : {
@@ -477,6 +541,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conformité %lld"
+          }
+        }
+      }
+    },
+    "Connexion sécurisée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure connection"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion sécurisée"
+          }
+        }
+      }
+    },
+    "Continuer avec %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer avec %@"
           }
         }
       }
@@ -737,6 +833,22 @@
         }
       }
     },
+    "Indisponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponible"
+          }
+        }
+      }
+    },
     "J'ai mal quelque part : " : {
       "localizations" : {
         "en" : {
@@ -769,6 +881,22 @@
         }
       }
     },
+    "Je lis les heures prises, jamais les titres, et j’écris tes séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I read busy times, never titles, and write your sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je lis les heures prises, jamais les titres, et j’écris tes séances"
+          }
+        }
+      }
+    },
     "Je lis ta semaine" : {
       "localizations" : {
         "en" : {
@@ -781,6 +909,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je lis ta semaine"
+          }
+        }
+      }
+    },
+    "Je lis tes créneaux pris et j’écris tes séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I read your busy times and write your sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je lis tes créneaux pris et j’écris tes séances"
+          }
+        }
+      }
+    },
+    "Je lis tes séances et ta santé, et je peux envoyer tes séances à ta montre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I read your sessions and health, and can send your sessions to your watch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je lis tes séances et ta santé, et je peux envoyer tes séances à ta montre"
+          }
+        }
+      }
+    },
+    "Je lis ton historique. La suite arrivera seule." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading your history. The rest will come in on its own."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je lis ton historique. La suite arrivera seule."
           }
         }
       }
@@ -865,6 +1041,38 @@
         }
       }
     },
+    "Je peux y écrire tes repas, ton poids et ta musculation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I can write your meals, weight and strength sessions there"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je peux y écrire tes repas, ton poids et ta musculation"
+          }
+        }
+      }
+    },
+    "Je place tes séances autour de tes créneaux pris." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I fit your sessions around your busy times."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je place tes séances autour de tes créneaux pris."
+          }
+        }
+      }
+    },
     "Je regarde ta semaine" : {
       "localizations" : {
         "en" : {
@@ -877,6 +1085,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je regarde ta semaine"
+          }
+        }
+      }
+    },
+    "Je relie %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je relie %@"
           }
         }
       }
@@ -945,6 +1169,38 @@
         }
       }
     },
+    "Je vais chercher tes pesées. Les prochaines arriveront seules." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching your weigh-ins. The next ones will come in on their own."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je vais chercher tes pesées. Les prochaines arriveront seules."
+          }
+        }
+      }
+    },
+    "Je vais chercher tes sorties. Les prochaines arriveront seules." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching your activities. The next ones will come in on their own."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je vais chercher tes sorties. Les prochaines arriveront seules."
+          }
+        }
+      }
+    },
     "Je vérifie la carte de l’enseigne…" : {
       "localizations" : {
         "en" : {
@@ -961,6 +1217,22 @@
         }
       }
     },
+    "Je vérifie la connexion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the connection"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je vérifie la connexion"
+          }
+        }
+      }
+    },
     "J’ai mal quelque part" : {
       "localizations" : {
         "en" : {
@@ -973,6 +1245,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "J’ai mal quelque part"
+          }
+        }
+      }
+    },
+    "J’ouvre la page de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening %@’s page"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’ouvre la page de %@"
+          }
+        }
+      }
+    },
+    "Lecture seule : je ne change rien chez Withings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read only: I change nothing at Withings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule : je ne change rien chez Withings"
+          }
+        }
+      }
+    },
+    "Lecture seule : je ne publie rien sur Strava" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read only: I post nothing on Strava"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule : je ne publie rien sur Strava"
           }
         }
       }
@@ -1201,6 +1521,22 @@
         }
       }
     },
+    "Pas relié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not linked"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas relié"
+          }
+        }
+      }
+    },
     "prends ton temps." : {
       "localizations" : {
         "en" : {
@@ -1213,6 +1549,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "prends ton temps."
+          }
+        }
+      }
+    },
+    "Presque fini" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almost done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presque fini"
           }
         }
       }
@@ -1261,6 +1613,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "relie ta montre."
+          }
+        }
+      }
+    },
+    "Relié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linked"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relié"
           }
         }
       }
@@ -1633,6 +2001,38 @@
         }
       }
     },
+    "Tes prochaines séances et tes nuits arriveront seules." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next sessions and nights will come in on their own."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes prochaines séances et tes nuits arriveront seules."
+          }
+        }
+      }
+    },
+    "Tes prochaines séances et tes nuits arriveront seules. Garmin n’envoie pas le passé : pour lui, relie aussi Strava ou Apple Santé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next sessions and nights will come in on their own. Garmin doesn’t send the past: for that, link Strava or Apple Health too."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes prochaines séances et tes nuits arriveront seules. Garmin n’envoie pas le passé : pour lui, relie aussi Strava ou Apple Santé."
+          }
+        }
+      }
+    },
     "Tes séances attendent. Tu reprends en changeant ton état." : {
       "localizations" : {
         "en" : {
@@ -1697,6 +2097,22 @@
         }
       }
     },
+    "Ton mot de passe reste chez %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your password stays with %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton mot de passe reste chez %@"
+          }
+        }
+      }
+    },
     "Ton test est fait," : {
       "localizations" : {
         "en" : {
@@ -1709,6 +2125,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton test est fait,"
+          }
+        }
+      }
+    },
+    "Tu arrêtes quand tu veux, dans « Tes sources »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop whenever you like, in “Your sources”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu arrêtes quand tu veux, dans « Tes sources »"
+          }
+        }
+      }
+    },
+    "Tu choisis dans iOS ce que tu autorises" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You choose in iOS what you allow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu choisis dans iOS ce que tu autorises"
           }
         }
       }
@@ -2285,6 +2733,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "à noter"
+          }
+        }
+      }
+    },
+    "À relier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À relier"
+          }
+        }
+      }
+    },
+    "À toi, chez %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your turn, at %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À toi, chez %@"
+          }
+        }
+      }
+    },
+    "À toi, sur l’iPhone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your turn, on iPhone"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À toi, sur l’iPhone"
           }
         }
       }
@@ -67138,22 +67634,6 @@
         }
       }
     },
-    "Tes sorties" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your outings"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes sorties"
-          }
-        }
-      }
-    },
     "le soir" : {
       "localizations" : {
         "en" : {
@@ -67522,22 +68002,6 @@
         }
       }
     },
-    "Tes créneaux pris" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your busy times"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes créneaux pris"
-          }
-        }
-      }
-    },
     "Ce que tu fais aujourd’hui" : {
       "localizations" : {
         "en" : {
@@ -67870,22 +68334,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton carburant du jour et son widget"
-          }
-        }
-      }
-    },
-    "Séances, sommeil, cœur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessions, sleep, heart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Séances, sommeil, cœur"
           }
         }
       }
@@ -68462,22 +68910,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« Ta forme », « ta fatigue »"
-          }
-        }
-      }
-    },
-    "Séances, nuits, poids" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessions, nights, weight"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Séances, nuits, poids"
           }
         }
       }

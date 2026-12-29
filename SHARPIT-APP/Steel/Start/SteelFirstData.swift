@@ -91,11 +91,9 @@ struct SteelFirstSources: View {
         let needsAccount = !store.hasAccount && !store.hasGuest
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Relie tes applis"), note: String(localized: "Montre, Strava, Apple Santé : le coach lit tes six dernières semaines avant d'écrire la tienne."))
-            VStack(spacing: 6) {
-                ForEach(SteelLinks.order) { source in
-                    // The iPhone's calendar belongs to an account; the rest may feed a guest.
-                    SteelLinkRow(links: links, source: source, before: needsAccount || (source == .appleCalendar && !store.hasAccount) ? { store.requestAccount() } : nil)
-                }
+            // The iPhone's calendar belongs to an account; the rest may feed a guest.
+            SteelLinkGrid(links: links) { source in
+                needsAccount || (source == .appleCalendar && !store.hasAccount) ? { store.requestAccount() } : nil
             }
             .padding(.top, 24)
             Text(store.hasAccount

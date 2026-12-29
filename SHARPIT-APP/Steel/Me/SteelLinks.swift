@@ -1,6 +1,22 @@
 import Foundation
 import Observation
 
+/// Where a link stands. Each step is one the app really waits on: none is timed for show.
+enum SteelLinkStage: Equatable {
+    /// Nothing asked yet.
+    case ready
+    /// SharpIt prepares the provider's page.
+    case opening
+    /// The athlete answers, at the provider's or in iOS's own window.
+    case authorizing
+    /// The provider said yes: the server is asked what it holds.
+    case checking
+    case linked
+    case failed(String)
+
+    var isWorking: Bool { self == .opening || self == .authorizing || self == .checking }
+}
+
 /// The watch, the scales and the calendars that send something: what is linked, and the one way to link or
 /// unlink each. Shared by the first opening and « Tes sources ».
 @MainActor
@@ -12,6 +28,10 @@ final class SteelLinks {
     /// What the server lists as connected, for the roles.
     private(set) var busy: ManagedSource?
     private(set) var error: String?
+    /// How far the link asked for has come, for its sheet.
+    private(set) var stage = SteelLinkStage.ready
+    /// The link being followed: one left before its provider was asked opens nothing.
+    private var attempt = 0
     /// Why nothing could be read, while there is no earlier answer to show.
     private(set) var isUnread = false
 
@@ -62,6 +82,12 @@ final class SteelLinks {
         }
     }
 
+    func tile(of source: ManagedSource) -> SteelLinkState {
+        if source == .appleHealth, !appleHealth.isAvailable { return .unavailable }
+        if problem(with: source) != nil { return .stopped }
+        return isLinked(source) ? .linked : .off
+    }
+
     func load() async {
         do {
             let token = try await tokenProvider()
@@ -83,31 +109,77 @@ final class SteelLinks {
         status = fresh
     }
 
-    func turn(_ source: ManagedSource, on: Bool, authenticate: ProviderOAuthConnect.Authenticate) async {
+    /// Links a source, `stage` following what really happens. What fails is said there, in the sheet.
+    func link(_ source: ManagedSource, authenticate: ProviderOAuthConnect.Authenticate) async {
         guard busy == nil else { return }
+        attempt += 1
+        let attempt = attempt
         (busy, error) = (source, nil)
         defer { busy = nil }
         switch source {
         case .appleHealth:
+            stage = .authorizing
             // A guest sends six weeks, enough for a first week; an account sends the year.
-            if on { await appleHealth.enable(token: tokenProvider, historyDays: isGuest ? AppleHealthSource.firstRunHistoryDays : AppleHealthSource.historyDays, waits: false) } else { await appleHealth.disable(token: tokenProvider) }
+            await appleHealth.enable(token: tokenProvider, historyDays: isGuest ? AppleHealthSource.firstRunHistoryDays : AppleHealthSource.historyDays, waits: false)
+            settle(isLinked: appleHealth.isEnabled, source, attempt)
         case .appleCalendar:
-            if on { await appleCalendar.enable(token: tokenProvider) } else { await appleCalendar.disable(token: tokenProvider) }
+            stage = .authorizing
+            await appleCalendar.enable(token: tokenProvider)
+            settle(isLinked: appleCalendar.isLinked, source, attempt)
         case .garmin, .strava, .withings, .google:
             guard let provider = source.oauth else { return }
-            if on { await connect(provider, authenticate: authenticate) } else { await disconnect(provider) }
+            await connect(provider, attempt, authenticate: authenticate)
         }
     }
 
-    private func connect(_ provider: DisconnectableSource, authenticate: ProviderOAuthConnect.Authenticate) async {
-        let outcome = await ProviderOAuthConnect.run(source: provider, client: handoff, tokenProvider: tokenProvider, authenticate: authenticate)
+    /// The sheet is closed: what was not asked of the provider yet no longer is.
+    func leave() {
+        attempt += 1
+        stage = .ready
+    }
+
+    func unlink(_ source: ManagedSource) async {
+        guard busy == nil else { return }
+        (busy, error) = (source, nil)
+        defer { busy = nil }
+        switch source {
+        case .appleHealth: await appleHealth.disable(token: tokenProvider)
+        case .appleCalendar: await appleCalendar.disable(token: tokenProvider)
+        case .garmin, .strava, .withings, .google:
+            if let provider = source.oauth { await disconnect(provider) }
+        }
+    }
+
+    private func connect(_ provider: DisconnectableSource, _ attempt: Int, authenticate: ProviderOAuthConnect.Authenticate) async {
+        stage = .opening
+        let outcome = await ProviderOAuthConnect.run(source: provider, client: handoff, tokenProvider: tokenProvider) { url, path in
+            guard attempt == self.attempt else { throw CancellationError() }
+            stage = .authorizing
+            let callback = try await authenticate(url, path)
+            follow(.checking, attempt)
+            return callback
+        }
         if outcome.isLinked {
             await load()
             linked()
-        } else if outcome != .cancelled {
-            error = outcome.message(for: provider)
+            follow(.linked, attempt)
+        } else {
+            // Closing the provider's page is a choice: back to where the link was asked.
+            follow(outcome == .cancelled ? .ready : .failed(outcome.message(for: provider)), attempt)
         }
     }
+
+    private func settle(isLinked: Bool, _ source: ManagedSource, _ attempt: Int) {
+        follow(isLinked ? .linked : .failed(problem(with: source) ?? String(localized: "Connexion \(source.name) impossible")), attempt)
+    }
+
+    private func follow(_ next: SteelLinkStage, _ attempt: Int) {
+        if attempt == self.attempt { stage = next }
+    }
+
+    #if DEBUG
+    func showForDemo(_ stage: SteelLinkStage) { self.stage = stage }
+    #endif
 
     private func disconnect(_ provider: DisconnectableSource) async {
         do {

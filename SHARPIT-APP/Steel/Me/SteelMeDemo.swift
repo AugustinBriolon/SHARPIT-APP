@@ -13,6 +13,7 @@ enum SteelMeDemo {
     }
 
     static func page(_ state: SteelDemo) -> AnyView? {
+        if [.joinable, .joining, .joined, .unjoined, .tied].contains(state) { return AnyView(SteelLinkDemo(state: state)) }
         let routes: [SteelDemo: SettingsRoute] = [
             .profile: .account, .healthy: .health, .thresholds: .thresholds, .kit: .equipment, .free: .availability, .sources: .sources, .notices: .notifications,
             .followed: .features, .mine: .privacy, .opinion: .feedback,
@@ -35,6 +36,35 @@ private struct SteelMeDemoPage: View {
         } else {
             SteelMePage(store: store, open: { _ in })
         }
+    }
+}
+
+/// The sheet of a source over « Tes sources », held at one of its states or walked through them.
+private struct SteelLinkDemo: View {
+    let state: SteelDemo
+    @State private var store = SteelMeStore(services: SteelMeDemo.services(), tokenProvider: { "demo" }, modelContext: nil)
+
+    /// `-SharpitSteelSource`, Garmin unless said.
+    nonisolated static var source: ManagedSource { UserDefaults.standard.string(forKey: "SharpitSteelSource").flatMap(ManagedSource.init(rawValue:)) ?? .garmin }
+
+    var body: some View {
+        let source = Self.source
+        SteelSourcesPage(store: store)
+            .sheet(isPresented: .constant(true)) { SteelLinkSheet(links: store.links, source: source) }
+            .task {
+                switch state {
+                case .joining:
+                    while !Task.isCancelled {
+                        for stage in [SteelLinkStage.ready, .opening, .authorizing, .checking, .linked] {
+                            store.links.showForDemo(stage)
+                            try? await Task.sleep(for: .seconds(3))
+                        }
+                    }
+                case .joined: store.links.showForDemo(.linked)
+                case .unjoined: store.links.showForDemo(.failed(ProviderOAuthConnectOutcome.linkedElsewhere.message(for: source.oauth ?? .garmin)))
+                default: break
+                }
+            }
     }
 }
 
@@ -104,7 +134,12 @@ private actor SteelDemoProfile: AthleteProfileServing, ThresholdEstimating {
 }
 
 private struct SteelDemoLinks: SyncServing, SourcePrefsServing, GoogleCalendarsServing {
-    private static let keys = ["garmin", "strava", "withings", "google"]
+    /// The source a demo is linking is not linked yet.
+    private static var keys: [String] {
+        let asked = UserDefaults.standard.string(forKey: "SharpitSteelDemo") ?? ""
+        let isLinking = ["joinable", "joining", "unjoined"].contains(asked)
+        return ["garmin", "strava", "withings", "google"].filter { !isLinking || $0 != SteelLinkDemo.source.rawValue }
+    }
 
     func syncStatus(token _: String) async throws -> V1SyncStatus {
         try JSONDecoder().decode(V1SyncStatus.self, from: Data(#"{ "apiVersion": 1, "lastSyncAt": null, "providers": [\#(Self.keys.map { "{ \"key\": \"\($0)\", \"label\": \"\($0)\", \"lastSyncAt\": null }" }.joined(separator: ","))], "needsReconnect": ["withings"] }"#.utf8))

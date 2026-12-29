@@ -13,6 +13,8 @@ enum ProviderOAuthConnectOutcome: Equatable {
     case denied
     /// The provider account already feeds another SharpIt account, which keeps it.
     case linkedElsewhere
+    /// The iPhone could not reach SharpIt: the provider was never asked.
+    case offline
     case failed
 
     init(status: String?) {
@@ -41,6 +43,7 @@ enum ProviderOAuthConnectOutcome: Equatable {
         case .invalidState: String(localized: "Session \(source.name) expirée")
         case .denied: String(localized: "Connexion \(source.name) refusée")
         case .linkedElsewhere: String(localized: "\(source.name) est déjà relié à un autre compte SharpIt")
+        case .offline: SharpitErrorGuidance.offline
         case .failed: String(localized: "Connexion \(source.name) impossible")
         }
     }
@@ -99,7 +102,7 @@ enum ProviderOAuthConnect {
             #if DEBUG
             print("[ProviderOAuthConnect] providerHandoffURL failed for \(source.rawValue): \(error)")
             #endif
-            return .failed
+            return error as? SharpitAPIError == .transport ? .offline : .failed
         }
 
         do {

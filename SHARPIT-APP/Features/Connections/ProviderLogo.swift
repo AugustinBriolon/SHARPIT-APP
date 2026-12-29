@@ -65,7 +65,12 @@ struct ProviderLogo: View {
 
     let provider: Provider
 
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 30
+    @ScaledMetric private var size: CGFloat
+
+    init(provider: Provider, size: CGFloat = 30) {
+        self.provider = provider
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
 
     var body: some View {
         Group {
@@ -82,6 +87,8 @@ struct ProviderLogo: View {
             }
         }
         .frame(width: size, height: size)
+        // Some marks come without their own ground.
+        .background(SharpitColor.card)
         // 22.37% continuous: the corner iOS draws on every app icon.
         .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
         .overlay {

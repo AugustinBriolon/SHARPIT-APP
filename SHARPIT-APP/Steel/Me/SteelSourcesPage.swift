@@ -5,7 +5,6 @@ import SwiftUI
 struct SteelSourcesPage: View {
     let store: SteelMeStore
 
-    @State private var leaving: ManagedSource?
     @State private var revoking: V1ConnectedAssistant?
     @State private var inviting: ProviderLogo.Provider?
     @State private var isPulling = false
@@ -26,9 +25,7 @@ struct SteelSourcesPage: View {
             }
             .padding(.top, 8)
             if let error = links.error { Text(error).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
-            VStack(spacing: 6) {
-                ForEach(SteelLinks.order) { source in SteelLinkRow(links: links, source: source, letGo: { leaving = source }) }
-            }
+            SteelLinkGrid(links: links)
             // Unread is not « nothing linked ».
             .disabled(links.status == nil && !links.isUnread)
             .padding(.top, 18)
@@ -36,15 +33,6 @@ struct SteelSourcesPage: View {
             VStack(alignment: .leading, spacing: 0) { calendars }.padding(.top, 14)
             helpers
         }
-        .alert(leaving?.disconnectTitle ?? "", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), presenting: leaving) { source in
-            Button(source.disconnectLabel, role: .destructive) {
-                Task {
-                    await links.turn(source, on: false) { _, _ in throw CancellationError() }
-                    await store.roles.load()
-                }
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: { Text($0.disconnectMessage) }
         .confirmsAssistantRevocation($revoking, store: store.assistants)
         .task {
             async let sources: Void = SharpitLastAnswer.load(links) { await links.load() }

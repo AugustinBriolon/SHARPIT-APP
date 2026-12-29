@@ -29,6 +29,8 @@ enum SteelDemo: String {
     case welcome, signin, coded, secret, asking, level, aim, you, days, spared, agreed, linked, written, consent, stopped, offer, standing
     /// « Toi », and the pages opened from it.
     case me, profile, healthy, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
+    /// A source being linked: asked, walked through, linked, refused, then opened again (`-SharpitSteelSource strava` for another).
+    case joinable, joining, joined, unjoined, tied
     /// The coach's work on the plan.
     case adjusting, adjusted, filling, writing, filled
     /// The race a session was run for.
