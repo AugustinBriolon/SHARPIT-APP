@@ -70,9 +70,6 @@ enum ConnectionsReadout {
         return (connected, available)
     }
 
-    /// Choosing between sources only matters from two on.
-    static func offersPriorities(connectedCount: Int) -> Bool { connectedCount >= 2 }
-
     /// A disconnection that failed for good: the cause when the server gave one, else the fix.
     static func disconnectFailure(_ source: DisconnectableSource, error: any Error) -> String {
         switch error as? SharpitAPIError {

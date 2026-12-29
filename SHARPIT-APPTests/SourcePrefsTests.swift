@@ -35,65 +35,88 @@ private actor StubSourcePrefs: SourcePrefsServing {
         try JSONDecoder().decode(V1SourcePrefsResponse.self, from: Data(answerJSON.utf8))
     }
 
-    func updateSourcePrefs(_ action: SourcePrefsAction, dataClass: String, provider: String, token: String) async throws -> V1SourcePrefs {
-        patches.append("\(action.rawValue) \(dataClass) \(provider)")
+    func setSourceOrder(_ order: [String], dataClass: String, token: String) async throws -> V1SourcePrefs {
+        patches.append("\(dataClass) \(order.joined(separator: " > "))")
         if refuses { throw SharpitAPIError.badRequest }
         var prefs = try await sourcePrefs(token: token).prefs
-        if action == .setPrimary { prefs.classes[dataClass]?.primary = provider }
+        prefs.classes[dataClass] = V1ClassSources(primary: order.first, enabled: order)
         return prefs
     }
 }
 
 @MainActor
-@Test func onlyClassesAConnectedSourceCanFeedAreShown() async {
-    let store = SourcePrefsStore(client: StubSourcePrefs(), tokenProvider: { "t" })
+private func loaded(_ client: StubSourcePrefs = StubSourcePrefs(), failures: SharpitWriteFailures = SharpitWriteFailures()) async -> SourcePrefsStore {
+    let store = SourcePrefsStore(client: client, tokenProvider: { "t" }, failures: failures)
     await store.load()
+    return store
+}
 
+@MainActor
+private func ranking(_ classId: String, in store: SourcePrefsStore) throws -> SourceRanking {
+    store.ranking(in: try #require(store.classes.first { $0.id == classId }))
+}
+
+@MainActor
+@Test func onlyClassesTwoLinkedSourcesFeedArePutInOrder() async {
+    let store = await loaded()
     #expect(store.classes.map(\.id) == ["activities", "wearable_health", "body"])
-    #expect(store.roles(for: "apple-health", in: "wearable_health") == [.primary, .backup, .ignored])
-    #expect(store.roles(for: "apple-health", in: "body") == [.primary, .ignored])
-    #expect(store.isPrimary("garmin", in: "activities"))
+    // Weight comes from Apple Santé alone: Withings is not linked.
+    #expect(store.orderable.map(\.id) == ["activities", "wearable_health"])
 }
 
 @MainActor
-@Test func choosingAPrimaryShowsAtOnceAndIsSent() async {
+@Test func anOrderShowsAtOnceAndIsSentWhole() async throws {
     let client = StubSourcePrefs()
-    let store = SourcePrefsStore(client: client, tokenProvider: { "t" })
-    await store.load()
+    let store = await loaded(client)
+    #expect(try ranking("activities", in: store) == SourceRanking(read: ["garmin", "apple-health"], unread: []))
 
-    await store.setPrimary("apple-health", in: "wearable_health")
+    await store.setOrder(["apple-health", "garmin"], in: "activities")
+    #expect(try ranking("activities", in: store).read == ["apple-health", "garmin"])
 
-    #expect(store.isPrimary("apple-health", in: "wearable_health"))
-    #expect(await client.patches == ["setPrimary wearable_health apple-health"])
+    // Dropped where it was: nothing to send.
+    await store.setOrder(["apple-health", "garmin"], in: "activities")
+    #expect(await client.patches == ["activities apple-health > garmin"])
 }
 
 @MainActor
-@Test func patchConnectedUpdatesStaleConnectedList() async {
-    let store = SourcePrefsStore(client: StubSourcePrefs(), tokenProvider: { "t" })
-    await store.load()
-    #expect(!store.isConnected("apple-calendar"))
-
-    store.patchConnected("apple-calendar", linked: true)
-    #expect(store.isConnected("apple-calendar"))
-
-    store.patchConnected("apple-calendar", linked: false)
-    #expect(!store.isConnected("apple-calendar"))
+@Test func aSourceLeftOutStaysInSightUnderTheCut() async throws {
+    let store = await loaded()
+    await store.setOrder(["garmin"], in: "activities")
+    let left = try ranking("activities", in: store)
+    #expect(left == SourceRanking(read: ["garmin"], unread: ["apple-health"]))
+    #expect(left.rows == ["garmin", SourceRanking.cut, "apple-health"])
+    #expect(SourceRanking(rows: left.rows) == left)
 }
 
 @MainActor
-@Test func turningThePrimaryOffHandsItToTheNextSource() async {
+@Test func aRefusedOrderIsPutBackAndSaidOnce() async throws {
     let client = StubSourcePrefs()
     await client.refuse()
     let failures = SharpitWriteFailures()
-    let store = SourcePrefsStore(client: client, tokenProvider: { "t" }, failures: failures)
-    await store.load()
+    let store = await loaded(client, failures: failures)
 
-    await store.setEnabled("garmin", in: "activities", false)
+    await store.setOrder(["apple-health", "garmin"], in: "activities")
 
-    // Refused: said once, and the web's prefs read back.
     #expect(failures.latest?.message == "Source non enregistrée. Réessaie plus tard.")
-    #expect(store.isEnabled("garmin", in: "activities"))
-    #expect(await client.patches == ["disable activities garmin"])
+    #expect(try ranking("activities", in: store).read == ["garmin", "apple-health"])
+}
+
+@Test func aPlaceIsSaidAsWhatItDoes() {
+    #expect(SourceRankReadout.effect(of: "garmin", at: 0, in: "activities") == "Fait foi")
+    #expect(SourceRankReadout.effect(of: "apple-health", at: 2, in: "wearable_health") == "Comble les trous")
+    #expect(SourceRankReadout.effect(of: "google", at: 0, in: "calendar") == "Reçoit tes séances")
+    #expect(SourceRankReadout.effect(of: "apple-calendar", at: 1, in: "calendar") == "Créneaux lus")
+    #expect(SourceRankReadout.effect(of: "garmin", at: nil, in: "activities") == "Non lue")
+}
+
+/// The server keeps a watch's measures whatever Strava's place: the page must not promise more.
+@Test func stravaFirstOnlyLeadsWhenItArrivesFirst() {
+    #expect(SourceRankReadout.effect(of: "strava", at: 0, in: "activities") == "Fait foi si elle arrive d’abord")
+}
+
+@Test func theWayToTheOrderNamesWhoComesFirstOnce() {
+    #expect(SourceRankReadout.summary(["Garmin", "Garmin", "Withings"]) == "Garmin, Withings d’abord")
+    #expect(SourceRankReadout.summary([]) == nil)
 }
 
 @Test func unknownProvidersShowWithoutALogo() {
@@ -102,32 +125,4 @@ private actor StubSourcePrefs: SourcePrefsServing {
     #expect(ProviderLogo.Provider(integrationId: "withings") == .withings)
     #expect(ProviderLogo.Provider(integrationId: "sharpit") == .sharpit)
     #expect(ProviderLogo.Provider(integrationId: "polar") == nil)
-}
-
-@MainActor
-@Test func eachSourceReadsAsOneRole() async {
-    let store = SourcePrefsStore(client: StubSourcePrefs(), tokenProvider: { "t" })
-    await store.load()
-
-    #expect(store.role(of: "garmin", in: "activities") == .primary)
-    #expect(store.role(of: "apple-health", in: "activities") == .backup)
-    #expect(store.role(of: "apple-health", in: "body") == .primary)
-    #expect(store.role(of: "garmin", in: "nutrition") == .ignored)
-}
-
-@MainActor
-@Test func aPrimaryStepsBackForAnotherSourceOn() async {
-    let store = SourcePrefsStore(client: StubSourcePrefs(), tokenProvider: { "t" })
-    await store.load()
-
-    #expect(store.successor(of: "garmin", in: "activities") == "apple-health")
-    #expect(store.successor(of: "apple-health", in: "body") == nil)
-}
-
-@MainActor
-@Test func aRoleIsSaidAsWhatItDoes() {
-    #expect(SourceRoleReadout.effect(of: .primary, in: "activities") == "Fait foi")
-    #expect(SourceRoleReadout.effect(of: .backup, in: "wearable_health") == "Comble les trous")
-    #expect(SourceRoleReadout.effect(of: .primary, in: "calendar") == "Reçoit tes séances")
-    #expect(SourceRoleReadout.name(of: .ignored) == "Ignorée")
 }

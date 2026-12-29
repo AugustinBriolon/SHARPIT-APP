@@ -31,6 +31,8 @@ enum SteelDemo: String {
     case me, profile, healthy, thresholds, tested, kit, free, sources, notices, followed, mine, opinion
     /// A source being linked: asked, walked through, linked, refused, then opened again (`-SharpitSteelSource strava` for another).
     case joinable, joining, joined, unjoined, tied
+    /// Who comes first for each kind of data.
+    case ranked
     /// The coach's work on the plan.
     case adjusting, adjusted, filling, writing, filled
     /// The race a session was run for.

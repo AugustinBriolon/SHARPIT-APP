@@ -25,12 +25,6 @@ import Testing
     #expect(lists.connected.count + lists.available.count == ManagedSource.allCases.count)
 }
 
-@Test func prioritiesOnlyMatterFromTwoConnectedSources() {
-    #expect(!ConnectionsReadout.offersPriorities(connectedCount: 0))
-    #expect(!ConnectionsReadout.offersPriorities(connectedCount: 1))
-    #expect(ConnectionsReadout.offersPriorities(connectedCount: 2))
-}
-
 @Test func theOAuthSourcesKeepTheirDisconnectCopy() {
     #expect(ManagedSource.strava.oauth == .strava)
     #expect(ManagedSource.appleHealth.oauth == nil)

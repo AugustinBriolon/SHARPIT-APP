@@ -33,6 +33,22 @@
         }
       }
     },
+    "%@ d’abord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ first"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ d’abord"
+          }
+        }
+      }
+    },
     "%@ est relié" : {
       "localizations" : {
         "en" : {
@@ -801,6 +817,22 @@
         }
       }
     },
+    "Fait foi si elle arrive d’abord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts if it comes in first"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fait foi si elle arrive d’abord"
+          }
+        }
+      }
+    },
     "faite" : {
       "localizations" : {
         "en" : {
@@ -829,6 +861,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fatigué,"
+          }
+        }
+      }
+    },
+    "Glisse sous cette ligne pour ne plus la lire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag below this line to stop reading it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisse sous cette ligne pour ne plus la lire"
           }
         }
       }
@@ -1265,6 +1313,22 @@
         }
       }
     },
+    "La première fait foi, les suivantes comblent ses trous." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first one counts, the next ones fill its gaps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La première fait foi, les suivantes comblent ses trous."
+          }
+        }
+      }
+    },
     "Lecture seule : je ne change rien chez Withings" : {
       "localizations" : {
         "en" : {
@@ -1377,6 +1441,22 @@
         }
       }
     },
+    "Non lues" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not read"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non lues"
+          }
+        }
+      }
+    },
     "On allège," : {
       "localizations" : {
         "en" : {
@@ -1453,6 +1533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On pousse,"
+          }
+        }
+      }
+    },
+    "Ordre des sources" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source order"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordre des sources"
           }
         }
       }
@@ -34232,22 +34328,6 @@
         }
       }
     },
-    "Principale" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Main"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principale"
-          }
-        }
-      }
-    },
     "Priorité sécurité : adapter ou reporter les séances à risque." : {
       "localizations" : {
         "en" : {
@@ -49054,38 +49134,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer les notifications"
-          }
-        }
-      }
-    },
-    "En renfort" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En renfort"
-          }
-        }
-      }
-    },
-    "Ignorée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignored"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignorée"
           }
         }
       }
@@ -66738,22 +66786,6 @@
         }
       }
     },
-    "%@, puis %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, then %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, puis %@"
-          }
-        }
-      }
-    },
     "1 reliée" : {
       "localizations" : {
         "en" : {
@@ -68722,22 +68754,6 @@
         }
       }
     },
-    "personne" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no one"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "personne"
-          }
-        }
-      }
-    },
     "quelques minutes" : {
       "localizations" : {
         "en" : {
@@ -70334,22 +70350,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dis-moi ce que tu tiens une heure."
-          }
-        }
-      }
-    },
-    "Pour chaque donnée, qui parle d’abord" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For each kind of data, who speaks first"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour chaque donnée, qui parle d’abord"
           }
         }
       }

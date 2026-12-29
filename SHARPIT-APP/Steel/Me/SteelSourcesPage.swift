@@ -1,10 +1,13 @@
 import EventKit
 import SwiftUI
 
-/// What feeds SharpIt, which of them speaks first, and the assistants that may read it.
+/// What feeds SharpIt, the way to who comes first, and the assistants that may read it.
 struct SteelSourcesPage: View {
     let store: SteelMeStore
 
+    private enum Leaf: Hashable { case order }
+
+    @State private var opened: Leaf?
     @State private var revoking: V1ConnectedAssistant?
     @State private var inviting: ProviderLogo.Provider?
     @State private var isPulling = false
@@ -33,6 +36,7 @@ struct SteelSourcesPage: View {
             VStack(alignment: .leading, spacing: 0) { calendars }.padding(.top, 14)
             helpers
         }
+        .steelPush(item: $opened) { _ in SteelSourceOrderPage(store: store.roles) }
         .confirmsAssistantRevocation($revoking, store: store.assistants)
         .task {
             async let sources: Void = SharpitLastAnswer.load(links) { await links.load() }
@@ -61,19 +65,17 @@ struct SteelSourcesPage: View {
 
     // MARK: - Who speaks first
 
+    /// The way to the order, once there is one to give.
     @ViewBuilder
     private var roles: some View {
-        if store.roles.phase == .loaded, ConnectionsReadout.offersPriorities(connectedCount: store.roles.connected.count) {
-            SteelHead(title: String(localized: "Pour chaque donnée, qui parle d’abord")).padding(.top, 30).padding(.bottom, 2)
-            ForEach(store.roles.classes) { sourceClass in
-                let connected = sourceClass.providers.filter { store.roles.isConnected($0.id) }
-                SteelMenu(choices: connected.map { provider in
-                    let role = store.roles.role(of: provider.id, in: sourceClass.id)
-                    return SteelChoice(title: provider.name, effect: SourceRoleReadout.effect(of: role, in: sourceClass.id), children: store.roles.roles(for: provider.id, in: sourceClass.id).map { option in
-                        SteelChoice(title: SourceRoleReadout.name(of: option), effect: SourceRoleReadout.effect(of: option, in: sourceClass.id), isChosen: option == role) { Task { await store.choose(option, for: provider.id, in: sourceClass) } }
-                    })
-                }) { SteelItem(sourceClass.label, order(connected, in: sourceClass.id)) }
+        if store.roles.phase == .loaded, !store.roles.orderable.isEmpty {
+            Button { opened = .order } label: {
+                SteelItem(name: String(localized: "Ordre des sources"), note: SourceRankReadout.summary(firsts)) {
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
+                }
             }
+            .buttonStyle(.plain)
+            .padding(.top, 22)
         } else if case .failed(let message) = store.roles.phase {
             SteelWordFlow {
                 SteelSentence(message, size: 17)
@@ -83,10 +85,10 @@ struct SteelSourcesPage: View {
         }
     }
 
-    private func order(_ providers: [V1SourceClass.Provider], in classId: String) -> String {
-        let first = providers.filter { store.roles.role(of: $0.id, in: classId) == .primary }
-        let then = providers.filter { store.roles.role(of: $0.id, in: classId) == .backup }
-        return SteelMeWords.order((first + then).map(\.name))
+    private var firsts: [String] {
+        store.roles.orderable.compactMap { sourceClass in
+            store.roles.ranking(in: sourceClass).read.first.flatMap { id in sourceClass.providers.first { $0.id == id }?.name }
+        }
     }
 
     /// The calendar each agenda writes the sessions in.

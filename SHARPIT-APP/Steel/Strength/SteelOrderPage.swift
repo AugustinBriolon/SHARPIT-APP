@@ -18,74 +18,22 @@ struct SteelOrderList<Detail: View>: View {
     var opened: Binding<String?> = .constant(nil)
     @ViewBuilder let detail: (SteelOrderItem) -> Detail
 
-    @State private var held: String?
-    /// Where the row was taken from, and where it stands now: the list the finger began on is not read
-    /// again before it lifts.
-    @State private var grabbed = 0
-    @State private var seat = 0
-    @State private var pull: CGFloat = 0
-    @GestureState private var isGripping = false
-
     @Environment(\.dynamicTypeSize) private var typeSize
     private var rowHeight: CGFloat { typeSize.isAccessibilitySize ? 168 : 84 }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(items) { item in
-                let isHeld = held == item.id
-                HStack(spacing: 8) {
-                    Button { touch(item) } label: { SteelLiftRow(name: item.name, catalogId: item.catalogId, note: item.note) { EmptyView() } }.buttonStyle(.plain)
-                    if let remove {
-                        Button { remove(item) } label: { Image(systemName: "minus").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle) }
-                            .buttonStyle(.plain).opacity(0.6).accessibilityLabel("Retirer \(item.name)")
-                    }
-                    Image(systemName: "line.3.horizontal").font(.system(size: 18, weight: .medium)).opacity(isHeld ? 1 : 0.45)
-                        .frame(width: 44, height: rowHeight).contentShape(.rect)
-                        // Ahead of the page's own scroll, which would take a finger going down.
-                        .highPriorityGesture(grip(item.id))
-                        .accessibilityLabel("Déplacer \(item.name)")
-                        .accessibilityAdjustableAction { shift(item.id, by: $0 == .increment ? 1 : -1) }
-                        .padding(.trailing, -10)
+        SteelDragColumn(items: items, rowHeight: rowHeight, name: { $0.name }, move: move, lifted: { opened.wrappedValue = nil }) { item in
+            HStack(spacing: 8) {
+                Button { touch(item) } label: { SteelLiftRow(name: item.name, catalogId: item.catalogId, note: item.note) { EmptyView() } }.buttonStyle(.plain)
+                if let remove {
+                    Button { remove(item) } label: { Image(systemName: "minus").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle) }
+                        .buttonStyle(.plain).opacity(0.6).accessibilityLabel("Retirer \(item.name)")
                 }
-                .frame(height: rowHeight)
-                .padding(.horizontal, 12)
-                .background { if isHeld { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(SharpitColor.tile) } }
-                .padding(.horizontal, -12)
-                .scaleEffect(isHeld ? 1.03 : 1)
-                .offset(y: isHeld ? pull : 0)
-                .zIndex(isHeld ? 3 : 0)
-                if opened.wrappedValue == item.id { detail(item).padding(.bottom, 14).transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top))) }
             }
+            .frame(height: rowHeight)
+        } below: { item in
+            if opened.wrappedValue == item.id { detail(item).padding(.bottom, 14).transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top))) }
         }
-        // Let go or taken away by a call, the row lands either way.
-        .onChange(of: isGripping) { _, isGripping in if !isGripping { drop() } }
-    }
-
-    private func drop() { withAnimation(.spring(duration: 0.4, bounce: 0.2)) { held = nil; pull = 0 } }
-
-    private func shift(_ id: String, by direction: Int) {
-        guard let at = items.firstIndex(where: { $0.id == id }), items.indices.contains(at + direction) else { return }
-        withAnimation(.snappy) { move(at, at + direction) }
-    }
-
-    private func grip(_ id: String) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .updating($isGripping) { _, isGripping, _ in isGripping = true }
-            .onChanged { finger in
-                if held == nil {
-                    guard let at = items.firstIndex(where: { $0.id == id }) else { return }
-                    SharpitHaptics.prepare()
-                    (grabbed, seat) = (at, at)
-                    withAnimation(.snappy(duration: 0.2)) { held = id; opened.wrappedValue = nil }
-                }
-                let wanted = min(items.count - 1, max(0, grabbed + Int((finger.translation.height / rowHeight).rounded())))
-                if wanted != seat {
-                    SharpitHaptics.play(.notch(major: false))
-                    withAnimation(.snappy(duration: 0.24)) { move(seat, wanted) }
-                    seat = wanted
-                }
-                pull = finger.translation.height - CGFloat(wanted - grabbed) * rowHeight
-            }
     }
 }
 

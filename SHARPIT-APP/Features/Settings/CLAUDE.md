@@ -20,6 +20,8 @@ the mock-ups do not draw.
 its own line (« Source principale », a menu) shown once two are on, the leading source tagged
 « Principale ».
 
+**Superseded on 2026-12-29** (`docs/adr/0106`): the roles below gave way to an order, one list per kind of data.
+
 **Tes sources (the athlete's call, 2026-12-14).** This replaces what the second pass says of
 Priorités. The page is « Tes sources », opened from Connexions' « Quelle source pour quelle donnée »
 (a chevron, as every line that opens a page). No switch, no « Principale » pill, no

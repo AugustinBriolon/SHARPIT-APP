@@ -165,8 +165,8 @@ actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, Recover
         try await send(V1SourcePrefsResponse.self, path: "/api/v1/integrations/source-prefs", method: "GET", token: token)
     }
 
-    func updateSourcePrefs(_ action: SourcePrefsAction, dataClass: String, provider: String, token: String) async throws -> V1SourcePrefs {
-        let body = try JSONEncoder().encode(SourcePrefsPatch(action: action, dataClass: dataClass, provider: provider))
+    func setSourceOrder(_ order: [String], dataClass: String, token: String) async throws -> V1SourcePrefs {
+        let body = try JSONEncoder().encode(SourceOrderPatch(dataClass: dataClass, order: order))
         return try await send(
             SourcePrefsPatchResult.self,
             path: "/api/v1/integrations/source-prefs",
@@ -400,10 +400,10 @@ private nonisolated struct HealthUpload: Encodable {
     let days: [HealthDailySummary]
 }
 
-private nonisolated struct SourcePrefsPatch: Encodable {
-    let action: SourcePrefsAction
+private nonisolated struct SourceOrderPatch: Encodable {
+    let action = "setOrder"
     let dataClass: String
-    let provider: String
+    let order: [String]
 }
 
 private nonisolated struct SourcePrefsPatchResult: Decodable {

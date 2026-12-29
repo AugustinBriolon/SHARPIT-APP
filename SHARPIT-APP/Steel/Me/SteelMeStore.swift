@@ -155,37 +155,8 @@ final class SteelMeStore {
         if reminders.contains(.journal) { await DayCheckInReminderScheduler.shared.refresh(isEnabledOnPhone: isOn, profiles: client, tokenProvider: tokenProvider, journalIsOn: features.isOn(.journal)) }
         if reminders.contains(.night) { await WindDownReminderScheduler.shared.refresh(isEnabledOnPhone: isOn, profiles: client, tokenProvider: tokenProvider) }
     }
-
-    // MARK: - Which source speaks first
-
-    func choose(_ role: SourcePrefsStore.Role, for provider: String, in sourceClass: V1SourceClass) async {
-        let current = roles.role(of: provider, in: sourceClass.id)
-        guard role != current else { return }
-        switch role {
-        case .ignored: await turn(provider, on: false, in: sourceClass.id)
-        case .primary:
-            if current == .ignored { await turn(provider, on: true, in: sourceClass.id) }
-            await roles.setPrimary(provider, in: sourceClass.id)
-        case .backup:
-            if current == .ignored { await turn(provider, on: true, in: sourceClass.id) }
-            guard roles.role(of: provider, in: sourceClass.id) == .primary, let next = roles.successor(of: provider, in: sourceClass.id) else { return }
-            if !roles.isEnabled(next, in: sourceClass.id) { await turn(next, on: true, in: sourceClass.id) }
-            await roles.setPrimary(next, in: sourceClass.id)
-        }
-    }
-
-    /// The iPhone's calendar asks its own access first, and is unlinked when nothing reads it.
-    private func turn(_ provider: String, on: Bool, in classId: String) async {
-        if provider == AppleCalendarSync.providerId, classId == "calendar" {
-            if on { await links.appleCalendar.enable(token: tokenProvider) } else { await links.appleCalendar.disable(token: tokenProvider) }
-            guard links.appleCalendar.isLinked == on else { return }
-            roles.patchConnected(provider, linked: on)
-        }
-        await roles.setEnabled(provider, in: classId, on)
-    }
 }
 
-/// The words of « Toi », apart from its pages.
 nonisolated enum SteelMeWords {
     /// « 25 ans, 1 m 85 », with whatever is known of the two.
     static func body(birth: Date?, height: Int?, now: Date = .now) -> String? {
@@ -195,12 +166,6 @@ nonisolated enum SteelMeWords {
 
     static func sports(_ sports: [String]) -> String? {
         sports.isEmpty ? nil : sports.map { SteelWords.inline(SteelSports.name($0)) }.joined(separator: ", ")
-    }
-
-    /// « Garmin, puis Strava ».
-    static func order(_ names: [String]) -> String {
-        guard let first = names.first else { return String(localized: "personne") }
-        return names.dropFirst().reduce(first) { String(localized: "\($0), puis \($1)") }
     }
 }
 

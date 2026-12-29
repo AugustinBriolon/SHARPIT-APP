@@ -14,6 +14,7 @@ nonisolated struct V1SourcePrefs: Decodable, Equatable, Sendable {
 
 nonisolated struct V1ClassSources: Decodable, Equatable, Sendable {
     var primary: String?
+    /// The sources read, each giving way to those before it (SHARPIT-WEBAPP ADR-247).
     var enabled: [String]
 }
 
@@ -36,16 +37,10 @@ nonisolated struct V1SourcePrefsResponse: Decodable, Equatable, Sendable {
     let classes: [V1SourceClass]
 }
 
-nonisolated enum SourcePrefsAction: String, Encodable, Sendable {
-    case enable
-    case disable
-    case setPrimary
-}
-
 nonisolated protocol SourcePrefsServing: Sendable {
     func sourcePrefs(token: String) async throws -> V1SourcePrefsResponse
     /// Returns the prefs as the web saved them.
-    func updateSourcePrefs(_ action: SourcePrefsAction, dataClass: String, provider: String, token: String) async throws -> V1SourcePrefs
+    func setSourceOrder(_ order: [String], dataClass: String, token: String) async throws -> V1SourcePrefs
 }
 
 /// Apple Health has no account on the web: the app says when its switch is on (ADR-054).

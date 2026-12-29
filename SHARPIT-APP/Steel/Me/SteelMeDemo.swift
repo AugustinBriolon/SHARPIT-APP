@@ -18,6 +18,7 @@ enum SteelMeDemo {
             .profile: .account, .healthy: .health, .thresholds: .thresholds, .kit: .equipment, .free: .availability, .sources: .sources, .notices: .notifications,
             .followed: .features, .mine: .privacy, .opinion: .feedback,
         ]
+        if state == .ranked { return AnyView(SteelRankDemo()) }
         guard state == .me || state == .tested || routes[state] != nil else { return nil }
         return AnyView(SteelMeDemoPage(route: routes[state], isTest: state == .tested))
     }
@@ -66,6 +67,11 @@ private struct SteelLinkDemo: View {
                 }
             }
     }
+}
+
+private struct SteelRankDemo: View {
+    @State private var store = SourcePrefsStore(client: SteelDemoLinks(), tokenProvider: { "demo" })
+    var body: some View { SteelSourceOrderPage(store: store).task { await store.load() } }
 }
 
 private actor SteelDemoHealth: HealthGroundServing {
@@ -151,18 +157,22 @@ private struct SteelDemoLinks: SyncServing, SourcePrefsServing, GoogleCalendarsS
         func kind(_ id: String, _ label: String, _ providers: [(String, String)]) -> V1SourceClass { V1SourceClass(id: id, label: label, description: "", providers: providers.map { .init(id: $0.0, name: $0.1) }) }
         return V1SourcePrefsResponse(
             prefs: V1SourcePrefs(classes: [
-                "sleep": .init(primary: "garmin", enabled: ["garmin"]), "weight": .init(primary: "withings", enabled: ["withings"]),
-                "activity": .init(primary: "garmin", enabled: ["garmin", "strava"]), "calendar": .init(primary: "google", enabled: ["google"]),
+                "wearable_health": .init(primary: "garmin", enabled: ["garmin"]), "weight": .init(primary: "withings", enabled: ["withings"]),
+                "activities": .init(primary: "garmin", enabled: ["garmin", "strava", "apple-health"]), "calendar": .init(primary: "google", enabled: ["google"]),
             ]),
-            connected: Self.keys,
+            connected: Self.keys + ["apple-health"],
             classes: [
-                kind("activity", String(localized: "Séances"), [("garmin", "Garmin"), ("strava", "Strava")]), kind("sleep", String(localized: "Sommeil"), [("garmin", "Garmin")]),
+                kind("activities", String(localized: "Séances"), [("garmin", "Garmin"), ("strava", "Strava"), ("apple-health", "Apple Santé")]), kind("wearable_health", String(localized: "Sommeil"), [("garmin", "Garmin"), ("apple-health", "Apple Santé")]),
                 kind("weight", String(localized: "Poids"), [("withings", "Withings")]), kind("calendar", String(localized: "Calendrier"), [("google", "Google Agenda")]),
             ]
         )
     }
 
-    func updateSourcePrefs(_: SourcePrefsAction, dataClass _: String, provider _: String, token: String) async throws -> V1SourcePrefs { try await sourcePrefs(token: token).prefs }
+    func setSourceOrder(_ order: [String], dataClass: String, token: String) async throws -> V1SourcePrefs {
+        var prefs = try await sourcePrefs(token: token).prefs
+        prefs.classes[dataClass] = V1ClassSources(primary: order.first, enabled: order)
+        return prefs
+    }
 
     func googleCalendars(token _: String) async throws -> [V1GoogleCalendar] {
         [V1GoogleCalendar(id: "a", summary: "SharpIt", primary: false, isTarget: true), V1GoogleCalendar(id: "b", summary: String(localized: "Perso"), primary: true, isTarget: false)]

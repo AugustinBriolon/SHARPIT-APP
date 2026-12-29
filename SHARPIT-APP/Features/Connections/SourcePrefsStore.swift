@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Which sources feed each data class and which is the primary (SHARPIT ADR-054), changed with
-/// the tap: the choice shows at once and goes out behind (`SharpitRetry`); a change the web refuses
+/// Which sources feed each data class, in the athlete's order (SHARPIT-WEBAPP ADR-247), changed as a row
+/// is dropped: the order shows at once and goes out behind (`SharpitRetry`); a change the web refuses
 /// or that fails for good is said in the app's toast, and the page reads the web's prefs again.
 @MainActor
 @Observable
@@ -53,83 +53,29 @@ final class SourcePrefsStore {
         }
     }
 
-    func isConnected(_ provider: String) -> Bool { connected.contains(provider) }
+    /// The classes worth an order: two linked sources can feed them.
+    var orderable: [V1SourceClass] { classes.filter { linked(in: $0).count > 1 } }
 
-    /// After a local link/unlink before the next GET, keep `connected` aligned so resync does not read stale prefs.
-    func patchConnected(_ provider: String, linked: Bool) {
-        if linked {
-            if !connected.contains(provider) { connected.append(provider) }
-        } else {
-            connected.removeAll { $0 == provider }
-        }
+    private func linked(in sourceClass: V1SourceClass) -> [String] {
+        sourceClass.providers.map(\.id).filter(connected.contains)
     }
 
-    func isEnabled(_ provider: String, in classId: String) -> Bool {
-        prefs.sources(for: classId).enabled.contains(provider)
+    /// The linked sources read for a class, first to last, then those left out of it.
+    func ranking(in sourceClass: V1SourceClass) -> SourceRanking {
+        let slot = prefs.sources(for: sourceClass.id)
+        let linked = linked(in: sourceClass)
+        let first = [slot.primary].compactMap(\.self).filter(slot.enabled.contains)
+        let read = (first + slot.enabled.filter { $0 != slot.primary }).filter(linked.contains)
+        return SourceRanking(read: read, unread: linked.filter { !read.contains($0) })
     }
 
-    func isPrimary(_ provider: String, in classId: String) -> Bool {
-        prefs.sources(for: classId).primary == provider
+    func setOrder(_ order: [String], in classId: String) async {
+        let slot = V1ClassSources(primary: order.first, enabled: order)
+        guard slot != prefs.sources(for: classId) else { return }
+        await apply(slot, to: classId)
     }
 
-    /// Connected providers listed for this class (from the last GET).
-    func connectedCount(in classId: String) -> Int {
-        classes.first(where: { $0.id == classId })?.providers.filter { connected.contains($0.id) }.count ?? 0
-    }
-
-    /// What a source does for a class: one word the athlete chooses, in place of a switch, a pill
-    /// and a menu that each said part of it.
-    enum Role: Equatable, CaseIterable {
-        /// Fait foi: its figures win (ADR-054's primary). A class fed by one source has it there.
-        case primary
-        /// Fed in, behind the primary: it fills what the primary lacks.
-        case backup
-        /// Not read for this class.
-        case ignored
-    }
-
-    func role(of provider: String, in classId: String) -> Role {
-        let slot = prefs.sources(for: classId)
-        guard slot.enabled.contains(provider) else { return .ignored }
-        return slot.primary == provider || slot.enabled.count == 1 ? .primary : .backup
-    }
-
-    /// « En renfort » needs another source to lead, already on or able to be.
-    func roles(for provider: String, in classId: String) -> [Role] {
-        connectedCount(in: classId) > 1 ? Role.allCases : [.primary, .ignored]
-    }
-
-    /// The source handed the lead when the primary steps back: another one already on, else the
-    /// first other connected one.
-    func successor(of provider: String, in classId: String) -> String? {
-        let enabled = prefs.sources(for: classId).enabled.filter { $0 != provider }
-        if let next = enabled.first { return next }
-        return classes.first { $0.id == classId }?.providers
-            .map(\.id)
-            .first { $0 != provider && connected.contains($0) }
-    }
-
-    func setEnabled(_ provider: String, in classId: String, _ on: Bool) async {
-        var slot = prefs.sources(for: classId)
-        if on {
-            if !slot.enabled.contains(provider) { slot.enabled.append(provider) }
-            if slot.primary == nil { slot.primary = provider }
-        } else {
-            slot.enabled.removeAll { $0 == provider }
-            if slot.primary == provider { slot.primary = slot.enabled.first }
-        }
-        await apply(slot, to: classId, action: on ? .enable : .disable, provider: provider)
-    }
-
-    func setPrimary(_ provider: String, in classId: String) async {
-        guard !isPrimary(provider, in: classId) else { return }
-        var slot = prefs.sources(for: classId)
-        if !slot.enabled.contains(provider) { slot.enabled.append(provider) }
-        slot.primary = provider
-        await apply(slot, to: classId, action: .setPrimary, provider: provider)
-    }
-
-    private func apply(_ slot: V1ClassSources, to classId: String, action: SourcePrefsAction, provider: String) async {
+    private func apply(_ slot: V1ClassSources, to classId: String) async {
         let before = prefs
         prefs.classes[classId] = slot
         pendingWrites += 1
@@ -137,17 +83,17 @@ final class SourcePrefsStore {
         let previous = lastWrite
         let write = Task {
             await previous?.value
-            await self.send(action, classId: classId, provider: provider, before: before)
+            await self.send(slot.enabled, classId: classId, before: before)
         }
         lastWrite = write
         await write.value
         pendingWrites -= 1
     }
 
-    private func send(_ action: SourcePrefsAction, classId: String, provider: String, before: V1SourcePrefs) async {
+    private func send(_ order: [String], classId: String, before: V1SourcePrefs) async {
         do {
             let saved = try await SharpitRetry.run {
-                try await client.updateSourcePrefs(action, dataClass: classId, provider: provider, token: try await tokenProvider())
+                try await client.setSourceOrder(order, dataClass: classId, token: try await tokenProvider())
             }
             if pendingWrites == 1 { prefs = saved }
         } catch {
@@ -159,23 +105,40 @@ final class SourcePrefsStore {
     }
 }
 
-/// A source's role in words, and what it does.
-enum SourceRoleReadout {
-    static func name(of role: SourcePrefsStore.Role) -> String {
-        switch role {
-        case .primary: String(localized: "Principale")
-        case .backup: String(localized: "En renfort")
-        case .ignored: String(localized: "Ignorée")
-        }
+/// One class's linked sources: read in order, or left out.
+nonisolated struct SourceRanking: Equatable, Sendable {
+    /// Stands between the sources read and the others while they are put in order.
+    static let cut = "cut"
+
+    var read: [String]
+    var unread: [String]
+
+    init(read: [String], unread: [String]) { (self.read, self.unread) = (read, unread) }
+
+    /// From rows as they were dropped: what stands under the cut is left out.
+    init(rows: [String]) {
+        let at = rows.firstIndex(of: Self.cut) ?? rows.endIndex
+        self.init(read: Array(rows[..<at]), unread: Array(rows[at...].dropFirst()))
     }
 
-    /// The role said as what it does; an agenda's primary receives the sessions instead.
-    static func effect(of role: SourcePrefsStore.Role, in classId: String) -> String {
-        let isCalendar = classId == "calendar"
-        switch role {
-        case .primary: return isCalendar ? String(localized: "Reçoit tes séances") : String(localized: "Fait foi")
-        case .backup: return isCalendar ? String(localized: "Créneaux lus") : String(localized: "Comble les trous")
-        case .ignored: return String(localized: "Non lue")
-        }
+    var rows: [String] { read + [Self.cut] + unread }
+}
+
+/// What a source does for a class from its place.
+nonisolated enum SourceRankReadout {
+    /// `place` counts from 0; nil is a source left out.
+    static func effect(of provider: String, at place: Int?, in classId: String) -> String {
+        guard let place else { return String(localized: "Non lue") }
+        if classId == "calendar" { return place == 0 ? String(localized: "Reçoit tes séances") : String(localized: "Créneaux lus") }
+        guard place == 0 else { return String(localized: "Comble les trous") }
+        // Strava never takes the place of a watch's measures (SHARPIT-WEBAPP ADR-247).
+        return provider == "strava" && classId == "activities" ? String(localized: "Fait foi si elle arrive d’abord") : String(localized: "Fait foi")
+    }
+
+    /// « Garmin, Withings d’abord »: who comes first, said once each.
+    static func summary(_ firsts: [String]) -> String? {
+        var seen = Set<String>()
+        let names = firsts.filter { seen.insert($0).inserted }
+        return names.isEmpty ? nil : String(localized: "\(names.joined(separator: ", ")) d’abord")
     }
 }
