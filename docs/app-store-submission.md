@@ -175,6 +175,12 @@ Fourth pass of 2026-12-29, the sources' grid and sheet (guidelines and the HIG's
 | What each source reads and writes is said before it is linked | pass — checked against the scopes the server asks for; « Lecture seule » said of Strava and Withings only | 2.3, 5.1.1, 5.1.3 |
 | The providers' own marks, larger than before | pass — unaltered, only to name the service linked | 5.2 |
 
+Fifth pass of 2026-12-29, the meals' page while it is read (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Nutrition: a day still loading, or that failed, shows blanks instead of « rien de noté » and zeros | pass — display only, nothing new asked, sent or sold | 2.1 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
