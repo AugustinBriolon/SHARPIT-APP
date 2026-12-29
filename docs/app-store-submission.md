@@ -144,6 +144,14 @@ server routes must therefore stay. What's New says it.
 The description no longer counts the rules: « 18 contrôles » dated from 1.0, there are more since,
 and the week is written by rules, not by the coach (SHARPIT ADR-201).
 
+Pass of 2026-12-29, from build `202612281710` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Jour shows the day's battery, steps and stress; « Body Battery » is the watch's own, received through the Connect Developer Program | risk — a Garmin name, used only for Garmin's own measure; explained in the review notes below. Garmin's brand rules for it are still to be checked before an App Store submission | 5.2.1, 5.2.2 |
+| Without it, « Énergie » is computed from the heart and the night | pass — said to be computed under the curve, no accuracy claimed, never read by the training advice | 1.4.1 |
+| A check and a score on sessions done, trips over kept on their week, pictures of a described meal | pass — no new permission, background mode, purchase or kind of data sent | 2.1, 2.5.4, 5.1.1 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
@@ -152,6 +160,10 @@ Review notes to add for 1.4:
 > est retirée, et demande un accord explicite.
 > Toute l'app a un nouveau design : Jour, Semaine, Saison, Santé et le coach. Les réglages, l'abonnement, l'export et la
 > suppression du compte sont dans « Toi », ouvert par la photo de profil en haut de Jour.
+> Jour, sous les quatre mesures : une courbe de la journée. « Body Battery » est la mesure de la montre Garmin de
+> l'utilisateur, reçue avec son accord par le Garmin Connect Developer Program. Sans elle, la courbe s'appelle
+> « Énergie » : une estimation calculée d'après la fréquence cardiaque et le sommeil, indiquée comme telle, sans
+> valeur médicale. Semaine : une séance faite porte une coche et, si elle était prévue, sa note sur 100.
 
 ## Version 1.1 — App Review gate (2026-12-03)
 
