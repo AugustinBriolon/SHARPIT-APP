@@ -188,6 +188,12 @@ Pass of 2026-12-29 on the order of the sources (guidelines read the same day):
 | « Ordre des sources »: a page of lists to drag replaces the roles given in menus | pass — the same choice given another way; nothing new asked, sent or sold | 2.1, 5.1.1 |
 | Strava ranked first reads « Fait foi si elle arrive d’abord » | pass — says what the server does, and no Strava measure takes a watch's place where the coach reads | 2.3, 5.1.2 |
 
+Pass of 2026-12-29 on the pages of « Toi » (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| « Tes objectifs » and « Tes aliments » are pages of their own, opened from « Toi » | pass — the same goals and foods, arranged; nothing new asked, sent or sold | 2.1, 5.1.1 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
