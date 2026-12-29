@@ -23,8 +23,8 @@ what is never shared, then the account linked.
   said of Strava and Withings only: Garmin receives sessions, Google and Apple calendars are written in, Apple Santé
   receives meals, weight and strength sessions.
 - Linked, Garmin says it does not send the past, and names what does.
-- Before iOS's own window (Apple Santé, Calendrier Apple) the sheet has one button, « Continuer », and no way out: App
-  Review 5.1.1(iv) refuses a page that lets the request be put off.
+- Before iOS's own window (Apple Santé, Calendrier Apple) the sheet has one button, « Continuer », and no way out: the
+  guidelines ask for one button that opens the alert, and nothing to close or cancel (HIG, Privacy, pre-alert screens).
 - The sources are a grid of tiles, as in the recording (the athlete's call, 2026-12-29; a list with switches was offered
   first and refused): a mark, a name, a check once linked, a warning when the permission ran out. Six sources need no search.
 - A tile opens the sheet whatever its state: on a linked source it says what comes and holds « Déconnecter », confirmed.

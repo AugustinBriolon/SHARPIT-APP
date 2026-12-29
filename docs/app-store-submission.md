@@ -166,6 +166,15 @@ Third pass of 2026-12-29, the one commit since build `202612291132` (guidelines 
 | --- | --- | --- |
 | Jour's ring and the week's rail stay round and in place when an iPad turns or opens its sidebar, seen on an iPad mini | pass — a drawing fixed with public APIs, nothing new asked, sent or sold | 2.1, 2.5.1 |
 
+Fourth pass of 2026-12-29, the sources' grid and sheet (guidelines and the HIG's Privacy page read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| « Tes sources » and « Relie tes applis » are a grid; a tile opens a sheet that links the source or lets it go | pass — same sources, same permissions, same data as before; consent is withdrawn from the same sheet | 2.1, 5.1.1 |
+| A page before iOS's own window for Apple Santé and the calendar | pass — one button, « Continuer », that opens the window; nothing to close, cancel or imitate it | HIG Privacy |
+| What each source reads and writes is said before it is linked | pass — checked against the scopes the server asks for; « Lecture seule » said of Strava and Withings only | 2.3, 5.1.1, 5.1.3 |
+| The providers' own marks, larger than before | pass — unaltered, only to name the service linked | 5.2 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer

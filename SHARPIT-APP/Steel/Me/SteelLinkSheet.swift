@@ -14,7 +14,7 @@ struct SteelLinkSheet: View {
     /// Already linked when it opened: read as it stands, with the way to let it go.
     private var isKept: Bool { links.stage == .ready && links.isLinked(source) }
 
-    /// Before iOS's own window there is one way, on (App Review 5.1.1(iv)): no « Fermer » beside it.
+    /// Before iOS's own window there is one way, on (HIG, Privacy, pre-alert screens): no « Fermer » beside it.
     private var isHeld: Bool { source.oauth == nil && !isKept && (links.stage == .ready || links.stage.isWorking) }
 
     var body: some View {
