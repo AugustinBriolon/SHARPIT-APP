@@ -152,6 +152,14 @@ Pass of 2026-12-29, from build `202612281710` (guidelines read the same day):
 | Without it, « Énergie » is computed from the heart and the night | pass — said to be computed under the curve, no accuracy claimed, never read by the training advice | 1.4.1 |
 | A check and a score on sessions done, trips over kept on their week, pictures of a described meal | pass — no new permission, background mode, purchase or kind of data sent | 2.1, 2.5.4, 5.1.1 |
 
+Second pass of 2026-12-29, the two commits since `c1eee3fb` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Semaine: a failed « Je suis fatigué » can be asked again or left, it was a dead end | pass — same request, same consent, nothing new sent | 2.1, 5.1.2 |
+| Without Pro, the same place opens the app's own subscription page | pass — in-app purchase only, no outside link | 3.1.1, 3.1.2 |
+| Coach: a question whose answer failed can be sent again | pass — same question to the same coach, behind the same AI consent | 2.1, 5.1.2 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
