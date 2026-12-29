@@ -8,6 +8,12 @@ nonisolated struct SteelBattery: Equatable, Sendable {
 
     var levels: [Int] { slots.compactMap(\.self) }
 
+    /// « 14 h 20, 62 sur 100 »; nil where nothing is held.
+    func said(at place: Int?) -> String? {
+        guard let place, slots.indices.contains(place), let level = slots[place] else { return nil }
+        return SteelWords.clock(Double(place) / 6) + ", " + String(localized: "\(level) sur 100")
+    }
+
     init(slots: [Int?] = [], isMeasured: Bool = true) { (self.slots, self.isMeasured) = (slots, isMeasured) }
     init(_ day: V1DayHeart) { self.init(slots: day.battery ?? [], isMeasured: day.batterySource != "sharpit") }
 }
@@ -21,6 +27,12 @@ struct SteelBatteryPart: View {
 
     let battery: SteelBattery
     let figures: Figures
+    /// What a touch beside the curve opens; nil where the page is already the one.
+    var open: (() -> Void)?
+
+    /// The ten minutes under the finger.
+    @State private var finger: Int?
+    @State private var glances = 0
 
     private struct Figure: Identifiable {
         let symbol: String
@@ -35,23 +47,49 @@ struct SteelBatteryPart: View {
         if factor != nil || !shown.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 if let factor, let now = battery.levels.last {
-                    SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"), trailing: String(localized: "\(now) sur 100"))
-                    SteelLane(factor: factor, ink: .moss, height: 110).padding(.top, 12)
+                    door { SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"), trailing: battery.said(at: finger) ?? String(localized: "\(now) sur 100")).monospacedDigit() }
+                    SteelLane(factor: factor, ink: .moss, height: 110, read: finger, reading: read, glance: { place in
+                        read(place)
+                        glances += 1
+                    })
+                    .padding(.top, 12)
                     if !battery.isMeasured { Text("Calculée d’après ton cœur et ta nuit").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 6) }
                 }
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(shown) { figure in
-                        HStack(alignment: .center, spacing: 10) {
-                            Image(systemName: figure.symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(figure.ink.color).frame(width: 26).accessibilityHidden(true)
-                            SteelFact(value: figure.value, name: figure.name)
+                door {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(shown) { figure in
+                            HStack(alignment: .center, spacing: 10) {
+                                Image(systemName: figure.symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(figure.ink.color).frame(width: 26).accessibilityHidden(true)
+                                SteelFact(value: figure.value, name: figure.name)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .padding(.top, factor == nil ? 0 : 18)
                 }
-                .padding(.top, factor == nil ? 0 : 18)
             }
-            .accessibilityElement(children: .combine)
+            // A point touched is read for a moment.
+            .task(id: glances) {
+                guard glances > 0 else { return }
+                try? await Task.sleep(for: .seconds(2))
+                if !Task.isCancelled { finger = nil }
+            }
         }
+    }
+
+    @ViewBuilder
+    private func door(@ViewBuilder _ content: () -> some View) -> some View {
+        if let open {
+            Button(action: open) { content().contentShape(.rect) }.buttonStyle(.plain).accessibilityElement(children: .combine)
+        } else {
+            content().accessibilityElement(children: .combine)
+        }
+    }
+
+    private func read(_ place: Int?) {
+        guard place != finger else { return }
+        finger = place
+        if place != nil { SharpitHaptics.play(.notch(major: false)) }
     }
 
     private var shownFigures: [Figure] {

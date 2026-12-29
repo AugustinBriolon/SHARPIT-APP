@@ -206,11 +206,8 @@ struct SteelDayPage: View {
             }
             if let read = store.reads[day] {
                 let signals = read.effort?.composition.signals
-                Button { open(.gauge(.effort)) } label: {
-                    SteelBatteryPart(battery: read.battery, figures: .day(steps: signals?.steps, stress: signals?.stress)).contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .steelRises()
+                SteelBatteryPart(battery: read.battery, figures: .day(steps: signals?.steps, stress: signals?.stress)) { open(.gauge(.effort)) }
+                    .steelRises()
             }
         }
     }

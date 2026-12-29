@@ -56,6 +56,32 @@ nonisolated struct SteelFactor: Equatable, Sendable {
         axis = [0.0, 6, 12, 18].map { Tick(name: SteelWords.clock($0), at: $0 / 24) }
     }
 
+    // MARK: - Where a value stands once drawn
+
+    /// The least and the most drawn; nil for what makes no line.
+    var ends: ClosedRange<Double>? {
+        let known = values.compactMap(\.self), lanes = usual.compactMap(\.self)
+        guard values.count > 1, let low = (known + lanes.map(\.lowerBound)).min(), let high = (known + lanes.map(\.upperBound)).max(), high > low else { return nil }
+        return low...high
+    }
+
+    func x(_ index: Int, width: CGFloat) -> CGFloat { 6 + (width - 12) * CGFloat(index) / CGFloat(values.count - 1) }
+
+    static func y(_ value: Double, in ends: ClosedRange<Double>, height: CGFloat) -> CGFloat {
+        6 + (height - 12) * CGFloat(1 - (value - ends.lowerBound) / (ends.upperBound - ends.lowerBound))
+    }
+
+    func point(at index: Int, in size: CGSize) -> CGPoint? {
+        guard let ends, values.indices.contains(index), let value = values[index] else { return nil }
+        return CGPoint(x: x(index, width: size.width), y: Self.y(value, in: ends, height: size.height))
+    }
+
+    /// The value measured nearest a finger: over a hole, or past the last one, it rests on the closest.
+    func nearest(to finger: CGFloat, width: CGFloat) -> Int? {
+        guard values.count > 1 else { return nil }
+        return values.indices.filter { values[$0] != nil }.min { abs(x($0, width: width) - finger) < abs(x($1, width: width) - finger) }
+    }
+
     /// Weeks, each the mean of its days.
     init?(weeks points: [CorpsPoint], last count: Int, floor: Double, calendar: Calendar = .current) {
         let weeks = Dictionary(grouping: points) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? $0.date }

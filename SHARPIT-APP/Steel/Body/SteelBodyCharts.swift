@@ -6,21 +6,45 @@ struct SteelLane: View {
     let factor: SteelFactor
     let ink: SteelInk
     var height: CGFloat = 130
+    /// The value under the finger, by its place.
+    var read: Int?
+    /// Asked for the value nearest the finger, nil once it has left; nil where the lane is only looked at.
+    var reading: ((Int?) -> Void)?
+    /// A point touched rather than slid along.
+    var glance: ((Int) -> Void)?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Canvas { context, size in draw(in: context, size: size) }.frame(height: height).steelTraced()
+                .overlay {
+                    GeometryReader { proxy in
+                        if let read, let point = factor.point(at: read, in: proxy.size) { mark(point, height: proxy.size.height) }
+                        if let reading {
+                            Color.clear.contentShape(.rect)
+                                .gesture(SteelReadingPan { x in reading(x.flatMap { factor.nearest(to: $0, width: proxy.size.width) }) })
+                                .simultaneousGesture(SpatialTapGesture().onEnded { touch in
+                                    if let place = factor.nearest(to: touch.location.x, width: proxy.size.width) { glance?(place) }
+                                })
+                        }
+                    }
+                }
             SteelAxis(ticks: factor.axis)
         }
         .accessibilityHidden(true)
     }
 
+    private func mark(_ point: CGPoint, height: CGFloat) -> some View {
+        ZStack {
+            Capsule().fill(SharpitColor.foreground.opacity(0.3)).frame(width: 1.5, height: height).position(x: point.x, y: height / 2)
+            Circle().fill(ink.color).stroke(SharpitColor.card, lineWidth: 3).frame(width: 15, height: 15).position(point)
+        }
+    }
+
     private func draw(in context: GraphicsContext, size: CGSize) {
-        let known = factor.values.compactMap(\.self), lanes = factor.usual.compactMap(\.self)
-        guard factor.values.count > 1, let low = (known + lanes.map(\.lowerBound)).min(), let high = (known + lanes.map(\.upperBound)).max(), high > low else { return }
-        func x(_ index: Int) -> CGFloat { 6 + (size.width - 12) * CGFloat(index) / CGFloat(factor.values.count - 1) }
-        func y(_ value: Double) -> CGFloat { 6 + (size.height - 12) * CGFloat(1 - (value - low) / (high - low)) }
+        guard let ends = factor.ends else { return }
+        func x(_ index: Int) -> CGFloat { factor.x(index, width: size.width) }
+        func y(_ value: Double) -> CGFloat { SteelFactor.y(value, in: ends, height: size.height) }
 
         var lane = Path()
         let top = factor.usual.enumerated().compactMap { index, range in range.map { CGPoint(x: x(index), y: y($0.upperBound)) } }
