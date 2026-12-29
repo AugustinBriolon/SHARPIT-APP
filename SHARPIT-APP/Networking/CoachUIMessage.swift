@@ -286,6 +286,11 @@ nonisolated enum CoachUIParts {
             && states.allSatisfy { ["output-available", "output-error", "approval-responded"].contains($0) }
     }
 
+    /// Without the tool calls whose writing was cut: they will never end, and the server refuses a call left half written.
+    static func droppingUnfinished(_ parts: [JSONValue]) -> [JSONValue] {
+        parts.filter { !["input-streaming", "input-available"].contains($0["state"]?.string ?? "") }
+    }
+
     /// Which answers a continuation carries, so the same ones are never sent twice.
     static func approvalFingerprint(_ parts: [JSONValue]) -> String? {
         let ids = lastStepTools(parts)

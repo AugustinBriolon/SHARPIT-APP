@@ -61,7 +61,9 @@ final class CoachStore {
     private let recoveryLimit: Duration
     /// The in-flight SSE consume task — cancelled by the stop control on the composer.
     private var replyTask: Task<Void, Never>?
-    /// True only when the athlete pressed stop — not when Approve cancels a winding-down stream.
+    /// Proposals answered while the coach was still writing: laid over what goes on arriving.
+    private var earlyAnswers: [([JSONValue]) -> [JSONValue]] = []
+    /// True only when the athlete pressed stop.
     private var userStoppedReply = false
     private let quotaGate = LoadGate()
 
@@ -222,18 +224,19 @@ final class CoachStore {
         replacingInput: JSONValue? = nil,
         reasonOverride: String? = nil
     ) async {
-        await waitForReplyStop()
+        let answer: ([JSONValue]) -> [JSONValue] = {
+            CoachUIParts.responding($0, approvalId: approvalId, approved: approved, replacingInput: replacingInput, reasonOverride: reasonOverride)
+        }
+        if isReplying, let index = messages.indices.last, let parts = messages[index].parts {
+            earlyAnswers.append(answer)
+            messages[index].parts = answer(parts)
+        }
+        await waitForReply()
         guard !isReplying, let index = messages.indices.last,
               messages[index].role == .assistant, let parts = messages[index].parts
         else { return }
 
-        let answered = CoachUIParts.responding(
-            parts,
-            approvalId: approvalId,
-            approved: approved,
-            replacingInput: replacingInput,
-            reasonOverride: reasonOverride
-        )
+        let answered = answer(CoachUIParts.droppingUnfinished(parts))
         messages[index].parts = answered
         failure = nil
 
@@ -248,7 +251,7 @@ final class CoachStore {
     /// Re-sends a failed approval. `sentApprovals` would otherwise ignore the same fingerprint.
     /// Pair with the web's toolCallId idempotency — merge this after that SHARPIT-WEBAPP PR.
     func retry(approvalId: String, replacingInput: JSONValue? = nil) async {
-        await waitForReplyStop()
+        await waitForReply()
         guard !isReplying, let index = messages.indices.last,
               messages[index].role == .assistant, let parts = messages[index].parts
         else { return }
@@ -267,11 +270,10 @@ final class CoachStore {
         await refreshQuota(force: true)
     }
 
-    /// Cancels an in-flight reply and waits until `isReplying` clears — so Approve on a food
-    /// card is not blocked while the SSE is still winding down.
-    private func waitForReplyStop() async {
+    /// Waits for the coach to finish writing. Cut instead, the tool it was writing stayed open for ever, and a
+    /// second proposal still to come was lost (the athlete's thread, 2026-12-29).
+    private func waitForReply() async {
         guard let replyTask else { return }
-        replyTask.cancel()
         await replyTask.value
         if self.replyTask == replyTask { self.replyTask = nil }
     }
@@ -287,6 +289,7 @@ final class CoachStore {
     /// by chunk. The coach turn takes the id the server gives it, which is the one it saves.
     private func stream(into id: String, turn: CoachMessage, history: [CoachMessage]) async {
         isReplying = true
+        earlyAnswers = []
         defer { isReplying = false }
 
         guard let tokenProvider else {
@@ -309,7 +312,7 @@ final class CoachStore {
                     messages[index] = messages[index].reidentified(as: serverId)
                     answerId = serverId
                 }
-                messages[index].parts = assembler.parts
+                messages[index].parts = earlyAnswers.reduce(assembler.parts) { $1($0) }
                 messages[index].text = assembler.text
                 CoachReplyLiveActivityController.shared.update(steps: CoachActivity.steps(parts: assembler.parts))
             }

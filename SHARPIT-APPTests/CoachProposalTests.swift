@@ -199,3 +199,91 @@ private final class SequencedCoachClient: CoachChatServing, @unchecked Sendable 
     #expect(coach.failure == nil)
     #expect(coach.hasPendingApproval)
 }
+
+/// Its first answer is held before its end, as the coach still writes its suggestions; the next ones come at once.
+private final class HeldCoachClient: CoachChatServing, @unchecked Sendable {
+    private(set) var requests: [CoachChatRequest] = []
+    private let (start, end, next): ([JSONValue], [JSONValue], [JSONValue])
+    private var held: AsyncThrowingStream<JSONValue, Error>.Continuation?
+
+    init(start: [JSONValue], end: [JSONValue], next: [JSONValue]) { (self.start, self.end, self.next) = (start, end, next) }
+
+    func reply(to request: CoachChatRequest, token: String) -> AsyncThrowingStream<JSONValue, Error> {
+        requests.append(request)
+        return AsyncThrowingStream { continuation in
+            if requests.count == 1 {
+                start.forEach { continuation.yield($0) }
+                held = continuation
+            } else {
+                next.forEach { continuation.yield($0) }
+                continuation.finish()
+            }
+        }
+    }
+
+    func release() {
+        end.forEach { held?.yield($0) }
+        held?.finish()
+    }
+}
+
+/// The athlete's own thread, 2026-12-29: a session to delete and one to add, both answered before the coach had
+/// finished writing. The answer was cut, a tool stayed half written, and « Je m’en occupe » showed for ever.
+@MainActor
+@Test func proposalsAnsweredWhileTheCoachStillWritesAreCarriedOut() async {
+    let client = HeldCoachClient(
+        start: [
+            chunk(#"{"type":"start"}"#), chunk(#"{"type":"start-step"}"#),
+            chunk(#"{"type":"tool-input-available","toolCallId":"c1","toolName":"deletePlannedSession","input":{"id":"ftp"}}"#),
+            chunk(#"{"type":"tool-approval-request","approvalId":"a1","toolCallId":"c1"}"#),
+            chunk(#"{"type":"tool-input-available","toolCallId":"c2","toolName":"createPlannedSession","input":{"title":"Renfort","type":"STRENGTH","date":"2026-12-29"}}"#),
+            chunk(#"{"type":"tool-approval-request","approvalId":"a2","toolCallId":"c2"}"#),
+            chunk(#"{"type":"tool-input-start","toolCallId":"c3","toolName":"suggestFollowUps"}"#),
+        ],
+        end: [
+            chunk(#"{"type":"tool-input-available","toolCallId":"c3","toolName":"suggestFollowUps","input":{"suggestions":["Et demain ?"]}}"#),
+            chunk(#"{"type":"tool-output-available","toolCallId":"c3","output":{"ok":true}}"#),
+            chunk(#"{"type":"finish-step"}"#),
+        ],
+        next: [
+            chunk(#"{"type":"start-step"}"#),
+            chunk(#"{"type":"tool-output-available","toolCallId":"c1","output":{"ok":true}}"#),
+            chunk(#"{"type":"tool-output-available","toolCallId":"c2","output":{"ok":true}}"#),
+        ]
+    )
+    let coach = CoachStore(client: client, tokenProvider: { "t" })
+    func states() -> [String] { (coach.messages.last?.parts ?? []).compactMap { $0["state"]?.string } }
+    coach.draft = "Remplace le test FTP par ça."
+    let sending = Task { await coach.send() }
+    while states().count < 3 { await Task.yield() }
+
+    let first = Task { await coach.respond(to: "a1", approved: true) }
+    let second = Task { await coach.respond(to: "a2", approved: true) }
+    // Said at once, though the coach still writes.
+    while states().filter({ $0 == "approval-responded" }).count < 2 { await Task.yield() }
+    #expect(coach.isReplying)
+    #expect(client.requests.count == 1)
+
+    client.release()
+    await sending.value
+    await first.value
+    await second.value
+
+    #expect(client.requests.count == 2, "sent once, with both answers")
+    #expect(client.requests.last?.latest?.parts?.filter { $0["state"]?.string == "approval-responded" }.count == 2)
+    #expect(states() == ["output-available", "output-available", "output-available"])
+    #expect(!coach.isReplying)
+}
+
+/// A tool the coach never finished, its answer cut or stopped, no longer holds the athlete's back.
+@Test func aToolLeftHalfWrittenHoldsNothingBack() {
+    let parts = [
+        chunk(#"{"type":"step-start"}"#),
+        chunk(#"{"type":"tool-deletePlannedSession","toolCallId":"c1","state":"approval-responded","approval":{"id":"a1","approved":true}}"#),
+        chunk(#"{"type":"tool-suggestFollowUps","toolCallId":"c3","state":"input-streaming"}"#),
+    ]
+    #expect(!CoachUIParts.isCompleteWithApprovalResponses(parts))
+    let kept = CoachUIParts.droppingUnfinished(parts)
+    #expect(kept.count == 2)
+    #expect(CoachUIParts.isCompleteWithApprovalResponses(kept))
+}
