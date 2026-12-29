@@ -160,6 +160,12 @@ Second pass of 2026-12-29, the two commits since `c1eee3fb` (guidelines read the
 | Without Pro, the same place opens the app's own subscription page | pass — in-app purchase only, no outside link | 3.1.1, 3.1.2 |
 | Coach: a question whose answer failed can be sent again | pass — same question to the same coach, behind the same AI consent | 2.1, 5.1.2 |
 
+Third pass of 2026-12-29, the one commit since build `202612291132` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Jour's ring and the week's rail stay round and in place when an iPad turns or opens its sidebar, seen on an iPad mini | pass — a drawing fixed with public APIs, nothing new asked, sent or sold | 2.1, 2.5.1 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
