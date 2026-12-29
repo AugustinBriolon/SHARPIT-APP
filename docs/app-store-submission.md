@@ -181,6 +181,13 @@ Fifth pass of 2026-12-29, the meals' page while it is read (guidelines read the 
 | --- | --- | --- |
 | Nutrition: a day still loading, or that failed, shows blanks instead of « rien de noté » and zeros | pass — display only, nothing new asked, sent or sold | 2.1 |
 
+Pass of 2026-12-29 on the order of the sources (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| « Ordre des sources »: a page of lists to drag replaces the roles given in menus | pass — the same choice given another way; nothing new asked, sent or sold | 2.1, 5.1.1 |
+| Strava ranked first reads « Fait foi si elle arrive d’abord » | pass — says what the server does, and no Strava measure takes a watch's place where the coach reads | 2.3, 5.1.2 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
