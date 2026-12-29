@@ -244,6 +244,11 @@ struct SteelSessionTests {
             #expect(framing.unitsPerPoint > 0 && framing.zoom >= 1)
             #expect(width / framing.unitsPerPoint <= SteelGround.pageSize.width && height / framing.unitsPerPoint <= SteelGround.pageSize.height)
             #expect(framing.canvas.width >= SteelGround.pageSize.width && framing.canvas.height >= SteelGround.pageSize.height)
+            // Seen from the day, the picture is shrunk by the zoom and still covers the widest plate.
+            for isPad in [false, true] {
+                let cut = SteelEngraver.framing(width: width, height: height, for: .plate, isPad: isPad)
+                #expect(cut.canvas.width / cut.zoom >= SteelGround.widest(isPad: isPad) && cut.unitsPerPoint == framing.unitsPerPoint)
+            }
         }
     }
 

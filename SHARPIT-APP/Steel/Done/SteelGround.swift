@@ -15,6 +15,8 @@ nonisolated struct SteelGround: Sendable {
 
     static let daySize = CGSize(width: 354, height: 190)
     static let pageSize = CGSize(width: 354, height: 290)
+    /// The widest the plate is ever laid: past the picture it showed two bare bands, on an iPad first.
+    static func widest(isPad: Bool) -> CGFloat { isPad ? 640 : 440 }
     /// Under the bar and behind the name of its page: the route keeps to the middle.
     static let headSize = CGSize(width: 440, height: 400)
 
@@ -67,7 +69,7 @@ nonisolated enum SteelEngraver {
         var canvas: CGSize
     }
 
-    static func framing(width: Double, height: Double, for use: SteelGround.Use) -> Framing {
+    static func framing(width: Double, height: Double, for use: SteelGround.Use, isPad: Bool = false) -> Framing {
         func points(_ size: CGSize, _ inset: CGFloat) -> Double {
             max(width / Double(size.width - inset * 2), height / Double(size.height - inset * 2), 0.5)
         }
@@ -78,7 +80,7 @@ nonisolated enum SteelEngraver {
             let zoom = min(1.8, max(1, day / page))
             // Seen from the day, the same plate shows more ground around the route.
             return Framing(unitsPerPoint: page, zoom: zoom, canvas: CGSize(
-                width: SteelGround.pageSize.width * zoom + 12, height: max(SteelGround.pageSize.height, SteelGround.daySize.height * zoom) + 12
+                width: SteelGround.widest(isPad: isPad) * zoom + 12, height: max(SteelGround.pageSize.height, SteelGround.daySize.height * zoom) + 12
             ))
         case .head:
             // Clear of the bar above and of the page below.
@@ -91,7 +93,7 @@ nonisolated enum SteelEngraver {
     @concurrent
     static func lay(_ route: [V1ActivityCoordinate], for use: SteelGround.Use) async -> SteelGround? {
         let marks = marks(of: route)
-        guard let (bounds, _, framing) = area(of: marks, for: use) else { return nil }
+        guard let (bounds, _, framing) = await area(of: marks, for: use) else { return nil }
         let xs = SteelMeasureReading.resampled(marks.map { ($0.x - bounds.midX) / framing.unitsPerPoint }, reach: reach(marks.count))
         let ys = SteelMeasureReading.resampled(marks.map { ($0.y - bounds.midY) / framing.unitsPerPoint }, reach: reach(marks.count))
         return SteelGround(light: nil, dark: nil, size: framing.canvas, way: zip(xs, ys).map { CGPoint(x: $0, y: $1) }, zoom: framing.zoom)
@@ -99,17 +101,17 @@ nonisolated enum SteelEngraver {
 
     @concurrent
     static func engrave(_ route: [V1ActivityCoordinate], of id: String, for use: SteelGround.Use) async -> SteelGround? {
-        guard let bare = await lay(route, for: use), let (_, area, framing) = area(of: marks(of: route), for: use) else { return nil }
-        async let light = picture(of: area, size: framing.canvas, .light, session: id)
-        async let dark = picture(of: area, size: framing.canvas, .dark, session: id)
+        guard let bare = await lay(route, for: use), let (_, area, framing) = await area(of: marks(of: route), for: use) else { return nil }
+        async let light = picture(of: area, size: framing.canvas, .light, use, session: id)
+        async let dark = picture(of: area, size: framing.canvas, .dark, use, session: id)
         return await SteelGround(light: light, dark: dark, size: bare.size, way: bare.way, zoom: bare.zoom)
     }
 
     @concurrent
     static func keep(_ route: [V1ActivityCoordinate], of id: String, for use: SteelGround.Use) async {
-        guard let (_, area, framing) = area(of: marks(of: route), for: use) else { return }
+        guard let (_, area, framing) = await area(of: marks(of: route), for: use) else { return }
         for style in [UIUserInterfaceStyle.light, .dark] where !SteelGroundShelf.has(name(id, area, style)) {
-            _ = await picture(of: area, size: framing.canvas, style, session: id)
+            _ = await picture(of: area, size: framing.canvas, style, use, session: id)
         }
     }
 
@@ -117,10 +119,10 @@ nonisolated enum SteelEngraver {
         route.map { MKMapPoint(CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)) }
     }
 
-    private static func area(of marks: [MKMapPoint], for use: SteelGround.Use) -> (bounds: MKMapRect, area: MKMapRect, framing: Framing)? {
+    private static func area(of marks: [MKMapPoint], for use: SteelGround.Use) async -> (bounds: MKMapRect, area: MKMapRect, framing: Framing)? {
         guard let first = marks.first else { return nil }
         let bounds = marks.dropFirst().reduce(MKMapRect(origin: first, size: .init())) { $0.union(MKMapRect(origin: $1, size: .init())) }
-        let framing = framing(width: bounds.width, height: bounds.height, for: use)
+        let framing = framing(width: bounds.width, height: bounds.height, for: use, isPad: await UIDevice.current.userInterfaceIdiom == .pad)
         let (width, height) = (Double(framing.canvas.width) * framing.unitsPerPoint, Double(framing.canvas.height) * framing.unitsPerPoint)
         return (bounds, MKMapRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height), framing)
     }
@@ -133,15 +135,15 @@ nonisolated enum SteelEngraver {
     /// Calms the jitter of the GPS without cutting its corners.
     private static func reach(_ count: Int) -> Double { max(1, Double(count) / Double(SteelMeasure.points)) }
 
-    private static func picture(of area: MKMapRect, size: CGSize, _ style: UIUserInterfaceStyle, session id: String) async -> CGImage? {
+    private static func picture(of area: MKMapRect, size: CGSize, _ style: UIUserInterfaceStyle, _ use: SteelGround.Use, session id: String) async -> CGImage? {
         let name = name(id, area, style)
         if let kept = SteelGroundShelf.read(name) { return kept }
         let options = MKMapSnapshotter.Options()
         options.mapRect = area
         // MapKit draws nothing at a scale the screen does not have: twice on an iPad and on some iPhones. The plate is then
-        // drawn larger, which gives back the detail; an iPad also shows it larger.
+        // drawn larger, which gives back the detail; an iPad also shows the head larger.
         let (screen, isPad) = await MainActor.run { (UIScreen.main.scale, UIDevice.current.userInterfaceIdiom == .pad) }
-        let grown = isPad ? SteelDoneHero.widest : max(1, 3 / screen)
+        let grown = !isPad ? max(1, 3 / screen) : use == .head ? SteelDoneHero.widest : 1
         options.size = CGSize(width: size.width * grown, height: size.height * grown)
         let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         look.pointOfInterestFilter = .excludingAll
