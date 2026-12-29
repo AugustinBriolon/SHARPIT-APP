@@ -70,9 +70,7 @@ struct SteelSourcesPage: View {
     private var roles: some View {
         if store.roles.phase == .loaded, !store.roles.orderable.isEmpty {
             Button { opened = .order } label: {
-                SteelItem(name: String(localized: "Ordre des sources"), note: SourceRankReadout.summary(firsts)) {
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
-                }
+                SteelItem(String(localized: "Ordre des sources"), note: SourceRankReadout.summary(firsts), opens: true)
             }
             .buttonStyle(.plain)
             .padding(.top, 22)

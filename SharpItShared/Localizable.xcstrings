@@ -209,6 +209,22 @@
         }
       }
     },
+    "%lld aliments créés par toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld foods made by you."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld aliments créés par toi."
+          }
+        }
+      }
+    },
     "%lld changements." : {
       "localizations" : {
         "en" : {
@@ -221,6 +237,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld changements."
+          }
+        }
+      }
+    },
+    "%lld courses devant toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld races ahead of you."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld courses devant toi."
           }
         }
       }
@@ -349,6 +381,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Analyse en cours"
+          }
+        }
+      }
+    },
+    "Atteints" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reached"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atteints"
           }
         }
       }
@@ -545,6 +593,22 @@
         }
       }
     },
+    "Comptent comme une séance dure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count as a hard session"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptent comme une séance dure"
+          }
+        }
+      }
+    },
     "Conformité %lld" : {
       "localizations" : {
         "en" : {
@@ -621,6 +685,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cours"
+          }
+        }
+      }
+    },
+    "Courses d’entraînement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training races"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courses d’entraînement"
+          }
+        }
+      }
+    },
+    "Courses étapes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage races"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courses étapes"
+          }
+        }
+      }
+    },
+    "crée le premier." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "make the first one."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "crée le premier."
           }
         }
       }
@@ -1329,6 +1441,22 @@
         }
       }
     },
+    "Le plan s’articule autour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plan is built around it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le plan s’articule autour"
+          }
+        }
+      }
+    },
     "Lecture seule : je ne change rien chez Withings" : {
       "localizations" : {
         "en" : {
@@ -1681,6 +1809,22 @@
         }
       }
     },
+    "Quelques jours d’affûtage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few days of taper"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelques jours d’affûtage"
+          }
+        }
+      }
+    },
     "Rattraper" : {
       "localizations" : {
         "en" : {
@@ -1693,6 +1837,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rattraper"
+          }
+        }
+      }
+    },
+    "Recette, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recette, %@"
           }
         }
       }
@@ -1917,6 +2077,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saison"
+          }
+        }
+      }
+    },
+    "Sans course" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a race"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans course"
           }
         }
       }
@@ -2317,6 +2493,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "test vélo"
+          }
+        }
+      }
+    },
+    "Un aliment créé par toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One food made by you."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un aliment créé par toi."
+          }
+        }
+      }
+    },
+    "Une course devant toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One race ahead of you."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une course devant toi."
           }
         }
       }

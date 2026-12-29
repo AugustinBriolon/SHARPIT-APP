@@ -25,7 +25,7 @@ struct SteelMePage: View {
             head(athlete).padding(.top, 10)
             VStack(spacing: 0) {
                 if !PracticedSportCatalog.isStrengthOnly(sports) {
-                    door(.thresholds, String(localized: "Tes seuils"), "gauge.with.needle", .copper) {
+                    door(.thresholds, String(localized: "Tes seuils"), "gauge.with.needle", .copper, opens: true) {
                         SteelItemValue(text: athlete.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "")
                     }
                 }
@@ -35,8 +35,8 @@ struct SteelMePage: View {
                 door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: SteelMeWords.sports(sports) ?? "") {
                     SteelStack(ids: sports, most: 3) { SteelSportSign(sport: $0) }
                 }
-                door(.health, String(localized: "Ta santé"), "heart.fill", .rose) { EmptyView() }
-                away(String(localized: "Tes objectifs"), "flag.checkered", .indigo) { open(.goals) }
+                door(.health, String(localized: "Ta santé"), "heart.fill", .rose, opens: true) { EmptyView() }
+                away(String(localized: "Tes objectifs"), "flag.checkered", .indigo) { open(.ownGoals) }
                 away(String(localized: "Ce que je retiens"), "brain.fill", .rose) { open(.memory) }
                 if store.features.isOn(.nutrition) { away(String(localized: "Tes aliments"), "fork.knife", .flame) { open(.ownFoods) } }
             }
@@ -48,7 +48,7 @@ struct SteelMePage: View {
                         if let source = ManagedSource(rawValue: id) { ProviderLogo(provider: source.logo).scaleEffect(0.62).frame(maxWidth: .infinity, maxHeight: .infinity).background(SharpitColor.tile) }
                     }
                 }
-                door(.notifications, String(localized: "Je te préviens"), "bell.fill", .gold) { SteelItemValue(text: notified) }
+                door(.notifications, String(localized: "Je te préviens"), "bell.fill", .gold, opens: true) { SteelItemValue(text: notified) }
                 door(.features, String(localized: "Ce que tu suis"), "eye.fill", .moss, says: followed) {
                     SteelStack(ids: SharpitFeature.allCases.filter { store.features.isOn($0) }.map(\.rawValue)) { id in
                         if let feature = SharpitFeature(rawValue: id) {
@@ -66,9 +66,9 @@ struct SteelMePage: View {
             SteelHead(title: String(localized: "Ton compte")).padding(.top, 28)
             VStack(spacing: 0) {
                 door(.pro, "SharpIt Pro", "sparkles", .indigo) { SteelItemValue(text: pro?.isPro == true ? String(localized: "actif") : "") }
-                door(.privacy, String(localized: "Tes données"), "hand.raised.fill", .azure) { EmptyView() }
-                door(.feedback, String(localized: "Donner un avis"), "square.and.pencil", .moss) { EmptyView() }
-                away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right", .slate) { isLeaving = true }
+                door(.privacy, String(localized: "Tes données"), "hand.raised.fill", .azure, opens: true) { EmptyView() }
+                door(.feedback, String(localized: "Donner un avis"), "square.and.pencil", .moss, opens: true) { EmptyView() }
+                away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right", .slate, opens: false) { isLeaving = true }
             }
             #if DEBUG
             pieces
@@ -120,15 +120,15 @@ struct SteelMePage: View {
         .accessibilityHint("Ouvre ton profil")
     }
 
-    private func door(_ route: SettingsRoute, _ name: String, _ symbol: String, _ ink: SteelInk, says: String = "", @ViewBuilder value: () -> some View) -> some View {
-        Button { leaf = route } label: { SteelItem(name: name, mark: .init(mark: .symbol(symbol), ink: ink, isLit: true, size: 26), trailing: value) }
+    private func door(_ route: SettingsRoute, _ name: String, _ symbol: String, _ ink: SteelInk, says: String = "", opens: Bool = false, @ViewBuilder value: () -> some View) -> some View {
+        Button { leaf = route } label: { SteelItem(name: name, mark: .init(mark: .symbol(symbol), ink: ink, isLit: true, size: 26), opens: opens, trailing: value) }
             .buttonStyle(.plain)
             .accessibilityValue(says)
     }
 
     /// What lives elsewhere in the app: this page leaves for it.
-    private func away(_ name: String, _ symbol: String, _ ink: SteelInk, action: @escaping () -> Void) -> some View {
-        Button(action: action) { SteelItem(name, mark: .init(mark: .symbol(symbol), ink: ink, isLit: true, size: 26)) }.buttonStyle(.plain)
+    private func away(_ name: String, _ symbol: String, _ ink: SteelInk, opens: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(action: action) { SteelItem(name, mark: .init(mark: .symbol(symbol), ink: ink, isLit: true, size: 26), opens: opens) }.buttonStyle(.plain)
     }
 
     private var sources: [ManagedSource] { ManagedSource.allCases.filter(store.links.isLinked) }

@@ -33,6 +33,8 @@ enum SteelDemo: String {
     case joinable, joining, joined, unjoined, tied
     /// Who comes first for each kind of data.
     case ranked
+    /// The goals by level, and the foods the athlete made.
+    case aims, larder
     /// The coach's work on the plan.
     case adjusting, adjusted, filling, writing, filled
     /// The race a session was run for.

@@ -81,6 +81,8 @@ struct SteelItem<Trailing: View>: View {
     var isStrong = false
     /// The note is not known yet: only its place shows.
     var lacksNote = false
+    /// Touched, it leads to a page: a point at its end says so.
+    var opens = false
     @ViewBuilder let trailing: Trailing
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -101,6 +103,7 @@ struct SteelItem<Trailing: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailing.layoutPriority(1)
             }
+            if opens { SteelPoint() }
         }
         .padding(.vertical, 8)
         .frame(minHeight: note == nil ? 52 : 60)
@@ -110,8 +113,15 @@ struct SteelItem<Trailing: View>: View {
 }
 
 extension SteelItem where Trailing == SteelItemValue {
-    init(_ name: String, _ value: String = "", note: String? = nil, mark: SteelEngraving? = nil, isStrong: Bool = false) {
-        self.init(name: name, note: note, mark: mark, isStrong: isStrong) { SteelItemValue(text: value, isStrong: isStrong) }
+    init(_ name: String, _ value: String = "", note: String? = nil, mark: SteelEngraving? = nil, isStrong: Bool = false, opens: Bool = false) {
+        self.init(name: name, note: note, mark: mark, isStrong: isStrong, opens: opens) { SteelItemValue(text: value, isStrong: isStrong) }
+    }
+}
+
+/// The point at the end of a row that opens a page.
+struct SteelPoint: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
     }
 }
 

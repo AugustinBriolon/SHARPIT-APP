@@ -349,6 +349,17 @@ struct SteelTextPanel: View {
 }
 
 enum SteelGoalWords {
+    /// « 11 octobre, 20 min d’avance ».
+    static func after(_ goal: V1Goal) -> String? {
+        let gap = goal.result?.durationSec.flatMap { time in RaceTime.targetSeconds(from: goal.targetPerformance).map { time - $0 } }
+        return [goal.targetDate.map { SteelSeasonWords.day($0) }, gap.map(SteelRace.against)].compactMap(\.self).joined(separator: ", ")
+    }
+
+    /// « 25 avril, dans 116 jours »; nil without a day.
+    static func ahead(_ goal: V1Goal) -> String? {
+        goal.targetDate.map { day in [SteelSeasonWords.day(day), goal.daysRemaining.map(SteelSeasonWords.countdown)].compactMap(\.self).joined(separator: ", ") }
+    }
+
     static func role(_ role: GoalRole) -> String {
         switch role {
         case .primary: String(localized: "ton grand objectif.")

@@ -18,7 +18,7 @@ struct SteelSeasonPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 sentence
-                ask
+                SteelSeasonAsk(goals: store.goals) { store.leaf = .goal($0) }
                 SteelSides(lift: 20) {
                 if let year = store.year {
                     SteelYearLine(year: year) { stop in
@@ -108,27 +108,6 @@ struct SteelSeasonPage: View {
         store.ahead.map { goal in
             SteelChoice(title: goal.title, effect: goal.targetDate.map { SteelSeasonWords.day($0) }) { store.leaf = .goal(goal.id) }
         } + [SteelChoice(title: String(localized: "Ajouter un objectif"), symbol: "plus") { store.leaf = .newGoal }]
-    }
-
-    /// What the season waits for, one question at a time: a race run with no session yet, then two races
-    /// fighting for one taper. What the week cannot hold stands at its race, on the line.
-    @ViewBuilder
-    private var ask: some View {
-        if let race = store.goals.racesAwaitingResult.first {
-            SteelWordFlow {
-                SteelSentence(String(localized: "\(race.title) est passée,"), size: 22)
-                GlassWord(String(localized: "ton résultat ?"), size: 22) { store.leaf = .goal(race.id) }
-            }
-            .padding(.top, 14)
-        } else if let conflict = store.goals.seasonConflicts.first {
-            SteelAsk(lead: String(localized: "Deux grands objectifs trop proches,"), word: String(localized: "lequel compte ?"), choices: [conflict.kept, conflict.demoted].map { goal in
-                let other = goal.id == conflict.kept.id ? conflict.demoted : conflict.kept
-                return SteelChoice(title: goal.title, effect: String(localized: "\(other.title) devient une course étape")) {
-                    withAnimation(.smooth) { store.goals.setPriority(.b, of: other) }
-                }
-            }, size: 22)
-            .padding(.top, 14)
-        }
     }
 
     // MARK: - Below the line
@@ -222,7 +201,7 @@ struct SteelSeasonPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Derrière toi")).padding(.bottom, 4)
                 ForEach(showsAllBehind ? goals : Array(goals.prefix(3))) { goal in
-                    row(goal, value: goal.result?.durationSec.map(SteelSeasonWords.time) ?? "", note: Self.after(goal))
+                    row(goal, value: goal.result?.durationSec.map(SteelSeasonWords.time) ?? "", note: SteelGoalWords.after(goal))
                 }
                 if goals.count > 3, !showsAllBehind {
                     GlassWord(String(localized: "Les \(goals.count - 3) autres"), size: 17) { withAnimation(.smooth) { showsAllBehind = true } }.padding(.top, 8)
@@ -249,12 +228,6 @@ struct SteelSeasonPage: View {
             store.reaching(goal),
             SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { deleting = goal },
         ]
-    }
-
-    /// « 11 octobre, 20 min d’avance ».
-    private static func after(_ goal: V1Goal) -> String? {
-        let gap = goal.result?.durationSec.flatMap { time in RaceTime.targetSeconds(from: goal.targetPerformance).map { time - $0 } }
-        return [goal.targetDate.map { SteelSeasonWords.day($0) }, gap.map(SteelRace.against)].compactMap(\.self).joined(separator: ", ")
     }
 }
 

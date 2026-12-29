@@ -5,7 +5,8 @@ struct SteelOwnFoodPage: View {
     let store: SteelFoodStore
     /// Nil for a new one.
     let food: V1FoodProduct?
-    let meal: FoodLogMeal
+    /// The meal a new food goes into; nil only makes it.
+    let meal: FoodLogMeal?
     var onAdded: (String) -> Void = { _ in }
 
     /// A label's figure, typed as it is printed.
@@ -19,7 +20,7 @@ struct SteelOwnFoodPage: View {
     @State private var made: V1FoodProduct?
     @Environment(\.dismiss) private var dismiss
 
-    init(store: SteelFoodStore, food: V1FoodProduct?, name: String, meal: FoodLogMeal, onAdded: @escaping (String) -> Void = { _ in }) {
+    init(store: SteelFoodStore, food: V1FoodProduct?, name: String, meal: FoodLogMeal?, onAdded: @escaping (String) -> Void = { _ in }) {
         (self.store, self.food, self.meal, self.onAdded) = (store, food, meal, onAdded)
         _texts = State(initialValue: food.map(Self.texts(of:)) ?? [.name: name.trimmingCharacters(in: .whitespacesAndNewlines)])
     }
@@ -69,7 +70,7 @@ struct SteelOwnFoodPage: View {
             Button("Garder") { save() }.buttonStyle(.steelTempered).disabled(draft == nil || isSaving)
         }
         .steelSheet(item: $made, onDismiss: { dismiss() }) { product in
-            SteelPortionPage(store: store, subject: .product(product), meal: meal, onAdded: onAdded)
+            if let meal { SteelPortionPage(store: store, subject: .product(product), meal: meal, onAdded: onAdded) }
         }
     }
 
@@ -139,7 +140,7 @@ struct SteelOwnFoodPage: View {
             do {
                 let product = try await SharpitRetry.run { try await store.log.client.createCustomFood(draft, token: try await store.log.tokenProvider()) }
                 store.own.add(product)
-                made = product
+                if meal == nil { dismiss() } else { made = product }
             } catch {
                 failure = FoodLogStore.failureMessage(error, action: String(localized: "Aliment non créé"))
             }

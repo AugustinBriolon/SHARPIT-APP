@@ -94,7 +94,7 @@ private struct SteelPages: View {
         case doneBrick(PlanDoneBrick)
         case done(SteelDoneStore)
         case gauge(SteelGauge.Kind)
-        case review, journal, zones, trips, memory
+        case review, journal, zones, trips, memory, ownFoods, ownGoals
         case me(SettingsRoute?)
         case fuel(SteelFoodPage.Leaf?)
         /// Asked by a page for one of its own.
@@ -110,7 +110,7 @@ private struct SteelPages: View {
             case .me(let route): "me-\(route?.hashValue ?? 0)"
             case .inner(let page): "inner-\(page.id.hashValue)"
             case .fuel(let leaf): "fuel-\(leaf?.hashValue ?? 0)"
-            case .review, .journal, .zones, .trips, .memory: "\(self)"
+            case .review, .journal, .zones, .trips, .memory, .ownFoods, .ownGoals: "\(self)"
             }
         }
 
@@ -408,9 +408,8 @@ private struct SteelPages: View {
             }
         case .memory: push(.memory)
         case .workout(let session): if let workout, let followed { workout.start(session, finish: followed) }
-        case .ownFoods:
-            bodily.settle(.fuel, on: TrainingDayId.today())
-            push(.fuel(.add(FoodLogMeal.suggested(at: .now))))
+        case .ownFoods: push(.ownFoods)
+        case .ownGoals: push(.ownGoals)
         case .coach: router.select(.coach)
         case .plan(let day):
             plan.selectedOffset = plan.offset(forWeekContaining: day)
@@ -521,6 +520,8 @@ private struct SteelPages: View {
         case .me(let leaf):
             if let leaf { SteelMeLeafPage(store: me, route: leaf, open: open) } else { SteelMePage(store: me, open: open) }
         case .trips: SteelTripsPage(memory: coach.memory)
+        case .ownFoods: SteelOwnFoodsPage(store: bodily.food)
+        case .ownGoals: SteelGoalsPage(store: season, me: me, usualDay: usualDay, open: open)
         case .gauge(let kind): SteelBodyLeafPage(store: bodily, leaf: kind.leaf, open: open)
         case .fuel(let start): SteelFoodPage(store: bodily.food, journal: bodily.journal, marker: day.marker(.nutrition), open: open, start: start)
         case .journal: SteelBodyLeafPage(store: bodily, leaf: .journal, open: open)

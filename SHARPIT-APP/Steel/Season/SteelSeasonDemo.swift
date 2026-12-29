@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A made-up season: the plan toward two races, one race behind, and the best marks.
 enum SteelSeasonDemo {
-    static let states: [SteelDemo] = [.season, .phase, .race, .awaited, .goal, .number, .all, .records, .power, .review]
+    static let states: [SteelDemo] = [.season, .phase, .race, .awaited, .goal, .number, .all, .records, .power, .review, .aims]
 
     nonisolated static func day(_ offset: Int) -> Date {
         let calendar = Calendar.current
@@ -44,6 +44,7 @@ private struct SteelSeasonDemoPage: View {
                 case .awaited: SteelGoalPage(store: store, id: "awaited", usualDay: 40) { _ in }
                 case .goal: SteelGoalFormPage(store: store, goal: nil)
                 case .number: SteelGoalFormPage(store: store, goal: nil, kind: .metric)
+                case .aims: SteelGoalsPage(store: store, me: SteelMeStore(services: SteelMeDemo.services(), tokenProvider: { "demo" }, modelContext: nil), usualDay: 40) { _ in }
                 case .all: SteelAllPage(store: store, usualDay: 40) { _ in }
                 case .records: SteelRecordsPage(store: store, usualDay: 40) { _ in }
                 case .power: SteelRecordsPage(store: store, usualDay: 40, sport: .bike) { _ in }
@@ -72,13 +73,19 @@ struct SteelDemoGoals: GoalServing {
             legs: [.init(kind: .swim, sec: 2_024), .init(kind: .t1, sec: 317), .init(kind: .bike, sec: 11_923), .init(kind: .t2, sec: 232), .init(kind: .run, sec: 7_011)],
             confidence: .medium, missing: [String(localized: "Une sortie vélo de plus de 2 h avec un capteur de puissance")], todaySec: 21_660, regularity: 0.82, history: history
         )
+        let levels = await kept.levels
         return [
             V1Goal(id: "lacanau", title: "Lacanau", kind: .race, targetDate: SteelSeasonDemo.day(123), location: "Lacanau", priority: .b, raceFormat: "Triathlon L", targetPerformance: "5h15", discipline: "TRIATHLON", formatKey: "TRI_L", createdAt: SteelSeasonDemo.day(-60), status: .upcoming, projection: projection),
             V1Goal(id: "bayman", title: "Bayman", kind: .race, targetDate: SteelSeasonDemo.day(291), location: "Mont-Saint-Michel", priority: .a, raceFormat: "Triathlon XXL", targetPerformance: "12h00", discipline: "TRIATHLON", formatKey: "TRI_XXL", status: .upcoming),
             V1Goal(id: "ten", title: SteelDemo.said("10 km en 45:00"), kind: .metric, startValue: 47.2, currentValue: 46.35, targetValue: 45, unit: "min", targetDate: SteelSeasonDemo.day(68)),
             V1Goal(id: "awaited", title: SteelDemo.said("Foulées de Noël"), kind: .race, targetDate: SteelSeasonDemo.day(-2), priority: .c, raceFormat: "10 km", status: .awaitingResult),
             V1Goal(id: "versailles", title: "Versailles", kind: .race, targetDate: SteelSeasonDemo.day(-73), location: "Versailles", achieved: true, priority: .a, raceFormat: "Triathlon L", targetPerformance: "6h00", status: .done, result: .init(activityId: "raced", durationSec: 20_400)),
-        ]
+        ].map { goal in
+            guard let level = levels[goal.id] else { return goal }
+            var goal = goal
+            goal.priority = level
+            return goal
+        }
     }
 
     func createGoal(_ input: CreateGoalInput, token _: String) async throws -> V1Goal {
@@ -86,6 +93,18 @@ struct SteelDemoGoals: GoalServing {
     }
     func toggleAchieved(id _: String, achieved _: Bool, token _: String) async throws -> V1Goal { throw SharpitAPIError.server }
     func deleteGoal(id _: String, token _: String) async throws {}
+    func updateGoal(id: String, fields: [String: JSONValue], token: String) async throws -> V1Goal {
+        if case .string(let letter)? = fields["priority"], let priority = GoalPriority(rawValue: letter) { await kept.keep(priority, of: id) }
+        guard let goal = try await goals(token: token).first(where: { $0.id == id }) else { throw SharpitAPIError.server }
+        return goal
+    }
+
+    private let kept = Kept()
+    /// The levels given while the demo runs.
+    private actor Kept {
+        private(set) var levels: [String: GoalPriority] = [:]
+        func keep(_ level: GoalPriority, of id: String) { levels[id] = level }
+    }
 }
 
 /// Forty-two weeks, lighter one in four, cut down before the race.

@@ -20,8 +20,8 @@ enum SteelOpening {
     /// A morning said whole; nil for today's.
     case morning(String?)
     case settings(SettingsRoute?)
-    /// What the coach keeps, and the athlete's own foods.
-    case memory, ownFoods
+    /// What the coach keeps; the foods the athlete made; their goals, to put in order.
+    case memory, ownFoods, ownGoals
     /// A strength session to follow now.
     case workout(GuidedStrengthSession)
     case trips, newSession, generator, review, goals

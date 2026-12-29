@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A made-up table: a Sunday of meals, habits, kept meals, and a journal half filled.
 enum SteelFoodDemo {
-    private static let states: Set<SteelDemo> = [.fuel, .meal, .dish, .serving, .told, .scan, .aiming, .diet, .crafted, .cooking, .journal, .effects, .signals, .morning]
+    private static let states: Set<SteelDemo> = [.fuel, .meal, .dish, .serving, .told, .scan, .aiming, .diet, .crafted, .cooking, .larder, .journal, .effects, .signals, .morning]
 
     static func page(_ state: SteelDemo) -> AnyView? { states.contains(state) ? AnyView(SteelFoodDemoPage(state: state)) : nil }
 
@@ -43,6 +43,7 @@ private struct SteelFoodDemoPage: View {
         case .scan: SteelScanPage(store: food, meal: .snacks)
         case .aiming: SteelFoodGoalPage(store: food)
         case .diet: SteelDietPage(journal: store.journal)
+        case .larder: SteelOwnFoodsPage(store: food)
         case .crafted: SteelOwnFoodPage(store: food, food: food.own.foods.first { !$0.isRecipe }, name: "", meal: .snacks)
         case .cooking: SteelRecipePage(store: food, recipe: food.own.foods.first(where: \.isRecipe))
         case .journal: SteelJournalPage(store: store.journal, effects: store.effects) { _ in }
