@@ -32,7 +32,7 @@ enum SteelLinkWords {
     static func step(_ source: ManagedSource, _ stage: SteelLinkStage) -> (title: String, detail: String)? {
         switch stage {
         case .opening: (String(localized: "J’ouvre la page de \(owner(source))"), String(localized: "Connexion sécurisée"))
-        case .authorizing where source.oauth == nil: (String(localized: "À toi, sur l’iPhone"), String(localized: "Autorise SharpIt dans la fenêtre d’iOS"))
+        case .authorizing where source.oauth == nil: (String(localized: "À toi, sur l’appareil"), String(localized: "Autorise SharpIt dans la fenêtre d’iOS"))
         case .authorizing: (String(localized: "À toi, chez \(owner(source))"), String(localized: "Autorise SharpIt sur sa page"))
         case .checking: (String(localized: "Je vérifie la connexion"), String(localized: "Presque fini"))
         case .ready, .linked, .failed: nil

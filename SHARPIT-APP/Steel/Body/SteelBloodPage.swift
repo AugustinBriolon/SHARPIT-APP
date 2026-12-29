@@ -210,7 +210,7 @@ struct SteelBloodImportPage: View {
                 case .review, .saving, .saved: if let draft = reader.draft { review(reader, draft) }
                 case .idle:
                     SteelSentence(String(localized: "Donne-moi le compte rendu du labo."), size: 26).padding(.top, 8)
-                    Text("Il est lu sur ton iPhone. Seules les valeurs que tu gardes sont envoyées.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                    Text("Il est lu sur ton appareil. Seules les valeurs que tu gardes sont envoyées.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 10)
                 }
                 if let error = reader.errorMessage { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
                 HStack(spacing: 10) {
@@ -243,7 +243,7 @@ struct SteelBloodImportPage: View {
     @ViewBuilder
     private func review(_ reader: BloodTestImportStore, _ draft: BloodTestDraft) -> some View {
         SteelSentence(String(localized: "J’ai lu \(draft.rows.count) valeurs."), size: 26).padding(.top, 8)
-        Text(draft.isRecognised ? "Lues sur une image : vérifie chaque chiffre." : "Sur ton iPhone, le document ne part pas.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 4)
+        Text(draft.isRecognised ? "Lues sur une image : vérifie chaque chiffre." : "Sur ton appareil, le document ne part pas.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 4)
         SteelWordFlow {
             SteelSentence(String(localized: "Prélevée"), size: 22)
             GlassWord(String(localized: "le \(SteelSeasonWords.day(draft.sampledAt))."), size: 22) { isDating = true }

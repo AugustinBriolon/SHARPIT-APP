@@ -63,7 +63,7 @@ nonisolated enum ManagedSource: String, CaseIterable, Identifiable, Sendable {
         case .appleHealth:
             String(localized: "SharpIt ne lira plus tes séances, ton sommeil ni ton cœur depuis Santé. Ce qui est déjà importé est conservé.")
         case .appleCalendar:
-            String(localized: "Tes séances ne seront plus copiées dans le calendrier de ton iPhone et le coach ne lira plus tes créneaux occupés.")
+            String(localized: "Tes séances ne seront plus copiées dans le calendrier de ton appareil et le coach ne lira plus tes créneaux occupés.")
         case .withings, .google, .strava, .garmin:
             oauth?.confirmationMessage ?? ""
         }

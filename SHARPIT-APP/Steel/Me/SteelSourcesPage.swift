@@ -107,7 +107,7 @@ struct SteelSourcesPage: View {
                     AppleCalendarSync.shared.writeCalendarIdentifier = calendar.id
                     iPhoneCalendar = calendar.id
                 }
-            }) { SteelItem(String(localized: "Calendrier de l'iPhone"), iPhoneCalendars.first { $0.id == iPhoneCalendar }?.name ?? "SharpIt", note: String(localized: "Où j’écris tes séances")) }
+            }) { SteelItem(String(localized: "Calendrier de l'appareil"), iPhoneCalendars.first { $0.id == iPhoneCalendar }?.name ?? "SharpIt", note: String(localized: "Où j’écris tes séances")) }
         }
     }
 

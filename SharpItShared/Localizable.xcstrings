@@ -3073,18 +3073,18 @@
         }
       }
     },
-    "À toi, sur l’iPhone" : {
+    "À toi, sur l’appareil" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your turn, on iPhone"
+            "value" : "Your turn, on the device"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À toi, sur l’iPhone"
+            "value" : "À toi, sur l’appareil"
           }
         }
       }
@@ -11585,18 +11585,18 @@
         }
       }
     },
-    "Apple Intelligence se télécharge sur ton iPhone. Les suggestions arrivent dès qu'il est prêt." : {
+    "Apple Intelligence se télécharge sur ton appareil. Les suggestions arrivent dès qu'il est prêt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Intelligence is downloading on your iPhone. Suggestions arrive as soon as it is ready."
+            "value" : "Apple Intelligence is downloading on your device. Suggestions arrive as soon as it is ready."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Intelligence se télécharge sur ton iPhone. Les suggestions arrivent dès qu'il est prêt."
+            "value" : "Apple Intelligence se télécharge sur ton appareil. Les suggestions arrivent dès qu'il est prêt."
           }
         }
       }
@@ -13988,18 +13988,18 @@
         }
       }
     },
-    "Calendrier de l'iPhone" : {
+    "Calendrier de l'appareil" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone calendar"
+            "value" : "Device calendar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calendrier de l'iPhone"
+            "value" : "Calendrier de l'appareil"
           }
         }
       }
@@ -28650,18 +28650,18 @@
         }
       }
     },
-    "Les données gardées sur cet iPhone sont effacées. Elles reviennent à ta prochaine connexion." : {
+    "Les données gardées sur cet appareil sont effacées. Elles reviennent à ta prochaine connexion." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data kept on this iPhone is erased. It comes back the next time you sign in."
+            "value" : "Data kept on this device is erased. It comes back the next time you sign in."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les données gardées sur cet iPhone sont effacées. Elles reviennent à ta prochaine connexion."
+            "value" : "Les données gardées sur cet appareil sont effacées. Elles reviennent à ta prochaine connexion."
           }
         }
       }
@@ -43210,18 +43210,18 @@
         }
       }
     },
-    "Tes séances ne seront plus copiées dans le calendrier de ton iPhone et le coach ne lira plus tes créneaux occupés." : {
+    "Tes séances ne seront plus copiées dans le calendrier de ton appareil et le coach ne lira plus tes créneaux occupés." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sessions will no longer be copied to your iPhone calendar and the coach will no longer read your busy slots."
+            "value" : "Your sessions will no longer be copied to your device calendar and the coach will no longer read your busy slots."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tes séances ne seront plus copiées dans le calendrier de ton iPhone et le coach ne lira plus tes créneaux occupés."
+            "value" : "Tes séances ne seront plus copiées dans le calendrier de ton appareil et le coach ne lira plus tes créneaux occupés."
           }
         }
       }
@@ -49202,18 +49202,18 @@
         }
       }
     },
-    "Tes réponses restent sur l'iPhone : tu reprendras ici en te reconnectant." : {
+    "Tes réponses restent sur cet appareil : tu reprendras ici en te reconnectant." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your answers stay on this iPhone: you'll pick up here when you sign back in."
+            "value" : "Your answers stay on this device: you'll pick up here when you sign back in."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tes réponses restent sur l'iPhone : tu reprendras ici en te reconnectant."
+            "value" : "Tes réponses restent sur cet appareil : tu reprendras ici en te reconnectant."
           }
         }
       }
@@ -58498,18 +58498,18 @@
         }
       }
     },
-    "Il est lu sur ton iPhone. Seules les valeurs que tu gardes sont envoyées." : {
+    "Il est lu sur ton appareil. Seules les valeurs que tu gardes sont envoyées." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It is read on your iPhone. Only the values you keep are sent."
+            "value" : "It is read on your device. Only the values you keep are sent."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il est lu sur ton iPhone. Seules les valeurs que tu gardes sont envoyées."
+            "value" : "Il est lu sur ton appareil. Seules les valeurs que tu gardes sont envoyées."
           }
         }
       }
@@ -59234,18 +59234,18 @@
         }
       }
     },
-    "Sur ton iPhone, le document ne part pas." : {
+    "Sur ton appareil, le document ne part pas." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On your iPhone, the document stays."
+            "value" : "On your device, the document stays."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur ton iPhone, le document ne part pas."
+            "value" : "Sur ton appareil, le document ne part pas."
           }
         }
       }
@@ -67602,18 +67602,18 @@
         }
       }
     },
-    "Sur cet iPhone" : {
+    "Sur cet appareil" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On this iPhone"
+            "value" : "On this device"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur cet iPhone"
+            "value" : "Sur cet appareil"
           }
         }
       }
@@ -68338,18 +68338,18 @@
         }
       }
     },
-    "Toutes tes réponses gardées sur cet iPhone sont effacées et tu reviens à l'accueil." : {
+    "Toutes tes réponses gardées sur cet appareil sont effacées et tu reviens à l'accueil." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All your answers kept on this iPhone are erased and you go back to the welcome screen."
+            "value" : "All your answers kept on this device are erased and you go back to the welcome screen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toutes tes réponses gardées sur cet iPhone sont effacées et tu reviens à l'accueil."
+            "value" : "Toutes tes réponses gardées sur cet appareil sont effacées et tu reviens à l'accueil."
           }
         }
       }
@@ -74066,18 +74066,18 @@
         }
       }
     },
-    "Celle de l’iPhone" : {
+    "Celle de l’appareil" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The iPhone’s"
+            "value" : "The device’s"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Celle de l’iPhone"
+            "value" : "Celle de l’appareil"
           }
         }
       }
@@ -76738,18 +76738,18 @@
         }
       }
     },
-    "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé." : {
+    "Ta note est lue sur ton appareil pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your note is read on the iPhone to suggest filing it as an injury, a trip or a constraint, and a dish's name to choose its picture. Nothing is sent."
+            "value" : "Your note is read on your device to suggest filing it as an injury, a trip or a constraint, and a dish's name to choose its picture. Nothing is sent."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé."
+            "value" : "Ta note est lue sur ton appareil pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé."
           }
         }
       }

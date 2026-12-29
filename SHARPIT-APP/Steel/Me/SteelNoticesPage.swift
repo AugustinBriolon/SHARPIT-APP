@@ -17,7 +17,7 @@ struct SteelNoticesPage: View {
             sentence(notices).padding(.top, 8)
             Toggle(isOn: Binding(get: { store.isNotified }, set: turn)) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Sur cet iPhone").font(SteelType.font(16, weight: .medium)).tracking(-0.4)
+                    Text("Sur cet appareil").font(SteelType.font(16, weight: .medium)).tracking(-0.4)
                     if store.permission == .denied { Text("Refusé dans les réglages d’iOS : touche pour les ouvrir.").font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)

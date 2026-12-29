@@ -85,7 +85,7 @@ struct SteelMePage: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Les données gardées sur cet iPhone sont effacées. Elles reviennent à ta prochaine connexion.")
+            Text("Les données gardées sur cet appareil sont effacées. Elles reviennent à ta prochaine connexion.")
         }
         .task { await store.load() }
     }
@@ -179,7 +179,7 @@ struct SteelMePage: View {
                 SteelChoice(title: String(localized: "Technique"), effect: String(localized: "« VFC », « TSS », « FTP »"), isChosen: isExpert) { store.read(asExpert: true) },
             ]
         )
-        setting(String(localized: "Langue"), "globe", .azure, value: store.languageChosen == .system ? String(localized: "Celle de l’iPhone") : store.languageChosen.displayName, choices: AppLanguage.allCases.map { language in
+        setting(String(localized: "Langue"), "globe", .azure, value: store.languageChosen == .system ? String(localized: "Celle de l’appareil") : store.languageChosen.displayName, choices: AppLanguage.allCases.map { language in
             SteelChoice(title: language.displayName, isChosen: language == store.languageChosen) { withAnimation(.snappy) { store.speak(language) } }
         })
     }
@@ -199,7 +199,7 @@ struct SteelMePage: View {
 
     private static func words(_ appearance: AppearancePreference) -> String {
         switch appearance {
-        case .system: String(localized: "Celle de l’iPhone")
+        case .system: String(localized: "Celle de l’appareil")
         case .light: String(localized: "Clair")
         case .dark: String(localized: "Sombre")
         }

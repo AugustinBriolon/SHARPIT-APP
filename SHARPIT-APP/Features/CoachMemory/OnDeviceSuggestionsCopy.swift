@@ -18,7 +18,7 @@ nonisolated enum OnDeviceSuggestionsCopy {
 
     /// The switch of the new pages, where the model also chooses a food's picture.
     static var steelDetail: String {
-        String(localized: "Ta note est lue sur l'iPhone pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé.")
+        String(localized: "Ta note est lue sur ton appareil pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé.")
     }
 
     /// What the athlete can do while the model is not ready, or nil when there is nothing to do:
@@ -28,7 +28,7 @@ nonisolated enum OnDeviceSuggestionsCopy {
         case .notEnabled:
             String(localized: "Active Apple Intelligence dans Réglages › Apple Intelligence et Siri : SharpIt repérera une blessure, un déplacement ou une contrainte dans tes notes, sans rien envoyer.")
         case .downloading:
-            String(localized: "Apple Intelligence se télécharge sur ton iPhone. Les suggestions arrivent dès qu'il est prêt.")
+            String(localized: "Apple Intelligence se télécharge sur ton appareil. Les suggestions arrivent dès qu'il est prêt.")
         case .ready, .unsupported:
             nil
         }

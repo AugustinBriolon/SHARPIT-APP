@@ -44,7 +44,7 @@ struct SteelFirstPage: View {
             Button("Réinitialiser", role: .destructive) { store.resetJourney() }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Toutes tes réponses gardées sur cet iPhone sont effacées et tu reviens à l'accueil.")
+            Text("Toutes tes réponses gardées sur cet appareil sont effacées et tu reviens à l'accueil.")
         }
         .onChange(of: store.firstWeekNeedsPro) { _, needs in if needs { isAskingPro = true } }
         .sheet(isPresented: $isAskingPro) {
@@ -90,7 +90,7 @@ struct SteelFirstPage: View {
             .confirmationDialog("Te déconnecter ?", isPresented: $isLeaving, titleVisibility: .visible) {
                 Button("Se déconnecter", role: .destructive) { back() }
             } message: {
-                Text("Tes réponses restent sur l'iPhone : tu reprendras ici en te reconnectant.")
+                Text("Tes réponses restent sur cet appareil : tu reprendras ici en te reconnectant.")
             }
             SteelFirstRail(share: stage.share(in: path))
                 .accessibilityElement()
