@@ -108,7 +108,7 @@ struct SteelDemoHost: View {
 
     var body: some View {
         if let page {
-            NavigationStack { page }.environment(dock)
+            NavigationStack { page }.environment(dock).environment(\.steelReadsGarmin, true)
                 .environment(router).environment(toastCenter).environment(dock).environment(Clerk.shared).environment(\.locale, AppLanguage.locale)
         } else {
             shell
@@ -396,7 +396,7 @@ private enum SteelDemoRecording {
          {"kind":"run","label":"Course","durationSec":6430,"distanceM":21100,"avgHr":156}]
         """#
         case "played": #"""
-        "type":"OTHER","sport":"soccer","title":"Vincennes Football","duration":3260,"rpe":7,"measures":{"distanceM":5840,"avgHr":147,"maxHr":176,"maxSpeedMps":7.1,"calories":612}
+        "type":"OTHER","sport":"soccer","title":"Vincennes Football","duration":3260,"rpe":7,"measures":{"distanceM":5840,"avgHr":147,"maxHr":176,"maxSpeedMps":7.1,"calories":612,"device":"Garmin Forerunner 955"},"source":"garmin"
         """#
         case "hiked": #"""
         "type":"HIKE","title":"Du Chabournéou à la Chapelle","duration":10920,"load":64,"hikeMetrics":{"distanceM":11200,"elevationM":735,"avgHr":100}

@@ -111,6 +111,7 @@ struct SteelDayPage: View {
                 SteelGaugeRow(gauges: store.gauges(on: day).followed(features)) { kind in
                     open(.gauge(kind))
                 }.padding(.top, 6)
+                SteelCredit().frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 6)
             } trailing: {
                 below(facts: facts, day: day).padding(.top, 34)
             }

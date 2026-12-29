@@ -77282,18 +77282,18 @@
         }
       }
     },
-    "stress sur 100" : {
+    "stress" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stress out of 100"
+            "value" : "stress"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "stress sur 100"
+            "value" : "stress"
           }
         }
       }

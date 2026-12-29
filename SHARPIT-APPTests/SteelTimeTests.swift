@@ -380,8 +380,10 @@ struct SteelTimeTests {
         // A finger over a hole, or past the last level, rests on the closest one.
         #expect(factor.nearest(to: 0, width: 312) == 0 && factor.nearest(to: 90, width: 312) == 0 && factor.nearest(to: 312, width: 312) == 2)
         #expect(factor.point(at: 0, in: CGSize(width: 312, height: 112)) == CGPoint(x: 6, y: 6) && factor.point(at: 1, in: CGSize(width: 312, height: 112)) == nil)
-        #expect(SteelBattery(slots: Array(repeating: 62, count: 144)).said(at: 86) == "14 h 20, 62 sur 100")
-        #expect(SteelBattery(slots: [nil]).said(at: 0) == nil && SteelBattery(slots: [60]).said(at: nil) == nil)
+        let day = SteelBattery(slots: Array(repeating: 62, count: 86) + [58, nil, nil])
+        #expect(day.reading()?.level == 58 && day.reading()?.hour == "14 h 20")
+        #expect(day.reading(at: 0)?.level == 62 && day.reading(at: 87) == nil)
+        #expect(SteelBattery(slots: [nil]).reading() == nil && SteelBattery().reading(at: 4) == nil)
         // Only a computed one is told apart: a server that says no source sent the watch's.
         #expect(SteelBattery(V1DayHeart(slotMinutes: 10, bpm: [], battery: [60, nil], batterySource: "sharpit")) == SteelBattery(slots: [60, nil], isMeasured: false))
         #expect(SteelBattery(V1DayHeart(slotMinutes: 10, bpm: [], battery: [60])).isMeasured && SteelBattery(V1DayHeart(slotMinutes: 10, bpm: [54])).levels.isEmpty)

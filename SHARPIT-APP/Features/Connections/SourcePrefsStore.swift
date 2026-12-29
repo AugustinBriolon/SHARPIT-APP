@@ -56,6 +56,11 @@ final class SourcePrefsStore {
     /// The classes worth an order: two linked sources can feed them.
     var orderable: [V1SourceClass] { classes.filter { linked(in: $0).count > 1 } }
 
+    /// The nights and the recovery are read from Garmin first.
+    var readsGarmin: Bool {
+        classes.first { $0.id == "wearable_health" }.flatMap { ranking(in: $0).read.first } == "garmin"
+    }
+
     private func linked(in sourceClass: V1SourceClass) -> [String] {
         sourceClass.providers.map(\.id).filter(connected.contains)
     }

@@ -96,7 +96,7 @@ struct SteelStrainPage: View {
         let facts = [
             effort.load.daily > 0 ? ("\(Int(effort.load.daily.rounded()))", String(localized: "charge")) : nil,
             signals.steps.map { (EffortReadout.steps($0), String(localized: "pas")) },
-            signals.stress.map { ("\(Int($0.rounded()))", String(localized: "stress sur 100")) },
+            signals.stress.map { ("\(Int($0.rounded()))", String(localized: "stress")) },
         ].compactMap(\.self)
         if !facts.isEmpty { SteelPart(title: String(localized: "D’où il vient")) { SteelFacts(facts: facts.map { (value: $0.0, name: $0.1) }).padding(.top, 12) } }
         fatigue(effort)

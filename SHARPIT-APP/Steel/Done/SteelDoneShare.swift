@@ -54,8 +54,9 @@ struct SteelDonePoster: View {
             }
             if let city = V1ActivityWeather(rawValue: detail.weather).city { Text(city).font(SteelType.fixed(13)).foregroundStyle(Self.quiet).padding(.top, 2) }
             facts.padding(.top, 14)
-            // Apple's map leaves the app with its name.
-            if look == .map { Text(verbatim: "Apple Plans").font(SteelType.fixed(9)).foregroundStyle(.white.opacity(0.55)).padding(.top, 6) }
+            // Apple's map leaves the app with its name, and so do Garmin's figures.
+            let credits = [detail.credit, look == .map ? "Apple Plans" : nil].compactMap(\.self)
+            if !credits.isEmpty { Text(verbatim: credits.joined(separator: ", ")).font(SteelType.fixed(9)).foregroundStyle(.white.opacity(0.55)).padding(.top, 6) }
         }
         .shadow(color: .black.opacity(look == .bare ? 0.35 : 0), radius: 3, y: 1)
         .padding(24)

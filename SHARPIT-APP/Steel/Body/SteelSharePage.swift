@@ -11,13 +11,14 @@ struct SteelSharePage: View {
     @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
 
     private var front: SteelPoster? { posters.first { $0.id == shown } ?? posters.first }
+    @Environment(\.steelReadsGarmin) private var readsGarmin
 
     var body: some View {
         Group {
             if posters.isEmpty {
                 ScrollView { SteelSentence(String(localized: "Rien à montrer pour l’instant."), size: 26).padding(.top, 8).steelColumn() }.steelScroll()
             } else {
-                SteelPosterStrip(posters, shown: $shown, name: front?.title ?? "") { SteelPosterCard(poster: $0) }
+                SteelPosterStrip(posters, shown: $shown, name: front?.title ?? "") { SteelPosterCard(poster: $0, credit: readsGarmin ? "Garmin" : nil) }
             }
         }
         .steelBar(String(localized: "Partager"))
@@ -75,6 +76,8 @@ struct SteelPoster: Identifiable {
 /// phone's look: it leaves the app.
 struct SteelPosterCard: View {
     let poster: SteelPoster
+    /// Given: a picture is drawn away from the page, and reads nothing of it.
+    var credit: String?
 
     static let size = CGSize(width: 316, height: 440)
     static let body = CGSize(width: 150, height: 318)
@@ -87,7 +90,7 @@ struct SteelPosterCard: View {
                 Image(systemName: SteelKnot.symbol).font(.system(size: 17)).foregroundStyle(SharpitColor.brandMarkGradient)
                 Text(verbatim: "SharpIt").font(SteelType.fixed(15, weight: .semibold))
                 Spacer(minLength: 0)
-                Text(Date.now.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.locale))).font(SteelType.fixed(12)).foregroundStyle(Self.quiet)
+                Text([credit, Date.now.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.locale))].compactMap(\.self).joined(separator: ", ")).font(SteelType.fixed(12)).foregroundStyle(Self.quiet)
             }
             switch poster.art {
             case .marks(let lit, let count): drawn { marks(lit: lit, of: count) }

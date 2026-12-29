@@ -10,6 +10,8 @@ nonisolated struct V1ActivityMeasures: Decodable, Sendable, Hashable {
     var elevationM: Double?
     var elevationLossM: Double?
     var steps: Double?
+    /// The watch, as Garmin names it: « Garmin Forerunner 955 ».
+    var device: String?
 }
 
 nonisolated struct V1ActivityListItem: Decodable, Sendable, Hashable, Identifiable {
@@ -413,6 +415,15 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     /// The sport as the watch named it, and what it measured.
     var sport: String? = nil
     var measures: V1ActivityMeasures? = nil
+    /// The Garmin device that recorded it, or Garmin alone when it is not known; nil from elsewhere.
+    var credit: String? = nil
+
+    static func credit(source: String?, device: String?) -> String? {
+        // « both » is Garmin and Strava, from before the sources were spelled out.
+        guard let source, source == "both" || source.split(separator: "+").contains("garmin") else { return nil }
+        guard let device, !device.isEmpty else { return "Garmin" }
+        return device.lowercased().hasPrefix("garmin") ? device : "Garmin \(device)"
+    }
 
     var goalId: String? { goal?.id }
 
@@ -468,7 +479,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
     private func keeping(_ source: V1ActivityDetail) -> V1ActivityDetail {
         var copy = self
         copy.loadImpact = source.loadImpact
-        (copy.sport, copy.measures) = (source.sport, source.measures)
+        (copy.sport, copy.measures, copy.credit) = (source.sport, source.measures, source.credit)
         return copy
     }
 
@@ -533,7 +544,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             goal: goal, raceAnalysis: raceAnalysis
         )
         shown.swimLengths = swimLengths
-        (shown.sport, shown.measures) = (sport, measures)
+        (shown.sport, shown.measures, shown.credit) = (sport, measures, credit)
         return shown
     }
 
@@ -549,7 +560,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
             goal: goal, raceAnalysis: raceAnalysis
         )
         linked.swimLengths = swimLengths
-        (linked.sport, linked.measures) = (sport, measures)
+        (linked.sport, linked.measures, linked.credit) = (sport, measures, credit)
         return linked
     }
 
@@ -652,6 +663,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         }()
         sport = try? container.decodeIfPresent(String.self, forKey: .sport)
         measures = try? container.decodeIfPresent(V1ActivityMeasures.self, forKey: .measures)
+        credit = Self.credit(source: try? container.decodeIfPresent(String.self, forKey: .source), device: measures?.device)
         let own = decodedType == .other ? measures : nil
         distanceM = metrics?.distanceM ?? own?.distanceM
         elevationM = metrics?.elevationM ?? own?.elevationM

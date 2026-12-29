@@ -195,7 +195,8 @@ struct SteelBodyPage: View {
         let order: [SteelGauge.Kind] = [.recovery, .sleep, .effort, .fuel]
         let gauges = store.day.gauges(on: day).followed(features).sorted { (order.firstIndex(of: $0.kind) ?? 9) < (order.firstIndex(of: $1.kind) ?? 9) }
         return VStack(alignment: .leading, spacing: 0) {
-            SteelHead(title: String(localized: "Aujourd’hui"), trailing: String(localized: "tes deux semaines")).padding(.bottom, 2)
+            SteelHead(title: String(localized: "Aujourd’hui"), trailing: String(localized: "tes deux semaines"))
+            SteelCredit().padding(.bottom, 2)
             ForEach(gauges) { gauge in
                 SteelBodyLine(
                     name: gauge.name, note: why(gauge.kind, day), symbol: Self.symbol(gauge.kind), ink: gauge.ink,

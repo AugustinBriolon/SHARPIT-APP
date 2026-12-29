@@ -59,3 +59,12 @@ struct SteelSportTests {
         #expect(try detail(#""type":"STRENGTH""#).isLift)
     }
 }
+
+/// Garmin asks for its device by name beside what it measured, and never where it measured nothing.
+@Test func aSessionNamesTheGarminThatRecordedIt() {
+    #expect(V1ActivityDetail.credit(source: "garmin", device: "Garmin Forerunner 955") == "Garmin Forerunner 955")
+    #expect(V1ActivityDetail.credit(source: "garmin+strava+apple-health", device: "fenix 8") == "Garmin fenix 8")
+    #expect(V1ActivityDetail.credit(source: "both", device: nil) == "Garmin")
+    #expect(V1ActivityDetail.credit(source: "strava", device: nil) == nil)
+    #expect(V1ActivityDetail.credit(source: nil, device: "Garmin Edge 850") == nil)
+}

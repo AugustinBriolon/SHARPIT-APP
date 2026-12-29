@@ -189,6 +189,7 @@ struct SteelDonePage: View {
             }
             Text([SteelMomentLines.time(of: detail), SteelMomentLines.place(of: detail)].compactMap(\.self).joined(separator: ", "))
                 .font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+            if let credit = detail.credit { Text(credit).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, -8) }
         }
     }
 

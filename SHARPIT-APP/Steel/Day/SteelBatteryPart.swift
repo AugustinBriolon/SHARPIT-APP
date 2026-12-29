@@ -8,10 +8,10 @@ nonisolated struct SteelBattery: Equatable, Sendable {
 
     var levels: [Int] { slots.compactMap(\.self) }
 
-    /// « 14 h 20, 62 sur 100 »; nil where nothing is held.
-    func said(at place: Int?) -> String? {
-        guard let place, slots.indices.contains(place), let level = slots[place] else { return nil }
-        return SteelWords.clock(Double(place) / 6) + ", " + String(localized: "\(level) sur 100")
+    /// The level held at a moment, or the last one read, and its hour: « 62 », « 14 h 20 ».
+    func reading(at place: Int? = nil) -> (level: Int, hour: String)? {
+        guard let place = place ?? slots.lastIndex(where: { $0 != nil }), slots.indices.contains(place), let level = slots[place] else { return nil }
+        return (level, SteelWords.clock(Double(place) / 6))
     }
 
     init(slots: [Int?] = [], isMeasured: Bool = true) { (self.slots, self.isMeasured) = (slots, isMeasured) }
@@ -44,14 +44,13 @@ struct SteelBatteryPart: View {
         let factor = SteelFactor(day: battery.slots), shown = shownFigures
         if factor != nil || !shown.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                if let factor, let now = battery.levels.last {
-                    SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"), trailing: battery.said(at: finger) ?? String(localized: "\(now) sur 100")).monospacedDigit().accessibilityElement(children: .combine)
+                if let factor, let now = battery.reading(at: finger) ?? battery.reading() {
+                    head(level: now.level, hour: now.hour)
                     SteelLane(factor: factor, ink: .moss, height: 110, read: finger, reading: read, glance: { place in
                         read(place)
                         glances += 1
                     })
                     .padding(.top, 12)
-                    if !battery.isMeasured { Text("Calculée d’après ton cœur et ta nuit").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 6) }
                 }
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(shown) { figure in
@@ -74,6 +73,23 @@ struct SteelBatteryPart: View {
         }
     }
 
+    /// Its name and whose it is, then the level, large, beside the battery it fills.
+    private func head(level: Int, hour: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SteelHead(title: battery.isMeasured ? String(localized: "Body Battery") : String(localized: "Énergie"), trailing: hour).monospacedDigit()
+            Text(battery.isMeasured ? "Garmin" : String(localized: "Calculée d’après ton cœur et ta nuit")).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            HStack(spacing: 14) {
+                Text(verbatim: "\(level)").font(SteelType.font(52, weight: .semibold, relativeTo: .largeTitle)).tracking(-2).monospacedDigit().contentTransition(.numericText(value: Double(level)))
+                SteelCell(level: Double(level) / 100)
+            }
+            .padding(.top, 2)
+        }
+        .animation(finger == nil ? SharpitMotion.gated(.snappy(duration: 0.3)) : nil, value: level)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(battery.isMeasured ? "Body Battery, Garmin" : String(localized: "Énergie"))
+        .accessibilityValue(String(localized: "\(level) sur 100") + ", " + hour)
+    }
+
     private func read(_ place: Int?) {
         guard place != finger else { return }
         finger = place
@@ -91,8 +107,28 @@ struct SteelBatteryPart: View {
         case .day(let steps, let stress):
             return [
                 steps.map { Figure(symbol: "shoeprints.fill", ink: .azure, value: EffortReadout.steps($0), name: String(localized: "pas")) },
-                stress.map { Figure(symbol: "waveform.path.ecg", ink: .plum, value: "\(Int($0.rounded()))", name: String(localized: "stress sur 100")) },
+                stress.map { Figure(symbol: "waveform.path.ecg", ink: .plum, value: "\(Int($0.rounded()))", name: String(localized: "stress")) },
             ].compactMap(\.self)
         }
+    }
+}
+
+/// A battery lying down, filled to its level.
+private struct SteelCell: View {
+    let level: Double
+
+    var body: some View {
+        HStack(spacing: 2.5) {
+            GeometryReader { proxy in
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(SteelInk.moss.color)
+                    // Nearly empty it still shows, rounded.
+                    .frame(width: max(10, proxy.size.width * min(1, max(0, level))))
+            }
+            .padding(4)
+            .background(SharpitColor.divider, in: .rect(cornerRadius: 11, style: .continuous))
+            .frame(width: 74, height: 36)
+            Capsule().fill(SharpitColor.divider).frame(width: 4, height: 13)
+        }
+        .accessibilityHidden(true)
     }
 }

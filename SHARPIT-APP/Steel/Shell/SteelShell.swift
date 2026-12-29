@@ -215,6 +215,7 @@ private struct SteelPages: View {
         .modifier(SteelVeil(tab: router.selectedTab))
         .modifier(SteelWorkoutDock(dock: workout))
         .environment(\.steelRacePlace, racePlace)
+        .environment(\.steelReadsGarmin, me.roles.readsGarmin)
         .sheet(item: $sheet, onDismiss: settled) { content(of: $0) }
         .task {
             try? await Task.sleep(for: .milliseconds(30))
@@ -700,10 +701,11 @@ private struct SteelPages: View {
         async let sore: Void = bodily.zones.load()
         async let year: Void = season.load()
         async let athlete: Void = me.profile.load()
+        async let order: Void = SharpitLastAnswer.load(me.roles) { await me.roles.load() }
         async let past: Void = SharpitLastAnswer.load(review) { await review.load() }
         async let aims: Void = SharpitLastAnswer.load(generation) { await generation.loadGoals() }
         SteelHumanMesh.warm()
-        _ = await (nine, away, sore, athlete, past, aims)
+        _ = await (nine, away, sore, athlete, order, past, aims)
         if features?.isOn(.health) ?? true { await bodily.recall() }
         await desk.readWatch()
         await pull()
@@ -717,9 +719,10 @@ private struct SteelPages: View {
         async let nine: Void = SharpitLastAnswer.recall(weeks) { await weeks.load(weekStart: plan.weekStart(forOffset:)) }
         async let away: Void = SharpitLastAnswer.recall(coach.memory) { await coach.memory.load() }
         async let year: Void = season.recall()
+        async let order: Void = SharpitLastAnswer.recall(me.roles) { await me.roles.load() }
         async let past: Void = SharpitLastAnswer.recall(review) { await review.load() }
         async let aims: Void = SharpitLastAnswer.recall(generation) { await generation.loadGoals() }
-        _ = await (mode, nine, away, year, past, aims)
+        _ = await (mode, nine, away, year, order, past, aims)
     }
 
     /// Fetches what the watch, the scale and Apple Health hold since the last time, then reads again:

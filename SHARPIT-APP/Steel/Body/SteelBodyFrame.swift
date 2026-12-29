@@ -14,6 +14,8 @@ struct SteelAnswer<Says: View>: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value).font(SteelType.font(52, weight: .semibold, relativeTo: .largeTitle)).tracking(-2)
                 if let of { Text(of).font(SteelType.font(19, relativeTo: .title3)).foregroundStyle(SharpitColor.slate) }
+                Spacer(minLength: 8)
+                SteelCredit()
             }
             .lineLimit(1).minimumScaleFactor(0.6)
             says
