@@ -54,16 +54,6 @@ perks of `pro-perks.ts`, one sentence each (`ProPerkLine.all`). Checked against 
 - The paywall changed on 2026-11-24: the review screenshot of the subscription in App Store Connect
   and the App Store screenshots that show the paywall or the Coach tab are to be shot again.
 
-## Open before the next submission
-
-- **Exercise pictures (guideline 5.2.1).** They are Gym Visual's. The dataset they come from
-  (`hasaneyldrm/exercises-dataset`) is MIT for its data only: its `LICENSE` and `NOTICE.md` say the
-  media stay Gym Visual's, are redistributed there with a written permission of its own, at 180×180
-  with the notice « © Gym visual — https://gymvisual.com/ », and that cloning the repository grants
-  no licence to the media. Read on 2026-11-25. The app shows the notice under each
-  animation, and under the picker's list since that day; a licence from Gym Visual in SharpIt's
-  name is still not on record.
-
 ## Localization (App Store Connect)
 
 The app ships in French and English (iOS ADR 0019). App Store Connect lists a language for each
