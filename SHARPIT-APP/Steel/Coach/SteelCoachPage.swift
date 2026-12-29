@@ -41,8 +41,6 @@ struct SteelCoachPage: View {
     /// The coach's own button, at the foot of the screen, where the page comes from.
     @State private var button = CGPoint(x: 350, y: 822)
     @State private var dictation = CoachDictation()
-    /// How long the thread was when the proposal was answered: said there, it is not said again further down.
-    @State private var settledAt: Int?
     @FocusState private var isWriting: Bool
     @Environment(ShellRouter.self) private var router
     @Environment(ProStore.self) private var pro: ProStore?
@@ -227,17 +225,14 @@ struct SteelCoachPage: View {
         .onChange(of: talk.endAnchorRevision) { if !talk.isEmpty { go(to: CoachThreadLayout.endId, anchor: .bottom) } }
     }
 
-    /// Today's proposal under the talk about it, still to be answered.
+    /// Today's proposal under the talk about it, still to be answered; then what was decided, here or on Jour.
     @ViewBuilder
     private var offered: some View {
         if let offer = day.offer {
-            SteelOfferCard(offer: offer) { accept in
-                settledAt = talk.messages.count
-                day.settle(accept)
-            }
+            SteelDecisionCard(offer: offer, suggested: SteelMorningChoice.suggested(in: talk.messages), settle: day.settle)
             .transition(.opacity)
-        } else if let answer = day.answer, settledAt == talk.messages.count {
-            SteelOfferSettled(answer: answer, open: open).transition(.opacity)
+        } else if let decided = day.decided {
+            SteelDecidedRow(decided: decided, open: open).transition(.opacity)
         }
     }
 
@@ -369,6 +364,25 @@ private struct SteelCoachStart: View {
                     return mark.rotationEffect(.degrees(isHere ? 0 : -360)).scaleEffect(isHere ? 1 : 0.6).offset(x: isHere ? 0 : button.x - place.midX, y: isHere ? 0 : button.y - place.midY)
                 }
                 .padding(.leading, -8)
+            if let offer = day.offer { asking(offer) } else { usual(opening) }
+        }
+        .padding(.top, 34)
+    }
+
+    /// Today's change of plan, still to be answered: nothing else is brought up beside it.
+    private func asking(_ offer: SteelDayOffer) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            SteelMorningReason(proposal: offer.proposal, size: 26).modifier(SteelComesIn(isHere: isHere, order: 0))
+            SteelDecisionCard(offer: offer, settle: day.settle).modifier(SteelComesIn(isHere: isHere, order: 1))
+            SteelMorningWords(isEasier: offer.isEasier) { ask($0, CoachDiscuss.describe(.morningBrief(trainingDayId: TrainingDayId.today()))) }
+                .modifier(SteelComesIn(isHere: isHere, order: 2))
+        }
+        .padding(.top, 14)
+        .transition(.opacity)
+    }
+
+    private func usual(_ opening: SteelCoachOpening) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             SteelWordFlow {
                 SteelSentence(opening.lead)
                 if let word = opening.word, let question = opening.question { GlassWord(word, size: 30) { ask(question, opening.context) } }
@@ -384,26 +398,14 @@ private struct SteelCoachStart: View {
                 .padding(.top, 22)
                 .modifier(SteelComesIn(isHere: isHere, order: 1))
             }
-            VStack(alignment: .leading, spacing: 0) {
-                if let offer = day.offer {
-                    SteelOfferCard(offer: offer, answer: day.settle) {
-                        ask(String(localized: "Pourquoi tu me proposes ça aujourd’hui ?"), CoachDiscuss.describe(.morningBrief(trainingDayId: TrainingDayId.today())))
-                    }
-                    .padding(.top, 26).transition(.opacity)
-                } else if let answer = day.answer {
-                    SteelOfferSettled(answer: answer, open: open).padding(.top, 14).transition(.opacity)
+            if let decided = day.decided {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Décidé aujourd’hui").font(SteelType.note).foregroundStyle(SharpitColor.slate)
+                    SteelDecidedRow(decided: decided, open: open)
                 }
-                if day.asksFeeling {
-                    SteelWordFlow {
-                        SteelSentence(String(localized: "Tu te sens"), size: 22)
-                        GlassWord(SteelWords.feeling, size: 22) { open(.morning(nil)) }
-                    }
-                    .padding(.top, 26)
-                    Text("Ta réponse peut changer ce que je te propose.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 4)
-                }
+                .padding(.top, 34)
+                .modifier(SteelComesIn(isHere: isHere, order: 1))
             }
-            .animation(SharpitMotion.gated(.smooth(duration: 0.3)), value: day.offer)
-            .modifier(SteelComesIn(isHere: isHere, order: 1))
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(SteelCoachReading.hints(facts).enumerated()), id: \.element.id) { index, hint in
                     Button { ask(hint.text, hint.context) } label: {
@@ -416,6 +418,6 @@ private struct SteelCoachStart: View {
             }
             .padding(.top, 32)
         }
-        .padding(.top, 34)
+        .transition(.opacity)
     }
 }

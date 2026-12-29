@@ -173,6 +173,8 @@ final class PushNotificationManager {
     nonisolated static func destination(for userInfo: [AnyHashable: Any]) -> NotificationDestination? {
         let aps = userInfo["aps"] as? [String: Any]
         let category = userInfo["category"] as? String ?? aps?["category"] as? String
+        // A change of plan waits: the day, with the coach's question open over it.
+        if MorningProposalNotification.decision(from: userInfo) != nil { return .today(.decision) }
         if category == "MORNING_VERDICT"
             || aps?["thread-id"] as? String == "morning-verdict"
             || userInfo["openCoachBrief"] as? Bool == true

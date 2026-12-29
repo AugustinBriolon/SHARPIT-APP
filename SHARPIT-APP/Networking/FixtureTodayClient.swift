@@ -4,9 +4,18 @@ protocol TodayServing: Sendable {
     func today(trainingDayId: String, token: String) async throws -> V1TodayResponse
 }
 
+/// What the athlete says of today's proposal, the first time or again (SHARPIT ADR-249).
+nonisolated enum MorningAnswer: Equatable, Sendable {
+    /// The change advised, or the one of another length.
+    case accept(minutes: Int?)
+    case keep
+    /// The plan as it was, and the question open again.
+    case undo
+}
+
 /// Answers the morning recalibration: accepting rewrites today's session on the server.
 protocol MorningProposalServing: Sendable {
-    func respondToMorningProposal(decisionId: String, accept: Bool, token: String) async throws
+    func answerMorningProposal(_ decisionId: String, _ answer: MorningAnswer, token: String) async throws
 }
 
 nonisolated struct V1MorningProposalAnswer: Decodable, Sendable {

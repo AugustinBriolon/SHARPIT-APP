@@ -150,6 +150,17 @@ private struct SteelDemoChat: CoachChatServing {
                 }
                 await send(#"{"type":"start","messageId":"live-\#(UUID().uuidString)"}"#, after: 900)
                 await send(#"{"type":"start-step"}"#, after: 10)
+                if case .morningBrief? = request.latest?.context?.target {
+                    await send(#"{"type":"text-start","id":"t"}"#, after: 700)
+                    for word in SteelDemo.said("Alors on monte à 35. Si ton cœur passe 165, coupe le tempo et rentre en trottinant.").split(separator: " ") {
+                        try? await Task.sleep(for: .milliseconds(60))
+                        continuation.yield(.object(["type": .string("text-delta"), "id": .string("t"), "delta": .string("\(word) ")]))
+                    }
+                    await send(#"{"type":"text-end","id":"t"}"#, after: 10)
+                    await send(#"{"type":"tool-input-available","toolCallId":"set","toolName":"setMorningLength","input":{"durationMin":35}}"#, after: 200)
+                    await send(#"{"type":"tool-output-available","toolCallId":"set","output":{"ok":true,"durationMin":35}}"#, after: 100)
+                    return continuation.finish()
+                }
                 await send(#"{"type":"tool-input-available","toolCallId":"plan","toolName":"listPlannedSessions","input":{}}"#, after: 900)
                 await send(#"{"type":"tool-output-available","toolCallId":"plan","output":{"ok":true}}"#, after: 1_000)
                 await send(#"{"type":"text-start","id":"t"}"#, after: 700)

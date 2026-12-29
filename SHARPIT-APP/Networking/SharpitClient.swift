@@ -79,11 +79,16 @@ actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, Recover
         try await day(V1TodayResponse.self, path: "/api/v1/today", trainingDayId: trainingDayId, token: token)
     }
 
-    func respondToMorningProposal(decisionId: String, accept: Bool, token: String) async throws {
-        let body = try JSONSerialization.data(withJSONObject: [
-            "decisionId": decisionId,
-            "action": accept ? "accept" : "reject",
-        ])
+    func answerMorningProposal(_ decisionId: String, _ answer: MorningAnswer, token: String) async throws {
+        var fields: [String: Any] = ["decisionId": decisionId]
+        switch answer {
+        case .accept(let minutes):
+            fields["action"] = "accept"
+            fields["durationMin"] = minutes
+        case .keep: fields["action"] = "reject"
+        case .undo: fields["action"] = "undo"
+        }
+        let body = try JSONSerialization.data(withJSONObject: fields)
         _ = try await send(
             V1MorningProposalAnswer.self,
             path: "/api/v1/morning-recalibration/action",

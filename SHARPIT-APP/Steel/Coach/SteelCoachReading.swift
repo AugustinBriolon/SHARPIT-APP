@@ -25,14 +25,8 @@ nonisolated struct SteelCoachFacts: Equatable, Sendable {
     var talksFood = true
     /// The day's verdict, in the server's own words.
     var instruction: String?
-    /// Why the night changes today's session, while the proposal waits; what was answered, once it is.
-    var offer: Offer?
-    var answer: SteelOfferAnswer?
-
-    struct Offer: Equatable, Sendable {
-        var isEasier: Bool
-        var why: String
-    }
+    /// Today's change of plan was answered: a short night is not brought up again.
+    var isDecided = false
 }
 
 /// A question the athlete can send with one touch.
@@ -66,17 +60,6 @@ enum SteelCoachReading {
     /// One thing worth bringing up, or nothing at all: the coach never makes up a reason to talk.
     static func opening(_ facts: SteelCoachFacts) -> SteelCoachOpening {
         let week = CoachDiscuss.describe(.planning(horizonDays: 7))
-        // What waits for an answer comes before anything else.
-        if let offer = facts.offer {
-            return SteelCoachOpening(lead: offer.isEasier ? String(localized: "On allège aujourd’hui ?") : String(localized: "On en fait un peu plus ?"), why: offer.why)
-        }
-        if let answer = facts.answer {
-            let lead = !answer.isAccepted ? String(localized: "On garde ton plan,") : answer.isEasier ? String(localized: "C’est allégé,") : String(localized: "C’est renforcé,")
-            return SteelCoachOpening(
-                lead: lead, word: String(localized: "comment la faire ?"), question: String(localized: "Comment bien faire ma séance d’aujourd’hui ?"),
-                context: about(.init(id: answer.sessionId, name: answer.name))
-            )
-        }
         if let pain = facts.pain, pain.levels.count > 2, let last = pain.levels.last, let worst = pain.levels.max(), worst >= 3, last <= 1 {
             let from = [pain.name, pain.since.map(SteelBodyWords.shortDay)].compactMap(\.self).joined(separator: ", ")
             return SteelCoachOpening(
@@ -85,7 +68,7 @@ enum SteelCoachReading {
                 curve: pain.levels, curveEnds: (from, String(localized: "\(Int(last)) sur 10"))
             )
         }
-        if let session = facts.session, let slept = facts.nightMinutes, let target = facts.nightTarget, target - slept >= 60 {
+        if !facts.isDecided, let session = facts.session, let slept = facts.nightMinutes, let target = facts.nightTarget, target - slept >= 60 {
             let night = SteelWords.duration(Int(slept))
             return SteelCoachOpening(
                 lead: String(localized: "Ta nuit a été courte,"), word: String(localized: "on allège ?"),
@@ -106,8 +89,11 @@ enum SteelCoachReading {
         let week = CoachDiscuss.describe(.planning(horizonDays: 7))
         var hints: [SteelCoachHint] = []
         if let session = facts.session {
-            hints.append(.init(text: facts.hour < 12 ? String(localized: "Je suis fatigué ce matin") : String(localized: "Je suis fatigué aujourd’hui"), symbol: "moon.zzz.fill", ink: .sky, context: about(session)))
-            hints.append(.init(text: session.isTonight ? String(localized: "J’ai 30 minutes ce soir") : String(localized: "J’ai 30 minutes aujourd’hui"), symbol: "stopwatch.fill", ink: .copper, context: about(session)))
+            // Settled this morning, its length is not asked about again.
+            if !facts.isDecided {
+                hints.append(.init(text: facts.hour < 12 ? String(localized: "Je suis fatigué ce matin") : String(localized: "Je suis fatigué aujourd’hui"), symbol: "moon.zzz.fill", ink: .sky, context: about(session)))
+                hints.append(.init(text: session.isTonight ? String(localized: "J’ai 30 minutes ce soir") : String(localized: "J’ai 30 minutes aujourd’hui"), symbol: "stopwatch.fill", ink: .copper, context: about(session)))
+            }
             if facts.talksFood { hints.append(.init(text: String(localized: "Que manger avant ma séance ?"), symbol: "fork.knife", ink: .flame, context: about(session))) }
         } else {
             hints.append(.init(text: String(localized: "Je suis fatigué cette semaine"), symbol: "moon.zzz.fill", ink: .sky, context: week))

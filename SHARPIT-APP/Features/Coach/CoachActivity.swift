@@ -22,7 +22,7 @@ nonisolated enum CoachActivity: Equatable {
 
     /// The tools that only hand the answer its closing touches: saying so would flash a line
     /// for a few milliseconds under an answer already written.
-    private static let silentTools: Set<String> = ["tool-suggestFollowUps"]
+    private static let silentTools: Set<String> = ["tool-suggestFollowUps", CoachCards.morningLengthToolType]
 
     /// Nil when the turn speaks for itself: words are arriving, or a card waits for an answer.
     static func current(parts: [JSONValue], afterPhoto: Bool = false) -> CoachActivity? {

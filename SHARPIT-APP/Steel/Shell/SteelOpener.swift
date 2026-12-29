@@ -29,6 +29,8 @@ enum SteelOpening {
     case adapter(String)
     /// The athlete's own data changed: what depends on it is read again.
     case feelingSaved, planChanged
+    /// Today's change of plan, waiting or decided, with the coach.
+    case decision
     /// Pulled by the finger: the watch and the scale are asked now, however recent the last answer.
     case pulled
 }

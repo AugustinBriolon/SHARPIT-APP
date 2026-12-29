@@ -12,6 +12,8 @@ nonisolated struct V1TodayResponse: Codable, Sendable, Equatable {
     var consistency: V1TodayConsistency? = nil
     /// The night's proposal for today's session while it waits for an answer.
     var morningProposal: V1TodayMorningProposal? = nil
+    /// The one answered today, still open to another answer (SHARPIT ADR-249).
+    var morningAnswer: V1TodayMorningProposal? = nil
     /// A race goal's day, or the few days after it once a session is linked; absent from
     /// servers that predate it and on every other day.
     var race: V1TodayRace? = nil
@@ -135,6 +137,15 @@ nonisolated struct V1TodayMorningProposal: Codable, Sendable, Equatable {
         var intensityLabel: String?
         var durationMin: Int?
         var description: String?
+        /// The day's effort once this session is done.
+        var strain: Double? = nil
+    }
+
+    /// One length the athlete may choose, and the whole session it gives.
+    struct Length: Codable, Sendable, Equatable {
+        var durationMin: Int
+        var strain: Double?
+        var steps: [V1SessionShapes.Step]
     }
 
     /// False until the morning check-in, which refines the proposal; absent reads as done.
@@ -154,6 +165,32 @@ nonisolated struct V1TodayMorningProposal: Codable, Sendable, Equatable {
     var evidence: [V1BodySignal]? = nil
     /// Both versions as they are drawn; nil for strength.
     var shapes: V1SessionShapes? = nil
+    /// Nil from a server older than SHARPIT ADR-249; empty when there is only the change advised.
+    var lengths: [Length]? = nil
+    /// The length advised, whatever was chosen since.
+    var advisedMin: Int? = nil
+    /// Nil while it waits.
+    var isAccepted: Bool? = nil
+
+    /// The same once answered, as the server will say it.
+    func answered(_ answer: MorningAnswer) -> Self {
+        var next = self
+        func take(_ minutes: Int?) {
+            guard let length = lengths?.first(where: { $0.durationMin == minutes }) else { return }
+            (next.to.durationMin, next.to.strain) = (length.durationMin, length.strain)
+            next.shapes?.to = length.steps
+        }
+        switch answer {
+        case .accept(let minutes):
+            next.isAccepted = true
+            take(minutes)
+        case .keep: next.isAccepted = false
+        case .undo:
+            next.isAccepted = nil
+            take(advisedMin)
+        }
+        return next
+    }
 }
 
 /// Regularity, computed server-side from the athlete's recent activities.

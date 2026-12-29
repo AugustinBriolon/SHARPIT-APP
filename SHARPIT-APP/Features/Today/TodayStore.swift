@@ -52,35 +52,28 @@ final class TodayStore {
         self.dayReads = dayReads
     }
 
-    /// Answers the night's proposal. The card leaves on the tap; it comes back with the failure
-    /// said if the server refuses. Accepted, the day is read again: the session changed.
-    /// Returns whether the plan changed.
+    /// Answers the night's proposal, waiting or answered already. The page follows on the tap; it comes back
+    /// with the failure said if the server refuses. Taken, the day is read again: the session changed.
     @discardableResult
-    func respondToMorningProposal(accept: Bool) async -> Bool {
-        guard case .loaded(var fold) = phase, let proposal = fold.morningProposal else { return false }
-        guard let tokenProvider else { return false }
-        fold.morningProposal = nil
+    func answerMorningProposal(_ answer: MorningAnswer) async -> Bool {
+        guard case .loaded(var fold) = phase, let asked = fold.morningProposal ?? fold.morningAnswer, let tokenProvider else { return false }
+        let before = fold, said = asked.answered(answer)
+        (fold.morningProposal, fold.morningAnswer) = answer == .undo ? (said, nil) : (nil, said)
         phase = .loaded(fold)
         do {
             try await SharpitRetry.run {
-                try await self.proposals.respondToMorningProposal(
-                    decisionId: proposal.decisionId,
-                    accept: accept,
-                    token: try await tokenProvider()
-                )
+                try await self.proposals.answerMorningProposal(asked.decisionId, answer, token: try await tokenProvider())
             }
         } catch {
-            if case .loaded(var current) = phase, current.morningProposal == nil {
-                current.morningProposal = proposal
+            if case .loaded(var current) = phase, current.trainingDayId == before.trainingDayId {
+                (current.morningProposal, current.morningAnswer) = (before.morningProposal, before.morningAnswer)
                 phase = .loaded(current)
             }
             SharpitWriteFailures.shared.report(Self.proposalFailureMessage(for: error))
             return false
         }
-        if accept {
-            await load(resetToLoading: false, force: true)
-        }
-        return accept
+        await load(resetToLoading: false, force: true)
+        return true
     }
 
     /// The day on screen with its sessions and scores — not the plate alone, kept for offline.

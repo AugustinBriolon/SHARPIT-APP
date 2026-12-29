@@ -11,6 +11,8 @@ nonisolated enum CoachCards {
     static let workoutToolType = "tool-presentWorkout"
     static let followUpsToolType = "tool-suggestFollowUps"
     static let questionsToolType = "tool-askQuestions"
+    /// Sets the card of today's change of plan on a length, and writes nothing (SHARPIT ADR-249).
+    static let morningLengthToolType = "tool-setMorningLength"
 
     /// Whether the part draws a card in the thread: a turn that is only a card is still an answer.
     static func draws(_ part: JSONValue) -> Bool {

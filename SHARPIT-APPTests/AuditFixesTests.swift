@@ -73,7 +73,7 @@ private final class TokenCapturingToday: TodayServing, MorningProposalServing, @
         return try await FixtureTodayClient().today(trainingDayId: trainingDayId, token: token)
     }
 
-    func respondToMorningProposal(decisionId: String, accept: Bool, token: String) async throws {
+    func answerMorningProposal(_: String, _: MorningAnswer, token: String) async throws {
         proposalTokens.append(token)
     }
 }
@@ -225,7 +225,7 @@ private final class TokenCapturingToday: TodayServing, MorningProposalServing, @
         await store.load(resetToLoading: true)
         #expect(client.todayTokens == ["fixture"])
         #expect(!client.todayTokens.contains(""))
-        #expect(await store.respondToMorningProposal(accept: true) == false)
+        #expect(await store.answerMorningProposal(.accept(minutes: nil)) == false)
         #expect(client.proposalTokens.isEmpty)
     }
 }

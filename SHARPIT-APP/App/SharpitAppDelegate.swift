@@ -10,7 +10,7 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         // Before a push can show: its buttons are drawn from the categories known when it lands.
-        UNUserNotificationCenter.current().setNotificationCategories(PostSessionCheckInNotification.categories())
+        UNUserNotificationCenter.current().setNotificationCategories(PostSessionCheckInNotification.categories().union(MorningProposalNotification.categories()))
         // Before anything else returns: a background launch by HealthKit delivers only to
         // observers registered here. UIKit calls this on main; assumeIsolated avoids an
         // async hop that would register too late for a HK wake (APPLE-IOS-2).
@@ -115,6 +115,15 @@ final class SharpitAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         {
             Task {
                 await PostSessionCheckInNotification.handle(answer: answer, to: checkIn)
+                await MainActor.run { finish() }
+            }
+            return
+        }
+        if let answer = MorningProposalNotification.answer(forAction: response.actionIdentifier),
+           let decision = MorningProposalNotification.decision(from: userInfo)
+        {
+            Task {
+                await MorningProposalNotification.handle(answer, to: decision)
                 await MainActor.run { finish() }
             }
             return

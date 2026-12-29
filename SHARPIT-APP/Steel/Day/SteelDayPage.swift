@@ -10,7 +10,6 @@ struct SteelDayPage: View {
 
     /// Where the finger holds the day; nil follows the clock.
     @State private var held = SteelHeld<Double>()
-    @State private var isAnswering = false
     @Environment(\.features) private var features
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -31,7 +30,10 @@ struct SteelDayPage: View {
             }
             .steelDays(shown, select: turn) { day in column(day, now: now) }
             // The hour held under the finger is a look ahead: coming back to the app is now again.
-            .onDisappear { held.value = nil }
+            .onDisappear {
+                held.value = nil
+                store.hasJustDecided = false
+            }
             .task(id: shown) {
                 // Unread, a day spent sick was said active.
                 if !store.today.isToday { await store.status.loadDay(shown) }
@@ -49,11 +51,6 @@ struct SteelDayPage: View {
                     .sharedBackgroundVisibility(.hidden)
             }
             .steelPage()
-            .steelSheet(isPresented: $isAnswering) {
-                if let proposal = store.fold?.morningProposal {
-                    SteelProposalPage(proposal: proposal, name: proposedName(proposal), answer: answer)
-                }
-            }
     }
 
     private var shown: String { store.today.dayId }
@@ -175,9 +172,10 @@ struct SteelDayPage: View {
     private func heartText(_ sentence: SteelDaySentence, done: String? = nil, isLive: Bool) -> some View {
         VStack(spacing: 0) {
             if let symbol = sentence.symbol {
-                Image(systemName: symbol).font(.system(size: 22, weight: .medium)).foregroundStyle(SteelInk.sky.color).padding(.bottom, 6).accessibilityHidden(true)
+                Image(systemName: symbol).font(.system(size: 22, weight: .medium)).foregroundStyle((sentence.canUndo ? SteelInk.moss : .sky).color).padding(.bottom, 6).accessibilityHidden(true)
             }
-            Text([sentence.small, done].compactMap(\.self).joined(separator: ", ")).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
+            if sentence.isAsked { SteelKnot(size: 30, isStill: true).padding(.bottom, 2) }
+            Text([sentence.small.isEmpty ? nil : sentence.small, done].compactMap(\.self).joined(separator: ", ")).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
             SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
             if isLive {
                 GlassWord(sentence.word, size: 30) { act(on: sentence.action) }.padding(.top, 1)
@@ -186,6 +184,9 @@ struct SteelDayPage: View {
             }
             if let why = sentence.why {
                 Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: 212).padding(.top, 9) // clear of the hours at this height
+            }
+            if sentence.canUndo {
+                GlassWord(String(localized: "Annuler"), size: 16) { Task { if await store.settle(.undo) { open(.planChanged) } } }.padding(.top, 4)
             }
         }
         .multilineTextAlignment(.center)
@@ -203,7 +204,7 @@ struct SteelDayPage: View {
                 Text("Tes séances attendent. Tu reprends en changeant ton état.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             } else {
                 // This day's own, and no other: what comes tomorrow is on Semaine.
-                ForEach(facts.sessions) { session in done(session).steelRises() }
+                ForEach(facts.sessions) { session in done(session, decided: facts.decided.flatMap { $0.sessionId == session.plannedId && $0.isAccepted == true ? $0 : nil }).steelRises() }
             }
             if let read = store.reads[day] {
                 let signals = read.effort?.composition.signals
@@ -215,9 +216,9 @@ struct SteelDayPage: View {
 
     /// Once it is done, its map; without a recording, its two lines alone.
     @ViewBuilder
-    private func done(_ session: SteelSession) -> some View {
+    private func done(_ session: SteelSession, decided: V1TodayMorningProposal?) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            SteelSessionLine(session: session, when: session.state == .ahead ? session.hour.map(SteelWords.clock) : nil) { open(.session(session.id)) }
+            SteelSessionLine(session: session, when: session.state == .ahead ? session.hour.map(SteelWords.clock) : nil, decided: session.state == .ahead ? decided : nil) { open(.session(session.id)) }
             if session.state == .done, let activity = session.activityId, let recording = recordings[activity], recording.hasRoute {
                 let shown = recording.measures.first { $0.kind == recording.opening }
                 Button { open(.session(session.id)) } label: {
@@ -257,20 +258,9 @@ struct SteelDayPage: View {
 
     private var sessions: [SteelSession] { sessions(on: date(of: shown)) }
 
-    private func proposedName(_ proposal: V1TodayMorningProposal) -> String {
-        sessions.first { $0.plannedId == proposal.sessionId }.map { [$0.name, $0.hour.map(SteelWords.clock)].compactMap(\.self).joined(separator: ", ") }
-            ?? String(localized: "Aujourd’hui")
-    }
-
-    private func answer(_ accept: Bool) {
-        guard let proposal = store.offer else { return }
-        let name = sessions.first { $0.plannedId == proposal.sessionId }?.name ?? String(localized: "Ta séance")
-        Task { if await store.answerOffer(accept: accept, name: name) { open(.planChanged) } }
-    }
-
     private func act(on action: SteelDaySentence.Action) {
         switch action {
-        case .answerProposal: isAnswering = true
+        case .answerProposal: open(.decision)
         case .openSession(let id): open(.session(id))
         case .openWeek: open(store.today.isToday ? .week : .plan(date(of: shown)))
         case .openSleep: open(.gauge(.sleep))
@@ -291,6 +281,8 @@ struct SteelDayPage: View {
 struct SteelSessionLine: View {
     let session: SteelSession
     let when: String?
+    /// The change of the morning it carries: what it was stays beside what it is.
+    var decided: V1TodayMorningProposal?
     let open: () -> Void
 
     var body: some View {
@@ -305,10 +297,14 @@ struct SteelSessionLine: View {
                         if let score = session.score {
                             SteelScoreWord(score: score, size: 18).layoutPriority(1)
                         } else if let minutes = session.minutes {
-                            Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold)).layoutPriority(1)
+                            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                                if let was = decided?.from.durationMin, was != minutes { Text("\(was)").strikethrough().font(SteelType.label).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
+                                Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold))
+                            }
+                            .layoutPriority(1)
                         }
                     }
-                    if let line = session.line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                    if let line = decided.map({ $0.direction == .down ? String(localized: "Allégée avec ton coach") : String(localized: "Renforcée avec ton coach") }) ?? session.line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     if session.state == .ahead, let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
                 }
                 .frame(minHeight: 44, alignment: .leading)

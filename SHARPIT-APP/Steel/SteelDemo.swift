@@ -84,6 +84,7 @@ enum SteelDemo: String {
         "Descends en 3 secondes.": "Lower for 3 seconds.",
         "Je garde le tempo ?": "Keep the tempo?",
         "Comment était ma nuit ?": "How was my night?",
+        "Alors on monte à 35. Si ton cœur passe 165, coupe le tempo et rentre en trottinant.": "Then let’s go up to 35. If your heart passes 165, cut the tempo and jog home.",
         "Agitée : tu as passé 1 h 36 éveillé. Ta forme tient, mais ne force pas ce soir.": "Restless: you spent 1 h 36 awake. Your form holds, but don’t push tonight.",
         "Jambes lourdes, je garde le tempo ?": "Heavy legs, do I keep the tempo?",
         "Tempo, ce soir": "Tempo, tonight",
@@ -163,14 +164,35 @@ struct SteelDemoHost: View {
 actor SteelDemoOffer {
     static let shared = SteelDemoOffer()
     nonisolated let id = UUID().uuidString
-    private(set) var isWaiting = true
-    func answer() { isWaiting = false }
+    private(set) var answered: MorningAnswer?
+    func answer(_ answer: MorningAnswer) { answered = answer == .undo ? nil : answer }
+    /// The length kept, for the plan to follow.
+    var minutes: Int? { if case .accept(let minutes)? = answered { minutes ?? 30 } else { nil } }
+
+    /// Always a few hours ahead: once its hour has come, a session is no longer changed.
+    nonisolated static var hour: String { "\(min(23, Calendar.current.component(.hour, from: .now) + 3)):\(Calendar.current.component(.hour, from: .now) >= 20 ? "55" : "30")" }
+
+    nonisolated static func proposal(id: String) -> V1TodayMorningProposal {
+        func steps(_ minutes: Int) -> [V1SessionShapes.Step] {
+            let easy = minutes >= 30 ? 18 : 12
+            return [.init(seconds: Double(easy - 8 + (minutes >= 30 ? 0 : 3)) * 60, cost: 0.3, isWork: false), .init(seconds: Double(minutes - easy) * 60, cost: 1, isWork: true), .init(seconds: minutes >= 30 ? 480 : 300, cost: 0.25, isWork: false)]
+        }
+        return V1TodayMorningProposal(
+            decisionId: id, sessionId: "tempo", sessionType: "RUN", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
+            why: String(localized: "Ta nuit a été courte.") + " " + String(localized: "La séance garde son intensité, avec moins de travail."),
+            from: .init(durationMin: 40, strain: 15.6), to: .init(durationMin: 30, strain: 12.8), evidence: [
+                V1BodySignal(label: String(localized: "Sommeil"), value: "6 h 36", reference: "8 h 09", status: .low, key: "SLEEP"),
+                V1BodySignal(label: String(localized: "VFC"), value: "56 ms", reference: "69 ms", status: .low),
+            ], shapes: V1SessionShapes(from: steps(40), to: steps(30)),
+            lengths: [20, 25, 30, 35].map { .init(durationMin: $0, strain: 9.4 + Double($0 - 20) * 0.34, steps: steps($0)) }, advisedMin: 30
+        )
+    }
 }
 
 struct SteelDemoDay: SteelDayServing, SteelHeartReading, DayHeartServing, MorningProposalServing {
     let state: SteelDemo
 
-    func respondToMorningProposal(decisionId _: String, accept _: Bool, token _: String) async throws { await SteelDemoOffer.shared.answer() }
+    func answerMorningProposal(_: String, _ answer: MorningAnswer, token _: String) async throws { await SteelDemoOffer.shared.answer(answer) }
 
     /// Computed on the day of rest, the watch's own on the others.
     func dayHeart(_: String, token _: String) async throws -> V1DayHeart {
@@ -204,17 +226,9 @@ struct SteelDemoDay: SteelDayServing, SteelHeartReading, DayHeartServing, Mornin
             day.planHorizon = .init(startDate: SteelPlanDemo.day(7), sessionCount: 4)
             day.travelConflict = .init(travelId: "t", type: .travel, name: "Lyon", startDate: SteelPlanDemo.day(1), endDate: SteelPlanDemo.day(2), trainingConstraint: .allCases[0], sessionCount: 2)
         }
-        if state == .proposal, await SteelDemoOffer.shared.isWaiting {
-            day.morningProposal = V1TodayMorningProposal(
-                decisionId: SteelDemoOffer.shared.id, sessionId: "tempo", sessionType: "RUN", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
-                why: String(localized: "Ta nuit a été courte."), from: .init(durationMin: 40), to: .init(durationMin: 30), evidence: [
-                    V1BodySignal(label: String(localized: "Sommeil"), value: "6 h 36", reference: "8 h 09", status: .low),
-                    V1BodySignal(label: String(localized: "VFC"), value: "56 ms", reference: "69 ms", status: .low),
-                ], shapes: V1SessionShapes(
-                    from: [.init(seconds: 600, cost: 0.3, isWork: false), .init(seconds: 1_320, cost: 1, isWork: true), .init(seconds: 480, cost: 0.25, isWork: false)],
-                    to: [.init(seconds: 600, cost: 0.3, isWork: false), .init(seconds: 720, cost: 1, isWork: true), .init(seconds: 480, cost: 0.25, isWork: false)]
-                )
-            )
+        if state == .proposal {
+            let proposal = SteelDemoOffer.proposal(id: SteelDemoOffer.shared.id)
+            if let answer = await SteelDemoOffer.shared.answered { day.morningAnswer = proposal.answered(answer) } else { day.morningProposal = proposal }
         }
         return day
     }
@@ -260,7 +274,13 @@ actor SteelDemoPlan: SteelPlanServing {
     }
 
     func plannedSessions(from: Date, to: Date, token _: String) async throws -> [V1PlannedSessionItem] {
-        sessions.filter { $0.date >= from && $0.date <= to }
+        var sessions = sessions
+if let index = sessions.firstIndex(where: { $0.id == "tempo" }), let minutes = await SteelDemoOffer.shared.minutes {
+            var fields = PlannedSessionFields()
+            fields.setDurationMin(minutes)
+            sessions[index] = await sessions[index].taking(fields)
+        }
+        return sessions.filter { $0.date >= from && $0.date <= to }
     }
 
     func link(sessionId _: String, activityId _: String?, token _: String) async throws {}
@@ -312,7 +332,7 @@ actor SteelDemoPlan: SteelPlanServing {
         ]
         if state != .rest, state != .done, state != .ran, state != .brick {
             week.append(V1PlannedSessionItem(
-                id: "tempo", date: today, startTime: "18:30", title: String(localized: "Tempo"), type: "RUN", durationMin: 40,
+                id: "tempo", date: today, startTime: state == .proposal ? SteelDemoOffer.hour : "18:30", title: String(localized: "Tempo"), type: "RUN", durationMin: 40,
                 intensity: "THRESHOLD", load: 35, endurancePrescription: steps, breakdown: state == .week || state == .day ? tempo : written, isKey: true,
                 rationale: String(localized: "Un tempo par semaine garde ta vitesse pendant que tu construis ton fond."), garminWorkoutId: "w",
                 garminWorkoutScheduledDate: APIDate.dayString(today),

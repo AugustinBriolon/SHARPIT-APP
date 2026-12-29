@@ -16,7 +16,7 @@ private let proposal = V1TodayMorningProposal(
 @MainActor
 private final class ProposalDay: TodayServing, MorningProposalServing {
     private var pending = true
-    private(set) var answers: [(decisionId: String, accept: Bool)] = []
+    private(set) var answers: [(decisionId: String, answer: MorningAnswer)] = []
     let refusal: SharpitAPIError?
 
     init(refusal: SharpitAPIError? = nil) { self.refusal = refusal }
@@ -24,17 +24,18 @@ private final class ProposalDay: TodayServing, MorningProposalServing {
     func today(trainingDayId: String, token: String) async throws -> V1TodayResponse {
         var day = try await FixtureTodayClient().today(trainingDayId: trainingDayId, token: token)
         day.morningProposal = pending ? proposal : nil
+        day.morningAnswer = pending ? nil : answers.last.map { proposal.answered($0.answer) }
         return day
     }
 
-    func respondToMorningProposal(decisionId: String, accept: Bool, token _: String) async throws {
+    func answerMorningProposal(_ decisionId: String, _ answer: MorningAnswer, token _: String) async throws {
         if let refusal { throw refusal }
-        answers.append((decisionId, accept))
-        pending = false
+        answers.append((decisionId, answer))
+        pending = answer == .undo
     }
 
     func answerCount() -> Int { answers.count }
-    func lastAnswer() -> (decisionId: String, accept: Bool)? { answers.last }
+    func lastAnswer() -> (decisionId: String, answer: MorningAnswer)? { answers.last }
 }
 
 @MainActor
@@ -42,6 +43,9 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     guard case .loaded(let fold) = store.phase else { return nil }
     return fold.morningProposal
 }
+
+@MainActor
+private func loadedFold(_ store: TodayStore) -> TodayFold? { if case .loaded(let fold) = store.phase { fold } else { nil } }
 
 @Test func theProposalDecodesFromTheTodayContract() throws {
     let json = """
@@ -62,11 +66,11 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     await store.load(resetToLoading: true)
     #expect(loadedProposal(store) == proposal)
 
-    let changed = await store.respondToMorningProposal(accept: true)
+    let isTaken = await store.answerMorningProposal(.accept(minutes: nil))
 
-    #expect(changed)
+    #expect(isTaken)
     #expect(day.lastAnswer()?.decisionId == "d1")
-    #expect(day.lastAnswer()?.accept == true)
+    #expect(day.lastAnswer()?.answer == .accept(minutes: nil))
     #expect(loadedProposal(store) == nil)
 }
 
@@ -76,10 +80,11 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     let store = TodayStore(client: day, proposals: day, tokenProvider: { "t" })
     await store.load(resetToLoading: true)
 
-    let changed = await store.respondToMorningProposal(accept: false)
+    let isTaken = await store.answerMorningProposal(.keep)
 
-    #expect(!changed)
-    #expect(day.lastAnswer()?.accept == false)
+    #expect(isTaken)
+    #expect(!loadedFold(store)!.morningAnswer!.isAccepted!)
+    #expect(day.lastAnswer()?.answer == .keep)
     #expect(loadedProposal(store) == nil)
 }
 
@@ -89,9 +94,9 @@ private func loadedProposal(_ store: TodayStore) -> V1TodayMorningProposal? {
     let store = TodayStore(client: day, proposals: day, tokenProvider: { "t" })
     await store.load(resetToLoading: true)
 
-    let changed = await store.respondToMorningProposal(accept: true)
+    let isTaken = await store.answerMorningProposal(.accept(minutes: nil))
 
-    #expect(!changed)
+    #expect(!isTaken)
     #expect(loadedProposal(store) == proposal)
     #expect(SharpitWriteFailures.shared.latest?.message == "Cette proposition n’est plus en attente")
 }
@@ -151,9 +156,113 @@ private func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> 
     #expect(decoded.evidence?.first?.high == nil)
 }
 
+private let measured: V1TodayMorningProposal = {
+    var measured = proposal
+    measured.from.strain = 14
+    measured.shapes = .init(from: [step(10, 0.3), step(22, 1, true), step(8, 0.3)], to: [step(10, 0.3), step(12, 1, true), step(8, 0.3)])
+    measured.lengths = [30, 20, 25, 35].map { .init(durationMin: $0, strain: Double($0) / 3, steps: [step(Double($0), 0.4)]) }
+    measured.advisedMin = 30
+    measured.to.durationMin = 30
+    return measured
+}()
+
+@Test func theFingerFindsTheClosestLengthAndThePlanIsTheLast() throws {
+    let choice = try #require(SteelMorningChoice(measured))
+    #expect(choice.options.map(\.minutes) == [20, 25, 30, 35, 40])
+    #expect(choice.advised == 30)
+    #expect(choice.option(near: 0).minutes == 20)
+    #expect(choice.option(near: 32).minutes == 30)
+    #expect(choice.option(near: 90).minutes == 40)
+    #expect(choice.option(near: 40).strain == 14)
+    #expect(choice.next(to: 40, isLonger: true) == 40)
+    #expect(choice.next(to: 30, isLonger: false) == 25)
+    // Nothing to drag: an older server, a strength session.
+    #expect(SteelMorningChoice(proposal) == nil)
+}
+
+@Test func theEffortIsSaidAgainstTheZone() {
+    #expect(SteelMorningChoice.word(for: 12, in: 11...15) == String(localized: "dans ta zone"))
+    #expect(SteelMorningChoice.word(for: 16, in: 11...15) == String(localized: "au-dessus de ta zone"))
+    #expect(SteelMorningChoice.word(for: 8, in: 11...15) == String(localized: "sous ta zone"))
+}
+
+@Test func anotherLengthIsDrawnAtOnceAndTakenBackWhole() {
+    let shorter = measured.answered(.accept(minutes: 20))
+    #expect(shorter.isAccepted == true)
+    #expect(shorter.to.durationMin == 20)
+    #expect(shorter.shapes?.to.count == 1)
+    let back = shorter.answered(.undo)
+    #expect(back.isAccepted == nil)
+    #expect(back.to.durationMin == 30)
+    #expect(measured.answered(.keep).isAccepted == false)
+}
+
+@MainActor
+@Test func anAnswerIsGivenAgainOnWhatWasDecided() async {
+    let day = ProposalDay()
+    let store = TodayStore(client: day, proposals: day, tokenProvider: { "t" })
+    await store.load(resetToLoading: true)
+    await store.answerMorningProposal(.accept(minutes: nil))
+    #expect(loadedFold(store)?.morningAnswer?.isAccepted == true)
+
+    #expect(await store.answerMorningProposal(.undo))
+
+    #expect(day.lastAnswer()?.answer == .undo)
+    #expect(loadedProposal(store) != nil)
+    #expect(loadedFold(store)?.morningAnswer == nil)
+}
+
+@Test func theCoachSetsTheCardWithItsLastAnswer() {
+    func said(_ part: String) -> CoachMessage {
+        CoachMessage(role: .assistant, text: "", parts: [try! JSONDecoder().decode(JSONValue.self, from: Data(part.utf8))])
+    }
+    let set = said(#"{"type":"tool-setMorningLength","state":"output-available","output":{"ok":true,"durationMin":35}}"#)
+    #expect(SteelMorningChoice.suggested(in: [set]) == 35)
+    #expect(SteelMorningChoice.suggested(in: [set, CoachMessage(role: .user, text: "Et demain ?")]) == nil)
+    #expect(SteelMorningChoice.suggested(in: [said(#"{"type":"tool-setMorningLength","state":"output-available","output":{"ok":false,"error":"x"}}"#)]) == nil)
+}
+
+/// Jour asks once, only of the session it is about, and no more once its hour has come.
+@Test func jourAsksUntilTheHourOfTheSession() {
+    var session = SteelSession(id: "planned-s1", plannedId: "s1", sport: .run, name: "Tempo", minutes: 40, day: 0, hour: 18.5, state: .ahead, effort: 0.8)
+    var facts = SteelDayFacts(sessions: [session], proposal: measured)
+    #expect(SteelDayReading.sentence(for: facts, at: 8).action == .answerProposal)
+    #expect(SteelDayReading.sentence(for: facts, at: 8).isAsked)
+    #expect(SteelDayReading.sentence(for: facts, at: 18.6).action == .openSession("planned-s1"))
+
+    (facts.proposal, facts.decided) = (nil, measured.answered(.accept(minutes: 25)))
+    #expect(!SteelDayReading.sentence(for: facts, at: 8).canUndo)
+    facts.hasJustDecided = true
+    let said = SteelDayReading.sentence(for: facts, at: 8)
+    #expect(said.canUndo)
+    #expect(said.word == SteelWords.longDuration(25) + ".")
+
+    session.plannedId = "other"
+    facts = SteelDayFacts(sessions: [session], proposal: measured)
+    #expect(SteelDayReading.sentence(for: facts, at: 8).action != .answerProposal)
+}
+
+@Test func theLockScreenButtonsAnswerTheDecisionOfThePush() {
+    #expect(MorningProposalNotification.answer(forAction: MorningProposalNotification.follow) == .accept(minutes: nil))
+    #expect(MorningProposalNotification.answer(forAction: MorningProposalNotification.keep) == .keep)
+    #expect(MorningProposalNotification.answer(forAction: "com.apple.UNNotificationDefaultActionIdentifier") == nil)
+    let push: [AnyHashable: Any] = ["aps": ["category": "MORNING_PROPOSAL", "thread-id": "morning-verdict"], "decisionId": "d1", "openCoachBrief": true, "trainingDayId": "2026-12-29"]
+    #expect(PushNotificationManager.destination(for: push) == .today(.decision))
+    #expect(MorningProposalNotification.decision(from: push) == "d1")
+    #expect(PushNotificationManager.destination(for: ["openCoachBrief": true, "trainingDayId": "2026-12-29"]) == .morningBrief(day: "2026-12-29"))
+}
+
+@MainActor
+@Test func aLockScreenAnswerThatFailsIsSaid() async {
+    let refused = ProposalDay(refusal: .server), taken = ProposalDay()
+    #expect(await MorningProposalNotification.followUp(.keep, to: "d1", client: refused, token: { "t" }) != nil)
+    #expect(await MorningProposalNotification.followUp(.keep, to: "d1", client: taken, token: { "t" }) == nil)
+    #expect(taken.lastAnswer()?.decisionId == "d1")
+}
+
 #if DEBUG
 /// The coach and Jour answer the same proposal: once answered from one, it waits in neither.
-@Test @MainActor func aProposalAnsweredIsKeptForTheDayAndAskedNoMore() async {
+@Test @MainActor func aProposalAnsweredIsAskedNoMoreAndCanBeTakenBack() async {
     let store = SteelDemo.dayStore(.proposal)
     await store.load()
     let decision = store.offer?.decisionId
@@ -161,28 +270,26 @@ private func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> 
     #expect(store.isOfferNew)
     store.offerSeen()
     #expect(!store.isOfferNew)
-    _ = await store.answerOffer(accept: true, name: "Tempo")
+    #expect(await store.settle(.accept(minutes: 25)))
     #expect(store.offer == nil)
-    #expect(store.offerAnswer?.decisionId == decision)
-    #expect(store.offerAnswer?.isAccepted == true)
-    #expect(SteelOfferAnswer.kept(on: TrainingDayId.today())?.decisionId == decision)
-    #expect(SteelOfferAnswer.kept(on: "2000-01-01") == nil)
-    UserDefaults.standard.removeObject(forKey: SteelOfferAnswer.key)
+    #expect(store.decided?.to.durationMin == 25)
+    #expect(store.hasJustDecided)
+    #expect(await store.settle(.undo))
+    #expect(store.offer?.decisionId == decision)
+    #expect(store.decided == nil)
+    #expect(!store.hasJustDecided)
+    UserDefaults.standard.removeObject(forKey: SteelDayStore.seenOfferKey)
 }
 #endif
 
-/// What waits for an answer is what the coach opens on; answered, it says what was decided.
-@Test @MainActor func theCoachOpensOnTheProposal() {
-    var facts = SteelCoachFacts(hour: 8, session: .init(id: "s", name: "Tempo", hour: 18), instruction: "Reste facile.")
+/// Once the change is settled, the coach goes on to the session: a short night is not brought up again.
+@Test @MainActor func theCoachMovesOnOnceItIsDecided() {
+    var facts = SteelCoachFacts(hour: 8, nightMinutes: 380, nightTarget: 480, session: .init(id: "s", name: "Tempo", hour: 18), instruction: "Reste facile.")
+    #expect(SteelCoachReading.opening(facts).why != "Reste facile.")
+    facts.isDecided = true
     #expect(SteelCoachReading.opening(facts).why == "Reste facile.")
-    facts.offer = .init(isEasier: true, why: "Ta nuit a été courte.")
-    #expect(SteelCoachReading.opening(facts).why == "Ta nuit a été courte.")
-    #expect(SteelCoachReading.opening(facts).question == nil)
-    facts.offer = nil
-    let answer = SteelOfferAnswer(day: "2026-12-29", decisionId: "d", sessionId: "s", name: "Tempo", isAccepted: true, isEasier: true, minutes: 30)
-    facts.answer = answer
-    #expect(SteelCoachReading.opening(facts).context?.target == .plannedSession(sessionId: "s"))
-    var refused = answer
-    refused.isAccepted = false
-    #expect(SteelOfferSettled.said(answer) != SteelOfferSettled.said(refused))
+    var offer = SteelDayOffer(proposal: measured.answered(.accept(minutes: 25)), name: "Tempo")
+    let accepted = offer.said
+    offer.proposal = measured.answered(.keep)
+    #expect(accepted != offer.said)
 }

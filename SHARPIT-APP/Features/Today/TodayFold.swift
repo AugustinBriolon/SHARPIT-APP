@@ -8,6 +8,8 @@ struct TodayFold: Sendable, Equatable {
     var consistency: V1TodayConsistency?
     var weather: V1TodayWeather?
     var morningProposal: V1TodayMorningProposal? = nil
+    /// The proposal answered today.
+    var morningAnswer: V1TodayMorningProposal? = nil
     /// The next week SharpIt wrote as the plan runs out (ADR-095).
     var planHorizon: V1TodayPlanHorizon? = nil
     /// A trip or constraint ahead that sessions of the plan do not fit (`docs/adr/0029`).
@@ -223,6 +225,7 @@ enum TodayFoldMapper {
             consistency: response.consistency,
             weather: response.weather,
             morningProposal: response.morningProposal,
+            morningAnswer: response.morningAnswer,
             planHorizon: response.planHorizon,
             travelConflict: response.travelConflict,
             race: RaceMomentMapper.map(response.race, trainingDayId: response.trainingDayId),

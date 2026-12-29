@@ -248,6 +248,8 @@ enum NotificationDestination: Equatable, Sendable {
 nonisolated enum TodayPage: Equatable, Sendable {
     /// The day itself, with nothing pushed over it.
     case overview
+    /// The day with today's change of plan open over it, when one waits.
+    case decision
     case sleep
     case nutrition
     /// Nutrition with the barcode scanner up.

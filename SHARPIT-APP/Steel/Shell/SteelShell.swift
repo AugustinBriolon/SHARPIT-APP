@@ -119,7 +119,7 @@ private struct SteelPages: View {
     }
 
     private enum Sheet: Identifiable, Equatable {
-        case adapter, generator, status, newSession
+        case adapter, generator, status, newSession, decision
         /// How a morning was; nil for today's.
         case morning(String?)
         /// The zone asked about the morning after.
@@ -276,10 +276,11 @@ private struct SteelPages: View {
             // It speaks of today, whatever day was left open.
             if !day.today.isToday { Task { await day.select(day: .now) } }
             bodily.settle(.fuel, on: TrainingDayId.today())
+            if asked == .decision { return showDecision() }
             guard asked != .overview else { return }
             let meal = FoodLogMeal.suggested(at: .now)
             let route: Route = switch asked {
-            case .overview, .sleep: .gauge(.sleep)
+            case .overview, .decision, .sleep: .gauge(.sleep)
             case .nutrition: .fuel(nil)
             case .foodScan: .fuel(BarcodeScannerView.isSupported ? .scan(meal) : .add(meal))
             case .foodDescribe(let words): .fuel(.tell(meal, words))
@@ -363,8 +364,8 @@ private struct SteelPages: View {
         return SteelWayBack(tab: tab, tabs: tabs) { router.select(tab) }
     }
 
-    /// What the coach has to say that was not read.
-    private var coachCount: Int { (inbox?.unreadCount ?? 0) + (day.isOfferNew ? 1 : 0) }
+    /// What the coach has to say that was not read. Never today's proposal: Jour asks it already.
+    private var coachCount: Int { inbox?.unreadCount ?? 0 }
 
     /// On a bar that folds, the system's badge is cut by the button's edge for half a second each time.
     private var drawsCoachCount: Bool { width == .compact }
@@ -441,6 +442,7 @@ private struct SteelPages: View {
             prepareAdapter(focus)
         case .feelingSaved: router.noteMorningCheckIn()
         case .planChanged: router.noteCalendarChanged()
+        case .decision: sheet = .decision
         case .pulled: Task { await pull(isAsked: true) }
         }
     }
@@ -575,28 +577,40 @@ private struct SteelPages: View {
             hour: hour, pain: pain.map { .init(name: $0.title, levels: $0.readings.compactMap { $0.severity.map(Double.init) }, since: $0.readings.first?.date) },
             nightMinutes: day.sleep?.durationMin, nightTarget: day.sleep?.targetMin,
             session: next.flatMap { session in session.plannedId.map { .init(id: $0, name: session.name, hour: session.hour) } }, talksFood: features?.isOn(.nutrition) ?? true,
-            instruction: day.fold(on: TrainingDayId.today())?.plate.safeInstruction,
-            offer: day.offer.map { .init(isEasier: $0.direction == .down, why: $0.why) }, answer: offerAnswer
+            instruction: day.fold(on: TrainingDayId.today())?.plate.safeInstruction, isDecided: day.decided != nil
         )
     }
 
-    /// Today's, once nothing newer waits.
-    private var offerAnswer: SteelOfferAnswer? {
-        day.offer == nil ? day.offerAnswer.flatMap { $0.day == TrainingDayId.today() ? $0 : nil } : nil
+    /// The proposal with what the plan says of its session; nil once there is nothing left to change.
+    private func offered(_ proposal: V1TodayMorningProposal?) -> SteelDayOffer? {
+        guard let proposal else { return nil }
+        let item = planned(proposal.sessionId), sport = proposal.sessionType.flatMap(V1ActivityType.init(rawValue:)) ?? item?.activityType
+        let hour = item.flatMap { SteelSessionReading.clock($0.startTime) }
+        if let item, item.completed == true || !Calendar.current.isDateInToday(item.date) { return nil }
+        guard SteelDayOffer.isOpen(hour: hour, now: SteelSessionReading.hour(of: .now, .current)) else { return nil }
+        let name = sport.map { SteelSessionReading.titled(item?.title, sport: $0).name } ?? item?.title
+        let band = day.reads[TrainingDayId.today()]?.effort?.targetBand
+        return SteelDayOffer(
+            proposal: proposal, name: name ?? String(localized: "Ta séance"), hour: hour, zone: band.map { min($0.low, $0.high)...max($0.low, $0.high) }
+        )
     }
 
     private var coachDay: SteelCoachDay {
-        let offer = day.offer.map { proposal in
-            let item = planned(proposal.sessionId), sport = proposal.sessionType.flatMap(V1ActivityType.init(rawValue:)) ?? item?.activityType
-            let name = sport.map { SteelSessionReading.titled(item?.title, sport: $0).name } ?? item?.title
-            return SteelDayOffer(proposal: proposal, name: name ?? String(localized: "Ta séance"), hour: item.flatMap { SteelSessionReading.clock($0.startTime) })
-        }
+        let day = day
+        return SteelCoachDay(offer: offered(day.offer), decided: offered(day.decided), isNew: day.isOfferNew, seen: { day.offerSeen() }, settle: settle)
+    }
+
+    private func settle(_ answer: MorningAnswer) {
         let day = day, router = router
-        return SteelCoachDay(
-            offer: offer, answer: offerAnswer, isNew: day.isOfferNew, asksFeeling: day.hasFeeling == false && offerAnswer == nil, seen: { day.offerSeen() }
-        ) { accept in
-            // Not tied to the page: closing it must not cut the answer.
-            Task { if await day.answerOffer(accept: accept, name: offer?.name ?? "") { router.noteCalendarChanged() } }
+        // Not tied to the page: closing it must not cut the answer.
+        Task { if await day.settle(answer) { router.noteCalendarChanged() } }
+    }
+
+    /// Asked by the morning's notification: the day may still be on its way.
+    private func showDecision() {
+        Task {
+            if offered(day.offer) == nil { await day.load() }
+            if offered(day.offer) != nil { sheet = .decision }
         }
     }
 
@@ -656,6 +670,13 @@ private struct SteelPages: View {
             }
         case .generator:
             SteelSheetRoot { SteelFillPage(store: generation) { router.noteCalendarChanged() } }
+        case .decision:
+            if let offer = offered(day.offer) ?? offered(day.decided) {
+                SteelDecisionSheet(offer: offer, store: coach, food: bodily.food, settle: settle) { next in
+                    self.sheet = nil
+                    open(next)
+                }
+            }
         case .status:
             SteelSheetRoot(detents: [.height(290), .large]) { SteelStatePage(store: day.status, day: day.today.isToday ? nil : day.today.dayId) }
         case .zone(let check):

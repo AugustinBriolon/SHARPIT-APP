@@ -17,6 +17,10 @@ nonisolated struct SteelDaySentence: Equatable, Sendable {
     var action: Action
     /// Stands where the hour does, once there is no hour to say.
     var symbol: String?
+    /// The coach's own question: its mark stands over it.
+    var isAsked = false
+    /// Said of an answer just given, which can be taken back here.
+    var canUndo = false
 
     /// The session it speaks of; empty when it speaks of something else.
     var sessionId: String { if case .openSession(let id) = action { id } else { "" } }
@@ -27,8 +31,10 @@ nonisolated struct SteelDayFacts: Equatable, Sendable {
     var sessions: [SteelSession] = []
     var status: ActivityStatusId = .active
     var race: String?
-    /// What the night proposes for today's session: how many minutes it would last.
-    var proposal: Proposal?
+    /// What the night proposes for one of today's sessions, and what was answered.
+    var proposal: V1TodayMorningProposal?
+    var decided: V1TodayMorningProposal?
+    var hasJustDecided = false
     var instruction: String?
     /// Calories left to eat today, nil without a goal.
     var caloriesLeft: Int?
@@ -41,12 +47,6 @@ nonisolated struct SteelDayFacts: Equatable, Sendable {
     var isPast = false
     var strain: Double?
     var eaten: Int?
-
-    struct Proposal: Equatable, Sendable {
-        var isEasier: Bool
-        var minutes: Int?
-        var why: String
-    }
 
     /// The hours the ring covers: from waking up to going to bed.
     var hours: ClosedRange<Double> {
@@ -89,7 +89,13 @@ nonisolated enum SteelDayReading {
         let left = facts.sessions.filter { $0.state == .ahead }.sorted { ($0.hour ?? 24) < ($1.hour ?? 24) }
         let ahead = left.filter { !isOver($0, at: hour) }
         if let next = ahead.first {
-            if let proposal = facts.proposal { return proposed(proposal, small: small) }
+            // Only of a session still to come: once its hour is there, nothing of it is left to change.
+            func open(_ proposal: V1TodayMorningProposal?) -> (V1TodayMorningProposal, SteelSession)? {
+                guard let proposal, let session = ahead.first(where: { $0.plannedId == proposal.sessionId }), SteelDayOffer.isOpen(hour: session.hour, now: hour) else { return nil }
+                return (proposal, session)
+            }
+            if let (proposal, session) = open(facts.proposal) { return proposed(proposal, for: session) }
+            if facts.hasJustDecided, let (decided, session) = open(facts.decided) { return settled(decided, for: session) }
             return coming(next, facts: facts, small: small, at: hour, isAfterAnother: facts.sessions.contains { $0.state == .done })
         }
         // Its hour has passed and nothing says it was done: asked, never assumed.
@@ -151,13 +157,30 @@ nonisolated enum SteelDayReading {
         text.range(of: ". ").map { String(text[..<$0.lowerBound]) + "." } ?? text
     }
 
-    private static func proposed(_ proposal: SteelDayFacts.Proposal, small: String) -> SteelDaySentence {
-        let word = proposal.minutes.map { String(localized: "\(SteelWords.longDuration($0)) ?") } ?? String(localized: "ça te va ?")
+    /// The reason in two words, the question on glass; all the rest is in what it opens.
+    private static func proposed(_ proposal: V1TodayMorningProposal, for session: SteelSession) -> SteelDaySentence {
+        let isEasier = proposal.direction == .down
+        let sleptLittle = proposal.evidence?.contains { $0.key == "SLEEP" && $0.status == .low } == true
+        let lead = !isEasier ? String(localized: "Tu es en forme,") : sleptLittle ? String(localized: "Nuit courte,") : String(localized: "Ton corps récupère,")
         return .init(
-            small: small, lead: proposal.isEasier ? String(localized: "On allège,") : String(localized: "On pousse,"),
-            // The ring has room for the reason alone; what to do of it is on the page it opens.
-            word: word, why: Self.firstSentence(proposal.why), action: .answerProposal
+            small: "", lead: lead, word: isEasier ? String(localized: "on allège ?") : String(localized: "on pousse ?"), why: named(session),
+            action: .answerProposal, isAsked: true
         )
+    }
+
+    /// An answer just given, on the session it leaves.
+    private static func settled(_ decided: V1TodayMorningProposal, for session: SteelSession) -> SteelDaySentence {
+        let isChanged = decided.isAccepted == true, was = decided.from.durationMin, minutes = isChanged ? decided.to.durationMin : was
+        let before = isChanged && was != minutes ? was.map { String(localized: "Au lieu de \(SteelWords.duration($0))") } : nil
+        return .init(
+            small: "", lead: "\(session.name),", word: minutes.map { SteelWords.longDuration($0) + "." } ?? String(localized: "c’est noté."),
+            why: before ?? (isChanged ? nil : String(localized: "Gardée comme prévu")), action: .openSession(session.id), symbol: "checkmark", canUndo: true
+        )
+    }
+
+    /// « Tempo à 18 h 30 ».
+    private static func named(_ session: SteelSession) -> String {
+        session.hour.map { "\(session.name) \(SteelWords.at) \(SteelWords.clock($0))" } ?? session.name
     }
 
     private static func coming(
