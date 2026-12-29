@@ -51,6 +51,8 @@ struct SteelDecisionSheet: View {
         .tint(SharpitColor.foreground)
         .presentationDetents([.height(height), .large], selection: $detent)
         .presentationDragIndicator(.visible)
+        // Plain, not glass: Jour's ring glowed behind the words.
+        .presentationBackground(SharpitColor.card)
         .sheet(isPresented: $isAskingPro, onDismiss: { Task { await talk.refreshQuota(force: true) } }) { if let pro { SteelProPage(store: pro) } }
         .task { await talk.refreshQuota() }
         .onDisappear { dictation.stop() }
@@ -59,7 +61,7 @@ struct SteelDecisionSheet: View {
     private var reason: some View {
         HStack(alignment: .top, spacing: 12) {
             SteelKnot(size: 28, isStill: true)
-            SteelMorningReason(proposal: offer.proposal)
+            SteelMorningReason(offer: offer)
         }
     }
 

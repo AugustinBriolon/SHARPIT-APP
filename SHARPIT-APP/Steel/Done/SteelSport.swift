@@ -201,7 +201,7 @@ struct SteelSessionTile: View {
             .overlay(alignment: .bottomTrailing) {
                 if session.state == .done {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: 17, weight: .semibold))
-                        .symbolRenderingMode(.palette).foregroundStyle(SharpitColor.card, SharpitColor.foreground)
+                        .symbolRenderingMode(.palette).foregroundStyle(SharpitColor.card, session.score == nil ? SharpitColor.foreground : (session.isAsPlanned ? SteelInk.moss : .gold).color)
                         .background(SharpitColor.card, in: .circle.inset(by: -2))
                         .offset(x: 3, y: 3)
                         .accessibilityLabel("faite")

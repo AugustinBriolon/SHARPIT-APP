@@ -19,7 +19,11 @@ struct SteelDecisionCard: View {
             if let choice {
                 let option = choice.option(near: Double(minutes(of: choice)))
                 SteelLengthRule(choice: choice, minutes: Binding(get: { option.minutes }, set: { picked = $0 }))
-                if let strain = option.strain { effort(strain).padding(.top, 14) }
+                VStack(spacing: 10) {
+                    if let work = option.work { change(work) }
+                    if let strain = option.strain { effort(strain) }
+                }
+                .padding(.top, 16)
                 buttons(for: option.minutes, of: choice).padding(.top, 18)
             } else {
                 unmeasured
@@ -36,6 +40,28 @@ struct SteelDecisionCard: View {
     /// Where the grip stands: under the finger, else on what was decided, else on the advice.
     private func minutes(of choice: SteelMorningChoice) -> Int {
         picked ?? (proposal.isAccepted == false ? choice.planned : proposal.to.durationMin ?? choice.advised)
+    }
+
+    /// What the length does to the session: « 2 × 6 min tempo » for « 2 × 10 min tempo ».
+    private func change(_ work: SteelMorningChoice.Work) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Ce qui change").foregroundStyle(SharpitColor.slate)
+                Spacer(minLength: 8)
+                Text(work.from).strikethrough().foregroundStyle(SharpitColor.slate)
+                Text(work.to).font(SteelType.row)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Ce qui change").foregroundStyle(SharpitColor.slate)
+                Text(work.from).strikethrough().foregroundStyle(SharpitColor.slate)
+                Text(work.to).font(SteelType.row)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(SteelType.label)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ce qui change")
+        .accessibilityValue(String(localized: "\(work.to) au lieu de \(work.from)"))
     }
 
     private func effort(_ strain: Double) -> some View {
@@ -106,6 +132,9 @@ private struct SteelLengthRule: View {
     @Binding var minutes: Int
 
     @State private var labelWidth: CGFloat = 72
+    /// The length last felt. `minutes` is only read again once the page is drawn: asked of it, the same notch
+    /// played at every move of the finger, all the harder as the page was long to draw.
+    @State private var felt: Int?
     @Environment(\.colorScheme) private var colorScheme
 
     private static let height: CGFloat = 104
@@ -137,8 +166,11 @@ private struct SteelLengthRule: View {
                         .offset(x: min(max(0, end - labelWidth / 2), max(0, wide - labelWidth)), y: -40)
                 }
                 .contentShape(.rect.inset(by: -12))
-                .gesture(SteelReadingPan { x in if let x { set(x / wide) } })
-                .onTapGesture { point in set(point.x / wide) }
+                .gesture(SteelReadingPan { x in if let x { set(x / wide) } else { felt = nil } })
+                .onTapGesture { point in
+                    set(point.x / wide)
+                    felt = nil
+                }
             }
             .frame(height: Self.height)
             .padding(.top, 44)
@@ -171,56 +203,51 @@ private struct SteelLengthRule: View {
 
     private func set(_ share: Double) {
         let next = choice.option(near: share * Double(choice.planned)).minutes
-        guard next != minutes else { return }
-        minutes = next
-        SharpitHaptics.play(.notch(major: next == choice.advised || next == choice.planned))
+        guard next != felt ?? minutes else { return }
+        (felt, minutes) = (next, next)
+        SharpitHaptics.play(.tick(isMarked: next == choice.advised || next == choice.planned))
     }
 }
 
-/// Why the coach proposes it: its first sentence, the rest under it, and the figures it stands on, each of
-/// them a word that opens them all.
+/// Why the coach proposes it, in plain words: what it saw, the figure behind it, what it does about it.
 struct SteelMorningReason: View {
-    let proposal: V1TodayMorningProposal
+    let offer: SteelDayOffer
     var size: CGFloat = 22
-    @State private var showsEvidence = false
 
     var body: some View {
-        let first = SteelDayReading.firstSentence(proposal.why)
-        let rest = proposal.why.dropFirst(first.count).trimmingCharacters(in: .whitespaces)
-        VStack(alignment: .leading, spacing: 0) {
-            SteelSentence(first, size: size)
-            if !rest.isEmpty { Text(rest).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 6) }
-            if let evidence = proposal.evidence, !evidence.isEmpty {
-                SteelWordFlow {
-                    ForEach(BodySignalReadout.ordered(evidence).prefix(3), id: \.label) { signal in
-                        GlassWord("\(signal.label) \(signal.value)", size: 16) { withAnimation(SharpitMotion.gated(.smooth(duration: 0.3))) { showsEvidence.toggle() } }
-                            .accessibilityHint("Montre ce que dit ton corps")
-                    }
-                }
-                .padding(.top, 10)
-                if showsEvidence { SteelProposalEvidence(evidence: evidence).padding(.top, 18).transition(.opacity) }
-            }
+        let cause = SteelMorningCause(offer.proposal, recovery: offer.recovery)
+        VStack(alignment: .leading, spacing: 8) {
+            SteelSentence(cause.title, size: size)
+            Text(([cause.proof].compactMap(\.self) + [cause.answer].compactMap(\.self)).joined(separator: " "))
+                .font(SteelType.label).lineSpacing(3).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// What the athlete may say of it with one touch.
+/// What the athlete may say of it with one touch: three short words on one line, a whole sentence for the coach.
 struct SteelMorningWords: View {
     let isEasier: Bool
     let ask: (String) -> Void
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(words, id: \.self) { word in GlassWord(word, size: 16) { ask(word) }.accessibilityHint("Envoie cette question au coach") }
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { buttons }
+            VStack(alignment: .leading, spacing: 4) { buttons }
         }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
     }
 
-    private var words: [String] {
-        [isEasier ? String(localized: "Je suis en forme") : String(localized: "Je suis fatigué"), String(localized: "Plutôt demain"), String(localized: "J’ai mal quelque part")]
+    private var buttons: some View {
+        ForEach(words, id: \.short) { word in
+            GlassWord(word.short, size: 16) { ask(word.said) }.accessibilityLabel(word.said).accessibilityHint("Envoie cette question au coach")
+        }
+    }
+
+    private var words: [(short: String, said: String)] {
+        [
+            isEasier ? (String(localized: "En forme"), String(localized: "Je suis en forme")) : (String(localized: "Fatigué"), String(localized: "Je suis fatigué")),
+            (String(localized: "Demain"), String(localized: "Plutôt demain")), (String(localized: "J’ai mal"), String(localized: "J’ai mal quelque part")),
+        ]
     }
 }
 
@@ -265,26 +292,5 @@ struct SteelProposalDrawing: View {
     /// The server gives what a minute costs, which grows as the square of the effort.
     static func stretches(_ steps: [V1SessionShapes.Step], most: Double) -> [SteelSession.Stretch] {
         steps.map { .init(seconds: $0.seconds, effort: max(0.3, 0.9 * ($0.cost / max(most, 0.01)).squareRoot())) }
-    }
-}
-
-/// What the body said, each figure against the athlete's own range.
-struct SteelProposalEvidence: View {
-    let evidence: [V1BodySignal]
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 26, alignment: .topLeading)], alignment: .leading, spacing: 26) {
-            ForEach(BodySignalReadout.ordered(evidence).prefix(4), id: \.label, content: rule)
-        }
-    }
-
-    private func rule(_ signal: V1BodySignal) -> some View {
-        let band = BodySignalReadout.band(signal)
-        let now = signal.days?.last?.value
-        let place = band.flatMap { band in now.map { SteelGauge.place($0, in: band) } }
-        return SteelWideRule(
-            name: signal.label, value: signal.value, note: String(localized: "\(signal.reference) d’habitude"),
-            place: place ?? (signal.status == .low ? 0.14 : signal.status == .high ? 0.86 : 0.5), usual: SteelGauge.band, ink: .azure
-        )
     }
 }

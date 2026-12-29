@@ -181,10 +181,9 @@ actor SteelDemoOffer {
             decisionId: id, sessionId: "tempo", sessionType: "RUN", direction: .down, changeSummary: String(localized: "Tempo raccourci à 12 min"),
             why: String(localized: "Ta nuit a été courte.") + " " + String(localized: "La séance garde son intensité, avec moins de travail."),
             from: .init(durationMin: 40, strain: 15.6), to: .init(durationMin: 30, strain: 12.8), evidence: [
-                V1BodySignal(label: String(localized: "Sommeil"), value: "6 h 36", reference: "8 h 09", status: .low, key: "SLEEP"),
-                V1BodySignal(label: String(localized: "VFC"), value: "56 ms", reference: "69 ms", status: .low),
+                V1BodySignal(label: String(localized: "FC au repos"), value: "51 bpm", reference: "50 bpm", status: .high, key: "RESTING_HR", high: 50),
             ], shapes: V1SessionShapes(from: steps(40), to: steps(30)),
-            lengths: [20, 25, 30, 35].map { .init(durationMin: $0, strain: 9.4 + Double($0 - 20) * 0.34, steps: steps($0)) }, advisedMin: 30
+            lengths: [20, 25, 30, 35].map { .init(durationMin: $0, strain: 9.4 + Double($0 - 20) * 0.34, summary: "22 min tempo → \($0 - ($0 >= 30 ? 18 : 12)) min tempo · 40 → \($0) min", steps: steps($0)) }, advisedMin: 30
         )
     }
 }

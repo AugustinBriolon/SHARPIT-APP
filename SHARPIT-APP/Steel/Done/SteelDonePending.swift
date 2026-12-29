@@ -37,17 +37,6 @@ struct SteelScore: View {
     }
 }
 
-/// How close to the plan a session of a list was, where its length would stand. A ring is kept for what a page is about.
-struct SteelScoreWord: View {
-    let score: Int
-    let size: CGFloat
-
-    var body: some View {
-        Text(verbatim: "\(score) %").font(SteelType.font(size, weight: .semibold)).monospacedDigit().fixedSize()
-            .accessibilityLabel(Text("Conformité") + Text(verbatim: ", \(score) %"))
-    }
-}
-
 /// A figure out of a hundred, alone in the ring it fills: nothing else says « sur 100 ».
 struct SteelScoreRing: View {
     let score: Int

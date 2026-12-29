@@ -350,7 +350,7 @@ struct SteelTimeTests {
         #expect(store.isWaitingForData == (state == .empty))
     }
 
-    @Test("A session the plan asked for carries its score, its length then opening its line; another has none")
+    @Test("A session the plan asked for says how it went and colours its check; another has no score")
     func aScoreStandsForTheLength() {
         let planned = V1ActivityPlannedSession(id: "p", title: "Course · Tempo", analysis: V1PlannedSessionAnalysis(
             complianceScore: 74.6, verdict: "LONGER", summary: nil, remarks: nil, strengths: nil, improvements: nil, scoreTags: nil, recommendation: nil, physicalReassessments: nil
@@ -359,8 +359,8 @@ struct SteelTimeTests {
             let run = V1ActivityListItem(id: "a", type: .run, date: .now, title: "Tempo", duration: 2_520, plannedSession: planned)
             return PlanEntryBuilder.entries(planned: [], activities: [run]).first.map { SteelSessionReading.session(from: $0) }
         }
-        #expect(read(planned)?.score == 75 && read(planned)?.line == "42 min, plus long")
-        #expect(read(nil)?.score == nil && read(nil)?.line == read(nil)?.detail)
+        #expect(read(planned)?.score == 75 && read(planned)?.detail == "Plus longue que prévu" && read(planned)?.isAsPlanned == false && read(planned)?.minutes == 42)
+        #expect(read(nil)?.score == nil && read(nil)?.isAsPlanned == false)
     }
 
     @Test("A battery is drawn over its whole day, holes kept, and not at all without a level")

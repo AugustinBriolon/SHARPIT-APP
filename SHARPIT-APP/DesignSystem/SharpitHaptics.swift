@@ -14,6 +14,8 @@ enum SharpitHaptics {
         /// A notch passed under the finger — a ruler, painted days, a curve scrubbed; `major` on
         /// the tens.
         case notch(major: Bool)
+        /// A choice stepping under a grip that is held for long: barely there, a little more where it matters.
+        case tick(isMarked: Bool)
         /// A win the screen is showing: two taps, the second firmer.
         case success
     }
@@ -21,6 +23,7 @@ enum SharpitHaptics {
     static func play(_ kind: Kind) {
         switch kind {
         case .notch(let major): HapticEngine.shared.transient(intensity: major ? 1 : 0.7, sharpness: major ? 0.8 : 0.6)
+        case .tick(let isMarked): HapticEngine.shared.transient(intensity: isMarked ? 0.55 : 0.3, sharpness: 0.4)
         case .success: HapticEngine.shared.pattern([(0, 0.55, 0.4), (0.11, 1, 0.7)])
         }
     }

@@ -294,9 +294,7 @@ struct SteelSessionLine: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(session.name).font(SteelType.font(18, weight: .semibold))
                         Spacer(minLength: 8)
-                        if let score = session.score {
-                            SteelScoreWord(score: score, size: 18).layoutPriority(1)
-                        } else if let minutes = session.minutes {
+                        if let minutes = session.minutes {
                             HStack(alignment: .firstTextBaseline, spacing: 7) {
                                 if let was = decided?.from.durationMin, was != minutes { Text("\(was)").strikethrough().font(SteelType.label).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
                                 Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold))
@@ -304,7 +302,7 @@ struct SteelSessionLine: View {
                             .layoutPriority(1)
                         }
                     }
-                    if let line = decided.map({ $0.direction == .down ? String(localized: "Allégée avec ton coach") : String(localized: "Renforcée avec ton coach") }) ?? session.line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                    if let line = decided.map({ $0.direction == .down ? String(localized: "Allégée avec ton coach") : String(localized: "Renforcée avec ton coach") }) ?? session.detail { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     if session.state == .ahead, let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
                 }
                 .frame(minHeight: 44, alignment: .leading)

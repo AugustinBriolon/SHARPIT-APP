@@ -266,6 +266,7 @@ final class SteelDayStore {
             proposal: fold?.morningProposal,
             decided: fold?.morningAnswer,
             hasJustDecided: hasJustDecided,
+            recovery: reads[day]?.recovery?.readinessScore.map { Int($0.rounded()) },
             instruction: fold?.plate.safeInstruction,
             caloriesLeft: food(on: day)?.goals?.calories.remaining.flatMap { $0.isFinite ? Int($0.rounded()) : nil },
             bedtime: (sleep?.tonight?.bedtimeMin ?? sleep?.recommendedBedtimeMin).map { minutes in

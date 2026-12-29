@@ -3089,22 +3089,6 @@
         }
       }
     },
-    "Ce que dit ton corps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What your body says"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que dit ton corps"
-          }
-        }
-      }
-    },
     "Tout est dans tes repères." : {
       "localizations" : {
         "en" : {
@@ -79634,22 +79618,6 @@
         }
       }
     },
-    "Montre ce que dit ton corps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows what your body says"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Montre ce que dit ton corps"
-          }
-        }
-      }
-    },
     "Je suis en forme" : {
       "localizations" : {
         "en" : {
@@ -79758,22 +79726,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuit courte,"
-          }
-        }
-      }
-    },
-    "Ton corps récupère," : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body is recovering,"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton corps récupère,"
           }
         }
       }
@@ -79902,6 +79854,278 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La séance garde son intensité, avec moins de travail."
+          }
+        }
+      }
+    },
+    "Ce qui change" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What changes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui change"
+          }
+        }
+      }
+    },
+    "Tu as bien récupéré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You recovered well."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as bien récupéré."
+          }
+        }
+      }
+    },
+    "La fatigue de tes séances s’accumule." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The fatigue of your sessions is building up."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fatigue de tes séances s’accumule."
+          }
+        }
+      }
+    },
+    "Ta récupération est à %lld : trop juste pour tout faire." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recovery is at %lld: too low to do it all."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta récupération est à %lld : trop juste pour tout faire."
+          }
+        }
+      }
+    },
+    "Tu n’as pas tout récupéré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have not fully recovered."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu n’as pas tout récupéré."
+          }
+        }
+      }
+    },
+    "Grosse journée," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Big day,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grosse journée,"
+          }
+        }
+      }
+    },
+    "Fatigue haute," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High fatigue,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatigue haute,"
+          }
+        }
+      }
+    },
+    "Récup à %lld," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery at %lld,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récup à %lld,"
+          }
+        }
+      }
+    },
+    "Récup juste," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low recovery,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récup juste,"
+          }
+        }
+      }
+    },
+    "Tu as dormi %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You slept %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as dormi %@."
+          }
+        }
+      }
+    },
+    "Tes séances dures sont trop rapprochées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your hard sessions are too close together."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes séances dures sont trop rapprochées."
+          }
+        }
+      }
+    },
+    "Ton cœur au repos bat à %@, contre %@ au plus d’habitude." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your resting heart beats at %1$@, against %2$@ at most usually."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton cœur au repos bat à %@, contre %@ au plus d’habitude."
+          }
+        }
+      }
+    },
+    "Ta variabilité cardiaque baisse depuis une semaine : %@, contre %@ au moins d’habitude." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your heart rate variability has been falling for a week: %1$@, against %2$@ at least usually."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta variabilité cardiaque baisse depuis une semaine : %@, contre %@ au moins d’habitude."
+          }
+        }
+      }
+    },
+    "Ta variabilité cardiaque de la nuit est basse : %@, contre %@ au moins d’habitude." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night’s heart rate variability is low: %1$@, against %2$@ at least usually."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta variabilité cardiaque de la nuit est basse : %@, contre %@ au moins d’habitude."
+          }
+        }
+      }
+    },
+    "Plus courte que prévu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorter than planned"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus courte que prévu"
+          }
+        }
+      }
+    },
+    "Plus longue que prévu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longer than planned"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus longue que prévu"
+          }
+        }
+      }
+    },
+    "Différente du plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not as planned"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Différente du plan"
           }
         }
       }

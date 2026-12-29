@@ -145,6 +145,8 @@ nonisolated struct V1TodayMorningProposal: Codable, Sendable, Equatable {
     struct Length: Codable, Sendable, Equatable {
         var durationMin: Int
         var strain: Double?
+        /// « 2 × 10 min tempo → 2 × 6 min tempo · 55 → 47 min ».
+        var summary: String? = nil
         var steps: [V1SessionShapes.Step]
     }
 

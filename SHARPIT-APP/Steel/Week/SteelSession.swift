@@ -29,18 +29,15 @@ nonisolated struct SteelSession: Identifiable, Hashable, Sendable {
     var shape: [Stretch]?
     /// The sport as the watch named it, once done.
     var watched: String?
-    /// How close to the plan it was, out of 100; nil for a session no plan asked for.
+    /// How close to the plan it was, out of 100: the colour of its check here, a figure on its own page only.
+    /// Nil for a session no plan asked for.
     var score: Int?
 
     var face: SteelSport { .of(sport, key: watched) }
     var look: SteelSeatLook { .init(symbol: face.symbol, state: state, ink: face.ink) }
     var canMove: Bool { plannedId != nil && state != .done }
-    /// The score stands where the length does: the length then opens the line under the name.
-    var line: String? {
-        guard score != nil else { return detail }
-        let said = [minutes.map(SteelWords.duration), detail?.lowercasedFirst].compactMap(\.self)
-        return said.isEmpty ? nil : said.joined(separator: ", ")
-    }
+    /// Close enough to the plan for its check to be green; false without a plan to follow.
+    var isAsPlanned: Bool { (score ?? 0) >= 80 }
 }
 
 nonisolated extension V1ActivityType {
@@ -112,10 +109,21 @@ enum SteelSessionReading {
             id: id, activityId: item.id, sport: item.type,
             name: title.name,
             minutes: item.duration.map { Int(($0 / 60).rounded()) },
-            detail: done.verdict.flatMap(SessionVerdict.init(rawValue:))?.label ?? title.detail,
+            detail: done.verdict.flatMap(SessionVerdict.init(rawValue:)).map(said) ?? title.detail,
             day: weekday(item.date, calendar), hour: hour(of: item.date, calendar), state: .done,
             effort: item.rpe.map { min(1, 0.4 + $0 / 10 * 0.6) } ?? 0.62, watched: item.sport, score: done.complianceScore.map { Int($0.rounded()) }
         )
+    }
+
+    /// How it went, whole: under a name in a list, « Plus long » alone could speak of anything.
+    private static func said(_ verdict: SessionVerdict) -> String {
+        switch verdict {
+        case .asPlanned: String(localized: "Comme prévu")
+        case .shorter: String(localized: "Plus courte que prévu")
+        case .longer: String(localized: "Plus longue que prévu")
+        case .different: String(localized: "Différente du plan")
+        case .harder, .easier: verdict.label
+        }
     }
 
     /// A session done: as it was planned, else by the sport the watch named, else by its own title.

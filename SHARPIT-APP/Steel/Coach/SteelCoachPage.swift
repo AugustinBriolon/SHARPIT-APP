@@ -372,7 +372,7 @@ private struct SteelCoachStart: View {
     /// Today's change of plan, still to be answered: nothing else is brought up beside it.
     private func asking(_ offer: SteelDayOffer) -> some View {
         VStack(alignment: .leading, spacing: 24) {
-            SteelMorningReason(proposal: offer.proposal, size: 26).modifier(SteelComesIn(isHere: isHere, order: 0))
+            SteelMorningReason(offer: offer, size: 26).modifier(SteelComesIn(isHere: isHere, order: 0))
             SteelDecisionCard(offer: offer, settle: day.settle).modifier(SteelComesIn(isHere: isHere, order: 1))
             SteelMorningWords(isEasier: offer.isEasier) { ask($0, CoachDiscuss.describe(.morningBrief(trainingDayId: TrainingDayId.today()))) }
                 .modifier(SteelComesIn(isHere: isHere, order: 2))

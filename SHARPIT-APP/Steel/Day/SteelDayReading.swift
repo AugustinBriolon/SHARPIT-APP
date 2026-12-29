@@ -35,6 +35,8 @@ nonisolated struct SteelDayFacts: Equatable, Sendable {
     var proposal: V1TodayMorningProposal?
     var decided: V1TodayMorningProposal?
     var hasJustDecided = false
+    /// The morning's recovery, out of 100.
+    var recovery: Int?
     var instruction: String?
     /// Calories left to eat today, nil without a goal.
     var caloriesLeft: Int?
@@ -94,7 +96,7 @@ nonisolated enum SteelDayReading {
                 guard let proposal, let session = ahead.first(where: { $0.plannedId == proposal.sessionId }), SteelDayOffer.isOpen(hour: session.hour, now: hour) else { return nil }
                 return (proposal, session)
             }
-            if let (proposal, session) = open(facts.proposal) { return proposed(proposal, for: session) }
+            if let (proposal, session) = open(facts.proposal) { return proposed(proposal, for: session, recovery: facts.recovery) }
             if facts.hasJustDecided, let (decided, session) = open(facts.decided) { return settled(decided, for: session) }
             return coming(next, facts: facts, small: small, at: hour, isAfterAnother: facts.sessions.contains { $0.state == .done })
         }
@@ -158,10 +160,9 @@ nonisolated enum SteelDayReading {
     }
 
     /// The reason in two words, the question on glass; all the rest is in what it opens.
-    private static func proposed(_ proposal: V1TodayMorningProposal, for session: SteelSession) -> SteelDaySentence {
+    private static func proposed(_ proposal: V1TodayMorningProposal, for session: SteelSession, recovery: Int?) -> SteelDaySentence {
         let isEasier = proposal.direction == .down
-        let sleptLittle = proposal.evidence?.contains { $0.key == "SLEEP" && $0.status == .low } == true
-        let lead = !isEasier ? String(localized: "Tu es en forme,") : sleptLittle ? String(localized: "Nuit courte,") : String(localized: "Ton corps récupère,")
+        let lead = SteelMorningCause(proposal, recovery: recovery).lead(recovery: recovery)
         return .init(
             small: "", lead: lead, word: isEasier ? String(localized: "on allège ?") : String(localized: "on pousse ?"), why: named(session),
             action: .answerProposal, isAsked: true

@@ -591,7 +591,8 @@ private struct SteelPages: View {
         let name = sport.map { SteelSessionReading.titled(item?.title, sport: $0).name } ?? item?.title
         let band = day.reads[TrainingDayId.today()]?.effort?.targetBand
         return SteelDayOffer(
-            proposal: proposal, name: name ?? String(localized: "Ta séance"), hour: hour, zone: band.map { min($0.low, $0.high)...max($0.low, $0.high) }
+            proposal: proposal, name: name ?? String(localized: "Ta séance"), hour: hour, zone: band.map { min($0.low, $0.high)...max($0.low, $0.high) },
+            recovery: day.reads[TrainingDayId.today()]?.recovery?.readinessScore.map { Int($0.rounded()) }
         )
     }
 

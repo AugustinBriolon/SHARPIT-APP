@@ -293,3 +293,32 @@ private let measured: V1TodayMorningProposal = {
     offer.proposal = measured.answered(.keep)
     #expect(accepted != offer.said)
 }
+
+/// Why, before what: the day's recovery when that is what decided, with the one figure out of its range.
+@Test func theReasonIsTheOneThatDecided() {
+    var asked = measured
+    asked.why = "Un signal est en retrait. La séance garde son intensité."
+    asked.evidence = [
+        V1BodySignal(label: "VFC", value: "63 ms", reference: "", status: .good, key: "HRV_NIGHT", low: 61),
+        V1BodySignal(label: "FC au repos", value: "51 bpm", reference: "", status: .high, key: "RESTING_HR", high: 50),
+    ]
+    let cause = SteelMorningCause(asked, recovery: 64)
+    #expect(cause.kind == .recovery)
+    #expect(cause.title.contains("64"))
+    #expect(cause.proof?.contains("51 bpm") == true && cause.proof?.contains("50 bpm") == true && cause.proof?.contains("63") == false)
+    #expect(cause.answer == "La séance garde son intensité.")
+    #expect(SteelMorningCause(asked, recovery: nil).title == String(localized: "Tu n’as pas tout récupéré."))
+
+    asked.evidence = [V1BodySignal(label: "Sommeil", value: "5 h 10", reference: "", status: .low, key: "SLEEP")]
+    #expect(SteelMorningCause(asked, recovery: 64).kind == .night)
+
+    asked.why = "Déjà 26 min de course dans la journée. La sortie reste."
+    #expect(SteelMorningCause(asked, recovery: 64).title == "Déjà 26 min de course dans la journée.")
+}
+
+@Test func whatALengthChangesIsReadFromTheServersSummary() {
+    let work = SteelMorningChoice.Work(summary: "2 × 10 min tempo → 2 × 6 min tempo · 55 → 47 min · charge 43 → 34")
+    #expect(work?.from == "2 × 10 min tempo" && work?.to == "2 × 6 min tempo")
+    #expect(SteelMorningChoice.Work(summary: "3 × 8 min tempo · charge 45 → 53") == nil)
+    #expect(SteelMorningChoice.Work(summary: nil) == nil)
+}
