@@ -266,14 +266,14 @@ struct SteelDonePage: View {
     /// One line at a time, and the way to all of them.
     @ViewBuilder
     private func graph(_ recording: SteelRecording) -> some View {
-        let lines = lines(of: recording)
+        let lines = lines(of: recording), ink = hue(of: recording.detail)
         if let line = lines.first(where: { $0.kind == shown }) ?? lines.first {
             SteelDoneCard(title: lines.count > 1 ? String(localized: "Tes graphiques") : line.kind.name, symbol: lines.count > 1 ? "chart.xyaxis.line" : line.kind.symbol) {
                 if lines.count > 1 { SteelLinePicker(lines: lines, shown: line.kind, pick: show) }
                 SteelReadLine(recording: recording, measure: line, held: held)
                 SteelDeferred {
                     SteelDoneLine(
-                        recording: recording, measure: line, morph: SteelMorph(from: lines.first { $0.kind == from }, to: line), blend: line.kind == shown ? blend : 1,
+                        recording: recording, measure: line, morph: SteelMorph(from: lines.first { $0.kind == from }?.inked(ink), to: line.inked(ink)), blend: line.kind == shown ? blend : 1,
                         ghost: ghost(of: line, in: recording), held: held
                     )
                 }
@@ -385,7 +385,7 @@ struct SteelDonePage: View {
         case .lines: graph(recording)
         case .powerZones: SteelZonesCard(title: String(localized: "Puissance par zone"), symbol: "bolt", zones: recording.powerZones, unit: "W")
         case .descent: ruled(SteelDoneRule.descent(of: recording), symbol: "arrow.down.right")
-        case .kilometres: SteelKilometres(recording: recording)
+        case .kilometres: SteelKilometres(recording: recording, color: hue(of: detail))
         case .heart: if let heart = recording.measure(.heart) { SteelHeartCard(recording: recording, heart: heart, ghost: ghost(of: heart, in: recording), held: held) }
         case .zones: SteelZonesCard(title: String(localized: "Temps dans chaque zone"), symbol: "chart.bar", zones: recording.heartZones, unit: "bpm")
         case .recovery: if let recovery = recording.recovery { SteelRecoveryCard(recovery: recovery, date: detail.date) }

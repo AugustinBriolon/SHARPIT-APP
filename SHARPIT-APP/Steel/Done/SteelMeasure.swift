@@ -83,6 +83,15 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
         return copy
     }
 
+    /// The same line in one colour: the zones' colours are kept for what is read on the zones.
+    func inked(_ color: Color) -> SteelMeasure {
+        guard kind != .heart, kind != .power else { return self }
+        var copy = self
+        copy.hues.light = Array(repeating: color, count: rise.count)
+        copy.hues.dark = copy.hues.light
+        return copy
+    }
+
     /// Another session's line, on this one's scale.
     func rise(of other: SteelMeasure) -> [Double] {
         kind == .heart || kind == .power ? other.rise : other.values.map { Self.height($0, on: scale) }

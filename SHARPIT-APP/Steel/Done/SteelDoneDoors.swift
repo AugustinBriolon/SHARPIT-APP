@@ -69,6 +69,8 @@ nonisolated enum SteelSplits {
 /// kilometre says beside the line how it was run and what it cost.
 struct SteelKilometres: View {
     let recording: SteelRecording
+    /// The sport's hue.
+    let color: Color
     @State private var step: Double?
     /// Cut again only for another stretch: the recording holds the usual one.
     @State private var others: [SteelSplits.Row]?
@@ -86,7 +88,7 @@ struct SteelKilometres: View {
                 .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.leading, width + 16)
                 .accessibilityHidden(true)
             ZStack(alignment: .topLeading) {
-                SteelRunningLine(rises: rows.map(\.rise), tall: tall).frame(width: width, height: tall * CGFloat(rows.count)).steelTraced(.vertical, duration: 1.3)
+                SteelRunningLine(rises: rows.map(\.rise), tall: tall, color: color).frame(width: width, height: tall * CGFloat(rows.count)).steelTraced(.vertical, duration: 1.3)
                 VStack(spacing: 0) {
                     ForEach(rows) { split in
                         line(
@@ -135,17 +137,15 @@ struct SteelKilometres: View {
     }
 }
 
-/// The drawing of it: a full line, warm where it was fast, a bead at each stretch, as on the season.
+/// The drawing of it: a full line, further right where it was fast, a bead at each stretch, as on the season.
 private struct SteelRunningLine: View {
     let rises: [Double]
     let tall: CGFloat
-    @Environment(\.colorScheme) private var colorScheme
+    let color: Color
 
     var body: some View {
         Canvas { context, size in
             guard let first = rises.first, let last = rises.last else { return }
-            let isDark = colorScheme == .dark
-            func hue(_ rise: Double) -> Color { SteelColor.line(0.40 + rise * 0.56, isDark: isDark) }
             func x(_ rise: Double) -> CGFloat { 8 + (size.width - 16) * rise }
             let beads = rises.enumerated().map { CGPoint(x: x($1), y: tall * (CGFloat($0) + 0.5)) }
             var line = Path()
@@ -160,15 +160,12 @@ private struct SteelRunningLine: View {
             full.addLine(to: CGPoint(x: 0, y: size.height))
             full.addLine(to: .zero)
             full.closeSubpath()
-            let warmth = GraphicsContext.Shading.linearGradient(
-                Gradient(stops: rises.enumerated().map { .init(color: hue($1), location: (Double($0) + 0.5) / Double(rises.count)) }), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
-            )
             context.drawLayer { layer in
-                layer.opacity = 0.6
+                layer.opacity = 0.35
                 layer.clipToLayer { $0.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [.black.opacity(0.12), .black]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))) }
-                layer.fill(full, with: warmth)
+                layer.fill(full, with: .color(color))
             }
-            context.stroke(line, with: warmth, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             for bead in beads {
                 let disc = Path(ellipseIn: CGRect(x: bead.x - 4.5, y: bead.y - 4.5, width: 9, height: 9))
                 context.fill(disc, with: .color(SteelColor.plate))
