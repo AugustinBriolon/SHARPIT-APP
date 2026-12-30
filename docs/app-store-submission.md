@@ -234,6 +234,12 @@ Third pass of 2026-12-30, one more commit since build `202612301301` (guidelines
 | « Ton état », back to « Actif », offers « Adapter ma semaine » | pass — opens the adjustment page already there, no new data | 2.1, 5.1.1 |
 | The push asking for the next goal opens the season | pass — follows the session reminders' switch, carries no measure | 4.5.4 |
 
+Fourth pass of 2026-12-30, one more commit (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Jour says « Reste facile, allège ta séance. » when the verdict asks for less than a hard session | pass — reads a verdict already sent, opens pages already there, training advice and not medical | 2.1, 1.4.1 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer

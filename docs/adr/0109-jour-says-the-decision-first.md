@@ -1,6 +1,6 @@
 # 0109: Jour says the decision first
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-30
 
 ## Context
