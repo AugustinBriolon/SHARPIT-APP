@@ -227,6 +227,13 @@ Second pass of 2026-12-30, the one commit since build `202612301301` (guidelines
 | --- | --- | --- |
 | « Donner un avis » shows an envelope in place of a pencil | pass — same page, nothing new asked, sent or sold | 2.1, 2.3 |
 
+Third pass of 2026-12-30, one more commit since build `202612301301` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| « Ton état », back to « Actif », offers « Adapter ma semaine » | pass — opens the adjustment page already there, no new data | 2.1, 5.1.1 |
+| The push asking for the next goal opens the season | pass — follows the session reminders' switch, carries no measure | 4.5.4 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
