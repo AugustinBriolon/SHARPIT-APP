@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A session done, in cards under four names (`docs/adr/0109`): how it felt, what it was, the heart, the muscles.
+/// A session done, in cards under four names (`docs/adr/0110`): how it felt, what it was, the heart, the muscles.
 struct SteelDonePage: View {
     let store: SteelDoneStore
     let usualDay: Double?

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One question a card (`docs/adr/0109`): its name in slate, then the answer.
+/// One question a card (`docs/adr/0110`): its name in slate, then the answer.
 struct SteelDoneCard<Content: View, Accessory: View>: View {
     var title: String?
     @ViewBuilder let content: Content

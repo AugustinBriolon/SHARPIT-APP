@@ -1,6 +1,6 @@
 import Foundation
 
-/// The four things a session is read for (`docs/adr/0109`).
+/// The four things a session is read for (`docs/adr/0110`).
 nonisolated enum SteelDoneGroup: Hashable, Sendable {
     case felt, session, heart, muscles
     /// What surrounds it: the routines, the athlete's own notes, what it was for.
