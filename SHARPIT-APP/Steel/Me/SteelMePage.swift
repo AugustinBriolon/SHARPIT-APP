@@ -67,7 +67,7 @@ struct SteelMePage: View {
             VStack(spacing: 0) {
                 door(.pro, "SharpIt Pro", "sparkles", .indigo, opens: true) { SteelItemValue(text: pro?.isPro == true ? String(localized: "actif") : "") }
                 door(.privacy, String(localized: "Tes données"), "hand.raised.fill", .azure, opens: true) { EmptyView() }
-                door(.feedback, String(localized: "Donner un avis"), "square.and.pencil", .moss, opens: true) { EmptyView() }
+                door(.feedback, String(localized: "Donner un avis"), "envelope.fill", .moss, opens: true) { EmptyView() }
                 away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right", .slate, opens: false) { isLeaving = true }
             }
             #if DEBUG
