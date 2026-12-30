@@ -78,6 +78,37 @@ struct SteelTimeTests {
         #expect(SteelDayReading.sentence(for: facts, at: 22).lead == "Couche-toi vers")
     }
 
+    @Test("A cautious morning and a hard session: the decision is the sentence, never a footnote")
+    func theDecisionComesFirst() {
+        for code in VerdictStateCode.knownOrdered {
+            let stance = SteelDayStance(code)
+            let facts = SteelDayFacts(sessions: [session()], instruction: "Baisse l’intensité de la séance prévue.", stance: stance, cause: "Nuit trop courte", bedtime: 22.5, wake: 6.8)
+            for hour in [7.3, 12, 17.5, 18.4] {
+                let said = SteelDayReading.sentence(for: facts, at: hour)
+                #expect((said.action == .ease("tempo")) == (stance != .free))
+            }
+        }
+        let facts = SteelDayFacts(sessions: [session()], stance: .easy, cause: "Nuit trop courte")
+        let said = SteelDayReading.sentence(for: facts, at: 9)
+        #expect(said.lead == "Reste facile,")
+        #expect(said.word == "allège ta séance.")
+        #expect(said.why == "Nuit trop courte\nTempo à 18 h 30")
+        // Its hour has come: nothing of it is left to change.
+        #expect(SteelDayReading.sentence(for: facts, at: 18.6).word == "maintenant.")
+    }
+
+    @Test("An easy session is not eased, nor a lift, nor one already answered")
+    func theDecisionIsNotRepeated() {
+        var easy = session()
+        easy.effort = SteelSessionReading.effort(of: "ENDURANCE")
+        for other in [easy, session("lift", .strength)] {
+            #expect(SteelDayReading.sentence(for: SteelDayFacts(sessions: [other], stance: .easy), at: 9).action == .openSession(other.id))
+        }
+        // A tempo done this morning leaves the evening's one to ease.
+        let second = SteelDayFacts(sessions: [session("ride", .bike, state: .done, hour: 7), session()], stance: .rest)
+        #expect(SteelDayReading.sentence(for: second, at: 11).lead == "Repose-toi,")
+    }
+
     @Test("A session without an hour is still said")
     func aSessionWithoutAnHour() {
         let sentence = SteelDayReading.sentence(for: SteelDayFacts(sessions: [session(hour: nil)]), at: 9)

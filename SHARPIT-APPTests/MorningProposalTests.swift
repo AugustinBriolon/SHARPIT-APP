@@ -237,6 +237,11 @@ private let measured: V1TodayMorningProposal = {
     #expect(said.canUndo)
     #expect(said.word == SteelWords.longDuration(25) + ".")
 
+    // Answered, a cautious morning does not ask again: what was decided is said.
+    (facts.hasJustDecided, facts.stance, facts.instruction) = (false, .easy, "Reste en endurance facile.")
+    #expect(SteelDayReading.sentence(for: facts, at: 8).action == .openSession("planned-s1"))
+    #expect(SteelDayReading.sentence(for: facts, at: 8).why == "Allégée avec ton coach")
+
     session.plannedId = "other"
     facts = SteelDayFacts(sessions: [session], proposal: measured)
     #expect(SteelDayReading.sentence(for: facts, at: 8).action != .answerProposal)

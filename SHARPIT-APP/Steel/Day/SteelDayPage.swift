@@ -12,6 +12,7 @@ struct SteelDayPage: View {
     @State private var held = SteelHeld<Double>()
     @Environment(\.features) private var features
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
@@ -183,7 +184,7 @@ struct SteelDayPage: View {
                 SteelSentence(sentence.word, size: 30)
             }
             if let why = sentence.why {
-                Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: 212).padding(.top, 9) // clear of the hours at this height
+                Text(why).font(SteelType.label).foregroundStyle(SharpitColor.foreground).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: 212).padding(.top, 9) // clear of the hours at this height
             }
             if sentence.canUndo {
                 GlassWord(String(localized: "Annuler"), size: 16) { Task { if await store.settle(.undo) { open(.planChanged) } } }.padding(.top, SharpitSpacing.xxs)
@@ -262,6 +263,8 @@ struct SteelDayPage: View {
         switch action {
         case .answerProposal: open(.decision)
         case .openSession(let id): open(.session(id))
+        // The coach rewrites the days ahead with Pro; else the session itself, changed by hand.
+        case .ease(let id): open(pro?.isPro == true ? .adapter(String(localized: "Je suis fatigué")) : .session(id))
         case .openWeek: open(store.today.isToday ? .week : .plan(date(of: shown)))
         case .openSleep: open(.gauge(.sleep))
         case .openFood: open(.gauge(.fuel))

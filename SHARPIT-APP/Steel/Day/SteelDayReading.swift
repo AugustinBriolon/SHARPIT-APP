@@ -8,6 +8,8 @@ nonisolated struct SteelDaySentence: Equatable, Sendable {
         case openWeek, openSleep, openFood, openSources, openRace, openStatus
         /// The night proposes to change today's session.
         case answerProposal
+        /// The morning calls for less than the session asks, and nothing was proposed: its id.
+        case ease(String)
     }
 
     var small: String
@@ -26,6 +28,19 @@ nonisolated struct SteelDaySentence: Equatable, Sendable {
     var sessionId: String { if case .openSession(let id) = action { id } else { "" } }
 }
 
+/// What the morning's verdict asks of a hard session: nothing, to go easy, or to rest.
+nonisolated enum SteelDayStance: Equatable, Sendable {
+    case free, easy, rest
+
+    init(_ code: VerdictStateCode?) {
+        self = switch code {
+        case .recover: .rest
+        case .caution, .trainEasy: .easy
+        default: .free
+        }
+    }
+}
+
 /// Everything the sentence is read from.
 nonisolated struct SteelDayFacts: Equatable, Sendable {
     var sessions: [SteelSession] = []
@@ -38,6 +53,9 @@ nonisolated struct SteelDayFacts: Equatable, Sendable {
     /// The morning's recovery, out of 100.
     var recovery: Int?
     var instruction: String?
+    var stance = SteelDayStance.free
+    /// What holds the athlete back this morning, in a few words: « Nuit trop courte ».
+    var cause: String?
     /// Calories left to eat today, nil without a goal.
     var caloriesLeft: Int?
     /// Tonight's bedtime, in hours after midnight; past midnight it goes over 24.
@@ -98,6 +116,7 @@ nonisolated enum SteelDayReading {
             }
             if let (proposal, session) = open(facts.proposal) { return proposed(proposal, for: session, recovery: facts.recovery) }
             if facts.hasJustDecided, let (decided, session) = open(facts.decided) { return settled(decided, for: session) }
+            if let eased = eased(next, facts: facts, small: small, at: hour) { return eased }
             return coming(next, facts: facts, small: small, at: hour, isAfterAnother: facts.sessions.contains { $0.state == .done })
         }
         // Its hour has passed and nothing says it was done: asked, never assumed.
@@ -179,6 +198,33 @@ nonisolated enum SteelDayReading {
         )
     }
 
+    /// From a tempo on, in a sport of legs or lungs: what a cautious morning speaks of.
+    private static func isHard(_ session: SteelSession) -> Bool {
+        [.run, .bike, .swim, .triathlon].contains(session.sport) && session.effort >= SteelSessionReading.effort(of: "TEMPO")
+    }
+
+    /// The morning says to go easy and a hard session waits: the decision is the sentence, the session its reason's.
+    /// Said « Cours ce soir, 40 minutes » over a small « baisse l’intensité », Jour answered both yes and no.
+    /// Nothing once the athlete has answered, or once the session's hour has come.
+    private static func eased(_ session: SteelSession, facts: SteelDayFacts, small: String, at hour: Double) -> SteelDaySentence? {
+        guard facts.stance != .free, isHard(session), SteelDayOffer.isOpen(hour: session.hour, now: hour), !isAnswered(session, facts) else { return nil }
+        let isRest = facts.stance == .rest
+        return .init(
+            small: small, lead: isRest ? String(localized: "Repose-toi,") : String(localized: "Reste facile,"),
+            word: isRest ? String(localized: "laisse ta séance.") : String(localized: "allège ta séance."),
+            why: [facts.cause, named(session)].compactMap(\.self).joined(separator: "\n"), action: .ease(session.id)
+        )
+    }
+
+    private static func answered(_ decided: V1TodayMorningProposal) -> String {
+        guard decided.isAccepted == true else { return String(localized: "Gardée comme prévu") }
+        return decided.direction == .down ? String(localized: "Allégée avec ton coach") : String(localized: "Renforcée avec ton coach")
+    }
+
+    private static func isAnswered(_ session: SteelSession, _ facts: SteelDayFacts) -> Bool {
+        facts.decided.map { $0.sessionId == session.plannedId } ?? false
+    }
+
     /// « Tempo à 18 h 30 ».
     private static func named(_ session: SteelSession) -> String {
         session.hour.map { "\(session.name) \(SteelWords.at) \(SteelWords.clock($0))" } ?? session.name
@@ -188,6 +234,8 @@ nonisolated enum SteelDayReading {
         _ session: SteelSession, facts: SteelDayFacts, small: String, at hour: Double, isAfterAnother: Bool
     ) -> SteelDaySentence {
         let action = SteelDaySentence.Action.openSession(session.id)
+        // Answered this morning, the advice is behind: what was decided stands in its place.
+        let why = isAnswered(session, facts) ? facts.decided.map(answered) : facts.instruction
         if let start = session.hour, start - hour < 1.5 {
             let minutes = Int(((start - hour) * 60).rounded())
             let word = minutes > 0 ? String(localized: "dans \(minutes) min.") : String(localized: "maintenant.")
@@ -195,10 +243,10 @@ nonisolated enum SteelDayReading {
         }
         if isAfterAnother {
             let word = session.hour.map { String(localized: "à \(SteelWords.clock($0)).") } ?? String(localized: "aujourd’hui.")
-            return .init(small: small, lead: "\(session.name),", word: word, why: facts.instruction, action: action)
+            return .init(small: small, lead: "\(session.name),", word: word, why: why, action: action)
         }
         let word = session.minutes.map { "\(SteelWords.longDuration($0))." } ?? String(localized: "ta séance.")
-        return .init(small: small, lead: "\(verb(for: session)) \(moment(of: session.hour)),", word: word, why: facts.instruction, action: action)
+        return .init(small: small, lead: "\(verb(for: session)) \(moment(of: session.hour)),", word: word, why: why, action: action)
     }
 
     /// Nothing left to do today: the night, a meal, or rest.

@@ -268,6 +268,8 @@ final class SteelDayStore {
             hasJustDecided: hasJustDecided,
             recovery: reads[day]?.recovery?.readinessScore.map { Int($0.rounded()) },
             instruction: fold?.plate.safeInstruction,
+            stance: SteelDayStance(fold?.plate.stateCode),
+            cause: fold?.plate.limiterSignals.lazy.compactMap { $0.label(isExpert: false) }.first,
             caloriesLeft: food(on: day)?.goals?.calories.remaining.flatMap { $0.isFinite ? Int($0.rounded()) : nil },
             bedtime: (sleep?.tonight?.bedtimeMin ?? sleep?.recommendedBedtimeMin).map { minutes in
                 // Minutes after midnight: a bedtime at 00:30 belongs to the evening before.
