@@ -20,7 +20,8 @@ nonisolated enum SteelDoneGroup: CaseIterable, Hashable, Sendable {
         switch self {
         case .felt: [.felt, .pains]
         case .session: [.plan, .effort, .figures, .coach] + Self.measured(type, isLift: isLift)
-        case .heart: [.heart, .zones, .recovery, .drift]
+        // A drift is the heart leaving the pace: nothing without one.
+        case .heart: [.heart, .zones, .recovery] + (!isLift && [.run, .bike, .triathlon].contains(type) ? [.drift] : [])
         case .muscles: [.muscles]
         case .around: [.routines, .notes, .goal]
         }

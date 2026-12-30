@@ -358,7 +358,8 @@ struct SteelSessionTests {
             let all = parts(type)
             #expect(Set(all).count == all.count && all.first == .felt)
             #expect(Set(all).isSuperset(of: [.plan, .effort, .figures, .coach, .lines, .heart, .zones, .recovery, .muscles, .routines, .notes, .goal]))
-            #expect(SteelDoneGroup.heart.parts(of: type, isLift: false) == [.heart, .zones, .recovery, .drift])
+            // The heart only drifts from a pace.
+            #expect(SteelDoneGroup.heart.parts(of: type, isLift: false) == [.heart, .zones, .recovery] + ([.run, .bike, .triathlon].contains(type) ? [.drift] : []))
         }
         #expect(parts(.swim).contains(.lanes) && parts(.bike).contains(.powerZones) && parts(.run).contains(.kilometres) && parts(.hike).contains(.descent))
         let lift = SteelDoneGroup.session.parts(of: .strength, isLift: true)

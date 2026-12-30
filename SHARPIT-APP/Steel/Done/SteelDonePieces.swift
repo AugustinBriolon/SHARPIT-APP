@@ -14,7 +14,7 @@ nonisolated enum SteelDoneRule {
     /// How far the heart left the pace by the end.
     @MainActor
     static func drift(of recording: SteelRecording) -> SteelWideRule? {
-        guard ![.swim, .hike].contains(recording.detail.type), let drift = recording.stream?.analysis?.hr?.decouplingPct, drift.isFinite else { return nil }
+        guard let drift = recording.stream?.analysis?.hr?.decouplingPct, drift.isFinite else { return nil }
         let note = switch abs(drift) {
         case ..<5: String(localized: "stable jusqu’au bout")
         case ..<10: String(localized: "il monte un peu sur la fin")
