@@ -392,7 +392,7 @@ private enum SteelDemoRecording {
         "narrativeAnalysis":{"headline":"Une vraie sortie d’endurance","narrative":"Ton cœur est resté bas du début à la fin. Tu as gardé la même puissance sur les quarante derniers kilomètres, sans forcer dans les bosses. C’est exactement ce qui construit ton fond."}
         """#
         case "swam": #"""
-        "type":"SWIM","title":"Natation","duration":2700,"load":40,"rpe":3,"swimMetrics":{"distanceM":2200,"avgPaceSecPer100m":113,"avgHr":128,"swolf":87,"lengths":[\#(lengths)]},
+        "type":"SWIM","title":"Natation","duration":2700,"load":40,"rpe":3,"swimMetrics":{"distanceM":2200,"avgPaceSecPer100m":113,"avgHr":146,"swolf":87,"lengths":[\#(lengths)]},
         "plannedSession":{"id":"swim","title":"Natation","analysis":{"complianceScore":95,"verdict":"AS_PLANNED","summary":"Trois blocs réguliers.","strengths":["3 blocs réguliers, entre 1:48 et 1:51"],"improvements":["200 m de plus que prévu"],"recommendation":"La prochaine fois, passe à 4 × 400 m."}}
         """#
         case "lifted": #"""
@@ -447,9 +447,16 @@ private enum SteelDemoRecording {
         let metres = id == "rode" ? 42_100.0 : id == "hiked" ? 11_200 : id == "played" ? 5_840 : 7_410
         var samples: [String] = []
         var path: [String] = []
+        var lived: [Double] = []
+        /// Up within each set, down at each wall: a swim breathes.
+        func swum(_ u: Double) -> Double {
+            let set = u * 5, within = set - set.rounded(.down)
+            return (within < 0.88 ? 128 + 26 * (1 - exp(-within * 5)) : 154 - 46 * (within - 0.88) / 0.12) + 3 * sin(u * 90)
+        }
         for index in 0...count {
             let u = Double(index) / Double(count)
-            let beats = id == "rode" ? 100 + 6 * sin(u * 40) + 4 * u : id == "swam" ? 126 + 14 * sin(u * 18) : 118 + 42 * (1 - exp(-u * 6)) + 4 * sin(u * 30)
+            let beats = id == "rode" ? 100 + 6 * sin(u * 40) + 4 * u : id == "swam" ? swum(u) : 118 + 42 * (1 - exp(-u * 6)) + 4 * sin(u * 30)
+            lived.append(beats)
             let height = id == "hiked" ? 1_500 + 700 * pow(sin(min(1, u * 1.05) * .pi), 1.4) - 420 * u + 40 * sin(u * 21) : 40 + 6 * sin(u * 9)
             let speed = id == "played" ? max(0, 1.8 + 2.9 * sin(u * 130) * sin(u * 17)) : metres / seconds * (1 + 0.1 * sin(u * 24) + 0.12 * (u - 0.5))
             let watts = id == "rode" ? #","watts":\#(101 + 22 * sin(u * 55) + 14 * sin(u * 23))"# : ""
@@ -466,7 +473,9 @@ private enum SteelDemoRecording {
                 #"{"id":"z\#(index + 1)","label":"Zone \#(index + 1)","shortLabel":"Z\#(index + 1)","seconds":\#(zone.1 * seconds),"percent":\#(zone.1 * 100),"min":\#(zone.0.0),"max":\#(zone.0.1.map(String.init) ?? "null")}"#
             }.joined(separator: ",")
         }
-        let heart = zones([(0, 136), (136, 150), (150, 157), (157, 168), (168, nil)], [0.08, 0.18, 0.45, 0.29, 0])
+        // Counted on the very line that is drawn.
+        let bounds: [(Int, Int?)] = [(0, 136), (136, 150), (150, 157), (157, 168), (168, nil)]
+        let heart = zones(bounds, bounds.map { low, high in Double(lived.count { $0 >= Double(low) && $0 < Double(high ?? .max) }) / Double(lived.count) })
         let power = id == "rode" ? #","power":{"normalized":108,"zones":[\#(zones([(0, 95), (95, 130), (130, 156), (156, 182), (182, 208), (208, nil)], [0.33, 0.65, 0.02, 0, 0, 0]))]}"# : ""
         let hasPath = ["ran", "hiked", "raced", "played"].contains(id)
         return try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(#"""

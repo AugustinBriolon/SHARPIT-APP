@@ -10,6 +10,18 @@ struct SteelMuscleLoad: Equatable, Identifiable {
     /// The same colours as the page of the muscles: the more is asked, the more tired it ends.
     var percent: Int { Int((80 - 60 * share).rounded()) }
 
+    /// A muscle's part of the whole session, out of a hundred.
+    struct Portion: Equatable, Identifiable {
+        let muscle: Muscle
+        let percent: Int
+        var id: Muscle { muscle }
+    }
+
+    static func portions(of loads: [SteelMuscleLoad]) -> [Portion] {
+        let whole = loads.reduce(0) { $0 + $1.share }
+        return whole > 0 ? loads.map { Portion(muscle: $0.muscle, percent: Int(($0.share / whole * 100).rounded())) } : []
+    }
+
     /// One exercise's part in a session.
     struct Part {
         var name: String

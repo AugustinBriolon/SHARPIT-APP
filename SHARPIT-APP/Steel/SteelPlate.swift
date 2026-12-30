@@ -2,8 +2,9 @@ import SwiftUI
 
 extension View {
     /// Lays a page on the app's own sheet colour, its text in ink.
-    func steelPage() -> some View {
-        foregroundStyle(SharpitColor.foreground).background { SharpitColor.card.ignoresSafeArea() }
+    /// A page of cards stands on the tinted ground they lift from (`docs/adr/0109`).
+    func steelPage(isOfCards: Bool = false) -> some View {
+        foregroundStyle(SharpitColor.foreground).background { (isOfCards ? SharpitElevatedColor.groupedCanvas : SharpitColor.card).ignoresSafeArea() }
     }
 
     /// What answers a touch: the system's glass, which lights and stretches under the finger.

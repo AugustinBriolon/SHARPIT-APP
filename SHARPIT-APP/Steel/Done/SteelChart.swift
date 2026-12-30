@@ -139,6 +139,16 @@ extension SteelMeasure.Kind {
         case .cadence: String(localized: "Cadence")
         }
     }
+
+    var symbol: String {
+        switch self {
+        case .heart: "heart"
+        case .pace, .swimPace, .speed, .distance: "speedometer"
+        case .power: "bolt"
+        case .climb: "mountain.2"
+        case .cadence: "metronome"
+        }
+    }
 }
 
 /// Which line is shown: the same control on the page and under the open map.

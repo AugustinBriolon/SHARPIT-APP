@@ -8,8 +8,8 @@ struct SteelFeltLine: View {
 
         var name: String {
             switch self {
-            case .effort: String(localized: "L’effort")
-            case .feeling: String(localized: "Tes sensations")
+            case .effort: String(localized: "Effort")
+            case .feeling: String(localized: "Sensations")
             }
         }
 
@@ -86,7 +86,7 @@ struct SteelFeltLine: View {
             // Touched anywhere else, it closes; a drag there still scrolls the page.
             Color.clear.frame(width: 1_200, height: 3_000).contentShape(.rect).onTapGesture(perform: close).position(x: size.width / 2, y: 0)
             // The figures step back: read through, they and the faces blurred each other.
-            Rectangle().fill(SharpitColor.card.opacity(0.94)).frame(width: size.width + 80, height: arc.reach.height + 10).blur(radius: 16)
+            Rectangle().fill(SharpitElevatedColor.groupedCanvas.opacity(0.94)).frame(width: size.width + 80, height: arc.reach.height + 10).blur(radius: 16)
                 .offset(x: -40, y: arc.reach.minY - 10).allowsHitTesting(false)
             SteelFeltFaces(faces: ask.faces, chosen: chosen(ask), aimed: aimed, arc: arc, from: arc.seat(of: ask))
             // Opened by a touch, it is slid along the same way.

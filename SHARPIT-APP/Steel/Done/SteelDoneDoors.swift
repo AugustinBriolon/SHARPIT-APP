@@ -10,12 +10,12 @@ struct SteelDoneDoors: View {
     var body: some View {
         if let routines = store.routines, SessionRoutinesReadout.hasMoves(routines) {
             Button { isOpen = true } label: {
-                SteelItem(name: String(localized: "Avant et après"), note: said(of: routines)) {
-                    SteelPoint()
-                }
+                SteelDoneCard(title: String(localized: "Avant et après"), symbol: "figure.flexibility") {
+                    Text(said(of: routines)).font(SteelType.label).fixedSize(horizontal: false, vertical: true)
+                } accessory: { SteelPoint() }
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .padding(.top, SharpitSpacing.lg)
             .steelPush(item: $isOpen) { _ in
                 SteelRoutinePage(routines: routines, small: small, sport: recording.detail.type) { store.mark($0, as: $1) }
             }
@@ -75,22 +75,13 @@ struct SteelKilometres: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var tall: CGFloat = 42
 
-    private var width: CGFloat { typeSize.isAccessibilitySize ? 48 : 104 }
+    private var width: CGFloat { typeSize.isAccessibilitySize ? 40 : 76 }
 
     var body: some View {
         let rows = others ?? recording.splits, steps = SteelSplits.steps(of: recording)
         let hasHeart = rows.contains { $0.heart != nil }, hasWatts = rows.contains { $0.watts != nil }
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                SteelHead(title: String(localized: "Tes kilomètres"))
-                if steps.count > 1 {
-                    Picker("Découpage", selection: Binding(get: { step ?? steps[0] }, set: cut)) {
-                        ForEach(steps, id: \.self) { Text(verbatim: "\(Int($0 / 1_000)) km").tag($0) }
-                    }
-                    .pickerStyle(.segmented).fixedSize()
-                }
-            }
-            .padding(.bottom, 14)
+        SteelDoneCard(title: String(localized: "Tes kilomètres"), symbol: "ruler") {
+            VStack(alignment: .leading, spacing: 0) {
             line(name: "km", figure: Text(verbatim: recording.detail.type == .bike ? "km/h" : "/km"), heart: hasHeart ? "bpm" : nil, watts: hasWatts ? "W" : nil, climb: "m +")
                 .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.leading, width + 16)
                 .accessibilityHidden(true)
@@ -110,6 +101,14 @@ struct SteelKilometres: View {
                     }
                 }
                 .padding(.leading, width + 16)
+            }
+            }
+        } accessory: {
+            if steps.count > 1 {
+                Picker("Découpage", selection: Binding(get: { step ?? steps[0] }, set: cut)) {
+                    ForEach(steps, id: \.self) { Text(verbatim: "\(Int($0 / 1_000)) km").tag($0) }
+                }
+                .pickerStyle(.segmented).fixedSize()
             }
         }
         .monospacedDigit()

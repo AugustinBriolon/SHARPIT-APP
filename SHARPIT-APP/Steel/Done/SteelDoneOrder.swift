@@ -1,36 +1,59 @@
 import Foundation
 
-/// What follows a session's sentence and figures, the most wanted first: what the athlete has to say, what
-/// the coach says of it, what its sport is really looked at for, then the detail.
+/// The four things a session is read for, always in this order whatever the sport (`docs/adr/0109`).
+nonisolated enum SteelDoneGroup: CaseIterable, Hashable, Sendable {
+    case felt, session, heart, muscles
+    /// What surrounds it: the routines, the athlete's own notes, what it was for.
+    case around
+
+    var title: String? {
+        switch self {
+        case .felt: String(localized: "Ton ressenti")
+        case .session: String(localized: "Ta séance")
+        case .heart: String(localized: "Ton cœur")
+        case .muscles: String(localized: "Tes muscles")
+        case .around: nil
+        }
+    }
+
+    func parts(of type: V1ActivityType, isLift: Bool) -> [SteelDonePart] {
+        switch self {
+        case .felt: [.felt, .pains]
+        case .session: [.plan, .effort, .figures, .coach] + Self.measured(type, isLift: isLift)
+        case .heart: [.heart, .zones, .recovery, .drift]
+        case .muscles: [.muscles]
+        case .around: [.routines, .notes, .goal]
+        }
+    }
+
+    /// What the sport itself is looked at for.
+    private static func measured(_ type: V1ActivityType, isLift: Bool) -> [SteelDonePart] {
+        // A session of weights is told by its sets, whatever the sport it is filed under.
+        if isLift { return [.exercises] }
+        return switch type {
+        case .run: [.lines, .kilometres]
+        case .bike, .triathlon, .strength, .other: [.lines, .powerZones, .kilometres]
+        case .swim: [.lanes, .regularity, .lines]
+        // A hike is its relief.
+        case .hike: [.lines, .descent, .kilometres]
+        }
+    }
+}
+
+/// One card of a session's page.
 nonisolated enum SteelDonePart: Hashable, Sendable {
-    case felt, pains, coach
-    /// The sets of a swim.
-    case lanes
-    /// What was lifted, and the muscles worked.
-    case exercises, muscles
-    case zones, graphs, load, kilometres
+    case felt, pains
+    case plan, effort, figures, coach
+    /// The sets of a swim, and how even they were.
+    case lanes, regularity
+    case exercises
+    /// Every line but the heart's.
+    case lines
+    case powerZones, descent, kilometres
+    case heart, zones, recovery, drift
+    case muscles
     case routines, notes, goal
 
-    /// One sport of a race: what was measured of it. What is said of a session is said of the whole.
-    static func read(of type: V1ActivityType) -> [SteelDonePart] {
-        order(of: type, isLift: false).filter { [.lanes, .zones, .graphs, .kilometres].contains($0) }
-    }
-
-    /// A session of weights is told by its sets, whatever the sport it is filed under.
-    static func order(of type: V1ActivityType, isLift: Bool) -> [SteelDonePart] {
-        let sport: [SteelDonePart] = if isLift {
-            [.exercises, .muscles, .zones, .load]
-        } else {
-            switch type {
-            case .run: [.zones, .graphs, .muscles, .kilometres, .load]
-            // Five kilometres on a road say less than what they cost.
-            case .bike: [.zones, .graphs, .muscles, .load, .kilometres]
-            case .swim: [.lanes, .graphs, .muscles, .load, .zones]
-            // A hike is its relief.
-            case .hike: [.graphs, .muscles, .kilometres, .load, .zones]
-            case .triathlon, .strength, .other: [.zones, .graphs, .muscles, .load, .kilometres]
-            }
-        }
-        return [.felt, .pains, .coach] + sport + [.routines, .notes, .goal]
-    }
+    /// Said of a race as a whole: one of its sports shows what was measured only.
+    var isOfTheWhole: Bool { [.felt, .pains, .plan, .coach, .muscles, .routines, .notes, .goal].contains(self) }
 }

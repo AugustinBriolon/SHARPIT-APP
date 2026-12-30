@@ -73,6 +73,11 @@ struct SteelAsk: View {
     }
 }
 
+extension EnvironmentValues {
+    /// The last row of a card has nothing to be parted from.
+    @Entry var steelIsLastRow = false
+}
+
 /// One line of a list: no box, no rule, no mark in the margin.
 struct SteelItem<Trailing: View>: View {
     let name: String
@@ -85,6 +90,7 @@ struct SteelItem<Trailing: View>: View {
     var opens = false
     @ViewBuilder let trailing: Trailing
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.steelIsLastRow) private var isLast
 
     var body: some View {
         // Side by side, two long words at the largest sizes would break in the middle of a letter.
@@ -107,7 +113,7 @@ struct SteelItem<Trailing: View>: View {
         }
         .padding(.vertical, 8)
         .frame(minHeight: note == nil ? 52 : 60)
-        .overlay(alignment: .bottom) { CliniqueDivider() }
+        .overlay(alignment: .bottom) { if !isLast { CliniqueDivider() } }
         .contentShape(.rect)
     }
 }
@@ -208,16 +214,20 @@ struct SteelWideRule: View {
     let place: Double?
     let usual: ClosedRange<Double>
     let ink: SteelInk
+    /// Off where a card already says it.
+    var isNamed = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            if isNamed { Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
             Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).contentTransition(.numericText()).padding(.top, 1)
             SteelMarks(ink: ink.color, place: place, usual: usual).frame(height: 20).padding(.top, SharpitSpacing.xs)
             Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(name)
+        .accessibilityValue("\(value), \(note)")
     }
 
     /// A session's load against a usual day's, which stands at 1.

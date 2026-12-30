@@ -10,6 +10,8 @@ nonisolated struct SteelRecording: Equatable, Sendable {
     var swim: [SwimInterval]
     /// Kilometre by kilometre, cut once; empty for a sport or a length that has none.
     var splits: [SteelSplits.Row]
+    var pulse: SteelPulse?
+    var recovery: SteelHeartRecovery?
     /// A triathlon's sports, each read as a session of its own, by its place among the legs.
     var legs: [Int: SteelRecording] = [:]
     /// What its map is kept under: a leg has its own.
@@ -28,6 +30,8 @@ nonisolated struct SteelRecording: Equatable, Sendable {
         route = kept.isEmpty ? legRoute : kept
         swim = SwimReadout.intervals(detail.swimLengths)
         splits = SteelSplits.rows(of: detail, samples: stream?.samples ?? [])
+        pulse = SteelPulse(stream?.samples ?? [])
+        recovery = SteelHeartRecovery.best(in: stream?.samples ?? [])
     }
 
     /// What its sport is really looked at for, when the lines do not say it.

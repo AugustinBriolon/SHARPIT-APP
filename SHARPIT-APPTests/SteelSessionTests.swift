@@ -294,17 +294,23 @@ struct SteelSessionTests {
         #expect(try recording("SWIM").splits.isEmpty)
     }
 
-    @Test("Every figure stands once on the page: the load and the effort are said further down")
+    @Test("Every figure stands once on its card, under its name and beside its unit")
     func noFigureIsSaidTwice() throws {
         let run = try recording(metrics: #""distanceM":6000,"avgHr":150,"load":47,"rpe":6,"calories":410"#)
-        let names = run.measures.map(\.unit) + SteelDoneFacts.facts(of: run).map(\.name)
-        #expect(Set(names).count == names.count)
-        #expect(names.contains(String(localized: "dépensées")) && names.contains(String(localized: "battements max")))
-        #expect(!SteelDoneFacts.facts(of: run).contains { $0.value == "47" })
-        #expect(SteelDoneFacts.length(of: run.detail)?.contains(":") == true)
-        // The page opens on a sentence: its name, how far and how long.
-        let sentence = SteelDoneFacts.sentence(of: run)
-        #expect(sentence.hasPrefix(run.detail.said.name) && sentence.contains("6\u{a0}km") && sentence.contains("30:00") && sentence.hasSuffix("."))
+        let figures = SteelDoneFigure.all(of: run)
+        #expect(Set(figures.map(\.name)).count == figures.count)
+        #expect(figures.prefix(3).map(\.name) == ["Durée", "Distance", "Allure moyenne"])
+        #expect(figures.prefix(3).map(\.value) == ["30:00", "6", "5:00"] && figures.prefix(3).map(\.unit) == [nil, "km", "/km"])
+        #expect(figures.contains { $0.name == "Énergie" && $0.value == "410" && $0.unit == "kcal" })
+        // The load has its rule, and the heart's own card its highest.
+        #expect(!figures.contains { $0.value == "47" || $0.name == "Cœur max" })
+    }
+
+    @Test("A figure leaves its unit, a number with a gap in it stays whole")
+    func aFigureLeavesItsUnit() {
+        #expect(SteelDoneFigure("Montée", "25 m") == SteelDoneFigure("Montée", "25", unit: "m"))
+        #expect(SteelDoneFigure("Pas", "12 400").value == "12 400")
+        #expect(SteelDoneFigure("Face à l’objectif", "20 min d’avance", unit: "").unit == nil)
     }
 
     @Test("A line is read by round values that stand where they are drawn")
@@ -345,23 +351,20 @@ struct SteelSessionTests {
         }
     }
 
-    @Test("Every sport asks and hears the coach first, then shows what it is looked at for, and loses nothing")
-    func thePartsHaveAnOrder() {
-        func order(_ type: V1ActivityType, isLift: Bool = false) -> [SteelDonePart] { SteelDonePart.order(of: type, isLift: isLift) }
-        let common: Set<SteelDonePart> = [.felt, .pains, .coach, .zones, .load, .routines, .notes, .goal]
+    @Test("Every sport is read in the same four groups, each card once, and only the session's own changes")
+    func theCardsHaveAnOrder() {
+        func parts(_ type: V1ActivityType, isLift: Bool = false) -> [SteelDonePart] { SteelDoneGroup.allCases.flatMap { $0.parts(of: type, isLift: isLift) } }
         for type in [V1ActivityType.run, .bike, .swim, .hike, .triathlon, .strength, .other] {
-            let parts = order(type)
-            #expect(Set(parts).count == parts.count && common.isSubset(of: parts) && parts.contains(.graphs))
-            #expect(Array(parts.prefix(3)) == [.felt, .pains, .coach])
+            let all = parts(type)
+            #expect(Set(all).count == all.count && all.first == .felt)
+            #expect(Set(all).isSuperset(of: [.plan, .effort, .figures, .coach, .lines, .heart, .zones, .recovery, .muscles, .routines, .notes, .goal]))
+            #expect(SteelDoneGroup.heart.parts(of: type, isLift: false) == [.heart, .zones, .recovery, .drift])
         }
-        // A swim's sets and lines come right after the coach, a run's kilometres before its load.
-        #expect(Array(order(.swim).dropFirst(3).prefix(2)) == [.lanes, .graphs])
-        #expect([V1ActivityType.run, .bike, .swim, .hike, .triathlon].allSatisfy { order($0).contains(.muscles) })
-        #expect(order(.run).firstIndex(of: .kilometres)! < order(.run).firstIndex(of: .load)!)
+        #expect(parts(.swim).contains(.lanes) && parts(.bike).contains(.powerZones) && parts(.run).contains(.kilometres) && parts(.hike).contains(.descent))
+        let lift = SteelDoneGroup.session.parts(of: .strength, isLift: true)
+        #expect(lift.last == .exercises && !lift.contains(.lines))
         // One sport of a race: what was measured, and nothing said of the whole.
-        #expect(SteelDonePart.read(of: .bike) == [.zones, .graphs, .kilometres])
-        let lift = order(.strength, isLift: true)
-        #expect(Array(lift.dropFirst(3).prefix(2)) == [.exercises, .muscles] && common.isSubset(of: lift))
+        #expect(parts(.bike).filter { !$0.isOfTheWhole } == [.effort, .figures, .lines, .powerZones, .kilometres, .heart, .zones, .recovery, .drift])
     }
 
     @Test("Each face is the one under the finger, and a finger gone away answers nothing")
