@@ -89,7 +89,7 @@ struct SteelReadLine: View {
     let held: SteelHeld<Double>
 
     var body: some View {
-        Text(held.value.map { recording.moment(of: measure, at: $0) } ?? measure.summary ?? measure.kind.name)
+        Text(held.value.map { recording.moment(of: measure, at: $0) } ?? measure.summary ?? measure.total)
             .font(SteelType.row).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
     }
 }

@@ -196,7 +196,8 @@ nonisolated enum SteelMeasureReading {
             measure.heat = measure.rise.map { 0.44 + $0 * 0.5 }
         case .distance:
             let speeds = line(of: .speed, through: raw(.speed, in: samples, of: detail.type)) ?? []
-            let (steps, splits) = splits(of: values, samples: samples, type: detail.type)
+            // A match, a surf or a ski run is not cut in kilometres: its speed is drawn as it was.
+            let (steps, splits) = detail.type == .other ? ([], []) : splits(of: values, samples: samples, type: detail.type)
             guard !steps.isEmpty else {
                 guard !speeds.isEmpty else { return SteelMeasure(kind: kind, total: total, unit: unit) }
                 measure.scale = spread(of: speeds, least: 0.4)

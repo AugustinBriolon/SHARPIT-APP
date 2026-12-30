@@ -334,6 +334,15 @@ struct SteelSessionTests {
         #expect(said.hasPrefix(heart.reading(at: 0.5)) && said.contains("15 min") && said.contains("km"))
     }
 
+    @Test("A match's speed is drawn as it was, never as a pace by the kilometre")
+    func aMatchKeepsItsSpeed() throws {
+        let run = try recording()
+        let detail = try JSONDecoder().decode(V1ActivityDetail.self, from: Data(#"{"id":"m","type":"OTHER","sport":"soccer","date":"2026-12-09T18:31:00Z","duration":1800,"measures":{"distanceM":6000,"avgHr":150}}"#.utf8))
+        let line = try #require(SteelRecording(detail: detail, stream: run.stream).measure(.distance))
+        #expect(line.splits.isEmpty && line.isDrawn && Set(line.rise).count > 2)
+        #expect(line.marks.allSatisfy { !$0.label.contains(":") })
+    }
+
     @Test("Longer stretches are offered once the session holds one, and cut from the same recording")
     func theStretchesAreChosen() throws {
         let run = try recording()
