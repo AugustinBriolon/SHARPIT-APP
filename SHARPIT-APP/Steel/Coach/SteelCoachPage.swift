@@ -200,7 +200,7 @@ struct SteelCoachPage: View {
             }
             .scrollTargetLayout()
             .steelColumn(.reading)
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
             .padding(.bottom, 12)
         }
         .scrollPosition($scroll)
@@ -366,7 +366,7 @@ private struct SteelCoachStart: View {
                 .padding(.leading, -8)
             if let offer = day.offer { asking(offer) } else { usual(opening) }
         }
-        .padding(.top, 34)
+        .padding(.top, SharpitSpacing.xl)
     }
 
     /// Today's change of plan, still to be answered: nothing else is brought up beside it.
@@ -377,7 +377,7 @@ private struct SteelCoachStart: View {
             SteelMorningWords(isEasier: offer.isEasier) { ask($0, CoachDiscuss.describe(.morningBrief(trainingDayId: TrainingDayId.today()))) }
                 .modifier(SteelComesIn(isHere: isHere, order: 2))
         }
-        .padding(.top, 14)
+        .padding(.top, SharpitSpacing.md)
         .transition(.opacity)
     }
 
@@ -387,15 +387,15 @@ private struct SteelCoachStart: View {
                 SteelSentence(opening.lead)
                 if let word = opening.word, let question = opening.question { GlassWord(word, size: 30) { ask(question, opening.context) } }
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             .modifier(SteelComesIn(isHere: isHere, order: 0))
-            if let why = opening.why { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10).modifier(SteelComesIn(isHere: isHere, order: 1)) }
+            if let why = opening.why { Text(why).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm).modifier(SteelComesIn(isHere: isHere, order: 1)) }
             if let ends = opening.curveEnds {
                 VStack(spacing: 4) {
                     SteelCurve(values: opening.curve, ink: .moss).frame(height: 84)
                     SteelEnds(from: ends.from, to: ends.to)
                 }
-                .padding(.top, 22)
+                .padding(.top, SharpitSpacing.lg)
                 .modifier(SteelComesIn(isHere: isHere, order: 1))
             }
             if let decided = day.decided {
@@ -403,7 +403,7 @@ private struct SteelCoachStart: View {
                     Text("Décidé aujourd’hui").font(SteelType.note).foregroundStyle(SharpitColor.slate)
                     SteelDecidedRow(decided: decided, open: open)
                 }
-                .padding(.top, 34)
+                .padding(.top, SharpitSpacing.xl)
                 .modifier(SteelComesIn(isHere: isHere, order: 1))
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -416,7 +416,7 @@ private struct SteelCoachStart: View {
                     .modifier(SteelComesIn(isHere: isHere, order: 2 + index))
                 }
             }
-            .padding(.top, 32)
+            .padding(.top, SharpitSpacing.xl)
         }
         .transition(.opacity)
     }

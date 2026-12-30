@@ -10,25 +10,25 @@ struct SteelFirstWeekPage: View {
             switch store.firstWeek {
             case .idle, .generating:
                 SteelQuestion(title: String(localized: "J’écris ta semaine."))
-                rail(store.firstWeekDrafts).padding(.top, 34)
-                rows(store.firstWeekDrafts).padding(.top, 20)
-                if store.firstWeekDrafts.isEmpty { SteelReading(since: store.firstWeekStartedAt).padding(.top, 8) }
+                rail(store.firstWeekDrafts).padding(.top, SharpitSpacing.xl)
+                rows(store.firstWeekDrafts).padding(.top, SharpitSpacing.lg)
+                if store.firstWeekDrafts.isEmpty { SteelReading(since: store.firstWeekStartedAt).padding(.top, SharpitSpacing.xs) }
             case .ready(let summary, let sessions):
                 SteelQuestion(title: SteelFirstWords.week(sessions) + "\n" + String(localized: "ça te va ?"))
-                rail(sessions).padding(.top, 34)
-                rows(sessions).padding(.top, 20)
-                if !summary.isEmpty { Text(summary).steelProse().padding(.top, 18) }
+                rail(sessions).padding(.top, SharpitSpacing.xl)
+                rows(sessions).padding(.top, SharpitSpacing.lg)
+                if !summary.isEmpty { Text(summary).steelProse().padding(.top, SharpitSpacing.md) }
                 aside
             case .unavailable:
                 SteelQuestion(title: String(localized: "Pas de semaine sans le coach IA"), note: String(localized: "Active-le dans Paramètres › Confidentialité, puis demande ta semaine depuis le Plan."))
             case .failed(let message):
                 SteelQuestion(title: String(localized: "Pas de séance cette semaine"))
-                Text(message).font(SteelType.row).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
+                Text(message).font(SteelType.row).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md)
                 SteelButtonFlow {
                     SteelSoftButton(String(localized: "Corriger mes réponses"), symbol: "figure.stand") { store.revise(.injuries) }
                     SteelSoftButton(String(localized: "Réessayer"), symbol: "arrow.clockwise") { store.startFirstWeek() }
                 }
-                .padding(.top, 24)
+                .padding(.top, SharpitSpacing.lg)
             }
         }
         .animation(.spring(duration: 0.5, bounce: 0.2), value: store.firstWeekDrafts.count)
@@ -80,7 +80,7 @@ struct SteelFirstWeekPage: View {
     @ViewBuilder
     private var aside: some View {
         if !store.firstWeekSetAside.isEmpty {
-            SteelHead(title: String(localized: "Écartées")).padding(.top, 26)
+            SteelHead(title: String(localized: "Écartées")).padding(.top, SharpitSpacing.lg)
             ForEach(Array(store.firstWeekSetAside.enumerated()), id: \.offset) { _, entry in
                 SteelItem(entry.session.title, note: entry.reason ?? String(localized: "Écartée par le contrôle de sécurité."))
             }
@@ -132,19 +132,19 @@ struct SteelWrittenPage: View {
         let steps = session.breakdown?.steps ?? []
         let item = V1PlannedSessionItem(id: session.id, date: TrainingDayId.date(session.date) ?? .now, title: session.title, type: session.type.rawValue, durationMin: Int(session.durationMin), intensity: session.intensity, breakdown: session.breakdown)
         SteelLeaf(small: Self.day(session)) {
-            SteelTitle(sport: session.type) { SteelSentence(SteelSessionReading.titled(session.title, sport: session.type).name, size: 30) }.padding(.top, 10)
-            SteelSentence(SteelWords.longDuration(Int(session.durationMin.rounded())), size: 40).padding(.top, 14)
-            if let shape = SteelLegReading.shape(of: SteelLegReading.legs(of: item)) { SteelLine(shape: shape, height: 96).padding(.top, 18) }
-            if !session.description.isEmpty { Text(session.description).steelProse().padding(.top, 20) }
+            SteelTitle(sport: session.type) { SteelSentence(SteelSessionReading.titled(session.title, sport: session.type).name, size: 30) }.padding(.top, SharpitSpacing.sm)
+            SteelSentence(SteelWords.longDuration(Int(session.durationMin.rounded())), size: 40).padding(.top, SharpitSpacing.md)
+            if let shape = SteelLegReading.shape(of: SteelLegReading.legs(of: item)) { SteelLine(shape: shape, height: 96).padding(.top, SharpitSpacing.md) }
+            if !session.description.isEmpty { Text(session.description).steelProse().padding(.top, SharpitSpacing.lg) }
             VStack(spacing: 2) {
                 ForEach(steps, id: \.key) { step in
                     SteelItem((step.repeatCount > 1 ? "\(step.repeatCount) × " : "") + step.label, step.target ?? "", note: step.detail)
                 }
             }
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             if let why = session.rationale, !why.isEmpty {
-                SteelHead(title: String(localized: "Pourquoi")).padding(.top, 26)
-                Text(why).steelProse().padding(.top, 4)
+                SteelHead(title: String(localized: "Pourquoi")).padding(.top, SharpitSpacing.lg)
+                Text(why).steelProse().padding(.top, SharpitSpacing.xxs)
             }
         }
     }

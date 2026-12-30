@@ -20,7 +20,7 @@ struct SteelAnswer<Says: View>: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             says
         }
-        .padding(.top, 8)
+        .padding(.top, SharpitSpacing.xs)
     }
 }
 
@@ -59,7 +59,7 @@ struct SteelPart<Content: View>: View {
             SteelHead(title: title, trailing: trailing)
             content
         }
-        .padding(.top, 36)
+        .padding(.top, SharpitSpacing.xl)
     }
 }
 

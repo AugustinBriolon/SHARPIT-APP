@@ -23,15 +23,15 @@ struct SteelCorrectPage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Corriger la séance")) {
-            title.padding(.top, 8)
-            VStack(alignment: .leading, spacing: 0) { moment }.padding(.top, 14)
+            title.padding(.top, SharpitSpacing.xs)
+            VStack(alignment: .leading, spacing: 0) { moment }.padding(.top, SharpitSpacing.md)
             if draft.measuresDistance || draft.measuresElevation || draft.measuresHeartRate { SteelPart(title: String(localized: "Ses chiffres")) { figures } }
             if draft.isStrength { SteelPart(title: String(localized: "Tes exercices")) { lifts } }
             SteelPart(title: String(localized: "Notes")) {
                 TextField("Ce qu’il faut retenir de la séance", text: $draft.notes, prompt: Text("Ce qu’il faut retenir de la séance").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                    .font(SteelType.label).lineLimit(3...8).padding(18).steelTile(in: .rect(cornerRadius: 26)).padding(.top, 10)
+                    .font(SteelType.label).lineLimit(3...8).padding(18).steelTile(in: .rect(cornerRadius: SharpitRadius.large)).padding(.top, SharpitSpacing.sm)
             }
-            if let missing = draft.missingRequirement { Text(missing).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 18) }
+            if let missing = draft.missingRequirement { Text(missing).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         } action: {
             // Nothing to keep until something changes: greyed, it only covered the page.
             if draft != original {
@@ -129,6 +129,6 @@ struct SteelCorrectPage: View {
             SteelLiftRow(name: exercise.name, catalogId: exercise.exerciseCatalogId, note: SteelLiftWords.load(exercise)) { SteelItemValue(text: SteelLiftWords.dose(exercise)) }
         }
         SteelSoftButton(draft.exercises.isEmpty ? String(localized: "Choisir les exercices") : String(localized: "Les changer"), symbol: draft.exercises.isEmpty ? "plus" : nil) { isLifting = true }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
     }
 }

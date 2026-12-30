@@ -22,17 +22,17 @@ struct SteelMePage: View {
         let athlete = store.athlete
         let sports = PracticedSportCatalog.ordered(athlete.practicedSports?.sports ?? [])
         SteelLeaf(small: String(localized: "Toi")) {
-            head(athlete).padding(.top, 10)
+            head(athlete).padding(.top, SharpitSpacing.sm)
             VStack(spacing: 0) {
                 if !PracticedSportCatalog.isStrengthOnly(sports) {
                     door(.thresholds, String(localized: "Tes seuils"), "gauge.with.needle", .copper, opens: true) {
                         SteelItemValue(text: athlete.runThresholdPaceSecPerKm.map { String(localized: "\(ProfileFieldFormat.pace($0)) au km") } ?? "")
                     }
                 }
-                door(.availability, String(localized: "Tes disponibilités"), "calendar", .azure, says: days(athlete)) {
+                door(.availability, String(localized: "Tes disponibilités"), "calendar", .azure, says: days(athlete), opens: true) {
                     SteelWeekDots(isFree: V1TrainingAvailability.weekdaysMondayFirst.map { athlete.trainingAvailability?.openWeekdays.contains($0) == true })
                 }
-                door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: SteelMeWords.sports(sports) ?? "") {
+                door(.equipment, String(localized: "Tes sports et ton matériel"), "dumbbell.fill", .plum, says: SteelMeWords.sports(sports) ?? "", opens: true) {
                     SteelStack(ids: sports, most: 3) { SteelSportSign(sport: $0) }
                 }
                 door(.health, String(localized: "Ta santé"), "heart.fill", .rose, opens: true) { EmptyView() }
@@ -40,16 +40,16 @@ struct SteelMePage: View {
                 away(String(localized: "Ce que je retiens"), "brain.fill", .rose) { open(.memory) }
                 if store.features.isOn(.nutrition) { away(String(localized: "Tes aliments"), "fork.knife", .flame) { open(.ownFoods) } }
             }
-            .padding(.top, 26)
-            SteelHead(title: String(localized: "L’app")).padding(.top, 28)
+            .padding(.top, SharpitSpacing.lg)
+            SteelHead(title: String(localized: "L’app")).padding(.top, SharpitSpacing.xl)
             VStack(spacing: 0) {
-                door(.sources, String(localized: "Tes sources"), "link", .sky, says: linked) {
+                door(.sources, String(localized: "Tes sources"), "link", .sky, says: linked, opens: true) {
                     SteelStack(ids: sources.map(\.rawValue)) { id in
                         if let source = ManagedSource(rawValue: id) { ProviderLogo(provider: source.logo).scaleEffect(0.62).frame(maxWidth: .infinity, maxHeight: .infinity).background(SharpitColor.tile) }
                     }
                 }
                 door(.notifications, String(localized: "Je te préviens"), "bell.fill", .gold, opens: true) { SteelItemValue(text: notified) }
-                door(.features, String(localized: "Ce que tu suis"), "eye.fill", .moss, says: followed) {
+                door(.features, String(localized: "Ce que tu suis"), "eye.fill", .moss, says: followed, opens: true) {
                     SteelStack(ids: SharpitFeature.allCases.filter { store.features.isOn($0) }.map(\.rawValue)) { id in
                         if let feature = SharpitFeature(rawValue: id) {
                             let sign = Self.sign(feature)
@@ -61,11 +61,11 @@ struct SteelMePage: View {
                 look
             }
             if store.languageChosen != AppLanguage.chosenAtLaunch {
-                Text("Ferme puis rouvre SharpIt pour passer à cette langue.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                Text("Ferme puis rouvre SharpIt pour passer à cette langue.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
             }
-            SteelHead(title: String(localized: "Ton compte")).padding(.top, 28)
+            SteelHead(title: String(localized: "Ton compte")).padding(.top, SharpitSpacing.xl)
             VStack(spacing: 0) {
-                door(.pro, "SharpIt Pro", "sparkles", .indigo) { SteelItemValue(text: pro?.isPro == true ? String(localized: "actif") : "") }
+                door(.pro, "SharpIt Pro", "sparkles", .indigo, opens: true) { SteelItemValue(text: pro?.isPro == true ? String(localized: "actif") : "") }
                 door(.privacy, String(localized: "Tes données"), "hand.raised.fill", .azure, opens: true) { EmptyView() }
                 door(.feedback, String(localized: "Donner un avis"), "square.and.pencil", .moss, opens: true) { EmptyView() }
                 away(String(localized: "Se déconnecter"), "rectangle.portrait.and.arrow.right", .slate, opens: false) { isLeaving = true }
@@ -73,7 +73,7 @@ struct SteelMePage: View {
             #if DEBUG
             pieces
             #endif
-            Text("SharpIt \(AppVersion.display)").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 18)
+            Text("SharpIt \(AppVersion.display)").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md)
         }
         .steelPush(item: $leaf) { route in
             SteelMeLeafPage(store: store, route: route, open: open)
@@ -108,11 +108,11 @@ struct SteelMePage: View {
                     if let body = SteelMeWords.body(birth: athlete.birthDate, height: athlete.heightCm) { Text(body).font(SteelType.label).foregroundStyle(SharpitColor.slate) }
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(SharpitColor.slate)
+                SteelPoint()
             }
             .multilineTextAlignment(.leading)
             .padding(16)
-            .steelGlass(in: .rect(cornerRadius: 28))
+            .steelGlass(in: .rect(cornerRadius: SharpitRadius.large))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -237,7 +237,7 @@ struct SteelMeLeafPage: View {
         case .features: SteelFollowedPage(store: store)
         case .privacy: SteelDataPage(store: store)
         case .feedback: SteelOpinionPage(tokenProvider: store.tokenProvider)
-        case .pro: if let pro { SteelStandingPage(store: pro) } else { SteelLeaf(small: "SharpIt Pro") { SteelSentence(String(localized: "SharpIt Pro est indisponible pour le moment."), size: 26).padding(.top, 8) } }
+        case .pro: if let pro { SteelStandingPage(store: pro) } else { SteelLeaf(small: "SharpIt Pro") { SteelSentence(String(localized: "SharpIt Pro est indisponible pour le moment."), size: 26).padding(.top, SharpitSpacing.xs) } }
         // They live elsewhere in the app, or on « Toi » itself: the shell opens them there.
         case .goals, .coachMemory, .ownFoods, .density, .language: SteelMePage(store: store, open: open)
         }

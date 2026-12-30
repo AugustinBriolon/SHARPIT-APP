@@ -7,9 +7,9 @@ struct SteelSourceOrderPage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Ordre des sources")) {
-            SteelSentence(String(localized: "La première fait foi, les suivantes comblent ses trous."), size: 26).padding(.top, 8)
+            SteelSentence(String(localized: "La première fait foi, les suivantes comblent ses trous."), size: 26).padding(.top, SharpitSpacing.xs)
             ForEach(store.orderable) { sourceClass in
-                SteelHead(title: sourceClass.label).padding(.top, 30).padding(.bottom, 2)
+                SteelHead(title: sourceClass.label).padding(.top, SharpitSpacing.xl).padding(.bottom, 2)
                 SteelSourceRanking(sourceClass: sourceClass, saved: store.ranking(in: sourceClass)) { order in
                     Task { await store.setOrder(order, in: sourceClass.id) }
                 }

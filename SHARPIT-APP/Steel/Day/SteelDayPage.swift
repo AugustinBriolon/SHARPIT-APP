@@ -107,10 +107,10 @@ struct SteelDayPage: View {
                 }
                 SteelGaugeRow(gauges: store.gauges(on: day).followed(features)) { kind in
                     open(.gauge(kind))
-                }.padding(.top, 6)
-                SteelCredit().frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 6)
+                }.padding(.top, SharpitSpacing.xs)
+                SteelCredit().frame(maxWidth: .infinity, alignment: .trailing).padding(.top, SharpitSpacing.xs)
             } trailing: {
-                below(facts: facts, day: day).padding(.top, 34)
+                below(facts: facts, day: day).padding(.top, SharpitSpacing.xl)
             }
                 if sizeClass == .regular { week(around: date(of: day)).padding(.top, 44) }
             }
@@ -186,7 +186,7 @@ struct SteelDayPage: View {
                 Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: 212).padding(.top, 9) // clear of the hours at this height
             }
             if sentence.canUndo {
-                GlassWord(String(localized: "Annuler"), size: 16) { Task { if await store.settle(.undo) { open(.planChanged) } } }.padding(.top, 4)
+                GlassWord(String(localized: "Annuler"), size: 16) { Task { if await store.settle(.undo) { open(.planChanged) } } }.padding(.top, SharpitSpacing.xxs)
             }
         }
         .multilineTextAlignment(.center)
@@ -303,7 +303,7 @@ struct SteelSessionLine: View {
                         }
                     }
                     if let line = decided.map({ $0.direction == .down ? String(localized: "Allégée avec ton coach") : String(localized: "Renforcée avec ton coach") }) ?? session.detail { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
-                    if session.state == .ahead, let shape = session.shape { SteelLine(shape: shape).padding(.top, 8) }
+                    if session.state == .ahead, let shape = session.shape { SteelLine(shape: shape).padding(.top, SharpitSpacing.xs) }
                 }
                 .frame(minHeight: 44, alignment: .leading)
             }

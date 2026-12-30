@@ -23,8 +23,8 @@ struct SteelRoutinePage: View {
 
     var body: some View {
         SteelLeaf(small: small) {
-            part(.warmup, routines.warmup, lead: before).padding(.top, 8)
-            part(.cooldown, routines.cooldown, lead: String(localized: "Après,")).padding(.top, 28)
+            part(.warmup, routines.warmup, lead: before).padding(.top, SharpitSpacing.xs)
+            part(.cooldown, routines.cooldown, lead: String(localized: "Après,")).padding(.top, SharpitSpacing.xl)
         }
     }
 

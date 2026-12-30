@@ -84,7 +84,7 @@ struct SteelTimeline: View {
             SteelAxis(ticks: ticks(cut))
             if spans.count > 1 {
                 Picker("Durée", selection: reach ?? $own) { ForEach(spans) { Text($0.name).tag($0) } }
-                    .pickerStyle(.segmented).padding(.top, 6)
+                    .pickerStyle(.segmented).padding(.top, SharpitSpacing.xs)
             }
         }
         .onChange(of: span) { finger = nil }

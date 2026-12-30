@@ -14,20 +14,20 @@ struct SteelKitPage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Tes sports et ton matériel")) {
-            SteelSentence(String(localized: "Tu fais quoi ?"), size: 30).padding(.top, 10)
-            SteelSportGrid(chosen: sports, touch: touch).padding(.top, 22).disabled(!store.isRead)
-            if refused { Text("Garde au moins un sport d'endurance : SharpIt construit tes plans dessus.").steelProse().padding(.top, 14) }
+            SteelSentence(String(localized: "Tu fais quoi ?"), size: 30).padding(.top, SharpitSpacing.sm)
+            SteelSportGrid(chosen: sports, touch: touch).padding(.top, SharpitSpacing.lg).disabled(!store.isRead)
+            if refused { Text("Garde au moins un sport d'endurance : SharpIt construit tes plans dessus.").steelProse().padding(.top, SharpitSpacing.md) }
             if sports.contains("strength") {
                 SteelAsk(lead: String(localized: "Tu te renforces"), word: Self.words(venue) + ".", choices: [V1AthleteEquipment.StrengthVenue.both, .home, .gym, .bodyweight].map { place in
                     SteelChoice(title: Self.words(place).capitalizedStart, isChosen: place == venue) { keep(venue: place, owned: owned) }
                 })
-                .padding(.top, 34)
+                .padding(.top, SharpitSpacing.xl)
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(PracticedSportCatalog.equipmentSports(for: sports)) { sport in
                     let items = EquipmentCatalog.items(for: sport, venue: venue)
                     if !items.isEmpty {
-                        SteelHead(title: sport.label).padding(.top, 26).padding(.bottom, 4)
+                        SteelHead(title: sport.label).padding(.top, SharpitSpacing.lg).padding(.bottom, 4)
                         ForEach(items, content: tool)
                     }
                 }

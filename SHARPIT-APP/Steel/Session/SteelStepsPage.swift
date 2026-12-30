@@ -28,10 +28,10 @@ struct SteelStepsPage: View {
     var body: some View {
         let legs = SteelLegReading.legs(of: edit.item, steps: steps)
         SteelLeaf(small: small) {
-            SteelSentence(title(of: legs), size: 26).padding(.top, 8).contentTransition(.numericText())
+            SteelSentence(title(of: legs), size: 26).padding(.top, SharpitSpacing.xs).contentTransition(.numericText())
             if SteelLegReading.shape(of: legs) != nil {
                 SteelEffortLine(legs: legs, picked: legs.first { $0.block == picked }?.id, span: legs.reduce(0) { $0 + $1.width }, height: 110)
-                    .padding(.top, 18)
+                    .padding(.top, SharpitSpacing.md)
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(steps.blocks) { block in
@@ -39,11 +39,11 @@ struct SteelStepsPage: View {
                         .zIndex(held == block.id || picked == block.id ? 1 : 0)
                 }
             }
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             .zIndex(1)
             SteelSoftButton(String(localized: "Ajouter une étape"), symbol: "plus", action: add)
                 .disabled(steps.blocks.count >= EnduranceStepsDraft.maxBlocks)
-                .padding(.top, 14)
+                .padding(.top, SharpitSpacing.md)
         } action: {
             Button("Garder") {
                 keep(steps)

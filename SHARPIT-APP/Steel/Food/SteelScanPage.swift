@@ -26,16 +26,16 @@ struct SteelScanPage: View {
 
     var body: some View {
         SteelLeaf(small: SteelFoodWords.meal(meal)) {
-            SteelSentence(String(localized: "Vise le code-barres."), size: 26).padding(.top, 8)
-            window.padding(.top, 16)
-            result.padding(.top, 18)
+            SteelSentence(String(localized: "Vise le code-barres."), size: 26).padding(.top, SharpitSpacing.xs)
+            window.padding(.top, SharpitSpacing.md)
+            result.padding(.top, SharpitSpacing.md)
             HStack(spacing: 10) {
                 if isAllowed == true {
                     SteelSoftButton(isLit ? String(localized: "Éteindre") : String(localized: "Lampe"), symbol: isLit ? "flashlight.off.fill" : "flashlight.on.fill") { if BarcodeScannerView.setTorch(!isLit) { isLit.toggle() } }
                 }
                 SteelSoftButton(String(localized: "Taper le code"), symbol: "keyboard") { isTyping = true }
             }
-            .padding(.top, 20)
+            .padding(.top, SharpitSpacing.lg)
         }
         .steelPush(item: $leaf) { leaf in
             Group {
@@ -58,13 +58,13 @@ struct SteelScanPage: View {
 
     private var window: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black)
+            RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous).fill(Color.black)
             // Out of sight under a page opened from here, the camera rests.
             if isAllowed == true, leaf == nil {
                 GeometryReader { proxy in
                     BarcodeScannerView(aim: CGRect(origin: .zero, size: proxy.size).insetBy(dx: 24, dy: proxy.size.height * 0.22)) { code in Task { await look(code) } }
                 }
-                .clipShape(.rect(cornerRadius: 24))
+                .clipShape(.rect(cornerRadius: SharpitRadius.panel))
             } else if isAllowed == false {
                 VStack(spacing: 14) {
                     Text("L’appareil photo n’est pas autorisé.").font(SteelType.label).foregroundStyle(.white)
@@ -132,10 +132,10 @@ private struct SteelCodeEntry: View {
         VStack(alignment: .leading, spacing: 16) {
             TextField("Le code", text: $code, prompt: Text(verbatim: "3017620422003").foregroundStyle(SharpitColor.slate.opacity(0.45)))
                 .font(SteelType.fixed(32, weight: .semibold)).monospacedDigit().keyboardType(.numberPad).focused($isWriting).lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.horizontal, 18).frame(minHeight: 64).steelTile(in: .rect(cornerRadius: 18))
+                .padding(.horizontal, 18).frame(minHeight: 64).steelTile(in: .rect(cornerRadius: SharpitRadius.inset))
             Button("Chercher", action: search).buttonStyle(.steelTempered).disabled(code.isEmpty)
         }
-        .padding(.horizontal, 24).padding(.top, 28)
+        .padding(.horizontal, 24).padding(.top, SharpitSpacing.xl)
         .frame(maxHeight: .infinity, alignment: .top)
         .onAppear { isWriting = true }
     }

@@ -38,10 +38,10 @@ struct SteelWholeSessionPage: View {
         // Asked in the words of a new session: the server wants the déroulé of a sport it is given.
         let kept = SteelSessionWords.told(draft, from: original), missing = kept.missingRequirement(editing: original)
         SteelLeaf(small: String(localized: "Modifier la séance")) {
-            title.padding(.top, 8)
-            VStack(alignment: .leading, spacing: 0) { moment }.padding(.top, 14)
+            title.padding(.top, SharpitSpacing.xs)
+            VStack(alignment: .leading, spacing: 0) { moment }.padding(.top, SharpitSpacing.md)
             if draft.isStrength { SteelPart(title: String(localized: "Tes exercices")) { lifts } } else { SteelPart(title: String(localized: "Le déroulé")) { course } }
-            if let missing { Text(missing).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 18) }
+            if let missing { Text(missing).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         } action: {
             if draft != original {
                 Button("Garder") {
@@ -148,7 +148,7 @@ struct SteelWholeSessionPage: View {
     private var course: some View {
         if draft.sport == original.sport {
             if draft.steps != nil {
-                SteelSoftButton(String(localized: "Changer les étapes"), symbol: "list.bullet") { inner = .steps }.padding(.top, 14)
+                SteelSoftButton(String(localized: "Changer les étapes"), symbol: "list.bullet") { inner = .steps }.padding(.top, SharpitSpacing.md)
             } else if original.hasStructuredSteps {
                 note(String(localized: "Les étapes détaillées du coach restent telles quelles."))
             }
@@ -156,11 +156,11 @@ struct SteelWholeSessionPage: View {
             note(String(localized: "Changer de sport retire les étapes détaillées du coach."))
         }
         TextField("Ce que tu veux garder en tête", text: $draft.description, prompt: Text("Ce que tu veux garder en tête").foregroundStyle(SteelColor.prompt), axis: .vertical)
-            .font(SteelType.label).lineLimit(3...8).padding(18).steelTile(in: .rect(cornerRadius: 26)).padding(.top, 14)
+            .font(SteelType.label).lineLimit(3...8).padding(18).steelTile(in: .rect(cornerRadius: SharpitRadius.large)).padding(.top, SharpitSpacing.md)
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+        Text(text).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
     }
 
     @ViewBuilder
@@ -169,7 +169,7 @@ struct SteelWholeSessionPage: View {
             SteelLiftRow(name: exercise.name, catalogId: exercise.exerciseCatalogId, note: SteelLiftWords.load(exercise)) { SteelItemValue(text: SteelLiftWords.dose(exercise)) }
         }
         SteelSoftButton(draft.exercises.isEmpty ? String(localized: "Choisir les exercices") : String(localized: "Les changer"), symbol: draft.exercises.isEmpty ? "plus" : nil) { inner = .exercises }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
     }
 }
 

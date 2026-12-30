@@ -73,10 +73,10 @@ struct SteelLinkSheet: View {
         VStack(spacing: 0) {
             SteelSentence(SteelLinkWords.title(source, stage), size: 28).accessibilityAddTraits(.isHeader)
             if let note = isKept ? kept : SteelLinkWords.note(source, stage, hasHistory: links.isLinked(.strava) || links.isLinked(.appleHealth)) {
-                Text(note).font(SteelType.label).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                Text(note).font(SteelType.label).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
             }
-            if let step = SteelLinkWords.step(source, stage) { SteelLinkStep(title: step.title, detail: step.detail).padding(.top, 22) }
-            if stage == .ready || stage.isWorking { promises.padding(.top, 26) }
+            if let step = SteelLinkWords.step(source, stage) { SteelLinkStep(title: step.title, detail: step.detail).padding(.top, SharpitSpacing.lg) }
+            if stage == .ready || stage.isWorking { promises.padding(.top, SharpitSpacing.lg) }
         }
     }
 
@@ -144,7 +144,7 @@ private struct SteelLinkStep: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .steelTile(in: .rect(cornerRadius: 20, style: .continuous))
+        .steelTile(in: .rect(cornerRadius: SharpitRadius.panel, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

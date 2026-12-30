@@ -56,8 +56,8 @@ struct SteelRoutePlate: View, Animatable {
         // Over the frame, never in it: the streets are wider than the plate.
         .overlay { if let ground { streets(ground).scaleEffect(scale).transition(.opacity) } }
         .background(SharpitColor.tile)
-        .clipShape(.rect(cornerRadius: 20, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1) }
+        .clipShape(.rect(cornerRadius: SharpitRadius.panel, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous).strokeBorder(SharpitColor.divider, lineWidth: 1) }
         .overlay {
             if let ground { SteelRouteDrawing(way: ground.way, morph: morph, blend: blend, run: run, finger: finger, scale: scale).transition(.opacity) }
         }

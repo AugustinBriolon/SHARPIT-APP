@@ -43,9 +43,9 @@ struct SteelSleepPage: View {
             SteelAnswer(value: SteelBodyWords.minutes(minutes), of: String(localized: "sur \(SteelBodyWords.minutes(sleep.targetMin))")) {
                 SteelWhy(lead: "", word: (SteelBodyWords.night(sleep) ?? String(localized: "ta nuit.")).capitalizedStart, reasons: reasons(sleep), size: 22)
             }
-            night(sleep).padding(.top, 18)
+            night(sleep).padding(.top, SharpitSpacing.md)
             let figures = SteelNightFigures.facts(sleep, wakings: store.courses[sleep.trainingDayId]?.wakings)
-            if !figures.isEmpty { SteelFacts(facts: figures).padding(.top, 26) }
+            if !figures.isEmpty { SteelFacts(facts: figures).padding(.top, SharpitSpacing.lg) }
             } trailing: {
                 tonight(sleep)
                 habits(sleep)
@@ -56,7 +56,7 @@ struct SteelSleepPage: View {
             if sleep == nil {
                 SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta nuit")) { Task { await store.day.read(day) } }
             } else {
-                SteelSentence(sleep?.nightStatus == .pending ? String(localized: "Ta nuit n’est pas encore arrivée.") : String(localized: "Pas de nuit enregistrée."), size: 26).padding(.top, 8)
+                SteelSentence(sleep?.nightStatus == .pending ? String(localized: "Ta nuit n’est pas encore arrivée.") : String(localized: "Pas de nuit enregistrée."), size: 26).padding(.top, SharpitSpacing.xs)
             }
             if let sleep {
                 tonight(sleep)
@@ -101,7 +101,7 @@ struct SteelSleepPage: View {
                 stages(sleep.stages)
             }
             // Never passed off as read: the watch's course reaches the iPhone through Apple Health only.
-            if course?.isEstimate == true { Text("Déroulé estimé : ta montre ne l’a pas donné à Apple Santé.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
+            if course?.isEstimate == true { Text("Déroulé estimé : ta montre ne l’a pas donné à Apple Santé.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
         }
     }
 
@@ -144,12 +144,12 @@ struct SteelSleepPage: View {
                     more.flatMap { $0.debtBoostMin >= 5 ? (String(localized: "+ \(SteelBodyWords.minutes($0.debtBoostMin)) de dette"), String(localized: "Tes dernières nuits")) : nil },
                     more.flatMap { $0.strainBoostMin >= 5 ? (String(localized: "+ \(SteelBodyWords.minutes($0.strainBoostMin)) d’effort"), String(localized: "Ta journée d’entraînement")) : nil },
                 ].compactMap(\.self), size: 22)
-                .padding(.top, 8)
+                .padding(.top, SharpitSpacing.xs)
                 if let need {
                     Text((more?.debtBoostMin ?? 0) >= 5
                         ? String(localized: "\(SteelBodyWords.minutes(need)) à dormir, dont \(SteelBodyWords.minutes(more?.debtBoostMin ?? 0)) pour rattraper ta dette.")
                         : String(localized: "\(SteelBodyWords.minutes(need)) à dormir."))
-                        .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+                        .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
                 }
             }
         }
@@ -188,7 +188,7 @@ struct SteelSleepPage: View {
                 points: store.track(.sleep, on: sleep.trainingDayId), ink: .sky, look: .bars, aim: sleep.targetMin, says: SteelBodyWords.minutes,
                 chosen: Binding(get: { sleep.trainingDayId }, set: { turned = $0 }), reach: $reach
             )
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
         }
     }
 

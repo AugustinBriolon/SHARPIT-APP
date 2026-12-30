@@ -50,7 +50,7 @@ struct SteelBatteryPart: View {
                         read(place)
                         glances += 1
                     })
-                    .padding(.top, 12)
+                    .padding(.top, SharpitSpacing.sm)
                 }
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(shown) { figure in

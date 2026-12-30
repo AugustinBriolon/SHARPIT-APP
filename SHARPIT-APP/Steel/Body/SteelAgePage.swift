@@ -10,16 +10,16 @@ struct SteelAgePage: View {
         SteelLeaf(small: String(localized: "Âge du corps")) {
             if let age = store.overview?.synthesis.biologicalAge {
                 let years = Int(age.years.rounded())
-                SteelWhy(lead: String(localized: "Ton corps a"), word: String(localized: "\(years) ans."), reasons: reasons(age)).padding(.top, 8)
-                Text("\(years)").font(SteelType.font(84, weight: .semibold, relativeTo: .largeTitle)).tracking(-3).frame(maxWidth: .infinity).padding(.top, 6)
+                SteelWhy(lead: String(localized: "Ton corps a"), word: String(localized: "\(years) ans."), reasons: reasons(age)).padding(.top, SharpitSpacing.xs)
+                Text("\(years)").font(SteelType.font(84, weight: .semibold, relativeTo: .largeTitle)).tracking(-3).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xs)
                     .dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
                 if let civil = age.chronologicalYears { rule(age, civil: civil) }
-                past.padding(.top, 34)
-                movers(age).padding(.top, 34)
-                surer(age).padding(.top, 26)
-                Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 26)
+                past.padding(.top, SharpitSpacing.xl)
+                movers(age).padding(.top, SharpitSpacing.xl)
+                surer(age).padding(.top, SharpitSpacing.lg)
+                Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
             } else {
-                SteelSentence(BiologicalAgeReadout.requirements, size: 22).padding(.top, 8)
+                SteelSentence(BiologicalAgeReadout.requirements, size: 22).padding(.top, SharpitSpacing.xs)
             }
         }
         .steelSheet(isPresented: $isImporting) {

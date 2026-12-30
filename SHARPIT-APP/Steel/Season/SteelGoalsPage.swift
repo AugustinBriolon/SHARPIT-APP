@@ -19,17 +19,17 @@ struct SteelGoalsPage: View {
     var body: some View {
         let others = store.ahead.filter { $0.kind != .race }
         SteelLeaf(small: String(localized: "Tes objectifs")) {
-            sentence.padding(.top, 8)
+            sentence.padding(.top, SharpitSpacing.xs)
             SteelSeasonAsk(goals: store.goals, asksConflictFirst: true, openGoal: show)
             if !races.isEmpty {
-                SteelGoalLevels(races: races, open: show, actions: actions) { race, role in store.goals.setPriority(role.priority, of: race) }.padding(.top, 6)
+                SteelGoalLevels(races: races, open: show, actions: actions) { race, role in store.goals.setPriority(role.priority, of: race) }.padding(.top, SharpitSpacing.xs)
             }
             if !others.isEmpty {
-                SteelHead(title: String(localized: "Sans course")).padding(.top, 30).padding(.bottom, 2)
+                SteelHead(title: String(localized: "Sans course")).padding(.top, SharpitSpacing.xl).padding(.bottom, 2)
                 ForEach(others) { goal in row(goal, value: goal.progressFraction.map { "\(Int(($0 * 100).rounded())) %" } ?? "", note: SteelGoalWords.ahead(goal)) }
             }
             if !store.behind.isEmpty {
-                SteelHead(title: String(localized: "Atteints")).padding(.top, 30).padding(.bottom, 2)
+                SteelHead(title: String(localized: "Atteints")).padding(.top, SharpitSpacing.xl).padding(.bottom, 2)
                 ForEach(store.behind) { goal in row(goal, value: goal.result?.durationSec.map(SteelSeasonWords.time) ?? "", note: SteelGoalWords.after(goal)) }
             }
         }

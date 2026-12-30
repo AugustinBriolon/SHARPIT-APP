@@ -61,21 +61,21 @@ struct SteelJournalPage: View {
                 SteelSentence(String(localized: "Je n’arrive pas à le lire,"), size: 26)
                 GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
             }
-            .padding(.top, 8)
-            Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+            .padding(.top, SharpitSpacing.xs)
+            Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
         case .loading where !store.hasReadPrefs:
-            SteelSentence(String(localized: "Je lis ta journée"), size: 26).padding(.top, 8)
+            SteelSentence(String(localized: "Je lis ta journée"), size: 26).padding(.top, SharpitSpacing.xs)
         default:
-            story(day).steelHead(choices).padding(.top, 8)
-            signals(String(localized: "La nuit dernière"), store.priorNightTrackables, custom: [], day: day).padding(.top, 28)
-            signals(dayId == TrainingDayId.today() ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), store.dayTrackables, custom: store.visibleCustomItems, day: day).padding(.top, 22)
-            counted(day).padding(.top, 22)
-            if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            story(day).steelHead(choices).padding(.top, SharpitSpacing.xs)
+            signals(String(localized: "La nuit dernière"), store.priorNightTrackables, custom: [], day: day).padding(.top, SharpitSpacing.xl)
+            signals(dayId == TrainingDayId.today() ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), store.dayTrackables, custom: store.visibleCustomItems, day: day).padding(.top, SharpitSpacing.lg)
+            counted(day).padding(.top, SharpitSpacing.lg)
+            if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
             HStack(spacing: 10) {
                 if effects != nil { SteelSoftButton(String(localized: "Ce que ça change")) { leaf = .effects } }
                 SteelSoftButton(String(localized: "Choisir")) { leaf = .signals }
             }
-            .padding(.top, 22)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -206,7 +206,7 @@ private struct SteelAmountPanel: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(verbatim: scale.words(value)).font(SteelType.font(34, weight: .semibold, relativeTo: .largeTitle)).tracking(-0.8).monospacedDigit()
-                .contentTransition(.numericText(value: Double(value))).padding(.top, 18).accessibilityHidden(true)
+                .contentTransition(.numericText(value: Double(value))).padding(.top, SharpitSpacing.md).accessibilityHidden(true)
             SteelRule(name: name, value: $value, scale: scale)
             ForEach(portions, id: \.name) { portion in
                 Button {
@@ -221,7 +221,7 @@ private struct SteelAmountPanel: View {
                         Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(SteelInk.sky.color)
                             .symbolEffect(.bounce, value: added == portion.name ? adds : 0)
                     }
-                    .font(SteelType.label).frame(minHeight: 40).contentShape(.rect)
+                    .font(SteelType.label).frame(minHeight: SharpitSpacing.minimumTouchTarget).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }

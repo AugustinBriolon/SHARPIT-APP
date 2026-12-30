@@ -29,7 +29,7 @@ struct SteelGoalPage: View {
         SteelLeaf(small: "", openCoach: discuss) {
             if let goal {
                 Text(small(goal)).font(SteelType.note).foregroundStyle(SharpitColor.slate).steelHead(choices(goal)).padding(.top, -20)
-                if let planNote { Text(planNote).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6) }
+                if let planNote { Text(planNote).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs) }
                 if goal.raceStatus == .awaitingResult {
                     result(goal)
                 } else if goal.raceStatus == .done {
@@ -41,7 +41,7 @@ struct SteelGoalPage: View {
                 }
                 raced
                 season(goal)
-                notes(goal).padding(.top, 14)
+                notes(goal).padding(.top, SharpitSpacing.md)
             }
         }
         .onChange(of: goal == nil) { _, isGone in if isGone { dismiss() } }
@@ -99,19 +99,19 @@ struct SteelGoalPage: View {
 
     @ViewBuilder
     private func race(_ goal: V1Goal) -> some View {
-        SteelSentence(goal.title + (goal.daysRemaining.map { ", " + SteelSeasonWords.countdown($0) } ?? "") + ".", size: 30).padding(.top, 8)
+        SteelSentence(goal.title + (goal.daysRemaining.map { ", " + SteelSeasonWords.countdown($0) } ?? "") + ".", size: 30).padding(.top, SharpitSpacing.xs)
         if let projection = goal.projection {
             let finish = isToday ? projection.todaySec ?? projection.finishSec : projection.finishSec
-            forecast(projection, finish: finish).padding(.top, 14)
-            aim(goal, finish: finish).padding(.top, 24)
-            SteelTimeScale(low: projection.lowSec, high: projection.highSec, finish: finish, aim: projection.targetSec).padding(.top, 14)
+            forecast(projection, finish: finish).padding(.top, SharpitSpacing.md)
+            aim(goal, finish: finish).padding(.top, SharpitSpacing.lg)
+            SteelTimeScale(low: projection.lowSec, high: projection.highSec, finish: finish, aim: projection.targetSec).padding(.top, SharpitSpacing.md)
             days(goal)
-            SteelLegsTrack(legs: Self.legs(projection)).padding(.top, 32)
+            SteelLegsTrack(legs: Self.legs(projection)).padding(.top, SharpitSpacing.xl)
             trajectory(projection)
             missing(projection)
         } else {
-            aim(goal, finish: nil).padding(.top, 24)
-            Text("Encore quelques séances, et je pourrai te dire ton temps d’arrivée.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 18)
+            aim(goal, finish: nil).padding(.top, SharpitSpacing.lg)
+            Text("Encore quelques séances, et je pourrai te dire ton temps d’arrivée.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md)
             days(goal)
         }
     }
@@ -124,7 +124,7 @@ struct SteelGoalPage: View {
                 SteelSentence(gap.lead, size: 20)
                 if me != nil { GlassWord(gap.word, size: 20) { leaf = .availability } }
             }
-            .padding(.top, 28)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -192,7 +192,7 @@ struct SteelGoalPage: View {
                 }
                 .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             }
-            .padding(.top, 34)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -203,11 +203,11 @@ struct SteelGoalPage: View {
             SteelFoldedItem(name: String(localized: "Pour une prévision plus sûre")) {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(missing, id: \.self) { Text($0) }
-                    SteelSoftButton(String(localized: "Compléter mes seuils")) { open(.settings(.thresholds)) }.foregroundStyle(SharpitColor.foreground).padding(.top, 4)
+                    SteelSoftButton(String(localized: "Compléter mes seuils")) { open(.settings(.thresholds)) }.foregroundStyle(SharpitColor.foreground).padding(.top, SharpitSpacing.xxs)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.top, 22)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -215,18 +215,18 @@ struct SteelGoalPage: View {
 
     @ViewBuilder
     private func ran(_ goal: V1Goal) -> some View {
-        SteelSentence(goal.title + ".", size: 30).padding(.top, 8)
+        SteelSentence(goal.title + ".", size: 30).padding(.top, SharpitSpacing.xs)
         if let time = goal.result?.durationSec {
             let target = RaceTime.targetSeconds(from: goal.targetPerformance)
             HStack(alignment: .top, spacing: 16) {
                 SteelFigure(name: String(localized: "Ton temps"), value: SteelSeasonWords.time(time))
                 if let target { SteelFigure(name: String(localized: "Ton objectif"), value: SteelSeasonWords.time(target)) }
             }
-            .padding(.top, 24)
-            if let target { Text(SteelRace.against(time - target).capitalizedStart).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
+            .padding(.top, SharpitSpacing.lg)
+            if let target { Text(SteelRace.against(time - target).capitalizedStart).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs) }
         }
         if let id = goal.result?.activityId, !linked.contains(where: { $0.id == id }) {
-            SteelSoftButton(String(localized: "Voir la séance")) { done = SteelDoneOpening(id: id) }.padding(.top, 20)
+            SteelSoftButton(String(localized: "Voir la séance")) { done = SteelDoneOpening(id: id) }.padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -248,20 +248,20 @@ struct SteelGoalPage: View {
                 })
             }
         }
-        .padding(.top, 8)
+        .padding(.top, SharpitSpacing.xs)
         Text(found.isEmpty ? String(localized: "Aucune séance ce jour-là. Elle arrivera à la prochaine synchronisation.") : String(localized: "Ton temps et tes étapes viendront d’elle."))
-            .font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+            .font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
     }
 
     // MARK: - A figure
 
     @ViewBuilder
     private func figure(_ goal: V1Goal) -> some View {
-        SteelSentence(goal.title + ".", size: 30).padding(.top, 8)
+        SteelSentence(goal.title + ".", size: 30).padding(.top, SharpitSpacing.xs)
         let facts = facts(of: goal)
-        if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, 26) }
+        if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, SharpitSpacing.lg) }
         if let share = goal.progressFraction, goal.targetValue != nil {
-            SteelTrack(parts: [.init(amount: max(0.02, share), color: SteelColor.fill)], total: 1).padding(.top, 26)
+            SteelTrack(parts: [.init(amount: max(0.02, share), color: SteelColor.fill)], total: 1).padding(.top, SharpitSpacing.lg)
                 .accessibilityElement().accessibilityLabel("Chemin parcouru").accessibilityValue("\(Int((share * 100).rounded())) %")
         }
     }
@@ -289,7 +289,7 @@ struct SteelGoalPage: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.top, 30)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -304,10 +304,10 @@ struct SteelGoalPage: View {
                 if let consequence = goal.roleConsequence { Text(consequence).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
             }
             if volume.sessionsDone > 0 {
-                SteelItem(String(localized: "Déjà fait pour elle"), "\(volume.sessionsDone) séances", note: SteelWords.duration(Int((volume.durationSeconds / 60).rounded()))).padding(.top, 8)
+                SteelItem(String(localized: "Déjà fait pour elle"), "\(volume.sessionsDone) séances", note: SteelWords.duration(Int((volume.durationSeconds / 60).rounded()))).padding(.top, SharpitSpacing.xs)
             }
         }
-        .padding(.top, 34)
+        .padding(.top, SharpitSpacing.xl)
     }
 
     private func notes(_ goal: V1Goal) -> some View {

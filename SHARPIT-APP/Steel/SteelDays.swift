@@ -64,7 +64,7 @@ struct SteelMonth: View {
             .font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 8)
         }
-        .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 4)
+        .padding(.horizontal, 10).padding(.top, SharpitSpacing.sm).padding(.bottom, 4)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -109,7 +109,7 @@ struct SteelDayLeaf<Content: View>: View {
     }
 
     private func column(_ day: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) { content(day) }.steelColumn(width).padding(.top, 4).padding(.bottom, 32)
+        VStack(alignment: .leading, spacing: 0) { content(day) }.steelColumn(width).padding(.top, SharpitSpacing.xxs).padding(.bottom, 32)
     }
 }
 
@@ -174,6 +174,6 @@ struct SteelDayPending: View {
                 SteelSentence(what, size: 26)
             }
         }
-        .padding(.top, 8)
+        .padding(.top, SharpitSpacing.xs)
     }
 }

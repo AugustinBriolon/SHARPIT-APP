@@ -7,7 +7,7 @@ struct SteelFirstSports: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Tu fais quoi ?"), note: String(localized: "Touche ceux que tu pratiques."))
-            SteelSportGrid(chosen: Set(store.sports), sports: Self.offered(chosen: store.sports)) { sport in store.toggleSport(sport) }.padding(.top, 34)
+            SteelSportGrid(chosen: Set(store.sports), sports: Self.offered(chosen: store.sports)) { sport in store.toggleSport(sport) }.padding(.top, SharpitSpacing.xl)
         }
     }
 }
@@ -138,7 +138,7 @@ struct SteelFirstAim: View {
                     SteelAimBall(name: Self.name(kind), symbol: kind.symbolName, ink: Self.ink(kind), isChosen: store.intention.kind == kind) { store.intention.kind = kind }
                 }
             }
-            .padding(.top, 28)
+            .padding(.top, SharpitSpacing.xl)
             Group {
                 switch store.intention.kind {
                 case .race: race
@@ -146,7 +146,7 @@ struct SteelFirstAim: View {
                 case .habit: Text("Pas de date, pas de chiffre : le plan vise la régularité, et monte doucement.").font(SteelType.row).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 34)
+            .padding(.top, SharpitSpacing.xl)
             .transition(.opacity)
         }
     }
@@ -198,10 +198,10 @@ struct SteelFirstAim: View {
                     SteelSentence(Self.left(weeks: weeks), size: 34).contentTransition(.numericText())
                     Text(OnboardingIntentionDraft.preparationVerdict(weeks: weeks)).font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 }
-                .padding(.top, 34)
+                .padding(.top, SharpitSpacing.xl)
             }
             if let distances = store.intention.selectedFormat?.distances {
-                SteelFacts(facts: SteelGoalFormPage.facts(distances)).padding(.top, 26)
+                SteelFacts(facts: SteelGoalFormPage.facts(distances)).padding(.top, SharpitSpacing.lg)
             }
         }
     }
@@ -259,9 +259,9 @@ struct SteelFirstAim: View {
                         name: preset.title, value: Binding(get: { value }, set: { store.intention.metricValue = $0 }),
                         scale: SteelRuleScale(range: preset.range, step: 15, unit: preset.isTime ? .pace : .one)
                     )
-                    .padding(.top, 10)
+                    .padding(.top, SharpitSpacing.sm)
                 }
-                .padding(.top, 30)
+                .padding(.top, SharpitSpacing.xl)
                 .id(preset.id)
                 .transition(.opacity)
             }
@@ -319,7 +319,7 @@ struct SteelFirstYou: View {
                 }
                 .steelRule(String(localized: "Ton âge"), value: age, in: SteelAge.range, isPresented: $isAging)
             }
-            SteelHeightRail(value: Binding(get: { draft.heightCm ?? height }, set: { draft.heightCm = $0 }), isSaid: draft.heightCm != nil).padding(.top, 26)
+            SteelHeightRail(value: Binding(get: { draft.heightCm ?? height }, set: { draft.heightCm = $0 }), isSaid: draft.heightCm != nil).padding(.top, SharpitSpacing.lg)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     SteelSentence("\(draft.weightKg ?? weight) kg", size: 48).contentTransition(.numericText())
@@ -332,7 +332,7 @@ struct SteelFirstYou: View {
                     range: SteelMeasures.weight, spoken: String(localized: "\(draft.weightKg ?? weight) kilos")
                 )
             }
-            .padding(.top, 26)
+            .padding(.top, SharpitSpacing.lg)
         }
         .onAppear {
             if let known = draft.heightCm { height = known }
@@ -446,9 +446,9 @@ struct SteelFirstDays: View {
                     )
                 SteelSentence(String(localized: "par semaine."), size: 28)
             }
-            .padding(.top, 26)
+            .padding(.top, SharpitSpacing.lg)
             SteelDaysRail(chosen: Set(store.availability.availableWeekdays)) { store.toggleWeekday($0) }.padding(.top, 46)
-            Text("Touche les jours où tu peux.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 24)
+            Text("Touche les jours où tu peux.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
         }
         .onAppear { store.proposeWeekIfNeeded() }
     }

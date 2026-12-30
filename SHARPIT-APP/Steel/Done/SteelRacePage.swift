@@ -19,18 +19,18 @@ struct SteelRacePage: View {
                         SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                         GlassWord(String(localized: "réessayer ?")) { Task { await load() } }
                     }
-                    Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 8)
+                    Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
                 } else if let races {
                     SteelSentence(races.isEmpty ? String(localized: "Aucune course à venir.") : String(localized: "C’était quelle course ?"), size: 26)
                     if races.isEmpty {
-                        Text("Ajoute ta course dans Objectifs pour y lier cette séance.").steelProse().padding(.top, 8)
+                        Text("Ajoute ta course dans Objectifs pour y lier cette séance.").steelProse().padding(.top, SharpitSpacing.xs)
                     }
-                    VStack(spacing: 0) { ForEach(races, content: row) }.padding(.top, 14)
+                    VStack(spacing: 0) { ForEach(races, content: row) }.padding(.top, SharpitSpacing.md)
                 } else {
                     SteelSentence(String(localized: "Je lis tes courses"), size: 26)
                 }
             }
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
         }
         .task { await load() }
     }

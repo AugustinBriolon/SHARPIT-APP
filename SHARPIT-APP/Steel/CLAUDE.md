@@ -4,6 +4,12 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 
 **The look.** Read `docs/adr/0035`, `0043` and `0076`: a flat sheet, SF Pro in two weights, slate for what is said beside, hairlines between rows, hues on glyphs, rings and charts only. The pieces here (`SteelLeaf`, `SteelItem`, `GlassWord`, `SteelEngraving`, `SteelTrack`…) take every colour and size from `SharpitColor`, `SharpitTypography` and the Clinique primitives: never a value of their own.
 
+**Gaps and corners** (2026-12-30, held by `SteelLayoutTests`).
+
+- **A gap above comes from `SharpitSpacing`**: `xs` 8 and `sm` 12 inside a group, `md` 16 between its parts, `lg` 24 and `xl` 32 between groups. What belongs together stands closer than what does not. A value that lines two things up is not a gap: it says `// aligned:` and why.
+- **A corner comes from `SharpitRadius`**: `large` 28 for what is written in or chosen (a text field, an offer, a photo), `panel` 20 for a card, `inset` 16 for a cell, `tile` 10 for an icon. The coach's bar and the pictures to share keep their own drawing.
+- **A row of a list of settings or results that opens a page ends with `SteelPoint`** (`opens: true`), after its value if it has one. One that acts, or opens a file or a sheet, has none.
+
 **The rules the athlete set (2026-12-22 to 24).**
 
 - **One bar, the system's** (`SteelShell`): Jour, Semaine, Saison, Corps, and the coach on the round button the system sets apart (`TabRole.prominent`), drawn as the app's mark. It stays under every page. Touching a tab never opens a page.

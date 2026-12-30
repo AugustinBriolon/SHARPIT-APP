@@ -23,15 +23,15 @@ struct SteelBloodMarkerPage: View {
             if let guide {
                 Text(guide.words.what).font(SteelType.font(19, weight: .medium)).tracking(-0.2).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, touched.result == nil ? 8 : 26)
             }
-            ranges.padding(.top, 18)
-            if let guide { meanings(guide.words).padding(.top, 8) }
+            ranges.padding(.top, SharpitSpacing.md)
+            if let guide { meanings(guide.words).padding(.top, SharpitSpacing.xs) }
             ForEach(findings, id: \.key) { finding in
                 part(String(localized: "Dans tes séances"), finding.text, isStrong: true)
-                Text(finding.source).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 4)
+                Text(finding.source).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xxs)
             }
             history
             Text("Repères généraux chez l’adulte (ABIM, janvier 2026). Ceux de ton labo passent avant, et seul un médecin peut conclure.")
-                .font(SteelType.caption).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 30)
+                .font(SteelType.caption).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -46,11 +46,11 @@ struct SteelBloodMarkerPage: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             Text(SteelBloodPage.note(result).capitalizedStart).font(SteelType.label).foregroundStyle(BloodMarkerReadout.isOutOfRange(result.status) ? SteelInk.gold.color : SharpitColor.slate)
             if let seat = SteelBloodPage.seat(result) {
-                SteelStraight(at: seat.place, range: seat.usual, ink: BloodMarkerReadout.isOutOfRange(result.status) ? .gold : .moss).padding(.top, 8)
+                SteelStraight(at: seat.place, range: seat.usual, ink: BloodMarkerReadout.isOutOfRange(result.status) ? .gold : .moss).padding(.top, SharpitSpacing.xs)
             }
         }
         .accessibilityElement(children: .combine)
-        .padding(.top, 8)
+        .padding(.top, SharpitSpacing.xs)
     }
 
     private var ranges: some View {
@@ -90,7 +90,7 @@ struct SteelBloodMarkerPage: View {
             SteelHead(title: title)
             Text(text).font(SteelType.font(17)).lineSpacing(3).foregroundStyle(isStrong ? SharpitColor.foreground : SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.top, 22)
+        .padding(.top, SharpitSpacing.lg)
         .accessibilityElement(children: .combine)
     }
 
@@ -100,10 +100,10 @@ struct SteelBloodMarkerPage: View {
         if points.count > 1, let first = points.first, let last = points.last {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Dans le temps"))
-                SteelCurve(values: points.map(\.value), ink: .gold, aim: last.refLow ?? last.refHigh).frame(height: 110).padding(.top, 14)
-                SteelEnds(from: "\(first.value.formatted()), \(SteelBodyWords.shortDay(first.date))", to: "\(last.value.formatted()), \(SteelBodyWords.shortDay(last.date))").padding(.top, 4)
+                SteelCurve(values: points.map(\.value), ink: .gold, aim: last.refLow ?? last.refHigh).frame(height: 110).padding(.top, SharpitSpacing.md)
+                SteelEnds(from: "\(first.value.formatted()), \(SteelBodyWords.shortDay(first.date))", to: "\(last.value.formatted()), \(SteelBodyWords.shortDay(last.date))").padding(.top, SharpitSpacing.xxs)
             }
-            .padding(.top, 30)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 }

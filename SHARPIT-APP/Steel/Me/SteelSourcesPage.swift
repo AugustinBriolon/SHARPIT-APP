@@ -26,14 +26,14 @@ struct SteelSourcesPage: View {
                     GlassWord(isPulling ? String(localized: "je relis…") : String(localized: "tout relire ?"), size: 26) { pull() }.disabled(isPulling)
                 }
             }
-            .padding(.top, 8)
-            if let error = links.error { Text(error).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+            .padding(.top, SharpitSpacing.xs)
+            if let error = links.error { Text(error).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm) }
             SteelLinkGrid(links: links)
             // Unread is not « nothing linked ».
             .disabled(links.status == nil && !links.isUnread)
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             roles
-            VStack(alignment: .leading, spacing: 0) { calendars }.padding(.top, 14)
+            VStack(alignment: .leading, spacing: 0) { calendars }.padding(.top, SharpitSpacing.md)
             helpers
         }
         .steelPush(item: $opened) { _ in SteelSourceOrderPage(store: store.roles) }
@@ -73,13 +73,13 @@ struct SteelSourcesPage: View {
                 SteelItem(String(localized: "Ordre des sources"), note: SourceRankReadout.summary(firsts), opens: true)
             }
             .buttonStyle(.plain)
-            .padding(.top, 22)
+            .padding(.top, SharpitSpacing.lg)
         } else if case .failed(let message) = store.roles.phase {
             SteelWordFlow {
                 SteelSentence(message, size: 17)
                 GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.roles.load() } }
             }
-            .padding(.top, 24)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -94,7 +94,7 @@ struct SteelSourcesPage: View {
     private var calendars: some View {
         if store.links.isLinked(.google) {
             if case .failed(.needsReconnect(let message)) = store.google.phase {
-                Text(message).steelProse().padding(.top, 10)
+                Text(message).steelProse().padding(.top, SharpitSpacing.sm)
             } else if !store.google.calendars.isEmpty {
                 SteelMenu(choices: store.google.calendars.map { calendar in SteelChoice(title: calendar.summary, isChosen: calendar.isTarget) { Task { _ = await store.google.select(calendar) } } }) {
                     SteelItem(String(localized: "Calendrier Google"), store.google.calendars.first(where: \.isTarget)?.summary ?? String(localized: "choisir"), note: String(localized: "Où j’écris tes séances"))
@@ -122,7 +122,7 @@ struct SteelSourcesPage: View {
 
     private var helpers: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SteelHead(title: String(localized: "Tes assistants")).padding(.top, 30).padding(.bottom, 2)
+            SteelHead(title: String(localized: "Tes assistants")).padding(.top, SharpitSpacing.xl).padding(.bottom, 2)
             ForEach(store.assistants.assistants) { assistant in
                 HStack(spacing: 14) {
                     if let logo = ConnectedAssistantReadout.logo(assistant) { ProviderLogo(provider: logo).frame(width: 36) } else { SteelEngraving(mark: .symbol("link"), size: 28).frame(width: 36) }
@@ -143,7 +143,7 @@ struct SteelSourcesPage: View {
                     SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 17)
                     GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.assistants.load() } }
                 }
-                .padding(.top, 10)
+                .padding(.top, SharpitSpacing.sm)
             }
             ForEach(store.assistants.phase == .loaded ? ConnectedAssistantReadout.invitations(connected: store.assistants.assistants) : [], id: \.self) { provider in
                 let name = ConnectedAssistantReadout.name(of: provider)
@@ -159,7 +159,7 @@ struct SteelSourcesPage: View {
                 }
                 .frame(minHeight: 60)
             }
-            if let error = store.assistants.revokeError { Text(error).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 8) }
+            if let error = store.assistants.revokeError { Text(error).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs) }
         }
     }
 

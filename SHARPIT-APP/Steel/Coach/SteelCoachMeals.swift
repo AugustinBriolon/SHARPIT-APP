@@ -24,11 +24,11 @@ struct SteelSeenMeal: View {
                 SteelSentence("\(SteelFoodWords.kcal(total.kcal)) kcal,", size: 26)
                 if let addedTo { SteelSentence(SteelCoachMeals.place(addedTo) + ".", size: 26) } else { GlassMenu(SteelCoachMeals.place(meal) + ".", choices: SteelCoachMeals.meals(chosen: meal) { meal = $0 }) }
             }
-            ForEach($dishes) { $dish in ForEach($dish.lines) { $line in row($line, in: dish.id) } }.padding(.top, 6)
+            ForEach($dishes) { $dish in ForEach($dish.lines) { $line in row($line, in: dish.id) } }.padding(.top, SharpitSpacing.xs)
             if addedTo == nil {
-                Button("Ajouter") { add() }.buttonStyle(.steelTempered).disabled(drafts.isEmpty).padding(.top, 16)
+                Button("Ajouter") { add() }.buttonStyle(.steelTempered).disabled(drafts.isEmpty).padding(.top, SharpitSpacing.md)
             } else {
-                SteelItem(String(localized: "Ajouté à ta journée"), mark: SteelEngraving(mark: .symbol("checkmark.circle.fill"), ink: .moss, isLit: true, size: 26)).padding(.top, 8)
+                SteelItem(String(localized: "Ajouté à ta journée"), mark: SteelEngraving(mark: .symbol("checkmark.circle.fill"), ink: .moss, isLit: true, size: 26)).padding(.top, SharpitSpacing.xs)
             }
         }
     }
@@ -136,7 +136,7 @@ struct SteelFoodProposed: View {
             Button("Ajouter") { answer?(true, proposal.patchedInput(meal: meal, items: items)) }.buttonStyle(.steelTempered)
             Button("Non") { answer?(false, nil) }.buttonStyle(.steelCold).frame(width: 114)
         }
-        .padding(.top, 16)
+        .padding(.top, SharpitSpacing.md)
     }
 
     @ViewBuilder
@@ -149,7 +149,7 @@ struct SteelFoodProposed: View {
         case .refused: SteelItem(names, note: String(localized: "Laissé de côté"), mark: SteelEngraving(mark: .symbol("xmark.circle.fill"), size: 26))
         case .failed(let why):
             SteelItem(names, note: why, mark: SteelEngraving(mark: .symbol("exclamationmark.circle.fill"), ink: .copper, isLit: true, size: 26))
-            if let retry { SteelSoftButton(String(localized: "Réessayer"), action: retry).padding(.top, 8) }
+            if let retry { SteelSoftButton(String(localized: "Réessayer"), action: retry).padding(.top, SharpitSpacing.xs) }
         case .accepted, .drafting, .awaiting: SteelItem(names, note: String(localized: "Je m’en occupe"), mark: SteelEngraving(mark: .symbol("clock.fill"), size: 26))
         }
     }

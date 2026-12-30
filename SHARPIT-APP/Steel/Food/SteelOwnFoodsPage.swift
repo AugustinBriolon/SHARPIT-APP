@@ -17,26 +17,26 @@ struct SteelOwnFoodsPage: View {
         let own = store.own
         SteelLeaf(small: String(localized: "Tes aliments")) {
             switch own.phase {
-            case .loading: SteelFoodWait().padding(.top, 8)
+            case .loading: SteelFoodWait().padding(.top, SharpitSpacing.xs)
             case .failed(let message):
                 SteelWordFlow {
                     SteelSentence(message, size: 20)
                     GlassWord(String(localized: "réessayer ?"), size: 20) { Task { await own.load() } }
                 }
-                .padding(.top, 8)
+                .padding(.top, SharpitSpacing.xs)
             case .ready:
                 if own.foods.isEmpty {
                     SteelWordFlow {
                         SteelSentence(String(localized: "Rien encore,"), size: 26)
                         GlassMenu(String(localized: "crée le premier."), size: 26, choices: ways)
                     }
-                    .padding(.top, 8)
+                    .padding(.top, SharpitSpacing.xs)
                 } else {
-                    SteelSentence(own.foods.count == 1 ? String(localized: "Un aliment créé par toi.") : String(localized: "\(own.foods.count) aliments créés par toi."), size: 26).padding(.top, 8)
-                    VStack(spacing: 4) { ForEach(own.foods) { row($0) } }.padding(.top, 14)
+                    SteelSentence(own.foods.count == 1 ? String(localized: "Un aliment créé par toi.") : String(localized: "\(own.foods.count) aliments créés par toi."), size: 26).padding(.top, SharpitSpacing.xs)
+                    VStack(spacing: 4) { ForEach(own.foods) { row($0) } }.padding(.top, SharpitSpacing.md)
                 }
             }
-            if let failure = own.failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
+            if let failure = own.failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

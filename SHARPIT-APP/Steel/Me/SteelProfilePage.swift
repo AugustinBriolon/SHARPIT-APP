@@ -36,15 +36,15 @@ struct SteelProfilePage: View {
                     .steelRule(String(localized: "Ta taille"), value: Binding(get: { athlete.heightCm ?? 172 }, set: { height in store.slide { $0.set(.heightCm, int: height) } }), in: 120...220, isPresented: isAsking(.height))
             }
             .disabled(!store.isRead)
-            .padding(.top, 12)
-            Text("Le sexe, la taille et l'âge servent à l'âge biologique et aux normes de fréquence cardiaque.").steelProse().padding(.top, 24)
-            if let error { Text(error).font(SteelType.label).padding(.top, 14) }
-            SteelHead(title: String(localized: "Connexion")).padding(.top, 34)
+            .padding(.top, SharpitSpacing.sm)
+            Text("Le sexe, la taille et l'âge servent à l'âge biologique et aux normes de fréquence cardiaque.").steelProse().padding(.top, SharpitSpacing.lg)
+            if let error { Text(error).font(SteelType.label).padding(.top, SharpitSpacing.md) }
+            SteelHead(title: String(localized: "Connexion")).padding(.top, SharpitSpacing.xl)
             Button { isOpeningAccount = true } label: {
                 SteelItem(clerk.user?.primaryEmailAddress?.emailAddress ?? String(localized: "Ton compte"), note: String(localized: "E-mail, mot de passe et photo"), mark: .init(mark: .symbol("person.crop.circle.fill"), size: 28))
             }
             .buttonStyle(.plain)
-            .padding(.top, 4)
+            .padding(.top, SharpitSpacing.xxs)
         }
         .onAppear { (first, last) = (clerk.user?.firstName ?? "", clerk.user?.lastName ?? "") }
         .onChange(of: asking) { before, _ in if before == .first || before == .last { saveName() } }

@@ -21,7 +21,7 @@ struct SteelFillPage: View {
                     VStack(alignment: .leading, spacing: 0) { said }.id(step).transition(.steelTurn)
                 }
             }
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
         } action: {
             if !store.needsPro { Group { actions }.id(step).transition(.steelTurn) }
         }
@@ -69,9 +69,9 @@ struct SteelFillPage: View {
                 }
             }
             SteelPart(title: String(localized: "Une envie ?")) {
-                SteelTellField(prompt: String(localized: "Deux sorties vélo, repos vendredi…"), wishes: PlanGeneratorReadout.asks, text: $store.focus).padding(.top, 14)
+                SteelTellField(prompt: String(localized: "Deux sorties vélo, repos vendredi…"), wishes: PlanGeneratorReadout.asks, text: $store.focus).padding(.top, SharpitSpacing.md)
             }
-            if let failure { Text(failure).font(SteelType.label).padding(.top, 20) }
+            if let failure { Text(failure).font(SteelType.label).padding(.top, SharpitSpacing.lg) }
         }
     }
 
@@ -86,8 +86,8 @@ struct SteelFillPage: View {
             SteelSentence(GeneratedWeekReadout.stageTitle(store.stage, written: drafts.count), size: 26).contentTransition(.numericText())
             Text(store.isCutOff
                 ? "Tu es hors ligne. Ta semaine continue de s'écrire, tu la retrouveras ici."
-                : "Moins d'une minute. Tu peux fermer : une notification te dira quand c'est prêt.").steelProse().padding(.top, 8)
-            days(drafts, kept: nil).padding(.top, 18)
+                : "Moins d'une minute. Tu peux fermer : une notification te dira quand c'est prêt.").steelProse().padding(.top, SharpitSpacing.xs)
+            days(drafts, kept: nil).padding(.top, SharpitSpacing.md)
             if !store.facts.isEmpty {
                 SteelPart(title: String(localized: "Ce que le coach a lu")) {
                     ForEach(store.facts.prefix(5), id: \.self) { fact in
@@ -146,14 +146,14 @@ struct SteelFillPage: View {
         func loads(_ sessions: [V1GeneratedSession]) -> [Double] { days.map { day in sessions.filter { $0.date == day }.reduce(0) { $0 + Self.weight($1) } } }
         return VStack(alignment: .leading, spacing: 0) {
             SteelSentence(chosen.isEmpty ? String(localized: "Aucune séance gardée.") : String(SteelFirstWords.week(chosen).dropLast()) + ".", size: 26).contentTransition(.numericText())
-            if !week.summary.isEmpty { Text(week.summary).steelProse().padding(.top, 8) }
-            SteelBars(values: loads(chosen), asked: loads(sessions), names: days.map(GeneratedWeekReadout.initial), ink: .copper, height: 76).padding(.top, 22)
+            if !week.summary.isEmpty { Text(week.summary).steelProse().padding(.top, SharpitSpacing.xs) }
+            SteelBars(values: loads(chosen), asked: loads(sessions), names: days.map(GeneratedWeekReadout.initial), ink: .copper, height: 76).padding(.top, SharpitSpacing.lg)
                 .animation(SharpitMotion.gated(.snappy), value: kept)
-            Text(load(chosen)).font(SteelType.note).foregroundStyle(SharpitColor.slate).contentTransition(.numericText()).padding(.top, 10)
-            self.days(sessions, kept: kept, week: week).padding(.top, 14)
-            if let failure = store.insertError { Text(failure).font(SteelType.label).padding(.top, 18) }
+            Text(load(chosen)).font(SteelType.note).foregroundStyle(SharpitColor.slate).contentTransition(.numericText()).padding(.top, SharpitSpacing.sm)
+            self.days(sessions, kept: kept, week: week).padding(.top, SharpitSpacing.md)
+            if let failure = store.insertError { Text(failure).font(SteelType.label).padding(.top, SharpitSpacing.md) }
             SteelSoftButton(String(localized: "Refaire"), symbol: "arrow.counterclockwise") { withAnimation(.smooth) { store.reset() } }
-                .disabled(isAdding).padding(.top, 24)
+                .disabled(isAdding).padding(.top, SharpitSpacing.lg)
         }
     }
 

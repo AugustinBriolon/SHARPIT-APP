@@ -26,14 +26,14 @@ struct SteelSeasonPage: View {
                     } open: { stop in
                         if let leaf = stop.leaf { store.leaf = leaf }
                     }
-                    .padding(.top, 10)
-                    key.padding(.top, 6)
+                    .padding(.top, SharpitSpacing.sm)
+                    key.padding(.top, SharpitSpacing.xs)
                 }
                 } trailing: {
-                if let year = store.year { kept(year.season).padding(.top, 30) }
+                if let year = store.year { kept(year.season).padding(.top, SharpitSpacing.xl) }
                 if store.hasReadPlan, store.plan == nil { plan }
                 undated
-                figures.padding(.top, 34)
+                figures.padding(.top, SharpitSpacing.xl)
                 behind
                 }
             }
@@ -160,7 +160,7 @@ struct SteelSeasonPage: View {
                 .opacity(store.isPlanning ? 0.6 : 1)
                 if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
         }
     }
 
@@ -169,7 +169,7 @@ struct SteelSeasonPage: View {
     private var undated: some View {
         let goals = store.ahead.filter { $0.targetDate == nil && $0.id != next?.id }
         if !goals.isEmpty {
-            VStack(spacing: 0) { ForEach(goals) { row($0, value: $0.progressFraction.map { "\(Int(($0 * 100).rounded())) %" } ?? "") } }.padding(.top, 20)
+            VStack(spacing: 0) { ForEach(goals) { row($0, value: $0.progressFraction.map { "\(Int(($0 * 100).rounded())) %" } ?? "") } }.padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -204,10 +204,10 @@ struct SteelSeasonPage: View {
                     row(goal, value: goal.result?.durationSec.map(SteelSeasonWords.time) ?? "", note: SteelGoalWords.after(goal))
                 }
                 if goals.count > 3, !showsAllBehind {
-                    GlassWord(String(localized: "Les \(goals.count - 3) autres"), size: 17) { withAnimation(.smooth) { showsAllBehind = true } }.padding(.top, 8)
+                    GlassWord(String(localized: "Les \(goals.count - 3) autres"), size: 17) { withAnimation(.smooth) { showsAllBehind = true } }.padding(.top, SharpitSpacing.xs)
                 }
             }
-            .padding(.top, 34)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 

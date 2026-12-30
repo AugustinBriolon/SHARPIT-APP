@@ -20,23 +20,23 @@ struct SteelBloodPage: View {
         SteelLeaf(small: test.map { String(localized: "Prise de sang du \(SteelSeasonWords.day($0.sampledAt))") } ?? String(localized: "Analyses de sang")) {
             if let test {
                 let results = Self.ordered(test.results)
-                sentence(test).steelHead(choices(test)).padding(.top, 8)
-                SteelPairs { ForEach(results.prefix(6), id: \.markerKey) { rule($0) } }.padding(.top, 26)
-                history(results).padding(.top, 34)
+                sentence(test).steelHead(choices(test)).padding(.top, SharpitSpacing.xs)
+                SteelPairs { ForEach(results.prefix(6), id: \.markerKey) { rule($0) } }.padding(.top, SharpitSpacing.lg)
+                history(results).padding(.top, SharpitSpacing.xl)
                 sport
-                if results.count > 6 { rest(Array(results.dropFirst(6))).padding(.top, 20) }
+                if results.count > 6 { rest(Array(results.dropFirst(6))).padding(.top, SharpitSpacing.lg) }
                 others(than: results)
             } else if case .failed(let message) = store.blood.phase {
                 SteelWordFlow {
                     SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                     GlassWord(String(localized: "réessayer ?")) { Task { await store.blood.load() } }
                 }
-                .padding(.top, 8)
-                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                .padding(.top, SharpitSpacing.xs)
+                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
             } else {
-                SteelSentence(String(localized: "Aucune analyse gardée."), size: 26).padding(.top, 8)
+                SteelSentence(String(localized: "Aucune analyse gardée."), size: 26).padding(.top, SharpitSpacing.xs)
             }
-            SteelSoftButton(String(localized: "Importer"), symbol: "plus") { isImporting = true }.padding(.top, 24)
+            SteelSoftButton(String(localized: "Importer"), symbol: "plus") { isImporting = true }.padding(.top, SharpitSpacing.lg)
         }
         .steelSheet(item: $touched) { SteelBloodMarkerPage(store: store, touched: $0, findings: findings(of: $0.key)) }
         .steelSheet(isPresented: $isImporting) {
@@ -131,9 +131,9 @@ struct SteelBloodPage: View {
                     })
                     SteelSentence(String(localized: "dans le temps."), size: 22)
                 }
-                SteelCurve(values: points.map(\.value), ink: .gold, aim: points.last.flatMap { $0.refLow ?? $0.refHigh }).frame(height: 110).padding(.top, 14)
+                SteelCurve(values: points.map(\.value), ink: .gold, aim: points.last.flatMap { $0.refLow ?? $0.refHigh }).frame(height: 110).padding(.top, SharpitSpacing.md)
                 if let first = points.first, let last = points.last {
-                    SteelEnds(from: "\(first.value.formatted()), \(SteelBodyWords.shortDay(first.date))", to: "\(last.value.formatted()), \(SteelBodyWords.shortDay(last.date))").padding(.top, 4)
+                    SteelEnds(from: "\(first.value.formatted()), \(SteelBodyWords.shortDay(first.date))", to: "\(last.value.formatted()), \(SteelBodyWords.shortDay(last.date))").padding(.top, SharpitSpacing.xxs)
                 }
             }
         }
@@ -153,7 +153,7 @@ struct SteelBloodPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 30)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -180,7 +180,7 @@ struct SteelBloodPage: View {
                 VStack(spacing: 0) {
                     ForEach(missing, id: \.key) { marker in
                         Button { touched = SteelBloodTouched(key: marker.key) } label: {
-                            SteelItem(name: marker.label) { Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
+                            SteelItem(name: marker.label) { SteelPoint() }
                         }
                         .buttonStyle(.sharpitPressable)
                     }
@@ -206,19 +206,19 @@ struct SteelBloodImportPage: View {
         SteelLeaf(small: String(localized: "Ta prise de sang")) {
             if let reader {
                 switch reader.phase {
-                case .reading: SteelSentence(String(localized: "Je lis ton compte rendu"), size: 26).padding(.top, 8)
+                case .reading: SteelSentence(String(localized: "Je lis ton compte rendu"), size: 26).padding(.top, SharpitSpacing.xs)
                 case .review, .saving, .saved: if let draft = reader.draft { review(reader, draft) }
                 case .idle:
-                    SteelSentence(String(localized: "Donne-moi le compte rendu du labo."), size: 26).padding(.top, 8)
-                    Text("Il est lu sur ton appareil. Seules les valeurs que tu gardes sont envoyées.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                    SteelSentence(String(localized: "Donne-moi le compte rendu du labo."), size: 26).padding(.top, SharpitSpacing.xs)
+                    Text("Il est lu sur ton appareil. Seules les valeurs que tu gardes sont envoyées.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
                 }
-                if let error = reader.errorMessage { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+                if let error = reader.errorMessage { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
                 HStack(spacing: 10) {
                     SteelSoftButton(String(localized: "Scanner"), symbol: "camera") { isScanning = true }
                     SteelSoftButton(String(localized: "Un fichier"), symbol: "doc") { isPicking = true }
                 }
                 .disabled(reader.phase == .reading || reader.phase == .saving)
-                .padding(.top, 22)
+                .padding(.top, SharpitSpacing.lg)
             }
         } action: {
             if reader?.draft != nil {
@@ -242,8 +242,8 @@ struct SteelBloodImportPage: View {
 
     @ViewBuilder
     private func review(_ reader: BloodTestImportStore, _ draft: BloodTestDraft) -> some View {
-        SteelSentence(String(localized: "J’ai lu \(draft.rows.count) valeurs."), size: 26).padding(.top, 8)
-        Text(draft.isRecognised ? "Lues sur une image : vérifie chaque chiffre." : "Sur ton appareil, le document ne part pas.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 4)
+        SteelSentence(String(localized: "J’ai lu \(draft.rows.count) valeurs."), size: 26).padding(.top, SharpitSpacing.xs)
+        Text(draft.isRecognised ? "Lues sur une image : vérifie chaque chiffre." : "Sur ton appareil, le document ne part pas.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xxs)
         SteelWordFlow {
             SteelSentence(String(localized: "Prélevée"), size: 22)
             GlassWord(String(localized: "le \(SteelSeasonWords.day(draft.sampledAt))."), size: 22) { isDating = true }
@@ -252,13 +252,13 @@ struct SteelBloodImportPage: View {
                         .datePickerStyle(.graphical).labelsHidden().padding(12)
                 }
         }
-        .padding(.top, 18)
+        .padding(.top, SharpitSpacing.md)
         ForEach(draft.rows) { row in value(row, reader) }.padding(.top, 2)
         if !draft.missingMarkers.isEmpty {
             SteelMenu(choices: draft.missingMarkers.map { marker in SteelChoice(title: marker.label) { reader.draft?.add(marker) } }) {
                 SteelSoftLabel(title: String(localized: "Ajouter une valeur"), symbol: "plus").steelGlass()
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
         }
     }
 

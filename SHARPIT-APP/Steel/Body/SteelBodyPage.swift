@@ -28,15 +28,15 @@ struct SteelBodyPage: View {
     var body: some View {
         let day = TrainingDayId.today()
         SteelLeaf(small: String(localized: "Santé"), width: .wide) {
-            sentence(day).padding(.top, 8)
+            sentence(day).padding(.top, SharpitSpacing.xs)
             SteelSides(lift: 20) {
-                figure.padding(.top, 14)
+                figure.padding(.top, SharpitSpacing.md)
                 watched
             } trailing: {
-                today(day).padding(.top, 34)
+                today(day).padding(.top, SharpitSpacing.xl)
                 slow
-                beside.padding(.top, 34)
-                BodyCredit().padding(.top, 26)
+                beside.padding(.top, SharpitSpacing.xl)
+                BodyCredit().padding(.top, SharpitSpacing.lg)
             }
         }
         .refreshable { await store.refresh() }
@@ -160,8 +160,8 @@ struct SteelBodyPage: View {
             .multilineTextAlignment(.leading)
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(SharpitColor.tile, in: .rect(cornerRadius: 22, style: .continuous))
-            .contentShape(.rect(cornerRadius: 22))
+            .background(SharpitColor.tile, in: .rect(cornerRadius: SharpitRadius.panel, style: .continuous))
+            .contentShape(.rect(cornerRadius: SharpitRadius.panel))
         }
         .buttonStyle(.sharpitPressable)
         .accessibilityElement(children: .combine)
@@ -185,7 +185,7 @@ struct SteelBodyPage: View {
     private var watched: some View {
         let watch = (store.overview?.watch ?? []).filter { $0.key != "zone" }
         if let first = watch.first {
-            SteelWhy(lead: String(localized: "À surveiller :"), word: first.title.lowercasedFirst + ".", reasons: watch.map { ($0.title, $0.detail) }, size: 20).padding(.top, 26)
+            SteelWhy(lead: String(localized: "À surveiller :"), word: first.title.lowercasedFirst + ".", reasons: watch.map { ($0.title, $0.detail) }, size: 20).padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -262,7 +262,7 @@ struct SteelBodyPage: View {
                     ) { store.leaf = .marker(marker.key) }
                 }
             }
-            .padding(.top, 34)
+            .padding(.top, SharpitSpacing.xl)
         } else if case .failed(let message) = store.health.phase {
             VStack(alignment: .leading, spacing: 6) {
                 SteelWordFlow {
@@ -271,7 +271,7 @@ struct SteelBodyPage: View {
                 }
                 Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }
-            .padding(.top, 34)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 

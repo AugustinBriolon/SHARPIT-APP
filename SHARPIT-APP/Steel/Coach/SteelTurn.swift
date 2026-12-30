@@ -29,15 +29,15 @@ struct SteelTurn: View, Equatable {
     private var said: some View {
         VStack(alignment: .trailing, spacing: 8) {
             if let image = message.photo.flatMap(UIImage.init(data:)) {
-                Image(uiImage: image).resizable().scaledToFill().frame(width: 220, height: 184).clipShape(.rect(cornerRadius: 28, style: .continuous)).accessibilityLabel("Ta photo")
+                Image(uiImage: image).resizable().scaledToFill().frame(width: 220, height: 184).clipShape(.rect(cornerRadius: SharpitRadius.large, style: .continuous)).accessibilityLabel("Ta photo")
             } else if message.hadPhoto {
                 carried("photo", String(localized: "Une photo"))
             }
             if let context = message.context { carried(context.tagSymbol, SteelCoachReading.plain(context.label)) }
             Text(message.text).font(SteelType.label).lineSpacing(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(SharpitColor.foreground.opacity(0.09), in: .rect(cornerRadius: 21, style: .continuous))
-                .contentShape(.contextMenuPreview, .rect(cornerRadius: 21, style: .continuous))
+                .background(SharpitColor.foreground.opacity(0.09), in: .rect(cornerRadius: SharpitRadius.panel, style: .continuous))
+                .contentShape(.contextMenuPreview, .rect(cornerRadius: SharpitRadius.panel, style: .continuous))
                 .contextMenu { Button("Copier", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text } }
         }
         .padding(.leading, 48)
@@ -254,7 +254,7 @@ private struct SteelProseBlock: View, Equatable {
 
     var body: some View {
         switch block {
-        case .heading(let level, let text): prose(text).font(SteelType.font(level < 3 ? 21 : 18, weight: .medium, relativeTo: .title3)).tracking(-0.5).padding(.top, 6)
+        case .heading(let level, let text): prose(text).font(SteelType.font(level < 3 ? 21 : 18, weight: .medium, relativeTo: .title3)).tracking(-0.5).padding(.top, SharpitSpacing.xs)
         case .paragraph(let text): prose(text).font(SteelType.label).lineSpacing(4)
         case .bulleted(let items): list(items) { _ in "•" }
         case .numbered(let items): list(items) { "\($0 + 1)." }

@@ -60,19 +60,19 @@ struct SteelProgrammePage: View {
     var body: some View {
         SteelLeaf(small: zone?.title ?? String(localized: "Programme")) {
             if let programme {
-                head(programme).padding(.top, 8)
-                Text(programme.verdict).font(SteelType.label).lineSpacing(3).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                head(programme).padding(.top, SharpitSpacing.xs)
+                Text(programme.verdict).font(SteelType.label).lineSpacing(3).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
                 // Read before the first exercise, then folded away.
                 if !isFollowed || programme.mustSee != nil {
-                    signs(programme).padding(.top, 30)
-                    worthAsking(programme).padding(.top, 26)
+                    signs(programme).padding(.top, SharpitSpacing.xl)
+                    worthAsking(programme).padding(.top, SharpitSpacing.lg)
                 }
-                if isFollowed, let next = programme.toConfirm, let phase = programme.phase { ready(for: next, after: phase).padding(.top, 30) }
-                if let phase = programme.phase { now(phase).padding(.top, 30) }
-                more(programme).padding(.top, 30)
-                if let error = store.zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+                if isFollowed, let next = programme.toConfirm, let phase = programme.phase { ready(for: next, after: phase).padding(.top, SharpitSpacing.xl) }
+                if let phase = programme.phase { now(phase).padding(.top, SharpitSpacing.xl) }
+                more(programme).padding(.top, SharpitSpacing.xl)
+                if let error = store.zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
             } else {
-                SteelSentence(String(localized: "Ce programme n’est plus proposé."), size: 26).padding(.top, 8)
+                SteelSentence(String(localized: "Ce programme n’est plus proposé."), size: 26).padding(.top, SharpitSpacing.xs)
             }
         } action: {
             if let programme, let zone { action(programme, zone) } else { Spacer(minLength: 0) }
@@ -140,7 +140,7 @@ struct SteelProgrammePage: View {
                     isConfirming = false
                 }
             }
-            .buttonStyle(.steelCold).disabled(isConfirming).padding(.top, 6)
+            .buttonStyle(.steelCold).disabled(isConfirming).padding(.top, SharpitSpacing.xs)
         }
     }
 

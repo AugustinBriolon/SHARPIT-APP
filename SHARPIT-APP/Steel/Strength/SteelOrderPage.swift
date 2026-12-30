@@ -73,10 +73,10 @@ struct SteelLiftEditPage: View {
                     SteelSentence(String(localized: "Rien encore,"), size: 26)
                     GlassWord(String(localized: "ajoute un exercice.")) { isAdding = true }
                 }
-                .padding(.top, 8)
+                .padding(.top, SharpitSpacing.xs)
             } else {
                 SteelSentence(exercises.count == 1 ? String(localized: "Un exercice.") : String(localized: "\(exercises.count) exercices."), size: 26)
-                    .frame(minHeight: 44, alignment: .leading).contentTransition(.numericText()).padding(.top, 8)
+                    .frame(minHeight: 44, alignment: .leading).contentTransition(.numericText()).padding(.top, SharpitSpacing.xs)
             }
             SteelOrderList(items: items, move: { from, to in
                 exercises.insert(exercises.remove(at: from), at: to)
@@ -87,10 +87,10 @@ struct SteelLiftEditPage: View {
             }, opened: $picked) { item in
                 if let index = exercises.firstIndex(where: { $0.id.uuidString == item.id }) { figures(index) }
             }
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
             .zIndex(1)
             SteelSoftButton(String(localized: "Ajouter"), symbol: "plus") { isAdding = true }
-                .padding(.top, 18)
+                .padding(.top, SharpitSpacing.md)
         } action: {
             Button("Garder") {
                 keep(exercises)

@@ -167,7 +167,7 @@ struct SteelLinesPage: View {
             VStack(alignment: .leading, spacing: 34) {
                 ForEach(recording.lines) { line in SteelDeferred { chart(line) } }
             }
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
         }
     }
 

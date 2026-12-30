@@ -12,18 +12,18 @@ struct SteelTalksPage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "Tes conversations")) {
             switch store.history.phase {
-            case .loading: SteelSentence(String(localized: "Je les retrouve"), size: 26).padding(.top, 14)
+            case .loading: SteelSentence(String(localized: "Je les retrouve"), size: 26).padding(.top, SharpitSpacing.md)
             case .failed(let message):
                 SteelWordFlow {
                     SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                     GlassWord(String(localized: "réessayer ?")) { Task { await store.history.load() } }
                 }
-                .padding(.top, 14)
-                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                .padding(.top, SharpitSpacing.md)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
             case .loaded(let talks): list(talks)
             }
-            if let failure = store.history.deletionFailure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
-            left.padding(.top, 34)
+            if let failure = store.history.deletionFailure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
+            left.padding(.top, SharpitSpacing.xl)
         }
         .confirmationDialog("Supprimer cette conversation ?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), titleVisibility: .visible, presenting: leaving) { talk in
             Button("Supprimer", role: .destructive) { Task { await store.history.delete(talk) } }
@@ -37,7 +37,7 @@ struct SteelTalksPage: View {
     @ViewBuilder
     private func list(_ talks: [CoachConversationSummary]) -> some View {
         if talks.isEmpty {
-            SteelSentence(String(localized: "On n’a pas encore parlé."), size: 26).padding(.top, 14)
+            SteelSentence(String(localized: "On n’a pas encore parlé."), size: 26).padding(.top, SharpitSpacing.md)
         } else {
             HStack(spacing: 12) {
                 Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).accessibilityHidden(true)
@@ -45,11 +45,11 @@ struct SteelTalksPage: View {
             }
             .padding(.horizontal, 20).frame(minHeight: 54)
             .steelTile()
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             let groups = SteelCoachReading.groups(talks, matching: query)
-            if groups.isEmpty { Text("Aucune conversation à ce nom.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 26) }
+            if groups.isEmpty { Text("Aucune conversation à ce nom.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
             ForEach(groups, id: \.name) { group in
-                SteelHead(title: group.name).padding(.top, 26)
+                SteelHead(title: group.name).padding(.top, SharpitSpacing.lg)
                 ForEach(group.talks) { row($0) }
             }
         }

@@ -15,7 +15,7 @@ struct SteelSeasonAsk: View {
                 SteelSentence(String(localized: "\(race.title) est passée,"), size: 22)
                 GlassWord(String(localized: "ton résultat ?"), size: 22) { openGoal(race.id) }
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
         } else if let conflict {
             SteelAsk(lead: String(localized: "Deux grands objectifs trop proches,"), word: String(localized: "lequel compte ?"), choices: [conflict.kept, conflict.demoted].map { goal in
                 let other = goal.id == conflict.kept.id ? conflict.demoted : conflict.kept
@@ -23,7 +23,7 @@ struct SteelSeasonAsk: View {
                     withAnimation(.smooth) { goals.setPriority(.b, of: other) }
                 }
             }, size: 22)
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
         }
     }
 }

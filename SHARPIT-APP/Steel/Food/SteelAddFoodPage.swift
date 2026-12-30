@@ -48,18 +48,18 @@ struct SteelAddFoodPage: View {
                 SteelSentence(String(localized: "Qu’as-tu mangé"), size: 26)
                 GlassMenu(SteelFoodWords.within(meal) + " ?", choices: mealChoices)
             }
-            .padding(.top, 8)
-            field.padding(.top, 12)
+            .padding(.top, SharpitSpacing.xs)
+            field.padding(.top, SharpitSpacing.sm)
             if !added.isEmpty {
-                Text("Ajouté : \(added.formatted(.list(type: .and).locale(AppLanguage.locale)))").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12).transition(.opacity)
+                Text("Ajouté : \(added.formatted(.list(type: .and).locale(AppLanguage.locale)))").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm).transition(.opacity)
             }
-            if isSearching { found.padding(.top, 18) } else {
-                ways.padding(.top, 22)
+            if isSearching { found.padding(.top, SharpitSpacing.md) } else {
+                ways.padding(.top, SharpitSpacing.lg)
                 SteelAsk(lead: String(localized: "Parmi"), word: shelf.name + ".", choices: Shelf.allCases.map { option in
                     SteelChoice(title: option.name.capitalizedFirst, isChosen: option == shelf) { withAnimation(.smooth) { shelf = option } }
                 }, size: 22)
-                .padding(.top, 24)
-                usual.padding(.top, 8)
+                .padding(.top, SharpitSpacing.lg)
+                usual.padding(.top, SharpitSpacing.xs)
             }
         }
         .toolbar {
@@ -143,15 +143,15 @@ struct SteelAddFoodPage: View {
                 if store.search.isSearching { SteelFoodWait() } else { Text("Je ne connais pas cet aliment.").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
             }
             VStack(spacing: 4) { ForEach(foods, id: \.product.id) { row($0.product, grams: $0.grams, times: $0.times) } }
-            if store.search.isOffline { Text("Hors ligne : seulement ce que tu as déjà mangé.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 10) }
+            if store.search.isOffline { Text("Hors ligne : seulement ce que tu as déjà mangé.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
             // Their licences ask for these names wherever their foods are listed.
-            if let source = V1FoodProduct.attribution(for: foods.map(\.product)) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            if let source = V1FoodProduct.attribution(for: foods.map(\.product)) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         } else if let failure = store.search.failure, !store.search.isSearching {
             Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate)
         } else {
             SteelFoodWait()
         }
-        SteelSoftButton(String(localized: "Créer « \(query.trimmingCharacters(in: .whitespaces)) »"), symbol: "plus") { leaf = .create }.padding(.top, 16)
+        SteelSoftButton(String(localized: "Créer « \(query.trimmingCharacters(in: .whitespaces)) »"), symbol: "plus") { leaf = .create }.padding(.top, SharpitSpacing.md)
     }
 
     // MARK: - Ways

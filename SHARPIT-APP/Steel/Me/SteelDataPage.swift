@@ -26,7 +26,7 @@ struct SteelDataPage: View {
     var body: some View {
         let privacy = store.privacy
         SteelLeaf(small: String(localized: "Tes données")) {
-            head(privacy).padding(.top, 8)
+            head(privacy).padding(.top, SharpitSpacing.xs)
             VStack(spacing: 14) {
                 SteelConsentLine(
                     isOn: Binding(get: { privacy.consents?.hasHealthConsent ?? false }, set: { isOn in if isOn { write { $0.healthDataConsent = true } } else { isWithdrawing = true } }),
@@ -43,21 +43,21 @@ struct SteelDataPage: View {
                 }
             }
             .disabled(privacy.phase != .loaded || privacy.isSaving)
-            .padding(.top, 20)
-            if let said = privacy.saveError ?? error { Text(said).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 14) }
-            SteelHead(title: String(localized: "Documents")).padding(.top, 30)
+            .padding(.top, SharpitSpacing.lg)
+            if let said = privacy.saveError ?? error { Text(said).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md) }
+            SteelHead(title: String(localized: "Documents")).padding(.top, SharpitSpacing.xl)
             ForEach(LegalDocument.allCases) { paper in
                 Button { document = paper } label: { SteelItem(paper.title, String(localized: "lire"), mark: .init(mark: .symbol(paper.symbol), size: 26)) }.buttonStyle(.plain)
             }
-            SteelHead(title: String(localized: "Tout emporter, tout effacer")).padding(.top, 28)
+            SteelHead(title: String(localized: "Tout emporter, tout effacer")).padding(.top, SharpitSpacing.xl)
             Button { export() } label: { SteelItem(String(localized: "Exporter mes données"), isBusy ? "…" : String(localized: "un fichier"), mark: .init(mark: .symbol("square.and.arrow.up"), size: 26)) }
                 .buttonStyle(.plain).disabled(isBusy)
             Button { isDeleting = true } label: {
                 SteelItem(String(localized: "Supprimer mon compte"), note: String(localized: "14 jours pour changer d’avis"), mark: .init(mark: .symbol("trash.fill"), size: 26))
             }
             .buttonStyle(.plain).disabled(isBusy)
-            SteelFoldedItem(name: String(localized: "Ce que SharpIt n’est pas")) { Text(PrivacyCopy.healthDisclaimer) }.padding(.top, 14)
-            Text(versions).font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, 12)
+            SteelFoldedItem(name: String(localized: "Ce que SharpIt n’est pas")) { Text(PrivacyCopy.healthDisclaimer) }.padding(.top, SharpitSpacing.md)
+            Text(versions).font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.top, SharpitSpacing.sm)
         }
         .task { await privacy.load() }
         .sheet(item: $document) { LegalDocumentSheet(document: $0) }
@@ -152,17 +152,17 @@ struct SteelOpinionPage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "Donner un avis")) {
             if store.isSent {
-                SteelSentence(String(localized: "Merci, c’est bien arrivé."), size: 30).padding(.top, 10)
-                Text("Je lis chaque avis. Ce qui revient souvent passe en priorité.").steelProse().padding(.top, 8)
-                SteelSoftButton(String(localized: "Écrire autre chose")) { store.startOver() }.padding(.top, 24)
+                SteelSentence(String(localized: "Merci, c’est bien arrivé."), size: 30).padding(.top, SharpitSpacing.sm)
+                Text("Je lis chaque avis. Ce qui revient souvent passe en priorité.").steelProse().padding(.top, SharpitSpacing.xs)
+                SteelSoftButton(String(localized: "Écrire autre chose")) { store.startOver() }.padding(.top, SharpitSpacing.lg)
             } else {
-                SteelSentence(String(localized: "Dis-moi tout."), size: 30).padding(.top, 10)
+                SteelSentence(String(localized: "Dis-moi tout."), size: 30).padding(.top, SharpitSpacing.sm)
                 TextField("Ton avis", text: $store.message, prompt: Text("Ce matin, la proposition d’allègement…").foregroundStyle(SteelColor.prompt), axis: .vertical)
                     .font(SteelType.row).lineSpacing(3).lineLimit(5...14).focused($isWriting)
                     .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)
                     .background { SteelSlot(isNext: isWriting) }
-                    .padding(.top, 18)
-                Text("Ton message part avec ton identifiant SharpIt et la version de l’app, rien d’autre.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+                    .padding(.top, SharpitSpacing.md)
+                Text("Ton message part avec ton identifiant SharpIt et la version de l’app, rien d’autre.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md)
             }
         } action: {
             if store.isSent {

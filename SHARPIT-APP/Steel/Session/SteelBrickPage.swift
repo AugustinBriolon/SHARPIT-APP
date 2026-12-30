@@ -44,15 +44,15 @@ struct SteelBrickPage: View {
                     SteelSentence(brick.chain, size: 26)
                     if let minutes = brick.totalDurationMin { SteelSentence(SteelWords.longDuration(minutes), size: 26).foregroundStyle(SharpitColor.slate) }
                 }
-                .padding(.top, 10)
+                .padding(.top, SharpitSpacing.sm)
                 VStack(alignment: .leading, spacing: 0) {
-                    lines.padding(.top, 26)
+                    lines.padding(.top, SharpitSpacing.lg)
                     ForEach(Array(brick.legs.enumerated()), id: \.element.id) { index, leg in
                         if index > 0 { change(from: brick.legs[index - 1], to: leg) }
                         self.leg(leg).padding(.top, index == 0 ? 26 : 0)
                     }
                     if let load = brick.totalLoad, let usualDay, usualDay > 0 {
-                        SteelWideRule.load(load, usualDay: usualDay).frame(maxWidth: 170, alignment: .leading).padding(.top, 34)
+                        SteelWideRule.load(load, usualDay: usualDay).frame(maxWidth: 170, alignment: .leading).padding(.top, SharpitSpacing.xl)
                     }
                 }
             }
@@ -133,7 +133,7 @@ struct SteelBrickPage: View {
             Button { opened = leg } label: {
                 HStack(spacing: 10) {
                     SteelHead(title: leg.displayType, trailing: leg.durationMin.map(SteelWords.duration))
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.6).accessibilityHidden(true)
+                    SteelPoint()
                 }
                 .frame(minHeight: 44)
                 .contentShape(.rect)

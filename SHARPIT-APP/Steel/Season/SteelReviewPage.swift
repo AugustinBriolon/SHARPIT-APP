@@ -29,20 +29,20 @@ struct SteelReviewPage: View {
     var body: some View {
         SteelLeaf(small: small, width: .wide) {
             switch store.phase {
-            case .loading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, 8)
+            case .loading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, SharpitSpacing.xs)
             case .loaded(let review): said(review)
             case .empty:
                 ask(String(localized: "Pas encore de bilan,"), store.isWriting ? String(localized: "je l’écris…") : String(localized: "écris-le.")) { Task { await store.write() } }
-                Text("Ton coach relit ta semaine et prépare la suivante.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                Text("Ton coach relit ta semaine et prépare la suivante.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
             case .proRequired:
                 ask(String(localized: "Ton coach relit ta semaine avec"), "SharpIt Pro.") { showsPaywall = true }
             case .failed where review != nil: if let review { said(review) }
-            case .failed where isReading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, 8)
+            case .failed where isReading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, SharpitSpacing.xs)
             case .failed(let message):
                 ask(String(localized: "Je n’arrive pas à le lire,"), String(localized: "réessayer ?")) { Task { await store.load() } }
-                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
             }
-            if let error = store.writeError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            if let error = store.writeError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         } action: {
             Button("Préparer la suivante") {
                 dismiss()
@@ -67,7 +67,7 @@ struct SteelReviewPage: View {
             SteelSentence(lead)
             GlassWord(word, size: 30, action: action).disabled(store.isWriting)
         }
-        .padding(.top, 8)
+        .padding(.top, SharpitSpacing.xs)
     }
 
     private var start: Date? { review.flatMap { TrainingDayId.date($0.weekStart) } }
@@ -78,18 +78,18 @@ struct SteelReviewPage: View {
     @ViewBuilder
     private func said(_ review: V1WeeklyReview) -> some View {
         let sections = WeeklyReviewSections(markdown: review.content)
-        sentence(review, sections: sections).padding(.top, 8)
+        sentence(review, sections: sections).padding(.top, SharpitSpacing.xs)
         SteelSides(lift: 4) {
-        if let start { SteelPastRail(balls: Self.balls(activities, from: start), start: start).padding(.top, 22) }
+        if let start { SteelPastRail(balls: Self.balls(activities, from: start), start: start).padding(.top, SharpitSpacing.lg) }
         if let stats = review.stats {
-            sums(stats).padding(.top, 24)
+            sums(stats).padding(.top, SharpitSpacing.lg)
             let facts = Self.facts(stats)
-            if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, 26) }
+            if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, SharpitSpacing.lg) }
         }
         } trailing: {
-        findings(sections).padding(.top, 24)
+        findings(sections).padding(.top, SharpitSpacing.lg)
         if review.computedReason == .pro {
-            ask(String(localized: "Ce que ton coach en pense,"), String(localized: "avec Pro.")) { showsPaywall = true }.padding(.top, 14)
+            ask(String(localized: "Ce que ton coach en pense,"), String(localized: "avec Pro.")) { showsPaywall = true }.padding(.top, SharpitSpacing.md)
         }
         if !sections.narrative.isEmpty {
             SteelFoldedItem(name: String(localized: "Le bilan en entier")) {
@@ -103,11 +103,11 @@ struct SteelReviewPage: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
         }
         if review.computedReason == nil {
             SteelSoftButton(store.isWriting ? String(localized: "Ton coach relit ta semaine") : String(localized: "Refaire le bilan")) { Task { await store.write() } }
-                .disabled(store.isWriting).opacity(store.isWriting ? 0.6 : 1).padding(.top, 16)
+                .disabled(store.isWriting).opacity(store.isWriting ? 0.6 : 1).padding(.top, SharpitSpacing.md)
         }
         }
     }
@@ -160,7 +160,7 @@ struct SteelReviewPage: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             if !shares.isEmpty {
-                SteelTrack(parts: shares.map { .init(amount: $0.durationMin, color: Self.ink($0).color) }, height: 34).padding(.top, 6)
+                SteelTrack(parts: shares.map { .init(amount: $0.durationMin, color: Self.ink($0).color) }, height: 34).padding(.top, SharpitSpacing.xs)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 0)], spacing: 12) {
                     ForEach(shares, id: \.type) { share in
                         VStack(spacing: 3) {
@@ -172,7 +172,7 @@ struct SteelReviewPage: View {
                         .accessibilityValue(SteelWords.duration(Int(share.durationMin.rounded())))
                     }
                 }
-                .padding(.top, 14)
+                .padding(.top, SharpitSpacing.md)
             }
         }
     }

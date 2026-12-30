@@ -28,11 +28,11 @@ struct SteelPhasePage: View {
         if phases.indices.contains(shown) {
             let phase = phases[shown]
             SteelLeaf(small: String(localized: "Jusqu’au \(SteelSeasonWords.day(phase.end))"), openCoach: discuss) {
-                SteelAsk(lead: phase.phase.label + ",", word: place(of: phase), choices: choices, size: 30).padding(.top, 8)
-                Text(MacroPlanReadout.purpose(phase.phase).capitalizedFirst).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 8)
-                bars(phase).padding(.top, 24)
-                said(phase).padding(.top, 26)
-                next.padding(.top, 26)
+                SteelAsk(lead: phase.phase.label + ",", word: place(of: phase), choices: choices, size: 30).padding(.top, SharpitSpacing.xs)
+                Text(MacroPlanReadout.purpose(phase.phase).capitalizedFirst).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
+                bars(phase).padding(.top, SharpitSpacing.lg)
+                said(phase).padding(.top, SharpitSpacing.lg)
+                next.padding(.top, SharpitSpacing.lg)
                 if let summary = store.plan?.summary, !summary.isEmpty { SteelFoldedItem(name: String(localized: "Le mot du coach")) { Text(summary) } }
                 HStack(spacing: 10) {
                     SteelSoftButton(store.isPlanning ? String(localized: "Je redessine") : String(localized: "Refaire le plan")) {
@@ -42,8 +42,8 @@ struct SteelPhasePage: View {
                 }
                 .disabled(store.isPlanning)
                 .opacity(store.isPlanning ? 0.6 : 1)
-                .padding(.top, 22)
-                if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
+                .padding(.top, SharpitSpacing.lg)
+                if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
             }
             .onChange(of: store.plan) { settle() }
             .alert("Arrêter le plan ?", isPresented: $isStopping) {
@@ -54,7 +54,7 @@ struct SteelPhasePage: View {
             }
         } else {
             SteelLeaf(small: String(localized: "Saison")) {
-                SteelSentence(String(localized: "Aucun plan en cours.")).padding(.top, 8)
+                SteelSentence(String(localized: "Aucun plan en cours.")).padding(.top, SharpitSpacing.xs)
             }
         }
     }

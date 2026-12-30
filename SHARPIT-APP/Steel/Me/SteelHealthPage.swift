@@ -72,19 +72,19 @@ struct SteelHealthPage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "Ta santé")) {
             switch store.phase {
-            case .reading: SteelSentence(String(localized: "Je lis ta santé"), size: 26).padding(.top, 8)
+            case .reading: SteelSentence(String(localized: "Je lis ta santé"), size: 26).padding(.top, SharpitSpacing.xs)
             case .failed(let message):
-                SteelSentence(String(localized: "Je n’arrive pas à la lire."), size: 26).padding(.top, 8)
-                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
-                SteelSoftButton(String(localized: "Réessayer"), symbol: "arrow.clockwise") { Task { await store.load() } }.padding(.top, 18)
+                SteelSentence(String(localized: "Je n’arrive pas à la lire."), size: 26).padding(.top, SharpitSpacing.xs)
+                Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
+                SteelSoftButton(String(localized: "Réessayer"), symbol: "arrow.clockwise") { Task { await store.load() } }.padding(.top, SharpitSpacing.md)
             case .read:
-                SteelSentence(store.grounds.isEmpty ? String(localized: "Rien de déclaré.") : String(localized: "Ton plan en tient compte."), size: 26).padding(.top, 8)
-                SteelHealthGrounds(grounds: store.grounds, sex: sex, save: store.save, remove: store.remove).padding(.top, 18)
+                SteelSentence(store.grounds.isEmpty ? String(localized: "Rien de déclaré.") : String(localized: "Ton plan en tient compte."), size: 26).padding(.top, SharpitSpacing.xs)
+                SteelHealthGrounds(grounds: store.grounds, sex: sex, save: store.save, remove: store.remove).padding(.top, SharpitSpacing.md)
                 if store.grounds.contains(where: { ["cardiovascular", "pregnancy"].contains($0.key) }) {
                     Text("Un médecin t’a vu après un signe d’alerte ? Touche ta réponse de nouveau : les séances reprennent.")
-                        .font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 22)
+                        .font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.lg)
                 }
-                Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 22)
+                Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.lg)
             }
         }
         .task { await store.load() }

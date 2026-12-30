@@ -34,17 +34,17 @@ struct SteelMorningCheckPage: View {
     var body: some View {
         SteelLeaf(small: MorningZoneReadout.subtitle(check)) {
             if let answer {
-                SteelSentence(answer.outcome.sentence, size: 26).padding(.top, 8)
+                SteelSentence(answer.outcome.sentence, size: 26).padding(.top, SharpitSpacing.xs)
                 SteelFacts(facts: [
                     (String(localized: "\(level) sur 10"), String(localized: "ce matin")), (String(localized: "\(check.eveningSeverity) sur 10"), String(localized: "hier soir")),
                 ])
-                .padding(.top, 26)
+                .padding(.top, SharpitSpacing.lg)
             } else {
-                SteelSentence("\(MorningZoneReadout.title(check)) : \(String(localized: "\(level) sur 10")).", size: 26).padding(.top, 8).contentTransition(.numericText())
+                SteelSentence("\(MorningZoneReadout.title(check)) : \(String(localized: "\(level) sur 10")).", size: 26).padding(.top, SharpitSpacing.xs).contentTransition(.numericText())
                 Text(MorningZoneReadout.overnight(evening: check.eveningSeverity, morning: level == check.eveningSeverity ? nil : level))
-                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).contentTransition(.numericText()).padding(.top, 8)
-                SteelRule(name: String(localized: "Ta douleur, de 0 à 10"), value: $level, scale: SteelRuleScale(range: 0...10)).padding(.top, 14)
-                if let failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).contentTransition(.numericText()).padding(.top, SharpitSpacing.xs)
+                SteelRule(name: String(localized: "Ta douleur, de 0 à 10"), value: $level, scale: SteelRuleScale(range: 0...10)).padding(.top, SharpitSpacing.md)
+                if let failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
             }
         } action: {
             if let answer {

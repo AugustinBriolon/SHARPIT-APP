@@ -29,7 +29,7 @@ struct SteelConsentPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     SteelQuestion(title: String(localized: "Avant de continuer"), note: said)
-                    SteelHead(title: String(localized: "Nécessaires pour utiliser SharpIt")).padding(.top, 28).padding(.bottom, 10)
+                    SteelHead(title: String(localized: "Nécessaires pour utiliser SharpIt")).padding(.top, SharpitSpacing.xl).padding(.bottom, 10)
                     VStack(spacing: 14) {
                         SteelConsentLine(isOn: $terms, name: LegalDocument.terms.title, note: String(localized: "À lire ci-dessous"), symbol: "doc.text.fill", ink: .indigo)
                         SteelConsentLine(isOn: $privacy, name: LegalDocument.privacy.title, note: String(localized: "À lire ci-dessous"), symbol: "hand.raised.fill", ink: .azure)
@@ -38,16 +38,16 @@ struct SteelConsentPage: View {
                             note: String(localized: "Sommeil, fréquence cardiaque, poids, analyses : pour lire ta forme."), symbol: "heart.fill", ink: .rose
                         )
                     }
-                    SteelHead(title: String(localized: "Facultatifs, modifiables à tout moment")).padding(.top, 28).padding(.bottom, 10)
+                    SteelHead(title: String(localized: "Facultatifs, modifiables à tout moment")).padding(.top, SharpitSpacing.xl).padding(.bottom, 10)
                     SteelConsentLine(
                         isOn: $coach, name: String(localized: "Lecture par l'IA du coach"),
                         note: String(localized: "Sans elle : tes données et ton plan, sans coach ni ajustements."), symbol: "bubble.left.fill", ink: .indigo
                     )
-                    SteelLegalLinks().padding(.top, 20)
-                    Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                    SteelLegalLinks().padding(.top, SharpitSpacing.lg)
+                    Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
                 }
                 .steelColumn()
-                .padding(.top, 26)
+                .padding(.top, SharpitSpacing.lg)
                 .padding(.bottom, 24)
             }
             .steelOverFoot()
@@ -65,7 +65,7 @@ struct SteelConsentPage: View {
                 .buttonStyle(.plain).disabled(!canSave).opacity(canSave ? 1 : 0.45)
             }
             .steelColumn()
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
         }
         .steelPage()
     }
@@ -108,8 +108,8 @@ struct SteelStopPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer()
             SteelKnot(size: 76, isStill: true).padding(.leading, -8)
-            SteelSentence(title, size: 34).padding(.top, 14)
-            Text(note).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            SteelSentence(title, size: 34).padding(.top, SharpitSpacing.md)
+            Text(note).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
             Spacer()
             Button(action, action: act).buttonStyle(.steelTempered)
             if let other {

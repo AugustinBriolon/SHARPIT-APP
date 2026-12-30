@@ -60,16 +60,16 @@ struct SteelPlannedPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                sentence.padding(.top, 10)
+                sentence.padding(.top, SharpitSpacing.sm)
                 SteelSides(lift: 10) {
-                    if !isLift { line.padding(.top, 22) }
+                    if !isLift { line.padding(.top, SharpitSpacing.lg) }
                     if isLift {
                         let exercises = edit.draft.exercises.filter(\.isNamed)
-                        SteelWorkedMuscles(loads: SteelMuscleLoad.of(exercises)).padding(.top, 22)
-                        SteelHead(title: SteelLiftWords.count(exercises.count)).padding(.top, 28).padding(.bottom, 4)
+                        SteelWorkedMuscles(loads: SteelMuscleLoad.of(exercises)).padding(.top, SharpitSpacing.lg)
+                        SteelHead(title: SteelLiftWords.count(exercises.count)).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
                         SteelLiftPlan(exercises: exercises) { looked = $0 }
                     } else {
-                        steps.padding(.top, 20)
+                        steps.padding(.top, SharpitSpacing.lg)
                         let loads = SteelMuscleLoad.of(edit.sport)
                         if !loads.isEmpty { SteelWorkedMuscles(loads: loads).padding(.vertical, 28) }
                     }
@@ -78,8 +78,8 @@ struct SteelPlannedPage: View {
                     watch
                     routines
                     reason
-                    ground.padding(.top, 34).zIndex(1)
-                    figures.padding(.top, 36)
+                    ground.padding(.top, SharpitSpacing.xl).zIndex(1)
+                    figures.padding(.top, SharpitSpacing.xl)
                 }
             }
             .steelColumn(.wide)
@@ -156,7 +156,7 @@ struct SteelPlannedPage: View {
                     let line = min(width, 440) - 48
                     return max(140, line * min(1, edit.legs.reduce(0) { $0 + $1.width } / span))
                 }
-                .padding(.top, 8)
+                .padding(.top, SharpitSpacing.xs)
             }
         }
     }
@@ -204,7 +204,7 @@ struct SteelPlannedPage: View {
     private var change: some View {
         if let change = item.change, !edit.isChanged {
             Text("Changée par ton coach le \(change.at.formatted(.dateTime.day().month(.wide).locale(AppLanguage.locale))).")
-                .font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                .font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
         }
     }
 
@@ -235,8 +235,8 @@ struct SteelPlannedPage: View {
                     .opacity(desk.sending == nil ? 1 : 0.5)
                 }
             }
-            .padding(.top, 14)
-            if let watchNotice { Text(watchNotice).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 8) }
+            .padding(.top, SharpitSpacing.md)
+            if let watchNotice { Text(watchNotice).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs) }
         }
     }
 
@@ -245,11 +245,11 @@ struct SteelPlannedPage: View {
         if let routines = edit.told.breakdown?.routines, SessionRoutinesReadout.hasMoves(routines) {
             Button { inner = .routines } label: {
                 SteelItem(name: String(localized: "Avant et après"), note: Self.spoken(routines)) {
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.6)
+                    SteelPoint()
                 }
             }
             .buttonStyle(.plain)
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
         }
     }
 
@@ -542,7 +542,7 @@ private struct SteelDayPicker: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 62)
-                    .background { if isChosen { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(SharpitColor.foreground.opacity(0.12)) } }
+                    .background { if isChosen { RoundedRectangle(cornerRadius: SharpitRadius.inset, style: .continuous).fill(SharpitColor.foreground.opacity(0.12)) } }
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -588,10 +588,10 @@ private struct SteelGroundQuestion: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelAsk(lead: choice.lead, word: word, choices: answers)
             if place == "outside" {
-                SteelFacts(facts: facts).padding(.top, 12)
-                SteelForecast(weather: nil, advisories: advisories).padding(.top, 8)
+                SteelFacts(facts: facts).padding(.top, SharpitSpacing.sm)
+                SteelForecast(weather: nil, advisories: advisories).padding(.top, SharpitSpacing.xs)
             } else if place != "inside" {
-                SteelForecast(weather: weather, advisories: advisories).padding(.top, 8)
+                SteelForecast(weather: weather, advisories: advisories).padding(.top, SharpitSpacing.xs)
             }
         }
     }
@@ -638,8 +638,8 @@ private struct SteelLastTime: View {
                 if let measure = recordings[item.id]?.measures.first(where: { $0.kind == .heart }) { SteelRanLine(measure: measure) } else { Color.clear }
             }
             .frame(height: 22)
-            .padding(.top, 4)
-            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 8)
+            .padding(.top, SharpitSpacing.xxs)
+            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(.rect)

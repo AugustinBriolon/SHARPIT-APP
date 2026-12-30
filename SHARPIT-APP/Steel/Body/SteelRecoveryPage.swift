@@ -37,16 +37,16 @@ struct SteelRecoveryPage: View {
                     SteelCredit()
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             parts(recovery, day)
         } else if recovery == nil {
             SteelDayPending(isAsked: store.day.reads[day]?.isAsked == true, what: String(localized: "Je lis ta récupération")) { Task { await store.day.read(day) } }
         } else {
-            SteelSentence(recovery?.isCalibrating == true ? String(localized: "J’apprends ton rythme, encore quelques nuits.") : String(localized: "Pas encore de lecture ce matin."), size: 26).padding(.top, 8)
+            SteelSentence(recovery?.isCalibrating == true ? String(localized: "J’apprends ton rythme, encore quelques nuits.") : String(localized: "Pas encore de lecture ce matin."), size: 26).padding(.top, SharpitSpacing.xs)
         }
         } trailing: {
         if let recovery { signs(recovery) }
-        if day == TrainingDayId.today(), store.day.hasFeeling == false { feeling.padding(.top, 34) }
+        if day == TrainingDayId.today(), store.day.hasFeeling == false { feeling.padding(.top, SharpitSpacing.xl) }
         if recovery?.readinessScore != nil { past(day) }
         }
     }

@@ -84,16 +84,16 @@ private struct SteelFoodDay: View {
 
     var body: some View {
         SteelSides(lift: 14) {
-            sentence.steelHead(choices).padding(.top, 8)
+            sentence.steelHead(choices).padding(.top, SharpitSpacing.xs)
             if let goal = store.goal {
-                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: store.eaten[$0] * $0.kcalPerGram, color: $0.ink.color) }, total: max(goal, store.eaten.kcal), height: 34).padding(.top, 22)
+                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: store.eaten[$0] * $0.kcalPerGram, color: $0.ink.color) }, total: max(goal, store.eaten.kcal), height: 34).padding(.top, SharpitSpacing.lg)
             }
-            macros.padding(.top, 22)
-            ways.padding(.top, 30)
+            macros.padding(.top, SharpitSpacing.lg)
+            ways.padding(.top, SharpitSpacing.xl)
         } trailing: {
-            meals.padding(.top, 22)
-            reading.padding(.top, 34)
-            behind.padding(.top, 34)
+            meals.padding(.top, SharpitSpacing.lg)
+            reading.padding(.top, SharpitSpacing.xl)
+            behind.padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -290,8 +290,8 @@ private struct SteelImportedMealPage: View {
 
     var body: some View {
         SteelLeaf(small: meal.label) {
-            SteelSentence("\(SteelFoodWords.kcal(meal.calories)) kcal.", size: 26).padding(.top, 8)
-            SteelMacroTrack(macros: SteelMacros(kcal: meal.calories, carbs: meal.carbs, protein: meal.protein, fat: meal.fat)).padding(.top, 20)
+            SteelSentence("\(SteelFoodWords.kcal(meal.calories)) kcal.", size: 26).padding(.top, SharpitSpacing.xs)
+            SteelMacroTrack(macros: SteelMacros(kcal: meal.calories, carbs: meal.carbs, protein: meal.protein, fat: meal.fat)).padding(.top, SharpitSpacing.lg)
             VStack(spacing: 4) {
                 ForEach(Array(meal.entries.enumerated()), id: \.offset) { _, entry in
                     let macros = SteelMacros(kcal: entry.calories, carbs: entry.carbs, protein: entry.protein, fat: entry.fat)
@@ -301,7 +301,7 @@ private struct SteelImportedMealPage: View {
                         .accessibilityElement(children: .combine)
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 }

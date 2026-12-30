@@ -84,11 +84,11 @@ struct SteelZones: View {
                     .pickerStyle(.segmented).fixedSize()
                 }
             }
-            SteelTrack(parts: zones.enumerated().map { .init(amount: $1.seconds, color: SteelColor.line(heats[$0], isDark: colorScheme == .dark)) }).padding(.top, 12)
+            SteelTrack(parts: zones.enumerated().map { .init(amount: $1.seconds, color: SteelColor.line(heats[$0], isDark: colorScheme == .dark)) }).padding(.top, SharpitSpacing.sm)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 4, alignment: .topLeading)], alignment: .leading, spacing: 14) {
                 ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in told(index, zone, heat: heats[index], share: zone.seconds / whole) }
             }
-            .padding(.top, 12)
+            .padding(.top, SharpitSpacing.sm)
         }
     }
 

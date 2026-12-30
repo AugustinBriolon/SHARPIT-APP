@@ -31,15 +31,15 @@ struct SteelMemoryPage: View {
                         SteelSentence(String(localized: "Je n’arrive pas à le lire,"), size: 26)
                         GlassWord(String(localized: "réessayer ?")) { Task { await memory.load() } }
                     }
-                    .padding(.top, 14)
-                    Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                    .padding(.top, SharpitSpacing.md)
+                    Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
                 } else {
-                    SteelSentence(String(localized: "Je rassemble mes notes"), size: 26).padding(.top, 14)
+                    SteelSentence(String(localized: "Je rassemble mes notes"), size: 26).padding(.top, SharpitSpacing.md)
                 }
             } else {
-                head.padding(.top, 14)
-                tell.padding(.top, 18)
-                words.padding(.top, 14)
+                head.padding(.top, SharpitSpacing.md)
+                tell.padding(.top, SharpitSpacing.md)
+                words.padding(.top, SharpitSpacing.md)
                 bodily
                 group(String(localized: "Tes jours à part"), dated.filter { !Self.isOver($0) })
                 group(String(localized: "Tes habitudes"), entries([.note, .preference]))
@@ -128,8 +128,8 @@ struct SteelMemoryPage: View {
             .multilineTextAlignment(.leading)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .steelTile(in: .rect(cornerRadius: 22, style: .continuous))
-            .contentShape(.rect(cornerRadius: 22))
+            .steelTile(in: .rect(cornerRadius: SharpitRadius.panel, style: .continuous))
+            .contentShape(.rect(cornerRadius: SharpitRadius.panel))
         }
         .buttonStyle(.sharpitPressable)
         .accessibilityElement(children: .combine)
@@ -142,7 +142,7 @@ struct SteelMemoryPage: View {
     private var bodily: some View {
         let kept = entries([.injury]).filter { !Self.isOver($0) }
         if !pains.isEmpty || !kept.isEmpty {
-            SteelHead(title: String(localized: "Ton corps")).padding(.top, 30)
+            SteelHead(title: String(localized: "Ton corps")).padding(.top, SharpitSpacing.xl)
             ForEach(pains) { zone in
                 Button(action: openZones) {
                     SteelItem(name: zone.title, note: zone.strategyLabel, mark: SteelEngraving(mark: .symbol("bandage.fill"), ink: .rose, isLit: true, size: 26)) {
@@ -163,7 +163,7 @@ struct SteelMemoryPage: View {
     @ViewBuilder
     private func group(_ title: String, _ kept: [CoachMemoryEntry]) -> some View {
         if !kept.isEmpty {
-            SteelHead(title: title).padding(.top, 30)
+            SteelHead(title: title).padding(.top, SharpitSpacing.xl)
             ForEach(kept) { row($0) }
         }
     }
@@ -189,7 +189,7 @@ struct SteelMemoryPage: View {
                     }),
                 ])
             }
-            .padding(.top, 24)
+            .padding(.top, SharpitSpacing.lg)
             ForEach(kept) { checkIn in
                 SteelItem(name: SteelCoachReading.plain(CoachCheckInReadout.when(checkIn)), note: checkIn.instruction, mark: SteelEngraving(mark: .symbol("bell.fill"), ink: .sky, isLit: checkIn.active, size: 26)) {
                     Toggle(isOn: Binding(get: { checkIn.active }, set: { isOn in Task { await store.checkIns.setActive(checkIn, isOn) } })) { Text(checkIn.instruction) }
@@ -210,7 +210,7 @@ struct SteelMemoryPage: View {
             store.checkIns.checkIns.isEmpty ? ("bell.fill", .sky, String(localized: "Un message de ma part"), String(localized: "« Demande-moi comment va mon dos le lundi »"), .reminder) : nil,
         ].compactMap(\.self)
         if !asks.isEmpty {
-            SteelHead(title: String(localized: "Tu peux aussi me dire")).padding(.top, 30)
+            SteelHead(title: String(localized: "Tu peux aussi me dire")).padding(.top, SharpitSpacing.xl)
             ForEach(asks, id: \.name) { ask in
                 Button { leaf = ask.leaf } label: {
                     SteelItem(name: ask.name, note: ask.note, mark: SteelEngraving(mark: .symbol(ask.symbol), ink: ask.ink, size: 26)) {
@@ -230,7 +230,7 @@ struct SteelMemoryPage: View {
             SteelFoldedItem(name: String(localized: "Passé")) {
                 VStack(spacing: 0) { ForEach(past.reversed()) { row($0) } }.foregroundStyle(.primary)
             }
-            .padding(.top, 26)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 }
@@ -292,7 +292,7 @@ struct SteelOwnWordsPage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "Toi, en tes mots")) {
             TextField("Toi, en tes mots", text: $said, prompt: Text("Je cours rarement le lundi, je nage en bassin de 25 m, je veux finir en 12 h").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                .font(SteelType.font(22, weight: .semibold)).lineSpacing(4).lineLimit(4...30).focused($isWriting).padding(.top, 14)
+                .font(SteelType.font(22, weight: .semibold)).lineSpacing(4).lineLimit(4...30).focused($isWriting).padding(.top, SharpitSpacing.md)
         } action: {
             Button("Garder") {
                 memory.profileContextText = said
@@ -374,13 +374,13 @@ struct SteelTripsPage: View {
                     }
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             ForEach(schedule.current + schedule.upcoming) { entry in
                 Button { leaf = .entry(entry) } label: { SteelMemoryRow(entry: entry) }.buttonStyle(.plain)
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             if !found.isEmpty {
-                SteelHead(title: String(localized: "Dans ton agenda")).padding(.top, 30)
+                SteelHead(title: String(localized: "Dans ton agenda")).padding(.top, SharpitSpacing.xl)
                 ForEach(found) { trip in
                     SteelItem(name: trip.title, note: SteelWeekReading.span(trip.firstDay, trip.lastDay)) {
                         HStack(spacing: 4) {
@@ -395,9 +395,9 @@ struct SteelTripsPage: View {
                     .padding(.vertical, 4)
                 }
             }
-            SteelSoftButton(String(localized: "Un départ"), symbol: "plus") { leaf = .new }.padding(.top, 26)
+            SteelSoftButton(String(localized: "Un départ"), symbol: "plus") { leaf = .new }.padding(.top, SharpitSpacing.lg)
             if !memory.pastTrips.isEmpty {
-                SteelHead(title: String(localized: "Passé")).padding(.top, 30)
+                SteelHead(title: String(localized: "Passé")).padding(.top, SharpitSpacing.xl)
                 ForEach(memory.pastTrips) { entry in
                     Button { leaf = .entry(entry) } label: { SteelMemoryRow(entry: entry) }.buttonStyle(.plain)
                 }

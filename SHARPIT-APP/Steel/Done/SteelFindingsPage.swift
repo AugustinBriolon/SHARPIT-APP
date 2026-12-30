@@ -24,12 +24,12 @@ struct SteelFindingsPage: View {
     var body: some View {
         let verdict = SteelComparison.verdict(analysis)
         SteelLeaf(small: small) {
-            SteelSentence("\(verdict.lead) \(verdict.word)", size: 26).padding(.top, 8)
+            SteelSentence("\(verdict.lead) \(verdict.word)", size: 26).padding(.top, SharpitSpacing.xs)
             if let summary = analysis.summary, !summary.isEmpty {
-                Text(summary).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                Text(summary).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
             }
             ForEach(Self.parts(of: analysis), id: \.title) { part in
-                SteelHead(title: part.title).padding(.top, 30).padding(.bottom, 4)
+                SteelHead(title: part.title).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
                 ForEach(Array(part.lines.enumerated()), id: \.offset) { _, line in
                     HStack(alignment: .firstTextBaseline, spacing: 14) {
                         Image(systemName: part.symbol).font(.system(size: 14, weight: .semibold)).frame(width: 18).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)

@@ -38,15 +38,15 @@ struct SteelRecordsPage: View {
         SteelLeaf(small: String(localized: "Tes records")) {
             if let records = store.records.records, !records.isEmpty {
                 SteelAsk(lead: marks.isEmpty ? "" : sport.label + ",", word: (marks.isEmpty ? sport.label : marks[shown].label) + ".", choices: sports(records, shown: shown), size: 30)
-                .padding(.top, 8)
+                .padding(.top, SharpitSpacing.xs)
                 if !marks.isEmpty {
-                    figure(marks[shown]).padding(.top, 20)
-                    if marks.count > 1 { SteelMarksLine(marks: marks, ink: sport.activityType.steelInk, shown: shown) { pick($0, of: marks) }.padding(.top, 28) }
-                    close(marks[shown]).padding(.top, 30)
+                    figure(marks[shown]).padding(.top, SharpitSpacing.lg)
+                    if marks.count > 1 { SteelMarksLine(marks: marks, ink: sport.activityType.steelInk, shown: shown) { pick($0, of: marks) }.padding(.top, SharpitSpacing.xl) }
+                    close(marks[shown]).padding(.top, SharpitSpacing.xl)
                 }
-                others(records).padding(.top, 28)
+                others(records).padding(.top, SharpitSpacing.xl)
             } else {
-                empty.padding(.top, 8)
+                empty.padding(.top, SharpitSpacing.xs)
             }
         }
         .task { await store.records.load() }
@@ -60,7 +60,7 @@ struct SteelRecordsPage: View {
                 SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                 GlassWord(String(localized: "réessayer ?")) { Task { await store.records.load() } }
             }
-            Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+            Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
         } else {
             SteelSentence(store.records.records == nil ? String(localized: "Je lis tes records") : String(localized: "Tes records arriveront avec tes séances."), size: 26)
         }
@@ -162,7 +162,7 @@ struct SteelRecordsPage: View {
     @ViewBuilder
     private func row(name: String, value: String, note: String?, id: String?) -> some View {
         if let id {
-            Button { done = SteelDoneOpening(id: id) } label: { SteelItem(name, value, note: note) }.buttonStyle(.plain)
+            Button { done = SteelDoneOpening(id: id) } label: { SteelItem(name, value, note: note, opens: true) }.buttonStyle(.plain)
                 .onAppear { store.desk.recordings.prepare([id]) }
         } else {
             SteelItem(name, value, note: note)

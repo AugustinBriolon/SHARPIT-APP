@@ -27,7 +27,7 @@ struct SteelWelcomePage: View {
                 SteelKnot(size: 34, isStill: true)
                 Text(verbatim: "SharpIt").font(SteelType.font(20, weight: .semibold, relativeTo: .title3)).tracking(-0.3).accessibilityAddTraits(.isHeader)
             }
-            .padding(.trailing, 24).padding(.top, 10)
+            .padding(.trailing, 24).padding(.top, SharpitSpacing.sm)
             .allowsHitTesting(false)
         }
         .overlay(alignment: .bottom) {

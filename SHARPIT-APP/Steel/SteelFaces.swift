@@ -68,7 +68,7 @@ struct SteelFaceRule: View {
                 .overlay(alignment: .trailing) {
                     if let done, value != nil {
                         Button("C’est ça", systemImage: "checkmark", action: done).labelStyle(.iconOnly).font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 40, height: 40).background(SteelColor.fill, in: .circle).contentShape(.circle).buttonStyle(.plain).transition(.scale.combined(with: .opacity))
+                            .frame(width: SharpitSpacing.minimumTouchTarget, height: SharpitSpacing.minimumTouchTarget).background(SteelColor.fill, in: .circle).contentShape(.circle).buttonStyle(.plain).transition(.scale.combined(with: .opacity))
                     }
                 }
         }

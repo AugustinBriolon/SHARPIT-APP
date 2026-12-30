@@ -18,11 +18,11 @@ struct SteelLinkPage: View {
         let name = SteelSessionReading.titled(item.title, sport: item.activityType).name
         let found = Self.ranked(store.candidates, like: item)
         SteelLeaf(small: String(localized: "\(name), prévu \(SteelWords.inline(SteelWords.date(item.date)))")) {
-            SteelSentence(lead(found), size: 26).padding(.top, 8)
+            SteelSentence(lead(found), size: 26).padding(.top, SharpitSpacing.xs)
             if case .failed(let reason) = store.phase {
-                Text(reason).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                Text(reason).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
                 if found.isEmpty {
-                    SteelSoftButton(String(localized: "Réessayer")) { Task { await store.load() } }.padding(.top, 18)
+                    SteelSoftButton(String(localized: "Réessayer")) { Task { await store.load() } }.padding(.top, SharpitSpacing.md)
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -32,9 +32,9 @@ struct SteelLinkPage: View {
             }
             .opacity(store.phase == .linking ? 0.5 : 1)
             .allowsHitTesting(store.phase != .linking)
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
             if let first = found.first, looksLike(first), found.count > 1 {
-                Text("La première ressemble le plus à ce qui était prévu.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20)
+                Text("La première ressemble le plus à ce qui était prévu.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
             }
         }
         .task { await store.load() }

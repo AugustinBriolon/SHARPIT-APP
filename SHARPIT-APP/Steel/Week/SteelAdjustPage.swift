@@ -17,7 +17,7 @@ struct SteelAdjustPage: View {
                     VStack(alignment: .leading, spacing: 0) { said }.id(step).transition(.steelTurn)
                 }
             }
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
         } action: {
             Group { actions }.id(step).transition(.steelTurn)
         }
@@ -42,11 +42,11 @@ struct SteelAdjustPage: View {
         case .failed(let message): ask(failure: message)
         case .analyzing:
             SteelSentence(String(localized: "Je relis tes séances"), size: 26)
-            SteelReading(since: nil, lines: Self.reading, pace: 3).padding(.top, 16)
+            SteelReading(since: nil, lines: Self.reading, pace: 3).padding(.top, SharpitSpacing.md)
         case .asking(let result):
             if !result.summary.isEmpty { Text(result.summary).steelProse().padding(.bottom, 18) }
             SteelAdjustQuestions(items: result.questions ?? []) { picked in Task { await store.answer(picked) } }
-            SteelSoftButton(String(localized: "Passer")) { Task { await store.skipQuestions() } }.padding(.top, 24)
+            SteelSoftButton(String(localized: "Passer")) { Task { await store.skipQuestions() } }.padding(.top, SharpitSpacing.lg)
         case .ready(let result, let kept), .applying(let result, let kept): offer(result, kept: kept)
         }
     }
@@ -65,10 +65,10 @@ struct SteelAdjustPage: View {
                 wishes: [String(localized: "Je suis fatigué"), String(localized: "Je manque de temps"), String(localized: "J’ai mal quelque part"), String(localized: "J’ai raté une séance")],
                 text: $store.focus
             )
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             Text("Je te propose des changements, tu gardes ceux que tu veux.")
-                .font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14)
-            if let failure { Text(failure).font(SteelType.label).padding(.top, 18) }
+                .font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md)
+            if let failure { Text(failure).font(SteelType.label).padding(.top, SharpitSpacing.md) }
         }
     }
 
@@ -78,7 +78,7 @@ struct SteelAdjustPage: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelSentence(result.changes.isEmpty ? String(localized: "Rien à changer.") : kept.isEmpty ? String(localized: "Rien ne change.") : PlanAdjustWords.count(kept.count), size: 26)
                 .contentTransition(.numericText())
-            Text(result.summary.isEmpty ? String(localized: "Tes séances prévues tiennent compte de ce que tu as fait.") : result.summary).steelProse().padding(.top, 8)
+            Text(result.summary.isEmpty ? String(localized: "Tes séances prévues tiennent compte de ce que tu as fait.") : result.summary).steelProse().padding(.top, SharpitSpacing.xs)
             VStack(spacing: 0) {
                 ForEach(Array(result.changes.enumerated()), id: \.offset) { index, change in
                     SteelPickRow(
@@ -87,11 +87,11 @@ struct SteelAdjustPage: View {
                     ) { withAnimation(.snappy) { store.toggle(index) } }
                 }
             }
-            .padding(.top, 14)
-            if let failure = store.applyError { Text(failure).font(SteelType.label).padding(.top, 18) }
+            .padding(.top, SharpitSpacing.md)
+            if let failure = store.applyError { Text(failure).font(SteelType.label).padding(.top, SharpitSpacing.md) }
             if !result.changes.isEmpty {
                 SteelSoftButton(String(localized: "Recommencer"), symbol: "arrow.counterclockwise") { withAnimation(.smooth) { store.reset() } }
-                    .disabled(isApplying).padding(.top, 24)
+                    .disabled(isApplying).padding(.top, SharpitSpacing.lg)
             }
         }
     }

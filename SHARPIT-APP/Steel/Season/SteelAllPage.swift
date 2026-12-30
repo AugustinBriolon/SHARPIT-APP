@@ -79,7 +79,7 @@ struct SteelAllPage: View {
     var body: some View {
         let shown = filter.apply(to: history.activities)
         SteelLeaf(small: small) {
-            search.padding(.top, 14)
+            search.padding(.top, SharpitSpacing.md)
             SteelWordFlow {
                 SteelSentence(String(localized: "Montre"), size: 22)
                 GlassMenu(sportName, size: 22, choices: sports)
@@ -87,10 +87,10 @@ struct SteelAllPage: View {
                 SteelSentence(filter.period == .all ? String(localized: "sur") : String(localized: "sur les"), size: 22)
                 GlassMenu(filter.period.label.lowercasedFirst + ".", size: 22, choices: periods)
             }
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(ActivityHistory.weeks(shown)) { week in
-                    SteelHead(title: week.title, trailing: week.summary.replacingOccurrences(of: " · ", with: ", ")).padding(.top, 28).padding(.bottom, 4)
+                    SteelHead(title: week.title, trailing: week.summary.replacingOccurrences(of: " · ", with: ", ")).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
                     ForEach(week.activities) { row($0) }
                 }
                 foot(isEmpty: shown.isEmpty)
@@ -183,7 +183,7 @@ struct SteelAllPage: View {
                     Text("Tes séances arriveront ici.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 }
             }
-            .padding(.top, 34)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 }

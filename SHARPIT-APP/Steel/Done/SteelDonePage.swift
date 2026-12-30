@@ -62,12 +62,12 @@ struct SteelDonePage: View {
                     let said = order.prefix { [.felt, .pains, .coach].contains($0) }
                     SteelSides(lift: 16) {
                     if let race = store.recording, SteelRace.legs(of: race.detail).count > 1 {
-                        SteelRacedLegs(recording: race, picked: $leg) { open(.activity($0)) }.padding(.top, 24)
+                        SteelRacedLegs(recording: race, picked: $leg) { open(.activity($0)) }.padding(.top, SharpitSpacing.lg)
                     }
                     if let score = recording.detail.plannedSession?.analysis?.complianceScore {
-                        SteelScore(score: Int(score.rounded()), why: store.asked.flatMap { SteelComparison.why(recording, asked: $0) }).padding(.top, 22)
+                        SteelScore(score: Int(score.rounded()), why: store.asked.flatMap { SteelComparison.why(recording, asked: $0) }).padding(.top, SharpitSpacing.lg)
                     }
-                    Group { if recording.detail.isLift { lifted(recording) } else { figures(recording) } }.padding(.top, 28)
+                    Group { if recording.detail.isLift { lifted(recording) } else { figures(recording) } }.padding(.top, SharpitSpacing.xl)
                     // A panel opens over what stands below its word.
                     ForEach(Array(said.enumerated()), id: \.element) { index, part in section(part, of: recording).zIndex(part == .felt ? 100 : Double(order.count - index)) }
                     } trailing: {
@@ -78,8 +78,8 @@ struct SteelDonePage: View {
                         SteelSentence(String(localized: "Je n’arrive pas à la lire,"), size: 26)
                         GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
                     }
-                    .padding(.top, 8)
-                    Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                    .padding(.top, SharpitSpacing.xs)
+                    Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
                 } else {
                     SteelDonePending()
                 }
@@ -240,7 +240,7 @@ struct SteelDonePage: View {
                 SteelEngraving(mark: .symbol("trophy.fill"), ink: .gold, isLit: true, size: 22)
                 Text("Record : \(store.records.map { $0.label.lowercasedFirst }.joined(separator: ", "))").font(SteelType.label)
             }
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
             .accessibilityElement(children: .combine)
         }
     }
@@ -252,7 +252,7 @@ struct SteelDonePage: View {
                 SteelEngraving(mark: .symbol("flag.checkered"), ink: .indigo, isLit: true, size: 22)
                 Text("Objectif atteint").font(SteelType.label)
             }
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
             .accessibilityElement(children: .combine)
         }
     }
@@ -290,8 +290,8 @@ struct SteelDonePage: View {
                     SteelHead(title: String(localized: "Tes graphiques"))
                     if lines.count > 1 { SteelExpandButton(name: String(localized: "Toutes les courbes")) { leaf = .lines } }
                 }
-                if lines.count > 1 { SteelLinePicker(lines: lines, shown: shown, pick: show).padding(.top, 12) }
-                SteelDeferred { graph(recording) }.padding(.top, 12)
+                if lines.count > 1 { SteelLinePicker(lines: lines, shown: shown, pick: show).padding(.top, SharpitSpacing.sm) }
+                SteelDeferred { graph(recording) }.padding(.top, SharpitSpacing.sm)
             }
             .padding(.top, Self.gap)
         }
@@ -417,7 +417,7 @@ struct SteelDonePage: View {
                 }
                 if let narrative = detail.narrativeAnalysis { SteelFoldedItem(name: narrative.headline) { Text(narrative.narrative) } }
                 if let asking = store.isAsking ? String(localized: "Ton coach lit ta séance.") : store.notice {
-                    Text(asking).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                    Text(asking).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
                 }
             }
             .steelPush(item: $findings) { SteelFindingsPage(analysis: $0, small: moment(recording)) }
@@ -451,10 +451,10 @@ struct SteelDonePage: View {
                     }
                 }
                 if let focus = store.adaptFocus {
-                    SteelSoftButton(String(localized: "Alléger la suite")) { open(.adapter(focus)) }.padding(.top, 14)
+                    SteelSoftButton(String(localized: "Alléger la suite")) { open(.adapter(focus)) }.padding(.top, SharpitSpacing.md)
                 }
             }
-            .padding(.top, 30)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -473,9 +473,9 @@ struct SteelDonePage: View {
     @ViewBuilder
     private func goal(_ recording: SteelRecording) -> some View {
         if let goal = recording.detail.goal ?? nil {
-            SteelItem(String(localized: "Courue pour"), goal.title).padding(.top, 22)
+            SteelItem(String(localized: "Courue pour"), goal.title).padding(.top, SharpitSpacing.lg)
         } else if let goal = recording.detail.plannedSession?.goal {
-            SteelItem(String(localized: "Prépare"), goal.title).padding(.top, 22)
+            SteelItem(String(localized: "Prépare"), goal.title).padding(.top, SharpitSpacing.lg)
         }
     }
 

@@ -14,7 +14,7 @@ struct SteelNoticesPage: View {
     var body: some View {
         let notices = store.notices
         SteelLeaf(small: String(localized: "Je te préviens")) {
-            sentence(notices).padding(.top, 8)
+            sentence(notices).padding(.top, SharpitSpacing.xs)
             Toggle(isOn: Binding(get: { store.isNotified }, set: turn)) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Sur cet appareil").font(SteelType.font(16, weight: .medium)).tracking(-0.4)
@@ -22,7 +22,7 @@ struct SteelNoticesPage: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .toggleStyle(.steel).frame(minHeight: 58).padding(.top, 16)
+            .toggleStyle(.steel).frame(minHeight: 58).padding(.top, SharpitSpacing.md)
             Group {
                 part(String(localized: "Ta journée"), [
                     .init("morningVerdict", String(localized: "Ce que tu fais aujourd’hui"), "sun.horizon.fill", .gold, notices.morningVerdict),
@@ -43,10 +43,10 @@ struct SteelNoticesPage: View {
             }
             .disabled(!store.isRead)
             .opacity(store.isNotified ? 1 : 0.5)
-            SteelHead(title: String(localized: "Écran verrouillé")).padding(.top, 26).padding(.bottom, 2)
+            SteelHead(title: String(localized: "Écran verrouillé")).padding(.top, SharpitSpacing.lg).padding(.bottom, 2)
             line(String(localized: "La réponse du coach"), "bubble.left.fill", .indigo, coachReply) { coachReply = $0; CoachReplyLiveActivityPreference.setEnabled($0) }
             line(String(localized: "Ta séance de renfo"), "timer", .plum, strength) { strength = $0; GuidedStrengthRestLiveActivityPreference.setEnabled($0) }
-            SteelHead(title: String(localized: "Pendant le renfo")).padding(.top, 26).padding(.bottom, 2)
+            SteelHead(title: String(localized: "Pendant le renfo")).padding(.top, SharpitSpacing.lg).padding(.bottom, 2)
             line(String(localized: "Capteur FC Bluetooth"), "heart.fill", .rose, sensor) { sensor = $0; GuidedHeartRatePreference.setEnabled($0) }
         }
         .task {
@@ -93,7 +93,7 @@ struct SteelNoticesPage: View {
 
     private func part(_ title: String, _ notices: [Notice]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SteelHead(title: title).padding(.top, 26).padding(.bottom, 2)
+            SteelHead(title: title).padding(.top, SharpitSpacing.lg).padding(.bottom, 2)
             ForEach(notices) { notice in
                 line(notice.name, notice.symbol, notice.ink, notice.isOn) { store.setNotice(notice.id, .bool($0), reminder: notice.reminder) }
             }
@@ -145,15 +145,15 @@ struct SteelFollowedPage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Ce que tu suis")) {
-            SteelSentence(String(localized: "Éteint, ça disparaît. Rien n’est effacé."), size: 26).padding(.top, 8)
+            SteelSentence(String(localized: "Éteint, ça disparaît. Rien n’est effacé."), size: 26).padding(.top, SharpitSpacing.xs)
             VStack(spacing: 0) {
                 line(.nutrition, String(localized: "Tes repas"), String(localized: "Ton carburant du jour et son widget"), "fork.knife", .gold)
                 line(.journal, String(localized: "Ton journal"), String(localized: "Ta journée racontée, et ses rappels"), "book.closed.fill", .plum)
                 line(.health, String(localized: "Ton poids"), String(localized: "Le widget de l’écran d’accueil"), "scalemass.fill", .rose)
                 line(.regularity, String(localized: "Ta régularité"), String(localized: "Le widget de l’écran d’accueil"), "calendar", .moss)
             }
-            .padding(.top, 18)
-            Text("Un widget déjà posé sur l'écran d'accueil indique qu'il est masqué ; retire-le depuis l'écran d'accueil.").steelProse().padding(.top, 20)
+            .padding(.top, SharpitSpacing.md)
+            Text("Un widget déjà posé sur l'écran d'accueil indique qu'il est masqué ; retire-le depuis l'écran d'accueil.").steelProse().padding(.top, SharpitSpacing.lg)
         }
         .task { await store.features.load(tokenProvider: store.tokenProvider) }
     }

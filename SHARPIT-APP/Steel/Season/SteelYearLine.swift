@@ -128,7 +128,7 @@ struct SteelYearLine: View {
                 .font(SteelType.note).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(SharpitColor.card, in: .rect(cornerRadius: 16, style: .continuous))
+        .background(SharpitColor.card, in: .rect(cornerRadius: SharpitRadius.inset, style: .continuous))
         .shadow(color: .black.opacity(0.16), radius: 12, y: 4)
         .offset(x: Self.names - 14, y: min(height - 56, max(0, y(index, height) - 26)))
         .onTapGesture { withAnimation(.snappy) { picked = nil } }

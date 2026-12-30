@@ -72,24 +72,24 @@ struct SteelWeekPage: View {
     private func column(_ offset: Int) -> some View {
         let isShown = offset == plan.selectedOffset, sessions = sessions(offset), today = today(offset), trips = trips(offset)
         return VStack(alignment: .leading, spacing: 0) {
-            sentence(offset).padding(.top, 8)
+            sentence(offset).padding(.top, SharpitSpacing.xs)
             if isShown, let moved { undoLine(moved) }
             if isShown, offer.isStuck {
                 GlassWord(String(localized: "Annuler"), size: 17) { withAnimation(.smooth) { offer.cancel() } }.padding(.top, 7).transition(.opacity)
             }
             if isShown, plan.isCurrentWeek {
-                if SteelPlanNews.isEmpty(news) { SteelTestOffer(tests: tests, open: open).padding(.top, 14) } else { SteelPlanNews(fold: news, open: open).padding(.top, 14) }
+                if SteelPlanNews.isEmpty(news) { SteelTestOffer(tests: tests, open: open).padding(.top, SharpitSpacing.md) } else { SteelPlanNews(fold: news, open: open).padding(.top, SharpitSpacing.md) }
             }
             SteelWeekRail(
                 sessions: sessions, days: plan.weekDays(forOffset: offset), today: today, cheer: cheer, open: { open(.session($0.id)) }, move: move
             )
-            .padding(.top, 20)
+            .padding(.top, SharpitSpacing.lg)
             if !trips.isEmpty { SteelTripLine(journeys: SteelJourney.gathered(trips), today: today) { open(.trips) } }
             SteelSides(lift: 8) {
                 rows(offset).padding(.top, trips.isEmpty ? 28 : 16)
             } trailing: {
                 SteelWeekColumns(totals: weeks.totals, shown: offset, weekStart: plan.weekStart(forOffset:), choose: show)
-                    .padding(.top, 36)
+                    .padding(.top, SharpitSpacing.xl)
             }
         }
         .steelColumn(.wide)
@@ -196,7 +196,7 @@ struct SteelWeekPage: View {
                     GlassWord(other.isKept ? String(localized: "Refuser") : String(localized: "Accepter"), size: 17) {
                         withAnimation(.smooth(duration: 0.4)) { offer.toggle(at: other.index) }
                     }
-                    .padding(.top, 6)
+                    .padding(.top, SharpitSpacing.xs)
                 }
             }
         }
@@ -370,7 +370,7 @@ private struct SteelWeekRow: View {
                 // A missed session has no length to show: what catches it up stands there.
                 if isMissed, change == nil, let word { GlassWord(word, size: 15, action: act).fixedSize() }
             }
-            if change != nil, let word { GlassWord(word, size: 15, action: act).padding(.leading, 56).padding(.top, 6) }
+            if change != nil, let word { GlassWord(word, size: 15, action: act).padding(.leading, 56).padding(.top, SharpitSpacing.xs) }
         }
         .padding(.bottom, 14)
         .overlay(alignment: .bottom) { CliniqueDivider().padding(.leading, 56) }
@@ -401,7 +401,7 @@ private struct SteelWeekRow: View {
                 }
                 if let line { Text(line).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                 if session.state == .ahead, let shape = session.shape, change?.isKept != true {
-                    SteelLine(shape: shape, height: 26).frame(maxWidth: lineWidth, alignment: .leading).padding(.top, 8)
+                    SteelLine(shape: shape, height: 26).frame(maxWidth: lineWidth, alignment: .leading).padding(.top, SharpitSpacing.xs)
                 }
             }
         }

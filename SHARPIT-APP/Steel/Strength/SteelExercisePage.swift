@@ -41,13 +41,13 @@ struct SteelExercisePage: View {
 
     var body: some View {
         SteelLeaf(small: about) {
-            SteelSentence(SteelLiftWords.name(name), size: 30).padding(.top, 4)
+            SteelSentence(SteelLiftWords.name(name), size: 30).padding(.top, SharpitSpacing.xxs)
             Picker("Voir", selection: $view.animation(.smooth(duration: 0.3))) {
                 ForEach(Face.allCases, id: \.self) { Text($0.name).tag($0) }
             }
             .pickerStyle(.segmented)
             .controlSize(.large)
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             switch view {
             case .how: how
             case .progress: progress
@@ -83,22 +83,22 @@ struct SteelExercisePage: View {
             figure(height: 290)
             if key != nil {
                 Label("Fais glisser pour tourner autour", systemImage: "arrow.left.and.right")
-                    .font(SteelType.caption).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity).padding(.top, 4)
+                    .font(SteelType.caption).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xxs)
                     .accessibilityHidden(true)
             }
-            if let next { ask(next).padding(.top, 24) }
+            if let next { ask(next).padding(.top, SharpitSpacing.lg) }
             if let text = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name) {
-                SteelHead(title: String(localized: "Le mouvement")).padding(.top, 30)
-                SteelMoveSteps(steps: [text.setup] + text.steps).padding(.top, 14)
+                SteelHead(title: String(localized: "Le mouvement")).padding(.top, SharpitSpacing.xl)
+                SteelMoveSteps(steps: [text.setup] + text.steps).padding(.top, SharpitSpacing.md)
                 aside(String(localized: "Respiration"), symbol: "wind", [text.breathing])
                 aside(String(localized: "À éviter"), symbol: "xmark", text.mistakes)
             }
             VStack(alignment: .leading, spacing: 0) {
                 film
                 noteLine
-                BodyCredit().padding(.top, 26)
+                BodyCredit().padding(.top, SharpitSpacing.lg)
             }
-            .padding(.top, 26)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -123,7 +123,7 @@ struct SteelExercisePage: View {
                 }
             }
         }
-        .padding(.top, 28)
+        .padding(.top, SharpitSpacing.xl)
     }
 
     private var film: some View {
@@ -156,23 +156,23 @@ struct SteelExercisePage: View {
         let points = ExerciseProgressionReadout.points(days ?? [])
         VStack(alignment: .leading, spacing: 0) {
             if let days, !days.isEmpty {
-                SteelFacts(facts: facts(days, points)).padding(.top, 22)
+                SteelFacts(facts: facts(days, points)).padding(.top, SharpitSpacing.lg)
                 if points.count > 1 {
                     SteelEvolution(points: points, next: points[0].measure == .estimatedMax ? asked : nil) { date in
                         days.first { APIDate.day($0.date) == date }.map { $0.workBlocks.map(Self.said).joined(separator: ", ") }
                     }
-                    .padding(.top, 28)
+                    .padding(.top, SharpitSpacing.xl)
                 }
-                SteelHead(title: String(localized: "Tes séances")).padding(.top, 28)
+                SteelHead(title: String(localized: "Tes séances")).padding(.top, SharpitSpacing.xl)
                 ForEach(days.reversed().prefix(20)) { day in
                     SteelItem(APIDate.day(day.date).map(SteelEvolution.day) ?? day.date, day.workBlocks.map(Self.said).joined(separator: "\n"))
                 }
             } else if let failure {
-                Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 26)
+                Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
             } else if days == nil {
-                SteelSentence(String(localized: "Je cherche tes séances"), size: 22).opacity(0.82).padding(.top, 26)
+                SteelSentence(String(localized: "Je cherche tes séances"), size: 22).opacity(0.82).padding(.top, SharpitSpacing.lg)
             } else {
-                Text("Tu ne l’as pas encore fait. Ta première séance s’affichera ici.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 26)
+                Text("Tu ne l’as pas encore fait. Ta première séance s’affichera ici.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
             }
         }
     }
@@ -233,9 +233,9 @@ struct SteelExercisePage: View {
             if let target = work.target { row(target, String(localized: "surtout"), level: 1) }
             // As in a session: what is only called on counts for 0.4 of what is worked.
             ForEach(work.others, id: \.self) { row($0, String(localized: "aussi"), level: 0.4) }
-            if !work.isKnown { Text("Je ne sais pas encore quels muscles il travaille.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
+            if !work.isKnown { Text("Je ne sais pas encore quels muscles il travaille.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
             if let details = ExerciseMediaCatalog.details(catalogId: catalogId, name: name) {
-                SteelItem(String(localized: "Matériel"), details.equipment.lowercasedFirst).padding(.top, 14)
+                SteelItem(String(localized: "Matériel"), details.equipment.lowercasedFirst).padding(.top, SharpitSpacing.md)
             }
         }
     }
@@ -255,7 +255,7 @@ private struct SteelMoveSteps: View {
                         .padding(.bottom, index == steps.count - 1 ? 0 : 18)
                 }
                 .background(alignment: .topLeading) {
-                    if index < steps.count - 1 { Rectangle().fill(SharpitColor.divider).frame(width: 2).padding(.leading, 12).padding(.top, 26) }
+                    if index < steps.count - 1 { Rectangle().fill(SharpitColor.divider).frame(width: 2).padding(.leading, 12).padding(.top, 26) } // aligned: under the disc
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -280,11 +280,11 @@ struct SteelNotePage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "\(SteelLiftWords.name(name)), ta note")) {
             TextField("Ton repère", text: $text, axis: .vertical)
-                .font(SteelType.font(30, relativeTo: .title)).tracking(-1.2).lineLimit(1...10).focused($isWriting).padding(.top, 16)
-            Text("Un réglage, une gêne à surveiller : elle revient à chaque séance.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
-            if let failure { Text(failure).font(SteelType.label).padding(.top, 14) }
+                .font(SteelType.font(30, relativeTo: .title)).tracking(-1.2).lineLimit(1...10).focused($isWriting).padding(.top, SharpitSpacing.md)
+            Text("Un réglage, une gêne à surveiller : elle revient à chaque séance.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.lg)
+            if let failure { Text(failure).font(SteelType.label).padding(.top, SharpitSpacing.md) }
             if let key {
-                SteelExerciseFigure(key: key, hold: ExerciseMotionLibrary.file.motions[key]?.still ?? 0.5).frame(height: 260).padding(.horizontal, -24).padding(.top, 20)
+                SteelExerciseFigure(key: key, hold: ExerciseMotionLibrary.file.motions[key]?.still ?? 0.5).frame(height: 260).padding(.horizontal, -24).padding(.top, SharpitSpacing.lg)
             }
         } action: {
             Button("Garder", action: save).buttonStyle(.steelTempered).disabled(isSaving || text.trimmingCharacters(in: .whitespacesAndNewlines) == kept)

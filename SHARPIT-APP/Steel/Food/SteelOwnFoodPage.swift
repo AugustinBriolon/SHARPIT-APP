@@ -47,12 +47,12 @@ struct SteelOwnFoodPage: View {
                 SteelSentence(String(localized: "et"), size: 26)
                 word(.fat, (text(.fat) ?? "0") + " g " + SteelMacros.Kind.fat.of + ".")
             }
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
             SteelWordFlow {
                 SteelSentence(String(localized: "Une part fait"), size: 26)
                 word(.serving, text(.serving).map { "\($0) g." } ?? String(localized: "combien ?"))
             }
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             if isDetailed {
                 VStack(spacing: 0) {
                     detail(.fiber, String(localized: "Fibres"))
@@ -60,12 +60,12 @@ struct SteelOwnFoodPage: View {
                     detail(.salt, String(localized: "Sel"))
                     detail(.saturated, String(localized: "Gras saturés"))
                 }
-                .padding(.top, 18)
+                .padding(.top, SharpitSpacing.md)
             } else {
-                GlassWord(String(localized: "Plus de détails"), size: 17) { withAnimation(.smooth) { isDetailed = true } }.padding(.top, 18)
+                GlassWord(String(localized: "Plus de détails"), size: 17) { withAnimation(.smooth) { isDetailed = true } }.padding(.top, SharpitSpacing.md)
             }
-            if let problem = failure ?? problem { Text(problem).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 18) }
-            if let food { Text("Ce que tu as déjà noté avec « \(food.name) » ne change pas.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 18) }
+            if let problem = failure ?? problem { Text(problem).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md) }
+            if let food { Text("Ce que tu as déjà noté avec « \(food.name) » ne change pas.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         } action: {
             Button("Garder") { save() }.buttonStyle(.steelTempered).disabled(draft == nil || isSaving)
         }
@@ -185,9 +185,9 @@ struct SteelRecipePage: View {
                     if let label { Text("\(SteelFoodWords.kcal(label.kcalPer100g * part / 100)) kcal la part").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             if let label {
-                SteelMacroTrack(macros: SteelMacros(kcal: 0, carbs: label.carbsPer100g * part / 100, protein: label.proteinPer100g * part / 100, fat: label.fatPer100g * part / 100)).padding(.top, 22)
+                SteelMacroTrack(macros: SteelMacros(kcal: 0, carbs: label.carbsPer100g * part / 100, protein: label.proteinPer100g * part / 100, fat: label.fatPer100g * part / 100)).padding(.top, SharpitSpacing.lg)
             }
             SteelWordFlow {
                 SteelSentence(String(localized: "Pour"), size: 26)
@@ -199,9 +199,9 @@ struct SteelRecipePage: View {
                 }
                 .steelRule(String(localized: "Le poids du plat une fois cuit"), value: $cooked, in: 1...500, unit: .tens, isPresented: $isCooking)
             }
-            .padding(.top, 26)
-            ingredients.padding(.top, 14)
-            if let failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            .padding(.top, SharpitSpacing.lg)
+            ingredients.padding(.top, SharpitSpacing.md)
+            if let failure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         } action: {
             Button("Garder") { save() }.buttonStyle(.steelTempered).disabled(builder.draft == nil || isSaving)
         }
@@ -289,7 +289,7 @@ struct SteelIngredientPage: View {
             }
             .padding(.horizontal, 18).frame(minHeight: 54)
             .steelGlass()
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             VStack(spacing: 4) {
                 if results == nil, search.isSearching {
                     SteelFoodWait()
@@ -304,9 +304,9 @@ struct SteelIngredientPage: View {
                     }
                 }
             }
-            .padding(.top, 16)
-            if let failure = search.failure, !search.isSearching { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
-            if let source = V1FoodProduct.attribution(for: foods) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+            .padding(.top, SharpitSpacing.md)
+            if let failure = search.failure, !search.isSearching { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
+            if let source = V1FoodProduct.attribution(for: foods) { Text(source.replacingOccurrences(of: " · ", with: ", ")).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         }
         .onChange(of: query) { _, text in search.setQuery(text) }
         .onAppear { isFocused = true }

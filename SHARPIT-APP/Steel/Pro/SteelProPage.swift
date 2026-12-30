@@ -56,11 +56,11 @@ struct SteelProPage: View {
                     SteelKnot(size: 150)
                     Text(verbatim: "SharpIt Pro").font(SteelType.font(16, weight: .medium)).foregroundStyle(SharpitColor.slate)
                     SteelSentence(title, size: 30).multilineTextAlignment(.center).padding(.top, 2).accessibilityAddTraits(.isHeader)
-                    VStack(alignment: .leading, spacing: 10) { ForEach(SteelGain.all, id: \.name, content: gain) }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 24)
-                    prices.padding(.top, 26)
+                    VStack(alignment: .leading, spacing: 10) { ForEach(SteelGain.all, id: \.name, content: gain) }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, SharpitSpacing.lg)
+                    prices.padding(.top, SharpitSpacing.lg)
                 }
                 .steelColumn()
-                .padding(.top, 26)
+                .padding(.top, SharpitSpacing.lg)
                 .padding(.bottom, 16)
             }
             .steelOverFoot()
@@ -69,7 +69,7 @@ struct SteelProPage: View {
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle) }
                 .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Fermer")
-                .padding(.trailing, 24).padding(.top, 20)
+                .padding(.trailing, 24).padding(.top, SharpitSpacing.lg)
         }
         .steelPage()
         .sheet(item: $document) { LegalDocumentSheet(document: $0) }
@@ -152,11 +152,11 @@ struct SteelProPage: View {
             // What renews, and at what price, beside the button (App Review 3.1.2).
             Text(offers.first { $0.id == chosen }?.terms ?? String(localized: "Renouvellement automatique, résiliable à tout moment dans les réglages de ton compte Apple."))
                 .font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity).padding(.top, 10)
+                .contentTransition(.opacity).padding(.top, SharpitSpacing.sm)
             SteelProLinks(store: store, document: $document) { Task { await restore() } }
         }
         .steelColumn()
-        .padding(.top, 10)
+        .padding(.top, SharpitSpacing.sm)
     }
 
     private func buy() async {
@@ -223,7 +223,7 @@ struct SteelOfferKey: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: SharpitRadius.large, style: .continuous)
         Button { withAnimation(.spring(duration: 0.34, bounce: 0.12)) { choose() } } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {

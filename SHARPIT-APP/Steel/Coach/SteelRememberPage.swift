@@ -34,19 +34,19 @@ struct SteelRememberPage: View {
 
     var body: some View {
         SteelLeaf(small: entry != nil ? draft.type.shortLabel : draft.type == .travel ? String(localized: "Un déplacement") : String(localized: "Retiens ceci")) {
-            Group { if entry == nil { sentence } else { sentence.steelHead(more) } }.padding(.top, 14)
-            if draft.hasTraining, draft.training.mode == .normal { sports.padding(.top, 24) }
-            if let consequence { Text(consequence).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 20) }
-            told.padding(.top, 24)
-            suggestion.padding(.top, 20)
+            Group { if entry == nil { sentence } else { sentence.steelHead(more) } }.padding(.top, SharpitSpacing.md)
+            if draft.hasTraining, draft.training.mode == .normal { sports.padding(.top, SharpitSpacing.lg) }
+            if let consequence { Text(consequence).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.lg) }
+            told.padding(.top, SharpitSpacing.lg)
+            suggestion.padding(.top, SharpitSpacing.lg)
             if entry != nil, draft.type == .injury, !draft.hasKnownEnd {
                 SteelSoftButton(String(localized: "C’est guéri"), symbol: "checkmark") {
                     (draft.hasKnownEnd, draft.endDay) = (true, .now)
                     keep()
                 }
-                .padding(.top, 24)
+                .padding(.top, SharpitSpacing.lg)
             }
-            if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
+            if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
         } action: {
             Button("Garder", action: keep).buttonStyle(.steelTempered).disabled(isSending || !draft.isComplete)
         }
@@ -293,15 +293,15 @@ struct SteelReminderPage: View {
                     SteelSentence(String(localized: "Que je t’écrive, c’est avec"), size: 28)
                     GlassWord("SharpIt Pro.", size: 28) { isAskingPro = true }
                 }
-                .padding(.top, 14)
+                .padding(.top, SharpitSpacing.md)
             } else {
-                sentence.padding(.top, 14)
+                sentence.padding(.top, SharpitSpacing.md)
                 if isWritingOwn {
                     TextField("Ta question", text: $draft.instruction, prompt: Text("Comment va mon dos ?").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                        .font(SteelType.font(22, weight: .semibold)).lineLimit(1...6).focused($isWriting).padding(.top, 22)
+                        .font(SteelType.font(22, weight: .semibold)).lineLimit(1...6).focused($isWriting).padding(.top, SharpitSpacing.lg)
                         .onChange(of: draft.instruction) { _, text in if text.count > 280 { draft.instruction = String(text.prefix(280)) } }
                 }
-                if let refusal { Text(refusal).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
+                if let refusal { Text(refusal).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
                 received.padding(.top, 44)
             }
         } action: {
@@ -346,7 +346,7 @@ struct SteelReminderPage: View {
                 }
                 .toggleStyle(.steel).frame(minHeight: 46)
             }
-            Toggle(isOn: $draft.once) { Text("Une seule fois").font(SteelType.row).tracking(-0.4) }.toggleStyle(.steel).frame(minHeight: 46).padding(.top, 10)
+            Toggle(isOn: $draft.once) { Text("Une seule fois").font(SteelType.row).tracking(-0.4) }.toggleStyle(.steel).frame(minHeight: 46).padding(.top, SharpitSpacing.sm)
         }
         .padding(.horizontal, 20).padding(.vertical, 10)
     }
@@ -357,7 +357,7 @@ struct SteelReminderPage: View {
         if draft.canSave {
             SteelHead(title: String(localized: "Tu recevras"))
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: SteelKnot.symbol).resizable().scaledToFit().frame(width: 34, height: 34).padding(5).steelTile(in: .rect(cornerRadius: 12)).accessibilityHidden(true)
+                Image(systemName: SteelKnot.symbol).resizable().scaledToFit().frame(width: 34, height: 34).padding(5).steelTile(in: .rect(cornerRadius: SharpitRadius.tile)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ton point de suivi").font(SteelType.font(16, weight: .medium))
                     Text(draft.instruction).font(SteelType.note).foregroundStyle(SharpitColor.slate)
@@ -366,8 +366,8 @@ struct SteelReminderPage: View {
                 Spacer(minLength: 0)
             }
             .padding(16)
-            .steelTile(in: .rect(cornerRadius: 26, style: .continuous))
-            .padding(.top, 8)
+            .steelTile(in: .rect(cornerRadius: SharpitRadius.large, style: .continuous))
+            .padding(.top, SharpitSpacing.xs)
             .accessibilityElement(children: .combine)
         }
     }

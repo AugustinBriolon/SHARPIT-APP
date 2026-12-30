@@ -10,15 +10,15 @@ struct SteelFreePage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Tes disponibilités")) {
-            SteelSentence(sentence, size: 26).contentTransition(.numericText()).padding(.top, 8)
+            SteelSentence(sentence, size: 26).contentTransition(.numericText()).padding(.top, SharpitSpacing.xs)
             VStack(spacing: 0) {
                 // The hours once for all the lines: each then only has to show where it is free.
                 SteelHourScale(hours: [6, 12, 18, 22])
                 ForEach(V1TrainingAvailability.weekdaysMondayFirst, id: \.self, content: line)
             }
-            .padding(.top, 20)
-            rules.padding(.top, 30)
-            speed.padding(.top, 30)
+            .padding(.top, SharpitSpacing.lg)
+            rules.padding(.top, SharpitSpacing.xl)
+            speed.padding(.top, SharpitSpacing.xl)
         }
         .disabled(!store.isRead)
         .steelSheet(item: $opened) { SteelFreeDay(store: store, day: $0.id) }
@@ -118,7 +118,7 @@ struct SteelFreeDay: View {
 
     var body: some View {
         SteelLeaf(small: OnboardingWeekday.label(day)) {
-            SteelSentence(SteelFreeWords.sentence(OnboardingWeekday.label(day), slots: slots, isOpen: isOpen), size: 26).contentTransition(.numericText()).padding(.top, 8)
+            SteelSentence(SteelFreeWords.sentence(OnboardingWeekday.label(day), slots: slots, isOpen: isOpen), size: 26).contentTransition(.numericText()).padding(.top, SharpitSpacing.xs)
             Toggle(isOn: Binding(get: { isOpen }, set: { isOn in change { $0.open(day, isOn) } })) {
                 Text("Je peux m’entraîner").font(SteelType.font(16, weight: .medium))
             }
@@ -127,7 +127,7 @@ struct SteelFreeDay: View {
             .overlay(alignment: .bottom) { CliniqueDivider() }
             // The last day open stays: a week with none reads as a week never described.
             .disabled(week.openWeekdays == [day])
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             if isOpen {
                 SteelPart(title: String(localized: "Tes heures")) { times }
                 SteelPart(title: String(localized: "Tes séances ce jour-là")) { sessions }
@@ -143,7 +143,7 @@ struct SteelFreeDay: View {
         // (taking a slot away crashed the app, 2026-12-26).
         let slots = slots
         return VStack(alignment: .leading, spacing: 0) {
-            SteelSlotEditor(slots: slots, keep: keep).padding(.top, 16)
+            SteelSlotEditor(slots: slots, keep: keep).padding(.top, SharpitSpacing.md)
             VStack(spacing: 0) {
                 ForEach(slots.indices, id: \.self) { index in
                     SteelItem(name: SteelFreeWords.window(slots[index])) {
@@ -155,13 +155,13 @@ struct SteelFreeDay: View {
                     }
                 }
             }
-            .padding(.top, 4)
+            .padding(.top, SharpitSpacing.xxs)
             // Four at most, as the server keeps them.
             if slots.count < SteelWindow.most, let room = SteelWindow.room(in: slots) {
                 SteelSoftButton(slots.isEmpty ? String(localized: "Choisir l’heure") : String(localized: "Ajouter un créneau"), symbol: slots.isEmpty ? "clock" : "plus") {
                     keep((slots + [room]).sorted { $0.start < $1.start })
                 }
-                .padding(.top, 16)
+                .padding(.top, SharpitSpacing.md)
             }
         }
     }
@@ -192,7 +192,7 @@ struct SteelFreeDay: View {
             SteelSoftLabel(title: copied.map { String(localized: "Copié : \($0)") } ?? String(localized: "Copier ce jour"), symbol: copied == nil ? "square.on.square" : "checkmark").steelGlass()
         }
         .contentTransition(.opacity)
-        .padding(.top, 24)
+        .padding(.top, SharpitSpacing.lg)
         .task(id: copied) {
             guard copied != nil, (try? await Task.sleep(for: .seconds(2.5))) != nil else { return }
             withAnimation(.snappy) { copied = nil }
@@ -409,7 +409,7 @@ struct SteelSlotEditor: View {
     var body: some View {
         VStack(spacing: 8) {
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(SharpitColor.tile)
+                RoundedRectangle(cornerRadius: SharpitRadius.inset, style: .continuous).fill(SharpitColor.tile)
                     .gesture(SpatialTapGesture(coordinateSpace: .named("day")).onEnded { touch in
                         guard let new = SteelWindow.around(SteelWindow.day.lowerBound + touch.location.x / max(1, width) * (SteelWindow.day.upperBound - SteelWindow.day.lowerBound), in: slots) else { return }
                         SharpitHaptics.play(.notch(major: true))
@@ -431,7 +431,7 @@ struct SteelSlotEditor: View {
 
     private func block(_ index: Int) -> some View {
         let slot = slots[index], from = x(slot.start), wide = max(20, x(slot.end) - from)
-        return RoundedRectangle(cornerRadius: 14, style: .continuous).fill(SteelInk.azure.color)
+        return RoundedRectangle(cornerRadius: SharpitRadius.tile, style: .continuous).fill(SteelInk.azure.color)
             .frame(width: wide, height: Self.height - 10)
             .contentShape(.rect)
             .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .named("day")).onChanged { touch in

@@ -10,9 +10,9 @@ struct SteelFirstBody: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Un endroit à ménager ?"))
             SteelBodyFigure(marks: marks, touched: touch, offered: OnboardingInjuryDraft.bodyParts).frame(height: 330)
-            if let injury { sentence(injury).padding(.top, 6) } else { Text("Touche là où ça fait mal").font(SteelType.label).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity) }
-            others.padding(.top, 14)
-            SteelHealthGrounds(grounds: store.healthGrounds, sex: store.identity.sex, save: store.saveHealthGround, remove: store.removeHealthGround).padding(.top, 14)
+            if let injury { sentence(injury).padding(.top, SharpitSpacing.xs) } else { Text("Touche là où ça fait mal").font(SteelType.label).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity) }
+            others.padding(.top, SharpitSpacing.md)
+            SteelHealthGrounds(grounds: store.healthGrounds, sex: store.identity.sex, save: store.saveHealthGround, remove: store.removeHealthGround).padding(.top, SharpitSpacing.md)
         }
     }
 

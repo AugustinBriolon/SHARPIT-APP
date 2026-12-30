@@ -11,11 +11,11 @@ struct SteelDoneDoors: View {
         if let routines = store.routines, SessionRoutinesReadout.hasMoves(routines) {
             Button { isOpen = true } label: {
                 SteelItem(name: String(localized: "Avant et après"), note: said(of: routines)) {
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).opacity(0.6)
+                    SteelPoint()
                 }
             }
             .buttonStyle(.plain)
-            .padding(.top, 26)
+            .padding(.top, SharpitSpacing.lg)
             .steelPush(item: $isOpen) { _ in
                 SteelRoutinePage(routines: routines, small: small, sport: recording.detail.type) { store.mark($0, as: $1) }
             }

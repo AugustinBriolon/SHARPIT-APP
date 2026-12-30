@@ -33,9 +33,9 @@ struct SteelEvolution: View {
                     .gesture(SteelReadingPan { x in if let x { stop(at: x, wide: proxy.size.width) } })
             }
             .frame(height: Self.tall)
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             HStack { Text(Self.day(points[0].date)); Spacer(); Text(Self.day(points[points.count - 1].date)) }
-                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
         }
         .accessibilityElement()
         .accessibilityLabel(point.measure.title)

@@ -7,6 +7,8 @@ enum SharpitRadius {
     static let small = SharpitTokens.chipRadius
     /// Cards (`--shape-card`, SHARPIT-WEBAPP ADR-131).
     static let panel = SharpitTokens.cardShapeRadius
+    /// What stands alone on the sheet and is written in or chosen: a text field, an offer, a photo.
+    static let large: CGFloat = 28
     /// The grey group that holds rows.
     static let inset: CGFloat = 16
     /// A row inside an inset group.

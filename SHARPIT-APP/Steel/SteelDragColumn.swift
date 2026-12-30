@@ -30,7 +30,7 @@ struct SteelDragColumn<Item: Identifiable, Row: View, Below: View>: View where I
                     if let name = name(item) { handle(item.id, name, isHeld: isHeld) }
                 }
                 .padding(.horizontal, 12)
-                .background { if isHeld { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(SharpitColor.tile) } }
+                .background { if isHeld { RoundedRectangle(cornerRadius: SharpitRadius.large, style: .continuous).fill(SharpitColor.tile) } }
                 .padding(.horizontal, -12)
                 .scaleEffect(isHeld ? 1.03 : 1)
                 .offset(y: isHeld ? pull : 0)

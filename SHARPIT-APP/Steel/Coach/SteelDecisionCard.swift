@@ -23,11 +23,11 @@ struct SteelDecisionCard: View {
                     if let work = option.work { change(work) }
                     if let strain = option.strain { effort(strain) }
                 }
-                .padding(.top, 16)
-                buttons(for: option.minutes, of: choice).padding(.top, 18)
+                .padding(.top, SharpitSpacing.md)
+                buttons(for: option.minutes, of: choice).padding(.top, SharpitSpacing.md)
             } else {
                 unmeasured
-                buttons.padding(.top, 18)
+                buttons.padding(.top, SharpitSpacing.md)
             }
         }
         .onChange(of: suggested, initial: true) { _, minutes in
@@ -81,7 +81,7 @@ struct SteelDecisionCard: View {
     private var unmeasured: some View {
         if let shapes = proposal.shapes {
             SteelProposalDrawing(shapes: shapes, height: 96)
-            SteelEnds(from: proposal.changeSummary, to: "").accessibilityHidden(false).padding(.top, 8)
+            SteelEnds(from: proposal.changeSummary, to: "").accessibilityHidden(false).padding(.top, SharpitSpacing.xs)
         } else if let changes = proposal.changes, !changes.isEmpty {
             VStack(spacing: 10) {
                 ForEach(changes, id: \.label) { change in

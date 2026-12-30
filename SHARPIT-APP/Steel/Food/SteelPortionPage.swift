@@ -48,7 +48,7 @@ struct SteelPortionPage: View {
 
     var body: some View {
         SteelLeaf(small: [product?.brand ?? entry?.brand, SteelFoodWords.meal(meal)].compactMap(\.self).joined(separator: ", ")) {
-            head.padding(.top, 14)
+            head.padding(.top, SharpitSpacing.md)
             SteelWordFlow {
                 SteelSentence(String(localized: "J’en ai mangé"), size: 26)
                 GlassWord("\(grams) g.") { isWeighing = true }
@@ -56,8 +56,8 @@ struct SteelPortionPage: View {
                         SteelGramsPanel(grams: $grams, presets: product.map { FoodPortion.presets(for: $0, lastGrams: store.log.lastGrams(of: $0)) } ?? [])
                     }
             }
-            .padding(.top, 24)
-            SteelMacroTrack(macros: macros).padding(.top, 22)
+            .padding(.top, SharpitSpacing.lg)
+            SteelMacroTrack(macros: macros).padding(.top, SharpitSpacing.lg)
             VStack(spacing: 0) {
                 SteelItem(name: String(localized: "Repas")) {
                     GlassMenu(SteelFoodWords.meal(meal), size: 17, choices: FoodLogMeal.allCases.map { option in
@@ -72,9 +72,9 @@ struct SteelPortionPage: View {
                         .steelPopover(isPresented: $isTiming, width: 260) { SteelClockPanel(time: $time) }
                 }
             }
-            .padding(.top, 20)
-            quality.padding(.top, 26)
-            if let source = product.flatMap({ V1FoodProduct.attribution(for: [$0]) }) { Text(source).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 26) }
+            .padding(.top, SharpitSpacing.lg)
+            quality.padding(.top, SharpitSpacing.lg)
+            if let source = product.flatMap({ V1FoodProduct.attribution(for: [$0]) }) { Text(source).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
         } action: {
             if entry == nil {
                 Button("Ajouter") { add() }.buttonStyle(.steelTempered)
@@ -141,7 +141,7 @@ struct SteelPortionPage: View {
                     SteelFoldedItem(name: String(localized: "Comment est calculé le score ?")) {
                         Text([FoodHealthPresentation.sources(health), health.coverage == .partial ? FoodHealthPresentation.partialMethod : FoodHealthPresentation.method].compactMap(\.self).joined(separator: "\n"))
                     }
-                    Text(FoodHealthPresentation.disclaimer).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                    Text(FoodHealthPresentation.disclaimer).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
                 }
             }
         }

@@ -29,10 +29,10 @@ struct SteelStrainPage: View {
             SteelAnswer(value: EffortReadout.strain(effort.strain.score), of: String(localized: "sur \(EffortReadout.strainScale)")) {
                 SteelWhy(lead: "", word: word(effort).capitalizedStart, reasons: reasons(effort), size: 22)
             }
-            scale(effort).padding(.top, 10)
+            scale(effort).padding(.top, SharpitSpacing.sm)
             warnings(effort, day)
             origin(effort)
-            SteelBatteryPart(battery: store.day.reads[day]?.battery ?? .init(), figures: .ends).padding(.top, 36)
+            SteelBatteryPart(battery: store.day.reads[day]?.battery ?? .init(), figures: .ends).padding(.top, SharpitSpacing.xl)
             } trailing: {
                 week(effort)
                 fitness(effort, day)
@@ -51,7 +51,7 @@ struct SteelStrainPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(lines, id: \.name) { SteelItem(name: $0.name, note: $0.note, mark: .init(mark: .symbol("exclamationmark.triangle.fill"), ink: .copper, isLit: true)) { EmptyView() } }
             }
-            .padding(.top, 22)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -98,7 +98,7 @@ struct SteelStrainPage: View {
             signals.steps.map { (EffortReadout.steps($0), String(localized: "pas")) },
             signals.stress.map { ("\(Int($0.rounded()))", String(localized: "stress")) },
         ].compactMap(\.self)
-        if !facts.isEmpty { SteelPart(title: String(localized: "D’où il vient")) { SteelFacts(facts: facts.map { (value: $0.0, name: $0.1) }).padding(.top, 12) } }
+        if !facts.isEmpty { SteelPart(title: String(localized: "D’où il vient")) { SteelFacts(facts: facts.map { (value: $0.0, name: $0.1) }).padding(.top, SharpitSpacing.sm) } }
         fatigue(effort)
     }
 
@@ -111,7 +111,7 @@ struct SteelStrainPage: View {
                 lead: String(localized: "Ce qui te fatigue le plus :"), word: first.label.lowercasedFirst + ".",
                 reasons: read.map { ($0.label, [$0.intensity, $0.score.map { String(localized: "\(Int($0.rounded())) sur 100") }].compactMap(\.self).joined(separator: ", ")) }, size: 22
             )
-            .padding(.top, 34)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -141,7 +141,7 @@ struct SteelStrainPage: View {
                     },
                     ink: .indigo, shown: days.firstIndex { $0.date == effort.trainingDayId }, height: 96, choose: { turned = days[$0].date }
                 )
-                .padding(.top, 14)
+                .padding(.top, SharpitSpacing.md)
             }
         }
     }
@@ -158,19 +158,19 @@ struct SteelStrainPage: View {
                     (String(localized: "Fatigue : \(Int(last.atl.rounded()))"), String(localized: "Tes sept derniers jours")),
                     (String(localized: "Fraîcheur : \(TrainingLoadReadout.signed(last.tsb))"), last.tsb >= 0 ? String(localized: "Tu as de la marge") : String(localized: "Tu portes de la fatigue")),
                 ], size: 22)
-                SteelTwoLines(first: points.map(\.ctl), second: points.map(\.atl)).frame(height: 130).padding(.top, 10)
-                SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, 4)
+                SteelTwoLines(first: points.map(\.ctl), second: points.map(\.atl)).frame(height: 130).padding(.top, SharpitSpacing.sm)
+                SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, SharpitSpacing.xxs)
                 HStack(spacing: 20) {
                     key(String(localized: "Forme \(Int(last.ctl.rounded()))"), .sky)
                     key(String(localized: "Fatigue \(Int(last.atl.rounded()))"), .flame)
                     Spacer(minLength: 0)
                     Text("Fraîcheur \(TrainingLoadReadout.signed(last.tsb))").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
                 }
-                .padding(.top, 10)
+                .padding(.top, SharpitSpacing.sm)
             }
-            .padding(.top, 36)
+            .padding(.top, SharpitSpacing.xl)
         }
-        ahead(effort, day).padding(.top, 8)
+        ahead(effort, day).padding(.top, SharpitSpacing.xs)
     }
 
     private func key(_ name: String, _ ink: SteelInk) -> some View {

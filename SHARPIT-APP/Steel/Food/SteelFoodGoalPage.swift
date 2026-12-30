@@ -34,7 +34,7 @@ struct SteelFoodGoalPage: View {
                 SteelSentence(store.log.failure == nil ? String(localized: "Je lis ton objectif") : String(localized: "Je n’arrive pas à le lire,"), size: 26)
                 if store.log.failure != nil { GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } } }
             }
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
         }
     }
 
@@ -49,12 +49,12 @@ struct SteelFoodGoalPage: View {
                 SteelSentence(String(localized: "et"), size: 26)
                 part(.fat, grams: $fat, in: 0...400, share: $fatPct, end: ".")
             }
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
             GlassWord(isPercent ? String(localized: "en pourcentage") : String(localized: "en grammes"), size: 17) { withAnimation(.smooth) { turn() } }
                 .accessibilityHint("Change l’unité des trois parts")
-                .padding(.top, 14)
+                .padding(.top, SharpitSpacing.md)
             if made > 0 {
-                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: Double(grams($0)) * $0.kcalPerGram, color: $0.ink.color) }, height: 34).padding(.top, 28)
+                SteelTrack(parts: SteelMacros.Kind.allCases.map { .init(amount: Double(grams($0)) * $0.kcalPerGram, color: $0.ink.color) }, height: 34).padding(.top, SharpitSpacing.xl)
                 HStack {
                     ForEach(SteelMacros.Kind.allCases, id: \.self) { kind in
                         Group {
@@ -64,11 +64,11 @@ struct SteelFoodGoalPage: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 10)
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
             if isPercent {
-                if !split.isBalanced { Text("Les trois parts doivent faire 100 % (\(split.total) % pour l'instant).").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 22) }
+                if !split.isBalanced { Text("Les trois parts doivent faire 100 % (\(split.total) % pour l'instant).").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
             } else if abs(made - Double(kcal)) > Double(kcal) * 0.05 {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Tes trois parts font \(SteelFoodWords.kcal(made)) kcal.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
@@ -77,15 +77,15 @@ struct SteelFoodGoalPage: View {
                         SteelSoftButton(String(localized: "Prendre \(SteelFoodWords.kcal(made))")) { withAnimation(.smooth) { tens = min(800, max(80, Int((made / 10).rounded()))) } }
                     }
                 }
-                .padding(.top, 22)
+                .padding(.top, SharpitSpacing.lg)
             }
-            if store.trained > 0 { Text("Tes séances s’ajoutent à cet objectif, chaque jour.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 24) }
+            if store.trained > 0 { Text("Tes séances s’ajoutent à cet objectif, chaque jour.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
             if store.log.targets != .none {
                 SteelSoftButton(String(localized: "Ne plus avoir d’objectif")) {
                     Task { await store.log.setTargets(.none) }
                     dismiss()
                 }
-                .padding(.top, 28)
+                .padding(.top, SharpitSpacing.xl)
             }
         } action: {
             Button("Garder") { keep() }.buttonStyle(.steelTempered).disabled(isPercent && split.targets == nil)
@@ -175,10 +175,10 @@ struct SteelDietPage: View {
     var body: some View {
         let chosen = diets.filter { journal.prefs.isEnabled($0.id) }
         SteelLeaf(small: String(localized: "Ce que tu manges")) {
-            SteelSentence(chosen.isEmpty ? String(localized: "Je mange de tout.") : chosen.map(\.label).formatted(.list(type: .and).locale(AppLanguage.locale)) + ".", size: 26).padding(.top, 8)
-            Text("Chaque aliment est lu avec ça : je te dis quand il n’y entre pas.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, 8)
-            VStack(spacing: 0) { ForEach(diets) { SteelSignalSwitch(journal: journal, trackable: $0) } }.padding(.top, 14)
-            if let failure = journal.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
+            SteelSentence(chosen.isEmpty ? String(localized: "Je mange de tout.") : chosen.map(\.label).formatted(.list(type: .and).locale(AppLanguage.locale)) + ".", size: 26).padding(.top, SharpitSpacing.xs)
+            Text("Chaque aliment est lu avec ça : je te dis quand il n’y entre pas.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
+            VStack(spacing: 0) { ForEach(diets) { SteelSignalSwitch(journal: journal, trackable: $0) } }.padding(.top, SharpitSpacing.md)
+            if let failure = journal.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
         }
         .task { if !journal.hasReadPrefs { await journal.load() } }
     }

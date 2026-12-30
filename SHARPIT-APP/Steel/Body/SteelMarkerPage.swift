@@ -17,15 +17,15 @@ struct SteelMarkerPage: View {
     var body: some View {
         SteelLeaf(small: small) {
             if let marker {
-                sentence(marker).padding(.top, 8)
+                sentence(marker).padding(.top, SharpitSpacing.xs)
                 curve(marker)
-                if key == .weight { target(marker).padding(.top, 28) }
+                if key == .weight { target(marker).padding(.top, SharpitSpacing.xl) }
                 facts(marker)
-                Text(SanteReadout.explanation(key)).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
+                Text(SanteReadout.explanation(key)).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
                 if key == .weight { scale }
-                source(marker).padding(.top, 16)
+                source(marker).padding(.top, SharpitSpacing.md)
             } else {
-                SteelSentence(String(localized: "Pas encore mesuré."), size: 26).padding(.top, 8)
+                SteelSentence(String(localized: "Pas encore mesuré."), size: 26).padding(.top, SharpitSpacing.xs)
             }
         }
         .task {
@@ -96,7 +96,7 @@ struct SteelMarkerPage: View {
             aim: key == .weight ? store.profile?.targetWeightKg ?? marker.target : nil, floor: SteelMarkerWords.floor(key),
             says: { [SanteReadout.reading($0, of: key).text, SteelMarkerWords.unit(key)].compactMap(\.self).joined(separator: " ") }
         )
-        .padding(.top, 24)
+        .padding(.top, SharpitSpacing.lg)
     }
 
     @ViewBuilder
@@ -107,7 +107,7 @@ struct SteelMarkerPage: View {
                 (SanteReadout.reading(low, of: key).text, String(localized: "au plus bas")), (SanteReadout.reading(high, of: key).text, String(localized: "au plus haut")),
                 ("\(values.count)", key == .weight ? String(localized: "pesées") : String(localized: "mesures")),
             ])
-            .padding(.top, 30)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -127,7 +127,7 @@ struct SteelMarkerPage: View {
             }
             // Opened and closed without a move, the rule has said nothing.
             .onChange(of: isAiming) { _, isOpen in if !isOpen, aim != Int(((kept ?? marker.value) * 2).rounded()) { store.aim(kilograms: Double(aim) / 2) } }
-            if profile.targetWeightKg != nil { SteelSoftButton(String(localized: "Ne plus viser de poids")) { store.aim(kilograms: nil) }.padding(.top, 12) }
+            if profile.targetWeightKg != nil { SteelSoftButton(String(localized: "Ne plus viser de poids")) { store.aim(kilograms: nil) }.padding(.top, SharpitSpacing.sm) }
         }
     }
 
@@ -135,7 +135,7 @@ struct SteelMarkerPage: View {
     private var scale: some View {
         let rest = [CorpsMetricKey.bodyFatPct, .musclePct, .waterPct, .boneKg, .bmr].compactMap(store.corps.metric)
         if !rest.isEmpty {
-            SteelHead(title: String(localized: "Le reste de la balance")).padding(.top, 32).padding(.bottom, 4)
+            SteelHead(title: String(localized: "Le reste de la balance")).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
             ForEach(rest) { metric in
                 SteelItem(metric.key == .bmr ? String(localized: "Au repos, tu brûles") : metric.key.label, [metric.formattedValue, metric.key.unit].compactMap(\.self).joined(separator: " "))
             }

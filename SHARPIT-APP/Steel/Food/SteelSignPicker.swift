@@ -56,7 +56,7 @@ private struct SteelSignPanel: View {
                         .accessibilityAddTraits(sign == current ? .isSelected : [])
                     }
                 }
-                .padding(.top, 16)
+                .padding(.top, SharpitSpacing.md)
             }
             // Short enough to open whole under a line in the middle of the page.
             .frame(height: 210)

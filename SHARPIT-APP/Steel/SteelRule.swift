@@ -116,7 +116,7 @@ struct SteelRule: View {
             )
         }
         .overlay(alignment: .top) {
-            Capsule().fill(SharpitColor.foreground).frame(width: 4, height: 44).padding(.top, 16).allowsHitTesting(false)
+            Capsule().fill(SharpitColor.foreground).frame(width: 4, height: 44).padding(.top, SharpitSpacing.md).allowsHitTesting(false)
         }
         .frame(height: Self.height)
         .onAppear { target = scale.clamped(value) }
@@ -163,6 +163,6 @@ struct SteelRule: View {
             }
         }
         .frame(width: scale.step, alignment: .top)
-        .padding(.top, 21)
+        .padding(.top, 21) // aligned: the long lines on the cursor
     }
 }

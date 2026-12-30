@@ -22,10 +22,10 @@ struct SteelBrickDonePage: View {
                     SteelSentence(brick.chain, size: 26)
                     if seconds > 0 { SteelSentence(SteelWords.longDuration(Int((seconds / 60).rounded())), size: 26).foregroundStyle(SharpitColor.slate) }
                 }
-                .padding(.top, 4)
+                .padding(.top, SharpitSpacing.xxs)
                 VStack(alignment: .leading, spacing: 0) {
-                    SteelLegsTrack(legs: legs, open: { done = SteelDoneOpening(id: $0) }).padding(.top, 26)
-                    if let evaluation, evaluation.phase == .ready { asks(evaluation).padding(.top, 34) }
+                    SteelLegsTrack(legs: legs, open: { done = SteelDoneOpening(id: $0) }).padding(.top, SharpitSpacing.lg)
+                    if let evaluation, evaluation.phase == .ready { asks(evaluation).padding(.top, SharpitSpacing.xl) }
                 }
             }
             .steelColumn(.reading)
@@ -84,8 +84,8 @@ struct SteelBrickDonePage: View {
             GlassWord(note.isEmpty ? String(localized: "Ajouter une note") : note, size: 20) { isNoting = true }
                 .steelPopover(isPresented: $isNoting) { SteelTextPanel(prompt: String(localized: "Ce que tu veux retenir"), text: $note, isLong: true) }
                 .onChange(of: isNoting) { _, isOpen in if !isOpen { store.setNotes(note) } }
-                .padding(.top, 12)
-            if case .failed(let message) = store.status { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6) }
+                .padding(.top, SharpitSpacing.sm)
+            if case .failed(let message) = store.status { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs) }
         }
     }
 }

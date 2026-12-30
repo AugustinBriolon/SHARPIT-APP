@@ -11,26 +11,26 @@ struct SteelEffectsPage: View {
         SteelLeaf(small: store.analyses.map { String(localized: "D’après \($0.daysWithSignal) jours notés") } ?? String(localized: "Ce que ça change")) {
             if let read = store.analyses {
                 if let reading = read.reading {
-                    SteelWhy(lead: "", word: reading.headline, reasons: [(reading.verdict, reading.actionHint)].filter { !$0.0.isEmpty }).padding(.top, 8)
+                    SteelWhy(lead: "", word: reading.headline, reasons: [(reading.verdict, reading.actionHint)].filter { !$0.0.isEmpty }).padding(.top, SharpitSpacing.xs)
                     group(String(localized: "Ce qui t’aide"), read.lifts, ink: .moss)
                     group(String(localized: "Ce qui te freine"), read.drags, ink: .copper)
                     group(String(localized: "À confirmer"), read.leads, ink: nil)
-                    if !read.hasAssociations { Text("Rien ne ressort encore. Continue à noter.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
-                    Text("Ces habitudes vont ensemble avec tes nuits et ta récupération. Ça ne prouve pas que l’une cause l’autre.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 28)
+                    if !read.hasAssociations { Text("Rien ne ressort encore. Continue à noter.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
+                    Text("Ces habitudes vont ensemble avec tes nuits et ta récupération. Ça ne prouve pas que l’une cause l’autre.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
                 } else {
-                    SteelSentence(String(localized: "Encore \(read.remainingDays) jours à noter."), size: 26).padding(.top, 8)
-                    SteelTrack(parts: [.init(amount: Double(read.daysWithSignal), color: SteelColor.fill)], total: Double(max(1, read.minDays)), height: 34).padding(.top, 22)
-                    Text("Je compare alors tes jours avec et tes jours sans.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14)
+                    SteelSentence(String(localized: "Encore \(read.remainingDays) jours à noter."), size: 26).padding(.top, SharpitSpacing.xs)
+                    SteelTrack(parts: [.init(amount: Double(read.daysWithSignal), color: SteelColor.fill)], total: Double(max(1, read.minDays)), height: 34).padding(.top, SharpitSpacing.lg)
+                    Text("Je compare alors tes jours avec et tes jours sans.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md)
                 }
             } else if case .failed(let message) = store.phase {
                 SteelWordFlow {
                     SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
                     GlassWord(String(localized: "réessayer ?")) { Task { await store.load() } }
                 }
-                .padding(.top, 8)
-                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 6)
+                .padding(.top, SharpitSpacing.xs)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
             } else {
-                SteelSentence(String(localized: "Je compare tes jours"), size: 26).padding(.top, 8)
+                SteelSentence(String(localized: "Je compare tes jours"), size: 26).padding(.top, SharpitSpacing.xs)
             }
         }
         .task { await SharpitLastAnswer.load(store) { await store.load() } }
@@ -44,7 +44,7 @@ struct SteelEffectsPage: View {
                 SteelHead(title: title, trailing: domain.title.lowercasedFirst).padding(.bottom, 4)
                 ForEach(domain.rows) { row in line(row, id: "\(title)-\(domain.id)-\(row.key)", share: SteelJournalWords.size(row.deltaLabel) / max(1, most), ink: ink) }
             }
-            .padding(.top, 28)
+            .padding(.top, SharpitSpacing.xl)
         }
     }
 
@@ -106,22 +106,22 @@ struct SteelSignalsPage: View {
             ] + JournalCategory.allCases.map { option in
                 SteelChoice(title: option.label, isChosen: option == category) { withAnimation(.smooth) { category = option } }
             })
-            .padding(.top, 8)
+            .padding(.top, SharpitSpacing.xs)
             HStack(spacing: 11) {
                 Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).accessibilityHidden(true)
                 TextField("Cherche un signal", text: $query, prompt: Text("Cherche un signal").foregroundStyle(SteelColor.prompt)).font(SteelType.label).autocorrectionDisabled()
             }
             .padding(.horizontal, 18).frame(minHeight: 54)
             .steelGlass()
-            .padding(.top, 12)
+            .padding(.top, SharpitSpacing.sm)
             if isFull {
                 SteelWordFlow {
                     SteelSentence(String(localized: "Dix signaux à la fois, plus avec"), size: 17)
                     GlassWord("SharpIt Pro.", size: 17) { isAskingPro = true }
                 }
-                .padding(.top, 16)
+                .padding(.top, SharpitSpacing.md)
             }
-            if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 12) }
+            if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
             mine
             ForEach(JournalCategory.allCases.filter { category == nil || $0 == category }.sorted { $0.sortOrder < $1.sortOrder }) { kind in
                 let lines = JournalCatalogue.inCategory(kind).filter(matches)
@@ -130,10 +130,10 @@ struct SteelSignalsPage: View {
                         SteelHead(title: kind.label).padding(.bottom, 2)
                         ForEach(lines) { SteelSignalSwitch(journal: store, trackable: $0) }
                     }
-                    .padding(.top, 24)
+                    .padding(.top, SharpitSpacing.lg)
                 }
             }
-            SteelSoftButton(String(localized: "Créer le mien"), symbol: "plus") { if store.isPro { isNaming = true } else { isAskingPro = true } }.padding(.top, 20)
+            SteelSoftButton(String(localized: "Créer le mien"), symbol: "plus") { if store.isPro { isNaming = true } else { isAskingPro = true } }.padding(.top, SharpitSpacing.lg)
         }
         .alert("Ton signal", isPresented: $isNaming) {
             TextField("Son nom", text: $name)
@@ -167,7 +167,7 @@ struct SteelSignalsPage: View {
                         .accessibilityAction(named: "Supprimer") { removing = item }
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 }
@@ -187,24 +187,24 @@ struct SteelMorningPage: View {
 
     var body: some View {
         SteelLeaf(small: TrainingDayId.displayName(day)) {
-            SteelSentence(isToday ? String(localized: "Comment tu vas ce matin ?") : String(localized: "Comment tu allais ce matin-là ?"), size: 26).padding(.top, 8)
+            SteelSentence(isToday ? String(localized: "Comment tu vas ce matin ?") : String(localized: "Comment tu allais ce matin-là ?"), size: 26).padding(.top, SharpitSpacing.xs)
             VStack(spacing: 26) {
                 line(String(localized: "Ton moral"), .mood)
                 line(String(localized: "Ton énergie"), .energy)
                 line(String(localized: "Tes courbatures"), .soreness)
                 line(String(localized: "Ton stress"), .stress)
             }
-            .padding(.top, 20)
+            .padding(.top, SharpitSpacing.lg)
             GlassWord(store.notes.isEmpty ? String(localized: "Autre chose à dire ?") : store.notes, size: 17) { isWriting = true }
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que ton coach doit savoir"), text: $store.notes, isLong: true) }
-                .padding(.top, 26)
-            if case .failed(let message) = store.phase { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 16) }
+                .padding(.top, SharpitSpacing.lg)
+            if case .failed(let message) = store.phase { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
             if isToday {
                 HStack(spacing: 10) {
                     SteelSoftButton(String(localized: "Je suis malade")) { leave(.status) }
                     SteelSoftButton(String(localized: "J’ai mal")) { leave(.zones) }
                 }
-                .padding(.top, 26)
+                .padding(.top, SharpitSpacing.lg)
             }
         } action: {
             Button("C’est noté") {

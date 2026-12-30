@@ -68,7 +68,7 @@ struct SteelTellField: View {
         VStack(alignment: .leading, spacing: 16) {
             SteelWordFlow(gap: 8) { ForEach(wishes, id: \.self, content: wish) }
             TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(SteelColor.prompt), axis: .vertical)
-                .font(SteelType.label).lineLimit(2...6).padding(18).steelTile(in: .rect(cornerRadius: 26))
+                .font(SteelType.label).lineLimit(2...6).padding(18).steelTile(in: .rect(cornerRadius: SharpitRadius.large))
         }
     }
 

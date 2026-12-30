@@ -18,13 +18,13 @@ struct SteelStatePage: View {
         SteelLeaf(small: day.map { ActivityStatusDate.label(for: $0) } ?? String(localized: "Ton état")) {
             SteelSentence(day == nil ? String(localized: "En ce moment, tu es \(chosen.label.lowercasedFirst).") : String(localized: "Ce jour-là, tu étais \(chosen.label.lowercasedFirst)."), size: 26)
                 .contentTransition(.opacity)
-                .padding(.top, 8)
+                .padding(.top, SharpitSpacing.xs)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(ActivityStatusId.allCases, id: \.self, content: ball)
             }
-            .padding(.top, 26)
+            .padding(.top, SharpitSpacing.lg)
             if case .failed(let message) = store.phase {
-                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, 18)
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md)
             }
         }
         // Read late, or put back by a refused write.

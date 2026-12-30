@@ -13,17 +13,17 @@ struct SteelMusclesPage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Tes muscles")) {
-            sentence.frame(minHeight: 44).padding(.top, 8)
+            sentence.frame(minHeight: 44).padding(.top, SharpitSpacing.xs)
             SteelHuman(muscles: muscles, shape: SteelHumanShape(store.sex, chosen: shape), turntable: turntable, chosen: chosen, canZoom: true) { muscle in
                 withAnimation(.snappy) { chosen = muscle == chosen ? nil : muscle }
             }
             .frame(height: 480)
             .background(alignment: .bottom) { SteelFloor() }
             .padding(.horizontal, -24)
-            .padding(.top, 10)
-            scale.padding(.top, 18)
-            VStack(alignment: .leading, spacing: 0) { list }.padding(.top, 26)
-            BodyCredit().padding(.top, 26)
+            .padding(.top, SharpitSpacing.sm)
+            scale.padding(.top, SharpitSpacing.md)
+            VStack(alignment: .leading, spacing: 0) { list }.padding(.top, SharpitSpacing.lg)
+            BodyCredit().padding(.top, SharpitSpacing.lg)
         }
         .toolbar {
             ToolbarItem(placement: .principal) {

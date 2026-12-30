@@ -18,9 +18,9 @@ struct SteelMealPage: View {
     var body: some View {
         let section = section
         SteelLeaf(small: small(section)) {
-            sentence(section).steelHead(choices(section)).padding(.top, 8)
-            if section.kcal > 0 { SteelMacroTrack(macros: SteelMacros(section.entries)).padding(.top, 20) }
-            foods(section).padding(.top, 22)
+            sentence(section).steelHead(choices(section)).padding(.top, SharpitSpacing.xs)
+            if section.kcal > 0 { SteelMacroTrack(macros: SteelMacros(section.entries)).padding(.top, SharpitSpacing.lg) }
+            foods(section).padding(.top, SharpitSpacing.lg)
             Button { isAdding = true } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).frame(width: 50, height: 50).steelGlass(in: .circle)
@@ -102,7 +102,7 @@ struct SteelMealPage: View {
                         SteelChoice(title: String(localized: "Garder ce plat"), symbol: "bookmark") { ask(section.entries, dish: id) },
                         SteelChoice(title: String(localized: "Retirer ce plat"), isDestructive: true) { Task { await store.log.deleteGroup(id) } },
                     ])
-                    .padding(.top, 8)
+                    .padding(.top, SharpitSpacing.xs)
                 }
                 ForEach(group.entries) { entry in
                     let flag = flags.first { $0.matches(meal: meal, entry: entry.name) }

@@ -50,8 +50,8 @@ struct SteelGoalFormPage: View {
                 case .habit: habit
                 }
             }
-            .padding(.top, 14)
-            if let error = store.goals.errorMessage, isSending == false, goal == nil { Text(error).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
+            .padding(.top, SharpitSpacing.md)
+            if let error = store.goals.errorMessage, isSending == false, goal == nil { Text(error).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
         } action: {
             Button("Garder") {
                 rival = asksAboutRival ? draft.principalConflict(among: store.goals.goals, excluding: goal?.id) : nil
@@ -90,18 +90,18 @@ struct SteelGoalFormPage: View {
                 words(String(localized: "en"))
                 time
             }
-            if let distances = draft.selectedFormat?.distances { SteelFacts(facts: Self.facts(distances)).padding(.top, 34) }
+            if let distances = draft.selectedFormat?.distances { SteelFacts(facts: Self.facts(distances)).padding(.top, SharpitSpacing.xl) }
             SteelAsk(lead: String(localized: "C’est"), word: SteelGoalWords.role(draft.priority.role), choices: SteelGoalWords.roles(chosen: draft.priority.role) { role in
                 withAnimation(.snappy) { (draft.priority, hasPickedRole) = (role.priority, true) }
             })
-            .padding(.top, 30)
-            Text(draft.priority.role.consequence).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            .padding(.top, SharpitSpacing.xl)
+            Text(draft.priority.role.consequence).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
             SteelWordFlow {
                 SteelSentence(String(localized: "Elle s’appelle"), size: 22)
                 text(draft.title.isEmpty ? (draft.location.isEmpty ? draft.selectedFormat?.label ?? "" : draft.location) : draft.title, .name, size: 22, prompt: String(localized: "Le nom de la course"), $draft.title)
             }
-            .padding(.top, 26)
-            if goal == nil { others.padding(.top, 28) }
+            .padding(.top, SharpitSpacing.lg)
+            if goal == nil { others.padding(.top, SharpitSpacing.xl) }
         }
         .onChange(of: draft.targetDate) { suggestRole() }
         .onChange(of: draft.formatKey) {
@@ -222,8 +222,8 @@ struct SteelGoalFormPage: View {
                 }
             }
             let facts = figureFacts
-            if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, 34) }
-            if goal == nil { others.padding(.top, 34) }
+            if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, SharpitSpacing.xl) }
+            if goal == nil { others.padding(.top, SharpitSpacing.xl) }
         }
         .onAppear { if goal == nil, figureSteps == nil { settle(on: figure) } }
     }
@@ -307,8 +307,8 @@ struct SteelGoalFormPage: View {
     private var habit: some View {
         VStack(alignment: .leading, spacing: 0) {
             SteelSentence(String(localized: "Je veux garder la forme.")).frame(minHeight: 44)
-            Text("Pas de date, pas de chiffre : tes semaines visent la régularité.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 8)
-            if goal == nil { others.padding(.top, 28) }
+            Text("Pas de date, pas de chiffre : tes semaines visent la régularité.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
+            if goal == nil { others.padding(.top, SharpitSpacing.xl) }
         }
     }
 

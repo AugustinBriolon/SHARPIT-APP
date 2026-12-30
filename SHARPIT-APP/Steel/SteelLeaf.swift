@@ -15,7 +15,7 @@ struct SteelLeaf<Content: View, Action: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) { content }
                 .steelColumn(width)
-                .padding(.top, 4)
+                .padding(.top, SharpitSpacing.xxs)
                 .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -213,8 +213,8 @@ struct SteelWideRule: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).contentTransition(.numericText()).padding(.top, 1)
-            SteelMarks(ink: ink.color, place: place, usual: usual).frame(height: 20).padding(.top, 6)
-            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 8)
+            SteelMarks(ink: ink.color, place: place, usual: usual).frame(height: 20).padding(.top, SharpitSpacing.xs)
+            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)

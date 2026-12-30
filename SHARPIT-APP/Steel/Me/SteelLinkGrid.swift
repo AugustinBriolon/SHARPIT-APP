@@ -19,7 +19,7 @@ struct SteelLinkGrid: View {
                     SteelLinkTile(source: source, state: state, isBusy: links.busy == source)
                 }
                 .buttonStyle(.plain)
-                .steelGlass(in: .rect(cornerRadius: 22, style: .continuous))
+                .steelGlass(in: .rect(cornerRadius: SharpitRadius.panel, style: .continuous))
                 .opacity(state == .unavailable ? 0.45 : 1)
                 .disabled(links.busy != nil || state == .unavailable)
                 .accessibilityLabel(source.name)
@@ -68,11 +68,11 @@ private struct SteelLinkTile: View {
             .minimumScaleFactor(0.85)
         }
         .padding(.horizontal, 6)
-        .padding(.top, 18)
+        .padding(.top, SharpitSpacing.md)
         .padding(.bottom, 12)
         // From the top: a word under one name must not lift its mark above its neighbours'.
         .frame(maxWidth: .infinity, minHeight: 128, alignment: .top)
-        .contentShape(.rect(cornerRadius: 22, style: .continuous))
+        .contentShape(.rect(cornerRadius: SharpitRadius.panel, style: .continuous))
     }
 
     @ViewBuilder

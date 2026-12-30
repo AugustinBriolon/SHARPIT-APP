@@ -27,12 +27,12 @@ struct SteelFirstData: View {
                     )
                 }
             }
-            .padding(.top, 26)
-            Text("Jamais vendues, jamais de pub. ").font(SteelType.font(16, weight: .medium)).padding(.top, 26)
+            .padding(.top, SharpitSpacing.lg)
+            Text("Jamais vendues, jamais de pub. ").font(SteelType.font(16, weight: .medium)).padding(.top, SharpitSpacing.lg)
             Text("Tes données servent ton entraînement, et tu les supprimes avec ton compte dans Paramètres.").steelProse()
-            Text("En continuant, tu acceptes :").steelProse().padding(.top, 18)
+            Text("En continuant, tu acceptes :").steelProse().padding(.top, SharpitSpacing.md)
             SteelLegalLinks()
-            Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            Text(PrivacyCopy.healthDisclaimer).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md)
         }
         // Offered only where the model runs: elsewhere the line would promise nothing.
         .onAppear { if consents.onDeviceSuggestions == nil, suggester.isAvailable { consents.onDeviceSuggestions = false } }
@@ -95,11 +95,11 @@ struct SteelFirstSources: View {
             SteelLinkGrid(links: links) { source in
                 needsAccount || (source == .appleCalendar && !store.hasAccount) ? { store.requestAccount() } : nil
             }
-            .padding(.top, 24)
+            .padding(.top, SharpitSpacing.lg)
             Text(store.hasAccount
                 ? String(localized: "Tout est optionnel, et se règle aussi plus tard.")
                 : String(localized: "Tout est optionnel. Le Calendrier Apple demande un compte."))
-                .font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
+                .font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.lg)
         }
         .task { if store.hasAccount || store.hasGuest { await links.load() } }
     }

@@ -173,8 +173,8 @@ struct SteelTellPage: View {
 
     @ViewBuilder
     private var telling: some View {
-        SteelSentence(source == nil ? String(localized: "Décris ce que tu as mangé.") : String(localized: "Montre-moi ton assiette."), size: 26).padding(.top, 8)
-        picture.padding(.top, 20)
+        SteelSentence(source == nil ? String(localized: "Décris ce que tu as mangé.") : String(localized: "Montre-moi ton assiette."), size: 26).padding(.top, SharpitSpacing.xs)
+        picture.padding(.top, SharpitSpacing.lg)
         if isPro {
             HStack(alignment: .top, spacing: 8) {
                 TextField("Ton repas", text: $words, prompt: Text(photo == nil ? "Un filet de dorade, une salade de lentilles, un bout de gouda" : "Une précision ? La moitié, sans sauce").foregroundStyle(SteelColor.prompt), axis: .vertical)
@@ -185,30 +185,30 @@ struct SteelTellPage: View {
                 .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel(dictation.isListening ? "Arrêter la dictée" : "Dicter")
             }
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             .onAppear { if source == nil { isWriting = true } }
         } else if source == nil {
             SteelWordFlow {
                 SteelSentence(String(localized: "Décrire un repas, c’est avec"), size: 22)
                 GlassWord("SharpIt Pro.", size: 22) { isAskingPro = true }
             }
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
         }
-        if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 16) }
+        if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md) }
         if let quota = store.allowance.quota {
             if store.allowance.isSpent(), quota.isFree {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MealPhotoAllowanceReadout.capMessage(quota)).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                     GlassWord("SharpIt Pro", size: 17) { isAskingPro = true }
                 }
-                .padding(.top, 16)
+                .padding(.top, SharpitSpacing.md)
             } else {
                 HStack(spacing: 10) {
                     SteelSoftButton(photo == nil ? String(localized: "Photo") : String(localized: "Une autre photo"), symbol: "camera") { request = .camera }
                     SteelSoftButton(String(localized: "Mes photos"), symbol: "photo") { request = .library }
                 }
-                .padding(.top, 20)
-                if let left = MealPhotoAllowanceReadout.remainingLine(quota) { Text(left).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 10) }
+                .padding(.top, SharpitSpacing.lg)
+                if let left = MealPhotoAllowanceReadout.remainingLine(quota) { Text(left).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
             }
         }
         // Last on the page: nothing moves when the first one comes.
@@ -216,7 +216,7 @@ struct SteelTellPage: View {
             SteelWordFlow(gap: 8) {
                 ForEach(glimpses.indices, id: \.self) { spot($0, on: .telling) }
             }
-            .padding(.top, 20)
+            .padding(.top, SharpitSpacing.lg)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Déjà reconnus : \(glimpses.formatted(.list(type: .and)))")
         }
@@ -225,7 +225,7 @@ struct SteelTellPage: View {
     @ViewBuilder
     private var picture: some View {
         if let image = photo.flatMap(UIImage.init(data:)) {
-            Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 220).clipShape(.rect(cornerRadius: 28)).accessibilityLabel("Ta photo")
+            Image(uiImage: image).resizable().scaledToFill().frame(maxWidth: .infinity).frame(height: 220).clipShape(.rect(cornerRadius: SharpitRadius.large)).accessibilityLabel("Ta photo")
         }
     }
 
@@ -244,10 +244,10 @@ struct SteelTellPage: View {
 
     @ViewBuilder
     private var underWay: some View {
-        SteelSentence(photo == nil ? String(localized: "J’analyse ton repas") : String(localized: "Je regarde ton assiette"), size: 26).padding(.top, 8)
-        if photo == nil { Text(said).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).lineLimit(3).padding(.top, 10) }
-        picture.padding(.top, 20)
-        foundFoods.padding(.top, 22)
+        SteelSentence(photo == nil ? String(localized: "J’analyse ton repas") : String(localized: "Je regarde ton assiette"), size: 26).padding(.top, SharpitSpacing.xs)
+        if photo == nil { Text(said).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).lineLimit(3).padding(.top, SharpitSpacing.sm) }
+        picture.padding(.top, SharpitSpacing.lg)
+        foundFoods.padding(.top, SharpitSpacing.lg)
     }
 
     /// Each food takes its place as soon as it is read, over the ones still on their way.
@@ -371,7 +371,7 @@ struct SteelTellPage: View {
             SteelChoice(title: String(localized: "J’ai oublié quelque chose"), effect: said.isEmpty ? nil : String(said.prefix(60)), symbol: "plus.bubble") { withAnimation(.smooth) { phase = .telling } },
             SteelChoice(title: String(localized: "Recommencer"), symbol: "arrow.counterclockwise") { withAnimation(.smooth) { (phase, dishes, words, photo) = (.telling, [], "", nil) } },
         ])
-        .padding(.top, 8)
+        .padding(.top, SharpitSpacing.xs)
         SteelWordFlow {
             SteelSentence(String(localized: "C’était"), size: 22)
             GlassMenu(SteelFoodWords.within(meal), size: 22, choices: FoodLogMeal.allCases.map { option in
@@ -386,10 +386,10 @@ struct SteelTellPage: View {
                 .accessibilityValue(FoodEatenTime.clock(time.minute))
                 .steelPopover(isPresented: $isPickingTime) { SteelClockPanel(time: $time) }
         }
-        .padding(.top, 10)
-        picture.padding(.top, 16)
-        SteelMacroTrack(macros: SteelMacros(total)).padding(.top, 20)
-        if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 14) }
+        .padding(.top, SharpitSpacing.sm)
+        picture.padding(.top, SharpitSpacing.md)
+        SteelMacroTrack(macros: SteelMacros(total)).padding(.top, SharpitSpacing.lg)
+        if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         ForEach($dishes) { $dish in
             VStack(alignment: .leading, spacing: 4) {
                 // A dish of one food is that food: its name is not said twice.
@@ -403,8 +403,8 @@ struct SteelTellPage: View {
             .padding(.top, followsALoneFood(dish) ? 4 : 22)
         }
         // Read against today and this hour: moved elsewhere, its sentences are no longer true.
-        ForEach(MealPhotoReadingRule.applies(trainingDayId: store.dayId, eatenMinute: time.sent) ? reading : [], id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
-        Text(isChecking ? String(localized: "Je vérifie la carte de l’enseigne…") : DescribedMealTotal.sourcesCaption).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, 22)
+        ForEach(MealPhotoReadingRule.applies(trainingDayId: store.dayId, eatenMinute: time.sent) ? reading : [], id: \.self) { Text($0).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm) }
+        Text(isChecking ? String(localized: "Je vérifie la carte de l’enseigne…") : DescribedMealTotal.sourcesCaption).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
     }
 
     /// Foods that are each a dish of their own stand together, as one list.

@@ -35,7 +35,7 @@ struct SteelDecisionSheet: View {
                 if !isTalking { SteelMorningWords(isEasier: offer.isEasier, ask: ask) }
             }
             .padding(.horizontal, 24)
-            .padding(.top, 30)
+            .padding(.top, SharpitSpacing.xl)
             .padding(.bottom, 10)
             .animation(SharpitMotion.gated(.smooth(duration: 0.3)), value: talk.isReplying)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fit($0) }
@@ -45,7 +45,7 @@ struct SteelDecisionSheet: View {
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(isTalking ? .bottom : .top, for: .sizeChanges)
         .safeAreaBar(edge: .bottom, spacing: 0) {
-            SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true }).padding(.top, 6)
+            SteelCoachBar(store: store, dictation: dictation, isWriting: $isWriting, send: send, askPro: { isAskingPro = true }).padding(.top, SharpitSpacing.xs)
         }
         .foregroundStyle(SharpitColor.foreground)
         .tint(SharpitColor.foreground)

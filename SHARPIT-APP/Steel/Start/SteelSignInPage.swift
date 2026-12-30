@@ -15,7 +15,7 @@ struct SteelSignInPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SteelSentence(title, size: 34).padding(.trailing, 56).accessibilityAddTraits(.isHeader)
-                Text(small).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                Text(small).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
                 Group {
                     switch flow.step {
                     case .start: ways
@@ -23,11 +23,11 @@ struct SteelSignInPage: View {
                     case .password: secret
                     }
                 }
-                .padding(.top, 26)
-                if let said = flow.error ?? flow.note { Text(said).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 18).transition(.opacity) }
+                .padding(.top, SharpitSpacing.lg)
+                if let said = flow.error ?? flow.note { Text(said).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md).transition(.opacity) }
             }
             .steelColumn()
-            .padding(.top, 30)
+            .padding(.top, SharpitSpacing.xl)
             .padding(.bottom, 24)
             .animation(.smooth(duration: 0.3), value: flow.step)
             .animation(.smooth(duration: 0.2), value: flow.error)
@@ -37,7 +37,7 @@ struct SteelSignInPage: View {
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle) }
                 .buttonStyle(.plain).steelGlass(in: .circle).accessibilityLabel("Fermer")
-                .padding(.trailing, 20).padding(.top, 20)
+                .padding(.trailing, 20).padding(.top, SharpitSpacing.lg)
         }
         .steelPage()
         // As tall as what it asks: the week stays in sight behind it.
@@ -205,7 +205,7 @@ struct SteelSlot: View {
     var isProven = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        RoundedRectangle(cornerRadius: SharpitRadius.inset, style: .continuous)
             .fill(isProven ? SteelColor.fill.opacity(0.18) : SharpitColor.tile)
             .strokeBorder(isNext ? SharpitColor.foreground : isProven ? SteelColor.fill : .clear, lineWidth: isNext ? 2 : 1)
     }

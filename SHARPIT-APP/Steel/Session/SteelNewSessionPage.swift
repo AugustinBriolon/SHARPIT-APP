@@ -41,9 +41,9 @@ struct SteelNewSessionPage: View {
 
     var body: some View {
         SteelLeaf(small: isDone ? String(localized: "Une séance déjà faite") : String(localized: "Ajouter une séance")) {
-            Group { if isDone { pastSentence } else { plannedSentence } }.padding(.top, 14)
+            Group { if isDone { pastSentence } else { plannedSentence } }.padding(.top, SharpitSpacing.md)
             if isDone { pastFigures } else { plannedFigures }
-            if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 20) }
+            if let failure { Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
         } action: {
             Button(isDone ? String(localized: "Ajouter") : String(localized: "Garder"), action: send)
                 .buttonStyle(.steelTempered)
@@ -84,10 +84,10 @@ struct SteelNewSessionPage: View {
             } else if let start = planned.startTime.flatMap(hour(of:)) {
                 SteelLine(shape: Self.outline(minutes: minutes, effort: SteelSessionReading.effort(of: planned.intensity?.rawValue)), height: 80).padding(.top, 40)
                 HStack { Text(SteelWords.clock(start)); Spacer(); Text(SteelWords.clock(start + Double(minutes) / 60)) }
-                    .font(SteelType.caption).foregroundStyle(SharpitColor.slate).contentTransition(.numericText()).padding(.top, 8)
+                    .font(SteelType.caption).foregroundStyle(SharpitColor.slate).contentTransition(.numericText()).padding(.top, SharpitSpacing.xs)
             }
             if let week = weekMinutes(planned.day) {
-                SteelItem(String(localized: "Ta semaine passe à"), SteelWords.duration(week + minutes)).padding(.top, 22)
+                SteelItem(String(localized: "Ta semaine passe à"), SteelWords.duration(week + minutes)).padding(.top, SharpitSpacing.lg)
             }
             Toggle(isOn: $planned.isKey) { Text("Séance clé").font(SteelType.row).tracking(-0.4) }.toggleStyle(.steel).frame(minHeight: 48)
             SteelSoftButton(String(localized: "Je l’ai déjà faite"), symbol: "checkmark") {
@@ -96,7 +96,7 @@ struct SteelNewSessionPage: View {
                 done.exercises = planned.exercises
                 withAnimation(.smooth(duration: 0.4)) { isDone = true }
             }
-            .padding(.top, 20)
+            .padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -123,17 +123,17 @@ struct SteelNewSessionPage: View {
             if done.sport == .strength {
                 chosen
             } else if let pace = done.paceSeconds {
-                SteelFacts(facts: [(SteelMeasureWords.clock(pace), done.sport == .swim ? String(localized: "aux 100 m") : String(localized: "au kilomètre"))]).padding(.top, 34)
+                SteelFacts(facts: [(SteelMeasureWords.clock(pace), done.sport == .swim ? String(localized: "aux 100 m") : String(localized: "au kilomètre"))]).padding(.top, SharpitSpacing.xl)
             } else if let speed = done.speedText {
-                SteelFacts(facts: [(speed, String(localized: "de moyenne"))]).padding(.top, 34)
+                SteelFacts(facts: [(speed, String(localized: "de moyenne"))]).padding(.top, SharpitSpacing.xl)
             }
             if writesNote {
                 TextField("Ce que tu veux en garder", text: $note, axis: .vertical)
-                    .font(SteelType.label).lineLimit(3...8).padding(18).steelTile(in: .rect(cornerRadius: 26)).padding(.top, 26)
+                    .font(SteelType.label).lineLimit(3...8).padding(18).steelTile(in: .rect(cornerRadius: SharpitRadius.large)).padding(.top, SharpitSpacing.lg)
             } else {
-                SteelSoftButton(String(localized: "Note"), symbol: "plus") { withAnimation(.snappy) { writesNote = true } }.padding(.top, 26)
+                SteelSoftButton(String(localized: "Note"), symbol: "plus") { withAnimation(.snappy) { writesNote = true } }.padding(.top, SharpitSpacing.lg)
             }
-            if let missing = done.missingRequirement { Text(missing).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, 18) }
+            if let missing = done.missingRequirement { Text(missing).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         }
     }
 
@@ -164,9 +164,9 @@ struct SteelNewSessionPage: View {
                 SteelLiftRow(name: exercise.name, catalogId: exercise.exerciseCatalogId, note: SteelLiftWords.load(exercise)) { SteelItemValue(text: SteelLiftWords.dose(exercise)) }
             }
             SteelSoftButton(exercises.isEmpty ? String(localized: "Choisir les exercices") : String(localized: "Les changer"), symbol: exercises.isEmpty ? "plus" : nil) { isChoosing = true }
-                .padding(.top, 14)
+                .padding(.top, SharpitSpacing.md)
         }
-        .padding(.top, 26)
+        .padding(.top, SharpitSpacing.lg)
     }
 
     // MARK: - Words

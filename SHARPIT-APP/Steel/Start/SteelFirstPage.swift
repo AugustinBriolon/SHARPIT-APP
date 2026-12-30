@@ -61,13 +61,13 @@ struct SteelFirstPage: View {
         VStack(spacing: 0) {
             head.steelColumn()
             ScrollView {
-                content.steelColumn().padding(.top, 14).padding(.bottom, 30)
+                content.steelColumn().padding(.top, SharpitSpacing.md).padding(.bottom, 30)
             }
             .steelOverFoot()
             .id(stage)
             .transition(.opacity)
             // Its button never scrolls away.
-            foot.steelColumn().padding(.top, 10)
+            foot.steelColumn().padding(.top, SharpitSpacing.sm)
         }
         .animation(.smooth(duration: 0.32), value: stage)
     }
@@ -103,7 +103,7 @@ struct SteelFirstPage: View {
             }
             .frame(minWidth: 52, alignment: .trailing)
         }
-        .padding(.top, 6)
+        .padding(.top, SharpitSpacing.xs)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 

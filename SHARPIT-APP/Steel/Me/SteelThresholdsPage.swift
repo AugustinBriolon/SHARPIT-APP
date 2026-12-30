@@ -14,7 +14,7 @@ struct SteelThresholdsPage: View {
     var body: some View {
         let athlete = store.athlete
         SteelLeaf(small: small(athlete)) {
-            head(athlete).padding(.top, 8)
+            head(athlete).padding(.top, SharpitSpacing.xs)
             offers
             VStack(spacing: 4) {
                 row(.run, .run, athlete.runThresholdPaceSecPerKm.map { ProfileFieldFormat.pace($0) }, String(localized: "Course, au km"))
@@ -27,12 +27,12 @@ struct SteelThresholdsPage: View {
                     .steelRule(String(localized: "Ton allure de nage"), value: pace(.swimCssSecPer100m, athlete.swimCssSecPer100m, 120), in: 55...240, unit: .pace, isPresented: isAsking(.swim))
             }
             .disabled(!store.isRead)
-            .padding(.top, 18)
+            .padding(.top, SharpitSpacing.md)
             SteelAsk(lead: String(localized: "Ton bassin fait"), word: athlete.defaultPoolLengthM.map { "\($0) m." } ?? String(localized: "combien ?"), choices: [25, 50].map { length in
                 SteelChoice(title: "\(length) m", isChosen: athlete.defaultPoolLengthM == length) { store.set { $0.set(.defaultPoolLengthM, int: length) } }
             }, size: 22)
-            .padding(.top, 14)
-            heart(athlete).padding(.top, 32)
+            .padding(.top, SharpitSpacing.md)
+            heart(athlete).padding(.top, SharpitSpacing.xl)
             tests
             measured(athlete)
             past
@@ -94,7 +94,7 @@ struct SteelThresholdsPage: View {
                     .toggleStyle(.steel).frame(minHeight: 58)
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
         }
     }
 
@@ -140,7 +140,7 @@ struct SteelThresholdsPage: View {
                     .steelRule(String(localized: "Ton cœur sur une heure"), value: whole(.lthr, athlete.lthr, 165), in: 100...215, isPresented: isAsking(.heart))
             }
             .disabled(!store.isRead)
-            SteelTrack(parts: SteelZoneBounds.efforts.map { .init(amount: 1, color: SteelColor.heat($0)) }, height: 34).padding(.top, 20)
+            SteelTrack(parts: SteelZoneBounds.efforts.map { .init(amount: 1, color: SteelColor.heat($0)) }, height: 34).padding(.top, SharpitSpacing.lg)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(SteelZoneBounds.words(bounds ?? HrZoneBounds.percents(method)).enumerated()), id: \.offset) { index, words in
                     VStack(alignment: .leading, spacing: 1) {
@@ -152,14 +152,14 @@ struct SteelThresholdsPage: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .accessibilityElement(children: .combine)
-            .padding(.top, 10)
+            .padding(.top, SharpitSpacing.sm)
             SteelAsk(lead: String(localized: "Tes zones suivent"), word: Self.words(method) + ".", choices: HrZoneMethod.allCases.map { option in
                 SteelChoice(title: Self.words(option).capitalizedStart, isChosen: option == method, children: option == method ? [] : [
                     SteelChoice(title: String(localized: "À partir d'aujourd'hui")) { store.set { $0.setHrZoneMethod(option, scope: .fromToday) } },
                     SteelChoice(title: String(localized: "À tout l'historique")) { store.set { $0.setHrZoneMethod(option, scope: .history) } },
                 ])
             }, size: 22)
-            .padding(.top, 14)
+            .padding(.top, SharpitSpacing.md)
             if method != .lthr, athlete.maxHr == nil { Text("Renseigne ta FC max pour utiliser cette méthode.").steelProse() }
             if method == .hrReserve { Text("La réserve part de ta FC de repos, lue sur ta montre.").steelProse() }
         }
@@ -178,10 +178,10 @@ struct SteelThresholdsPage: View {
     @ViewBuilder
     private var tests: some View {
         if let status = store.tests.status, store.tests.hasContent {
-            SteelHead(title: String(localized: "Mesurer à nouveau")).padding(.top, 32)
+            SteelHead(title: String(localized: "Mesurer à nouveau")).padding(.top, SharpitSpacing.xl)
             VStack(spacing: 0) {
                 ForEach(status.results) { done in
-                    Button { result = done } label: { SteelItem(SteelTestWords.name(done.testId), String(localized: "à lire"), note: String(localized: "Fait \(ThresholdTestReadout.dayLabel(done.date))"), mark: Self.mark(done.testId, isLit: true), isStrong: true) }
+                    Button { result = done } label: { SteelItem(SteelTestWords.name(done.testId), String(localized: "à lire"), note: String(localized: "Fait \(ThresholdTestReadout.dayLabel(done.date))"), mark: Self.mark(done.testId, isLit: true), isStrong: true, opens: true) }
                         .buttonStyle(.plain)
                 }
                 ForEach(status.scheduled) { SteelItem(SteelTestWords.name($0.testId), String(localized: "prévu"), note: ThresholdTestReadout.dayLabel($0.date).capitalizedStart, mark: Self.mark($0.testId, isLit: true)) }
@@ -191,7 +191,7 @@ struct SteelThresholdsPage: View {
                     }) { SteelItem(SteelTestWords.name(due.testId), store.tests.busy.contains(due.testId) ? "…" : String(localized: "prévoir"), note: due.summary, mark: Self.mark(due.testId, isLit: false)) }
                 }
             }
-            if let error = store.tests.error { Text(error).font(SteelType.label).padding(.top, 8) }
+            if let error = store.tests.error { Text(error).font(SteelType.label).padding(.top, SharpitSpacing.xs) }
         }
     }
 
@@ -206,7 +206,7 @@ struct SteelThresholdsPage: View {
     private func measured(_ athlete: V1AthleteProfile) -> some View {
         let facts = [athlete.vo2maxRunning.map { ("\($0)", String(localized: "VO₂max course")) }, athlete.vo2maxCycling.map { ("\($0)", String(localized: "VO₂max vélo")) }].compactMap(\.self)
         if !facts.isEmpty {
-            SteelHead(title: String(localized: "Mesuré par ta montre")).padding(.top, 32).padding(.bottom, 10)
+            SteelHead(title: String(localized: "Mesuré par ta montre")).padding(.top, SharpitSpacing.xl).padding(.bottom, 10)
             SteelFacts(facts: facts.map { (value: $0.0, name: $0.1) })
         }
     }
@@ -215,10 +215,10 @@ struct SteelThresholdsPage: View {
     private var past: some View {
         let paces = store.profile.history.filter { $0.runThresholdPaceSecPerKm != nil }.sorted { $0.createdAt < $1.createdAt }
         if paces.count > 1, let first = paces.first, let last = paces.last {
-            SteelHead(title: String(localized: "Ton allure de course")).padding(.top, 32).padding(.bottom, 8)
+            SteelHead(title: String(localized: "Ton allure de course")).padding(.top, SharpitSpacing.xl).padding(.bottom, 8)
             // Faster is higher.
             SteelCurve(values: paces.compactMap { $0.runThresholdPaceSecPerKm.map { -$0 } }, ink: .copper).frame(height: 96)
-            SteelEnds(from: Self.end(first), to: Self.end(last)).padding(.top, 6)
+            SteelEnds(from: Self.end(first), to: Self.end(last)).padding(.top, SharpitSpacing.xs)
         }
     }
 
@@ -266,15 +266,15 @@ struct SteelTestPage: View {
                     SteelSentence(String(localized: "et 200 m en"), size: 30)
                     time($two, isFour: false)
                 }
-                .padding(.top, 14)
+                .padding(.top, SharpitSpacing.md)
             } else {
-                SteelSentence(result.measured == nil ? String(localized: "Je n’ai pas pu le lire.") : String(localized: "Voilà ce que tu tiens."), size: 30).padding(.top, 14)
+                SteelSentence(result.measured == nil ? String(localized: "Je n’ai pas pu le lire.") : String(localized: "Voilà ce que tu tiens."), size: 30).padding(.top, SharpitSpacing.md)
             }
-            if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, 34) }
+            if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, SharpitSpacing.xl) }
             if result.measured == nil, !result.needsSwimTimes {
-                Text("Pas lisible : il faut la puissance (vélo) ou l'enregistrement complet (course)").steelProse().padding(.top, 20)
+                Text("Pas lisible : il faut la puissance (vélo) ou l'enregistrement complet (course)").steelProse().padding(.top, SharpitSpacing.lg)
             }
-            if let error = store.tests.error { Text(error).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 20) }
+            if let error = store.tests.error { Text(error).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.lg) }
         } action: {
             Button("Appliquer") {
                 Task {
