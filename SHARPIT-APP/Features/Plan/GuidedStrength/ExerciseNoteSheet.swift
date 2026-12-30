@@ -36,7 +36,7 @@ struct ExerciseNoteSheet: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 30)
             Text(name)
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                 .foregroundStyle(SharpitColor.slate)
                 .padding(.horizontal, 24)
                 .padding(.top, 4)
@@ -47,7 +47,7 @@ struct ExerciseNoteSheet: View {
                 text: $text,
                 axis: .vertical
             )
-            .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
+            .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .body))
             .lineLimit(3...8)
             .focused($isFocused)
             .padding(.vertical, 14)

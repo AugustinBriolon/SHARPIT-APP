@@ -4,7 +4,7 @@ Date: 2026-11-30
 
 ## Status
 
-Accepted. Amends the type ramp of ADR-012 (Ink & Lime on SF Pro); ADR-035 kept it unchanged.
+Accepted. Its sizes are replaced by [ADR 0111](0111-text-has-six-sizes.md). Amends the type ramp of ADR-012 (Ink & Lime on SF Pro); ADR-035 kept it unchanged.
 
 ## Context
 

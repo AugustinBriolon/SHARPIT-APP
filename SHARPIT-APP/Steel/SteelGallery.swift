@@ -62,7 +62,7 @@ struct SteelGallery: View {
 
     private var slider: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SteelSentence("\(weight) kg", size: 44).contentTransition(.numericText())
+            SteelSentence("\(weight) kg", size: 34).contentTransition(.numericText())
             SteelSlider(name: "Ton poids", value: $weight, range: 40...130, spoken: "\(weight) kilos")
         }
     }

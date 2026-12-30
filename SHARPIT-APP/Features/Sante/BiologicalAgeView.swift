@@ -192,7 +192,7 @@ private struct ContributionRow: View {
                 }
                 Spacer(minLength: SharpitSpacing.xs)
                 Text(line.effect)
-                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
                     .foregroundStyle(status == .unknown ? SharpitColor.foreground : status.foreground)
             }
             GeometryReader { geo in

@@ -246,7 +246,7 @@ private struct SteelTraceLine: View, Equatable {
         for split in measure.splits {
             let point = points[min(points.count - 1, Int(split.share * Double(points.count - 1)))]
             context.draw(
-                Text(split.pace).font(SteelType.fixed(13, weight: .medium)).foregroundStyle(SharpitColor.foreground.opacity((presence - 0.3) / 0.7)),
+                Text(split.pace).font(SteelType.fixed(14, weight: .medium)).foregroundStyle(SharpitColor.foreground.opacity((presence - 0.3) / 0.7)),
                 at: CGPoint(x: point.x, y: point.y - 13)
             )
         }

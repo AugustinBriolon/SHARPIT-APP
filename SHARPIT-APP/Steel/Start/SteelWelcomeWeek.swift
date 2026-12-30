@@ -275,7 +275,7 @@ struct SteelWelcomeWeek: View {
         context.opacity = (0.35 + 0.65 * near) * SteelEndlessPlan.smooth(Double((point.y - rows.lowerBound - 14) / 40))
         context.translateBy(x: point.x, y: point.y)
         context.scaleBy(x: 0.55 + 0.45 * near, y: 0.55 + 0.45 * near)
-        context.draw(Text(Self.name(of: day)).font(SteelType.fixed(30, weight: .semibold)).tracking(-0.6).foregroundStyle(SharpitColor.foreground), at: .zero, anchor: .trailing)
+        context.draw(Text(Self.name(of: day)).font(SteelType.fixed(34, weight: .semibold)).tracking(-0.6).foregroundStyle(SharpitColor.foreground), at: .zero, anchor: .trailing)
     }
 
     /// Its colour, or a bare ring once missed.

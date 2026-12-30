@@ -14,7 +14,7 @@ struct SteelKitPage: View {
 
     var body: some View {
         SteelLeaf(small: String(localized: "Tes sports et ton matériel")) {
-            SteelSentence(String(localized: "Tu fais quoi ?"), size: 30).padding(.top, SharpitSpacing.sm)
+            SteelSentence(String(localized: "Tu fais quoi ?"), size: 26).padding(.top, SharpitSpacing.sm)
             SteelSportGrid(chosen: sports, touch: touch).padding(.top, SharpitSpacing.lg).disabled(!store.isRead)
             if refused { Text("Garde au moins un sport d'endurance : SharpIt construit tes plans dessus.").steelProse().padding(.top, SharpitSpacing.md) }
             if sports.contains("strength") {

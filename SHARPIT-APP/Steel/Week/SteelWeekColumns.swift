@@ -15,7 +15,7 @@ struct SteelWeekColumns: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
                 Text("Fait et prévu").font(SteelType.label).foregroundStyle(SharpitColor.slate)
-                GlassWord(isByLoad ? String(localized: "en charge") : String(localized: "en temps"), size: 17) {
+                GlassWord(isByLoad ? String(localized: "en charge") : String(localized: "en temps"), size: 16) {
                     withAnimation(.smooth(duration: 0.5)) { isByLoad.toggle() }
                 }
                 Spacer(minLength: 0)

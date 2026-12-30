@@ -116,8 +116,8 @@ struct SteelSignalsPage: View {
             .padding(.top, SharpitSpacing.sm)
             if isFull {
                 SteelWordFlow {
-                    SteelSentence(String(localized: "Dix signaux à la fois, plus avec"), size: 17)
-                    GlassWord("SharpIt Pro.", size: 17) { isAskingPro = true }
+                    SteelSentence(String(localized: "Dix signaux à la fois, plus avec"), size: 16)
+                    GlassWord("SharpIt Pro.", size: 16) { isAskingPro = true }
                 }
                 .padding(.top, SharpitSpacing.md)
             }
@@ -195,7 +195,7 @@ struct SteelMorningPage: View {
                 line(String(localized: "Ton stress"), .stress)
             }
             .padding(.top, SharpitSpacing.lg)
-            GlassWord(store.notes.isEmpty ? String(localized: "Autre chose à dire ?") : store.notes, size: 17) { isWriting = true }
+            GlassWord(store.notes.isEmpty ? String(localized: "Autre chose à dire ?") : store.notes, size: 16) { isWriting = true }
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que ton coach doit savoir"), text: $store.notes, isLong: true) }
                 .padding(.top, SharpitSpacing.lg)
             if case .failed(let message) = store.phase { Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }

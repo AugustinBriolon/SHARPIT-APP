@@ -118,7 +118,7 @@ struct GuidedEffortDial: View {
 
     private func endLabel(_ text: String, at point: CGPoint) -> some View {
         Text(text)
-            .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
             .foregroundStyle(SharpitColor.foreground)
             .position(point)
             .accessibilityHidden(true)

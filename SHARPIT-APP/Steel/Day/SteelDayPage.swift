@@ -176,18 +176,18 @@ struct SteelDayPage: View {
                 Image(systemName: symbol).font(.system(size: 22, weight: .medium)).foregroundStyle((sentence.canUndo ? SteelInk.moss : .sky).color).padding(.bottom, 6).accessibilityHidden(true)
             }
             if sentence.isAsked { SteelKnot(size: 30, isStill: true).padding(.bottom, 2) }
-            Text([sentence.small.isEmpty ? nil : sentence.small, done].compactMap(\.self).joined(separator: ", ")).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
-            SteelSentence(sentence.lead, size: 30).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
+            Text([sentence.small.isEmpty ? nil : sentence.small, done].compactMap(\.self).joined(separator: ", ")).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).contentTransition(.numericText())
+            SteelSentence(sentence.lead, size: 26).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 5)
             if isLive {
-                GlassWord(sentence.word, size: 30) { act(on: sentence.action) }.padding(.top, 1)
+                GlassWord(sentence.word, size: 26) { act(on: sentence.action) }.padding(.top, 1)
             } else {
-                SteelSentence(sentence.word, size: 30)
+                SteelSentence(sentence.word, size: 26)
             }
             if let why = sentence.why {
                 Text(why).font(SteelType.label).foregroundStyle(SharpitColor.foreground).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: 212).padding(.top, 9) // clear of the hours at this height
             }
             if sentence.canUndo {
-                GlassWord(String(localized: "Annuler"), size: 16) { Task { if await store.settle(.undo) { open(.planChanged) } } }.padding(.top, SharpitSpacing.xxs)
+                GlassWord(String(localized: "Annuler"), size: 14) { Task { if await store.settle(.undo) { open(.planChanged) } } }.padding(.top, SharpitSpacing.xxs)
             }
         }
         .multilineTextAlignment(.center)
@@ -295,12 +295,12 @@ struct SteelSessionLine: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if let when { Text(when).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(session.name).font(SteelType.font(18, weight: .semibold))
+                        Text(session.name).font(SteelType.font(19, weight: .semibold))
                         Spacer(minLength: 8)
                         if let minutes = session.minutes {
                             HStack(alignment: .firstTextBaseline, spacing: 7) {
                                 if let was = decided?.from.durationMin, was != minutes { Text("\(was)").strikethrough().font(SteelType.label).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
-                                Text(SteelWords.duration(minutes)).font(SteelType.font(18, weight: .semibold))
+                                Text(SteelWords.duration(minutes)).font(SteelType.font(19, weight: .semibold))
                             }
                             .layoutPriority(1)
                         }

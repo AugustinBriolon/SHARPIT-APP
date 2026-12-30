@@ -25,7 +25,7 @@ struct SteelRememberPage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let suggester = OnDeviceNoteKindSuggester()
-    private static let size: CGFloat = 28
+    private static let size: CGFloat = 26
 
     init(memory: CoachMemoryStore, entry: CoachMemoryEntry? = nil, kind: CoachMemoryType = .note, draft: MemoryEntryDraft? = nil, openZones: (() -> Void)? = nil) {
         (self.memory, self.entry, self.openZones) = (memory, entry, openZones)
@@ -217,7 +217,7 @@ struct SteelRememberPage: View {
     }
 
     private func field(_ asked: String, _ text: Binding<String>, lines: ClosedRange<Int>) -> some View {
-        TextField(asked, text: text, prompt: Text(asked).foregroundStyle(SteelColor.prompt), axis: .vertical).font(SteelType.font(20)).lineSpacing(3).lineLimit(lines)
+        TextField(asked, text: text, prompt: Text(asked).foregroundStyle(SteelColor.prompt), axis: .vertical).font(SteelType.font(19)).lineSpacing(3).lineLimit(lines)
     }
 
     private var consequence: String? {
@@ -233,8 +233,8 @@ struct SteelRememberPage: View {
         if entry == nil, draft.type == .note {
             if let kind = NoteKindSuggestionPolicy.accepted(reader.kind, from: .note), kind != .injury || openZones != nil {
                 SteelWordFlow {
-                    SteelSentence(NoteKindSuggestionPolicy.headline(kind) + ",", size: 19).frame(minHeight: 44)
-                    GlassWord(String(localized: "la noter ainsi ?"), size: 19) { if kind == .injury { openZones?() } else { turn(to: kind) } }
+                    SteelSentence(NoteKindSuggestionPolicy.headline(kind) + ",", size: 16).frame(minHeight: 44)
+                    GlassWord(String(localized: "la noter ainsi ?"), size: 16) { if kind == .injury { openZones?() } else { turn(to: kind) } }
                 }
             } else if NoteKindSuggestionPolicy.shouldAsk(text: draft.note, type: .note, isNew: true, preference: preference, isAvailable: Self.suggester.isAvailable) {
                 VStack(alignment: .leading, spacing: 10) {
@@ -290,15 +290,15 @@ struct SteelReminderPage: View {
         SteelLeaf(small: String(localized: "Un message de ton coach")) {
             if needsPro {
                 SteelWordFlow {
-                    SteelSentence(String(localized: "Que je t’écrive, c’est avec"), size: 28)
-                    GlassWord("SharpIt Pro.", size: 28) { isAskingPro = true }
+                    SteelSentence(String(localized: "Que je t’écrive, c’est avec"), size: 26)
+                    GlassWord("SharpIt Pro.", size: 26) { isAskingPro = true }
                 }
                 .padding(.top, SharpitSpacing.md)
             } else {
                 sentence.padding(.top, SharpitSpacing.md)
                 if isWritingOwn {
                     TextField("Ta question", text: $draft.instruction, prompt: Text("Comment va mon dos ?").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                        .font(SteelType.font(22, weight: .semibold)).lineLimit(1...6).focused($isWriting).padding(.top, SharpitSpacing.lg)
+                        .font(SteelType.font(26, weight: .semibold)).lineLimit(1...6).focused($isWriting).padding(.top, SharpitSpacing.lg)
                         .onChange(of: draft.instruction) { _, text in if text.count > 280 { draft.instruction = String(text.prefix(280)) } }
                 }
                 if let refusal { Text(refusal).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
@@ -312,16 +312,16 @@ struct SteelReminderPage: View {
 
     private var sentence: some View {
         SteelWordFlow {
-            SteelSentence(String(localized: "Écris-moi sur"), size: 28).frame(minHeight: 44)
-            GlassMenu(subject, size: 28, choices: Self.subjects.map { subject in
+            SteelSentence(String(localized: "Écris-moi sur"), size: 26).frame(minHeight: 44)
+            GlassMenu(subject, size: 26, choices: Self.subjects.map { subject in
                 SteelChoice(title: subject.name.capitalizedStart, effect: subject.asked, isChosen: draft.instruction == subject.asked) {
                     (draft.instruction, isWritingOwn) = (subject.asked, false)
                 }
             } + [SteelChoice(title: String(localized: "Autre chose"), isChosen: isWritingOwn) {
                 (draft.instruction, isWritingOwn, isWriting) = ("", true, true)
             }])
-            GlassWord(days, size: 28) { isPickingDays = true }.steelPopover(isPresented: $isPickingDays, width: 300) { week }
-            GlassMenu(CoachCheckInReadout.moment(draft.moment) + ".", size: 28, choices: V1CoachCheckIn.Moment.allCases.map { moment in
+            GlassWord(days, size: 26) { isPickingDays = true }.steelPopover(isPresented: $isPickingDays, width: 300) { week }
+            GlassMenu(CoachCheckInReadout.moment(draft.moment) + ".", size: 26, choices: V1CoachCheckIn.Moment.allCases.map { moment in
                 SteelChoice(title: CoachCheckInReadout.moment(moment).capitalizedStart, isChosen: draft.moment == moment) { draft.moment = moment }
             })
         }

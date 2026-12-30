@@ -28,7 +28,7 @@ struct SteelPhasePage: View {
         if phases.indices.contains(shown) {
             let phase = phases[shown]
             SteelLeaf(small: String(localized: "Jusqu’au \(SteelSeasonWords.day(phase.end))"), openCoach: discuss) {
-                SteelAsk(lead: phase.phase.label + ",", word: place(of: phase), choices: choices, size: 30).padding(.top, SharpitSpacing.xs)
+                SteelAsk(lead: phase.phase.label + ",", word: place(of: phase), choices: choices, size: 26).padding(.top, SharpitSpacing.xs)
                 Text(MacroPlanReadout.purpose(phase.phase).capitalizedFirst).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
                 bars(phase).padding(.top, SharpitSpacing.lg)
                 said(phase).padding(.top, SharpitSpacing.lg)
@@ -138,7 +138,7 @@ struct SteelPhasePage: View {
                     Spacer(minLength: 8)
                     if let hours = item.targetHours { Text(SteelWords.duration(Int((hours * 12).rounded()) * 5)).contentTransition(.numericText()) }
                 }
-                .font(SteelType.font(22, weight: .medium, relativeTo: .title3)).tracking(-0.4)
+                .font(SteelType.font(26, weight: .medium, relativeTo: .title3)).tracking(-0.4)
                 if item.isDeload { SteelItem(String(localized: "Semaine légère"), String(localized: "pour assimiler")) }
                 if let focus = item.focus, !focus.isEmpty { SteelItem(String(localized: "Le travail"), note: focus.capitalizedFirst) }
                 if item.weekStart <= .now, done > 0 { SteelItem(String(localized: "Déjà fait"), SteelWords.duration(Int((done / 60).rounded()))) }

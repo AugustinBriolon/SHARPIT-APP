@@ -115,7 +115,7 @@ struct SteelFillPage: View {
                 } else {
                     HStack(spacing: 14) {
                         if row.isNext { ProgressView().frame(width: 38) } else { Image(systemName: row.isAwaited ? "circle.dotted" : "moon.zzz").font(.system(size: 15, weight: .medium)).frame(width: 38) }
-                        Text(row.isAwaited ? Self.day(row.day) : String(localized: "\(Self.day(row.day)), repos")).font(SteelType.font(15, relativeTo: .subheadline))
+                        Text(row.isAwaited ? Self.day(row.day) : String(localized: "\(Self.day(row.day)), repos")).font(SteelType.font(16, relativeTo: .subheadline))
                         Spacer(minLength: 0)
                     }
                     .foregroundStyle(SharpitColor.slate)

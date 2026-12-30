@@ -39,7 +39,7 @@ struct SteelCardGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            if let title { Text(title).font(SteelType.font(20, weight: .semibold, relativeTo: .title2)).tracking(-0.3).accessibilityAddTraits(.isHeader) }
+            if let title { Text(title).font(SteelType.font(19, weight: .semibold, relativeTo: .title2)).tracking(-0.3).accessibilityAddTraits(.isHeader) }
             content
         }
         .padding(.top, title == nil ? SharpitSpacing.sm : SharpitSpacing.lg)
@@ -89,13 +89,12 @@ struct SteelBarRow: View {
 /// A figure under its name, its unit beside it in slate.
 struct SteelNamedFigure: View {
     let figure: SteelDoneFigure
-    var size: CGFloat = 24
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(figure.name).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
+            Text(figure.name).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(figure.value).font(SteelType.font(size, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
+                Text(figure.value).font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
                 if let unit = figure.unit { Text(unit).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
             }
             .lineLimit(1).minimumScaleFactor(0.6).monospacedDigit()

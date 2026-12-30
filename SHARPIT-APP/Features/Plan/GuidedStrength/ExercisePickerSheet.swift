@@ -88,7 +88,7 @@ struct ExercisePickerSheet: View {
                     .foregroundStyle(SharpitColor.slate)
                     .accessibilityHidden(true)
                 TextField("Squat, gainage, étirement…", text: $query)
-                    .font(SharpitTypography.system(size: 17, weight: .regular, relativeTo: .body))
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .body))
                     .focused($isSearching)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
@@ -170,7 +170,7 @@ struct ExercisePickerSheet: View {
                             .padding(.top, 18)
                         } else if results.own.isEmpty, results.catalog.isEmpty, !results.isBrowsing {
                             Text("Tape le nom d'un exercice. S'il n'existe pas, tu pourras le créer.")
-                                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                                 .foregroundStyle(SharpitColor.slate)
                                 .padding(.top, 18)
                         }
@@ -196,7 +196,7 @@ struct ExercisePickerSheet: View {
     /// A letter of the catalog, pinned while its exercises pass under it.
     private func letterHeader(_ title: String) -> some View {
         Text(title)
-            .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .footnote))
+            .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .footnote))
             .foregroundStyle(SharpitColor.slate)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 6)
@@ -209,7 +209,7 @@ struct ExercisePickerSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(name)
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(SharpitColor.slate)
                     .padding(.bottom, 10)
                 CliniqueDivider()
@@ -347,11 +347,11 @@ struct ExercisePickerSheet: View {
                     .multilineTextAlignment(.leading)
                 if isTaken {
                     Text("Déjà dans la séance")
-                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .caption))
                         .foregroundStyle(SharpitColor.slate)
                 } else if let detail {
                     Text(detail)
-                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption, digits: true))
+                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .caption, digits: true))
                         .foregroundStyle(SharpitColor.slate)
                         .multilineTextAlignment(.leading)
                 }
@@ -383,7 +383,7 @@ struct ExerciseIndexBar: View {
         VStack(spacing: 0) {
             ForEach(titles, id: \.self) { title in
                 Text(title)
-                    .font(SharpitTypography.system(size: 11, weight: .semibold, relativeTo: .caption2))
+                    .font(SharpitTypography.system(size: 12, weight: .semibold, relativeTo: .caption2))
                     .foregroundStyle(isSliding && title == current ? SharpitColor.foreground : SharpitColor.slate)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

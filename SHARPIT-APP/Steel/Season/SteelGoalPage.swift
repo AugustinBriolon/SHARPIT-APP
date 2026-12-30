@@ -99,7 +99,7 @@ struct SteelGoalPage: View {
 
     @ViewBuilder
     private func race(_ goal: V1Goal) -> some View {
-        SteelSentence(goal.title + (goal.daysRemaining.map { ", " + SteelSeasonWords.countdown($0) } ?? "") + ".", size: 30).padding(.top, SharpitSpacing.xs)
+        SteelSentence(goal.title + (goal.daysRemaining.map { ", " + SteelSeasonWords.countdown($0) } ?? "") + ".", size: 26).padding(.top, SharpitSpacing.xs)
         if let projection = goal.projection {
             let finish = isToday ? projection.todaySec ?? projection.finishSec : projection.finishSec
             forecast(projection, finish: finish).padding(.top, SharpitSpacing.md)
@@ -121,8 +121,8 @@ struct SteelGoalPage: View {
     private func days(_ goal: V1Goal) -> some View {
         if store.plan?.goalId == goal.id, let gap = store.gap {
             SteelWordFlow {
-                SteelSentence(gap.lead, size: 20)
-                if me != nil { GlassWord(gap.word, size: 20) { leaf = .availability } }
+                SteelSentence(gap.lead, size: 19)
+                if me != nil { GlassWord(gap.word, size: 19) { leaf = .availability } }
             }
             .padding(.top, SharpitSpacing.xl)
         }
@@ -152,7 +152,7 @@ struct SteelGoalPage: View {
                 }
             }
         } else {
-            GlassWord(String(localized: "Vise un temps"), size: 20) { isEditing = true }
+            GlassWord(String(localized: "Vise un temps"), size: 19) { isEditing = true }
         }
     }
 
@@ -215,7 +215,7 @@ struct SteelGoalPage: View {
 
     @ViewBuilder
     private func ran(_ goal: V1Goal) -> some View {
-        SteelSentence(goal.title + ".", size: 30).padding(.top, SharpitSpacing.xs)
+        SteelSentence(goal.title + ".", size: 26).padding(.top, SharpitSpacing.xs)
         if let time = goal.result?.durationSec {
             let target = RaceTime.targetSeconds(from: goal.targetPerformance)
             HStack(alignment: .top, spacing: 16) {
@@ -236,11 +236,11 @@ struct SteelGoalPage: View {
     private func result(_ goal: V1Goal) -> some View {
         let found = store.goals.raceDayActivities(for: goal)
         SteelWordFlow {
-            SteelSentence(String(localized: "\(goal.title) est passée,"), size: 30)
+            SteelSentence(String(localized: "\(goal.title) est passée,"), size: 26)
             if found.isEmpty {
-                GlassWord(String(localized: "c’est fait."), size: 30) { Task { await store.toggleReached(goal) } }
+                GlassWord(String(localized: "c’est fait."), size: 26) { Task { await store.toggleReached(goal) } }
             } else {
-                GlassMenu(String(localized: "quelle séance ?"), size: 30, choices: found.map { activity in
+                GlassMenu(String(localized: "quelle séance ?"), size: 26, choices: found.map { activity in
                     let time = activity.duration.map(SteelSeasonWords.time)
                     return SteelChoice(title: activity.title ?? activity.type.label, effect: [activity.type.label, time].compactMap(\.self).joined(separator: ", ")) {
                         Task { await store.goals.linkResult(activity, to: goal) }
@@ -257,7 +257,7 @@ struct SteelGoalPage: View {
 
     @ViewBuilder
     private func figure(_ goal: V1Goal) -> some View {
-        SteelSentence(goal.title + ".", size: 30).padding(.top, SharpitSpacing.xs)
+        SteelSentence(goal.title + ".", size: 26).padding(.top, SharpitSpacing.xs)
         let facts = facts(of: goal)
         if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, SharpitSpacing.lg) }
         if let share = goal.progressFraction, goal.targetValue != nil {
@@ -312,8 +312,8 @@ struct SteelGoalPage: View {
 
     private func notes(_ goal: V1Goal) -> some View {
         SteelWordFlow {
-            if let written = goal.notes, !written.isEmpty { SteelSentence(String(localized: "Note :"), size: 20) }
-            GlassWord(goal.notes.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Ajouter une note"), size: 20) {
+            if let written = goal.notes, !written.isEmpty { SteelSentence(String(localized: "Note :"), size: 19) }
+            GlassWord(goal.notes.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Ajouter une note"), size: 19) {
                 note = goal.notes ?? ""
                 isNoting = true
             }

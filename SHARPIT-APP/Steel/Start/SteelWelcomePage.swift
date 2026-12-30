@@ -25,14 +25,14 @@ struct SteelWelcomePage: View {
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 7) {
                 SteelKnot(size: 34, isStill: true)
-                Text(verbatim: "SharpIt").font(SteelType.font(20, weight: .semibold, relativeTo: .title3)).tracking(-0.3).accessibilityAddTraits(.isHeader)
+                Text(verbatim: "SharpIt").font(SteelType.font(19, weight: .semibold, relativeTo: .title3)).tracking(-0.3).accessibilityAddTraits(.isHeader)
             }
             .padding(.trailing, 24).padding(.top, SharpitSpacing.sm)
             .allowsHitTesting(false)
         }
         .overlay(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 24) {
-                SteelSentence(String(localized: "Ton plan se répare tout seul."), size: 42)
+                SteelSentence(String(localized: "Ton plan se répare tout seul."), size: 34)
                 VStack(spacing: 4) {
                     Button("Commencer", action: start).buttonStyle(.steelTempered)
                     Button(action: signIn) { Text("J'ai déjà un compte").font(SteelType.font(16, weight: .medium)).frame(maxWidth: .infinity, minHeight: 52).contentShape(.rect) }

@@ -21,7 +21,7 @@ struct SteelCard: View {
 
     private func figure(_ value: String, _ words: String) -> some View {
         SteelWordFlow(gap: 10) {
-            SteelSentence(value, size: 44)
+            SteelSentence(value, size: 34)
             Text(words).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44, alignment: .bottom)
         }
         .accessibilityElement(children: .combine)
@@ -69,7 +69,7 @@ struct SteelCard: View {
     @ViewBuilder
     private func form(_ load: CoachDataCard.TrainingLoad) -> some View {
         if load.calibrating {
-            SteelSentence(String(localized: "J’apprends encore ta charge."), size: 22)
+            SteelSentence(String(localized: "J’apprends encore ta charge."), size: 19)
         } else {
             figure(Self.signed(load.form), String(localized: "de fraîcheur"))
             if load.formSeries.count > 2 { SteelCurve(values: load.formSeries, ink: .plum).frame(height: 84).padding(.top, SharpitSpacing.sm) }
@@ -160,7 +160,7 @@ struct SteelProposed: View {
             SteelHead(title: proposal.proposal, trailing: proposal.date?.capitalizedStart)
             HStack(alignment: .top, spacing: 10) {
                 if let sport { SteelEngraving(mark: .symbol(sport.steelSymbol), ink: sport.steelInk, isLit: true, size: 24).frame(width: 28, height: 34) }
-                SteelSentence(name, size: 22).frame(minHeight: 34)
+                SteelSentence(name, size: 19).frame(minHeight: 34)
             }
             .padding(.top, SharpitSpacing.xs)
             if let shape { SteelOverLines(shape: shape, before: old).padding(.top, SharpitSpacing.md) }
@@ -239,7 +239,7 @@ struct SteelDrawnSession: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 10) {
                 SteelEngraving(mark: .symbol(workout.type.steelSymbol), ink: workout.type.steelInk, isLit: true, size: 24).frame(width: 28, height: 34)
-                SteelSentence(workout.title, size: 22).frame(minHeight: 34)
+                SteelSentence(workout.title, size: 19).frame(minHeight: 34)
             }
             Text(workout.purpose).font(SteelType.label).lineSpacing(3).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
             if let shape { SteelLine(shape: shape, height: 72).padding(.top, SharpitSpacing.md) }

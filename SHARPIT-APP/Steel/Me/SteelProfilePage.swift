@@ -18,21 +18,21 @@ struct SteelProfilePage: View {
         let athlete = store.athlete
         SteelLeaf(small: String(localized: "Ton profil")) {
             SteelWordFlow {
-                SteelSentence(String(localized: "Tu t’appelles"), size: 28)
+                SteelSentence(String(localized: "Tu t’appelles"), size: 26)
                 name(first.isEmpty ? String(localized: "ton prénom ?") : first, .first, String(localized: "Ton prénom"), $first)
                 name(last.isEmpty ? String(localized: "ton nom ?") : last + ",", .last, String(localized: "Ton nom"), $last)
-                SteelSentence(String(localized: "tu es"), size: 28)
-                GlassMenu(SteelFirstYou.words(athlete.sex).trimmingCharacters(in: [","]), size: 28, choices: [AthleteSex.female, .male, .other].map { sex in
+                SteelSentence(String(localized: "tu es"), size: 26)
+                GlassMenu(SteelFirstYou.words(athlete.sex).trimmingCharacters(in: [","]), size: 26, choices: [AthleteSex.female, .male, .other].map { sex in
                     SteelChoice(title: SteelFirstYou.words(sex).trimmingCharacters(in: [","]).capitalizedStart, isChosen: athlete.sex == sex) { store.set { $0.setSex(sex) } }
                 })
-                SteelSentence(athlete.sex == .female ? String(localized: "née le") : String(localized: "né le"), size: 28)
-                GlassWord(athlete.birthDate.map { $0.formatted(Date.FormatStyle(timeZone: .gmt).day().month(.wide).year().locale(AppLanguage.locale)) + "," } ?? String(localized: "quel jour ?"), size: 28) { asking = .birth }
+                SteelSentence(athlete.sex == .female ? String(localized: "née le") : String(localized: "né le"), size: 26)
+                GlassWord(athlete.birthDate.map { $0.formatted(Date.FormatStyle(timeZone: .gmt).day().month(.wide).year().locale(AppLanguage.locale)) + "," } ?? String(localized: "quel jour ?"), size: 26) { asking = .birth }
                     .steelPopover(isPresented: isAsking(.birth), width: 320) {
                         DatePicker("Date de naissance", selection: birth, in: ...Date.now, displayedComponents: .date).datePickerStyle(.wheel).labelsHidden().padding(8)
                             .environment(\.locale, AppLanguage.locale).environment(\.timeZone, .gmt)
                     }
-                SteelSentence(String(localized: "tu mesures"), size: 28)
-                GlassWord(athlete.heightCm.map { SteelMeasures.words(height: $0) + "." } ?? String(localized: "combien ?"), size: 28) { asking = .height }
+                SteelSentence(String(localized: "tu mesures"), size: 26)
+                GlassWord(athlete.heightCm.map { SteelMeasures.words(height: $0) + "." } ?? String(localized: "combien ?"), size: 26) { asking = .height }
                     .steelRule(String(localized: "Ta taille"), value: Binding(get: { athlete.heightCm ?? 172 }, set: { height in store.slide { $0.set(.heightCm, int: height) } }), in: 120...220, isPresented: isAsking(.height))
             }
             .disabled(!store.isRead)
@@ -56,7 +56,7 @@ struct SteelProfilePage: View {
     private func isAsking(_ word: Word) -> Binding<Bool> { Binding(get: { asking == word }, set: { if !$0, asking == word { asking = nil } }) }
 
     private func name(_ shown: String, _ word: Word, _ prompt: String, _ text: Binding<String>) -> some View {
-        GlassWord(shown, size: 28) { asking = word }.steelPopover(isPresented: isAsking(word)) { SteelTextPanel(prompt: prompt, text: text) }
+        GlassWord(shown, size: 26) { asking = word }.steelPopover(isPresented: isAsking(word)) { SteelTextPanel(prompt: prompt, text: text) }
     }
 
     private var birth: Binding<Date> {

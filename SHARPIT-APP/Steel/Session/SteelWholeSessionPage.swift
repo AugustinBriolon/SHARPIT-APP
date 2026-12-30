@@ -76,7 +76,7 @@ struct SteelWholeSessionPage: View {
     private var title: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             TextField("Titre", text: $draft.title, prompt: Text(draft.sport.label).foregroundStyle(SteelColor.prompt), axis: .vertical)
-                .font(SteelType.font(24, weight: .semibold, relativeTo: .title2)).tracking(-0.4).lineLimit(1...3)
+                .font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.4).lineLimit(1...3)
             Image(systemName: "pencil").font(.system(size: 15, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
         }
     }
@@ -86,30 +86,30 @@ struct SteelWholeSessionPage: View {
     @ViewBuilder
     private var moment: some View {
         SteelItem(name: String(localized: "Sport")) {
-            GlassMenu(draft.sport.label.lowercasedFirst, size: 17, sign: .init(symbol: draft.sport.steelSymbol, ink: draft.sport.steelInk), choices: PlannedSessionDraft.sports.map { sport in
+            GlassMenu(draft.sport.label.lowercasedFirst, size: 16, sign: .init(symbol: draft.sport.steelSymbol, ink: draft.sport.steelInk), choices: PlannedSessionDraft.sports.map { sport in
                 SteelChoice(title: sport.label, isChosen: sport == draft.sport) { withAnimation(.snappy) { change(to: sport) } }
             })
         }
         SteelItem(name: String(localized: "Jour")) {
-            GlassWord(SteelNewSessionPage.dayName(draft.day), size: 17) { asking = .day }
+            GlassWord(SteelNewSessionPage.dayName(draft.day), size: 16) { asking = .day }
                 .steelPopover(isPresented: asks(.day), width: 340) {
                     DatePicker("Le jour", selection: Binding(get: { draft.day }, set: { draft.day = Calendar.current.startOfDay(for: $0) }), displayedComponents: .date)
                         .datePickerStyle(.graphical).labelsHidden().environment(\.locale, AppLanguage.locale).padding(12)
                 }
         }
         SteelItem(name: String(localized: "Heure")) {
-            GlassWord(draft.startTime.map(SteelMomentLines.hour(of:)) ?? String(localized: "Sans heure").lowercasedFirst, size: 17) { asking = .hour }
+            GlassWord(draft.startTime.map(SteelMomentLines.hour(of:)) ?? String(localized: "Sans heure").lowercasedFirst, size: 16) { asking = .hour }
                 .steelPopover(isPresented: asks(.hour), width: 260) { hours }
         }
         SteelItem(name: String(localized: "Durée")) {
-            GlassWord(draft.durationMin.map(SteelWords.duration) ?? String(localized: "combien ?"), size: 17) { asking = .length }
+            GlassWord(draft.durationMin.map(SteelWords.duration) ?? String(localized: "combien ?"), size: 16) { asking = .length }
                 .steelRule(
                     String(localized: "Durée"), value: Binding(get: { draft.durationMin ?? PlannedSessionDraft.defaultDurationMin }, set: { draft.durationMin = $0 }),
                     in: ActivityDraft.durationRange, unit: .minutes, isPresented: asks(.length)
                 )
         }
         SteelItem(name: String(localized: "Intensité")) {
-            GlassMenu(draft.intensity.map(SteelNewSessionPage.word) ?? String(localized: "Non précisée").lowercasedFirst, size: 17, choices: PlannedSessionIntensity.allCases.map { intensity in
+            GlassMenu(draft.intensity.map(SteelNewSessionPage.word) ?? String(localized: "Non précisée").lowercasedFirst, size: 16, choices: PlannedSessionIntensity.allCases.map { intensity in
                 SteelChoice(title: SteelNewSessionPage.word(intensity).capitalizedStart, isChosen: intensity == draft.intensity) { withAnimation(.snappy) { draft.intensity = intensity } }
             } + [SteelChoice(title: String(localized: "Non précisée"), isChosen: draft.intensity == nil) { withAnimation(.snappy) { draft.intensity = nil } }])
         }

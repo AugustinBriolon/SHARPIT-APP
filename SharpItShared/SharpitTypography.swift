@@ -25,19 +25,19 @@ enum SharpitFontWeight {
 /// digits, muted units. Every style scales with Dynamic Type through its text style.
 enum SharpitTypography {
     /// `text-verdict` — the plate headline.
-    static var verdict: Font { heading(size: 20, weight: .semibold, relativeTo: .title2) }
-    static var verdictTracking: CGFloat { tracking(em: -0.02, size: 20) }
+    static var verdict: Font { heading(size: 19, weight: .semibold, relativeTo: .title2) }
+    static var verdictTracking: CGFloat { tracking(em: -0.02, size: 19) }
 
     // A title stands out by its size, not only its weight (the athlete's remark, 2026-11-30: section
     // titles at 18 over rows at 17 read as the same text in bold). Each step is at least 3 pt apart.
 
     /// `text-page-title`
-    static var pageTitle: Font { heading(size: 30, weight: .semibold, relativeTo: .title) }
-    static var pageTitleTracking: CGFloat { tracking(em: -0.02, size: 30) }
+    static var pageTitle: Font { heading(size: 26, weight: .semibold, relativeTo: .title) }
+    static var pageTitleTracking: CGFloat { tracking(em: -0.02, size: 26) }
 
     /// `text-section-title`
-    static var sectionTitle: Font { heading(size: 22, weight: .semibold, relativeTo: .title2) }
-    static var sectionTitleTracking: CGFloat { tracking(em: -0.015, size: 22) }
+    static var sectionTitle: Font { heading(size: 19, weight: .semibold, relativeTo: .title2) }
+    static var sectionTitleTracking: CGFloat { tracking(em: -0.015, size: 19) }
 
     /// `text-card-title`
     static var cardTitle: Font { heading(size: 19, weight: .semibold, relativeTo: .title3) }
@@ -62,15 +62,15 @@ enum SharpitTypography {
     static var instrument: Font { instrument(size: 16, weight: .semibold, relativeTo: .body) }
 
     /// `text-data` — the score tier, the largest figures on a plate.
-    static var data: Font { instrument(size: 20, weight: .semibold, relativeTo: .title3) }
-    static var dataTracking: CGFloat { tracking(em: -0.02, size: 20) }
+    static var data: Font { instrument(size: 19, weight: .semibold, relativeTo: .title3) }
+    static var dataTracking: CGFloat { tracking(em: -0.02, size: 19) }
 
     /// The gauge readout — a dial's number is the largest figure on its card.
     static var gaugeScore: Font { instrument(size: 34, weight: .semibold, relativeTo: .title) }
     static var gaugeScoreTracking: CGFloat { tracking(em: -0.03, size: 34) }
 
     /// A unit beside a figure ("kg", "minutes") — muted, at roughly a third of the hero.
-    static var unit: Font { prose(size: 22, weight: .regular, relativeTo: .title3) }
+    static var unit: Font { prose(size: 19, weight: .regular, relativeTo: .title3) }
 
     /// The one number a drill-down screen is about — the night's score, the day's readiness.
     static var heroScore: Font { instrument(size: 64, weight: .semibold, relativeTo: .largeTitle) }

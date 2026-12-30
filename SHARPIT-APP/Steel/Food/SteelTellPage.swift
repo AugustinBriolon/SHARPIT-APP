@@ -178,7 +178,7 @@ struct SteelTellPage: View {
         if isPro {
             HStack(alignment: .top, spacing: 8) {
                 TextField("Ton repas", text: $words, prompt: Text(photo == nil ? "Un filet de dorade, une salade de lentilles, un bout de gouda" : "Une précision ? La moitié, sans sauce").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                    .font(SteelType.font(20)).lineLimit(3...10).focused($isWriting)
+                    .font(SteelType.font(19)).lineLimit(3...10).focused($isWriting)
                 Button { if dictation.isListening { dictation.stop() } else { Task { await dictation.start(typed: words) { words = $0 } } } } label: {
                     Image(systemName: dictation.isListening ? "stop.fill" : "mic").font(.system(size: 18, weight: .medium)).frame(width: 44, height: 44).contentShape(.circle)
                 }
@@ -189,8 +189,8 @@ struct SteelTellPage: View {
             .onAppear { if source == nil { isWriting = true } }
         } else if source == nil {
             SteelWordFlow {
-                SteelSentence(String(localized: "Décrire un repas, c’est avec"), size: 22)
-                GlassWord("SharpIt Pro.", size: 22) { isAskingPro = true }
+                SteelSentence(String(localized: "Décrire un repas, c’est avec"), size: 19)
+                GlassWord("SharpIt Pro.", size: 19) { isAskingPro = true }
             }
             .padding(.top, SharpitSpacing.md)
         }
@@ -199,7 +199,7 @@ struct SteelTellPage: View {
             if store.allowance.isSpent(), quota.isFree {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MealPhotoAllowanceReadout.capMessage(quota)).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
-                    GlassWord("SharpIt Pro", size: 17) { isAskingPro = true }
+                    GlassWord("SharpIt Pro", size: 16) { isAskingPro = true }
                 }
                 .padding(.top, SharpitSpacing.md)
             } else {
@@ -373,15 +373,15 @@ struct SteelTellPage: View {
         ])
         .padding(.top, SharpitSpacing.xs)
         SteelWordFlow {
-            SteelSentence(String(localized: "C’était"), size: 22)
-            GlassMenu(SteelFoodWords.within(meal), size: 22, choices: FoodLogMeal.allCases.map { option in
+            SteelSentence(String(localized: "C’était"), size: 19)
+            GlassMenu(SteelFoodWords.within(meal), size: 19, choices: FoodLogMeal.allCases.map { option in
                 SteelChoice(title: SteelFoodWords.meal(option), isChosen: option == meal) {
                     withAnimation(.snappy) { meal = option }
                     time.follow(meal: option, trainingDayId: store.dayId)
                 }
             })
-            SteelSentence(String(localized: "à"), size: 22)
-            GlassWord(FoodEatenTime.clock(time.minute), size: 22) { isPickingTime = true }
+            SteelSentence(String(localized: "à"), size: 19)
+            GlassWord(FoodEatenTime.clock(time.minute), size: 19) { isPickingTime = true }
                 .accessibilityLabel("Heure")
                 .accessibilityValue(FoodEatenTime.clock(time.minute))
                 .steelPopover(isPresented: $isPickingTime) { SteelClockPanel(time: $time) }

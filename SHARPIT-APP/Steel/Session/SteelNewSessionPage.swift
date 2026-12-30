@@ -171,14 +171,14 @@ struct SteelNewSessionPage: View {
 
     // MARK: - Words
 
-    private func words(_ text: String) -> SteelSentence { SteelSentence(text, size: 30) }
+    private func words(_ text: String) -> SteelSentence { SteelSentence(text, size: 26) }
 
-    private func menu(_ text: String, _ choices: [SteelChoice]) -> GlassMenu { GlassMenu(text, size: 30, choices: choices) }
+    private func menu(_ text: String, _ choices: [SteelChoice]) -> GlassMenu { GlassMenu(text, size: 26, choices: choices) }
 
     @ViewBuilder
     private func glass(_ text: String, _ word: Word) -> some View {
         let isAsked = Binding(get: { asking == word }, set: { if !$0, asking == word { asking = nil } })
-        let glass = GlassWord(text, size: 30) { asking = word }
+        let glass = GlassWord(text, size: 26) { asking = word }
         switch word {
         case .length: glass.steelRule(String(localized: "Durée"), value: minutes, in: 5...300, isPresented: isAsked)
         case .hour: glass.steelPopover(isPresented: isAsked, width: 230) { hourPanel }

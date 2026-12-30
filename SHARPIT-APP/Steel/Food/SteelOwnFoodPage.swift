@@ -62,7 +62,7 @@ struct SteelOwnFoodPage: View {
                 }
                 .padding(.top, SharpitSpacing.md)
             } else {
-                GlassWord(String(localized: "Plus de détails"), size: 17) { withAnimation(.smooth) { isDetailed = true } }.padding(.top, SharpitSpacing.md)
+                GlassWord(String(localized: "Plus de détails"), size: 16) { withAnimation(.smooth) { isDetailed = true } }.padding(.top, SharpitSpacing.md)
             }
             if let problem = failure ?? problem { Text(problem).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md) }
             if let food { Text("Ce que tu as déjà noté avec « \(food.name) » ne change pas.").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
@@ -77,7 +77,7 @@ struct SteelOwnFoodPage: View {
     private func text(_ field: Field) -> String? { texts[field].flatMap { $0.isEmpty ? nil : $0 } }
 
     private func detail(_ field: Field, _ name: String) -> some View {
-        SteelItem(name: name) { word(field, text(field).map { "\($0) g" } ?? String(localized: "combien ?"), size: 17).accessibilityLabel(name).accessibilityValue(text(field).map { "\($0) g" } ?? "") }
+        SteelItem(name: name) { word(field, text(field).map { "\($0) g" } ?? String(localized: "combien ?"), size: 16).accessibilityLabel(name).accessibilityValue(text(field).map { "\($0) g" } ?? "") }
     }
 
     private func word(_ field: Field, _ words: String, size: CGFloat = 26) -> some View {
@@ -180,7 +180,7 @@ struct SteelRecipePage: View {
             HStack(spacing: 18) {
                 SteelDish(builder.name.isEmpty ? "—" : builder.name, side: 96)
                 VStack(alignment: .leading, spacing: 4) {
-                    GlassWord(builder.name.isEmpty ? String(localized: "Son nom ?") : builder.name, size: 22) { isNaming = true }
+                    GlassWord(builder.name.isEmpty ? String(localized: "Son nom ?") : builder.name, size: 19) { isNaming = true }
                         .steelPopover(isPresented: $isNaming) { SteelTextPanel(prompt: String(localized: "Dhal de lentilles"), text: $builder.name) }
                     if let label { Text("\(SteelFoodWords.kcal(label.kcalPer100g * part / 100)) kcal la part").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
                 }

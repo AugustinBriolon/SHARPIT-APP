@@ -21,9 +21,9 @@ struct SteelSentence: View {
     private let text: String
     @ScaledMetric private var size: CGFloat
 
-    init(_ text: String, size: CGFloat = 30) {
+    init(_ text: String, size: CGFloat = 26) {
         self.text = text
-        _size = ScaledMetric(wrappedValue: (size * 0.88).rounded(), relativeTo: .title)
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .title)
     }
 
     var body: some View {

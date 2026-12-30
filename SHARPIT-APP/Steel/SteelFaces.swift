@@ -62,7 +62,7 @@ struct SteelFaceRule: View {
             .frame(height: 78)
             .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2), .init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing) }
             Text(value.map { faces[$0].name } ?? String(localized: "Glisse pour répondre"))
-                .font(value == nil ? SteelType.note : SteelType.font(17, weight: .semibold)).foregroundStyle(value == nil ? SharpitColor.slate : SharpitColor.foreground)
+                .font(value == nil ? SteelType.note : SteelType.font(16, weight: .semibold)).foregroundStyle(value == nil ? SharpitColor.slate : SharpitColor.foreground)
                 .id(value).transition(.blurReplace)
                 .frame(maxWidth: .infinity, minHeight: done == nil ? 24 : 44)
                 .overlay(alignment: .trailing) {

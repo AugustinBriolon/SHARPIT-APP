@@ -116,7 +116,7 @@ struct GuidedHoldPage: View {
                     .tracking(SharpitTypography.cardTitleTracking)
                     .foregroundStyle(SharpitColor.foreground)
                 Text(Self.next(phase, clock: clock) ?? exerciseName)
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(SharpitColor.slate)
             }
             if clock.perSide { sequence(current: step) }
@@ -169,7 +169,7 @@ struct GuidedHoldPage: View {
                     if isDone { Image(systemName: "checkmark") }
                     Text(Self.sideName(index) + " · " + PlannedSessionFormat.durationSeconds(segment.seconds))
                 }
-                .font(SharpitTypography.system(size: 15, weight: isNow ? .semibold : .regular, relativeTo: .subheadline, digits: true))
+                .font(SharpitTypography.system(size: 16, weight: isNow ? .semibold : .regular, relativeTo: .subheadline, digits: true))
                 .foregroundStyle(isNow ? SharpitColor.foreground : SharpitColor.slate)
             }
         }

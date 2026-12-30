@@ -63,7 +63,7 @@ private struct SteelSourceRanking: View {
             .frame(minWidth: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name(id)).font(SteelType.row).tracking(-0.4)
-                Text(SourceRankReadout.effect(of: id, at: place, in: sourceClass.id)).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                Text(SourceRankReadout.effect(of: id, at: place, in: sourceClass.id)).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
             }
             .minimumScaleFactor(0.8)
             Spacer(minLength: 0)

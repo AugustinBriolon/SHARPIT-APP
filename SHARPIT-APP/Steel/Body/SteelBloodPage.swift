@@ -126,10 +126,10 @@ struct SteelBloodPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 // The glass is on what changes: the marker, never the words around it.
                 SteelWordFlow {
-                    GlassMenu(Self.name(key), size: 22, choices: followed.map { other in
+                    GlassMenu(Self.name(key), size: 19, choices: followed.map { other in
                         SteelChoice(title: Self.name(other), isChosen: other == key) { withAnimation(.smooth) { picked = other } }
                     })
-                    SteelSentence(String(localized: "dans le temps."), size: 22)
+                    SteelSentence(String(localized: "dans le temps."), size: 19)
                 }
                 SteelCurve(values: points.map(\.value), ink: .gold, aim: points.last.flatMap { $0.refLow ?? $0.refHigh }).frame(height: 110).padding(.top, SharpitSpacing.md)
                 if let first = points.first, let last = points.last {
@@ -245,8 +245,8 @@ struct SteelBloodImportPage: View {
         SteelSentence(String(localized: "J’ai lu \(draft.rows.count) valeurs."), size: 26).padding(.top, SharpitSpacing.xs)
         Text(draft.isRecognised ? "Lues sur une image : vérifie chaque chiffre." : "Sur ton appareil, le document ne part pas.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xxs)
         SteelWordFlow {
-            SteelSentence(String(localized: "Prélevée"), size: 22)
-            GlassWord(String(localized: "le \(SteelSeasonWords.day(draft.sampledAt))."), size: 22) { isDating = true }
+            SteelSentence(String(localized: "Prélevée"), size: 19)
+            GlassWord(String(localized: "le \(SteelSeasonWords.day(draft.sampledAt))."), size: 19) { isDating = true }
                 .steelPopover(isPresented: $isDating) {
                     DatePicker("Date du prélèvement", selection: Binding(get: { draft.sampledAt }, set: { reader.draft?.sampledAt = $0 }), in: ...Date.now, displayedComponents: .date)
                         .datePickerStyle(.graphical).labelsHidden().padding(12)
@@ -265,7 +265,7 @@ struct SteelBloodImportPage: View {
     /// A lab's figure has no scale of its own to slide on: it is typed, as printed.
     private func value(_ row: BloodTestDraft.Row, _ reader: BloodTestImportStore) -> some View {
         SteelItem(name: SteelBloodPage.name(row.markerKey), note: row.isPlausible ? nil : String(localized: "Ce chiffre est à vérifier")) {
-            GlassWord(row.value.map { BloodMarkerReadout.value($0, unit: row.marker?.unit ?? "") } ?? String(localized: "à écrire"), size: 17) {
+            GlassWord(row.value.map { BloodMarkerReadout.value($0, unit: row.marker?.unit ?? "") } ?? String(localized: "à écrire"), size: 16) {
                 text = row.value?.formatted(.number.grouping(.never).locale(AppLanguage.locale)) ?? ""
                 written = row.id
             }

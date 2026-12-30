@@ -41,7 +41,7 @@ struct SteelSleepPage: View {
         if let sleep, let minutes = sleep.durationMin {
             SteelSides(lift: 28) {
             SteelAnswer(value: SteelBodyWords.minutes(minutes), of: String(localized: "sur \(SteelBodyWords.minutes(sleep.targetMin))")) {
-                SteelWhy(lead: "", word: (SteelBodyWords.night(sleep) ?? String(localized: "ta nuit.")).capitalizedStart, reasons: reasons(sleep), size: 22)
+                SteelWhy(lead: "", word: (SteelBodyWords.night(sleep) ?? String(localized: "ta nuit.")).capitalizedStart, reasons: reasons(sleep), size: 19)
             }
             night(sleep).padding(.top, SharpitSpacing.md)
             let figures = SteelNightFigures.facts(sleep, wakings: store.courses[sleep.trainingDayId]?.wakings)
@@ -143,7 +143,7 @@ struct SteelSleepPage: View {
                     need.map { (String(localized: "\(SteelBodyWords.minutes($0)) de sommeil"), String(localized: "Ce qu’il te faut cette nuit")) },
                     more.flatMap { $0.debtBoostMin >= 5 ? (String(localized: "+ \(SteelBodyWords.minutes($0.debtBoostMin)) de dette"), String(localized: "Tes dernières nuits")) : nil },
                     more.flatMap { $0.strainBoostMin >= 5 ? (String(localized: "+ \(SteelBodyWords.minutes($0.strainBoostMin)) d’effort"), String(localized: "Ta journée d’entraînement")) : nil },
-                ].compactMap(\.self), size: 22)
+                ].compactMap(\.self), size: 19)
                 .padding(.top, SharpitSpacing.xs)
                 if let need {
                     Text((more?.debtBoostMin ?? 0) >= 5
@@ -224,7 +224,7 @@ struct SteelSleepPage: View {
         .steelPopover(isPresented: $isSettingBed, width: 300) {
             VStack(spacing: 12) {
                 DatePicker("Ton heure de coucher", selection: Binding(get: { bed }, set: { (bed, unsent) = ($0, SleepTargetFormat.minutes(from: $0)) }), displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
-                if hadBed { GlassWord(String(localized: "Suivre l’heure conseillée"), size: 15) { followAdvice() } }
+                if hadBed { GlassWord(String(localized: "Suivre l’heure conseillée"), size: 14) { followAdvice() } }
             }
             .padding(16)
         }

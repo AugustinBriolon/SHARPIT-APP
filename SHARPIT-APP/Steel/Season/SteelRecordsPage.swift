@@ -37,7 +37,7 @@ struct SteelRecordsPage: View {
         let shown = marks.indices.contains(index ?? -1) ? index ?? 0 : Self.opening(marks)
         SteelLeaf(small: String(localized: "Tes records")) {
             if let records = store.records.records, !records.isEmpty {
-                SteelAsk(lead: marks.isEmpty ? "" : sport.label + ",", word: (marks.isEmpty ? sport.label : marks[shown].label) + ".", choices: sports(records, shown: shown), size: 30)
+                SteelAsk(lead: marks.isEmpty ? "" : sport.label + ",", word: (marks.isEmpty ? sport.label : marks[shown].label) + ".", choices: sports(records, shown: shown), size: 26)
                 .padding(.top, SharpitSpacing.xs)
                 if !marks.isEmpty {
                     figure(marks[shown]).padding(.top, SharpitSpacing.lg)
@@ -92,7 +92,7 @@ struct SteelRecordsPage: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(mark.figure).font(SteelType.font(56, weight: .semibold, relativeTo: .largeTitle)).tracking(-2).contentTransition(.numericText())
-                if let unit = mark.unit { Text(unit).font(SteelType.font(22, weight: .semibold, relativeTo: .title3)) }
+                if let unit = mark.unit { Text(unit).font(SteelType.font(26, weight: .semibold, relativeTo: .title3)) }
             }
             .lineLimit(1).minimumScaleFactor(0.5)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)

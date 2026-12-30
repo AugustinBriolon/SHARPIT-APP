@@ -44,7 +44,7 @@ struct SteelPickRow: View {
                     Text(name).font(SteelType.font(16, weight: .medium)).strikethrough(isGone)
                     if isKey { Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).foregroundStyle(SharpitColor.slate).accessibilityLabel("séance clé") }
                 }
-                Text(when).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                Text(when).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                 if let detail, !detail.isEmpty { Text(detail).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.foreground.opacity(0.84)).padding(.top, 3) }
             }
             .multilineTextAlignment(.leading)
@@ -76,7 +76,7 @@ struct SteelTellField: View {
     private func wish(_ wish: String) -> some View {
         let isOn = PlanGeneratorReadout.holds(wish, in: text)
         return Button { withAnimation(.snappy) { text = PlanGeneratorReadout.toggling(wish, in: text) } } label: {
-            Text(wish).font(SteelType.font(15, weight: .medium, relativeTo: .subheadline))
+            Text(wish).font(SteelType.font(16, weight: .medium, relativeTo: .subheadline))
                 .foregroundStyle(isOn ? SharpitColor.primaryForeground : SharpitColor.foreground)
                 .padding(.horizontal, 16).frame(minHeight: 44)
                 .glassEffect(.regular.tint(isOn ? SharpitColor.primary : SharpitColor.slate.opacity(0.09)).interactive(), in: .capsule)

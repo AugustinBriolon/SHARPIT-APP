@@ -139,7 +139,7 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
 @Test func trackingIsRelativeToFontSize() {
     // CSS tracking is in em; SwiftUI's is absolute, so the ramp has to convert.
     #expect(SharpitTypography.tracking(em: -0.02, size: 20) == -0.4)
-    #expect(SharpitTypography.verdictTracking == SharpitTypography.tracking(em: -0.02, size: 20))
+    #expect(SharpitTypography.verdictTracking == SharpitTypography.tracking(em: -0.02, size: 19))
 }
 
 @Test func labelsAreTrackedOutAndHeadingsAreTrackedIn() {

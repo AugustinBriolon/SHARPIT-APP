@@ -79,8 +79,8 @@ struct SteelTalksPage: View {
         if let quota = store.talk.quota {
             if quota.dailyQuestions == 0 {
                 SteelWordFlow {
-                    SteelSentence(String(localized: "Me parler, c’est avec"), size: 22)
-                    GlassWord("SharpIt Pro.", size: 22) { isAskingPro = true }
+                    SteelSentence(String(localized: "Me parler, c’est avec"), size: 19)
+                    GlassWord("SharpIt Pro.", size: 19) { isAskingPro = true }
                 }
             } else {
                 let count = max(0, quota.remainingQuestions)
@@ -89,7 +89,7 @@ struct SteelTalksPage: View {
                     reasons: [
                         (String(localized: "\(quota.dailyQuestions) questions par jour"), String(localized: "Chacune revient 24 heures après avoir été posée.")),
                         quota.retryAfterSeconds.map { (String(localized: "Prochaine question"), CoachQuotaReadout.eta($0)) },
-                    ].compactMap(\.self), size: 22
+                    ].compactMap(\.self), size: 19
                 )
             }
         }

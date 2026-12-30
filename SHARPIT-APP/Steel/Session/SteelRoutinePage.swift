@@ -54,7 +54,7 @@ struct SteelRoutinePage: View {
                         ExerciseThumbView(name: move.name, size: 72)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(move.name).font(SteelType.row).tracking(-0.4)
-                            if let cue = move.cue { Text(cue).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
+                            if let cue = move.cue { Text(cue).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)

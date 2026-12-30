@@ -67,7 +67,7 @@ struct SteelFeltLine: View {
             .frame(width: SteelFeltArc.seat, height: SteelFeltArc.seat)
             .opacity(open == ask ? 0.35 : 1)
             VStack(alignment: .leading, spacing: 1) {
-                Text(ask.name).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
+                Text(ask.name).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
                 Text(chosen.map { ask.faces[$0].name } ?? String(localized: "À noter")).font(SteelType.row).contentTransition(.opacity)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
@@ -191,7 +191,7 @@ private struct SteelFeltFaces: View {
                     .animation(SharpitMotion.gated(.spring(duration: 0.34, bounce: 0.28).delay(Double(index) * 0.018)), value: isOut)
             }
             if let aimed {
-                Text(faces[aimed].name).font(SteelType.font(15, weight: .semibold)).fixedSize()
+                Text(faces[aimed].name).font(SteelType.font(16, weight: .semibold)).fixedSize()
                     .padding(.horizontal, 14).frame(height: 34).glassEffect(.regular, in: .capsule)
                     .position(x: min(arc.width - 62, max(62, arc.place(aimed).x)), y: arc.place(aimed).y - 80)
                     .contentTransition(.opacity).transition(.opacity).zIndex(2)

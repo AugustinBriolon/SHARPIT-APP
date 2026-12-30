@@ -75,7 +75,7 @@ struct SteelWorkedMuscles: View {
     private func tile(_ load: SteelMuscleLoad) -> some View {
         VStack(spacing: 8) {
             SteelMuscleSign(muscle: load.muscle, percent: load.percent, side: 64)
-            Text(ExerciseAnatomy.muscle(load.muscle.rawValue)).font(SteelType.font(13, relativeTo: .footnote))
+            Text(ExerciseAnatomy.muscle(load.muscle.rawValue)).font(SteelType.font(14, relativeTo: .footnote))
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
         }
         .frame(width: 80)

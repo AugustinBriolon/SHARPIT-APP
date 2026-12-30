@@ -113,11 +113,11 @@ struct SteelStepsPage: View {
     /// « Tempo pendant 22 min entre 5:20 et 5:38. »
     private func sentence(of step: EnduranceStepDraft, name: String? = nil) -> some View {
         SteelWordFlow {
-            GlassMenu(name ?? step.displayName, size: 24, choices: kinds(for: step))
-            SteelSentence(String(localized: "pendant"), size: 24)
-            GlassWord(step.lengthText, size: 24) { measuring = step.id }
+            GlassMenu(name ?? step.displayName, size: 19, choices: kinds(for: step))
+            SteelSentence(String(localized: "pendant"), size: 19)
+            GlassWord(step.lengthText, size: 19) { measuring = step.id }
                 .steelPopover(isPresented: Binding(get: { measuring == step.id }, set: { if !$0 { measuring = nil } }), width: 300) { lengths(for: step) }
-            if let target = step.targetText.map(Self.said) { SteelSentence(target, size: 24) }
+            if let target = step.targetText.map(Self.said) { SteelSentence(target, size: 19) }
         }
     }
 

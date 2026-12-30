@@ -72,7 +72,7 @@ struct SteelDayRing<Heart: View>: View {
         }
         return ForEach(Int(facts.hours.lowerBound.rounded(.up))...Int(facts.hours.upperBound.rounded(.down)), id: \.self) { hour in
             if hour.isMultiple(of: 3) {
-                Text(verbatim: "\(hour % 24)").font(SteelType.fixed(11, weight: .medium)).foregroundStyle(SharpitColor.slate).position(inside(Double(hour), by: 24))
+                Text(verbatim: "\(hour % 24)").font(SteelType.fixed(12, weight: .medium)).foregroundStyle(SharpitColor.slate).position(inside(Double(hour), by: 24))
             } else {
                 Circle().fill(SharpitColor.slate.opacity(0.35)).frame(width: 2.5, height: 2.5).position(inside(Double(hour), by: 22))
             }

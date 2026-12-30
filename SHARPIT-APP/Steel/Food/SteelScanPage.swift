@@ -131,7 +131,7 @@ private struct SteelCodeEntry: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             TextField("Le code", text: $code, prompt: Text(verbatim: "3017620422003").foregroundStyle(SharpitColor.slate.opacity(0.45)))
-                .font(SteelType.fixed(32, weight: .semibold)).monospacedDigit().keyboardType(.numberPad).focused($isWriting).lineLimit(1).minimumScaleFactor(0.6)
+                .font(SteelType.fixed(34, weight: .semibold)).monospacedDigit().keyboardType(.numberPad).focused($isWriting).lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.horizontal, 18).frame(minHeight: 64).steelTile(in: .rect(cornerRadius: SharpitRadius.inset))
             Button("Chercher", action: search).buttonStyle(.steelTempered).disabled(code.isEmpty)
         }

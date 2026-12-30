@@ -37,8 +37,8 @@ struct SteelFirstBody: View {
 
     private func sentence(_ injury: OnboardingInjuryDraft) -> some View {
         SteelWordFlow {
-            SteelSentence(String(localized: "C’est"), size: 24)
-            GlassMenu(Self.kinds.first { $0.kind == injury.kind }?.said ?? "", size: 24, choices: Self.kinds.map { option in
+            SteelSentence(String(localized: "C’est"), size: 19)
+            GlassMenu(Self.kinds.first { $0.kind == injury.kind }?.said ?? "", size: 19, choices: Self.kinds.map { option in
                 SteelChoice(title: option.said.capitalizedStart, effect: option.kind.detail, isChosen: option.kind == injury.kind) {
                     var next = injury
                     next.kind = option.kind
@@ -46,21 +46,21 @@ struct SteelFirstBody: View {
                     keep(next)
                 }
             } + [SteelChoice(title: String(localized: "Retirer"), isDestructive: true) { withAnimation(.snappy) { store.removeInjury(injury.bodyPart) } }])
-            SteelSentence(SteelBodyWords.place(injury.bodyPart, side: injury.side?.rawValue ?? "NA") + (injury.asksForState ? "," : "."), size: 24)
+            SteelSentence(SteelBodyWords.place(injury.bodyPart, side: injury.side?.rawValue ?? "NA") + (injury.asksForState ? "," : "."), size: 19)
             if injury.asksForState {
-                GlassMenu(injury.onset.map { Self.since($0) + "," } ?? String(localized: "depuis quand ?"), size: 24, choices: OnboardingInjuryDraft.Onset.allCases.map { onset in
+                GlassMenu(injury.onset.map { Self.since($0) + "," } ?? String(localized: "depuis quand ?"), size: 19, choices: OnboardingInjuryDraft.Onset.allCases.map { onset in
                     SteelChoice(title: onset.label, isChosen: injury.onset == onset) {
                         var next = injury
                         next.onset = onset
                         keep(next)
                     }
                 })
-                SteelPainWord(severity: injury.pain ?? 4, size: 24) { pain in
+                SteelPainWord(severity: injury.pain ?? 4, size: 19) { pain in
                     var next = injury
                     next.pain = pain
                     keep(next)
                 }
-                GlassMenu(injury.impact.flatMap { value in ZoneImpact.all.first { $0.value == value }?.label }.map { $0 + "." } ?? String(localized: "Ça te gêne ?"), size: 24, choices: ZoneImpact.all.map { impact in
+                GlassMenu(injury.impact.flatMap { value in ZoneImpact.all.first { $0.value == value }?.label }.map { $0 + "." } ?? String(localized: "Ça te gêne ?"), size: 19, choices: ZoneImpact.all.map { impact in
                     SteelChoice(title: impact.label, effect: impact.detail, isChosen: injury.impact == impact.value) {
                         var next = injury
                         next.impact = impact.value

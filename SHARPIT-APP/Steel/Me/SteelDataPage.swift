@@ -85,7 +85,7 @@ struct SteelDataPage: View {
                 GlassWord(String(localized: "réessayer ?"), size: 26) { Task { await privacy.load() } }
             }
         case .unauthorized: SteelSentence(String(localized: "Session expirée. Reconnecte-toi."), size: 26)
-        case .loading, .loaded: SteelSentence(String(localized: "Elles sont à toi."), size: 30)
+        case .loading, .loaded: SteelSentence(String(localized: "Elles sont à toi."), size: 26)
         }
     }
 
@@ -152,11 +152,11 @@ struct SteelOpinionPage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "Donner un avis")) {
             if store.isSent {
-                SteelSentence(String(localized: "Merci, c’est bien arrivé."), size: 30).padding(.top, SharpitSpacing.sm)
+                SteelSentence(String(localized: "Merci, c’est bien arrivé."), size: 26).padding(.top, SharpitSpacing.sm)
                 Text("Je lis chaque avis. Ce qui revient souvent passe en priorité.").steelProse().padding(.top, SharpitSpacing.xs)
                 SteelSoftButton(String(localized: "Écrire autre chose")) { store.startOver() }.padding(.top, SharpitSpacing.lg)
             } else {
-                SteelSentence(String(localized: "Dis-moi tout."), size: 30).padding(.top, SharpitSpacing.sm)
+                SteelSentence(String(localized: "Dis-moi tout."), size: 26).padding(.top, SharpitSpacing.sm)
                 TextField("Ton avis", text: $store.message, prompt: Text("Ce matin, la proposition d’allègement…").foregroundStyle(SteelColor.prompt), axis: .vertical)
                     .font(SteelType.row).lineSpacing(3).lineLimit(5...14).focused($isWriting)
                     .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)

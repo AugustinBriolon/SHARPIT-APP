@@ -129,7 +129,7 @@ private struct SteelGoalLevels: View {
     private func head(_ role: GoalRole) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             SteelHead(title: role.level.name)
-            Text(role.level.effect).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+            Text(role.level.effect).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
         }
         .minimumScaleFactor(0.7)
         .padding(.bottom, 6)
@@ -142,7 +142,7 @@ private struct SteelGoalLevels: View {
         Button { open(race.id) } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(race.title).font(SteelType.row).tracking(-0.4).lineLimit(1)
-                if let day = SteelGoalWords.ahead(race) { Text(day).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).lineLimit(1) }
+                if let day = SteelGoalWords.ahead(race) { Text(day).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).lineLimit(1) }
             }
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -152,7 +152,7 @@ struct SteelYearLine: View {
     }
 
     private func note(_ words: String) -> some View {
-        Text(words).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+        Text(words).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
     }
 
     private func name(_ stop: SteelYear.Stop) -> some View {
@@ -162,7 +162,7 @@ struct SteelYearLine: View {
             VStack(alignment: .leading, spacing: 0) {
                 layout {
                     Text(stop.name)
-                        .font(SteelType.font(isLarge ? 24 : 18, weight: isLarge ? .medium : .regular, relativeTo: .title2))
+                        .font(SteelType.font(isLarge ? 26 : 19, weight: isLarge ? .medium : .regular, relativeTo: .title2))
                         .tracking(isLarge ? -0.8 : -0.2)
                         .minimumScaleFactor(0.6)
                     if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }

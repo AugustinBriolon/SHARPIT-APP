@@ -132,8 +132,8 @@ struct SteelWrittenPage: View {
         let steps = session.breakdown?.steps ?? []
         let item = V1PlannedSessionItem(id: session.id, date: TrainingDayId.date(session.date) ?? .now, title: session.title, type: session.type.rawValue, durationMin: Int(session.durationMin), intensity: session.intensity, breakdown: session.breakdown)
         SteelLeaf(small: Self.day(session)) {
-            SteelTitle(sport: session.type) { SteelSentence(SteelSessionReading.titled(session.title, sport: session.type).name, size: 30) }.padding(.top, SharpitSpacing.sm)
-            SteelSentence(SteelWords.longDuration(Int(session.durationMin.rounded())), size: 40).padding(.top, SharpitSpacing.md)
+            SteelTitle(sport: session.type) { SteelSentence(SteelSessionReading.titled(session.title, sport: session.type).name, size: 26) }.padding(.top, SharpitSpacing.sm)
+            SteelSentence(SteelWords.longDuration(Int(session.durationMin.rounded())), size: 34).padding(.top, SharpitSpacing.md)
             if let shape = SteelLegReading.shape(of: SteelLegReading.legs(of: item)) { SteelLine(shape: shape, height: 96).padding(.top, SharpitSpacing.md) }
             if !session.description.isEmpty { Text(session.description).steelProse().padding(.top, SharpitSpacing.lg) }
             VStack(spacing: 2) {

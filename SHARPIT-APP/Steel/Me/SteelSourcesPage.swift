@@ -76,8 +76,8 @@ struct SteelSourcesPage: View {
             .padding(.top, SharpitSpacing.lg)
         } else if case .failed(let message) = store.roles.phase {
             SteelWordFlow {
-                SteelSentence(message, size: 17)
-                GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.roles.load() } }
+                SteelSentence(message, size: 16)
+                GlassWord(String(localized: "réessayer ?"), size: 16) { Task { await store.roles.load() } }
             }
             .padding(.top, SharpitSpacing.lg)
         }
@@ -129,7 +129,7 @@ struct SteelSourcesPage: View {
                     Toggle(isOn: Binding(get: { true }, set: { _ in revoking = assistant })) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(assistant.name).font(SteelType.row).tracking(-0.4)
-                            Text(ConnectedAssistantReadout.lastUsed(assistant)).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                            Text(ConnectedAssistantReadout.lastUsed(assistant)).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -140,8 +140,8 @@ struct SteelSourcesPage: View {
             // Unread, an assistant that reads today would be offered as new.
             if store.assistants.phase == .failed {
                 SteelWordFlow {
-                    SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 17)
-                    GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await store.assistants.load() } }
+                    SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 16)
+                    GlassWord(String(localized: "réessayer ?"), size: 16) { Task { await store.assistants.load() } }
                 }
                 .padding(.top, SharpitSpacing.sm)
             }

@@ -236,7 +236,7 @@ struct GuidedWorkoutAccessory: View {
                 Spacer(minLength: SharpitSpacing.xs)
                 TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
                     Text(PlannedSessionFormat.elapsedClock(Int(context.date.timeIntervalSince(session.startedAt))))
-                        .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .subheadline, digits: true))
                         .foregroundStyle(SharpitColor.foreground)
                         .monospacedDigit()
                 }

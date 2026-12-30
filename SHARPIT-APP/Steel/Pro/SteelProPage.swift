@@ -55,7 +55,7 @@ struct SteelProPage: View {
                 VStack(spacing: 0) {
                     SteelKnot(size: 150)
                     Text(verbatim: "SharpIt Pro").font(SteelType.font(16, weight: .medium)).foregroundStyle(SharpitColor.slate)
-                    SteelSentence(title, size: 30).multilineTextAlignment(.center).padding(.top, 2).accessibilityAddTraits(.isHeader)
+                    SteelSentence(title, size: 26).multilineTextAlignment(.center).padding(.top, 2).accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 10) { ForEach(SteelGain.all, id: \.name, content: gain) }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, SharpitSpacing.lg)
                     prices.padding(.top, SharpitSpacing.lg)
                 }
@@ -231,7 +231,7 @@ struct SteelOfferKey: View {
                     Spacer(minLength: 4)
                     Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).opacity(isChosen ? 1 : 0).scaleEffect(isChosen ? 1 : 0.4)
                 }
-                Text(offer.price).font(SteelType.font(30, weight: .medium, relativeTo: .title)).tracking(-1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 5)
+                Text(offer.price).font(SteelType.font(34, weight: .medium, relativeTo: .title)).tracking(-1.4).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 5)
                 Text(offer.note).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 1)
             }
             .padding(.horizontal, 18).padding(.vertical, 14)

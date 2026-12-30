@@ -92,7 +92,7 @@ struct SteelEvolution: View {
                     aim.move(to: CGPoint(x: 0, y: height(next)))
                     aim.addLine(to: CGPoint(x: size.width, y: height(next)))
                     context.stroke(aim, with: .color(SharpitColor.foreground.opacity(0.6)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-                    context.draw(Text("la prochaine").font(SteelType.fixed(11)).foregroundStyle(SharpitColor.slate), at: CGPoint(x: 0, y: height(next) - 4), anchor: .bottomLeading)
+                    context.draw(Text("la prochaine").font(SteelType.fixed(12)).foregroundStyle(SharpitColor.slate), at: CGPoint(x: 0, y: height(next) - 4), anchor: .bottomLeading)
                 }
             }
             Rectangle().fill(SharpitColor.slate.opacity(0.35)).frame(width: 1, height: max(0, size.height - held.y)).position(x: held.x, y: (held.y + size.height) / 2)

@@ -41,7 +41,7 @@ struct SteelExercisePage: View {
 
     var body: some View {
         SteelLeaf(small: about) {
-            SteelSentence(SteelLiftWords.name(name), size: 30).padding(.top, SharpitSpacing.xxs)
+            SteelSentence(SteelLiftWords.name(name), size: 26).padding(.top, SharpitSpacing.xxs)
             Picker("Voir", selection: $view.animation(.smooth(duration: 0.3))) {
                 ForEach(Face.allCases, id: \.self) { Text($0.name).tag($0) }
             }
@@ -170,7 +170,7 @@ struct SteelExercisePage: View {
             } else if let failure {
                 Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
             } else if days == nil {
-                SteelSentence(String(localized: "Je cherche tes séances"), size: 22).opacity(0.82).padding(.top, SharpitSpacing.lg)
+                SteelSentence(String(localized: "Je cherche tes séances"), size: 19).opacity(0.82).padding(.top, SharpitSpacing.lg)
             } else {
                 Text("Tu ne l’as pas encore fait. Ta première séance s’affichera ici.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
             }
@@ -249,7 +249,7 @@ private struct SteelMoveSteps: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .top, spacing: 14) {
-                    Text(verbatim: "\(index + 1)").font(SteelType.fixed(13, weight: .semibold)).monospacedDigit()
+                    Text(verbatim: "\(index + 1)").font(SteelType.fixed(14, weight: .semibold)).monospacedDigit()
                         .frame(width: 26, height: 26).background(SharpitColor.tile, in: .circle)
                     Text(step).font(SteelType.label).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
                         .padding(.bottom, index == steps.count - 1 ? 0 : 18)
@@ -280,7 +280,7 @@ struct SteelNotePage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "\(SteelLiftWords.name(name)), ta note")) {
             TextField("Ton repère", text: $text, axis: .vertical)
-                .font(SteelType.font(30, relativeTo: .title)).tracking(-1.2).lineLimit(1...10).focused($isWriting).padding(.top, SharpitSpacing.md)
+                .font(SteelType.font(34, relativeTo: .title)).tracking(-1.2).lineLimit(1...10).focused($isWriting).padding(.top, SharpitSpacing.md)
             Text("Un réglage, une gêne à surveiller : elle revient à chaque séance.").font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.lg)
             if let failure { Text(failure).font(SteelType.label).padding(.top, SharpitSpacing.md) }
             if let key {

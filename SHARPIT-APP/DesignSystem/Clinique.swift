@@ -76,7 +76,7 @@ struct CliniqueStatusPill: View {
                 .frame(width: 6, height: 6)
                 .accessibilityHidden(true)
             Text(text)
-                .font(SharpitTypography.system(size: 13, weight: .semibold, relativeTo: .caption))
+                .font(SharpitTypography.system(size: 14, weight: .semibold, relativeTo: .caption))
                 .foregroundStyle(status.foreground)
                 .lineLimit(1)
         }
@@ -227,7 +227,7 @@ struct CliniqueScoreColumn: View {
     private var figure: some View {
         if let value {
             (Text(value)
-                .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
                 .foregroundStyle(SharpitColor.foreground)
                 + Text(scale.map { " / \($0)" } ?? unit.map { " \($0)" } ?? "").font(SharpitTypography.meta).foregroundStyle(SharpitColor.slate))
                 .lineLimit(isLine ? 2 : 1)
@@ -332,7 +332,7 @@ struct CliniqueButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(SharpitTypography.system(size: isLarge ? 16 : 15, weight: .semibold, relativeTo: .body))
+            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
             .foregroundStyle(foreground)
             .lineLimit(1)
             .padding(.horizontal, kind == .plain ? 0 : (kind == .primary || kind == .secondary ? 22 : 16))

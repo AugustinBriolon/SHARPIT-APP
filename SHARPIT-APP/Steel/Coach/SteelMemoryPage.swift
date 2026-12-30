@@ -292,7 +292,7 @@ struct SteelOwnWordsPage: View {
     var body: some View {
         SteelLeaf(small: String(localized: "Toi, en tes mots")) {
             TextField("Toi, en tes mots", text: $said, prompt: Text("Je cours rarement le lundi, je nage en bassin de 25 m, je veux finir en 12 h").foregroundStyle(SteelColor.prompt), axis: .vertical)
-                .font(SteelType.font(22, weight: .semibold)).lineSpacing(4).lineLimit(4...30).focused($isWriting).padding(.top, SharpitSpacing.md)
+                .font(SteelType.font(26, weight: .semibold)).lineSpacing(4).lineLimit(4...30).focused($isWriting).padding(.top, SharpitSpacing.md)
         } action: {
             Button("Garder") {
                 memory.profileContextText = said

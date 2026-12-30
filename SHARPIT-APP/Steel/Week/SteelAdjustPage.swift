@@ -159,7 +159,7 @@ private struct SteelAdjustQuestions: View {
         VStack(alignment: .leading, spacing: 28) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 VStack(alignment: .leading, spacing: 2) {
-                    SteelSentence(item.question, size: 24)
+                    SteelSentence(item.question, size: 19)
                     ForEach(item.choices, id: \.self) { choice in
                         let isChosen = picked[index] == choice
                         Button {

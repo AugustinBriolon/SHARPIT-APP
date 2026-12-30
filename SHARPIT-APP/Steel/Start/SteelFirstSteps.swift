@@ -39,7 +39,7 @@ struct SteelSportGrid: View {
                             .foregroundStyle(isOn ? .white : SharpitColor.foreground)
                             .frame(width: diameter, height: diameter)
                             .sharpitGlassControl(in: Circle(), tint: isOn ? SteelSports.ink(sport.id).color : nil, fallback: SharpitColor.tile)
-                        Text(SteelSports.name(sport.id)).font(SteelType.font(columns > 3 ? 13 : 16, weight: isOn ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(SteelSports.name(sport.id)).font(SteelType.font(columns > 3 ? 14 : 16, weight: isOn ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity).contentShape(.rect)
                 }
@@ -86,11 +86,11 @@ private struct SteelLevelSentence: View {
 
     var body: some View {
         SteelSaid(symbol: SteelSports.symbol(sport), ink: SteelSports.ink(sport)) {
-            SteelSentence(SteelLevelWords.verb(sport), size: 22)
+            SteelSentence(SteelLevelWords.verb(sport), size: 19)
             rule(.span, said.span.map { SteelLevelWords.span($0) + "," } ?? String(localized: "depuis quand ?"), step: 92)
             rule(.week, said.sessionsPerWeek.map(SteelLevelWords.week) ?? String(localized: "combien de fois"), step: 46)
-            SteelSentence(String(localized: "par semaine,"), size: 22)
-            SteelSentence(SteelLevelWords.hold(sport), size: 22)
+            SteelSentence(String(localized: "par semaine,"), size: 19)
+            SteelSentence(SteelLevelWords.hold(sport), size: 19)
             rule(.length, said.continuousMin.map { SteelLevelWords.length($0) + "." } ?? String(localized: "combien de temps ?"), step: 92)
         }
         .accessibilityElement(children: .contain)
@@ -101,7 +101,7 @@ private struct SteelLevelSentence: View {
 
     private func rule(_ field: PracticeField, _ words: String, step: CGFloat) -> some View {
         let names = OnboardingPractice.options(field, sport: sport).map { $0.replacingOccurrences(of: "\n", with: " ") }
-        return GlassWord(words, size: 22) {
+        return GlassWord(words, size: 19) {
             // Opened with no answer, the rule stands where most athletes are, and that is one.
             if !said.isAnswered(field, sport: sport) { set(field, 3) }
             asking = field
@@ -253,7 +253,7 @@ struct SteelFirstAim: View {
             if let preset {
                 let value = store.intention.metricValue ?? preset.resting
                 VStack(alignment: .leading, spacing: 0) {
-                    SteelSentence(preset.words(value), size: 48).contentTransition(.numericText())
+                    SteelSentence(preset.words(value), size: 42).contentTransition(.numericText())
                     Text(preset.meaning).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                     SteelRule(
                         name: preset.title, value: Binding(get: { value }, set: { store.intention.metricValue = $0 }),
@@ -322,7 +322,7 @@ struct SteelFirstYou: View {
             SteelHeightRail(value: Binding(get: { draft.heightCm ?? height }, set: { draft.heightCm = $0 }), isSaid: draft.heightCm != nil).padding(.top, SharpitSpacing.lg)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    SteelSentence("\(draft.weightKg ?? weight) kg", size: 48).contentTransition(.numericText())
+                    SteelSentence("\(draft.weightKg ?? weight) kg", size: 42).contentTransition(.numericText())
                     Text("ton poids").font(SteelType.label).foregroundStyle(SharpitColor.slate)
                 }
                 .opacity(draft.weightKg == nil ? 0.45 : 1)
@@ -375,7 +375,7 @@ struct SteelHeightRail: View {
             SteelHeightMarks(range: range, end: Self.end).frame(width: 110, height: tall).position(x: x - 34 - 55, y: tall / 2)
             SteelKnob(symbol: "chevron.up.chevron.down", diameter: Self.knob).position(x: x, y: y)
             VStack(alignment: .leading, spacing: 0) {
-                SteelSentence(SteelMeasures.words(height: value), size: 48).contentTransition(.numericText()).fixedSize()
+                SteelSentence(SteelMeasures.words(height: value), size: 42).contentTransition(.numericText()).fixedSize()
                 Text("ta taille").font(SteelType.label).foregroundStyle(SharpitColor.slate)
             }
             .opacity(isSaid ? 1 : 0.45)
@@ -420,7 +420,7 @@ private struct SteelHeightMarks: View {
                 line.addLine(to: CGPoint(x: size.width - (isTen ? 24 : isFive ? 16 : 10), y: y))
                 context.stroke(line, with: .color(SharpitColor.foreground.opacity(isTen ? 0.55 : 0.3)), lineWidth: isTen ? 1.6 : 1)
                 if isTen {
-                    context.draw(Text(verbatim: SteelMeasures.words(height: mark)).font(SteelType.fixed(13)).foregroundStyle(SharpitColor.foreground.opacity(0.74)), at: CGPoint(x: size.width - 32, y: y), anchor: .trailing)
+                    context.draw(Text(verbatim: SteelMeasures.words(height: mark)).font(SteelType.fixed(14)).foregroundStyle(SharpitColor.foreground.opacity(0.74)), at: CGPoint(x: size.width - 32, y: y), anchor: .trailing)
                 }
             }
         }
@@ -437,14 +437,14 @@ struct SteelFirstDays: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelQuestion(title: String(localized: "Ta semaine ?"))
             SteelWordFlow {
-                SteelSentence(String(localized: "Je peux"), size: 28)
-                GlassWord(store.sessionsPerWeek == 1 ? String(localized: "1 séance") : String(localized: "\(store.sessionsPerWeek) séances"), size: 28) { isCounting = true }
+                SteelSentence(String(localized: "Je peux"), size: 26)
+                GlassWord(store.sessionsPerWeek == 1 ? String(localized: "1 séance") : String(localized: "\(store.sessionsPerWeek) séances"), size: 26) { isCounting = true }
                     .steelRule(
                         String(localized: "Séances par semaine"),
                         value: Binding(get: { max(1, store.sessionsPerWeek) }, set: { store.setSessionsPerWeek($0) }),
                         in: 1...7, unit: .named((0...7).map(String.init)), step: 46, isPresented: $isCounting
                     )
-                SteelSentence(String(localized: "par semaine."), size: 28)
+                SteelSentence(String(localized: "par semaine."), size: 26)
             }
             .padding(.top, SharpitSpacing.lg)
             SteelDaysRail(chosen: Set(store.availability.availableWeekdays)) { store.toggleWeekday($0) }.padding(.top, 46)

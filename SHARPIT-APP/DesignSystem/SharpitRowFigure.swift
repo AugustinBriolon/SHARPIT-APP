@@ -13,7 +13,7 @@ struct SharpitRowFigure: View {
                 .foregroundStyle(SharpitColor.foreground)
             if let unit {
                 Text(unit)
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(SharpitColor.slate)
             }
         }

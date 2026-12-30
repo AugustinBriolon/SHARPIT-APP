@@ -101,7 +101,7 @@ struct SteelItem<Trailing: View>: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name).font(SteelType.font(16, weight: .medium))
                     if let note {
-                        Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                        Text(note).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                             .redacted(reason: lacksNote ? .placeholder : []).accessibilityHidden(lacksNote)
                     }
                 }
@@ -184,7 +184,7 @@ struct SteelFact: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(SteelType.font(23, weight: .semibold, relativeTo: .title3)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.7)
             Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

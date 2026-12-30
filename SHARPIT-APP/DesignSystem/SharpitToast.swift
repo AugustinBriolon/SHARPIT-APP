@@ -130,7 +130,7 @@ struct SharpitToastView: View {
                 .frame(width: 20, height: 20)
 
             Text(toast.message)
-                .font(SharpitTypography.system(size: 15, weight: .semibold))
+                .font(SharpitTypography.system(size: 16, weight: .semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

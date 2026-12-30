@@ -11,8 +11,8 @@ struct SteelTestOffer: View {
         if let status = tests.status {
             if !status.results.isEmpty {
                 SteelWordFlow {
-                    SteelSentence(String(localized: "Ton test est fait,"), size: 22)
-                    GlassWord(String(localized: "lire le résultat."), size: 22) { open(.settings(.thresholds)) }
+                    SteelSentence(String(localized: "Ton test est fait,"), size: 19)
+                    GlassWord(String(localized: "lire le résultat."), size: 19) { open(.settings(.thresholds)) }
                 }
             } else if let proposal = status.proposal, !SteelTestLater.isPutOff(proposal.testId, in: later) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -24,7 +24,7 @@ struct SteelTestOffer: View {
                         SteelChoice(title: String(localized: "Pas maintenant"), symbol: "clock") {
                             withAnimation(.smooth) { later = SteelTestLater.puttingOff(proposal.testId, in: later) }
                         },
-                    ], size: 22)
+                    ], size: 19)
                     if let error = tests.error { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                 }
             }

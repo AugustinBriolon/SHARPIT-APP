@@ -158,7 +158,7 @@ struct SteelRule: View {
                 .frame(width: isMajor ? 2 : 1.4, height: isMajor ? 34 : 20)
             if isMajor {
                 Text(verbatim: scale.words(number))
-                    .font(SteelType.fixed(17, weight: number == value ? .semibold : .regular))
+                    .font(SteelType.fixed(16, weight: number == value ? .semibold : .regular))
                     .fixedSize()
             }
         }

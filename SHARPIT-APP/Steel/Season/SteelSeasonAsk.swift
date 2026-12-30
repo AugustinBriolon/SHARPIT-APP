@@ -12,8 +12,8 @@ struct SteelSeasonAsk: View {
         let conflict = goals.seasonConflicts.first
         if let race = goals.racesAwaitingResult.first, conflict == nil || !asksConflictFirst {
             SteelWordFlow {
-                SteelSentence(String(localized: "\(race.title) est passée,"), size: 22)
-                GlassWord(String(localized: "ton résultat ?"), size: 22) { openGoal(race.id) }
+                SteelSentence(String(localized: "\(race.title) est passée,"), size: 19)
+                GlassWord(String(localized: "ton résultat ?"), size: 19) { openGoal(race.id) }
             }
             .padding(.top, SharpitSpacing.md)
         } else if let conflict {
@@ -22,7 +22,7 @@ struct SteelSeasonAsk: View {
                 return SteelChoice(title: goal.title, effect: String(localized: "\(other.title) devient une course étape")) {
                     withAnimation(.smooth) { goals.setPriority(.b, of: other) }
                 }
-            }, size: 22)
+            }, size: 19)
             .padding(.top, SharpitSpacing.md)
         }
     }

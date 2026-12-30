@@ -283,7 +283,7 @@ struct SteelCheckPage: View {
                 })
             }
             .padding(.top, SharpitSpacing.xs)
-            GlassWord(draft.comment.isEmpty ? String(localized: "Ajouter un mot") : draft.comment, size: 17) { isWriting = true }
+            GlassWord(draft.comment.isEmpty ? String(localized: "Ajouter un mot") : draft.comment, size: 16) { isWriting = true }
                 .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu as senti"), text: $draft.comment, isLong: true) }
                 .padding(.top, SharpitSpacing.lg)
             if let error = zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
@@ -371,7 +371,7 @@ struct SteelHurtPage: View {
                     })
                 }
                 .padding(.top, SharpitSpacing.xs)
-                GlassWord(draft.description.isEmpty ? String(localized: "Ajouter un mot") : draft.description, size: 17) { isWriting = true }
+                GlassWord(draft.description.isEmpty ? String(localized: "Ajouter un mot") : draft.description, size: 16) { isWriting = true }
                     .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu sens"), text: $draft.description, isLong: true) }
                     .padding(.top, SharpitSpacing.lg)
             }
@@ -389,12 +389,12 @@ struct SteelHurtPage: View {
                 .font(SteelType.row).submitLabel(.done).autocorrectionDisabled().frame(minHeight: 48)
                 .overlay(alignment: .bottom) { CliniqueDivider() }
             if let suggestion {
-                GlassWord(String(localized: "Plutôt « \(suggestion) » ?"), size: 17) { draft.title = suggestion }
+                GlassWord(String(localized: "Plutôt « \(suggestion) » ?"), size: 16) { draft.title = suggestion }
                     .transition(.opacity)
             }
             // A place the body here does not show is kept under the athlete's own name.
             if draft.region == nil, !draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                GlassWord(String(localized: "Garder « \(draft.title) »"), size: 17) {
+                GlassWord(String(localized: "Garder « \(draft.title) »"), size: 16) {
                     withAnimation(.snappy) { (draft.customBodyPart, draft.side) = (draft.title, "NA") }
                     if draft.severity == nil { draft.severity = 4 }
                 }

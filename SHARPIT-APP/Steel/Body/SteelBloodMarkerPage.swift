@@ -88,7 +88,7 @@ struct SteelBloodMarkerPage: View {
     private func part(_ title: String, _ text: String, isStrong: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             SteelHead(title: title)
-            Text(text).font(SteelType.font(17)).lineSpacing(3).foregroundStyle(isStrong ? SharpitColor.foreground : SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(SteelType.font(16)).lineSpacing(3).foregroundStyle(isStrong ? SharpitColor.foreground : SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, SharpitSpacing.lg)
         .accessibilityElement(children: .combine)

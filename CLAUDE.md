@@ -423,8 +423,8 @@ not insettable).
 centred column of 680 pt (`sharpitRegularColumn()`, capped by width, not size class: the Duo's open
 screen is wide yet compact). Checked closed, half open and open on the `Store iPhone Duo` simulator.
 
-A title stands out by its size, not its weight alone (`docs/adr/0047`): page 30, section 22, card 19,
-body 16, meta 12. A section title always uses `SharpitTypography.sectionTitle`, never a hand-written size.
+A title stands out by its size, not its weight alone (`docs/adr/0047`), and text has six sizes (`docs/adr/0111`): 34 for a
+moment, page 26, section 19, body 16, note 14, meta 12; a figure alone on its page is larger. A section title always uses `SharpitTypography.sectionTitle`, never a hand-written size.
 
 Text sizes. `SharpitTypography` scales its fonts through `UIFontMetrics`, so `.dynamicTypeSize(...)`
 caps do not reach them: a layout that cannot grow adapts instead. Formatters read NaN, ∞ or a value beyond `Int`

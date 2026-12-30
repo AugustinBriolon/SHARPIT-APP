@@ -167,14 +167,14 @@ struct SteelBodyPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func said(_ words: String) -> some View { Text(words).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
+    private func said(_ words: String) -> some View { Text(words).font(SteelType.font(16, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
 
     private func gauge(_ name: String, _ value: String, @ViewBuilder bar: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(name).font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 2)
-                Text(value).font(SteelType.font(13, relativeTo: .footnote)).monospacedDigit().foregroundStyle(SharpitColor.slate).fixedSize()
+                Text(value).font(SteelType.font(14, relativeTo: .footnote)).monospacedDigit().foregroundStyle(SharpitColor.slate).fixedSize()
             }
             bar()
         }
@@ -185,7 +185,7 @@ struct SteelBodyPage: View {
     private var watched: some View {
         let watch = (store.overview?.watch ?? []).filter { $0.key != "zone" }
         if let first = watch.first {
-            SteelWhy(lead: String(localized: "À surveiller :"), word: first.title.lowercasedFirst + ".", reasons: watch.map { ($0.title, $0.detail) }, size: 20).padding(.top, SharpitSpacing.lg)
+            SteelWhy(lead: String(localized: "À surveiller :"), word: first.title.lowercasedFirst + ".", reasons: watch.map { ($0.title, $0.detail) }, size: 19).padding(.top, SharpitSpacing.lg)
         }
     }
 
@@ -266,8 +266,8 @@ struct SteelBodyPage: View {
         } else if case .failed(let message) = store.health.phase {
             VStack(alignment: .leading, spacing: 6) {
                 SteelWordFlow {
-                    SteelSentence(String(localized: "Le reste ne vient pas,"), size: 22)
-                    GlassWord(String(localized: "réessayer ?"), size: 22) { Task { await store.load() } }
+                    SteelSentence(String(localized: "Le reste ne vient pas,"), size: 19)
+                    GlassWord(String(localized: "réessayer ?"), size: 19) { Task { await store.load() } }
                 }
                 Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }

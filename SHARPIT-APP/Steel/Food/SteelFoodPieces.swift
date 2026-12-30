@@ -41,7 +41,7 @@ struct SteelFoodRow<Trailing: View>: View {
             if showsDish, !typeSize.isAccessibilitySize { SteelDish(name) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(SteelType.row).tracking(-0.4).lineLimit(2)
-                Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                Text(note).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                 if isToCheck { Text("à vérifier").font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).foregroundStyle(SteelInk.gold.color) }
             }
             .multilineTextAlignment(.leading)
@@ -87,7 +87,7 @@ struct SteelEnergy: View {
     let kcal: Double
 
     var body: some View {
-        Text(SteelFoodWords.kcal(kcal)).font(SteelType.font(21, weight: .medium)).tracking(-0.6).contentTransition(.numericText())
+        Text(SteelFoodWords.kcal(kcal)).font(SteelType.font(19, weight: .medium)).tracking(-0.6).contentTransition(.numericText())
             .accessibilityLabel("\(SteelFoodWords.kcal(kcal)) kcal")
     }
 }
@@ -145,7 +145,7 @@ struct SteelMacroTrack: View {
             layout {
                 ForEach(SteelMacros.Kind.allCases, id: \.self) { kind in
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(SteelFoodWords.whole(macros[kind])).font(SteelType.font(23, weight: .medium, relativeTo: .title3)).tracking(-0.4).contentTransition(.numericText())
+                        Text(SteelFoodWords.whole(macros[kind])).font(SteelType.font(26, weight: .medium, relativeTo: .title3)).tracking(-0.4).contentTransition(.numericText())
                         HStack(spacing: 5) {
                             Circle().fill(kind.ink.color).frame(width: 8, height: 8)
                             Text(kind.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)

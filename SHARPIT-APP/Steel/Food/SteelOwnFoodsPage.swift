@@ -20,8 +20,8 @@ struct SteelOwnFoodsPage: View {
             case .loading: SteelFoodWait().padding(.top, SharpitSpacing.xs)
             case .failed(let message):
                 SteelWordFlow {
-                    SteelSentence(message, size: 20)
-                    GlassWord(String(localized: "réessayer ?"), size: 20) { Task { await own.load() } }
+                    SteelSentence(message, size: 19)
+                    GlassWord(String(localized: "réessayer ?"), size: 19) { Task { await own.load() } }
                 }
                 .padding(.top, SharpitSpacing.xs)
             case .ready:

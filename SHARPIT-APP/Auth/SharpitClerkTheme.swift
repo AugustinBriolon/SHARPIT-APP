@@ -31,13 +31,13 @@ extension ClerkTheme {
                 border: SharpitColor.divider
             ),
             fonts: .init(
-                title: SharpitTypography.system(size: 24, weight: .semibold, relativeTo: .title),
-                title2: SharpitTypography.system(size: 20, weight: .semibold, relativeTo: .title2),
-                headline: SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline),
-                subheadline: SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline),
+                title: SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title),
+                title2: SharpitTypography.system(size: 19, weight: .semibold, relativeTo: .title2),
+                headline: SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .headline),
+                subheadline: SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline),
                 body: SharpitTypography.system(size: 16, weight: .regular, relativeTo: .body),
-                callout: SharpitTypography.system(size: 15, weight: .regular, relativeTo: .callout),
-                footnote: SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote),
+                callout: SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout),
+                footnote: SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote),
                 caption: SharpitTypography.system(size: 12, weight: .regular, relativeTo: .caption)
             ),
             design: .init(

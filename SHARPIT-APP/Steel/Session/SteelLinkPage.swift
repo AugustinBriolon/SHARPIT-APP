@@ -55,9 +55,9 @@ struct SteelLinkPage: View {
         HStack(spacing: 14) {
             SteelEngraving(mark: .symbol(V1ActivityType(sportLabel: candidate.sport).steelSymbol), ink: V1ActivityType(sportLabel: candidate.sport).steelInk, isLit: isLikeliest).frame(width: 44)
             VStack(alignment: .leading, spacing: 1) {
-                Text(candidate.title).font(SteelType.font(isLikeliest ? 24 : 19, weight: isLikeliest ? .medium : .regular)).tracking(-0.6)
+                Text(candidate.title).font(SteelType.font(isLikeliest ? 26 : 19, weight: isLikeliest ? .medium : .regular)).tracking(-0.6)
                 Text([candidate.dayLabel, candidate.durationLabel].compactMap(\.self).joined(separator: ", "))
-                    .font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                    .font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
             }
             Spacer(minLength: 0)
         }

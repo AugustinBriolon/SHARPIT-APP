@@ -18,7 +18,7 @@ struct SteelNoticesPage: View {
             Toggle(isOn: Binding(get: { store.isNotified }, set: turn)) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Sur cet appareil").font(SteelType.font(16, weight: .medium)).tracking(-0.4)
-                    if store.permission == .denied { Text("Refusé dans les réglages d’iOS : touche pour les ouvrir.").font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
+                    if store.permission == .denied { Text("Refusé dans les réglages d’iOS : touche pour les ouvrir.").font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -129,7 +129,7 @@ struct SteelTurnLine: View {
                 SteelEngraving(mark: .symbol(symbol), ink: ink, isLit: isOn, size: 30).frame(width: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name).font(SteelType.row).tracking(-0.4)
-                    if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
+                    if let note { Text(note).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }

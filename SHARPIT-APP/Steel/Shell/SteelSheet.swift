@@ -24,7 +24,7 @@ extension View {
                 if isKey {
                     ToolbarItem(placement: .principal) {
                         HStack(spacing: 6) {
-                            Text(title).font(SteelType.font(15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(title).font(SteelType.font(16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                             Image(systemName: "key.fill").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(-45)).foregroundStyle(SharpitColor.slate)
                                 .accessibilityLabel("séance clé")
                         }

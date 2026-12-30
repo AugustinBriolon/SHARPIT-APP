@@ -22,7 +22,7 @@ struct SharpitPrimaryButton: View {
             HStack(spacing: SharpitSpacing.xs) {
                 if isBusy { ProgressView().tint(foreground) }
                 Text(title)
-                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .headline))
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .headline))
                 if let trailingSymbol {
                     Image(systemName: trailingSymbol)
                         .font(.system(size: 20, weight: .semibold))

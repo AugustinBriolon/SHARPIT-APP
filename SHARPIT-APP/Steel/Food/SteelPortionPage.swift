@@ -60,7 +60,7 @@ struct SteelPortionPage: View {
             SteelMacroTrack(macros: macros).padding(.top, SharpitSpacing.lg)
             VStack(spacing: 0) {
                 SteelItem(name: String(localized: "Repas")) {
-                    GlassMenu(SteelFoodWords.meal(meal), size: 17, choices: FoodLogMeal.allCases.map { option in
+                    GlassMenu(SteelFoodWords.meal(meal), size: 16, choices: FoodLogMeal.allCases.map { option in
                         SteelChoice(title: SteelFoodWords.meal(option), isChosen: option == meal) {
                             meal = option
                             time.follow(meal: option, trainingDayId: store.dayId)
@@ -68,7 +68,7 @@ struct SteelPortionPage: View {
                     })
                 }
                 SteelItem(name: String(localized: "Heure")) {
-                    GlassWord(time.isNow && !time.isSet ? String(localized: "Maintenant") : SteelWords.clock(Double(time.minute) / 60), size: 17) { isTiming = true }
+                    GlassWord(time.isNow && !time.isSet ? String(localized: "Maintenant") : SteelWords.clock(Double(time.minute) / 60), size: 16) { isTiming = true }
                         .steelPopover(isPresented: $isTiming, width: 260) { SteelClockPanel(time: $time) }
                 }
             }
@@ -134,7 +134,7 @@ struct SteelPortionPage: View {
     private var quality: some View {
         if let health, health.grade != nil || !health.incompatibleDiets.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                if let grade = health.grade { SteelWhy(lead: String(localized: "C’est"), word: SteelFoodWords.grade(grade) + ".", reasons: SteelFoodWords.reasons(health.highlights) + health.additives.filter { $0.risk != .none }.map { ($0.name, $0.risk.label) }, size: 22) }
+                if let grade = health.grade { SteelWhy(lead: String(localized: "C’est"), word: SteelFoodWords.grade(grade) + ".", reasons: SteelFoodWords.reasons(health.highlights) + health.additives.filter { $0.risk != .none }.map { ($0.name, $0.risk.label) }, size: 19) }
                 // Against the athlete's own diet, said and not only coloured.
                 ForEach(health.incompatibleDiets) { diet in Text("\(diet.label) : \(diet.reason.lowercasedFirst)").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
                 if health.grade != nil {

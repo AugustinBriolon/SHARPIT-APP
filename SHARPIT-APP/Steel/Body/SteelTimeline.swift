@@ -110,7 +110,7 @@ struct SteelTimeline: View {
         let slot = read(cut).map { cut.slots[$0] }
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(slot.map { $0.value.map(says) ?? "—" } ?? cut.mean.map(says) ?? "—")
-                .font(SteelType.font(28, weight: .semibold, relativeTo: .title)).tracking(-0.6).contentTransition(.numericText())
+                .font(SteelType.font(26, weight: .semibold, relativeTo: .title)).tracking(-0.6).contentTransition(.numericText())
             Text(slot.map { span.isByWeek ? String(localized: "semaine du \(SteelBodyWords.shortDay($0.start))") : SteelBodyWords.shortDay($0.start) } ?? String(localized: "en moyenne"))
                 .font(SteelType.note).foregroundStyle(SharpitColor.slate)
         }

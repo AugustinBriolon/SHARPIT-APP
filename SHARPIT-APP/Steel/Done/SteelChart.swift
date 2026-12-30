@@ -57,7 +57,7 @@ struct SteelChart: View {
                 line.move(to: CGPoint(x: 0, y: y))
                 line.addLine(to: CGPoint(x: size.width - Self.labels, y: y))
                 context.stroke(line, with: .color(inks.indices.contains(index) ? inks[index].opacity(0.6) : SharpitColor.slate.opacity(0.28)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-                context.draw(Text(mark.label).font(SteelType.fixed(11)).foregroundStyle(SharpitColor.slate), at: CGPoint(x: size.width, y: y), anchor: .trailing)
+                context.draw(Text(mark.label).font(SteelType.fixed(12)).foregroundStyle(SharpitColor.slate), at: CGPoint(x: size.width, y: y), anchor: .trailing)
             }
         }
         .accessibilityHidden(true)

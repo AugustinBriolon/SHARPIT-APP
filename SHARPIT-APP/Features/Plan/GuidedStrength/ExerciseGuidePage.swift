@@ -75,7 +75,7 @@ struct ExerciseGuidePage: View {
                             .foregroundStyle(SharpitColor.slate)
                     }
                     Text(name)
-                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
+                        .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title))
                         .tracking(-0.5)
                         .foregroundStyle(SharpitColor.foreground)
                         .fixedSize(horizontal: false, vertical: true)
@@ -198,12 +198,12 @@ struct ExerciseGuidePage: View {
                 .frame(width: 28)
                 .accessibilityHidden(true)
             Text(title)
-                .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
+                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
                 .foregroundStyle(SharpitColor.foreground)
             Spacer(minLength: SharpitSpacing.xs)
             if let detail {
                 Text(detail)
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(SharpitColor.slate)
             }
         }
@@ -226,7 +226,7 @@ struct ExerciseGuidePage: View {
                         .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
                         .foregroundStyle(SharpitColor.foreground)
                     Text(ExerciseGuideReadout.youTubeQuery(name))
-                        .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                         .foregroundStyle(SharpitColor.slate)
                         .lineLimit(2)
                 }
@@ -326,7 +326,7 @@ struct ExerciseFiguresStrip: View {
                             .foregroundStyle(SharpitColor.slate)
                             .lineLimit(1)
                         Text(column.value ?? "—")
-                            .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
+                            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .subheadline, digits: true))
                             .foregroundStyle(column.value == nil ? SharpitColor.slate : SharpitColor.foreground)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)

@@ -212,7 +212,7 @@ private struct SteelLengthRule: View {
 /// Why the coach proposes it, in plain words: what it saw, the figure behind it, what it does about it.
 struct SteelMorningReason: View {
     let offer: SteelDayOffer
-    var size: CGFloat = 22
+    var size: CGFloat = 19
 
     var body: some View {
         let cause = SteelMorningCause(offer.proposal, recovery: offer.recovery)
@@ -239,7 +239,7 @@ struct SteelMorningWords: View {
 
     private var buttons: some View {
         ForEach(words, id: \.short) { word in
-            GlassWord(word.short, size: 16) { ask(word.said) }.accessibilityLabel(word.said).accessibilityHint("Envoie cette question au coach")
+            GlassWord(word.short, size: 14) { ask(word.said) }.accessibilityLabel(word.said).accessibilityHint("Envoie cette question au coach")
         }
     }
 
@@ -263,7 +263,7 @@ struct SteelDecidedRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Ouvre la séance")
-            GlassWord(String(localized: "Modifier"), size: 16) { open(.decision) }
+            GlassWord(String(localized: "Modifier"), size: 14) { open(.decision) }
         }
     }
 }

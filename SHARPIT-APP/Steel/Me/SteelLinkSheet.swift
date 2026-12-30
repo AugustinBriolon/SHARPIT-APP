@@ -71,7 +71,7 @@ struct SteelLinkSheet: View {
 
     private func words(_ stage: SteelLinkStage) -> some View {
         VStack(spacing: 0) {
-            SteelSentence(SteelLinkWords.title(source, stage), size: 28).accessibilityAddTraits(.isHeader)
+            SteelSentence(SteelLinkWords.title(source, stage), size: 26).accessibilityAddTraits(.isHeader)
             if let note = isKept ? kept : SteelLinkWords.note(source, stage, hasHistory: links.isLinked(.strava) || links.isLinked(.appleHealth)) {
                 Text(note).font(SteelType.label).foregroundStyle(SharpitColor.slate).lineSpacing(2).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
             }

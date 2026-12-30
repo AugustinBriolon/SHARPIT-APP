@@ -451,12 +451,12 @@ struct SteelStepRow: View {
             Circle().fill(SteelColor.line(leg.stretches.map(\.effort).max() ?? 0.34, isDark: colorScheme == .dark)).frame(width: 14, height: 14)
             layout {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(leg.name).font(SteelType.font(17, weight: .semibold))
-                    if let aim = leg.target ?? leg.aim { Text(aim).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).monospacedDigit() }
+                    Text(leg.name).font(SteelType.font(16, weight: .semibold))
+                    if let aim = leg.target ?? leg.aim { Text(aim).font(SteelType.font(16, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).monospacedDigit() }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(leg.dose).font(SteelType.font(17, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).layoutPriority(1)
+                Text(leg.dose).font(SteelType.font(16, weight: .semibold)).monospacedDigit().contentTransition(.numericText()).layoutPriority(1)
             }
         }
         .padding(.vertical, 12)

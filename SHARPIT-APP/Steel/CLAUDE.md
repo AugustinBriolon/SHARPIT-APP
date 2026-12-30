@@ -10,6 +10,8 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 - **A corner comes from `SharpitRadius`**: `large` 28 for what is written in or chosen (a text field, an offer, a photo), `panel` 20 for a card, `inset` 16 for a cell, `tile` 10 for an icon. The coach's bar and the pictures to share keep their own drawing.
 - **A row of a list of settings or results that opens a page ends with `SteelPoint`** (`opens: true`), after its value if it has one. One that acts, or opens a file or a sheet, has none.
 
+**Six sizes of text** (`docs/adr/0111`, held by `SteelLayoutTests`): 34 for a moment (the first pages, a price), 26 for a page's sentence and its figures, 19 for a section, 16 for a row and for reading, 14 for a note, 12 for a caption. A figure alone on its page starts at 40. `SteelSentence` and `GlassWord` draw the size they are given.
+
 **The rules the athlete set (2026-12-22 to 24).**
 
 - **One bar, the system's** (`SteelShell`): Jour, Semaine, Saison, Corps, and the coach on the round button the system sets apart (`TabRole.prominent`), drawn as the app's mark. It stays under every page. Touching a tab never opens a page.

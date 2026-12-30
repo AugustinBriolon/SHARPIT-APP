@@ -85,19 +85,19 @@ struct SteelSeasonPage: View {
         if let next {
             SteelWordFlow {
                 SteelSentence(next.targetDate == nil ? next.title : next.title + ",")
-                if let days = next.daysRemaining { GlassMenu(SteelSeasonWords.countdown(days) + ".", size: 30, choices: choices) } else {
+                if let days = next.daysRemaining { GlassMenu(SteelSeasonWords.countdown(days) + ".", size: 26, choices: choices) } else {
                     SteelMore(choices: choices)
                 }
             }
         } else if store.goals.hasAnswer {
             SteelWordFlow {
                 SteelSentence(String(localized: "Aucune course devant toi,"))
-                GlassWord(String(localized: "vises-en une."), size: 30) { store.leaf = .newGoal }
+                GlassWord(String(localized: "vises-en une."), size: 26) { store.leaf = .newGoal }
             }
         } else if store.goals.errorMessage != nil {
             SteelWordFlow {
                 SteelSentence(String(localized: "Je n’arrive pas à lire ta saison,"))
-                GlassWord(String(localized: "réessayer ?"), size: 30) { Task { await store.load() } }
+                GlassWord(String(localized: "réessayer ?"), size: 26) { Task { await store.load() } }
             }
         } else {
             SteelSentence(String(localized: "Je lis ta saison"))
@@ -204,7 +204,7 @@ struct SteelSeasonPage: View {
                     row(goal, value: goal.result?.durationSec.map(SteelSeasonWords.time) ?? "", note: SteelGoalWords.after(goal))
                 }
                 if goals.count > 3, !showsAllBehind {
-                    GlassWord(String(localized: "Les \(goals.count - 3) autres"), size: 17) { withAnimation(.smooth) { showsAllBehind = true } }.padding(.top, SharpitSpacing.xs)
+                    GlassWord(String(localized: "Les \(goals.count - 3) autres"), size: 16) { withAnimation(.smooth) { showsAllBehind = true } }.padding(.top, SharpitSpacing.xs)
                 }
             }
             .padding(.top, SharpitSpacing.xl)

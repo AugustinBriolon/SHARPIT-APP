@@ -171,7 +171,7 @@ private struct SteelFoodDay: View {
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text("\(Int(value.rounded()))").font(SteelType.font(16, weight: .medium)).contentTransition(.numericText())
-                        Text(aim.map { "/ \(Int($0.rounded())) g" } ?? "g").font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                        Text(aim.map { "/ \(Int($0.rounded())) g" } ?? "g").font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                     }
                     .fixedSize()
                     .redacted(reason: store.lacksDay ? .placeholder : [])
@@ -252,13 +252,13 @@ private struct SteelFoodDay: View {
         switch store.day?.coachReading {
         case .ready(let read):
             VStack(alignment: .leading, spacing: 6) {
-                SteelWhy(lead: "", word: read.verdict.headline, reasons: read.findings.map { (NutritionReadout.jobLabel($0.job), $0.text) }, size: 22)
+                SteelWhy(lead: "", word: read.verdict.headline, reasons: read.findings.map { (NutritionReadout.jobLabel($0.job), $0.text) }, size: 19)
                 Text(read.action.text).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
             }
         case .proRequired where store.log.hasEntries:
             SteelWordFlow {
-                SteelSentence(String(localized: "Ton coach lit ta journée avec"), size: 22)
-                GlassWord("SharpIt Pro.", size: 22) { isAskingPro = true }
+                SteelSentence(String(localized: "Ton coach lit ta journée avec"), size: 19)
+                GlassWord("SharpIt Pro.", size: 19) { isAskingPro = true }
             }
         case .awaitingDayEnd: Text("Ton coach lira ta journée ce soir.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
         default: EmptyView()

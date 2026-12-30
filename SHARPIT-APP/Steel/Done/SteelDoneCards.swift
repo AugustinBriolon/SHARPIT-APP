@@ -16,8 +16,8 @@ struct SteelEffortCard: View {
                 }
                 .frame(width: 50, height: 50).padding(3)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(effort.name).font(SteelType.font(17, weight: .semibold, relativeTo: .headline))
-                    Text(effort.why).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                    Text(effort.name).font(SteelType.font(16, weight: .semibold, relativeTo: .headline))
+                    Text(effort.why).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -77,8 +77,8 @@ struct SteelHeartCard: View {
 
     private func beats(_ name: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
-            Text("\(value) bpm").font(SteelType.font(18, weight: .semibold, relativeTo: .headline)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(name).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
+            Text("\(value) bpm").font(SteelType.font(19, weight: .semibold, relativeTo: .headline)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -118,10 +118,10 @@ struct SteelNamedMetres: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(metres, format: .number.locale(AppLanguage.locale)).font(SteelType.font(24, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
+                Text(metres, format: .number.locale(AppLanguage.locale)).font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
                 Text(verbatim: "m").font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }
-            Text(note).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+            Text(note).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -188,8 +188,8 @@ struct SteelZonesCard: View {
             Text(verbatim: "\(index + 1)").font(SteelType.row).frame(width: 12, alignment: .leading)
             SteelShareBar(share: share, color: color).frame(minWidth: 60)
             Text("\(Int((share * 100).rounded())) %").font(SteelType.row).frame(width: 50, alignment: .trailing)
-            Text(SteelMeasureWords.clock(zone.seconds)).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).frame(width: clock, alignment: .trailing)
-            Text(SteelZones.range(zone)).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).frame(width: 62, alignment: .trailing)
+            Text(SteelMeasureWords.clock(zone.seconds)).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).frame(width: clock, alignment: .trailing)
+            Text(SteelZones.range(zone)).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).frame(width: 62, alignment: .trailing)
         }
         .lineLimit(1).minimumScaleFactor(0.7).monospacedDigit()
         .padding(.vertical, 8)
@@ -207,7 +207,7 @@ struct SteelRecoveryCard: View {
         SteelDoneCard(title: String(localized: "Récupération du cœur")) {
             HStack(alignment: .firstTextBaseline) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(verbatim: "−\(recovery.drop)").font(SteelType.font(24, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
+                    Text(verbatim: "−\(recovery.drop)").font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
                     Text("bpm en 1 min").font(SteelType.note).foregroundStyle(SharpitColor.slate)
                 }
                 Spacer(minLength: 8)
@@ -263,8 +263,8 @@ struct SteelMusclesCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Répartition estimée").font(SteelType.font(14, weight: .semibold, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).accessibilityAddTraits(.isHeader)
                     if let first {
-                        Text(name(first)).font(SteelType.font(24, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
-                        Text("\(first.percent) % de l’effort").font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
+                        Text(name(first)).font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
+                        Text("\(first.percent) % de l’effort").font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
                     }
                 }
                 Spacer(minLength: 8)
@@ -274,9 +274,9 @@ struct SteelMusclesCard: View {
             VStack(spacing: SharpitSpacing.sm) {
                 ForEach(Array((isWhole ? shares : Array(shares.prefix(Self.shown))).enumerated()), id: \.element.id) { index, portion in
                     HStack(spacing: SharpitSpacing.sm) {
-                        Text(name(portion)).font(SteelType.font(15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85).frame(width: 126, alignment: .leading)
+                        Text(name(portion)).font(SteelType.font(16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85).frame(width: 126, alignment: .leading)
                         SteelShareBar(share: Double(portion.percent) / Double(max(1, first?.percent ?? 1)) * 0.9, color: Self.color(index))
-                        Text("\(portion.percent) %").font(SteelType.font(15)).monospacedDigit().frame(width: 42, alignment: .trailing)
+                        Text("\(portion.percent) %").font(SteelType.font(16)).monospacedDigit().frame(width: 42, alignment: .trailing)
                     }
                     .accessibilityElement(children: .combine)
                 }

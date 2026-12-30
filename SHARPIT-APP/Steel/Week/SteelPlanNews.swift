@@ -23,8 +23,8 @@ struct SteelPlanNews: View {
     private func line(_ lead: String, _ word: String, note: String, act: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             SteelWordFlow {
-                SteelSentence(lead, size: 20)
-                GlassWord(word, size: 17, action: act)
+                SteelSentence(lead, size: 19)
+                GlassWord(word, size: 16, action: act)
             }
             Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
         }

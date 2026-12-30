@@ -61,8 +61,7 @@ struct GlassLabel: View {
         self.text = text
         self.opensMenu = opensMenu
         self.sign = sign
-        // Beside running text a word is a small button, never smaller than it reads.
-        _size = ScaledMetric(wrappedValue: max(14, (size * 0.88).rounded()), relativeTo: .title)
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .title)
     }
 
     private var slack: CGFloat { max(0, (44 - size * 1.5) / 2 - 4) }

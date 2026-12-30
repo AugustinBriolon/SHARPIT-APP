@@ -32,7 +32,7 @@ struct SteelRecoveryPage: View {
                 SteelScoreRing(score: Int(score.rounded()), size: 104, ink: SteelInk.moss.color, name: String(localized: "Récupération"))
                     .padding(.horizontal, 5) // its line is drawn astride its edge
                 VStack(alignment: .leading, spacing: 4) {
-                    SteelSentence(recovery.rationale.first ?? recovery.signal.label, size: 22)
+                    SteelSentence(recovery.rationale.first ?? recovery.signal.label, size: 19)
                     if let ahead = Self.ahead(recovery.estimatedRecoveryDays) { Text(ahead).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
                     SteelCredit()
                 }
@@ -65,7 +65,7 @@ struct SteelRecoveryPage: View {
             ForEach(recovery.alerts) { Text($0.label).font(SteelType.label) }
             if recovery.dissonanceDetected { Text("Tes mesures et ton ressenti ne disent pas la même chose.").font(SteelType.label) }
             if !recovery.keyEvidence.isEmpty {
-                SteelWhy(lead: String(localized: "Je lis ça dans"), word: String(localized: "tes mesures."), reasons: recovery.keyEvidence.map { ($0, "") }, size: 22)
+                SteelWhy(lead: String(localized: "Je lis ça dans"), word: String(localized: "tes mesures."), reasons: recovery.keyEvidence.map { ($0, "") }, size: 19)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -135,7 +135,7 @@ struct SteelRecoveryPage: View {
     private func past(_ day: String) -> some View {
         let known = Self.tracks.filter { !store.track($0, on: day).isEmpty }
         return SteelPart(title: String(localized: "Dans le temps")) {
-            GlassMenu(Self.name(track), size: 17, choices: known.map { option in
+            GlassMenu(Self.name(track), size: 16, choices: known.map { option in
                 SteelChoice(title: Self.name(option), isChosen: option == track) { withAnimation(.smooth) { track = option } }
             })
             .padding(.vertical, 10)

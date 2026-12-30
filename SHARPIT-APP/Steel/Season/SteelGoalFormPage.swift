@@ -97,8 +97,8 @@ struct SteelGoalFormPage: View {
             .padding(.top, SharpitSpacing.xl)
             Text(draft.priority.role.consequence).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
             SteelWordFlow {
-                SteelSentence(String(localized: "Elle s’appelle"), size: 22)
-                text(draft.title.isEmpty ? (draft.location.isEmpty ? draft.selectedFormat?.label ?? "" : draft.location) : draft.title, .name, size: 22, prompt: String(localized: "Le nom de la course"), $draft.title)
+                SteelSentence(String(localized: "Elle s’appelle"), size: 19)
+                text(draft.title.isEmpty ? (draft.location.isEmpty ? draft.selectedFormat?.label ?? "" : draft.location) : draft.title, .name, size: 19, prompt: String(localized: "Le nom de la course"), $draft.title)
             }
             .padding(.top, SharpitSpacing.lg)
             if goal == nil { others.padding(.top, SharpitSpacing.xl) }
@@ -204,12 +204,12 @@ struct SteelGoalFormPage: View {
                 words(String(localized: "Je vise"))
                 if goal == nil { menu(figureName, figures) }
                 if figure == .own {
-                    text(draft.title.isEmpty ? String(localized: "quoi ?") : draft.title, .name, size: 30, prompt: String(localized: "FTP, poids, pompes…"), $draft.title)
+                    text(draft.title.isEmpty ? String(localized: "quoi ?") : draft.title, .name, size: 26, prompt: String(localized: "FTP, poids, pompes…"), $draft.title)
                     words(String(localized: "de"))
-                    text(draft.currentValueText.isEmpty ? "?" : draft.currentValueText, .start, size: 30, prompt: String(localized: "Aujourd’hui"), $draft.currentValueText, keyboard: .decimalPad)
+                    text(draft.currentValueText.isEmpty ? "?" : draft.currentValueText, .start, size: 26, prompt: String(localized: "Aujourd’hui"), $draft.currentValueText, keyboard: .decimalPad)
                     words(SteelWords.at)
-                    text(draft.targetValueText.isEmpty ? "?" : draft.targetValueText, .value, size: 30, prompt: String(localized: "Ton but"), $draft.targetValueText, keyboard: .decimalPad)
-                    text(draft.unit.isEmpty ? String(localized: "unité") : draft.unit, .unit, size: 30, prompt: "W, kg, km…", $draft.unit)
+                    text(draft.targetValueText.isEmpty ? "?" : draft.targetValueText, .value, size: 26, prompt: String(localized: "Ton but"), $draft.targetValueText, keyboard: .decimalPad)
+                    text(draft.unit.isEmpty ? String(localized: "unité") : draft.unit, .unit, size: 26, prompt: "W, kg, km…", $draft.unit)
                 } else {
                     words(isTimed ? String(localized: "en") : SteelWords.at)
                     glass(value, .value).steelRule(String(localized: "Ton but"), value: goalSteps, in: figureRange, unit: figureUnit, isPresented: isAsking(.value))
@@ -218,7 +218,7 @@ struct SteelGoalFormPage: View {
                     words(String(localized: "avant le"))
                     day
                 } else {
-                    GlassWord(String(localized: "sans date."), size: 30) { withAnimation(.snappy) { draft.hasTargetDate = true } }
+                    GlassWord(String(localized: "sans date."), size: 26) { withAnimation(.snappy) { draft.hasTargetDate = true } }
                 }
             }
             let facts = figureFacts
@@ -314,11 +314,11 @@ struct SteelGoalFormPage: View {
 
     // MARK: - Words
 
-    private func words(_ text: String) -> SteelSentence { SteelSentence(text, size: 30) }
-    private func menu(_ text: String, _ choices: [SteelChoice]) -> GlassMenu { GlassMenu(text, size: 30, choices: choices) }
+    private func words(_ text: String) -> SteelSentence { SteelSentence(text, size: 26) }
+    private func menu(_ text: String, _ choices: [SteelChoice]) -> GlassMenu { GlassMenu(text, size: 26, choices: choices) }
     private func isAsking(_ word: Word) -> Binding<Bool> { Binding(get: { asking == word }, set: { if !$0, asking == word { asking = nil } }) }
 
-    private func glass(_ text: String, _ word: Word, size: CGFloat = 30, before: @escaping () -> Void = {}) -> GlassWord {
+    private func glass(_ text: String, _ word: Word, size: CGFloat = 26, before: @escaping () -> Void = {}) -> GlassWord {
         GlassWord(text, size: size) {
             before()
             asking = word
@@ -341,7 +341,7 @@ struct SteelGoalFormPage: View {
     }
 
     private var place: some View {
-        text(draft.location.isEmpty ? String(localized: "quelle ville ?") : draft.location + ",", .place, size: 30, prompt: String(localized: "La ville"), $draft.location)
+        text(draft.location.isEmpty ? String(localized: "quelle ville ?") : draft.location + ",", .place, size: 26, prompt: String(localized: "La ville"), $draft.location)
     }
 
     private func text(_ shown: String, _ word: Word, size: CGFloat, prompt: String, _ written: Binding<String>, keyboard: UIKeyboardType = .default) -> some View {

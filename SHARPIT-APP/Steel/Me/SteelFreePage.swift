@@ -41,7 +41,7 @@ struct SteelFreePage: View {
         return Button { opened = SteelWeekday(id: day) } label: {
             VStack(spacing: 10) {
                 HStack(spacing: 8) {
-                    Text(OnboardingWeekday.label(day)).font(SteelType.font(17, weight: .medium)).foregroundStyle(isOpen ? SharpitColor.foreground : SharpitColor.slate)
+                    Text(OnboardingWeekday.label(day)).font(SteelType.font(16, weight: .medium)).foregroundStyle(isOpen ? SharpitColor.foreground : SharpitColor.slate)
                     if isOpen {
                         ForEach((plan.sports ?? []).compactMap(AllowedDiscipline.init(rawValue:))) { sport in
                             Image(systemName: sport.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(sport.steelInk.color)
@@ -49,7 +49,7 @@ struct SteelFreePage: View {
                         if let length = plan.length { Text(SteelFreeWords.length(length)).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                     }
                     Spacer(minLength: 8)
-                    Text(SteelFreeWords.hours(plan, isOpen: isOpen)).font(SteelType.font(15, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.trailing)
+                    Text(SteelFreeWords.hours(plan, isOpen: isOpen)).font(SteelType.font(16, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.trailing)
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
                 }
                 SteelSlotStrip(windows: isOpen ? week.windows(on: day) : [], isExact: plan.slots?.isEmpty == false)
@@ -71,7 +71,7 @@ struct SteelFreePage: View {
             SteelItem(name: String(localized: "Pas de séance avant")) { SteelClockWord(name: String(localized: "Pas de séance avant"), hour: clock(\.earliestStart), resting: 7) }
             SteelItem(name: String(localized: "Pas de séance après")) { SteelClockWord(name: String(localized: "Pas de séance après"), hour: clock(\.latestEnd), resting: 20) }
             SteelItem(name: String(localized: "Entre deux séances"), note: AvailabilityReadout.gapDetail(week.minHoursBetweenSessions)) {
-                GlassMenu(gap(week.minHoursBetweenSessions ?? 0), size: 17, choices: AvailabilityReadout.gapChoices.map { hours in
+                GlassMenu(gap(week.minHoursBetweenSessions ?? 0), size: 16, choices: AvailabilityReadout.gapChoices.map { hours in
                     SteelChoice(title: gap(hours).capitalizedStart, isChosen: hours == week.minHoursBetweenSessions ?? 0) { change { $0.minHoursBetweenSessions = hours > 0 ? hours : nil } }
                 })
             }
@@ -84,7 +84,7 @@ struct SteelFreePage: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelHead(title: String(localized: "Vitesse"))
             SteelItem(name: String(localized: "Sprints dans ton plan"), note: SteelFreeWords.sprintNote(week.sprints)) {
-                GlassMenu(SteelFreeWords.sprints(week.sprints), size: 17, choices: [nil, V1SprintChoice.strides, .hills].map { choice in
+                GlassMenu(SteelFreeWords.sprints(week.sprints), size: 16, choices: [nil, V1SprintChoice.strides, .hills].map { choice in
                     SteelChoice(title: SteelFreeWords.sprints(choice).capitalizedStart, isChosen: choice == week.sprints) { change { $0.sprints = choice } }
                 })
             }
@@ -171,7 +171,7 @@ struct SteelFreeDay: View {
     @ViewBuilder
     private var sessions: some View {
         SteelItem(name: String(localized: "Durée")) {
-            GlassMenu(Kind(plan.length).label.lowercasedFirst, size: 17, choices: Kind.allCases.map { kind in
+            GlassMenu(Kind(plan.length).label.lowercasedFirst, size: 16, choices: Kind.allCases.map { kind in
                 SteelChoice(title: kind.label, isChosen: kind == Kind(plan.length)) { edit { $0.length = kind.length } }
             })
         }
@@ -474,7 +474,7 @@ struct SteelClockWord: View {
     @State private var isOpen = false
 
     var body: some View {
-        GlassWord(hour.map(SteelWords.clock) ?? String(localized: "aucune heure"), size: 17) {
+        GlassWord(hour.map(SteelWords.clock) ?? String(localized: "aucune heure"), size: 16) {
             if hour == nil { hour = resting }
             isOpen = true
         }

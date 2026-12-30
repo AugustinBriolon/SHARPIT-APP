@@ -63,7 +63,7 @@ struct ExerciseHowToContent: View {
                 ForEach(Array(howTo.steps.enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
                         Text("\(index + 1)")
-                            .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .callout, digits: true))
+                            .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout, digits: true))
                             .foregroundStyle(SharpitColor.slate)
                             .frame(minWidth: 16, alignment: .leading)
                         Text(step)
@@ -79,7 +79,7 @@ struct ExerciseHowToContent: View {
 
             VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
                 Text("À éviter")
-                    .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .callout))
+                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .callout))
                     .foregroundStyle(SharpitColor.foreground)
                 ForEach(howTo.mistakes, id: \.self) { mistake in
                     HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {

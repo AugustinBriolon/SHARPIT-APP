@@ -57,7 +57,7 @@ struct SteelAddFoodPage: View {
                 ways.padding(.top, SharpitSpacing.lg)
                 SteelAsk(lead: String(localized: "Parmi"), word: shelf.name + ".", choices: Shelf.allCases.map { option in
                     SteelChoice(title: option.name.capitalizedFirst, isChosen: option == shelf) { withAnimation(.smooth) { shelf = option } }
-                }, size: 22)
+                }, size: 19)
                 .padding(.top, SharpitSpacing.lg)
                 usual.padding(.top, SharpitSpacing.xs)
             }

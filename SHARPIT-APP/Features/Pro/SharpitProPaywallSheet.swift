@@ -33,7 +33,7 @@ struct SharpitProPaywallSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(sessions == nil ? String(localized: "Un plan qui suit ta forme") : String(localized: "Ta semaine est prête"))
-                    .font(SharpitTypography.system(size: 30, weight: .semibold, relativeTo: .largeTitle))
+                    .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .largeTitle))
                     .tracking(-0.6)
                     .foregroundStyle(SharpitColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
@@ -140,16 +140,16 @@ struct SharpitProPaywallSheet: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
                         .foregroundStyle(SharpitColor.foreground)
                     Text(detail)
-                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .footnote, digits: true))
+                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .footnote, digits: true))
                         .foregroundStyle(SharpitColor.slate)
                 }
                 Spacer(minLength: SharpitSpacing.xs)
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(price)
-                        .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
                         .foregroundStyle(SharpitColor.foreground)
                         .multilineTextAlignment(.trailing)
                     if let badge {

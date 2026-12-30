@@ -9,7 +9,7 @@ struct SteelHealthAsked: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             SteelItem(name: asked.question, mark: SteelEngraving(mark: .symbol(HealthGroundCatalog.entry(asked.key)?.symbolName ?? "heart"), ink: .rose, isLit: true)) {
-                GlassMenu(asked.said?.label.lowercasedFirst ?? String(localized: "comment ?"), size: 17, choices: asked.answers.map { option in
+                GlassMenu(asked.said?.label.lowercasedFirst ?? String(localized: "comment ?"), size: 16, choices: asked.answers.map { option in
                     SteelChoice(title: option.label, effect: option.detail, isChosen: option.id == asked.answered) { answer(option) }
                 })
                 // The menu keeps the label it opened from while it closes: a new word is a new one.

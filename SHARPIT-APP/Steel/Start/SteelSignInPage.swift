@@ -187,7 +187,7 @@ struct SteelCodeSlots: View {
         return ZStack {
             SteelSlot(isNext: isWriting && index == digits.count, isProven: isProven)
             if index < digits.count {
-                Text(verbatim: String(digits[index])).font(SteelType.fixed(30, weight: .medium))
+                Text(verbatim: String(digits[index])).font(SteelType.fixed(34, weight: .medium))
                     .foregroundStyle(isProven ? .white : .primary)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }

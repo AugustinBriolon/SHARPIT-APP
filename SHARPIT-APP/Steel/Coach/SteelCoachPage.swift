@@ -187,7 +187,7 @@ struct SteelCoachPage: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(failure).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                                 // Not tied to the page: closing it must not cut the answer.
-                                if talk.canAskAgain { GlassWord(String(localized: "réessayer ?"), size: 17) { Task { await talk.askAgain() } } }
+                                if talk.canAskAgain { GlassWord(String(localized: "réessayer ?"), size: 16) { Task { await talk.askAgain() } } }
                             }
                             .transition(.opacity.animation(SharpitMotion.gated(.easeOut(duration: SharpitMotion.fadeDuration))))
                         }
@@ -385,7 +385,7 @@ private struct SteelCoachStart: View {
         VStack(alignment: .leading, spacing: 0) {
             SteelWordFlow {
                 SteelSentence(opening.lead)
-                if let word = opening.word, let question = opening.question { GlassWord(word, size: 30) { ask(question, opening.context) } }
+                if let word = opening.word, let question = opening.question { GlassWord(word, size: 26) { ask(question, opening.context) } }
             }
             .padding(.top, SharpitSpacing.md)
             .modifier(SteelComesIn(isHere: isHere, order: 0))

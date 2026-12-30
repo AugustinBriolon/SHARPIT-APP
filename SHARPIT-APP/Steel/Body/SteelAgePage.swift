@@ -19,7 +19,7 @@ struct SteelAgePage: View {
                 surer(age).padding(.top, SharpitSpacing.lg)
                 Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
             } else {
-                SteelSentence(BiologicalAgeReadout.requirements, size: 22).padding(.top, SharpitSpacing.xs)
+                SteelSentence(BiologicalAgeReadout.requirements, size: 19).padding(.top, SharpitSpacing.xs)
             }
         }
         .steelSheet(isPresented: $isImporting) {

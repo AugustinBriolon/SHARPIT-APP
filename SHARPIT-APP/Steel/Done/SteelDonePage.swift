@@ -407,8 +407,8 @@ struct SteelDonePage: View {
             let verdict = SteelComparison.verdict(analysis)
             VStack(alignment: .leading, spacing: 8) {
                 SteelWordFlow {
-                    SteelSentence(verdict.lead, size: 20)
-                    GlassWord(verdict.word, size: 17) { findings = analysis }
+                    SteelSentence(verdict.lead, size: 19)
+                    GlassWord(verdict.word, size: 16) { findings = analysis }
                 }
                 if let next = analysis.recommendation ?? analysis.summary {
                     Text(next).font(SteelType.font(16)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
@@ -421,10 +421,10 @@ struct SteelDonePage: View {
             .steelPush(item: $findings) { SteelFindingsPage(analysis: $0, small: moment(recording)) }
         } else if let narrative = detail.narrativeAnalysis {
             VStack(alignment: .leading, spacing: 8) {
-                Text(narrative.headline).font(SteelType.font(17, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(narrative.headline).font(SteelType.font(16, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 Text(narrative.narrative).font(SteelType.font(16)).lineSpacing(3).lineLimit(showsWords ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
-                if !showsWords { GlassWord(String(localized: "Lire la suite"), size: 17) { withAnimation(.smooth) { showsWords = true } } }
+                if !showsWords { GlassWord(String(localized: "Lire la suite"), size: 16) { withAnimation(.smooth) { showsWords = true } } }
             }
         } else if detail.plannedSession?.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) == true {
             Text("Ton coach lit ta séance.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
@@ -443,7 +443,7 @@ struct SteelDonePage: View {
             if let health = store.health { SteelHealthAsked(asked: health) { answer in withAnimation(.snappy) { store.answerHealth(answer) } }.environment(\.steelIsLastRow, store.pains.isEmpty) }
             ForEach(store.pains) { pain in
                 SteelItem(name: pain.zone.title, note: pain.standing, mark: SteelEngraving(mark: .symbol("bandage.fill"), ink: .rose, isLit: true)) {
-                    GlassWord(String(localized: "comment ?"), size: 17) { checking = pain }
+                    GlassWord(String(localized: "comment ?"), size: 16) { checking = pain }
                 }
                 .environment(\.steelIsLastRow, pain.id == store.pains.last?.id)
             }

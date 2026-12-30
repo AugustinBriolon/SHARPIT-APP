@@ -965,7 +965,7 @@ struct GuidedStrengthWorkoutView: View {
                 .foregroundStyle(SharpitColor.slate)
                 .accessibilityHidden(true)
             Text(value)
-                .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline, digits: true))
+                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .subheadline, digits: true))
                 .foregroundStyle(SharpitColor.foreground)
                 .contentTransition(.numericText())
         }
@@ -998,7 +998,7 @@ struct GuidedStrengthWorkoutView: View {
                         HStack(spacing: 4) {
                             // One line, cut at its end: the full name is on its sheet.
                             Text(group.name)
-                                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                                 .foregroundStyle(SharpitColor.slate)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -1015,7 +1015,7 @@ struct GuidedStrengthWorkoutView: View {
                                     .foregroundStyle(SharpitColor.slate)
                             }
                         }
-                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title, digits: true))
+                        .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title, digits: true))
                         .tracking(-0.5)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -1122,7 +1122,7 @@ struct GuidedStrengthWorkoutView: View {
                 }
                 .buttonStyle(.sharpitPressable)
             }
-            .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+            .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
             .foregroundStyle(SharpitColor.foreground)
             .padding(.bottom, -SharpitSpacing.xs)
         }
@@ -1187,7 +1187,7 @@ struct GuidedStrengthWorkoutView: View {
                         pairedPicture(set, inHand: inHand)
                     } else {
                     Text(set.kind.badge ?? "\(set.setNumber)")
-                        .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .body, digits: true))
+                        .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
                         .foregroundStyle(set.kind.status?.foreground ?? setNumberInk(isDone: set.isDone, inHand: inHand))
                         .frame(width: 32, height: 32)
                         .background(Circle().fill(set.kind.status?.fill ?? (inHand ? SharpitColor.foreground : Color.clear)))
@@ -1317,7 +1317,7 @@ struct GuidedStrengthWorkoutView: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             TextField(placeholder, text: text)
                 .sharpitKeyboard(keyboard)
-                .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
                 .foregroundStyle(SharpitColor.foreground)
                 .multilineTextAlignment(.trailing)
                 // Sized to its figure, so figure and unit sit together in the middle of the capsule
@@ -1326,7 +1326,7 @@ struct GuidedStrengthWorkoutView: View {
                 .focused($focusedField, equals: focus)
                 .accessibilityLabel(accessibility)
             Text(unit)
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                 .foregroundStyle(SharpitColor.slate)
                 .lineLimit(1)
                 .fixedSize()
@@ -1390,7 +1390,7 @@ struct GuidedStrengthWorkoutView: View {
                 // The level's word and what it means; height reserved so a turn never moves the page.
                 VStack(spacing: SharpitSpacing.xs) {
                     Text(rpe.flatMap(SessionEffortReadout.word) ?? String(localized: "Tourne la jauge"))
-                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
+                        .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title))
                         .foregroundStyle(rpe == nil ? SharpitColor.slate : SharpitColor.foreground)
                     Text(GuidedStrengthReadout.effortMeaning(rpe) ?? " ")
                         .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
@@ -1471,14 +1471,14 @@ struct GuidedStrengthWorkoutView: View {
                                     .multilineTextAlignment(.leading)
                                 if let effort = efforts[name] {
                                     Text(effort.hint)
-                                        .font(SharpitTypography.system(size: 13, weight: .regular, relativeTo: .caption))
+                                        .font(SharpitTypography.system(size: 14, weight: .regular, relativeTo: .caption))
                                         .foregroundStyle(SharpitColor.slate)
                                         .multilineTextAlignment(.leading)
                                 }
                             }
                             Spacer(minLength: SharpitSpacing.xs)
                             Text(efforts[name]?.label ?? String(localized: "Noter"))
-                                .font(SharpitTypography.system(size: 15, weight: .semibold, relativeTo: .subheadline))
+                                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .subheadline))
                                 .foregroundStyle(efforts[name] == nil ? SharpitColor.slate : SharpitColor.foreground)
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.system(size: 11, weight: .semibold))
@@ -1504,7 +1504,7 @@ struct GuidedStrengthWorkoutView: View {
             SessionFeelingPicker(selection: feeling) { feeling = $0 }
             // Reserve height so selecting doesn't jump the layout (CLS).
             Text(feeling?.hint ?? " ")
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                 .foregroundStyle(SharpitColor.slate)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1523,7 +1523,7 @@ struct GuidedStrengthWorkoutView: View {
                 VStack(spacing: SharpitSpacing.sm) {
                     GuidedSessionSavedSeal()
                     Text(session.title)
-                        .font(SharpitTypography.system(size: 28, weight: .semibold, relativeTo: .title))
+                        .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title))
                         .tracking(-0.5)
                         .foregroundStyle(SharpitColor.foreground)
                         .multilineTextAlignment(.center)
@@ -1549,11 +1549,11 @@ struct GuidedStrengthWorkoutView: View {
                             ExerciseThumbView(catalogId: exercise.catalogId, name: exercise.name, size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(exercise.name)
-                                    .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body))
+                                    .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body))
                                     .foregroundStyle(SharpitColor.foreground)
                                 ForEach(Array(exercise.lines.enumerated()), id: \.offset) { _, line in
                                     Text(line)
-                                        .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
+                                        .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline, digits: true))
                                         .foregroundStyle(SharpitColor.slate)
                                 }
                             }
@@ -1620,7 +1620,7 @@ struct GuidedStrengthWorkoutView: View {
                                 .font(SharpitTypography.meta)
                                 .foregroundStyle(SharpitColor.slate)
                             Text(figure.1)
-                                .font(SharpitTypography.system(size: 22, weight: .semibold, relativeTo: .title3, digits: true))
+                                .font(SharpitTypography.system(size: 26, weight: .semibold, relativeTo: .title3, digits: true))
                                 .foregroundStyle(SharpitColor.foreground)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -2119,7 +2119,7 @@ private struct GuidedSessionStat: View {
                         .foregroundStyle(SharpitColor.foreground)
                         .contentTransition(.numericText(countsDown: countsDown))
                 }
-                .font(SharpitTypography.system(size: 17, weight: .semibold, relativeTo: .body, digits: true))
+                .font(SharpitTypography.system(size: 16, weight: .semibold, relativeTo: .body, digits: true))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .fixedSize()

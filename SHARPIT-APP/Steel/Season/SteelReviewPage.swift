@@ -29,7 +29,7 @@ struct SteelReviewPage: View {
     var body: some View {
         SteelLeaf(small: small, width: .wide) {
             switch store.phase {
-            case .loading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, SharpitSpacing.xs)
+            case .loading: SteelSentence(String(localized: "Je lis ton bilan"), size: 26).padding(.top, SharpitSpacing.xs)
             case .loaded(let review): said(review)
             case .empty:
                 ask(String(localized: "Pas encore de bilan,"), store.isWriting ? String(localized: "je l’écris…") : String(localized: "écris-le.")) { Task { await store.write() } }
@@ -37,7 +37,7 @@ struct SteelReviewPage: View {
             case .proRequired:
                 ask(String(localized: "Ton coach relit ta semaine avec"), "SharpIt Pro.") { showsPaywall = true }
             case .failed where review != nil: if let review { said(review) }
-            case .failed where isReading: SteelSentence(String(localized: "Je lis ton bilan"), size: 30).padding(.top, SharpitSpacing.xs)
+            case .failed where isReading: SteelSentence(String(localized: "Je lis ton bilan"), size: 26).padding(.top, SharpitSpacing.xs)
             case .failed(let message):
                 ask(String(localized: "Je n’arrive pas à le lire,"), String(localized: "réessayer ?")) { Task { await store.load() } }
                 Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
@@ -65,7 +65,7 @@ struct SteelReviewPage: View {
     private func ask(_ lead: String, _ word: String, action: @escaping () -> Void) -> some View {
         SteelWordFlow {
             SteelSentence(lead)
-            GlassWord(word, size: 30, action: action).disabled(store.isWriting)
+            GlassWord(word, size: 26, action: action).disabled(store.isWriting)
         }
         .padding(.top, SharpitSpacing.xs)
     }
@@ -154,7 +154,7 @@ struct SteelReviewPage: View {
         let shares = (stats.byType ?? []).filter { $0.durationMin > 0 }.sorted { $0.durationMin > $1.durationMin }
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if let minutes = stats.totalDurationMin, minutes > 0 { SteelSentence(SteelWords.duration(Int(minutes.rounded())), size: 54).lineLimit(1).minimumScaleFactor(0.6) }
+                if let minutes = stats.totalDurationMin, minutes > 0 { SteelSentence(SteelWords.duration(Int(minutes.rounded())), size: 48).lineLimit(1).minimumScaleFactor(0.6) }
                 Spacer(minLength: 0)
                 if let load = stats.totalLoad { Text("\(Int(load.rounded())) de charge").font(SteelType.label).foregroundStyle(SharpitColor.slate) }
             }
@@ -223,7 +223,7 @@ private struct SteelAdvice: View {
     var body: some View {
         SteelWordFlow {
             SteelSentence(lead)
-            GlassWord(word, size: 30) { isOpen = true }.steelPopover(isPresented: $isOpen, width: 330) {
+            GlassWord(word, size: 26) { isOpen = true }.steelPopover(isPresented: $isOpen, width: 330) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Pour la suivante").font(SteelType.note).foregroundStyle(SharpitColor.slate)
                     ForEach(advice, id: \.self) { Text($0).font(SteelType.label).fixedSize(horizontal: false, vertical: true) }

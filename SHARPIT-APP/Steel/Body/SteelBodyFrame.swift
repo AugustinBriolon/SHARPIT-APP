@@ -36,9 +36,9 @@ struct SteelCause: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(name).font(SteelType.font(17, weight: .medium))
+                Text(name).font(SteelType.font(16, weight: .medium))
                 Spacer(minLength: 12)
-                Text(value).font(SteelType.font(17, weight: .semibold)).contentTransition(.numericText())
+                Text(value).font(SteelType.font(16, weight: .semibold)).contentTransition(.numericText())
             }
             SteelMarks(ink: ink.color, place: place, usual: usual).frame(height: 18)
             if !note.isEmpty { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
@@ -71,7 +71,7 @@ struct SteelSetting: View {
     var body: some View {
         SteelItem(name: name) {
             HStack(spacing: 8) {
-                Text(value).font(SteelType.font(17)).foregroundStyle(SharpitColor.slate)
+                Text(value).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate)
             }
         }

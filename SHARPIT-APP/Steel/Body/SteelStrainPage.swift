@@ -27,7 +27,7 @@ struct SteelStrainPage: View {
         if let effort {
             SteelSides(lift: 28) {
             SteelAnswer(value: EffortReadout.strain(effort.strain.score), of: String(localized: "sur \(EffortReadout.strainScale)")) {
-                SteelWhy(lead: "", word: word(effort).capitalizedStart, reasons: reasons(effort), size: 22)
+                SteelWhy(lead: "", word: word(effort).capitalizedStart, reasons: reasons(effort), size: 19)
             }
             scale(effort).padding(.top, SharpitSpacing.sm)
             warnings(effort, day)
@@ -109,7 +109,7 @@ struct SteelStrainPage: View {
         if let first = read.first {
             SteelWhy(
                 lead: String(localized: "Ce qui te fatigue le plus :"), word: first.label.lowercasedFirst + ".",
-                reasons: read.map { ($0.label, [$0.intensity, $0.score.map { String(localized: "\(Int($0.rounded())) sur 100") }].compactMap(\.self).joined(separator: ", ")) }, size: 22
+                reasons: read.map { ($0.label, [$0.intensity, $0.score.map { String(localized: "\(Int($0.rounded())) sur 100") }].compactMap(\.self).joined(separator: ", ")) }, size: 19
             )
             .padding(.top, SharpitSpacing.xl)
         }
@@ -157,7 +157,7 @@ struct SteelStrainPage: View {
                     (String(localized: "Forme de fond : \(Int(last.ctl.rounded()))"), String(localized: "\(Int(first.ctl.rounded())) le \(SteelSeasonWords.day(TrainingDayId.date(first.date) ?? .now))")),
                     (String(localized: "Fatigue : \(Int(last.atl.rounded()))"), String(localized: "Tes sept derniers jours")),
                     (String(localized: "Fraîcheur : \(TrainingLoadReadout.signed(last.tsb))"), last.tsb >= 0 ? String(localized: "Tu as de la marge") : String(localized: "Tu portes de la fatigue")),
-                ], size: 22)
+                ], size: 19)
                 SteelTwoLines(first: points.map(\.ctl), second: points.map(\.atl)).frame(height: 130).padding(.top, SharpitSpacing.sm)
                 SteelEnds(from: SteelBodyWords.shortDay(TrainingDayId.date(first.date) ?? .now), to: SteelBodyWords.shortDay(TrainingDayId.date(last.date) ?? .now)).padding(.top, SharpitSpacing.xxs)
                 HStack(spacing: 20) {

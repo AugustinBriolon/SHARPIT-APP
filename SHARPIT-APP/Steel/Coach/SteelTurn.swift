@@ -254,7 +254,7 @@ private struct SteelProseBlock: View, Equatable {
 
     var body: some View {
         switch block {
-        case .heading(let level, let text): prose(text).font(SteelType.font(level < 3 ? 21 : 18, weight: .medium, relativeTo: .title3)).tracking(-0.5).padding(.top, SharpitSpacing.xs)
+        case .heading(let level, let text): prose(text).font(SteelType.font(level < 3 ? 19 : 16, weight: .medium, relativeTo: .title3)).tracking(-0.5).padding(.top, SharpitSpacing.xs)
         case .paragraph(let text): prose(text).font(SteelType.label).lineSpacing(4)
         case .bulleted(let items): list(items) { _ in "•" }
         case .numbered(let items): list(items) { "\($0 + 1)." }
@@ -313,7 +313,7 @@ struct SteelQuestions: View {
         VStack(alignment: .leading, spacing: 18) {
             ForEach(Array(questions.questions.enumerated()), id: \.offset) { index, item in
                 VStack(alignment: .leading, spacing: 2) {
-                    SteelSentence(item.question, size: 22)
+                    SteelSentence(item.question, size: 19)
                     ForEach(item.choices, id: \.self) { choice in
                         let isChosen = answers[index] == choice
                         Button {

@@ -96,7 +96,7 @@ struct ExerciseProgressionContent: View {
             }
             if sessions.isEmpty {
                 Text("Aucune série enregistrée sur cet exercice.")
-                    .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline))
+                    .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(SharpitColor.slate)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -155,7 +155,7 @@ struct ExerciseProgressionContent: View {
     private func sessionRow(_ session: V1ExerciseSession) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: SharpitSpacing.sm) {
             Text(ExerciseProgressionReadout.day(session.date))
-                .font(SharpitTypography.system(size: 15, weight: .regular, relativeTo: .subheadline, digits: true))
+                .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .subheadline, digits: true))
                 .foregroundStyle(SharpitColor.slate)
                 .frame(width: 72, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {

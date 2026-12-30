@@ -143,7 +143,7 @@ struct SteelLiftRow<Trailing: View>: View {
             layout {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(SteelLiftWords.name(name)).font(SteelType.row).tracking(-0.4).lineLimit(2)
-                    if let note { Text(note).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
+                    if let note { Text(note).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate) }
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)

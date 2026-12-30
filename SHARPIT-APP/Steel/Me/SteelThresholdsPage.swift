@@ -30,7 +30,7 @@ struct SteelThresholdsPage: View {
             .padding(.top, SharpitSpacing.md)
             SteelAsk(lead: String(localized: "Ton bassin fait"), word: athlete.defaultPoolLengthM.map { "\($0) m." } ?? String(localized: "combien ?"), choices: [25, 50].map { length in
                 SteelChoice(title: "\(length) m", isChosen: athlete.defaultPoolLengthM == length) { store.set { $0.set(.defaultPoolLengthM, int: length) } }
-            }, size: 22)
+            }, size: 19)
             .padding(.top, SharpitSpacing.md)
             heart(athlete).padding(.top, SharpitSpacing.xl)
             tests
@@ -87,7 +87,7 @@ struct SteelThresholdsPage: View {
                     Toggle(isOn: Binding(get: { store.suggestions.isAccepted(change.field) }, set: { _ in store.suggestions.toggle(change.field) })) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(change.label).font(SteelType.row).tracking(-0.4)
-                            Text(String(localized: "\(change.to), au lieu de \(change.from)")).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                            Text(String(localized: "\(change.to), au lieu de \(change.from)")).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -105,8 +105,8 @@ struct SteelThresholdsPage: View {
             HStack(spacing: 14) {
                 SteelEngraving(mark: .symbol(sport.steelSymbol), ink: sport.steelInk, isLit: isLit && value != nil, size: 32).frame(width: 38).opacity(isLit ? 1 : 0)
                 VStack(alignment: .leading, spacing: -1) {
-                    Text(value ?? String(localized: "à dire")).font(SteelType.font(28, weight: .medium, relativeTo: .title)).tracking(-1).contentTransition(.numericText())
-                    Text(name).font(SteelType.font(13, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
+                    Text(value ?? String(localized: "à dire")).font(SteelType.font(26, weight: .medium, relativeTo: .title)).tracking(-1).contentTransition(.numericText())
+                    Text(name).font(SteelType.font(14, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate)
                 }
                 Spacer(minLength: 0)
             }
@@ -132,11 +132,11 @@ struct SteelThresholdsPage: View {
         let bounds = HrZoneBounds.bpm(method, maxHr: athlete.maxHr, lthr: athlete.lthr, restingHr: nil)
         return VStack(alignment: .leading, spacing: 0) {
             SteelWordFlow {
-                SteelSentence(String(localized: "Ton cœur monte à"), size: 24)
-                GlassWord(athlete.maxHr.map { "\($0)," } ?? String(localized: "combien ?"), size: 24) { asking = .top }
+                SteelSentence(String(localized: "Ton cœur monte à"), size: 19)
+                GlassWord(athlete.maxHr.map { "\($0)," } ?? String(localized: "combien ?"), size: 19) { asking = .top }
                     .steelRule(String(localized: "Ton cœur au plus haut"), value: whole(.maxHr, athlete.maxHr, 185), in: 120...230, isPresented: isAsking(.top))
-                SteelSentence(String(localized: "et tient une heure à"), size: 24)
-                GlassWord(athlete.lthr.map { "\($0)." } ?? String(localized: "combien ?"), size: 24) { asking = .heart }
+                SteelSentence(String(localized: "et tient une heure à"), size: 19)
+                GlassWord(athlete.lthr.map { "\($0)." } ?? String(localized: "combien ?"), size: 19) { asking = .heart }
                     .steelRule(String(localized: "Ton cœur sur une heure"), value: whole(.lthr, athlete.lthr, 165), in: 100...215, isPresented: isAsking(.heart))
             }
             .disabled(!store.isRead)
@@ -158,7 +158,7 @@ struct SteelThresholdsPage: View {
                     SteelChoice(title: String(localized: "À partir d'aujourd'hui")) { store.set { $0.setHrZoneMethod(option, scope: .fromToday) } },
                     SteelChoice(title: String(localized: "À tout l'historique")) { store.set { $0.setHrZoneMethod(option, scope: .history) } },
                 ])
-            }, size: 22)
+            }, size: 19)
             .padding(.top, SharpitSpacing.md)
             if method != .lthr, athlete.maxHr == nil { Text("Renseigne ta FC max pour utiliser cette méthode.").steelProse() }
             if method == .hrReserve { Text("La réserve part de ta FC de repos, lue sur ta montre.").steelProse() }
@@ -261,14 +261,14 @@ struct SteelTestPage: View {
         SteelLeaf(small: String(localized: "\(SteelTestWords.name(result.testId)), \(ThresholdTestReadout.dayLabel(result.date))")) {
             if result.needsSwimTimes {
                 SteelWordFlow {
-                    SteelSentence(String(localized: "400 m en"), size: 30)
+                    SteelSentence(String(localized: "400 m en"), size: 26)
                     time($four, isFour: true)
-                    SteelSentence(String(localized: "et 200 m en"), size: 30)
+                    SteelSentence(String(localized: "et 200 m en"), size: 26)
                     time($two, isFour: false)
                 }
                 .padding(.top, SharpitSpacing.md)
             } else {
-                SteelSentence(result.measured == nil ? String(localized: "Je n’ai pas pu le lire.") : String(localized: "Voilà ce que tu tiens."), size: 30).padding(.top, SharpitSpacing.md)
+                SteelSentence(result.measured == nil ? String(localized: "Je n’ai pas pu le lire.") : String(localized: "Voilà ce que tu tiens."), size: 26).padding(.top, SharpitSpacing.md)
             }
             if !facts.isEmpty { SteelFacts(facts: facts).padding(.top, SharpitSpacing.xl) }
             if result.measured == nil, !result.needsSwimTimes {
@@ -292,7 +292,7 @@ struct SteelTestPage: View {
     private var swim: Double? { SteelTestWords.swimPace(four: seconds(four), two: seconds(two)) }
 
     private func time(_ text: Binding<String>, isFour: Bool) -> some View {
-        GlassWord(text.wrappedValue.isEmpty ? String(localized: "combien ?") : text.wrappedValue + (isFour ? "" : "."), size: 30) { asking = isFour }
+        GlassWord(text.wrappedValue.isEmpty ? String(localized: "combien ?") : text.wrappedValue + (isFour ? "" : "."), size: 26) { asking = isFour }
             .steelPopover(isPresented: Binding(get: { asking == isFour }, set: { if !$0, asking == isFour { asking = nil } })) {
                 SteelTextPanel(prompt: "6:52", text: text, keyboard: .numbersAndPunctuation)
             }

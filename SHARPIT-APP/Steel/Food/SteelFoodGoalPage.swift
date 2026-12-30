@@ -50,7 +50,7 @@ struct SteelFoodGoalPage: View {
                 part(.fat, grams: $fat, in: 0...400, share: $fatPct, end: ".")
             }
             .padding(.top, SharpitSpacing.xs)
-            GlassWord(isPercent ? String(localized: "en pourcentage") : String(localized: "en grammes"), size: 17) { withAnimation(.smooth) { turn() } }
+            GlassWord(isPercent ? String(localized: "en pourcentage") : String(localized: "en grammes"), size: 16) { withAnimation(.smooth) { turn() } }
                 .accessibilityHint("Change l’unité des trois parts")
                 .padding(.top, SharpitSpacing.md)
             if made > 0 {

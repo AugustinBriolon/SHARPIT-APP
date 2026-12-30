@@ -81,7 +81,7 @@ struct SteelBrickDonePage: View {
                 }
             )
             SteelFeelingAsk(feeling: store.feeling) { store.setFeeling($0) }
-            GlassWord(note.isEmpty ? String(localized: "Ajouter une note") : note, size: 20) { isNoting = true }
+            GlassWord(note.isEmpty ? String(localized: "Ajouter une note") : note, size: 19) { isNoting = true }
                 .steelPopover(isPresented: $isNoting) { SteelTextPanel(prompt: String(localized: "Ce que tu veux retenir"), text: $note, isLong: true) }
                 .onChange(of: isNoting) { _, isOpen in if !isOpen { store.setNotes(note) } }
                 .padding(.top, SharpitSpacing.sm)
