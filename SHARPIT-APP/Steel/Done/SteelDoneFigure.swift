@@ -32,8 +32,9 @@ nonisolated struct SteelDoneFigure: Equatable, Identifiable, Sendable {
         } else {
             figures += recording.measures.map { of($0, in: detail) }
         }
-        // Said by the heart's own card.
-        let known = recording.pulse == nil ? [] : [String(localized: "Cœur max"), String(localized: "Cœur au plus bas")]
+        // Said by a card of their own: the heart's lowest and highest, a hike's way down.
+        let known = (recording.pulse == nil ? [] : [String(localized: "Cœur max"), String(localized: "Cœur au plus bas")])
+            + (SteelDoneRule.descent(of: recording) == nil ? [] : [String(localized: "Descente")])
         for (value, name) in recording.figures + SteelDoneFacts.facts(of: recording) {
             let (label, unit) = named(name)
             if !known.contains(label), !figures.contains(where: { $0.name == label }) { figures.append(.init(label, value, unit: unit)) }
