@@ -71,14 +71,12 @@ nonisolated struct SteelMeasure: Identifiable, Equatable, Sendable {
         }
     }
 
-    /// The same line on its own scale, from its easiest to its hardest.
+    /// The same line on its own scale, from its easiest to its hardest, in its zones' own colours.
     var alone: SteelMeasure {
         guard !values.isEmpty else { return self }
         var copy = self
         copy.scale = SteelMeasureReading.spread(of: values, least: kind == .heart ? 14 : 30)
         copy.rise = values.map { Self.height($0, on: copy.scale) }
-        copy.heat = heat.map { max(0.5, $0) }
-        copy.hues = Hues(copy.heat)
         copy.marks = SteelMeasureReading.marks(on: copy.scale, of: kind)
         return copy
     }

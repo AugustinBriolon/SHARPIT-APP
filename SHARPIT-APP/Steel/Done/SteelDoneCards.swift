@@ -136,18 +136,20 @@ struct SteelZonesCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // As wide in every row, or the bars would not compare.
+        let clock: CGFloat = zones.contains { $0.seconds >= 3_600 } ? 58 : 42
         let heats = SteelZones.heats(zones.count), whole = max(1, zones.reduce(0) { $0 + $1.seconds })
         SteelDoneCard(title: title, symbol: symbol) {
             VStack(spacing: SharpitSpacing.sm) {
                 ForEach(Array(zones.enumerated().reversed()), id: \.element.id) { index, zone in
-                    row(index, zone, color: SteelColor.line(heats[index], isDark: colorScheme == .dark), share: zone.seconds / whole)
+                    row(index, zone, color: SteelColor.line(heats[index], isDark: colorScheme == .dark), share: zone.seconds / whole, clock: clock)
                 }
             }
         }
     }
 
-    private func row(_ index: Int, _ zone: V1ActivityAnalysis.Zone, color: Color, share: Double) -> some View {
-        HStack(spacing: SharpitSpacing.sm) {
+    private func row(_ index: Int, _ zone: V1ActivityAnalysis.Zone, color: Color, share: Double, clock: CGFloat) -> some View {
+        HStack(spacing: SharpitSpacing.xs) {
             Text(verbatim: "\(index + 1)").font(SteelType.font(16, weight: .semibold)).frame(minWidth: 12)
             VStack(alignment: .leading, spacing: 0) {
                 if zones.count == 5 { Text(SteelEffortReading.name(index)).font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)) }
@@ -155,8 +157,8 @@ struct SteelZonesCard: View {
             }
             .frame(width: typeSize.isAccessibilitySize ? 120 : 86, alignment: .leading)
             SteelShareBar(share: share, color: color)
-            Text("\(Int((share * 100).rounded())) %").font(SteelType.font(14, weight: .semibold, relativeTo: .subheadline)).frame(minWidth: 38, alignment: .trailing)
-            Text(SteelMeasureWords.clock(zone.seconds)).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(minWidth: 42, alignment: .trailing)
+            Text("\(Int((share * 100).rounded())) %").font(SteelType.font(14, weight: .semibold, relativeTo: .subheadline)).frame(width: 44, alignment: .trailing)
+            Text(SteelMeasureWords.clock(zone.seconds)).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: clock, alignment: .trailing)
         }
         .lineLimit(1).minimumScaleFactor(0.7).monospacedDigit()
         .opacity(zone.seconds < 1 ? 0.45 : 1)
