@@ -240,6 +240,15 @@ Fourth pass of 2026-12-30, one more commit (guidelines read the same day):
 | --- | --- | --- |
 | Jour says « Reste facile, allège ta séance. » when the verdict asks for less than a hard session | pass — reads a verdict already sent, opens pages already there, training advice and not medical | 2.1, 1.4.1 |
 
+Pass of 2026-12-30 on the page of a done session, since `cc362d28` (guidelines read the same day, last updated 2026-10-16):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| The page of a session is laid out in cards under four names | pass — display only, our own components, colours and drawings; no other app's asset, name or text | 2.1, 4.1, 5.2.1 |
+| « Récupération du cœur »: the biggest drop of the heart in one minute, worked out on the iPhone from the recording already read | pass — the card says how it is worked out and that it is no medical advice; nothing shown when the recording is too sparse; not judged | 1.4.1 |
+| « Effort mesuré » and « Répartition estimée » | pass — the share of time behind the word is shown, the muscles are said to be estimated | 1.4.1, 2.3.1 |
+| Nothing new is collected or sent | pass — no App Privacy change | 5.1.1, 5.1.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
