@@ -119,10 +119,9 @@ final class SteelDayStore {
             reads[day]?.beats = SteelBeat.read(kept)
             reads[day]?.battery = SteelBattery(kept)
         }
-        // Side by side: one after the other, the rings waited for Apple Health, then for the heart.
-        async let own: Void = readPhone(day)
-        async let served: Void = readServer(day)
-        _ = await (own, served)
+        // Beside, and never waited for: Apple Health may not answer, and what follows the day's read stood still with it.
+        Task { await readPhone(day) }
+        await readServer(day)
     }
 
     private func readPhone(_ day: String) async {
