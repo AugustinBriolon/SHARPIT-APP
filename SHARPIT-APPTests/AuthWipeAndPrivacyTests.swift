@@ -225,6 +225,10 @@ struct AuthWipeAndPrivacyTests {
         #expect(PushNotificationManager.destination(for: info) == .tab(.plan))
     }
 
+    @Test func nextGoalPushOpensTheGoals() {
+        #expect(PushNotificationManager.destination(for: ["url": "/goals"]) == .goals)
+    }
+
     @Test func pushUrlHttpSchemeIsIgnored() {
         let info: [AnyHashable: Any] = [
             "url": "http://sharpit.app/plan",

@@ -679,7 +679,7 @@ private struct SteelPages: View {
                 }
             }
         case .status:
-            SteelSheetRoot(detents: [.height(290), .large]) { SteelStatePage(store: day.status, day: day.today.isToday ? nil : day.today.dayId) }
+            SteelSheetRoot(detents: [.height(330), .large]) { SteelStatePage(store: day.status, day: day.today.isToday ? nil : day.today.dayId) { adapt($0) } }
         case .zone(let check):
             SteelSheetRoot(detents: [.medium, .large]) { SteelMorningCheckPage(check: check, tokenProvider: tokenProvider) { adapt($0) } }
         case .newSession:

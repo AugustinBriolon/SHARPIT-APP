@@ -165,6 +165,8 @@ final class PushNotificationManager {
     nonisolated static let catchUpPath = "/plan/catch-up"
     /// A post-session answer that calls for adapting (web ADR-153): the adapter, the reason said.
     nonisolated static let adaptPath = "/plan/adapt"
+    /// « Ta récupération est terminée » opens the season, where the next race is chosen (web ADR-250).
+    nonisolated static let goalsPath = "/goals"
     /// The next-morning check (web ADR-181, `MORNING_CHECK_PATH`).
     nonisolated static let morningCheckPath = "/zones/morning-check"
 
@@ -191,6 +193,7 @@ final class PushNotificationManager {
         switch path {
         case planGeneratorPath: return .planGenerator
         case weeklyReviewPath: return .weeklyReview
+        case goalsPath: return .goals
         case sourcesPath: return .settings(.sources)
         case thresholdsPath: return .settings(.thresholds)
         // Local day-check-in reminders — Journal lives under Résumé.

@@ -80129,6 +80129,38 @@
           }
         }
       }
+    },
+    "Adapter ma semaine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapt my week"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapter ma semaine"
+          }
+        }
+      }
+    },
+    "Je reprends l’entraînement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I’m back to training"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je reprends l’entraînement"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

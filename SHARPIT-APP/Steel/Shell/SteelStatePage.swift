@@ -6,11 +6,15 @@ struct SteelStatePage: View {
     let store: ActivityStatusStore
     /// A past day set after the fact; nil sets the current state.
     var day: String?
+    /// The plan read again after a stop: the page of changes, with what the coach is told.
+    let onAdapt: (String) -> Void
 
     @State private var chosen: ActivityStatusId
+    /// Back to « Actif » just now, and the server knows: the week written before the stop is offered again.
+    @State private var isBack = false
 
-    init(store: ActivityStatusStore, day: String?) {
-        (self.store, self.day) = (store, day)
+    init(store: ActivityStatusStore, day: String?, onAdapt: @escaping (String) -> Void = { _ in }) {
+        (self.store, self.day, self.onAdapt) = (store, day, onAdapt)
         _chosen = State(initialValue: store.status(on: day) ?? .active)
     }
 
@@ -23,6 +27,11 @@ struct SteelStatePage: View {
                 ForEach(ActivityStatusId.allCases, id: \.self, content: ball)
             }
             .padding(.top, SharpitSpacing.lg)
+            if isBack {
+                SteelSoftButton(String(localized: "Adapter ma semaine"), symbol: "calendar") { onAdapt(String(localized: "Je reprends l’entraînement")) }
+                    .padding(.top, SharpitSpacing.lg)
+                    .transition(.opacity)
+            }
             if case .failed(let message) = store.phase {
                 Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md)
             }
@@ -52,9 +61,14 @@ struct SteelStatePage: View {
 
     private func set(_ state: ActivityStatusId) {
         guard state != chosen else { return }
-        withAnimation(.snappy) { chosen = state }
+        let isReturn = day == nil && state == .active
+        withAnimation(.snappy) { (chosen, isBack) = (state, false) }
         Task {
-            if let day { await store.apply(status: state, on: day) } else { await store.apply(status: state, retention: .untilModified) }
+            if let day { await store.apply(status: state, on: day) } else {
+                await store.apply(status: state, retention: .untilModified)
+                // Not on a refused write: the week would be written for an athlete still ill.
+                if isReturn, store.phase == .ready, chosen == .active { withAnimation(.snappy) { isBack = true } }
+            }
         }
     }
 }
