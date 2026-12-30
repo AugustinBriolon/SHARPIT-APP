@@ -214,6 +214,13 @@ Second pass of 2026-12-29 on the day's decision, the one commit since `9d0a86f2`
 | A session's check is green or gold, with « Comme prévu », in place of a percent; softer haptics under the grip | pass — display only | 2.1 |
 | The morning notification's buttons are reworded | pass — still no health figure in them | 4.5.4 |
 
+Pass of 2026-12-30 on gaps, corners and row arrows, the one commit since build `202612292106` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Gaps, corners, row arrows and two touch targets follow the design system | pass — display only, nothing new asked, sent or sold | 2.1 |
+| The subscription page moves by a few points | pass — prices, renewal terms, « Restaurer », terms and privacy still shown, seen on screen | 3.1.2 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
