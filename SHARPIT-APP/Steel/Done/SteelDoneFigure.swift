@@ -22,7 +22,7 @@ nonisolated struct SteelDoneFigure: Equatable, Identifiable, Sendable {
 
     /// Every figure of a session: how long and how far first, then what its sport is read by.
     @MainActor
-    static func all(of recording: SteelRecording) -> [SteelDoneFigure] {
+    static func all(of recording: SteelRecording, usualDay: Double? = nil) -> [SteelDoneFigure] {
         let detail = recording.detail
         var figures: [SteelDoneFigure] = []
         if let seconds = detail.raceAnalysis?.total.seconds ?? detail.duration { figures.append(.init(String(localized: "Durée"), SteelMeasureWords.clock(seconds))) }
@@ -30,14 +30,19 @@ nonisolated struct SteelDoneFigure: Equatable, Identifiable, Sendable {
         if detail.isLift {
             figures += lifted(detail)
         } else {
-            figures += recording.measures.map { of($0, in: detail) }
+            // The heart's own card says its mean; a pool has always read it beside the pace.
+            figures += recording.measures.filter { ($0.kind != .heart || recording.pulse == nil || detail.type == .swim) && !($0.kind == .pace && detail.type == .hike) }.map { of($0, in: detail) }
         }
-        // Said by a card of their own: the heart's lowest and highest, a hike's way down.
-        let known = (recording.pulse == nil ? [] : [String(localized: "Cœur max"), String(localized: "Cœur au plus bas")])
-            + (SteelDoneRule.descent(of: recording) == nil ? [] : [String(localized: "Descente")])
+        // Said by the heart's own card.
+        let known = recording.pulse == nil ? [] : [String(localized: "Cœur max"), String(localized: "Cœur au plus bas")]
         for (value, name) in recording.figures + SteelDoneFacts.facts(of: recording) {
             let (label, unit) = named(name)
             if !known.contains(label), !figures.contains(where: { $0.name == label }) { figures.append(.init(label, value, unit: unit)) }
+        }
+        if detail.type == .hike, let top = recording.measure(.climb)?.values.max() { figures.append(.init(String(localized: "Point haut"), Int(top.rounded()).formatted(.number.locale(AppLanguage.locale)), unit: "m")) }
+        if let load = detail.load, load > 0 {
+            let times = SteelDoneRule.loadRatio(of: recording, usualDay: usualDay).map { $0.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)) }
+            figures.append(.init(String(localized: "Charge"), "\(Int(load.rounded()))", unit: times.map { String(localized: "\($0) × d’habitude") }))
         }
         return figures
     }
@@ -46,16 +51,18 @@ nonisolated struct SteelDoneFigure: Equatable, Identifiable, Sendable {
     private static func lifted(_ detail: V1ActivityDetail) -> [SteelDoneFigure] {
         let report = SteelLiftReport(detail.strengthSets)
         var figures: [SteelDoneFigure] = []
+        if !report.lines.isEmpty { figures.append(.init(String(localized: "Exercices"), "\(report.lines.count)")) }
         if report.sets > 0 { figures.append(.init(String(localized: "Séries"), "\(report.sets)")) }
         if report.kilograms > 0 { figures.append(.init(String(localized: "Volume soulevé"), GuidedStrengthSetTarget.volumeFigure(report.kilograms), unit: "kg")) }
-        if let heart = detail.avgHr, heart > 0 { figures.append(.init(String(localized: "Cœur moyen"), "\(Int(heart.rounded()))", unit: "bpm")) }
         return figures
     }
 
     private static func of(_ measure: SteelMeasure, in detail: V1ActivityDetail) -> SteelDoneFigure {
         switch measure.kind {
         case .distance:
-            guard detail.type == .swim, let metres = detail.distanceM else { return .init(String(localized: "Distance"), measure.total) }
+            guard let metres = detail.distanceM else { return .init(String(localized: "Distance"), measure.total) }
+            if detail.type == .run, metres >= 1_000 { return .init(String(localized: "Distance"), (metres / 1_000).formatted(.number.precision(.fractionLength(0...2)).locale(AppLanguage.locale)), unit: "km") }
+            guard detail.type == .swim else { return .init(String(localized: "Distance"), measure.total) }
             // A pool is counted in metres: « 1,9 km » lost a length.
             return .init(String(localized: "Distance"), Int(metres.rounded()).formatted(.number.locale(AppLanguage.locale)), unit: "m")
         case .pace: return .init(String(localized: "Allure moyenne"), measure.total, unit: "/km")

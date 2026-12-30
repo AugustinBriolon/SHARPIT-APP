@@ -22,7 +22,7 @@ struct SteelLegsTrack: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SteelTrack(parts: legs.map { .init(amount: $0.seconds, color: SteelColor.heat($0.sport.map(Self.heat) ?? 0.34).opacity(picked == nil || picked == $0.id ? 1 : 0.3)) }, height: 34)
+            SteelTrack(parts: legs.map { .init(amount: $0.seconds, color: ($0.sport?.steelInk.color ?? SharpitColor.slate).opacity(picked == nil || picked == $0.id ? 1 : 0.3)) }, height: 34)
             VStack(spacing: 0) { ForEach(legs) { row($0).opacity(picked == nil || pickable.contains($0.id) ? 1 : 0.45) } }
         }
     }
@@ -41,16 +41,6 @@ struct SteelLegsTrack: View {
             Button { open(id) } label: { item }.buttonStyle(.plain)
         } else {
             item
-        }
-    }
-
-    /// One tint of the temper a sport, near its own ink.
-    private static func heat(_ sport: V1ActivityType) -> Double {
-        switch sport {
-        case .swim: 1
-        case .bike: 0.56
-        case .strength: 0.79
-        default: 0.7
         }
     }
 }

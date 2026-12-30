@@ -117,13 +117,11 @@ struct SteelMuscleSign: View {
     let muscle: Muscle
     let percent: Int
     var side: CGFloat = 44
-    /// One colour whatever was asked, where a length already says how much.
-    var ink: Color?
 
     var body: some View {
         let front = MuscleFreshnessReadout.showsFront(muscle), frame = MuscleFreshnessReadout.frame(of: muscle, front: front)
         let scale = side / (max(frame.width, frame.height) * 1.6)
-        MuscleFigure(front: front) { drawn, _ in drawn == muscle ? ink ?? SteelColor.heat(SteelFreshness.heat(percent)) : nil }
+        MuscleFigure(front: front) { drawn, _ in drawn == muscle ? SteelColor.heat(SteelFreshness.heat(percent)) : nil }
             .frame(width: 100 * scale, height: 200 * scale)
             .offset(x: side / 2 - frame.midX * scale, y: side / 2 - frame.midY * scale)
             .frame(width: side, height: side, alignment: .topLeading)

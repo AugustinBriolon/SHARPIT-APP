@@ -4,7 +4,16 @@ extension View {
     /// Lays a page on the app's own sheet colour, its text in ink.
     /// A page of cards stands on the tinted ground they lift from (`docs/adr/0109`).
     func steelPage(isOfCards: Bool = false) -> some View {
-        foregroundStyle(SharpitColor.foreground).background { (isOfCards ? SharpitElevatedColor.groupedCanvas : SharpitColor.card).ignoresSafeArea() }
+        foregroundStyle(SharpitColor.foreground).background {
+            if isOfCards {
+                // A touch of night at the head, gone before the first figures.
+                SharpitElevatedColor.groupedCanvas
+                    .overlay(alignment: .top) { LinearGradient(colors: [SharpitColor.pillarSleep.opacity(0.13), .clear], startPoint: .top, endPoint: .bottom).frame(height: 400) }
+                    .ignoresSafeArea()
+            } else {
+                SharpitColor.card.ignoresSafeArea()
+            }
+        }
     }
 
     /// What answers a touch: the system's glass, which lights and stretches under the finger.

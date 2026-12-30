@@ -252,21 +252,6 @@ struct SteelSessionTests {
         }
     }
 
-    @Test("A swim's work leaves out a warm-up of the same length")
-    func theWarmUpIsNotWork() {
-        var start = 0.0
-        let lengths = [122.0, 108, 109, 111].flatMap { pace -> [V1SwimLength] in
-            let swum = (0..<8).map { _ -> V1SwimLength in
-                defer { start += pace / 2 }
-                return V1SwimLength(startSec: start, durationSec: pace / 2, distanceM: 50, active: true, strokes: 20, stroke: nil)
-            }
-            defer { start += 30 }
-            return swum + [V1SwimLength(startSec: start, durationSec: 30, distanceM: 0, active: false, strokes: nil, stroke: nil)]
-        }
-        #expect(SteelSwimReading.mainSets(SwimReadout.intervals(lengths))?.compactMap(\.paceSecPer100m).map { Int($0.rounded()) } == [108, 109, 111])
-        #expect(SteelSwimReading.mainSets([]) == nil)
-    }
-
     @Test("The cadence is a measure of its own, in both feet whatever the recording counts")
     func theCadenceIsRead() throws {
         let run = try recording(metrics: #""distanceM":6000,"avgHr":150,"cadence":162"#, cadence: 81)
@@ -302,8 +287,11 @@ struct SteelSessionTests {
         #expect(figures.prefix(3).map(\.name) == ["Durée", "Distance", "Allure moyenne"])
         #expect(figures.prefix(3).map(\.value) == ["30:00", "6", "5:00"] && figures.prefix(3).map(\.unit) == [nil, "km", "/km"])
         #expect(figures.contains { $0.name == "Énergie" && $0.value == "410" && $0.unit == "kcal" })
-        // The load has its rule, and the heart's own card its highest.
-        #expect(!figures.contains { $0.value == "47" || $0.name == "Cœur max" })
+        // The heart's own card says its mean and its highest.
+        #expect(!figures.contains { $0.name == "Cœur moyen" || $0.name == "Cœur max" })
+        // The load stands against a usual day when there is one.
+        #expect(figures.last == SteelDoneFigure("Charge", "40"))
+        #expect(SteelDoneFigure.all(of: run, usualDay: 20).last?.unit == "2 × d’habitude")
     }
 
     @Test("A figure leaves its unit, a number with a gap in it stays whole")
@@ -360,21 +348,22 @@ struct SteelSessionTests {
         }
     }
 
-    @Test("Every sport is read in the same four groups, each card once, and only the session's own changes")
+    @Test("Every sport is read in the same groups, each card once, and only the session's own changes")
     func theCardsHaveAnOrder() {
-        func parts(_ type: V1ActivityType, isLift: Bool = false) -> [SteelDonePart] { SteelDoneGroup.allCases.flatMap { $0.parts(of: type, isLift: isLift) } }
+        func parts(_ type: V1ActivityType, isLift: Bool = false) -> [SteelDonePart] { SteelDoneGroup.order(isLift: isLift).flatMap { $0.parts(of: type, isLift: isLift) } }
         for type in [V1ActivityType.run, .bike, .swim, .hike, .triathlon, .strength, .other] {
             let all = parts(type)
             #expect(Set(all).count == all.count && all.first == .felt)
-            #expect(Set(all).isSuperset(of: [.plan, .effort, .figures, .coach, .lines, .heart, .zones, .recovery, .muscles, .routines, .notes, .goal]))
-            // The heart only drifts from a pace.
-            #expect(SteelDoneGroup.heart.parts(of: type, isLift: false) == [.heart, .zones, .recovery] + ([.run, .bike, .triathlon].contains(type) ? [.drift] : []))
+            #expect(Set(all).isSuperset(of: [.plan, .effort, .figures, .coach, .heart, .zones, .recovery, .muscles, .routines, .notes, .goal]))
         }
         #expect(parts(.swim).contains(.lanes) && parts(.bike).contains(.powerZones) && parts(.run).contains(.kilometres) && parts(.hike).contains(.descent))
-        let lift = SteelDoneGroup.session.parts(of: .strength, isLift: true)
-        #expect(lift.last == .exercises && !lift.contains(.lines))
+        // Weights: their exercises, then the muscles before the heart, and no effort read on its zones.
+        let lift = parts(.strength, isLift: true)
+        #expect(lift.contains(.exercises) && !lift.contains(.effort) && !lift.contains(.lines))
+        #expect(lift.firstIndex(of: .muscles)! < lift.firstIndex(of: .heart)!)
+        #expect(parts(.run).firstIndex(of: .heart)! < parts(.run).firstIndex(of: .muscles)!)
         // One sport of a race: what was measured, and nothing said of the whole.
-        #expect(parts(.bike).filter { !$0.isOfTheWhole } == [.effort, .figures, .lines, .powerZones, .kilometres, .heart, .zones, .recovery, .drift])
+        #expect(parts(.bike).filter { !$0.isOfTheWhole } == [.effort, .figures, .lines, .powerZones, .kilometres, .heart, .zones, .recovery])
     }
 
     @Test("Each face is the one under the finger, and a finger gone away answers nothing")

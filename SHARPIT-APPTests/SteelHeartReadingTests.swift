@@ -46,11 +46,11 @@ struct SteelHeartReadingTests {
     func theEffortIsNamed() throws {
         // The athlete's swim of 2026-12-30: 1:43, 9:55, 27:27, 3:10, nothing.
         let swim = try #require(SteelEffortReading(zones([103, 595, 1_647, 190, 0])))
-        #expect(swim.level == 2 && swim.zone == 3 && swim.name == "Modéré" && swim.why == "72 % du temps en zone 3 ou plus")
+        #expect(swim.level == 2 && swim.zone == 3 && swim.name == "Effort modéré" && swim.why == "72 % du temps en zone 3 ou plus")
         let intervals = try #require(SteelEffortReading(zones([600, 1_200, 600, 0, 1_200])))
-        #expect(intervals.name == "Maximal")
+        #expect(intervals.name == "Effort maximal")
         let walk = try #require(SteelEffortReading(zones([3_600, 0, 0, 0, 0])))
-        #expect(walk.level == 0 && walk.name == "Très facile" && walk.why == "Presque tout en zone 1")
+        #expect(walk.level == 0 && walk.name == "Effort très facile" && walk.why == "Presque tout en zone 1")
         #expect(SteelEffortReading(zones([0, 0, 0, 0, 0])) == nil && SteelEffortReading([]) == nil)
         // Seven zones of power are named on the same five words.
         #expect(SteelEffortReading(zones([0, 0, 0, 0, 0, 0, 60]))?.level == 4)

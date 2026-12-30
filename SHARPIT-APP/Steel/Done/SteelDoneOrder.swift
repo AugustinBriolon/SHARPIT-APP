@@ -1,17 +1,20 @@
 import Foundation
 
-/// The four things a session is read for, always in this order whatever the sport (`docs/adr/0109`).
-nonisolated enum SteelDoneGroup: CaseIterable, Hashable, Sendable {
+/// The four things a session is read for (`docs/adr/0109`).
+nonisolated enum SteelDoneGroup: Hashable, Sendable {
     case felt, session, heart, muscles
     /// What surrounds it: the routines, the athlete's own notes, what it was for.
     case around
 
-    var title: String? {
+    /// The same order whatever the sport; a lift is looked at for its muscles before its heart.
+    static func order(isLift: Bool) -> [SteelDoneGroup] { isLift ? [.felt, .session, .muscles, .heart, .around] : [.felt, .session, .heart, .muscles, .around] }
+
+    func title(of type: V1ActivityType) -> String? {
         switch self {
-        case .felt: String(localized: "Ton ressenti")
-        case .session: String(localized: "Ta séance")
-        case .heart: String(localized: "Ton cœur")
-        case .muscles: String(localized: "Tes muscles")
+        case .felt: String(localized: "Ressenti")
+        case .session: type == .triathlon ? String(localized: "Détails de la course") : String(localized: "Détails de la séance")
+        case .heart: String(localized: "Cœur")
+        case .muscles: String(localized: "Muscles")
         case .around: nil
         }
     }
@@ -19,9 +22,9 @@ nonisolated enum SteelDoneGroup: CaseIterable, Hashable, Sendable {
     func parts(of type: V1ActivityType, isLift: Bool) -> [SteelDonePart] {
         switch self {
         case .felt: [.felt, .pains]
-        case .session: [.plan, .effort, .figures, .coach] + Self.measured(type, isLift: isLift)
-        // A drift is the heart leaving the pace: nothing without one.
-        case .heart: [.heart, .zones, .recovery] + (!isLift && [.run, .bike, .triathlon].contains(type) ? [.drift] : [])
+        // Weights are not read on the heart's zones.
+        case .session: [.plan] + (isLift ? [] : [.effort]) + [.figures, .coach] + Self.measured(type, isLift: isLift)
+        case .heart: [.heart, .zones, .recovery]
         case .muscles: [.muscles]
         case .around: [.routines, .notes, .goal]
         }
@@ -33,10 +36,14 @@ nonisolated enum SteelDoneGroup: CaseIterable, Hashable, Sendable {
         if isLift { return [.exercises] }
         return switch type {
         case .run: [.lines, .kilometres]
-        case .bike, .triathlon, .strength, .other: [.lines, .powerZones, .kilometres]
-        case .swim: [.lanes, .regularity, .lines]
+        case .bike: [.lines, .powerZones, .kilometres]
+        // A pool's sets say its pace; without them, its line does.
+        case .swim: [.lanes, .lines]
         // A hike is its relief.
-        case .hike: [.lines, .descent, .kilometres]
+        case .hike: [.lines, .descent]
+        // A race is read sport by sport, from its legs.
+        case .triathlon: []
+        case .strength, .other: [.lines]
         }
     }
 }
@@ -45,13 +52,13 @@ nonisolated enum SteelDoneGroup: CaseIterable, Hashable, Sendable {
 nonisolated enum SteelDonePart: Hashable, Sendable {
     case felt, pains
     case plan, effort, figures, coach
-    /// The sets of a swim, and how even they were.
-    case lanes, regularity
+    /// The sets of a swim.
+    case lanes
     case exercises
     /// Every line but the heart's.
     case lines
     case powerZones, descent, kilometres
-    case heart, zones, recovery, drift
+    case heart, zones, recovery
     case muscles
     case routines, notes, goal
 

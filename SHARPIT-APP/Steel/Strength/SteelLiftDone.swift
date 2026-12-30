@@ -67,10 +67,11 @@ struct SteelLiftLines: View {
 
     var body: some View {
         let records = records
-        VStack(spacing: 2) {
+        VStack(spacing: 0) {
             ForEach(report.lines + report.missed) { line in
+                CliniqueDivider()
                 Button { looked = line } label: {
-                    SteelLiftRow(name: line.name, catalogId: line.catalogId) {
+                    SteelLiftRow(name: line.name, catalogId: line.catalogId, size: 46) {
                         VStack(alignment: .trailing, spacing: 1) {
                             Text(line.done).font(SteelType.font(16, weight: .medium)).tracking(-0.3).monospacedDigit().multilineTextAlignment(.trailing)
                             if let reference = line.reference { Text(reference).font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.trailing) }

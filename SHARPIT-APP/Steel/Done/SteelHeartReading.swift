@@ -91,15 +91,13 @@ nonisolated struct SteelEffortReading: Equatable, Sendable {
         return nil
     }
 
-    var name: String { Self.name(level) }
-
-    static func name(_ level: Int) -> String {
+    var name: String {
         switch level {
-        case ..<1: String(localized: "Très facile")
-        case 1: String(localized: "Facile")
-        case 2: String(localized: "Modéré")
-        case 3: String(localized: "Dur")
-        default: String(localized: "Maximal")
+        case ..<1: String(localized: "Effort très facile")
+        case 1: String(localized: "Effort facile")
+        case 2: String(localized: "Effort modéré")
+        case 3: String(localized: "Effort dur")
+        default: String(localized: "Effort maximal")
         }
     }
 

@@ -79,6 +79,7 @@ struct SteelRacedLegs: View {
                             }
                         }
                     }
+                    .environment(\.steelIsLastRow, true)
                 }
             }
         }

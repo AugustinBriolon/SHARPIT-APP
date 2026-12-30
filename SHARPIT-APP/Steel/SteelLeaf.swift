@@ -214,20 +214,16 @@ struct SteelWideRule: View {
     let place: Double?
     let usual: ClosedRange<Double>
     let ink: SteelInk
-    /// Off where a card already says it.
-    var isNamed = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if isNamed { Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
             Text(value).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).contentTransition(.numericText()).padding(.top, 1)
             SteelMarks(ink: ink.color, place: place, usual: usual).frame(height: 20).padding(.top, SharpitSpacing.xs)
             Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(name)
-        .accessibilityValue("\(value), \(note)")
     }
 
     /// A session's load against a usual day's, which stands at 1.

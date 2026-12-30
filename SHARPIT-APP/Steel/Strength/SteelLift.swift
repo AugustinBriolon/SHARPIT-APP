@@ -132,13 +132,14 @@ struct SteelLiftRow<Trailing: View>: View {
     let name: String
     var catalogId: String?
     var note: String?
+    var size: CGFloat = 64
     @ViewBuilder let trailing: Trailing
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
         HStack(spacing: 14) {
-            ExerciseThumbView(catalogId: catalogId, name: name, size: 64)
+            ExerciseThumbView(catalogId: catalogId, name: name, size: size)
             layout {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(SteelLiftWords.name(name)).font(SteelType.row).tracking(-0.4).lineLimit(2)
@@ -149,7 +150,7 @@ struct SteelLiftRow<Trailing: View>: View {
                 trailing.layoutPriority(1)
             }
         }
-        .frame(minHeight: 80)
+        .frame(minHeight: size + 16)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }

@@ -12,6 +12,10 @@ struct SteelChart: View {
     var ghost: SteelTrace.Ghost?
     var finger: Double?
     var tall: CGFloat = 150
+    /// The hour it began at: the axis then says hours, not minutes.
+    var starts: Date?
+    /// A colour a mark, when each is where a zone begins.
+    var inks: [Color] = []
     /// Where the finger stands in the session; nil once it leaves.
     let move: (Double?) -> Void
 
@@ -47,12 +51,12 @@ struct SteelChart: View {
     private var rules: some View {
         let marks = morph.to?.marks ?? []
         return Canvas { context, size in
-            for mark in marks {
+            for (index, mark) in marks.enumerated() {
                 let y = SteelTrace.head + tall * (1 - mark.rise)
                 var line = Path()
                 line.move(to: CGPoint(x: 0, y: y))
                 line.addLine(to: CGPoint(x: size.width - Self.labels, y: y))
-                context.stroke(line, with: .color(SharpitColor.slate.opacity(0.28)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
+                context.stroke(line, with: .color(inks.indices.contains(index) ? inks[index].opacity(0.6) : SharpitColor.slate.opacity(0.28)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
                 context.draw(Text(mark.label).font(SteelType.fixed(11)).foregroundStyle(SharpitColor.slate), at: CGPoint(x: size.width, y: y), anchor: .trailing)
             }
         }
@@ -61,15 +65,17 @@ struct SteelChart: View {
 
     private var times: some View {
         HStack {
-            Text(verbatim: "0")
+            Text(said(0))
             Spacer()
-            Text(Self.minutes(seconds / 2))
+            Text(said(seconds / 2))
             Spacer()
-            Text(Self.minutes(seconds))
+            Text(said(seconds))
         }
         .font(SteelType.caption).foregroundStyle(SharpitColor.slate).monospacedDigit()
         .accessibilityHidden(true)
     }
+
+    private func said(_ after: Double) -> String { starts.map { SteelMomentLines.hour(of: $0.addingTimeInterval(after)) } ?? (after > 0 ? Self.minutes(after) : "0") }
 
     static func minutes(_ seconds: Double) -> String { SteelWords.duration(Int((seconds / 60).rounded())) }
 }
@@ -137,16 +143,6 @@ extension SteelMeasure.Kind {
         case .power: String(localized: "Puissance")
         case .climb: String(localized: "Relief")
         case .cadence: String(localized: "Cadence")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .heart: "heart"
-        case .pace, .swimPace, .speed, .distance: "speedometer"
-        case .power: "bolt"
-        case .climb: "mountain.2"
-        case .cadence: "metronome"
         }
     }
 }

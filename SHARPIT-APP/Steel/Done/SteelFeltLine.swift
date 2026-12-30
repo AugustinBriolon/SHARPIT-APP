@@ -55,19 +55,23 @@ struct SteelFeltLine: View {
 
     private func seat(_ ask: Ask) -> some View {
         let chosen = chosen(ask)
-        return HStack(spacing: 8) {
-            Text(ask.name).font(SteelType.font(16, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
+        return HStack(spacing: SharpitSpacing.sm) {
             ZStack {
-                Circle().fill(SharpitColor.tile)
+                Circle().fill(SteelShareBar.track)
                 if let chosen {
-                    Text(verbatim: ask.faces[chosen].emoji).font(.system(size: 30)).id(chosen).transition(.scale(scale: 0.4).combined(with: .opacity))
+                    Text(verbatim: ask.faces[chosen].emoji).font(.system(size: 27)).id(chosen).transition(.scale(scale: 0.4).combined(with: .opacity))
                 } else {
-                    Image(systemName: "plus").font(.system(size: 17, weight: .semibold)).foregroundStyle(SharpitColor.slate)
+                    Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).foregroundStyle(SharpitColor.slate)
                 }
             }
             .frame(width: SteelFeltArc.seat, height: SteelFeltArc.seat)
             .opacity(open == ask ? 0.35 : 1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(ask.name).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
+                Text(chosen.map { ask.faces[$0].name } ?? String(localized: "À noter")).font(SteelType.row).contentTransition(.opacity)
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -135,8 +139,8 @@ nonisolated struct SteelFeltArc: Equatable {
     var width: CGFloat
     var hangs = false
 
-    static let seat: CGFloat = 52
-    static let gap: CGFloat = 20
+    static let seat: CGFloat = 46
+    static let gap: CGFloat = 12
     static let count = 5
 
     /// The middle of a face, from the line's own corner.
@@ -147,7 +151,7 @@ nonisolated struct SteelFeltArc: Equatable {
     }
 
     func seat(of ask: SteelFeltLine.Ask) -> CGPoint {
-        CGPoint(x: (ask == .effort ? (width - Self.gap) / 2 : width) - Self.seat / 2, y: Self.seat / 2)
+        CGPoint(x: (ask == .effort ? 0 : (width + Self.gap) / 2) + Self.seat / 2, y: Self.seat / 2)
     }
 
     func ask(at x: CGFloat) -> SteelFeltLine.Ask { x < width / 2 ? .effort : .feeling }

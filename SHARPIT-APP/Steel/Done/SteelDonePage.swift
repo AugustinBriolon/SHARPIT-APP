@@ -51,18 +51,16 @@ struct SteelDonePage: View {
                         record
                         reached(recording)
                     }
+                    let order = SteelDoneGroup.order(isLift: recording.detail.isLift)
                     SteelSides {
-                        if let race = store.recording, SteelRace.legs(of: race.detail).count > 1 {
-                            SteelDoneCard(title: String(localized: "Tes étapes"), symbol: "flag.checkered") {
-                                SteelRacedLegs(recording: race, picked: $leg) { open(.activity($0)) }
-                            }
-                            .padding(.top, SharpitSpacing.lg)
-                        }
                         // A panel opens over what stands below its word.
                         group(.felt, of: recording).zIndex(1)
+                        if let race = store.recording, SteelRace.legs(of: race.detail).count > 1 {
+                            SteelCardGroup(title: String(localized: "Tes étapes")) { SteelDoneCard { SteelRacedLegs(recording: race, picked: $leg) { open(.activity($0)) } } }
+                        }
                         group(.session, of: recording)
                     } trailing: {
-                        ForEach([SteelDoneGroup.heart, .muscles, .around], id: \.self) { group($0, of: recording) }
+                        ForEach(order.dropFirst(2), id: \.self) { group($0, of: recording) }
                     }
                 } else if let failure = store.failure {
                     SteelWordFlow {
@@ -75,7 +73,10 @@ struct SteelDonePage: View {
                     SteelDonePending()
                 }
             }
+            // Cards stand nearer the edges than words do.
+            .padding(.horizontal, -SharpitSpacing.xs)
             .steelColumn(.wide)
+            .environment(\.sharpitElevation, .sheet)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }
@@ -162,7 +163,8 @@ struct SteelDonePage: View {
     private func head(_ recording: SteelRecording) -> some View {
         let detail = recording.detail, name = detail.said.name
         return VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            SteelSportTile(sport: detail.face, type: detail.type, size: 56, isGlass: true)
+            Image(systemName: detail.face.symbol == detail.type.steelSymbol ? detail.type.symbolName : detail.face.symbol).font(.system(size: 29, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 62, height: 62).background(hue(of: detail).mix(with: .black, by: 0.18), in: .circle).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 // With a third of ink, a hue is read as text on both grounds.
                 if name != detail.face.label { Text(detail.face.label).font(SteelType.row).foregroundStyle(hue(of: detail).mix(with: SharpitColor.foreground, by: 0.35)) }
@@ -263,23 +265,22 @@ struct SteelDonePage: View {
     /// The heart has a card of its own.
     private func lines(of recording: SteelRecording) -> [SteelMeasure] { recording.detail.isLift ? [] : recording.lines.filter { $0.kind != .heart } }
 
-    /// One line at a time, and the way to all of them.
+    /// One line at a time; a hike has its relief alone.
     @ViewBuilder
     private func graph(_ recording: SteelRecording) -> some View {
-        let lines = lines(of: recording), ink = hue(of: recording.detail)
+        let all = lines(of: recording), ink = hue(of: recording.detail)
+        // The line that says the effort comes first.
+        let lines = recording.detail.type == .hike ? all.filter { $0.kind == .climb } : all.filter { $0.kind == recording.opening } + all.filter { $0.kind != recording.opening }
         if let line = lines.first(where: { $0.kind == shown }) ?? lines.first {
-            SteelDoneCard(title: lines.count > 1 ? String(localized: "Tes graphiques") : line.kind.name, symbol: lines.count > 1 ? "chart.xyaxis.line" : line.kind.symbol) {
+            SteelDoneCard(title: lines.count > 1 ? String(localized: "Graphiques") : line.kind.name) {
                 if lines.count > 1 { SteelLinePicker(lines: lines, shown: line.kind, pick: show) }
-                SteelReadLine(recording: recording, measure: line, held: held)
                 SteelDeferred {
                     SteelDoneLine(
                         recording: recording, measure: line, morph: SteelMorph(from: lines.first { $0.kind == from }?.inked(ink), to: line.inked(ink)), blend: line.kind == shown ? blend : 1,
                         ghost: ghost(of: line, in: recording), held: held
                     )
                 }
-            } accessory: {
-                if recording.lines.count > 1 { SteelExpandButton(name: String(localized: "Toutes les courbes")) { leaf = .lines }.padding(.vertical, -SharpitSpacing.xs) }
-            }
+            } accessory: { SteelReadMoment(recording: recording, measure: line, held: held) }
         }
     }
 
@@ -319,7 +320,7 @@ struct SteelDonePage: View {
     private func group(_ group: SteelDoneGroup, of recording: SteelRecording) -> some View {
         let parts = group.parts(of: recording.detail.type, isLift: recording.detail.isLift).filter { (leg == nil || !$0.isOfTheWhole) && has($0, recording) }
         if !parts.isEmpty {
-            SteelCardGroup(title: group.title) {
+            SteelCardGroup(title: group.title(of: recording.detail.type)) {
                 ForEach(Array(parts.enumerated()), id: \.element) { index, part in card(part, of: recording).zIndex(Double(parts.count - index)) }
             }
         }
@@ -331,18 +332,16 @@ struct SteelDonePage: View {
         case .felt, .figures, .coach: true
         case .pains: !store.pains.isEmpty || store.adaptFocus != nil || store.health != nil
         case .plan: detail.plannedSession?.analysis?.complianceScore != nil
-        case .effort: effort(of: recording) != nil || (detail.load ?? 0) > 0
+        case .effort: effort(of: recording) != nil
         case .lanes: !recording.swim.isEmpty
-        case .regularity: SteelDoneRule.regularity(of: recording) != nil
         case .exercises: !detail.strengthSets.isEmpty || store.asked != nil
-        case .lines: !lines(of: recording).isEmpty
+        case .lines: !lines(of: recording).isEmpty && !(detail.type == .swim && !recording.swim.isEmpty)
         case .powerZones: !recording.powerZones.isEmpty
         case .descent: SteelDoneRule.descent(of: recording) != nil
         case .kilometres: !recording.splits.isEmpty
         case .heart: recording.measure(.heart)?.isDrawn == true
         case .zones: !recording.heartZones.isEmpty
         case .recovery: recording.recovery != nil
-        case .drift: SteelDoneRule.drift(of: recording) != nil
         case .muscles: !muscles(of: detail).isEmpty
         case .routines: store.routines.map(SessionRoutinesReadout.hasMoves) == true
         case .notes: detail.notes?.isEmpty == false
@@ -350,8 +349,8 @@ struct SteelDonePage: View {
         }
     }
 
-    /// The heart is read the same in every sport; a ride without it is read on its power.
-    private func effort(of recording: SteelRecording) -> SteelEffortReading? { SteelEffortReading(recording.heartZones) ?? SteelEffortReading(recording.powerZones) }
+    /// A ride is read on its power when it has one, any other session on the heart.
+    private func effort(of recording: SteelRecording) -> SteelEffortReading? { SteelEffortReading(recording.powerZones) ?? SteelEffortReading(recording.heartZones) }
 
     private func muscles(of detail: V1ActivityDetail) -> [SteelMuscleLoad.Portion] {
         SteelMuscleLoad.portions(of: detail.isLift ? SteelMuscleLoad.of(detail.strengthSets) : SteelMuscleLoad.of(detail.type))
@@ -367,14 +366,13 @@ struct SteelDonePage: View {
             if let score = detail.plannedSession?.analysis?.complianceScore {
                 SteelDoneCard { SteelScore(score: Int(score.rounded()), why: store.asked.flatMap { SteelComparison.why(recording, asked: $0) }) }
             }
-        case .effort: SteelEffortCard(effort: effort(of: recording), load: SteelDoneRule.load(of: recording, usualDay: usualDay), bareLoad: detail.load.flatMap { $0 > 0 ? $0 : nil })
-        case .figures: SteelFiguresCard(figures: SteelDoneFigure.all(of: recording))
-        case .coach: SteelDoneCard(title: String(localized: "L’avis du coach"), symbol: "text.bubble") { reading(recording) }
+        case .effort: if let effort = effort(of: recording) { SteelEffortCard(effort: effort) }
+        case .figures: SteelFiguresCard(figures: SteelDoneFigure.all(of: recording, usualDay: usualDay))
+        case .coach: SteelDoneCard(title: String(localized: "Avis du coach")) { reading(recording) }
         case .lanes:
-            SteelDoneCard(title: String(localized: "Tes blocs"), symbol: "list.bullet") { SteelSwimLanes(recording: recording) } accessory: { Text("aux 100 m").font(SteelType.note) }
-        case .regularity: ruled(SteelDoneRule.regularity(of: recording), symbol: "metronome")
+            SteelDoneCard(title: String(localized: "Tes blocs")) { SteelSwimLanes(recording: recording) } accessory: { Text("aux 100 m") }
         case .exercises:
-            SteelDoneCard(title: String(localized: "Tes exercices"), symbol: "dumbbell") {
+            SteelDoneCard(title: String(localized: "Exercices")) {
                 SteelLiftLines(
                     report: SteelLiftReport(
                         detail.strengthSets, asked: StrengthExerciseDraft.exercises(in: store.asked?.strengthPrescription), last: store.lastRecording?.detail.strengthSets ?? []
@@ -383,23 +381,22 @@ struct SteelDonePage: View {
                 )
             }
         case .lines: graph(recording)
-        case .powerZones: SteelZonesCard(title: String(localized: "Puissance par zone"), symbol: "bolt", zones: recording.powerZones, unit: "W")
-        case .descent: ruled(SteelDoneRule.descent(of: recording), symbol: "arrow.down.right")
+        case .powerZones: SteelZonesCard(title: String(localized: "Zones de puissance"), zones: recording.powerZones, unit: "W")
+        case .descent:
+            if let descent = SteelDoneRule.descent(of: recording) {
+                SteelDoneCard(title: String(localized: "Descente")) {
+                    SteelNamedMetres(metres: descent.metres, note: descent.note)
+                }
+            }
         case .kilometres: SteelKilometres(recording: recording, color: hue(of: detail))
-        case .heart: if let heart = recording.measure(.heart) { SteelHeartCard(recording: recording, heart: heart, ghost: ghost(of: heart, in: recording), held: held) }
-        case .zones: SteelZonesCard(title: String(localized: "Temps dans chaque zone"), symbol: "chart.bar", zones: recording.heartZones, unit: "bpm")
-        case .recovery: if let recovery = recording.recovery { SteelRecoveryCard(recovery: recovery, date: detail.date) }
-        case .drift: ruled(SteelDoneRule.drift(of: recording), symbol: "waveform.path.ecg")
-        case .muscles: SteelMusclesCard(shares: muscles(of: detail), color: hue(of: detail))
+        case .heart: if let heart = recording.measure(.heart) { SteelHeartCard(recording: recording, heart: heart, ghost: ghost(of: heart, in: recording), held: held, expand: recording.lines.count > 1 && !recording.detail.isLift ? { leaf = .lines } : nil) }
+        case .zones: SteelZonesCard(title: String(localized: "Zones de fréquence cardiaque"), zones: recording.heartZones, unit: "bpm")
+        case .recovery: if let recovery = recording.recovery { SteelRecoveryCard(recovery: recovery) }
+        case .muscles: SteelMusclesCard(shares: muscles(of: detail))
         case .routines: SteelDoneDoors(store: store, recording: recording, small: moment(recording))
-        case .notes: SteelDoneCard(title: String(localized: "Tes notes"), symbol: "note.text") { Text(detail.notes ?? "").font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }
+        case .notes: SteelDoneCard(title: String(localized: "Tes notes")) { Text(detail.notes ?? "").font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }
         case .goal: goal(detail)
         }
-    }
-
-    @ViewBuilder
-    private func ruled(_ rule: SteelWideRule?, symbol: String) -> some View {
-        if let rule { SteelDoneCard(title: rule.name, symbol: symbol) { rule } }
     }
 
     /// What the coach made of it, or the way to ask.
@@ -433,6 +430,7 @@ struct SteelDonePage: View {
             Text("Ton coach lit ta séance.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
         } else {
             VStack(alignment: .leading, spacing: 10) {
+                Text("Pas encore demandé pour cette séance.").font(SteelType.label)
                 SteelSoftButton(store.isAsking ? String(localized: "Ton coach lit ta séance") : String(localized: "Demander l’avis du coach")) { Task { await store.askCoach() } }
                     .disabled(store.isAsking).opacity(store.isAsking ? 0.6 : 1)
                 if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
@@ -459,7 +457,7 @@ struct SteelDonePage: View {
     @ViewBuilder
     private func goal(_ detail: V1ActivityDetail) -> some View {
         if let title = detail.goal?.title ?? detail.plannedSession?.goal?.title {
-            SteelDoneCard(title: detail.goal == nil ? String(localized: "Prépare") : String(localized: "Courue pour"), symbol: "target") { Text(title).font(SteelType.row).fixedSize(horizontal: false, vertical: true) }
+            SteelDoneCard(title: detail.goal == nil ? String(localized: "Prépare") : String(localized: "Courue pour")) { Text(title).font(SteelType.row).fixedSize(horizontal: false, vertical: true) }
         }
     }
 

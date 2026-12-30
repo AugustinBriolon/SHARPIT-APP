@@ -1,20 +1,20 @@
 import SwiftUI
 
-/// One question a card (`docs/adr/0109`): its sign and its name in slate, then the answer.
+/// One question a card (`docs/adr/0109`): its name in slate, then the answer.
 struct SteelDoneCard<Content: View, Accessory: View>: View {
     var title: String?
-    var symbol: String?
     @ViewBuilder let content: Content
     @ViewBuilder let accessory: Accessory
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            if let title {
+            if title != nil || Accessory.self != EmptyView.self {
                 HStack(spacing: SharpitSpacing.xs) {
-                    if let symbol { Image(systemName: symbol).font(.system(size: 14, weight: .medium)).frame(width: 20).accessibilityHidden(true) }
-                    Text(title).font(SteelType.note).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    accessory
+                    if let title {
+                        Text(title).font(SteelType.font(14, weight: .semibold, relativeTo: .subheadline)).accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                    }
+                    accessory.font(SteelType.note)
                 }
                 .foregroundStyle(SharpitColor.slate)
             }
@@ -27,8 +27,8 @@ struct SteelDoneCard<Content: View, Accessory: View>: View {
 }
 
 extension SteelDoneCard where Accessory == EmptyView {
-    init(title: String? = nil, symbol: String? = nil, @ViewBuilder content: () -> Content) {
-        self.init(title: title, symbol: symbol, content: content) { EmptyView() }
+    init(title: String? = nil, @ViewBuilder content: () -> Content) {
+        self.init(title: title, content: content) { EmptyView() }
     }
 }
 
@@ -39,10 +39,10 @@ struct SteelCardGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            if let title { Text(title).font(SteelType.font(22, weight: .semibold, relativeTo: .title2)).tracking(-0.3).accessibilityAddTraits(.isHeader) }
+            if let title { Text(title).font(SteelType.font(20, weight: .semibold, relativeTo: .title2)).tracking(-0.3).accessibilityAddTraits(.isHeader) }
             content
         }
-        .padding(.top, title == nil ? SharpitSpacing.sm : SharpitSpacing.xl)
+        .padding(.top, title == nil ? SharpitSpacing.sm : SharpitSpacing.lg)
     }
 }
 
@@ -50,30 +50,55 @@ struct SteelCardGroup<Content: View>: View {
 struct SteelShareBar: View {
     let share: Double
     let color: Color
+    var tall: CGFloat = 9
+
+    /// What is left to fill, seen on a lifted card as on a white one.
+    static let track = SharpitColor.slate.opacity(0.2)
 
     var body: some View {
         GeometryReader { proxy in
-            Capsule().fill(SharpitColor.divider)
-            if share > 0 { Capsule().fill(color).frame(width: max(8, proxy.size.width * min(1, share))) }
+            let corner = min(tall / 2, 7)
+            RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Self.track)
+            if share > 0 { RoundedRectangle(cornerRadius: corner, style: .continuous).fill(color).frame(width: max(tall / 2, proxy.size.width * min(1, share))) }
         }
-        .frame(height: 8)
+        .frame(height: tall)
         .accessibilityHidden(true)
+    }
+}
+
+/// A set, a kilometre: its name, how fast it was as a length, the figure, and what stands beside it.
+struct SteelBarRow: View {
+    let name: String
+    let share: Double
+    let color: Color
+    let figure: String
+    var beside: String?
+
+    var body: some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            Text(name).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: 46, alignment: .leading)
+            SteelShareBar(share: share, color: color, tall: 22)
+            Text(figure).font(SteelType.row).frame(width: 50, alignment: .trailing)
+            if let beside { Text(beside).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(width: 32, alignment: .trailing) }
+        }
+        .lineLimit(1).minimumScaleFactor(0.7).monospacedDigit()
+        .accessibilityElement(children: .combine)
     }
 }
 
 /// A figure under its name, its unit beside it in slate.
 struct SteelNamedFigure: View {
     let figure: SteelDoneFigure
-    var size: CGFloat = 23
+    var size: CGFloat = 24
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(figure.name).font(SteelType.note).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(figure.name).font(SteelType.font(13, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(figure.value).font(SteelType.font(size, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
                 if let unit = figure.unit { Text(unit).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
             }
-            .lineLimit(1).minimumScaleFactor(0.7).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.6).monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
