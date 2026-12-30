@@ -221,6 +221,12 @@ Pass of 2026-12-30 on gaps, corners and row arrows, the one commit since build `
 | Gaps, corners, row arrows and two touch targets follow the design system | pass — display only, nothing new asked, sent or sold | 2.1 |
 | The subscription page moves by a few points | pass — prices, renewal terms, « Restaurer », terms and privacy still shown, seen on screen | 3.1.2 |
 
+Second pass of 2026-12-30, the one commit since build `202612301301` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| « Donner un avis » shows an envelope in place of a pencil | pass — same page, nothing new asked, sent or sold | 2.1, 2.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
