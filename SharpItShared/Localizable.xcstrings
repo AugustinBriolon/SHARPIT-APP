@@ -80975,6 +80975,22 @@
           }
         }
       }
+    },
+    "Source : Garmin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source: Garmin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source : Garmin"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

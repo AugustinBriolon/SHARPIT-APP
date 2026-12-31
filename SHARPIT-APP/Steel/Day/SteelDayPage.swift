@@ -81,7 +81,7 @@ struct SteelDayPage: View {
         let heat = heat(of: sessions, on: day, hours: facts.hours)
         return
             VStack(alignment: .leading, spacing: 0) {
-            SteelSides(lift: 10) {
+            SteelSides(lift: 2) {
                 // Redrawn alone under the finger.
                 SteelDeferred {
                     let held = day == shown ? self.held.value : nil
@@ -108,10 +108,12 @@ struct SteelDayPage: View {
                 }
                 SteelGaugeRow(gauges: store.gauges(on: day).followed(features)) { kind in
                     open(.gauge(kind))
-                }.padding(.top, SharpitSpacing.xs)
-                SteelCredit().frame(maxWidth: .infinity, alignment: .trailing).padding(.top, SharpitSpacing.xs)
+                }
+                // In the corner the ring leaves empty: on a line of its own it pushed the session away.
+                .overlay(alignment: .topTrailing) { SteelCredit(saysSource: true).dynamicTypeSize(...DynamicTypeSize.large).alignmentGuide(.top) { $0[.bottom] + SharpitSpacing.xs } }
+                .padding(.top, SharpitSpacing.xs)
             } trailing: {
-                below(facts: facts, day: day).padding(.top, SharpitSpacing.xl)
+                below(facts: facts, day: day).padding(.top, SharpitSpacing.lg)
             }
                 if sizeClass == .regular { week(around: date(of: day)).padding(.top, 44) }
             }
