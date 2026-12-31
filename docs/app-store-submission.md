@@ -249,6 +249,13 @@ Pass of 2026-12-30 on the page of a done session, since `cc362d28` (guidelines r
 | « Effort modéré » and its ring, « Répartition estimée » | pass — the share of time behind the word is shown, the muscles are said to be estimated | 1.4.1, 2.3.1 |
 | Nothing new is collected or sent | pass — no App Privacy change | 5.1.1, 5.1.3 |
 
+Pass of 2026-12-31, the two commits since build `202612302155` (guidelines read the same day, last updated 2026-10-16):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Text has six sizes, the subscription page included | pass — display only; prices, renewal terms, « Restaurer », terms and privacy still shown, seen on screen | 2.1, 3.1.2 |
+| The day is read without waiting for Apple Health | pass — the same Health reads, nothing new asked, sent or kept | 2.1, 5.1.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
