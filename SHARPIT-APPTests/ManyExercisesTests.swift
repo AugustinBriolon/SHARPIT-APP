@@ -8,7 +8,7 @@ import Testing
         let entries = ExerciseMediaCatalog.browse
         #expect(entries.count > 1000)
         let sets: [JSONValue] = entries.prefix(1000).enumerated().map { index, entry in
-            .object(["exercise": .string(entry.name), "exerciseCatalogId": .string(entry.id), "sets": .number(3), "reps": .number(10), "restSec": .number(90), "order": .number(Double(index))])
+            .object(["exercise": .string(entry.name), "exerciseCatalogId": .string(entry.catalogId ?? ""), "sets": .number(3), "reps": .number(10), "restSec": .number(90), "order": .number(Double(index))])
         }
         _ = ExerciseMotionLibrary.file
         let clock = ContinuousClock()
@@ -18,7 +18,7 @@ import Testing
         print("MANY made", made)
         #expect(made < .seconds(2))
 
-        let motions = entries.compactMap { ExerciseMotionLibrary.key(catalogId: $0.id) }
+        let motions = entries.compactMap { ExerciseMotionLibrary.key(catalogId: $0.catalogId, name: $0.name) }
         let body = try #require(MannequinBody.of(.man))
         var worst = Duration.zero, total = Duration.zero
         for (index, key) in motions.enumerated() {

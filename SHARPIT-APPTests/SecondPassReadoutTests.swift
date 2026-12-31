@@ -143,7 +143,8 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     #expect(ExercisePickerReadout.results(query: "", library: library).own.count == 2)
     let found = ExercisePickerReadout.results(query: "squat", library: library)
     #expect(found.own.map(\.name) == ["Squat bulgare"])
-    #expect(found.creatable == "squat")
+    #expect(found.creatable == nil, "« Squat » is one of ours")
+    #expect(ExercisePickerReadout.results(query: "squat du dimanche", library: library).creatable == "squat du dimanche")
     #expect(ExercisePickerReadout.results(query: "Squat Bulgare", library: library).creatable == nil)
     #expect(ExercisePickerReadout.results(query: "x", library: library).creatable == nil)
     #expect(ExercisePickerReadout.zoneNote("Tronc") == "Zone travaillée : Tronc")
@@ -171,10 +172,11 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
 }
 
 @Test func aSearchTypedInFrenchFindsTheCatalogsEnglishNames() {
-    func names(_ query: String) -> [String] { ExerciseMediaCatalog.search(query, limit: 200).map { $0.name.lowercased() } }
+    func names(_ query: String) -> [String] { ExerciseMediaCatalog.search(query, limit: 200).map { ExerciseMediaCatalog.normalize($0.name) } }
     // A French word reads as its English name…
     #expect(names("pompes").contains { $0.contains("push up") })
-    #expect(names("haltères").allSatisfy { $0.contains("dumbbell") || $0.contains("haltere") })
+    // (a goblet squat is one, under another of its spellings)
+    #expect(names("haltères").allSatisfy { $0.contains("dumbbell") || $0.contains("haltere") || $0 == "squat gobelet" })
     #expect(!names("haltères").isEmpty)
     // …a phrase as one movement, several words as all of them…
     #expect(names("soulevé de terre").contains { $0.contains("deadlift") })
@@ -183,6 +185,21 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     // …and English still finds what it found.
     #expect(names("dumbbell curl").contains { $0.contains("dumbbell") && $0.contains("curl") })
     #expect(names("zzzz").isEmpty)
+}
+
+@Test func theListFindsEveryNameTheCoachWrites() throws {
+    // « rotation thoracique » found nothing, and was offered as an exercise to create (2026-12-31).
+    for exercise in ExerciseLibrary.all {
+        let found = ExercisePickerReadout.results(query: exercise.name, library: [])
+        #expect(found.catalog.contains { $0.name == exercise.name }, "\(exercise.name)")
+        #expect(found.creatable == nil, "\(exercise.name)")
+    }
+    let rotation = try #require(ExercisePickerReadout.results(query: "rotation thoracique", library: []).catalog.first)
+    #expect(ExerciseMotionLibrary.key(catalogId: rotation.catalogId, name: rotation.name) == "thoracic-rotation")
+    // Another spelling leads to the one name, and none is listed twice.
+    #expect(ExerciseMediaCatalog.search("gobelet squat").first?.name == "Squat gobelet")
+    let names = ExerciseMediaCatalog.browse.map { ExerciseMediaCatalog.normalize($0.name) }
+    #expect(Set(names).count == names.count)
 }
 
 @Test func theGlossaryReadsPhrasesBeforeWordsAndPlurals() {

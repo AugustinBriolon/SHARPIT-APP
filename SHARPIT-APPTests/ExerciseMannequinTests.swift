@@ -246,18 +246,9 @@ import Testing
 }
 
 
-// The coach and the plan write only these names (SHARPIT-WEBAPP ADR-252): the fixture is the server's
-// `exercise-library.json`, copied when it changes.
-private struct LibraryExercise: Decodable {
-    let name: String
-    let catalogId: String?
-    let needs: [[String]]?
-    let gymOnly: Bool?
-}
-
-@Test func everyExerciseTheServerWritesIsDrawnWithTheGearItTakes() throws {
-    let url = try #require(Bundle.allBundles.lazy.compactMap { $0.url(forResource: "exercise-library", withExtension: "json") }.first)
-    let library = try JSONDecoder().decode([LibraryExercise].self, from: Data(contentsOf: url))
+// The coach and the plan write only these names (SHARPIT-WEBAPP ADR-252, `ExerciseLibrary`).
+@Test func everyExerciseTheServerWritesIsDrawnWithTheGearItTakes() {
+    let library = ExerciseLibrary.all
     #expect(library.count > 100)
     for exercise in library {
         let key = ExerciseMotionLibrary.key(catalogId: exercise.catalogId, name: exercise.name)

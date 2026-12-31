@@ -188,18 +188,49 @@ enum ExerciseMediaCatalog {
     struct Entry: Identifiable, Equatable, Sendable {
         let id: String
         let name: String
+        /// Nil for one of ours the catalog does not hold: its name alone finds its movement.
+        let catalogId: String?
+
+        init(id: String, name: String) {
+            self.id = id
+            self.name = name
+            catalogId = id
+        }
+
+        init(_ exercise: ExerciseLibrary) {
+            id = "library:" + exercise.name
+            name = exercise.name
+            catalogId = exercise.catalogId
+        }
+    }
+
+    /// Our own names, for who reads the app in French.
+    private static var library: [ExerciseLibrary] { AppLanguage.current == .english ? [] : ExerciseLibrary.all }
+    /// What the catalog lists under a name of ours already, by id or by spelling.
+    private static let libraryIds = Set(library.compactMap(\.catalogId))
+    private static let librarySpellings = Set(library.flatMap(\.spellings))
+
+    /// Ours whose name, or another spelling of it, holds every word typed: the names first.
+    private static func librarySearch(_ query: String) -> [Entry] {
+        let words = normalize(query).split(separator: " ")
+        guard !words.isEmpty else { return [] }
+        let found = library.compactMap { exercise in
+            exercise.spellings.firstIndex { spelling in words.allSatisfy { spelling.contains($0) } }.map { (exercise, $0) }
+        }
+        return found.filter { $0.1 == 0 }.map { Entry($0.0) } + found.filter { $0.1 > 0 }.map { Entry($0.0) }
     }
 
     /// The catalog's exercises whose name holds every word typed — as typed or under its English
     /// name (`ExerciseFrenchGlossary`), since the catalog is English and the athlete types French —
-    /// aliases first, one line per exercise. Empty for an empty query.
+    /// ours first, then aliases, one line per exercise. Empty for an empty query.
     static func search(_ query: String, limit: Int = 30) -> [Entry] {
         let words = ExerciseFrenchGlossary.alternatives(for: normalize(query))
         guard !words.isEmpty else { return [] }
-        var seen = Set<String>()
-        var found: [Entry] = []
+        var found = librarySearch(query)
+        // Listed under our name: the catalog's own for the same exercise would say it twice.
+        var seen = Set(found.compactMap(\.catalogId))
         for source in [index.aliases, index.names] {
-            for (name, id) in source.sorted(by: { $0.key < $1.key }) where !seen.contains(id) {
+            for (name, id) in source.sorted(by: { $0.key < $1.key }) where !seen.contains(id) && !librarySpellings.contains(name) {
                 guard words.allSatisfy({ spellings in spellings.contains { name.contains($0) } }) else { continue }
                 seen.insert(id)
                 found.append(Entry(id: id, name: name.prefix(1).uppercased() + name.dropFirst()))
@@ -212,10 +243,10 @@ enum ExerciseMediaCatalog {
     /// Every exercise of the catalog once, under its first alias when it has one (the French
     /// names are aliases; so are some English ones), for the picker's A-to-Z list. Built once: the index never changes while the app runs.
     static let browse: [Entry] = {
-        var seen = Set<String>()
-        var entries: [Entry] = []
+        var seen = libraryIds
+        var entries = library.map { Entry($0) }
         for source in [index.aliases, index.names] {
-            for (name, id) in source.sorted(by: { $0.key < $1.key }) where seen.insert(id).inserted {
+            for (name, id) in source.sorted(by: { $0.key < $1.key }) where !librarySpellings.contains(name) && seen.insert(id).inserted {
                 entries.append(Entry(id: id, name: name.prefix(1).uppercased() + name.dropFirst()))
             }
         }

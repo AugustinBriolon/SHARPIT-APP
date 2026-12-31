@@ -148,7 +148,7 @@ struct ExercisePickerSheet: View {
                         ForEach(browsed) { letter in
                             Section {
                                 ForEach(letter.entries) { entry in
-                                    row(entry.name, detail: nil, catalogId: entry.id) { pick(ExercisePick(name: entry.name, catalogId: entry.id)) }
+                                    row(entry.name, detail: nil, catalogId: entry.catalogId) { pick(ExercisePick(name: entry.name, catalogId: entry.catalogId)) }
                                     CliniqueDivider()
                                 }
                             } header: {
@@ -158,7 +158,7 @@ struct ExercisePickerSheet: View {
                         if !results.catalog.isEmpty {
                             section(String(localized: "Catalogue"))
                             ForEach(results.catalog) { entry in
-                                row(entry.name, detail: nil, catalogId: entry.id) { pick(ExercisePick(name: entry.name, catalogId: entry.id)) }
+                                row(entry.name, detail: nil, catalogId: entry.catalogId) { pick(ExercisePick(name: entry.name, catalogId: entry.catalogId)) }
                                 CliniqueDivider()
                             }
                         }
