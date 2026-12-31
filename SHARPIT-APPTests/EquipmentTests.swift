@@ -22,6 +22,20 @@ import UIKit
     #expect(dict["owned"] == .array([.string("run_track"), .string("bike_home_trainer")]))
 }
 
+@Test func theHeaviestDumbbellIsSentOnlyOnceSaid() throws {
+    func sent(_ equipment: V1AthleteEquipment) -> [String: JSONValue] {
+        var patch = AthleteProfilePatch()
+        patch.setEquipment(equipment)
+        guard case .object(let fields) = patch.fields["equipment"] else { return [:] }
+        return fields
+    }
+    #expect(sent(.init(strengthVenue: "home", owned: ["strength_dumbbells"], maxDumbbellKg: 21))["maxDumbbellKg"] == .number(21))
+    #expect(sent(.init(strengthVenue: "home", owned: ["strength_dumbbells"])).keys.contains("maxDumbbellKg") == false)
+    // A profile read before the server knew it still reads.
+    let old = try JSONDecoder().decode(V1AthleteEquipment.self, from: Data(#"{"version":1,"strengthVenue":"home","owned":[]}"#.utf8))
+    #expect(old.maxDumbbellKg == nil)
+}
+
 @Test func practicedSportsPatchCarriesExpectedJsonShape() throws {
     var patch = AthleteProfilePatch()
     let sports = V1AthletePracticedSports(

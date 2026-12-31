@@ -562,6 +562,8 @@ nonisolated struct AthleteProfilePatch: Equatable, Sendable {
             "version": .number(Double(equipment.version)),
             "owned": .array(equipment.owned.map { .string($0) })
         ]
+        // Left out, the server keeps the one it holds.
+        if let heaviest = equipment.maxDumbbellKg { obj["maxDumbbellKg"] = .number(heaviest) }
         if let venue = equipment.strengthVenue {
             obj["strengthVenue"] = .string(venue)
         } else {

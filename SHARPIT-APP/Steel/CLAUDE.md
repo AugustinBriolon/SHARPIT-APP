@@ -17,6 +17,7 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 - **One bar, the system's** (`SteelShell`): Jour, Semaine, Saison, Corps, and the coach on the round button the system sets apart (`TabRole.prominent`), drawn as the app's mark. It stays under every page. Touching a tab never opens a page.
 - **Semaine's « + » is a menu of two**: plan a session, or start a strength session now (2026-12-26). The page that adds a session never starts one.
 - **One list of exercises**, the shipped `ExercisePickerSheet`, planning as well as training: a second one, in a grid, was refused (2026-12-26).
+- **The heaviest dumbbell is said under its line of « Ton matériel »** (`maxDumbbellKg`): at home the plan and the coach never pass it, and make up for it in repetitions (SHARPIT-WEBAPP ADR-253).
 - **An exercise's gear is read from its figure** (`ExerciseKit`, `docs/adr/0114`), « Matériel » under it with the drawings of « Ton matériel »: never from the catalog's word or a stored id its name contradicts. A name added to the server's list is added to `LIBRARY` in `scripts/exercise-motions.py`, with its movement, pictures and text.
 - **A strength session finished with no set done just closes**: nothing is asked, nothing saved.
 - **What is read is pushed in its tab** (`steelPush`), **what is written comes in a sheet** (`steelSheet`). Never the system's `navigationDestination(item:)` in a tab: mixed with the tab's path, the way back skipped a page. No zoom, no flight, no way back of our own.

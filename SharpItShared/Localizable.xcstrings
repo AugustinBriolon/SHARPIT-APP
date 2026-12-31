@@ -1505,6 +1505,22 @@
         }
       }
     },
+    "Le poids de ton haltère le plus lourd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The weight of your heaviest dumbbell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le poids de ton haltère le plus lourd"
+          }
+        }
+      }
+    },
     "Lecture seule : je ne change rien chez Withings" : {
       "localizations" : {
         "en" : {
@@ -2417,6 +2433,22 @@
         }
       }
     },
+    "Ton haltère le plus lourd :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your heaviest dumbbell:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton haltère le plus lourd :"
+          }
+        }
+      }
+    },
     "Ton mot de passe reste chez %@" : {
       "localizations" : {
         "en" : {
@@ -3149,6 +3181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "à noter"
+          }
+        }
+      }
+    },
+    "à préciser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to be set"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à préciser"
           }
         }
       }

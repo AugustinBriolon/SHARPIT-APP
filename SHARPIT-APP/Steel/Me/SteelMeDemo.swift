@@ -109,7 +109,7 @@ private actor SteelDemoProfile: AthleteProfileServing, ThresholdEstimating {
         { "sex": "male", "heightCm": 185, "birthDate": "2001-05-04T00:00:00.000Z", "runThresholdPaceSecPerKm": 296, "runEasyPaceSecPerKm": 340, "ftpW": 170,
           "swimCssSecPer100m": 104, "maxHr": 194, "lthr": 169, "defaultPoolLengthM": 25, "vo2maxRunning": 52,
           "practicedSports": { "version": 1, "sports": ["run", "bike", "swim", "strength"] },
-          "equipment": { "version": 1, "strengthVenue": "both", "owned": ["strength_dumbbells", "strength_bands", "strength_rings", "bike_home_trainer", "bike_outdoor", "swim_pull_buoy"] },
+          "equipment": { "version": 1, "strengthVenue": "both", "owned": ["strength_dumbbells", "strength_bands", "strength_rings", "bike_home_trainer", "bike_outdoor", "swim_pull_buoy"], "maxDumbbellKg": 21 },
           "trainingAvailability": { "version": 1, "targetSessionsPerWeek": 5, "availableWeekdays": [1, 2, 3, 4, 6, 0], "earliestStart": "07:00", "latestEnd": "20:00", "minHoursBetweenSessions": 4,
             "days": { "1": { "slots": [{ "start": "12:00", "end": "14:00" }] }, "2": { "slots": [{ "start": "18:00", "end": "20:00" }] }, "3": { "slots": [{ "start": "17:00", "end": "20:00" }, { "start": "12:00", "end": "13:00" }] },
                       "4": { "slots": [{ "start": "12:00", "end": "13:30" }] }, "6": { "slots": [{ "start": "08:00", "end": "13:00" }], "length": "long", "sports": ["BIKE"] } } } }

@@ -6,6 +6,8 @@ nonisolated struct V1AthleteEquipment: Codable, Sendable, Equatable {
     var version: Int = 1
     var strengthVenue: String?
     var owned: [String] = []
+    /// The heaviest dumbbell owned, one alone: no load written at home passes it. Nil: never said.
+    var maxDumbbellKg: Double?
 
     enum StrengthVenue: String, CaseIterable, Identifiable, Codable, Sendable {
         case gym
