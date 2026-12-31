@@ -262,6 +262,17 @@ Second pass of 2026-12-31, one more commit since build `202612302155` (guideline
 | --- | --- | --- |
 | Garmin's sync waits 20 seconds at most for Apple Health's | pass — the same data under the same consents, nothing new asked, sent or kept | 2.1, 5.1.3 |
 
+Third pass of 2026-12-31, the session to come and the done one, since `8eec883c` (guidelines read again the same day, last updated 2026-10-16):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| A session to come is read in cards (« La séance », « Te préparer », « Muscles »…) | pass — the same data and actions as before, laid out again; the demo account reaches it from Semaine | 2.1, 2.3.1 |
+| « Conformité au plan » opens what it is made of | pass — what was asked against what was measured, the score said to be the coach's estimate | 1.4.1 |
+| The muscles on the body, front and back | pass — said to be estimated or asked for; the scan's CC BY credit stands on the card | 1.4.1, 5.2.1 |
+| The goal a session prepares | pass — the season's own forecast, already shown on the goal's page | 2.1 |
+| The layout of the cards | pass — our own drawings, words and components | 4.1 |
+| Nothing new is collected, sent or asked for | pass — no App Privacy change, no permission | 5.1.1, 5.1.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
