@@ -12,6 +12,8 @@ final class SteelDoneStore {
     /// What went around it, and what was said of each part.
     private(set) var routines: V1SessionRoutines?
     private(set) var last: V1ActivityListItem?
+    /// What it was for, as the season knows it.
+    private(set) var goal: V1Goal?
     private(set) var records: [ActivityRecordWin] = []
     /// Pains owed a word after a session of the last week.
     private(set) var pains: [PainReassessment] = []
@@ -58,7 +60,8 @@ final class SteelDoneStore {
         async let plan: Void = readPlan(of: detail)
         async let before: Void = readLast(of: detail)
         async let body: Void = readBody(of: detail)
-        _ = await (plan, before, body)
+        async let aim: Void = readGoal(of: detail)
+        _ = await (plan, before, body, aim)
         await waitForReading()
     }
 
@@ -84,6 +87,12 @@ final class SteelDoneStore {
         let name = detail.said.name
         last = await desk.last(like: name, sport: detail.type, before: detail.date)
         if let last { await desk.recordings.read(last.id) }
+    }
+
+    /// The session names its goal; the days left and the forecast are the season's.
+    private func readGoal(of detail: V1ActivityDetail) async {
+        if goal?.id != detail.aim?.id { goal = nil }
+        await desk.readGoal(detail.aim?.id) { goal = $0 }
     }
 
     private func readBody(of detail: V1ActivityDetail) async {
@@ -248,6 +257,7 @@ final class SteelDoneStore {
 
     func link(goal: V1Goal?) {
         guard let detail = recording?.detail, let mutator else { return }
+        self.goal = goal
         write(showing: detail.withGoal(goal.map(V1ActivityGoal.init(goal:))), failure: String(localized: "La séance n’a pas pu être liée à l’objectif. Réessaie dans un instant.")) { [id] token in
             try await mutator.updateActivity(id: id, fields: ["goalId": goal.map { .string($0.id) } ?? .null], token: token)
         }
@@ -285,6 +295,7 @@ final class SteelDoneStore {
         await desk.activities.forgetActivity(id: id)
         await desk.activities.invalidateActivities()
         await desk.recordings.read(id, isFresh: true)
+        if let detail = recording?.detail { await readGoal(of: detail) }
         onChanged()
     }
 
@@ -302,4 +313,9 @@ final class SteelDoneStore {
             await readAgain()
         }
     }
+}
+
+extension V1ActivityDetail {
+    /// What a session was for: the race it was, else the goal its plan was written for.
+    var aim: (id: String, title: String)? { goal.map { ($0.id, $0.title) } ?? plannedSession?.goal.map { ($0.id, $0.title) } }
 }

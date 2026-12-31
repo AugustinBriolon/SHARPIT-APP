@@ -162,7 +162,7 @@ struct SteelDoneLine: View {
     }
 }
 
-/// The time in each zone, a line each, the hardest first as on the curve.
+/// The time in each zone, a line each, from the easiest to the hardest.
 struct SteelZonesCard: View {
     let title: String
     let zones: [V1ActivityAnalysis.Zone]
@@ -175,7 +175,7 @@ struct SteelZonesCard: View {
         let heats = SteelZones.heats(zones.count), whole = max(1, zones.reduce(0) { $0 + $1.seconds })
         SteelDoneCard(title: title) {
             VStack(spacing: 0) {
-                ForEach(Array(zones.enumerated().reversed()), id: \.element.id) { index, zone in
+                ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
                     CliniqueDivider()
                     row(index, zone, color: SteelColor.line(heats[index], isDark: colorScheme == .dark), share: zone.seconds / whole, clock: clock)
                 }
@@ -244,74 +244,5 @@ private struct SteelFalling: View {
             context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             context.fill(Path(ellipseIn: CGRect(x: points[points.count - 1].x - 4, y: points[points.count - 1].y - 4, width: 8, height: 8)), with: .color(color))
         }
-    }
-}
-
-/// What the session asked of each muscle: a share worked out from the sport or the exercises, never measured.
-struct SteelMusclesCard: View {
-    let shares: [SteelMuscleLoad.Portion]
-    @State private var isWhole = false
-
-    private static let shown = 5
-    private static let inks: [SteelInk] = [.sky, .plum, .flame, .moss, .indigo]
-    private static func color(_ index: Int) -> Color { index < inks.count ? inks[index].color : SharpitColor.slate }
-
-    var body: some View {
-        let first = shares.first
-        SteelDoneCard {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Répartition estimée").font(SteelType.font(14, weight: .semibold, relativeTo: .subheadline)).foregroundStyle(SharpitColor.slate).accessibilityAddTraits(.isHeader)
-                    if let first {
-                        Text(name(first)).font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
-                        Text("\(first.percent) % de l’effort").font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
-                    }
-                }
-                Spacer(minLength: 8)
-                SteelDonut(parts: shares.enumerated().map { (Double($1.percent), Self.color($0)) }).frame(width: 76, height: 76)
-            }
-            .accessibilityElement(children: .combine)
-            VStack(spacing: SharpitSpacing.sm) {
-                ForEach(Array((isWhole ? shares : Array(shares.prefix(Self.shown))).enumerated()), id: \.element.id) { index, portion in
-                    HStack(spacing: SharpitSpacing.sm) {
-                        Text(name(portion)).font(SteelType.font(16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85).frame(width: 126, alignment: .leading)
-                        SteelShareBar(share: Double(portion.percent) / Double(max(1, first?.percent ?? 1)) * 0.9, color: Self.color(index))
-                        Text("\(portion.percent) %").font(SteelType.font(16)).monospacedDigit().frame(width: 42, alignment: .trailing)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            if shares.count > Self.shown, !isWhole {
-                Button { withAnimation(SharpitMotion.gated(.snappy)) { isWhole = true } } label: {
-                    Label("Voir plus", systemImage: "chevron.down").font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private func name(_ portion: SteelMuscleLoad.Portion) -> String { ExerciseAnatomy.muscle(portion.muscle.rawValue) }
-}
-
-/// Parts of a whole around a ring, a little air between them.
-private struct SteelDonut: View {
-    let parts: [(amount: Double, color: Color)]
-
-    var body: some View {
-        Canvas { context, size in
-            let whole = parts.reduce(0) { $0 + $1.amount }, wide = 9.0, radius = (min(size.width, size.height) - wide) / 2
-            guard whole > 0 else { return }
-            // The round ends reach past their arc: the air counts them in.
-            let air = parts.count > 1 ? (wide + 4) / radius : 0
-            var from = -Double.pi / 2
-            for part in parts {
-                let turn = part.amount / whole * 2 * .pi
-                var arc = Path()
-                arc.addArc(center: CGPoint(x: size.width / 2, y: size.height / 2), radius: radius, startAngle: .radians(from + air / 2), endAngle: .radians(from + max(air / 2 + 0.02, turn - air / 2)), clockwise: false)
-                context.stroke(arc, with: .color(part.color), style: StrokeStyle(lineWidth: wide, lineCap: .round))
-                from += turn
-            }
-        }
-        .accessibilityHidden(true)
     }
 }

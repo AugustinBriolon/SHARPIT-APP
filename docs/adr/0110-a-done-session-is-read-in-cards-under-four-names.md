@@ -22,10 +22,14 @@ A first version was built the same evening from one quick sketch, and refused: t
 - **One question a card** (`SteelDoneCard`): its name in slate, without a sign, one answer, one drawing. A card with nothing to say is not there.
 - **The page stands on a dark or tinted ground**, a touch of night at its head, its cards lifted from it and 16 pt from the edges. No other page changes.
 - **A figure stands under its name, its unit beside it** (`SteelDoneFigure`). The load stands among them, with how many times a usual day it was.
-- **The effort is a ring and a word** (`SteelEffortReading`): the hardest zone in which, or above which, a fifth of the session was spent. The ring is that share of time, never a score. A ride is read on its power, weights have none.
-- **A zone has one colour**, the same on the line, on the marks where it begins, in the list and on the ring. Those five are kept for the zones: a pace, a relief, the sets and the kilometres take the sport's hue, the muscles five hues of their own.
+- **The effort is a ring and a word** (`SteelEffortReading`): the hardest zone in which, or above which, a fifth of the session was spent. The ring is that share of time, never a score. It stands beside the zones it is read from, never under the plan's own ring (the athlete, 2026-12-30: two circles in a row). A ride is read on its power, weights have none.
+- **A zone has one colour**, the same on the line, on the marks where it begins, in the list and on the ring. Those five are kept for the zones: a pace, a relief, the sets and the kilometres take the sport's hue, the muscles the colours of their freshness.
 - **The heart's recovery is read from the recording** (`SteelHeartRecovery`): the minute in which it fell the most, starting at or above the session's mean; nothing when the watch read it less often than every twenty seconds, or for less than ten beats. How it is worked out is said on the card, and it is not judged.
-- **The muscles are shares out of a hundred**, on a ring and as bars, said to be estimated.
+- **The muscles are shares out of a hundred**, said to be estimated, on the athlete's own scan seen from the front and from the back, then one by one, each on its sign: yellow for a little, red for the most. The many-coloured ring named them in words alone, and was replaced the same day.
+- **The score opens on what it is made of** (`SteelMatchPage`): what was asked and how much of it was done, the plan behind the line, what the reading found. The server sends one score and no part of it: the gaps are measured here, and no partial score is made up.
+- **The coach says one thing held, one to work on, and what comes next** (`SteelCoachCard`); the rest is behind « Toute l'analyse », and « En parler » hands it the session.
+- **What the session prepares is drawn as a goal** (`SteelGoalCard`): the days left, the race at its true lengths, the forecast against the aim, or the way done toward a figure. It opens the goal over the session.
+- **The zones go up**, from the easiest to the hardest.
 
 Left out: the aerobic and anaerobic split (the server does not keep it), a word on the training trend, which one session cannot tell, and, from the page before, the heart's drift, a hike's kilometres and a set's rest, which no mock-up kept (VoiceOver still says the rest).
 
@@ -33,4 +37,4 @@ Left out: the aerobic and anaerobic split (the server does not keep it), a word 
 
 - The course still heads the page and takes the colours of the line last chosen.
 - The heart leaves the choice of lines; every line together opens from the heart's card.
-- A session to come keeps its flat page for now.
+- A session to come kept its flat page until [0112](0112-a-session-to-come-is-read-in-the-same-cards.md).

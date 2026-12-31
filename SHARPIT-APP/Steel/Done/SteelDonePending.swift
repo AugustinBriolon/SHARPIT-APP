@@ -18,7 +18,7 @@ struct SteelDonePending: View {
     }
 }
 
-/// How close to the plan it was, on a small ring, and what makes it so.
+/// How close to the plan it was, on a small ring, and what makes it so: the way to its page.
 struct SteelScore: View {
     let score: Int
     let why: String?
@@ -30,6 +30,8 @@ struct SteelScore: View {
                 Text("Conformité au plan").font(SteelType.row)
                 if let why { Text(why).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            SteelPoint()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Conformité, \(score) sur 100")

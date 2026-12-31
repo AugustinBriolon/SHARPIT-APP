@@ -16,20 +16,30 @@ final class SteelSessionDesk {
     private(set) var sending: String?
 
     private let watch: any GarminWorkoutPushing
+    private let goals: any GoalServing
     private let status: () async throws -> Bool
 
     init(
         editor: PlanEditor, sessions: any SteelPlanServing, activities: any ActivityServing,
         tokenProvider: @escaping () async throws -> String,
-        watch: any GarminWorkoutPushing = GarminWorkoutClient(), hasGarmin: @escaping () async throws -> Bool
+        watch: any GarminWorkoutPushing = GarminWorkoutClient(), goals: any GoalServing = GoalClient(), hasGarmin: @escaping () async throws -> Bool
     ) {
         self.editor = editor
         self.sessions = sessions
         self.activities = activities
         self.tokenProvider = tokenProvider
         self.watch = watch
+        self.goals = goals
         status = hasGarmin
         recordings = SteelRecordings(activities: activities, tokenProvider: tokenProvider)
+    }
+
+    /// The goal a session names, as the season knows it: as the iPhone kept it, then as the server has it.
+    func readGoal(_ id: String?, _ show: (V1Goal?) -> Void) async {
+        guard let id else { return show(nil) }
+        func read() async throws -> [V1Goal] { try await goals.goals(token: try await tokenProvider()) }
+        if let kept = await SharpitLastAnswer.recalled(read)?.first(where: { $0.id == id }) { show(kept) }
+        if let fresh = try? await SharpitLastAnswer.keeping(read) { show(fresh.first { $0.id == id }) }
     }
 
     func readWatch() async {

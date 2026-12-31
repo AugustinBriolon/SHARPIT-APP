@@ -67,11 +67,12 @@ struct SteelTimeScale: View {
     let high: Double
     let finish: Double
     var aim: Double?
+    var ink = SteelInk.copper
 
     var body: some View {
         let ends = Self.ends(low: low, high: high, aim: aim)
         VStack(spacing: 8) {
-            SteelStraight(at: Self.share(finish, in: ends), other: aim.map { Self.share($0, in: ends) }, range: Self.share(low, in: ends)...Self.share(max(low, high), in: ends), ink: .copper)
+            SteelStraight(at: Self.share(finish, in: ends), other: aim.map { Self.share($0, in: ends) }, range: Self.share(low, in: ends)...Self.share(max(low, high), in: ends), ink: ink)
             HStack(alignment: .firstTextBaseline) {
                 let range = String(localized: "entre \(SteelSeasonWords.time(low)) et \(SteelSeasonWords.time(high))")
                 if let aim, aim < finish {

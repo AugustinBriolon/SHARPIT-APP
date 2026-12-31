@@ -332,7 +332,7 @@ if let index = sessions.firstIndex(where: { $0.id == "tempo" }), let minutes = a
         if state != .rest, state != .done, state != .ran, state != .brick {
             week.append(V1PlannedSessionItem(
                 id: "tempo", date: today, startTime: state == .proposal ? SteelDemoOffer.hour : "18:30", title: String(localized: "Tempo"), type: "RUN", durationMin: 40,
-                intensity: "THRESHOLD", load: 35, endurancePrescription: steps, breakdown: state == .week || state == .day ? tempo : written, isKey: true,
+                intensity: "THRESHOLD", load: 35, endurancePrescription: steps, goalId: "lacanau", breakdown: state == .week || state == .day ? tempo : written, isKey: true,
                 rationale: String(localized: "Un tempo par semaine garde ta vitesse pendant que tu construis ton fond."), garminWorkoutId: "w",
                 garminWorkoutScheduledDate: APIDate.dayString(today),
                 conditions: V1SessionConditions(advisories: [], weather: V1SessionWeather(minTemperatureC: 6, maxTemperatureC: 6, maxPrecipitationProbabilityPct: 10, maxWindMps: 3.3))
@@ -397,7 +397,7 @@ private enum SteelDemoRecording {
         """#
         case "lifted": #"""
         "type":"STRENGTH","title":"Renfo","duration":1812,"load":27,"rpe":6,"strengthSets":[\#(SteelStrengthDemo.sets)],
-        "plannedSession":{"id":"liftAsked","title":"Renfo","analysis":{"complianceScore":97,"verdict":"AS_PLANNED","summary":"Tout y est, une série de moins sur les anneaux.","strengths":["Toutes tes charges tenues"],"improvements":[],"recommendation":"Monte à 22,5 kg au squat la prochaine fois."}}
+        "plannedSession":{"id":"liftAsked","title":"Renfo","goal":{"id":"ten","title":"\#(SteelDemo.said("10 km en 45:00"))"},"analysis":{"complianceScore":97,"verdict":"AS_PLANNED","summary":"Tout y est, une série de moins sur les anneaux.","strengths":["Toutes tes charges tenues"],"improvements":[],"recommendation":"Monte à 22,5 kg au squat la prochaine fois."}}
         """#
         case "raced": #"""
         "type":"TRIATHLON","title":"Triathlon de Versailles","duration":20400,"load":310,"rpe":9,
@@ -423,7 +423,7 @@ private enum SteelDemoRecording {
         default: #"""
         "type":"RUN","title":"Course","duration":2412,"load":47,"rpe":4,"runMetrics":{"distanceM":7410,"elevationM":25,"paceSecPerKm":326,"avgHr":151,"avgCadence":161,"avgPower":366},
         "weather":"{\"avgTempC\":11}","loadImpact":{"ratio":1.6,"ctl":29,"band":"HIGH"},
-        "plannedSession":{"id":"asked","title":"\#(SteelDemo.said("Course · Tempo"))","analysis":{"complianceScore":75,"verdict":"LONGER","summary":"Le tempo a pris sur l’échauffement.","strengths":["Allure tenue 34 min, à 5:18","Cœur stable, sans dérive"],"improvements":["14 min de tempo en trop, prises sur l’échauffement et la fin"],"recommendation":"La prochaine fois, garde tes 15 min d’échauffement et coupe le tempo à 20."}}
+        "plannedSession":{"id":"asked","title":"\#(SteelDemo.said("Course · Tempo"))","goal":{"id":"lacanau","title":"Lacanau"},"analysis":{"complianceScore":75,"verdict":"SHORTER","summary":"Le tempo est presque tenu, la fin manque.","strengths":["Allure tenue 16 min, entre 5:20 et 5:38","Cœur stable, sans dérive"],"improvements":["Il manque 4 min de tempo et le retour au calme"],"recommendation":"La prochaine fois, garde 10 min pour finir en douceur."}}
         """#
         }
         return try JSONDecoder().decode(V1ActivityDetail.self, from: Data(#"{"id":"\#(id)","date":"\#(start)",\#(body)}"#.utf8))
@@ -497,7 +497,7 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
             done.append(V1ActivityListItem(id: "easy", type: .bike, date: ago(0), title: String(localized: "Vélo"), duration: 1_500, load: 18, rpe: 2))
         }
         if state == .week {
-            let read = V1PlannedSessionAnalysis(complianceScore: 75, verdict: "LONGER", summary: nil, remarks: nil, strengths: nil, improvements: nil, scoreTags: nil, recommendation: nil, physicalReassessments: nil)
+            let read = V1PlannedSessionAnalysis(complianceScore: 75, verdict: "SHORTER", summary: nil, remarks: nil, strengths: nil, improvements: nil, scoreTags: nil, recommendation: nil, physicalReassessments: nil)
             done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0), title: String(localized: "Tempo"), duration: 2_412, load: 47, rpe: 4, distanceM: 7_410, plannedSession: .init(id: "asked", title: SteelDemo.said("Course · Tempo"), analysis: read)))
         }
         if state == .ran || state == .done { done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0), title: String(localized: "Tempo"), duration: 2_412, load: 47, rpe: 4, distanceM: 7_410)) }

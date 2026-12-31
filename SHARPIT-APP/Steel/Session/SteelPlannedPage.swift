@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A session to come, grown out of its row. Its length, its steps, its day are changed where they are
-/// read; nothing leaves before « Garder ».
+/// A session to come, read in cards as a done one is (`docs/adr/0112`): what it is, how to get ready, what it
+/// asks of the muscles, what it is for. Its length, its steps, its day are changed where they are read;
+/// nothing leaves before « Garder ».
 struct SteelPlannedPage: View {
     let desk: SteelSessionDesk
     let item: V1PlannedSessionItem
@@ -26,10 +27,15 @@ struct SteelPlannedPage: View {
     @Namespace private var glass
     @State private var watchNotice: String?
     @State private var last: V1ActivityListItem?
+    @State private var goal: V1Goal?
+    /// The head has gone under the bar, which then says the session's name.
+    @State private var isUnder = false
+    @State private var lineWidth: CGFloat = 0
     @Environment(ProStore.self) private var pro: ProStore?
     @Environment(GuidedWorkoutDock.self) private var workout: GuidedWorkoutDock?
 
-    private enum Question { case day }
+    /// The day, asked from the head or from the bar's menu, which may be read far down the page.
+    private enum Question { case day, dayFromBar }
 
     enum Inner: String, Identifiable {
         case whole, steps, exercises, link, routines
@@ -60,40 +66,49 @@ struct SteelPlannedPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                sentence.padding(.top, SharpitSpacing.sm)
-                SteelSides(lift: 10) {
-                    if !isLift { line.padding(.top, SharpitSpacing.lg) }
-                    if isLift {
-                        let exercises = edit.draft.exercises.filter(\.isNamed)
-                        SteelWorkedMuscles(loads: SteelMuscleLoad.of(exercises)).padding(.top, SharpitSpacing.lg)
-                        SteelHead(title: SteelLiftWords.count(exercises.count)).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
-                        SteelLiftPlan(exercises: exercises) { looked = $0 }
-                    } else {
-                        steps.padding(.top, SharpitSpacing.lg)
-                        let loads = SteelMuscleLoad.of(edit.sport)
-                        if !loads.isEmpty { SteelWorkedMuscles(loads: loads).padding(.vertical, 28) }
+                head.padding(.top, SharpitSpacing.sm)
+                SteelSides {
+                    SteelCardGroup(title: String(localized: "La séance")) {
+                        SteelPlannedFigures(edit: edit, usualDay: usualDay, lengths: lengths)
+                        if isLift { exercises } else { steps }
+                        reason
                     }
                 } trailing: {
-                    change
-                    watch
-                    routines
-                    reason
-                    ground.padding(.top, SharpitSpacing.xl).zIndex(1)
-                    figures.padding(.top, SharpitSpacing.xl)
+                    ready
+                    muscles
+                    if let last {
+                        SteelCardGroup(title: String(localized: "Pour te situer")) {
+                            Button { open(.activity(last.id)) } label: { SteelLastTime(item: last, recordings: desk.recordings) }
+                                .buttonStyle(.sharpitPressable)
+                                .accessibilityHint("Ouvre cette séance")
+                        }
+                    }
+                    if let goal {
+                        SteelCardGroup(title: SteelDoneGroup.goal.title(of: edit.sport)) {
+                            Button { open(.goal(goal.id)) } label: { SteelGoalCard(title: goal.title, goal: goal) }.buttonStyle(.sharpitPressable)
+                        }
+                    }
                 }
             }
+            // Cards stand nearer the edges than words do.
+            .padding(.horizontal, -SharpitSpacing.xs)
             .steelColumn(.wide)
+            .environment(\.sharpitElevation, .sheet)
             .padding(.top, 2)
             .padding(.bottom, 32)
         }
         .steelScroll()
-        .steelBar(when, isKey: edit.item.isKey, choices: menu, openCoach: discuss)
-        .steelBarPopover(isPresented: Binding(get: { asking == .day }, set: { asking = $0 ? .day : nil }), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 100 } action: { _, next in
+            withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder = next }
+        }
+        .steelBar(isUnder ? edit.name : "", choices: menu, openCoach: discuss)
+        .steelBarPopover(isPresented: asks(.dayFromBar), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
         .safeAreaBar(edge: .bottom, spacing: 0) { bar }
-        .steelPage()
+        .steelPage(isOfCards: true)
         .sharpitOnscreenEntity(WidgetSnapshot.link("/plan/session/\(item.id)"))
         .onChange(of: item) { _, fresh in edit.take(fresh) }
         .task(id: item.id) { last = await desk.last(like: edit.name, sport: edit.sport, before: item.date) }
+        .task(id: item.goalId) { await desk.readGoal(item.goalId) { goal = $0 } }
         .steelSheet(item: $inner) { inner in page(inner) }
         .steelPush(item: $looked) { exercise in
             SteelExercisePage(name: exercise.name, catalogId: exercise.exerciseCatalogId, next: exercise, tokenProvider: desk.tokenProvider)
@@ -113,13 +128,24 @@ struct SteelPlannedPage: View {
 
     // MARK: - Head
 
-    /// The session's own sign and name, as its row has them; its length answers to a touch.
-    private var sentence: some View {
-        SteelTitle(sport: edit.sport) {
-            SteelSentence(edit.name, size: 26)
-            GlassMenu(edit.minutes.map(SteelWords.longDuration) ?? String(localized: "combien ?"), choices: lengths)
+    /// Its sign, its sport in its hue, its name, then when it is, which answers to a touch.
+    private var head: some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
+            SteelSportDisc(symbol: edit.sport.symbolName, ink: edit.sport.steelInk)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: SharpitSpacing.xs) {
+                    if edit.name != edit.sport.label { SteelSportName(name: edit.sport.label, ink: edit.sport.steelInk) }
+                    if edit.item.isKey { CliniqueStatusPill(String(localized: "Séance clé"), status: .good) }
+                }
+                SteelSentence(edit.name).accessibilityAddTraits(.isHeader)
+            }
+            Button { asking = .day } label: { GlassLabel(text: when, size: 16, opensMenu: true) }.buttonStyle(.plain)
+                .steelPopover(isPresented: asks(.day), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
+                .accessibilityHint("Changer de jour ou d’heure")
         }
     }
+
+    private func asks(_ question: Question) -> Binding<Bool> { Binding(get: { asking == question }, set: { asking = $0 ? question : nil }) }
 
     @ViewBuilder
     private var line: some View {
@@ -134,7 +160,8 @@ struct SteelPlannedPage: View {
                         withAnimation(.snappy(duration: 0.28)) { picked = leg.id }
                     })
             }
-            .frame(height: 112)
+            .frame(height: 96)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lineWidth = $0 }
             .accessibilityElement()
             .accessibilityLabel("La séance en une ligne")
             .accessibilityValue(edit.legs.first { $0.id == picked }.map { [$0.name, $0.dose, $0.aim].compactMap(\.self).joined(separator: ", ") } ?? "")
@@ -152,10 +179,7 @@ struct SteelPlannedPage: View {
                 .font(SteelType.caption)
                 .contentTransition(.numericText())
                 .foregroundStyle(SharpitColor.slate)
-                .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
-                    let line = min(width, 440) - 48
-                    return max(140, line * min(1, edit.legs.reduce(0) { $0 + $1.width } / span))
-                }
+                .frame(width: max(140, lineWidth * min(1, edit.legs.reduce(0) { $0 + $1.width } / max(1, span))))
                 .padding(.top, SharpitSpacing.xs)
             }
         }
@@ -165,14 +189,18 @@ struct SteelPlannedPage: View {
 
     @ViewBuilder
     private var steps: some View {
-        if edit.legs.isEmpty {
-            if let words = edit.item.description ?? edit.item.notes { Text(words).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate) }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelHead(title: String(localized: "Le déroulé")).padding(.bottom, 4)
-                ForEach(edit.legs) { leg in row(leg) }
+        if !edit.legs.isEmpty {
+            SteelDoneCard(title: String(localized: "Le déroulé")) {
+                VStack(alignment: .leading, spacing: 0) { line }
+                VStack(alignment: .leading, spacing: 0) { ForEach(edit.legs) { leg in row(leg) } }
             }
+        } else if let words = edit.item.description ?? edit.item.notes, !words.isEmpty {
+            SteelDoneCard(title: String(localized: "Le déroulé")) { Text(words).font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }
         }
+    }
+
+    private var exercises: some View {
+        SteelDoneCard(title: String(localized: "Exercices")) { SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed)) { looked = $0 } }
     }
 
     private func row(_ leg: SteelLeg) -> some View {
@@ -196,67 +224,75 @@ struct SteelPlannedPage: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
-        .overlay(alignment: .bottom) { CliniqueDivider().padding(.leading, 28) }
+        .overlay(alignment: .top) { CliniqueDivider() }
     }
 
-    /// What the morning changed in it, said once.
-    @ViewBuilder
-    private var change: some View {
-        if let change = item.change, !edit.isChanged {
-            Text("Changée par ton coach le \(change.at.formatted(.dateTime.day().month(.wide).locale(AppLanguage.locale))).")
-                .font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
-        }
-    }
-
-    @ViewBuilder
-    private var watch: some View {
-        if let state = desk.watchState(of: edit.item), !edit.isChanged {
-            Group {
-                if state == .sent {
-                    SteelMenu(choices: [
-                        SteelChoice(title: String(localized: "Renvoyer sur ma montre"), effect: String(localized: "La version déjà sur ta montre est remplacée."), symbol: "arrow.clockwise", action: sendToWatch),
-                    ]) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "applewatch").font(.system(size: 14))
-                            Text("Déjà sur ta montre").font(SteelType.note)
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
-                        }
-                        .foregroundStyle(SharpitColor.slate)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                    }
-                    .disabled(desk.sending != nil)
-                    .opacity(desk.sending == nil ? 1 : 0.5)
-                } else {
-                    SteelSoftButton(
-                        state == .moved ? String(localized: "Mettre à jour ta montre") : String(localized: "Envoyer sur ta montre"), symbol: "applewatch", action: sendToWatch
-                    )
-                    .disabled(desk.sending != nil)
-                    .opacity(desk.sending == nil ? 1 : 0.5)
-                }
-            }
-            .padding(.top, SharpitSpacing.md)
-            if let watchNotice { Text(watchNotice).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs) }
-        }
-    }
-
-    @ViewBuilder
-    private var routines: some View {
-        if let routines = edit.told.breakdown?.routines, SessionRoutinesReadout.hasMoves(routines) {
-            Button { inner = .routines } label: {
-                SteelItem(name: String(localized: "Avant et après"), note: Self.spoken(routines)) {
-                    SteelPoint()
-                }
-            }
-            .buttonStyle(.plain)
-            .padding(.top, SharpitSpacing.sm)
-        }
-    }
-
-    /// Why the coach wrote it, read when asked for.
+    /// Why the coach wrote it, and what the morning changed in it.
     @ViewBuilder
     private var reason: some View {
-        if let why = edit.told.rationale, !why.isEmpty { SteelFoldedItem(name: String(localized: "Pourquoi cette séance")) { Text(why) } }
+        let change = edit.isChanged ? nil : item.change.map { String(localized: "Changée par ton coach le \($0.at.formatted(.dateTime.day().month(.wide).locale(AppLanguage.locale))).") }
+        let why = edit.told.rationale.flatMap { $0.isEmpty ? nil : $0 }
+        if why != nil || change != nil { SteelWhyCard(why: why, change: change, discuss: discuss) }
+    }
+
+    // MARK: - Getting ready
+
+    /// Where and under what sky, what goes around the session, and the watch.
+    @ViewBuilder
+    private var ready: some View {
+        let conditions = PlannedSessionPreview.isAhead(edit.item) ? edit.item.conditions.flatMap { SteelGroundCard(sport: edit.sport, conditions: $0, hour: edit.hour) } : nil
+        let routines = edit.told.breakdown?.routines.flatMap { SessionRoutinesReadout.hasMoves($0) ? $0 : nil }
+        let state = edit.isChanged ? nil : desk.watchState(of: edit.item)
+        if conditions != nil || routines != nil || state != nil {
+            SteelCardGroup(title: String(localized: "Te préparer")) {
+                conditions
+                if routines != nil || state != nil {
+                    SteelDoneCard {
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let routines {
+                                Button { inner = .routines } label: {
+                                    SteelItem(name: String(localized: "Avant et après"), note: Self.spoken(routines), mark: SteelEngraving(mark: .symbol("figure.cooldown"))) { SteelPoint() }
+                                }
+                                .buttonStyle(.plain)
+                                .environment(\.steelIsLastRow, state == nil)
+                            }
+                            if let state { watch(state).environment(\.steelIsLastRow, true) }
+                        }
+                        .padding(.vertical, -SharpitSpacing.xs)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func watch(_ state: WatchPushState) -> some View {
+        let mark = SteelEngraving(mark: .symbol("applewatch")), name = String(localized: "Sur ta montre")
+        Group {
+            if state == .sent {
+                SteelMenu(choices: [
+                    SteelChoice(title: String(localized: "Renvoyer sur ma montre"), effect: String(localized: "La version déjà sur ta montre est remplacée."), symbol: "arrow.clockwise", action: sendToWatch),
+                ]) {
+                    SteelItem(name: name, note: watchNotice ?? String(localized: "Envoyée, à jour"), mark: mark) {
+                        Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
+                    }
+                }
+            } else {
+                SteelItem(name: name, note: watchNotice ?? (state == .moved ? String(localized: "Séance changée depuis l’envoi") : String(localized: "Pas encore envoyée")), mark: mark) {
+                    GlassWord(state == .moved ? String(localized: "Mettre à jour") : String(localized: "Envoyer"), size: 16, action: sendToWatch)
+                }
+            }
+        }
+        .disabled(desk.sending != nil)
+        .opacity(desk.sending == nil ? 1 : 0.5)
+    }
+
+    @ViewBuilder
+    private var muscles: some View {
+        let shares = SteelMuscleLoad.portions(of: isLift ? SteelMuscleLoad.of(edit.draft.exercises.filter(\.isNamed)) : SteelMuscleLoad.of(edit.sport))
+        if !shares.isEmpty {
+            SteelCardGroup(title: SteelDoneGroup.muscles.title(of: edit.sport)) { SteelMusclesCard(title: String(localized: "Ce qu’elle va demander"), shares: shares) }
+        }
     }
 
     private static func spoken(_ routines: V1SessionRoutines) -> String {
@@ -264,39 +300,6 @@ struct SteelPlannedPage: View {
             routines.warmup.moves.isEmpty ? nil : String(localized: "\(routines.warmup.minutes) min pour t’échauffer"),
             routines.cooldown.moves.isEmpty ? nil : String(localized: "\(routines.cooldown.minutes) min pour t’étirer"),
         ].compactMap(\.self).joined(separator: ", ")
-    }
-
-    // MARK: - Around
-
-    /// The place is only asked where the answer changes something: a run or a ride may be done inside.
-    @ViewBuilder
-    private var ground: some View {
-        if let conditions = edit.item.conditions, PlannedSessionPreview.isAhead(edit.item) {
-            if let weather = conditions.weather, !weather.isEmpty, let place = SteelGroundChoice(sport: edit.sport) {
-                SteelGroundQuestion(choice: place, weather: weather, advisories: conditions.advisories, hour: edit.hour)
-            } else {
-                SteelForecast(weather: conditions.weather, advisories: conditions.advisories)
-            }
-        }
-    }
-
-    private var figures: some View {
-        HStack(alignment: .top, spacing: 26) {
-            if let load = edit.load {
-                if let usualDay, usualDay > 0 {
-                    SteelWideRule.load(load, usualDay: usualDay, isEstimate: edit.isChanged)
-                } else {
-                    SteelFigure(name: String(localized: "Charge"), value: "\(Int(load.rounded()))")
-                }
-            }
-            if let last {
-                Button { open(.activity(last.id)) } label: { SteelLastTime(item: last, name: edit.name, recordings: desk.recordings) }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Ouvre cette séance")
-            } else {
-                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-            }
-        }
     }
 
     // MARK: - Bar
@@ -362,12 +365,11 @@ struct SteelPlannedPage: View {
                 open(.adapter(String(localized: "Je préfère faire du renfo à la place de « \(edit.name) », \(day).")))
             })
         }
-        choices.append(SteelChoice(title: String(localized: "Un autre jour"), symbol: "calendar") { asking = .day })
         return choices
     }
 
     private var menu: [SteelChoice] {
-        var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure"), symbol: "calendar") { asking = .day }]
+        var choices = [SteelChoice(title: String(localized: "Changer de jour ou d’heure"), symbol: "calendar") { asking = .dayFromBar }]
         if edit.sport == .strength {
             choices.append(SteelChoice(title: String(localized: "Changer les exercices"), symbol: "dumbbell") { inner = .exercises })
         } else if edit.draft.steps != nil {
@@ -552,106 +554,6 @@ private struct SteelDayPicker: View {
             }
         }
         .padding(.horizontal, 12)
-    }
-}
-
-/// Where a session is done, when that is worth asking: the answer is kept for the next ones.
-struct SteelGroundChoice {
-    let sport: V1ActivityType
-
-    init?(sport: V1ActivityType) {
-        guard sport == .run || sport == .bike else { return nil }
-        self.sport = sport
-    }
-
-    var key: String { "sharpit.steel.ground.\(sport.rawValue)" }
-    var lead: String { sport == .run ? String(localized: "Tu cours") : String(localized: "Tu roules") }
-    var inside: String { sport == .run ? String(localized: "Sur tapis") : String(localized: "Sur home trainer") }
-}
-
-private struct SteelGroundQuestion: View {
-    let choice: SteelGroundChoice
-    let weather: V1SessionWeather
-    let advisories: [V1SessionAdvisory]
-    let hour: Double?
-    @AppStorage private var place: String
-
-    init(choice: SteelGroundChoice, weather: V1SessionWeather, advisories: [V1SessionAdvisory], hour: Double?) {
-        self.choice = choice
-        self.weather = weather
-        self.advisories = advisories
-        self.hour = hour
-        _place = AppStorage(wrappedValue: "", choice.key)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SteelAsk(lead: choice.lead, word: word, choices: answers)
-            if place == "outside" {
-                SteelFacts(facts: facts).padding(.top, SharpitSpacing.sm)
-                SteelForecast(weather: nil, advisories: advisories).padding(.top, SharpitSpacing.xs)
-            } else if place != "inside" {
-                SteelForecast(weather: weather, advisories: advisories).padding(.top, SharpitSpacing.xs)
-            }
-        }
-    }
-
-    private var word: String {
-        switch place {
-        case "outside": String(localized: "dehors.")
-        case "inside": choice.inside.lowercasedFirst + "."
-        default: String(localized: "où ?")
-        }
-    }
-
-    private var answers: [SteelChoice] {
-        func answer(_ title: String, _ value: String, _ effect: String? = nil) -> SteelChoice {
-            SteelChoice(title: title, effect: effect, isChosen: place == value) { withAnimation(.snappy) { place = value } }
-        }
-        return [answer(String(localized: "Dehors"), "outside", String(localized: "Avec la météo prévue")), answer(choice.inside, "inside")]
-    }
-
-    private var facts: [(value: String, name: String)] {
-        var facts: [(value: String, name: String)] = []
-        if let temperature = SessionWeatherReadout.temperature(weather) {
-            facts.append((temperature, hour.map { String(localized: "à \(SteelWords.clock($0))") } ?? String(localized: "température")))
-        }
-        if let chance = weather.maxPrecipitationProbabilityPct.flatMap({ Int(exactly: $0.rounded()) }) {
-            facts.append((chance >= 50 ? String(localized: "pluie") : String(localized: "sec"), String(localized: "pluie \(chance) %")))
-        }
-        if let wind = weather.maxWindMps, let speed = Int(exactly: (wind * 3.6).rounded()) { facts.append(("\(speed) km/h", String(localized: "vent"))) }
-        return facts
-    }
-}
-
-/// The last session of the same name: what it was run at, and its line.
-private struct SteelLastTime: View {
-    let item: V1ActivityListItem
-    let name: String
-    let recordings: SteelRecordings
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("La dernière fois").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-            Text(SteelMeasureWords.pace(of: item)).font(SteelType.font(26, weight: .medium, relativeTo: .title2)).tracking(-0.4).padding(.top, 1)
-            Group {
-                if let measure = recordings[item.id]?.measures.first(where: { $0.kind == .heart }) { SteelRanLine(measure: measure) } else { Color.clear }
-            }
-            .frame(height: 22)
-            .padding(.top, SharpitSpacing.xxs)
-            Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-        .task { await recordings.read(item.id) }
-    }
-
-    private var note: String {
-        [
-            item.date.formatted(.dateTime.day().month(.wide).locale(AppLanguage.locale)),
-            item.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst },
-        ].compactMap(\.self).joined(separator: ", ")
     }
 }
 

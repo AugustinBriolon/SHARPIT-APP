@@ -223,9 +223,11 @@ struct SteelSessionTests {
             // 3.7 m/s is 4:30.
             V1PlannedSessionStep(key: "1-0", label: "Bloc", detail: "20 min", target: "4:25–4:35/km", group: "1", kind: "interval", seconds: 1_200),
         ]))
-        #expect(SteelComparison.why(try recording(), asked: asked) == "30 min sur 40, dont 10 sur 20 dans la cible")
+        #expect(SteelComparison.why(SteelComparison.parts(try recording(), asked: asked)) == "30 min sur 40, dont 10 sur 20 dans la cible")
         let free = V1PlannedSessionItem(id: "p", date: day, type: "RUN", durationMin: 40)
-        #expect(SteelComparison.why(try recording(), asked: free) == "30 min sur 40")
+        #expect(SteelComparison.why(SteelComparison.parts(try recording(), asked: free)) == "30 min sur 40")
+        #expect(SteelComparison.parts(try recording(), asked: asked) == [.minutes(done: 30, asked: 40), .target(held: 10, asked: 20, band: "4:25–4:35/km")])
+        #expect(SteelComparison.why([.exercises(done: 5, asked: 6, missed: ["Planche"])]) == "5 exercices sur 6" && SteelComparison.why([]) == nil)
     }
 
     @Test("The words of an effort come back from the figure they were kept as")
@@ -363,7 +365,10 @@ struct SteelSessionTests {
         #expect(lift.firstIndex(of: .muscles)! < lift.firstIndex(of: .heart)!)
         #expect(parts(.run).firstIndex(of: .heart)! < parts(.run).firstIndex(of: .muscles)!)
         // One sport of a race: what was measured, and nothing said of the whole.
-        #expect(parts(.bike).filter { !$0.isOfTheWhole } == [.effort, .figures, .lines, .powerZones, .kilometres, .heart, .zones, .recovery])
+        #expect(parts(.bike).filter { !$0.isOfTheWhole } == [.figures, .lines, .powerEffort, .powerZones, .kilometres, .heart, .effort, .zones, .recovery])
+        // Two rings never follow one another: the effort waits for the zones it is read from.
+        #expect(parts(.run).firstIndex(of: .effort)! == parts(.run).firstIndex(of: .zones)! - 1)
+        #expect(parts(.run).last == .goal && SteelDoneGroup.goal.title(of: .run) != SteelDoneGroup.goal.title(of: .run, isRaced: true))
     }
 
     @Test("Each face is the one under the finger, and a finger gone away answers nothing")

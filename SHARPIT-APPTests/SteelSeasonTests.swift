@@ -192,13 +192,24 @@ struct SteelSeasonTests {
         #expect(SteelBrickPage.legs([legs[0]], replacing: "a", with: leg("a", 3), on: day(1)).count == 1)
     }
 
-    @Test("The forecast is one line, or the most pressing advice when it has no figures")
-    func theForecastIsOneLine() {
-        let line = SteelForecast.line(V1SessionWeather(minTemperatureC: 4, maxTemperatureC: 7, maxPrecipitationProbabilityPct: 70, maxWindMps: 5), [.rainRisk])
-        #expect(line?.hasPrefix("4–7 °C, ") == true)
-        #expect(line?.hasSuffix("18 km/h") == true)
-        #expect(SteelForecast.line(nil, [.coldRisk, .rainRisk]) == V1SessionAdvisory.coldRisk.headline)
-        #expect(SteelForecast.line(nil, []) == nil)
+    @Test("A session with no forecast nor advice has no card for it")
+    func theForecastIsSaidOnlyWhenThereIsOne() {
+        let sky = V1SessionWeather(minTemperatureC: 4, maxTemperatureC: 7, maxPrecipitationProbabilityPct: 70, maxWindMps: 5)
+        #expect(SteelGroundCard(sport: .run, conditions: .init(advisories: [], weather: sky), hour: 18) != nil)
+        #expect(SteelGroundCard(sport: .swim, conditions: .init(advisories: [.coldRisk]), hour: nil) != nil)
+        #expect(SteelGroundCard(sport: .run, conditions: .init(advisories: []), hour: 18) == nil)
+        // The place is only asked where the answer changes something.
+        #expect(SteelGroundChoice(sport: .run) != nil && SteelGroundChoice(sport: .swim) == nil)
+    }
+
+    @Test("A session to come says what it costs against a usual day, as an estimate once it is changed")
+    func whatIsPlannedHasFigures() {
+        let edit = SteelSessionEdit(item: V1PlannedSessionItem(id: "s", date: day(1), type: "RUN", durationMin: 40, load: 48))
+        #expect(SteelPlannedFigures.figures(of: edit, usualDay: 40).map(\.value) == ["48"])
+        #expect(SteelPlannedFigures.figures(of: edit, usualDay: 40).first?.unit != nil && SteelPlannedFigures.figures(of: edit, usualDay: 0).first?.unit == nil)
+        edit.draft.durationMin = 20
+        #expect(SteelPlannedFigures.figures(of: edit, usualDay: nil).map(\.value) == ["≈24"])
+        #expect(SteelPlannedFigures.figures(of: SteelSessionEdit(item: V1PlannedSessionItem(id: "t", date: day(1), type: "RUN")), usualDay: 40).isEmpty)
     }
 
     @Test("Past the week a day is said by its date")

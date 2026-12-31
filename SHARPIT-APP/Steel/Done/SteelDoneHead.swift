@@ -15,3 +15,24 @@ enum SteelMomentLines {
         return SteelWords.clock(Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60)
     }
 }
+
+/// The session's sport on its own disc, at the head of its page.
+struct SteelSportDisc: View {
+    let symbol: String
+    let ink: SteelInk
+
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: 29, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: 62, height: 62).background(ink.color.mix(with: .black, by: 0.18), in: .circle).accessibilityHidden(true)
+    }
+}
+
+/// The sport in its hue. With a third of ink, a hue is read as text on both grounds.
+struct SteelSportName: View {
+    let name: String
+    let ink: SteelInk
+
+    var body: some View {
+        Text(name).font(SteelType.row).foregroundStyle(ink.color.mix(with: SharpitColor.foreground, by: 0.35))
+    }
+}

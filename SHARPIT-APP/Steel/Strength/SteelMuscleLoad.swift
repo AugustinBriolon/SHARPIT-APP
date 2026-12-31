@@ -14,12 +14,18 @@ struct SteelMuscleLoad: Equatable, Identifiable {
     struct Portion: Equatable, Identifiable {
         let muscle: Muscle
         let percent: Int
+        /// 1 for the one asked the most.
+        let share: Double
         var id: Muscle { muscle }
+        /// The place on the freshness colours that draws it: yellow for a little, red for the most.
+        var freshness: Int { Self.freshness(share) }
+
+        static func freshness(_ share: Double) -> Int { Int((84.5 - 49.5 * share * share).rounded()) }
     }
 
     static func portions(of loads: [SteelMuscleLoad]) -> [Portion] {
         let whole = loads.reduce(0) { $0 + $1.share }
-        return whole > 0 ? loads.map { Portion(muscle: $0.muscle, percent: Int(($0.share / whole * 100).rounded())) } : []
+        return whole > 0 ? loads.map { Portion(muscle: $0.muscle, percent: Int(($0.share / whole * 100).rounded()), share: $0.share) } : []
     }
 
     /// One exercise's part in a session.
@@ -51,34 +57,5 @@ struct SteelMuscleLoad: Equatable, Identifiable {
         shares.filter { $0.value >= floor }
             .sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }
             .map { SteelMuscleLoad(muscle: $0.key, share: $0.value) }
-    }
-}
-
-/// The muscles of a session side by side, hardest first, each on its own sign: to be read, not touched.
-struct SteelWorkedMuscles: View {
-    let loads: [SteelMuscleLoad]
-
-    var body: some View {
-        if !loads.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                SteelHead(title: String(localized: "Tes muscles"))
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 8) { ForEach(loads) { tile($0) } }
-                }
-                .scrollIndicators(.hidden)
-                .contentMargins(.horizontal, 24, for: .scrollContent)
-                .padding(.horizontal, -24)
-            }
-        }
-    }
-
-    private func tile(_ load: SteelMuscleLoad) -> some View {
-        VStack(spacing: 8) {
-            SteelMuscleSign(muscle: load.muscle, percent: load.percent, side: 64)
-            Text(ExerciseAnatomy.muscle(load.muscle.rawValue)).font(SteelType.font(14, relativeTo: .footnote))
-                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-        }
-        .frame(width: 80)
-        .accessibilityElement(children: .combine)
     }
 }

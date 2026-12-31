@@ -97,6 +97,7 @@ private struct SteelPages: View {
         case review, journal, zones, trips, memory, ownFoods, ownGoals
         case me(SettingsRoute?)
         case fuel(SteelFoodPage.Leaf?)
+        case goal(String)
         /// Asked by a page for one of its own.
         case inner(SteelPusher.Page)
 
@@ -109,6 +110,7 @@ private struct SteelPages: View {
             case .gauge(let kind): "gauge-\(kind.rawValue)"
             case .me(let route): "me-\(route?.hashValue ?? 0)"
             case .inner(let page): "inner-\(page.id.hashValue)"
+            case .goal(let id): "goal-\(id)"
             case .fuel(let leaf): "fuel-\(leaf?.hashValue ?? 0)"
             case .review, .journal, .zones, .trips, .memory, .ownFoods, .ownGoals: "\(self)"
             }
@@ -150,8 +152,15 @@ private struct SteelPages: View {
         _plan = State(initialValue: plan)
         let editor = PlanEditor(mutator: sessions, tokenProvider: tokenProvider, plan: plan, quiet: .seconds(3))
         _editor = State(initialValue: editor)
-        let desk = SteelSessionDesk(editor: editor, sessions: sessions, activities: activities, tokenProvider: tokenProvider) {
-            guard let syncing else { return false }
+        let desk = SteelSessionDesk(editor: editor, sessions: sessions, activities: activities, tokenProvider: tokenProvider, goals: goals) {
+            guard let syncing else {
+                #if DEBUG
+                // A demo's sessions say whether they are on the watch.
+                return UserDefaults.standard.string(forKey: "SharpitSteelDemo") != nil
+                #else
+                return false
+                #endif
+            }
             return try await syncing.syncStatus(token: try await tokenProvider()).providers.contains { $0.key == DisconnectableSource.garmin.statusKey }
         }
         _desk = State(initialValue: desk)
@@ -421,6 +430,7 @@ private struct SteelPages: View {
         case .workout(let session): if let workout, let followed { workout.start(session, finish: followed) }
         case .ownFoods: push(.ownFoods)
         case .ownGoals: push(.ownGoals)
+        case .goal(let id): push(.goal(id))
         case .coach: router.select(.coach)
         case .plan(let day):
             plan.selectedOffset = plan.offset(forWeekContaining: day)
@@ -534,6 +544,9 @@ private struct SteelPages: View {
         case .trips: SteelTripsPage(memory: coach.memory)
         case .ownFoods: SteelOwnFoodsPage(store: bodily.food)
         case .ownGoals: SteelGoalsPage(store: season, me: me, usualDay: usualDay, open: open)
+        case .goal(let id):
+            // The season is read by its own tab: opened from another, it may not be there yet.
+            SteelGoalPage(store: season, id: id, usualDay: usualDay, me: me, open: open).task { if season.goals.goal(id: id) == nil { await season.load() } }
         case .gauge(let kind): SteelBodyLeafPage(store: bodily, leaf: kind.leaf, open: open)
         case .fuel(let start): SteelFoodPage(store: bodily.food, journal: bodily.journal, marker: day.marker(.nutrition), open: open, start: start)
         case .journal: SteelBodyLeafPage(store: bodily, leaf: .journal, open: open)

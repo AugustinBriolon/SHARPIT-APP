@@ -32,24 +32,40 @@ nonisolated enum SteelComparison {
         return duration * Double(held) / Double(values.count)
     }
 
-    /// What the score is made of: « 40 min sur 45, dont 16 sur 20 dans la cible ».
+    /// One thing the plan asked for, and how much of it was done.
+    enum Part: Equatable {
+        case minutes(done: Int, asked: Int)
+        /// The time held in the main step's band, « 5:15–5:25/km ».
+        case target(held: Int, asked: Int, band: String)
+        case exercises(done: Int, asked: Int, missed: [String])
+    }
+
     @MainActor
-    static func why(_ recording: SteelRecording, asked: V1PlannedSessionItem) -> String? {
+    static func parts(_ recording: SteelRecording, asked: V1PlannedSessionItem) -> [Part] {
         func minutes(_ seconds: Double) -> Int { Int((seconds / 60).rounded()) }
         if recording.detail.isLift {
             let exercises = StrengthExerciseDraft.exercises(in: asked.strengthPrescription).filter(\.isNamed)
-            guard !exercises.isEmpty, !recording.detail.strengthSets.isEmpty else { return nil }
-            let missed = SteelLiftReport(recording.detail.strengthSets, asked: exercises).missed.count
-            return String(localized: "\(exercises.count - missed) exercices sur \(exercises.count)")
+            guard !exercises.isEmpty, !recording.detail.strengthSets.isEmpty else { return [] }
+            let missed = SteelLiftReport(recording.detail.strengthSets, asked: exercises).missed.map(\.name)
+            return [.exercises(done: exercises.count - missed.count, asked: exercises.count, missed: missed)]
         }
-        guard let done = recording.detail.duration, let planned = asked.durationMin else { return nil }
+        guard let done = recording.detail.duration, let planned = asked.durationMin else { return [] }
+        let whole = Part.minutes(done: minutes(done), asked: planned)
         let main = SteelLegReading.legs(of: asked).filter { band($0.target) != nil }.max { $0.seconds < $1.seconds }
-        guard let main, let band = band(main.target), let held = seconds(in: band, of: recording) else {
-            return String(localized: "\(minutes(done)) min sur \(planned)")
-        }
+        guard let main, let target = main.target, let band = band(target), let held = seconds(in: band, of: recording) else { return [whole] }
         let peak = main.stretches.map(\.effort).max() ?? 0
         let work = main.stretches.filter { $0.effort == peak }.reduce(0) { $0 + $1.seconds }
-        return String(localized: "\(minutes(done)) min sur \(planned), dont \(minutes(held)) sur \(minutes(work)) dans la cible")
+        return [whole, .target(held: minutes(held), asked: minutes(work), band: target)]
+    }
+
+    /// What the score is made of: « 40 min sur 45, dont 16 sur 20 dans la cible ».
+    static func why(_ parts: [Part]) -> String? {
+        switch (parts.first, parts.dropFirst().first) {
+        case (.exercises(let done, let asked, _), _): String(localized: "\(done) exercices sur \(asked)")
+        case (.minutes(let done, let asked), .target(let held, let work, _)): String(localized: "\(done) min sur \(asked), dont \(held) sur \(work) dans la cible")
+        case (.minutes(let done, let asked), _): String(localized: "\(done) min sur \(asked)")
+        default: nil
+        }
     }
 
     /// How the session went against its plan, in one sentence whose word opens the reading.

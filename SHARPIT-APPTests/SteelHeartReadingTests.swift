@@ -62,6 +62,8 @@ struct SteelHeartReadingTests {
             let portions = SteelMuscleLoad.portions(of: SteelMuscleLoad.of(sport))
             #expect(abs(portions.reduce(0) { $0 + $1.percent } - 100) <= 2)
             #expect(portions.map(\.percent) == portions.map(\.percent).sorted(by: >))
+            // The more is asked, the warmer, and the hardest as warm as a spent muscle.
+            #expect(portions.map(\.freshness) == portions.map(\.freshness).sorted() && portions.first?.freshness == 35)
         }
         #expect(SteelMuscleLoad.portions(of: []).isEmpty)
     }

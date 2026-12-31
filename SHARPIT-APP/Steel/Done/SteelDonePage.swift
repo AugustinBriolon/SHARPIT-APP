@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A session done, in cards under four names (`docs/adr/0110`): how it felt, what it was, the heart, the muscles.
+/// A session done, in cards under four names (`docs/adr/0110`): how it felt, what it was, the heart, the muscles; then its goal.
 struct SteelDonePage: View {
     let store: SteelDoneStore
     let usualDay: Double?
@@ -12,7 +12,6 @@ struct SteelDonePage: View {
     @State private var blend = 1.0
     @State private var held = SteelHeld<Double>()
     @State private var findings: V1PlannedSessionAnalysis?
-    @State private var showsWords = false
     @State private var isCelebrating = false
     @State private var isMapOpen = false
     @State private var isDeleting = false
@@ -20,7 +19,7 @@ struct SteelDonePage: View {
     @State private var isCorrecting = false
     @State private var isPickingGoal = false
     @State private var isSharing = false
-    /// « lines » : every line together, pushed over this page.
+    /// Pushed over this page: every line together, or what is behind the score.
     @State private var leaf: Leaf?
     /// The name while it is written.
     @State private var naming: String?
@@ -30,7 +29,7 @@ struct SteelDonePage: View {
     @State private var isMoved = false
     @State private var barHeight: CGFloat = 116
 
-    private enum Leaf: Hashable { case lines }
+    private enum Leaf: Hashable { case lines, match }
 
     /// The sport of a race the whole page reads; nil for the race itself.
     @State private var leg: Int?
@@ -114,7 +113,15 @@ struct SteelDonePage: View {
             }
         }
         .steelSheet(isPresented: $isSharing) { if let recording = store.recording { SteelDoneSharePage(recording: recording) } }
-        .steelPush(item: $leaf) { _ in if let recording = read { SteelLinesPage(recording: recording, small: recording.detail.said.name) } }
+        .steelPush(item: $leaf) { leaf in
+            if let recording = read {
+                switch leaf {
+                case .lines: SteelLinesPage(recording: recording, small: recording.detail.said.name)
+                case .match: match(recording)
+                }
+            }
+        }
+        .steelPush(item: $findings) { analysis in if let recording = read { SteelFindingsPage(analysis: analysis, small: moment(recording)) } }
         .steelSheet(item: $checking) { pain in
             if let zones = store.zones { SteelCheckPage(zones: zones, zone: pain.zone, after: store.zoneSession) { await store.checkin(pain, $0) } }
         }
@@ -163,11 +170,9 @@ struct SteelDonePage: View {
     private func head(_ recording: SteelRecording) -> some View {
         let detail = recording.detail, name = detail.said.name
         return VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            Image(systemName: detail.face.symbol == detail.type.steelSymbol ? detail.type.symbolName : detail.face.symbol).font(.system(size: 29, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 62, height: 62).background(hue(of: detail).mix(with: .black, by: 0.18), in: .circle).accessibilityHidden(true)
+            SteelSportDisc(symbol: detail.face.symbol == detail.type.steelSymbol ? detail.type.symbolName : detail.face.symbol, ink: detail.face.ink)
             VStack(alignment: .leading, spacing: 2) {
-                // With a third of ink, a hue is read as text on both grounds.
-                if name != detail.face.label { Text(detail.face.label).font(SteelType.row).foregroundStyle(hue(of: detail).mix(with: SharpitColor.foreground, by: 0.35)) }
+                if name != detail.face.label { SteelSportName(name: detail.face.label, ink: detail.face.ink) }
                 if let naming {
                     TextField("Titre", text: Binding(get: { naming }, set: { self.naming = $0 }))
                         .font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.4)
@@ -320,7 +325,7 @@ struct SteelDonePage: View {
     private func group(_ group: SteelDoneGroup, of recording: SteelRecording) -> some View {
         let parts = group.parts(of: recording.detail.type, isLift: recording.detail.isLift).filter { (leg == nil || !$0.isOfTheWhole) && has($0, recording) }
         if !parts.isEmpty {
-            SteelCardGroup(title: group.title(of: recording.detail.type)) {
+            SteelCardGroup(title: group.title(of: recording.detail.type, isRaced: recording.detail.goal != nil)) {
                 ForEach(Array(parts.enumerated()), id: \.element) { index, part in card(part, of: recording).zIndex(Double(parts.count - index)) }
             }
         }
@@ -332,7 +337,8 @@ struct SteelDonePage: View {
         case .felt, .figures, .coach: true
         case .pains: !store.pains.isEmpty || store.adaptFocus != nil || store.health != nil
         case .plan: detail.plannedSession?.analysis?.complianceScore != nil
-        case .effort: effort(of: recording) != nil
+        case .effort: SteelEffortReading(recording.powerZones) == nil && SteelEffortReading(recording.heartZones) != nil
+        case .powerEffort: SteelEffortReading(recording.powerZones) != nil
         case .lanes: !recording.swim.isEmpty
         case .exercises: !detail.strengthSets.isEmpty || store.asked != nil
         case .lines: !lines(of: recording).isEmpty && !(detail.type == .swim && !recording.swim.isEmpty)
@@ -345,12 +351,20 @@ struct SteelDonePage: View {
         case .muscles: !muscles(of: detail).isEmpty
         case .routines: store.routines.map(SessionRoutinesReadout.hasMoves) == true
         case .notes: detail.notes?.isEmpty == false
-        case .goal: detail.goal != nil || detail.plannedSession?.goal != nil
+        case .goal: detail.aim != nil
         }
     }
 
-    /// A ride is read on its power when it has one, any other session on the heart.
-    private func effort(of recording: SteelRecording) -> SteelEffortReading? { SteelEffortReading(recording.powerZones) ?? SteelEffortReading(recording.heartZones) }
+    /// The score, and what it is made of.
+    private func match(_ recording: SteelRecording) -> some View {
+        let kind = [SteelMeasure.Kind.power, .heart].first { kind in recording.measure(kind)?.isDrawn == true }
+        let line = kind.flatMap { recording.measure($0) }.flatMap { measure in store.asked == nil ? nil : ghost(of: measure, in: recording).map { (measure, $0) } }
+        return Group {
+            if let analysis = recording.detail.plannedSession?.analysis, let score = analysis.complianceScore {
+                SteelMatchPage(score: Int(score.rounded()), analysis: analysis, recording: recording, asked: store.asked, line: line)
+            }
+        }
+    }
 
     private func muscles(of detail: V1ActivityDetail) -> [SteelMuscleLoad.Portion] {
         SteelMuscleLoad.portions(of: detail.isLift ? SteelMuscleLoad.of(detail.strengthSets) : SteelMuscleLoad.of(detail.type))
@@ -364,11 +378,17 @@ struct SteelDonePage: View {
         case .pains: SteelDoneCard { pains }
         case .plan:
             if let score = detail.plannedSession?.analysis?.complianceScore {
-                SteelDoneCard { SteelScore(score: Int(score.rounded()), why: store.asked.flatMap { SteelComparison.why(recording, asked: $0) }) }
+                Button { leaf = .match } label: {
+                    SteelDoneCard { SteelScore(score: Int(score.rounded()), why: store.asked.flatMap { SteelComparison.why(SteelComparison.parts(recording, asked: $0)) }) }
+                }
+                .buttonStyle(.sharpitPressable)
             }
-        case .effort: if let effort = effort(of: recording) { SteelEffortCard(effort: effort) }
+        // A ride is read on its power when it has one, any other session on the heart.
+        case .powerEffort: if let effort = SteelEffortReading(recording.powerZones) { SteelEffortCard(effort: effort) }
+        case .effort: if let effort = SteelEffortReading(recording.heartZones) { SteelEffortCard(effort: effort) }
         case .figures: SteelFiguresCard(figures: SteelDoneFigure.all(of: recording, usualDay: usualDay))
-        case .coach: SteelDoneCard(title: String(localized: "Avis du coach")) { reading(recording) }
+        case .coach:
+            SteelCoachCard(detail: detail, isAsking: store.isAsking, notice: store.notice, ask: { Task { await store.askCoach() } }, discuss: discuss) { findings = $0 }
         case .lanes:
             SteelDoneCard(title: String(localized: "Tes blocs")) { SteelSwimLanes(recording: recording) } accessory: { Text("aux 100 m") }
         case .exercises:
@@ -395,45 +415,9 @@ struct SteelDonePage: View {
         case .muscles: SteelMusclesCard(shares: muscles(of: detail))
         case .routines: SteelDoneDoors(store: store, recording: recording, small: moment(recording))
         case .notes: SteelDoneCard(title: String(localized: "Tes notes")) { Text(detail.notes ?? "").font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }
-        case .goal: goal(detail)
-        }
-    }
-
-    /// What the coach made of it, or the way to ask.
-    @ViewBuilder
-    private func reading(_ recording: SteelRecording) -> some View {
-        let detail = recording.detail
-        if let analysis = detail.plannedSession?.analysis {
-            let verdict = SteelComparison.verdict(analysis)
-            VStack(alignment: .leading, spacing: 8) {
-                SteelWordFlow {
-                    SteelSentence(verdict.lead, size: 19)
-                    GlassWord(verdict.word, size: 16) { findings = analysis }
-                }
-                if let next = analysis.recommendation ?? analysis.summary {
-                    Text(next).font(SteelType.font(16)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                }
-                if let narrative = detail.narrativeAnalysis { SteelFoldedItem(name: narrative.headline) { Text(narrative.narrative) } }
-                if let asking = store.isAsking ? String(localized: "Ton coach lit ta séance.") : store.notice {
-                    Text(asking).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
-                }
-            }
-            .steelPush(item: $findings) { SteelFindingsPage(analysis: $0, small: moment(recording)) }
-        } else if let narrative = detail.narrativeAnalysis {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(narrative.headline).font(SteelType.font(16, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-                Text(narrative.narrative).font(SteelType.font(16)).lineSpacing(3).lineLimit(showsWords ? nil : 3)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !showsWords { GlassWord(String(localized: "Lire la suite"), size: 16) { withAnimation(.smooth) { showsWords = true } } }
-            }
-        } else if detail.plannedSession?.awaitsAnalysis(sessionDate: detail.date, duration: detail.duration) == true {
-            Text("Ton coach lit ta séance.").font(SteelType.label).foregroundStyle(SharpitColor.slate)
-        } else {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Pas encore demandé pour cette séance.").font(SteelType.label)
-                SteelSoftButton(store.isAsking ? String(localized: "Ton coach lit ta séance") : String(localized: "Demander l’avis du coach")) { Task { await store.askCoach() } }
-                    .disabled(store.isAsking).opacity(store.isAsking ? 0.6 : 1)
-                if let notice = store.notice { Text(notice).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+        case .goal:
+            if let aim = detail.aim {
+                Button { open(.goal(aim.id)) } label: { SteelGoalCard(title: aim.title, goal: store.goal.flatMap { $0.id == aim.id ? $0 : nil }) }.buttonStyle(.sharpitPressable)
             }
         }
     }
@@ -450,14 +434,6 @@ struct SteelDonePage: View {
             if let focus = store.adaptFocus {
                 SteelSoftButton(String(localized: "Alléger la suite")) { open(.adapter(focus)) }.padding(.top, SharpitSpacing.md)
             }
-        }
-    }
-
-    /// What it was for.
-    @ViewBuilder
-    private func goal(_ detail: V1ActivityDetail) -> some View {
-        if let title = detail.goal?.title ?? detail.plannedSession?.goal?.title {
-            SteelDoneCard(title: detail.goal == nil ? String(localized: "Prépare") : String(localized: "Courue pour")) { Text(title).font(SteelType.row).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
