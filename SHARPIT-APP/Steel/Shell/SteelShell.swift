@@ -756,9 +756,11 @@ private struct SteelPages: View {
     /// Fetches what the watch, the scale and Apple Health hold since the last time, then reads again:
     /// the shipped Résumé does it, and nothing else in the app would.
     private func pull(isAsked: Bool = false) async {
-        // Apple Health first: it is on the phone and answers in seconds.
-        if let appleHealth, await appleHealth.send(token: tokenProvider) { await readAgain() }
-        if let sync, isAsked ? await sync.syncNow() : await sync.syncIfStale() { await readAgain() }
+        await SteelPull.run(
+            health: { [appleHealth, tokenProvider] in await appleHealth?.send(token: tokenProvider) ?? false },
+            providers: { [sync] in isAsked ? await sync?.syncNow() ?? false : await sync?.syncIfStale() ?? false },
+            readAgain: readAgain
+        )
     }
 
     private func readAgain() async {
@@ -778,6 +780,29 @@ private struct SteelPages: View {
         editor.onChanged = { router.noteCalendarChanged() }
         offer.onApplied = { router.noteCalendarChanged() }
         offer.onQuestion = { sheet = .adapter }
+    }
+}
+
+/// What the app fetches when it opens or is pulled; each source that changed something has the pages read again.
+@MainActor
+enum SteelPull {
+    /// Apple Health goes first: sent at the same moment as Garmin's, one session would make two activities on the
+    /// server. But it may never answer, or its permission sheet stand open: past `patience`, Garmin goes on.
+    static func run(
+        patience: Duration = .seconds(20), health: @escaping () async -> Bool, providers: () async -> Bool, readAgain: @escaping () async -> Void
+    ) async {
+        let turn = AsyncStream<Never> { turn in
+            Task {
+                if await health() { await readAgain() }
+                turn.finish()
+            }
+            Task {
+                try? await Task.sleep(for: patience)
+                turn.finish()
+            }
+        }
+        for await _ in turn {}
+        if await providers() { await readAgain() }
     }
 }
 
