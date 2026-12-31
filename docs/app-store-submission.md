@@ -256,6 +256,12 @@ Pass of 2026-12-31, the two commits since build `202612302155` (guidelines read 
 | Text has six sizes, the subscription page included | pass — display only; prices, renewal terms, « Restaurer », terms and privacy still shown, seen on screen | 2.1, 3.1.2 |
 | The day is read without waiting for Apple Health | pass — the same Health reads, nothing new asked, sent or kept | 2.1, 5.1.3 |
 
+Second pass of 2026-12-31, one more commit since build `202612302155` (guidelines read the same day):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Garmin's sync waits 20 seconds at most for Apple Health's | pass — the same data under the same consents, nothing new asked, sent or kept | 2.1, 5.1.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
