@@ -289,6 +289,15 @@ Pass of 2026-12-31 on the bricks, since `22dd4b7e` (guidelines read the same day
 | A triathlon's sign, missing at the head of its page | pass — a drawing put back | 2.1 |
 | Nothing new is collected, sent or asked for | pass — no App Privacy change, no permission | 5.1.1, 5.1.3 |
 
+Pass of 2026-12-31 on the corrections of the session pages, since `d0f74ccc` (guidelines read the same day, last updated 2026-10-16):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| An answer that could not be saved is sent again; a forecast, an end and a load are only said when they are true | pass — faults put right | 2.1, 2.3.1 |
+| A session changed after it was sent offers to update the watch | pass — the same sending, on a touch | 2.1 |
+| The largest text sizes and small iPhones | pass — nothing cut, seen on screen | 2.1 |
+| Nothing new is collected, sent or asked for | pass — no App Privacy change, no permission | 5.1.1, 5.1.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
