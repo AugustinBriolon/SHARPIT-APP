@@ -1550,14 +1550,22 @@ M["bird-dog"] = planted(M["bird-dog"], feet=False, foot_target=dog_foot, knee=(-
 M["quadruped-hip-extension"] = planted(m(2.6, [], [FLOOR], cycle(on_fours, w(on_fours, torso=[-.978, .2, 0]), QP, QP_UP)), feet=False, knee=(-.7, -1, .05), hands=True, elbow=(.3, 0, 1),
     foot_target=lambda j, side, t: bezier([.67, .075, side * .1], [.75, .3, side * .1], [1.083, .575, side * .11], beat(t) if side > 0 else 0))
 
-# Thoracic rotation on all fours — the right hand planted, the left arm sweeping from under the body to the sky.
-# The trunk turns with it: the shoulder alone could not take the arm that far. The hand comes out from
-# under the chest, round the side and up, clear of the floor.
-def threaded(j, side, t):
-    if side < 0: return [-.235, .07, -.2]
-    return bezier([-.27, .27, -.2], [-.2, .22, 1.0], add(j["shoulderL"], [-.03, .509, .2]), beat(t, .15))
-M["thoracic-rotation"] = planted(m(3.6, [], [FLOOR], cycle(w(on_fours, torso=[-.978, .2, 0], twist=[-.1, 0, 0]), w(on_fours, torso=[-.978, .2, 0], twist=[.8, 0, 0]), QP, QP, hold=.15)),
-    feet=False, hand_target=threaded, elbow=lambda j, side, t: lerp([.3, 0, side], [1, .3, 0], beat(t, .15) if side > 0 else 0))
+# Thoracic rotation, the « open book » — on the side, knees bent and stacked, both arms ahead. The top arm
+# draws a half circle over the body until it opens behind: the chest turns to the sky, the eyes follow the
+# hand, the hips and the knees do not move. Seen from the front, the chest opens towards who looks (docs/adr/0114).
+def opened_book(i, n=60):
+    t = i / n
+    def smooth(r): r = min(max(r, 0), 1); return r * r * (3 - 2 * r)
+    u = smooth((t - .05) / .43) if t < .55 else 1 - smooth((t - .57) / .41)
+    arm = math.radians(-20 + 186 * u)      # 0: straight ahead, 90: to the sky, 180: behind
+    turned = math.radians(-8 + 57 * smooth((u - .12) / .88))
+    look = math.radians(-6 + 100 * smooth((u - .08) / .92))
+    reach_ = [-.12 * math.sin(math.pi * u), math.sin(arm), math.cos(arm)]
+    return t, [0, .2, 0], dict(torso=[-1, .02, 0], neck=[-1, .02, 0], twist=[turned, 0, 0], gaze=[0, math.sin(look), math.cos(look)],
+        upperArm=reach_, forearm=reach_, hand=reach_, upperArmR=[0, .25, 1], forearmR=[0, .25, 1], handR=[0, .25, 1],
+        thigh=[.06, -.2, 1], shin=[1, -.06, .05], foot=[.35, 0, .94], thighR=[.06, -.02, 1], shinR=[1, 0, .05], footR=[.35, 0, .94])
+M["thoracic-rotation"] = m(7.0, [], [{"kind": "mat", "at": [-.05, .01, .15], "size": [1.7, .02, 1.0]}, {"kind": "block", "at": [-.76, .06, .03], "size": [.26, .1, .4]}],
+                           [opened_book(i) for i in range(61)], still=.52, lateral=[0, 1, 0])
 
 # Single-leg glute bridge — the right leg held long in line with the left thigh while the hips rise.
 M["single-leg-glute-bridge"] = planted(m(2.4, ["thigh"], [{"kind": "mat", "at": [0, .01, 0], "size": [1.7, .02, .6]}], cycle(
@@ -1742,7 +1750,7 @@ ALIASES.update({
     "extension de la hanche": "quadruped-hip-extension", "extension de hanches a quatre pattes": "quadruped-hip-extension",
     "extension de hanche sur une jambe": "single-leg-glute-bridge",
     "extension des hanches sur une jambe avec pied sur le rouleau pilates": "single-leg-glute-bridge",
-    "rotation thoracique": "thoracic-rotation", "rotation thoracique a genoux": "thoracic-rotation",
+    "rotation thoracique": "thoracic-rotation",
     "etirement ischio jambiers assis": "seated-hamstring-stretch", "etirement des ischio jambiers au sol": "seated-hamstring-stretch",
     "bras et jambe opposes en equilibre": "bird-dog", "bird dog": "bird-dog",
     "pont fessier unilateral": "single-leg-glute-bridge", "pont fessier a une jambe": "single-leg-glute-bridge",
@@ -2307,7 +2315,7 @@ LIBRARY = {
     "shoulder-circles": ["cercles d epaules", "cercles des epaules", "rotations d epaules"],
     "leg-swings": ["balancement des jambes avant et arriere", "balancement de jambe", "balancement des jambes", "leg swing"],
     "shoulder-dislocate-band": ["circumduction des epaules avec elastique", "circumduction des epaules"],
-    "thoracic-rotation": ["rotation thoracique", "ouverture thoracique"],
+    "thoracic-rotation": ["rotation thoracique", "ouverture thoracique", "livre ouvert"],
     "cat-cow": ["etirement chat et vache", "chat vache", "chat et vache", "cat cow", "dos rond dos creux"],
     "child-pose": ["etirement posture de l enfant", "posture de l enfant", "child pose"],
     "ninety-ninety": ["etirement 90 90", "90 90", "hanches 90 90", "etirement fessier", "etirement des fessiers", "etirement du muscle piriforme", "etirement piriforme"],

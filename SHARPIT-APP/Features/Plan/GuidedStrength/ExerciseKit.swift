@@ -14,17 +14,16 @@ struct ExerciseKit: Equatable {
 
     let items: [Item]
 
-    /// « Haltères et banc », « Aucun matériel »; `inside` a sentence, « haltères et banc ».
+    /// « Haltères et banc »; `inside` a sentence, « haltères et banc ».
     func words(inside: Bool = false) -> String {
-        guard !items.isEmpty else { return inside ? String(localized: "aucun matériel") : String(localized: "Aucun matériel") }
-        return items.enumerated().map { index, item in
+        items.enumerated().map { index, item in
             // « TRX » is a name: it keeps its capitals.
             item.label.prefix(2).allSatisfy(\.isUppercase) || (index == 0 && !inside) ? item.label : item.label.lowercasedFirst
         }
         .formatted(.list(type: .and))
     }
 
-    /// Nil when neither the name nor a picture says anything: « no gear » would be a guess.
+    /// Nil when there is nothing to have at hand: the page then says nothing of it (the athlete, 2026-12-31).
     init?(name: String, catalogId: String? = nil) {
         let folded = ExerciseMediaCatalog.normalize(name)
         let key = ExerciseMotionLibrary.key(catalogId: catalogId, name: name)
@@ -38,11 +37,11 @@ struct ExerciseKit: Equatable {
         }
         // Said and not drawn: the clamshell's band.
         let stated = ExerciseGear.stated(in: folded)
-        guard motion != nil || stated != nil else { return nil }
         if let said = stated.flatMap(Self.item) { items.append(said) }
         if folded.split(separator: " ").contains(where: { $0.hasPrefix("leste") }) { items.append(Self.owned("strength_weighted_vest")) }
         var seen = Set<String>()
         self.items = items.filter { seen.insert($0.id).inserted }
+        if self.items.isEmpty { return nil }
     }
 
     private static func owned(_ id: String, _ label: String? = nil) -> Item {
@@ -107,7 +106,6 @@ struct ExerciseKitLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            if kit.items.isEmpty { line(kit.words(), tile: EquipmentTile(symbol: "figure.stand")) }
             ForEach(kit.items) { line($0.label, tile: EquipmentTile(imageName: $0.imageName, symbol: $0.symbol)) }
         }
     }

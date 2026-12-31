@@ -27,5 +27,6 @@ def bones(m,ph):
         sh=o['chest']+ac*g*.2+lift; el=sh+D('upperArm',r)*.28; wr=el+D('forearm',r)*.27
         h=p+lat*g*.1; k=h+D('thigh',r)*.42; a=k+D('shin',r)*.42
         o[s]=dict(sh=sh,el=el,wr=wr,h=h,k=k,a=a,foot=D('foot',r),hand=D('hand',r) if ('hand' in d or 'handR' in d) else None)
+    if 'gaze' in d: o['gaze']=nz(d['gaze'])
     if m.get('over'): o['lat']=-o['lat'];o['ac']=-o['ac'];o['L'],o['R']=o['R'],o['L']
     return o

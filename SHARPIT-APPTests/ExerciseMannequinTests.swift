@@ -187,7 +187,7 @@ import Testing
         "Étirement des quadriceps debout": "quad-stretch",
         "Rotation interne de hanche avec élastique (assis)": "hip-internal-rotation-band",
         "Circumduction des épaules avec élastique léger": "shoulder-dislocate-band",
-        "Rotation thoracique à genoux": "thoracic-rotation",
+        "Livre ouvert": "thoracic-rotation",
         "Pont fessier à une jambe": "single-leg-glute-bridge",
         "Bras et jambe opposés en équilibre (Bird-dog)": "bird-dog",
         "Planche latérale": "side-plank",
@@ -263,9 +263,9 @@ private struct LibraryExercise: Decodable {
         let key = ExerciseMotionLibrary.key(catalogId: exercise.catalogId, name: exercise.name)
         #expect(key != nil, "« \(exercise.name) » has no movement")
         #expect(ExerciseHowToLibrary.howTo(catalogId: exercise.catalogId, name: exercise.name) != nil, "« \(exercise.name) » has no text")
-        let kit = try #require(ExerciseKit(name: exercise.name, catalogId: exercise.catalogId))
+        let kit = ExerciseKit(name: exercise.name, catalogId: exercise.catalogId)?.items ?? []
         guard exercise.gymOnly != true else { continue }
-        let shown = Set(kit.items.map(\.id)), needs = exercise.needs ?? []
+        let shown = Set(kit.map(\.id)), needs = exercise.needs ?? []
         let owned = shown.filter { $0.hasPrefix("strength_") }
         #expect(owned.isSubset(of: Set(needs.joined())), "« \(exercise.name) » shows \(owned) for \(needs)")
         #expect(needs.allSatisfy { !shown.isDisjoint(with: $0) }, "« \(exercise.name) » hides some of \(needs)")
@@ -289,7 +289,7 @@ private struct LibraryExercise: Decodable {
 @Test func theKitIsReadFromWhatIsDrawn() {
     func words(_ name: String) -> String? { ExerciseKit(name: name)?.words() }
     #expect(words("Squat gobelet") == "Haltères")
-    #expect(words("Pompe") == "Aucun matériel")
+    #expect(words("Pompe") == nil && words("Rotation thoracique") == nil, "nothing to have, nothing to say")
     #expect(words("Développé couché avec haltères") == "Banc et haltères")
     #expect(ExerciseKit(name: "Tirage horizontal au TRX")?.items.map(\.id) == ["strength_trx"])
     #expect(words("Tirage vertical à la poulie") == "Poulie")

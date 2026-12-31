@@ -15,7 +15,8 @@ An athlete with dumbbells and rings read « Squat avec haltère » and saw a bar
 1. **A stored id is believed only if it is done with the gear the name states** (`ExerciseMediaCatalog.resolveCatalogId`). Otherwise the name is read, and no picture is better than a wrong one.
 2. **« Matériel » stands under the figure**, on « Le geste » and in the guided session's sheet, with the drawings of « Ton matériel ». `ExerciseKit` reads it from what the figure holds, so the words and the picture cannot disagree. A wall, a step or a chair is said as such, never as a bench.
 3. **Every name of the server's list has its movement and its text.** `LIBRARY` in `scripts/exercise-motions.py` maps them, a test holds the list's copy (`SHARPIT-APPTests/Fixtures/exercise-library.json`) to it, gear included. Twelve movements were added.
-4. **The thoracic rotation is the one its text tells**: a straight arm threaded under the chest, then opened to the ceiling, the hips still.
+4. **The thoracic rotation is the « open book »**: on the side, knees together, the top arm drawing a half circle until the chest opens to the sky, the eyes following the hand (`gaze` in the intent). On all fours, seen from the side, the chest never showed and the arm that held the body gave way: refused twice by the athlete (2026-12-31).
+5. **No gear, no section**: « Aucun matériel » says nothing worth reading.
 
 ## Consequences
 

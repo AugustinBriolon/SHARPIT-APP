@@ -417,38 +417,6 @@
         }
       }
     },
-    "aucun matériel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no equipment"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aucun matériel"
-          }
-        }
-      }
-    },
-    "Aucun matériel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No equipment"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun matériel"
-          }
-        }
-      }
-    },
     "aujourd’hui." : {
       "localizations" : {
         "en" : {
