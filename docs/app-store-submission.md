@@ -280,6 +280,15 @@ Fourth pass of 2026-12-31, two cut texts and the store pictures, since `febb1d22
 | A week's dates and a sensitive area's name shrink instead of being cut, in English on iPhone | pass — display only | 2.1 |
 | The store pictures are taken again on the current pages | pass — the app in use, a made-up athlete, nothing the build does not show | 2.3.3, 2.3.9 |
 
+Pass of 2026-12-31 on the bricks, since `22dd4b7e` (guidelines read the same day, last updated 2026-10-16):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| Sports done one after the other are read in cards, to come and done | pass — the same data and answers as before, laid out again; reached from Semaine | 2.1, 2.3.1 |
+| The muscles of a chain, each sport for its own load | pass — said to be estimated or asked for, the scan's credit on the card | 1.4.1, 5.2.1 |
+| A triathlon's sign, missing at the head of its page | pass — a drawing put back | 2.1 |
+| Nothing new is collected, sent or asked for | pass — no App Privacy change, no permission | 5.1.1, 5.1.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
