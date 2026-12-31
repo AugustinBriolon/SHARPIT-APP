@@ -22,7 +22,8 @@ struct SteelSportDisc: View {
     let ink: SteelInk
 
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 29, weight: .semibold)).foregroundStyle(.white)
+        // The three rings of a triathlon are the app's own sign: asked of the system, the disc stood empty.
+        Image(sharpitSymbol: symbol).font(.system(size: 29, weight: .semibold)).foregroundStyle(.white)
             .frame(width: 62, height: 62).background(ink.color.mix(with: .black, by: 0.18), in: .circle).accessibilityHidden(true)
     }
 }
