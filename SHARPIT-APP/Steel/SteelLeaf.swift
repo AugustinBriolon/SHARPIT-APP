@@ -225,16 +225,6 @@ struct SteelWideRule: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
     }
-
-    /// A session's load against a usual day's, which stands at 1.
-    static func load(_ load: Double, usualDay: Double, isEstimate: Bool = false) -> SteelWideRule {
-        let ratio = load / usualDay
-        let times = ratio.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))
-        return SteelWideRule(
-            name: String(localized: "Charge"), value: (isEstimate ? "≈ " : "") + "\(Int(load.rounded()))",
-            note: String(localized: "\(times) × ton jour habituel"), place: min(1, max(0, ratio / 2.5)), usual: 0.32...0.52, ink: .copper
-        )
-    }
 }
 
 /// A figure under its name, where no rule can stand under it.

@@ -23,15 +23,12 @@ struct SteelPlannedPage: View {
     @State private var asking: Question?
     @State private var inner: Inner?
     @State private var isDeleting = false
-    @State private var isShowingPro = false
     @Namespace private var glass
-    @State private var watchNotice: String?
     @State private var last: V1ActivityListItem?
     @State private var goal: V1Goal?
     /// The head has gone under the bar, which then says the session's name.
     @State private var isUnder = false
     @State private var lineWidth: CGFloat = 0
-    @Environment(ProStore.self) private var pro: ProStore?
     @Environment(GuidedWorkoutDock.self) private var workout: GuidedWorkoutDock?
 
     /// The day, asked from the head or from the bar's menu, which may be read far down the page.
@@ -113,7 +110,6 @@ struct SteelPlannedPage: View {
         .steelPush(item: $looked) { exercise in
             SteelExercisePage(name: exercise.name, catalogId: exercise.exerciseCatalogId, next: exercise, tokenProvider: desk.tokenProvider)
         }
-        .sheet(isPresented: $isShowingPro) { if let pro { SteelProPage(store: pro) } }
         .alert("Supprimer cette séance ?", isPresented: $isDeleting) {
             Button("Supprimer la séance", role: .destructive) {
                 desk.editor.delete(edit.item)
@@ -256,35 +252,15 @@ struct SteelPlannedPage: View {
                                 .buttonStyle(.plain)
                                 .environment(\.steelIsLastRow, state == nil)
                             }
-                            if let state { watch(state).environment(\.steelIsLastRow, true) }
+                            if state != nil {
+                                SteelWatchRow(desk: desk, item: edit.item, name: String(localized: "Sur ta montre"), mark: SteelEngraving(mark: .symbol("applewatch"))).environment(\.steelIsLastRow, true)
+                            }
                         }
                         .padding(.vertical, -SharpitSpacing.xs)
                     }
                 }
             }
         }
-    }
-
-    @ViewBuilder
-    private func watch(_ state: WatchPushState) -> some View {
-        let mark = SteelEngraving(mark: .symbol("applewatch")), name = String(localized: "Sur ta montre")
-        Group {
-            if state == .sent {
-                SteelMenu(choices: [
-                    SteelChoice(title: String(localized: "Renvoyer sur ma montre"), effect: String(localized: "La version déjà sur ta montre est remplacée."), symbol: "arrow.clockwise", action: sendToWatch),
-                ]) {
-                    SteelItem(name: name, note: watchNotice ?? String(localized: "Envoyée, à jour"), mark: mark) {
-                        Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
-                    }
-                }
-            } else {
-                SteelItem(name: name, note: watchNotice ?? (state == .moved ? String(localized: "Séance changée depuis l’envoi") : String(localized: "Pas encore envoyée")), mark: mark) {
-                    GlassWord(state == .moved ? String(localized: "Mettre à jour") : String(localized: "Envoyer"), size: 16, action: sendToWatch)
-                }
-            }
-        }
-        .disabled(desk.sending != nil)
-        .opacity(desk.sending == nil ? 1 : 0.5)
     }
 
     @ViewBuilder
@@ -425,17 +401,6 @@ struct SteelPlannedPage: View {
             edit.keep(edited)
         }
         onChanged(edited)
-    }
-
-    private func sendToWatch() {
-        if let pro, !pro.isPro { return isShowingPro = true }
-        let isAgain = desk.watchState(of: edit.item) == .sent
-        Task {
-            let (message, needsPro) = await desk.send(edit.item)
-            // Sent again, the page would otherwise not change at all.
-            withAnimation(.smooth) { watchNotice = message ?? (isAgain && !needsPro ? String(localized: "Séance envoyée sur ta montre") : nil) }
-            isShowingPro = needsPro
-        }
     }
 
     private var when: String { SteelWords.moment(edit.draft.day, hour: edit.hour) }

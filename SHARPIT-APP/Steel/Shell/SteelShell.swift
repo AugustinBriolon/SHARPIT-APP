@@ -511,6 +511,13 @@ private struct SteelPages: View {
         }
     }
 
+    private var evaluations: any BrickEvaluationServing {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "SharpitSteelDemo") != nil { return SteelDemoEvaluations() }
+        #endif
+        return BrickEvaluationClient()
+    }
+
     private func doneStore(_ id: String) -> SteelDoneStore {
         var store = SteelDoneStore(id: id, desk: desk)
         #if DEBUG
@@ -531,10 +538,7 @@ private struct SteelPages: View {
         case .brick(let brick): 
             SteelBrickPage(desk: desk, brick: planned(brick) ?? brick, taken: taken, usualDay: usual, close: pop, finish: { followed }, open: open)
         case .doneBrick(let brick):
-            SteelBrickDonePage(
-                desk: desk, brick: DoneBrickPreview(planned: brick), sports: brick.legs.map { $0.activity?.type ?? $0.session.activityType }, usualDay: usual,
-                small: SteelWords.date(brick.date), open: open
-            )
+            SteelBrickDonePage(desk: desk, brick: brick, usualDay: usual, evaluations: evaluations, open: open)
         case .done(let store): SteelDonePage(store: store, usualDay: usual, close: pop, open: open)
         case .review:
             SteelReviewPage(store: review, activities: season.goals.activities) { sheet = .generator }

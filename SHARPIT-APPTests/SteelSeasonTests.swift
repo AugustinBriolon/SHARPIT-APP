@@ -192,6 +192,31 @@ struct SteelSeasonTests {
         #expect(SteelBrickPage.legs([legs[0]], replacing: "a", with: leg("a", 3), on: day(1)).count == 1)
     }
 
+    @Test("A chain done says each leg, its change, and how far and how fast it went")
+    func aChainIsToldLegByLeg() {
+        let ride = V1PlannedSessionItem(id: "a", date: day(0), type: "BIKE", rationale: "x"), run = V1PlannedSessionItem(id: "b", date: day(0), type: "RUN", rationale: "x")
+        let rode = V1ActivityListItem(id: "rode", type: .bike, date: day(0), title: nil, duration: 3_600, distanceM: 28_000)
+        let ran = V1ActivityListItem(id: "ran", type: .run, date: day(0).addingTimeInterval(3_724), title: nil, duration: 900, distanceM: 3_000)
+        let legs = SteelBrickDonePage.legs(of: PlanDoneBrick(id: "c", legs: [.init(session: ride, activity: rode), .init(session: run, activity: ran)]))
+        #expect(legs.map(\.sport) == [.bike, nil, .run] && legs.map(\.seconds) == [3_600, 124, 900])
+        #expect(legs.map(\.activityId) == ["rode", nil, "ran"] && legs.last?.note?.hasSuffix("5:00 /km") == true)
+        // Without its second recording, no change is made up.
+        #expect(SteelBrickDonePage.legs(of: PlanDoneBrick(id: "c", legs: [.init(session: ride, activity: rode), .init(session: run, activity: nil)])).count == 2)
+        // The coach's same words for two legs are said once.
+        #expect(SteelBrickPage.why([ride, run]) == "x" && SteelBrickPage.why([V1PlannedSessionItem(id: "d", date: day(0))]) == nil)
+    }
+
+    @Test("A chain asks its muscles for each sport's own load, or its minutes when a load is missing")
+    func aChainAddsItsMuscles() {
+        func first(_ bike: Double?, _ run: Double?, minutes: (Double, Double) = (60, 15)) -> Muscle? {
+            SteelMuscleLoad.of([(sport: .bike, load: bike, minutes: minutes.0), (sport: .run, load: run, minutes: minutes.1)]).first?.muscle
+        }
+        #expect(first(100, 1) == .quads && first(1, 100) == .calves)
+        #expect(first(nil, 1, minutes: (1, 100)) == .calves)
+        // One sport alone reads as that sport, whatever its load.
+        #expect(SteelMuscleLoad.portions(of: SteelMuscleLoad.of([(sport: .run, load: 50, minutes: 40)])).map(\.percent) == SteelMuscleLoad.portions(of: SteelMuscleLoad.of(.run)).map(\.percent))
+    }
+
     @Test("A session with no forecast nor advice has no card for it")
     func theForecastIsSaidOnlyWhenThereIsOne() {
         let sky = V1SessionWeather(minTemperatureC: 4, maxTemperatureC: 7, maxPrecipitationProbabilityPct: 70, maxWindMps: 5)

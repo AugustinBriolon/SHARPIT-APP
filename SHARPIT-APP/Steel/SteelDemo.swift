@@ -347,7 +347,7 @@ if let index = sessions.firstIndex(where: { $0.id == "tempo" }), let minutes = a
             id: "mobility", date: day(state == .mobility ? 0 : 2), startTime: "12:30", title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30, strengthPrescription: SteelStrengthDemo.stretches
         ))
         if state == .brick {
-            week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, breakdown: ride, brickGroupId: "b", brickOrder: 0, isKey: true))
+            week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, goalId: "lacanau", breakdown: ride, brickGroupId: "b", brickOrder: 0, isKey: true, rationale: String(localized: "Courir juste après le vélo habitue tes jambes au triathlon."), conditions: V1SessionConditions(advisories: [], weather: V1SessionWeather(minTemperatureC: 8, maxTemperatureC: 8, maxPrecipitationProbabilityPct: 10, maxWindMps: 3.3))))
             week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, breakdown: off, brickGroupId: "b", brickOrder: 1))
         }
         week.append(V1PlannedSessionItem(id: "asked", date: today, startTime: "07:00", title: SteelDemo.said("Course · Tempo"), type: "RUN", durationMin: 45, intensity: "THRESHOLD", load: 40, completed: true, activityId: "ran", breakdown: V1PlannedSessionBreakdown(steps: [
@@ -502,8 +502,8 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
         }
         if state == .ran || state == .done { done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0), title: String(localized: "Tempo"), duration: 2_412, load: 47, rpe: 4, distanceM: 7_410)) }
         if state == .chained {
-            done.append(V1ActivityListItem(id: "rode", type: .bike, date: ago(0), title: String(localized: "Vélo"), duration: 3_600, rpe: 4, distanceM: 28_000))
-            done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0).addingTimeInterval(3_724), title: String(localized: "Course"), duration: 900, rpe: 6, distanceM: 2_800))
+            done.append(V1ActivityListItem(id: "rode", type: .bike, date: ago(0), title: String(localized: "Vélo"), duration: 3_600, load: 45, rpe: 4, distanceM: 28_000))
+            done.append(V1ActivityListItem(id: "ran", type: .run, date: ago(0).addingTimeInterval(3_724), title: String(localized: "Course"), duration: 900, load: 18, rpe: 6, distanceM: 2_800))
         }
         if state == .season {
             done.append(V1ActivityListItem(id: "raced", type: .triathlon, date: ago(73), title: "Triathlon de Versailles", duration: 20_400, load: 310, rpe: 9))
@@ -534,6 +534,14 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
     func updateActivity(id _: String, fields _: [String: JSONValue], token _: String) async throws {}
     func deleteActivity(id _: String, token _: String) async throws {}
     func updateSubjective(id _: String, rpe _: Double?, feeling _: String?, token _: String) async throws {}
+}
+
+/// A chain judged once, that forgets what it is told.
+struct SteelDemoEvaluations: BrickEvaluationServing {
+    func evaluation(brickGroupId: String, token _: String) async throws -> V1BrickEvaluation? {
+        V1BrickEvaluation(brickGroupId: brickGroupId, rpe: 8, transitionRating: 5)
+    }
+    func save(_: V1BrickEvaluation, token _: String) async throws {}
 }
 
 struct SteelDemoStatus: ActivityStatusServing {

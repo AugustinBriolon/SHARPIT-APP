@@ -26,10 +26,7 @@ struct SteelPlannedFigures: View {
     /// All but the length: a load being changed is an estimate, and says so.
     static func figures(of edit: SteelSessionEdit, usualDay: Double?) -> [SteelDoneFigure] {
         var figures: [SteelDoneFigure] = []
-        if let load = edit.load {
-            let times = usualDay.flatMap { $0 > 0 ? (load / $0).formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)) : nil }
-            figures.append(.init(String(localized: "Charge prévue"), (edit.isChanged ? "≈" : "") + "\(Int(load.rounded()))", unit: times.map { String(localized: "\($0) × d’habitude") }))
-        }
+        if let load = edit.load { figures.append(.load(load, String(localized: "Charge prévue"), usualDay: usualDay, isEstimate: edit.isChanged)) }
         let exercises = edit.draft.exercises.filter(\.isNamed)
         if !exercises.isEmpty {
             figures.append(.init(String(localized: "Exercices"), "\(exercises.count)"))
@@ -178,5 +175,59 @@ struct SteelLastTime: View {
             item.date.formatted(.dateTime.day().month(.wide).locale(AppLanguage.locale)),
             item.rpe.map { SteelEffortWord(rpe: $0).name.lowercasedFirst },
         ].compactMap(\.self).joined(separator: ", ")
+    }
+}
+
+extension SteelDoneFigure {
+    /// A load against a usual day's, « 1,4 × d’habitude ».
+    static func load(_ load: Double, _ name: String, usualDay: Double?, isEstimate: Bool = false) -> SteelDoneFigure {
+        let times = usualDay.flatMap { $0 > 0 ? (load / $0).formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)) : nil }
+        return .init(name, (isEstimate ? "≈" : "") + "\(Int(load.rounded()))", unit: times.map { String(localized: "\($0) × d’habitude") })
+    }
+}
+
+/// Whether a session is on the watch, and the way to send it; nothing without a watch that takes it.
+struct SteelWatchRow: View {
+    let desk: SteelSessionDesk
+    let item: V1PlannedSessionItem
+    let name: String
+    let mark: SteelEngraving
+
+    @State private var notice: String?
+    @State private var isShowingPro = false
+    @Environment(ProStore.self) private var pro: ProStore?
+
+    var body: some View {
+        if let state = desk.watchState(of: item) {
+            Group {
+                if state == .sent {
+                    SteelMenu(choices: [
+                        SteelChoice(title: String(localized: "Renvoyer sur ma montre"), effect: String(localized: "La version déjà sur ta montre est remplacée."), symbol: "arrow.clockwise", action: send),
+                    ]) {
+                        SteelItem(name: name, note: notice ?? String(localized: "Envoyée, à jour"), mark: mark) {
+                            Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
+                        }
+                    }
+                } else {
+                    SteelItem(name: name, note: notice ?? (state == .moved ? String(localized: "Séance changée depuis l’envoi") : String(localized: "Pas encore envoyée")), mark: mark) {
+                        GlassWord(state == .moved ? String(localized: "Mettre à jour") : String(localized: "Envoyer"), size: 16, action: send)
+                    }
+                }
+            }
+            .disabled(desk.sending != nil)
+            .opacity(desk.sending == nil ? 1 : 0.5)
+            .sheet(isPresented: $isShowingPro) { if let pro { SteelProPage(store: pro) } }
+        }
+    }
+
+    private func send() {
+        if let pro, !pro.isPro { return isShowingPro = true }
+        let isAgain = desk.watchState(of: item) == .sent
+        Task {
+            let (message, needsPro) = await desk.send(item)
+            // Sent again, the row would otherwise not change at all.
+            withAnimation(.smooth) { notice = message ?? (isAgain && !needsPro ? String(localized: "Séance envoyée sur ta montre") : nil) }
+            isShowingPro = needsPro
+        }
     }
 }

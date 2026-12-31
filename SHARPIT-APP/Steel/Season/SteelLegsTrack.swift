@@ -29,18 +29,22 @@ struct SteelLegsTrack: View {
 
     @ViewBuilder
     private func row(_ leg: Leg) -> some View {
-        let item = SteelItem(leg.name, RaceTime.clock(leg.seconds), note: leg.note, mark: SteelEngraving(
-            mark: .symbol(leg.sport?.steelSymbol ?? "arrow.right"), ink: leg.sport?.steelInk ?? .copper, isLit: leg.sport != nil, size: 24
-        ))
         if pickable.contains(leg.id) {
-            Button { pick(leg.id) } label: { item.opacity(picked == nil || picked == leg.id ? 1 : 0.45) }
+            Button { pick(leg.id) } label: { item(leg).opacity(picked == nil || picked == leg.id ? 1 : 0.45) }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(picked == leg.id ? .isSelected : [])
                 .accessibilityHint("Lit toute la page pour ce sport")
         } else if let id = leg.activityId, let open {
-            Button { open(id) } label: { item }.buttonStyle(.plain)
+            Button { open(id) } label: { item(leg, opens: true) }.buttonStyle(.plain)
         } else {
-            item
+            item(leg)
         }
+    }
+
+    private func item(_ leg: Leg, opens: Bool = false) -> some View {
+        SteelItem(leg.name, RaceTime.clock(leg.seconds), note: leg.note, mark: SteelEngraving(
+            mark: .symbol(leg.sport?.steelSymbol ?? "arrow.right"), ink: leg.sport?.steelInk ?? .copper, isLit: leg.sport != nil, size: 24
+        ), opens: opens)
+        .environment(\.steelIsLastRow, leg.id == legs.last?.id)
     }
 }

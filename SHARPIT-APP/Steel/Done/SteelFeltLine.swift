@@ -5,19 +5,28 @@ import SwiftUI
 struct SteelFeltLine: View {
     nonisolated enum Ask: Hashable, Sendable {
         case effort, feeling
+        /// How the changes between sports went, for a chain only.
+        case transitions
 
         var name: String {
             switch self {
             case .effort: String(localized: "Effort")
             case .feeling: String(localized: "Sensations")
+            case .transitions: String(localized: "Transitions")
             }
         }
 
-        @MainActor var faces: [SteelFace] { self == .effort ? .efforts : .feelings }
+        @MainActor var faces: [SteelFace] {
+            switch self {
+            case .effort: .efforts
+            case .feeling: .feelings
+            case .transitions: .transitions
+            }
+        }
     }
 
-    let effort: Int?
-    let feeling: Int?
+    /// What is asked, and the face chosen for each; three seats stand over their words, two beside them.
+    let asks: [(ask: Ask, chosen: Int?)]
     let answer: (Ask, Int) -> Void
 
     @State private var open: Ask?
@@ -28,14 +37,14 @@ struct SteelFeltLine: View {
     /// Too near the top of the screen, the arc hangs under the line.
     @State private var hangs = false
 
-    private var arc: SteelFeltArc { SteelFeltArc(width: size.width, hangs: hangs) }
+    private var isStacked: Bool { asks.count > 2 }
+    private var arc: SteelFeltArc { SteelFeltArc(width: size.width, hangs: hangs, asks: asks.map(\.ask), foot: size.height) }
 
     var body: some View {
         HStack(spacing: SteelFeltArc.gap) {
-            seat(.effort)
-            seat(.feeling)
+            ForEach(asks, id: \.ask) { seat($0.ask) }
         }
-        .frame(height: SteelFeltArc.seat)
+        .frame(height: isStacked ? nil : SteelFeltArc.seat)
         .contentShape(.rect)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < 250 } action: { if open == nil { hangs = $0 } }
@@ -51,11 +60,12 @@ struct SteelFeltLine: View {
         .overlay(alignment: .topLeading) { if let open { faces(of: open) } }
     }
 
-    private func chosen(_ ask: Ask) -> Int? { ask == .effort ? effort : feeling }
+    private func chosen(_ ask: Ask) -> Int? { asks.first { $0.ask == ask }?.chosen }
 
     private func seat(_ ask: Ask) -> some View {
         let chosen = chosen(ask)
-        return HStack(spacing: SharpitSpacing.sm) {
+        let layout = isStacked ? AnyLayout(VStackLayout(spacing: SharpitSpacing.xs)) : AnyLayout(HStackLayout(spacing: SharpitSpacing.sm))
+        return layout {
             ZStack {
                 Circle().fill(SteelShareBar.track)
                 if let chosen {
@@ -66,12 +76,12 @@ struct SteelFeltLine: View {
             }
             .frame(width: SteelFeltArc.seat, height: SteelFeltArc.seat)
             .opacity(open == ask ? 0.35 : 1)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: isStacked ? .center : .leading, spacing: 1) {
                 Text(ask.name).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
                 Text(chosen.map { ask.faces[$0].name } ?? String(localized: "À noter")).font(SteelType.row).contentTransition(.opacity)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
+            if !isStacked { Spacer(minLength: 0) }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -138,6 +148,10 @@ struct SteelFeltLine: View {
 nonisolated struct SteelFeltArc: Equatable {
     var width: CGFloat
     var hangs = false
+    /// The questions side by side, each on its own part of the line.
+    var asks: [SteelFeltLine.Ask] = [.effort, .feeling]
+    /// Where the line ends: the arc hangs from there.
+    var foot = SteelFeltArc.seat
 
     static let seat: CGFloat = 46
     static let gap: CGFloat = 12
@@ -147,17 +161,19 @@ nonisolated struct SteelFeltArc: Equatable {
     func place(_ index: Int) -> CGPoint {
         let step = width / CGFloat(Self.count), away = (CGFloat(index) - 2) / 2
         let rise = 62 + 26 * (1 - away * away)
-        return CGPoint(x: step * (CGFloat(index) + 0.5), y: hangs ? Self.seat + rise : -rise)
+        return CGPoint(x: step * (CGFloat(index) + 0.5), y: hangs ? foot + rise : -rise)
     }
 
     func seat(of ask: SteelFeltLine.Ask) -> CGPoint {
-        CGPoint(x: (ask == .effort ? 0 : (width + Self.gap) / 2) + Self.seat / 2, y: Self.seat / 2)
+        let part = (width + Self.gap) / CGFloat(asks.count), start = CGFloat(asks.firstIndex(of: ask) ?? 0) * part
+        // Over its words, a seat stands in the middle of its part.
+        return CGPoint(x: start + (asks.count > 2 ? (part - Self.gap) / 2 : Self.seat / 2), y: Self.seat / 2)
     }
 
-    func ask(at x: CGFloat) -> SteelFeltLine.Ask { x < width / 2 ? .effort : .feeling }
+    func ask(at x: CGFloat) -> SteelFeltLine.Ask { asks[min(asks.count - 1, max(0, Int(x / width * CGFloat(asks.count))))] }
 
     /// All around the arc, where a finger still points at a face.
-    var reach: CGRect { hangs ? CGRect(x: 0, y: Self.seat, width: width, height: 150) : CGRect(x: 0, y: -150, width: width, height: 150) }
+    var reach: CGRect { hangs ? CGRect(x: 0, y: foot, width: width, height: 150) : CGRect(x: 0, y: -150, width: width, height: 150) }
 
     /// The face a finger points at; nil once it has gone away, to answer nothing.
     func face(at touch: CGPoint) -> Int? {

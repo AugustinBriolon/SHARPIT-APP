@@ -21,4 +21,4 @@ Accepted. Extends [0110](0110-a-done-session-is-read-in-cards-under-four-names.m
 ## Consequences
 
 - The goal is read through the desk (`SteelSessionDesk.readGoal`), for both pages.
-- A brick keeps its own page, flat for now; each of its legs opens the new one.
+- A brick has the same cards (agreed on mock-ups the same day). To come: the whole on one line, a card a sport with the change between them, the watch sport by sport, the muscles of the chain, each sport counted for its own load. Its day is changed on a leg's page. Done (`SteelBrickDonePage`): the effort, the sensations and the transitions on one line of faces, asked once every leg is recorded, then the legs with their change, the whole and the muscles.

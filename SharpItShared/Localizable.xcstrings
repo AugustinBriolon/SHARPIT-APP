@@ -55328,22 +55328,6 @@
         }
       }
     },
-    "D’un bout à l’autre, c’était" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From end to end, it was"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "D’un bout à l’autre, c’était"
-          }
-        }
-      }
-    },
     "Elle s’appelle" : {
       "localizations" : {
         "en" : {
@@ -56144,22 +56128,6 @@
         }
       }
     },
-    "Tes transitions," : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your transitions,"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes transitions,"
-          }
-        }
-      }
-    },
     "Ton but" : {
       "localizations" : {
         "en" : {
@@ -56316,22 +56284,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu finirais en"
-          }
-        }
-      }
-    },
-    "Tu t’es senti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You felt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu t’es senti"
           }
         }
       }
@@ -80956,6 +80908,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qu’elle va demander"
+          }
+        }
+      }
+    },
+    "Enchaînement fait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brick done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enchaînement fait"
+          }
+        }
+      }
+    },
+    "D’un bout à l’autre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From end to end"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’un bout à l’autre"
+          }
+        }
+      }
+    },
+    "Durée totale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durée totale"
+          }
+        }
+      }
+    },
+    "Transitions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transitions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transitions"
           }
         }
       }

@@ -34,8 +34,17 @@ enum SteelMuscles {
 
     /// The same for a sport, by what a point of its load costs each muscle: the server's own table
     /// (`ENDURANCE_SETS_PER_TSS`), so a session promises what the freshness will say.
-    static func shares(of sport: V1ActivityType) -> [Muscle: Double] {
-        let cost: [Muscle: Double] = switch sport {
+    static func shares(of sport: V1ActivityType) -> [Muscle: Double] { shares(of: [(sport: sport, load: 1)]) }
+
+    /// Several sports done one after the other, each for its own load.
+    static func shares(of legs: [(sport: V1ActivityType, load: Double)]) -> [Muscle: Double] {
+        let cost = legs.reduce(into: [Muscle: Double]()) { sum, leg in sum.merge(cost(of: leg.sport).mapValues { $0 * leg.load }, uniquingKeysWith: +) }
+        guard let most = cost.values.max(), most > 0 else { return [:] }
+        return cost.mapValues { $0 / most }
+    }
+
+    private static func cost(of sport: V1ActivityType) -> [Muscle: Double] {
+        switch sport {
         case .run: run
         case .bike: bike
         case .swim: swim
@@ -43,8 +52,6 @@ enum SteelMuscles {
         case .triathlon: run.merging(bike, uniquingKeysWith: +).merging(swim, uniquingKeysWith: +)
         case .strength, .other: [:]
         }
-        let most = cost.values.max() ?? 1
-        return cost.mapValues { $0 / most }
     }
 
     private static let run: [Muscle: Double] = [.quads: 1 / 14, .calves: 1 / 12, .hamstrings: 1 / 20, .glutes: 1 / 24]

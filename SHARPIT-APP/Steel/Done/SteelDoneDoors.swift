@@ -122,20 +122,3 @@ struct SteelKilometres: View {
         others = next == SteelSplits.steps(of: recording)[0] ? nil : SteelSplits.rows(of: recording.detail, samples: recording.stream?.samples ?? [], step: next)
     }
 }
-
-/// How the athlete felt, asked the same way after a session and after a brick.
-struct SteelFeelingAsk: View {
-    let feeling: SessionFeeling?
-    var size: CGFloat = 26
-    let answer: (SessionFeeling) -> Void
-
-    var body: some View {
-        SteelWordFlow {
-            SteelSentence(String(localized: "Tu t’es senti"), size: size)
-            GlassFaces(
-                name: String(localized: "Ton ressenti"), text: feeling?.storedValue.lowercasedFirst.appending(".") ?? String(localized: "comment ?"), faces: .feelings,
-                chosen: feeling.flatMap { SessionFeeling.allCases.firstIndex(of: $0) }, size: size
-            ) { place in withAnimation(.snappy) { answer(SessionFeeling.allCases[place]) } }
-        }
-    }
-}

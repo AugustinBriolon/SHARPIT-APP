@@ -381,7 +381,12 @@ struct SteelSessionTests {
             }
             #expect(arc.face(at: CGPoint(x: 177, y: 700)) == nil)
             #expect(arc.ask(at: arc.seat(of: .effort).x) == .effort && arc.ask(at: arc.seat(of: .feeling).x) == .feeling)
+            // A chain asks a third thing: each seat still answers for its own part of the line.
+            let three = SteelFeltArc(width: 354, hangs: hangs, asks: [.effort, .feeling, .transitions], foot: 96)
+            for ask in three.asks { #expect(three.ask(at: three.seat(of: ask).x) == ask) }
+            #expect(three.reach.contains(three.place(4)) && (!hangs || three.place(0).y > 96))
         }
+        #expect([SteelFace].transitions.count == SteelFeltArc.count)
     }
 
     @Test("Sessions prepared are read once, the first ones first, and a long scroll keeps only the last ones")

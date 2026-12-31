@@ -10,6 +10,8 @@ extension [SteelFace] {
     static let feelings = SessionFeeling.allCases.map { SteelFace(emoji: $0.emoji, name: $0.storedValue) }
     /// In the order of `SteelEffortWord.allCases`.
     static let efforts = zip(SteelEffortWord.allCases, ["😌", "🙂", "😮‍💨", "😤", "🥵"]).map { SteelFace(emoji: $1, name: $0.name) }
+    /// In the order of `BrickTransitionRating.allCases`.
+    static let transitions = zip(BrickTransitionRating.allCases, ["🥴", "😮‍💨", "😐", "🙂", "😎"]).map { SteelFace(emoji: $1, name: $0.label) }
     static func scale(of dimension: WellnessDimension) -> [SteelFace] {
         WellnessScore.allCases.map { SteelFace(emoji: dimension.emoji(for: $0), name: dimension.label(for: $0)) }
     }

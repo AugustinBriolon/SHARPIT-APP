@@ -222,12 +222,15 @@ struct SteelDonePage: View {
     private func felt(_ recording: SteelRecording) -> some View {
         let detail = recording.detail
         return SteelFeltLine(
-            effort: detail.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: $0)) },
-            feeling: SessionFeeling(stored: detail.feeling).flatMap { SessionFeeling.allCases.firstIndex(of: $0) }
+            asks: [
+                (.effort, detail.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: $0)) }),
+                (.feeling, SessionFeeling(stored: detail.feeling).flatMap { SessionFeeling.allCases.firstIndex(of: $0) }),
+            ]
         ) { ask, place in
             switch ask {
             case .effort: store.answer(SteelEffortWord.allCases[place])
             case .feeling: store.answer(SessionFeeling.allCases[place])
+            case .transitions: break
             }
         }
     }

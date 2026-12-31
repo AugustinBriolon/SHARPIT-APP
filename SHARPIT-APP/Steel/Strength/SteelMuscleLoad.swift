@@ -53,6 +53,12 @@ struct SteelMuscleLoad: Equatable, Identifiable {
     /// Nothing for a sport nobody can tell the muscles of.
     static func of(_ sport: V1ActivityType) -> [SteelMuscleLoad] { ranked(SteelMuscles.shares(of: sport)) }
 
+    /// A chain of sports; by their minutes when a load is missing, or one leg would count for nothing.
+    static func of(_ legs: [(sport: V1ActivityType, load: Double?, minutes: Double)]) -> [SteelMuscleLoad] {
+        let hasLoads = legs.allSatisfy { ($0.load ?? 0) > 0 }
+        return ranked(SteelMuscles.shares(of: legs.map { (sport: $0.sport, load: hasLoads ? $0.load ?? 0 : $0.minutes) }))
+    }
+
     private static func ranked(_ shares: [Muscle: Double]) -> [SteelMuscleLoad] {
         shares.filter { $0.value >= floor }
             .sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }
