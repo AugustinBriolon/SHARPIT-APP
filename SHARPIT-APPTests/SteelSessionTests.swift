@@ -286,7 +286,7 @@ struct SteelSessionTests {
         #expect(try recording("SWIM").splits.isEmpty)
     }
 
-    @Test("Every figure stands once on its card, under its name and beside its unit")
+    @Test("Every figure stands once on the page, over its name and beside its unit")
     func noFigureIsSaidTwice() throws {
         let run = try recording(metrics: #""distanceM":6000,"avgHr":150,"load":47,"rpe":6,"calories":410"#)
         let figures = SteelDoneFigure.all(of: run)
@@ -298,7 +298,21 @@ struct SteelSessionTests {
         #expect(!figures.contains { $0.name == "Cœur moyen" || $0.name == "Cœur max" })
         // The load stands against a usual day when there is one.
         #expect(figures.last == SteelDoneFigure("Charge", "40"))
-        #expect(SteelDoneFigure.all(of: run, usualDay: 20).last?.unit == "2 × d’habitude")
+        #expect(SteelDoneFigure.all(of: run, usualDay: 20).last?.note == "2 × d’habitude")
+    }
+
+    @Test("A session is told by one figure, and the others keep their order")
+    func oneFigureOpensTheSession() throws {
+        func opening(_ names: [String], isRace: Bool = false) -> String? { SteelDoneFigure.opening(names.map { .init($0, "1") }, isRace: isRace)?.lead.name }
+        #expect(opening(["Durée", "Distance", "Montée"]) == "Distance")
+        #expect(opening(["Durée", "Exercices", "Volume soulevé"]) == "Volume soulevé")
+        // Bands and body weight lift no kilogram; yoga goes nowhere.
+        #expect(opening(["Durée", "Exercices"]) == "Durée")
+        // A race is its time, however far it went.
+        #expect(opening(["Durée", "Distance"], isRace: true) == "Durée")
+        #expect(opening(["Énergie"]) == "Énergie" && opening([]) == nil)
+        let all = SteelDoneFigure.all(of: try recording()), told = try #require(SteelDoneFigure.opening(all))
+        #expect(told.others == all.filter { $0 != told.lead } && told.others.count == all.count - 1)
     }
 
     @Test("A figure leaves its unit, a number with a gap in it stays whole")
@@ -371,6 +385,8 @@ struct SteelSessionTests {
         #expect(parts(.run).firstIndex(of: .heart)! < parts(.run).firstIndex(of: .muscles)!)
         // One sport of a race: what was measured, and nothing said of the whole.
         #expect(parts(.bike).filter { !$0.isOfTheWhole } == [.figures, .lines, .powerEffort, .powerZones, .kilometres, .heart, .effort, .zones, .recovery])
+        // The section opens on its own figures, before what they are compared with.
+        #expect(SteelDoneGroup.session.parts(of: .run, isLift: false).prefix(3) == [.figures, .plan, .coach])
         // Two rings never follow one another: the effort waits for the zones it is read from.
         #expect(parts(.run).firstIndex(of: .effort)! == parts(.run).firstIndex(of: .zones)! - 1)
         #expect(parts(.run).last == .goal && SteelDoneGroup.goal.title(of: .run) != SteelDoneGroup.goal.title(of: .run, isRaced: true))

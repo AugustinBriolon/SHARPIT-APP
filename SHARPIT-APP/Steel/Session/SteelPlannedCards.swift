@@ -5,27 +5,9 @@ struct SteelPlannedFigures: View {
     let edit: SteelSessionEdit
     let usualDay: Double?
     let lengths: [SteelChoice]
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        SteelDoneCard {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.sm, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: SharpitSpacing.sm) {
-                let length = SteelNamedFigure(figure: .init(String(localized: "Durée"), edit.minutes.map(SteelWords.duration) ?? "—"))
-                if lengths.isEmpty {
-                    length
-                } else {
-                    SteelMenu(choices: lengths) {
-                        HStack(alignment: .lastTextBaseline, spacing: 6) {
-                            length.fixedSize()
-                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
-                    }
-                }
-                ForEach(Self.figures(of: edit, usualDay: usualDay)) { SteelNamedFigure(figure: $0) }
-            }
-        }
+        SteelFiguresCard(lead: .init(String(localized: "Durée"), edit.minutes.map(SteelWords.duration) ?? "—"), others: Self.figures(of: edit, usualDay: usualDay), choices: lengths)
     }
 
     /// All but the length: a load being changed is an estimate, and says so.
@@ -48,7 +30,7 @@ struct SteelWhyCard: View {
     let discuss: () -> Void
 
     var body: some View {
-        SteelDoneCard {
+        SteelSessionPart {
             SteelCoachHead(title: why == nil ? String(localized: "Ton coach") : String(localized: "Pourquoi cette séance"))
             if let why { Text(why).font(SteelType.font(16)).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }
             if let change { Text(change).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
@@ -92,7 +74,7 @@ struct SteelGroundCard: View {
     private var isInside: Bool { choice != nil && place == "inside" }
 
     var body: some View {
-        SteelDoneCard(title: choice == nil ? String(localized: "Météo prévue") : String(localized: "Où et par quel temps")) {
+        SteelSessionPart(title: choice == nil ? String(localized: "Météo prévue") : String(localized: "Où et par quel temps")) {
             if let choice {
                 Picker("Où", selection: Binding(get: { isInside }, set: { inside in withAnimation(SharpitMotion.gated(.snappy)) { place = inside ? "inside" : "outside" } })) {
                     Text("Dehors").tag(false)
@@ -146,7 +128,7 @@ struct SteelLastTime: View {
     let recordings: SteelRecordings
 
     var body: some View {
-        SteelDoneCard(title: String(localized: "La dernière fois")) {
+        SteelSessionPart(title: String(localized: "La dernière fois")) {
             HStack(spacing: SharpitSpacing.sm) {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -187,7 +169,9 @@ extension SteelDoneFigure {
     /// A load against a usual day's, « 1,4 × d’habitude ».
     static func load(_ load: Double, _ name: String, ratio: Double?, isEstimate: Bool = false) -> SteelDoneFigure {
         let times = ratio.map { $0.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)) }
-        return .init(name, (isEstimate ? "≈" : "") + "\(Int(load.rounded()))", unit: times.map { String(localized: "\($0) × d’habitude") })
+        var figure = SteelDoneFigure(name, (isEstimate ? "≈" : "") + "\(Int(load.rounded()))")
+        figure.note = times.map { String(localized: "\($0) × d’habitude") }
+        return figure
     }
 
     static func load(_ load: Double, _ name: String, usualDay: Double?, isEstimate: Bool = false) -> SteelDoneFigure {

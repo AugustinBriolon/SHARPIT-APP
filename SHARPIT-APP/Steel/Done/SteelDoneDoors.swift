@@ -10,7 +10,7 @@ struct SteelDoneDoors: View {
     var body: some View {
         if let routines = store.routines, SessionRoutinesReadout.hasMoves(routines) {
             Button { isOpen = true } label: {
-                SteelDoneCard(title: String(localized: "Avant et après")) {
+                SteelSessionPart(title: String(localized: "Avant et après")) {
                     Text(said(of: routines)).font(SteelType.label).fixedSize(horizontal: false, vertical: true)
                 } accessory: { SteelPoint() }
                     .contentShape(.rect)
@@ -77,7 +77,7 @@ struct SteelKilometres: View {
     var body: some View {
         let rows = others ?? recording.splits, steps = SteelSplits.steps(of: recording), isRide = recording.detail.type == .bike
         let hasWatts = isRide && rows.contains { $0.watts != nil }, hasHeart = rows.contains { $0.heart != nil }
-        SteelDoneCard {
+        SteelSessionPart {
             VStack(spacing: SharpitSpacing.sm) {
                 ForEach(rows) { split in
                     SteelBarRow(

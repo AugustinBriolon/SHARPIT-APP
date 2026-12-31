@@ -25,7 +25,7 @@ nonisolated enum SteelDoneGroup: Hashable, Sendable {
     func parts(of type: V1ActivityType, isLift: Bool) -> [SteelDonePart] {
         switch self {
         case .felt: [.felt, .pains]
-        case .session: [.plan, .figures, .coach] + Self.measured(type, isLift: isLift)
+        case .session: [.figures, .plan, .coach] + Self.measured(type, isLift: isLift)
         // The effort stands beside the zones it is read from, away from the plan's own ring. Weights have none.
         case .heart: isLift ? [.heart, .zones, .recovery] : [.heart, .effort, .zones, .recovery]
         case .muscles: [.muscles]
@@ -52,7 +52,7 @@ nonisolated enum SteelDoneGroup: Hashable, Sendable {
     }
 }
 
-/// One card of a session's page.
+/// One part of a session's page.
 nonisolated enum SteelDonePart: Hashable, Sendable {
     case felt, pains
     case plan, figures, coach

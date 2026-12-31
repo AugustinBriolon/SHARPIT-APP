@@ -13,7 +13,7 @@ struct SteelCoachCard: View {
     @State private var showsWords = false
 
     var body: some View {
-        SteelDoneCard {
+        SteelSessionPart {
             SteelCoachHead(title: String(localized: "Avis du coach"))
             if let analysis = detail.plannedSession?.analysis {
                 read(analysis)
@@ -41,8 +41,6 @@ struct SteelCoachCard: View {
                 Text(next).font(SteelType.font(16)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(SharpitSpacing.sm)
-            .background(SharpitColor.slate.opacity(0.12), in: .rect(cornerRadius: SharpitRadius.inset, style: .continuous))
             .accessibilityElement(children: .combine)
         }
         if let narrative = detail.narrativeAnalysis { SteelFoldedItem(name: narrative.headline) { Text(narrative.narrative) }.environment(\.steelIsLastRow, true) }
@@ -83,7 +81,7 @@ struct SteelCoachCard: View {
     }
 }
 
-/// The coach's mark and what it speaks of: the one card that wears a sign.
+/// The coach's mark and what it speaks of: the one part that wears a sign.
 struct SteelCoachHead: View {
     let title: String
 
@@ -95,7 +93,7 @@ struct SteelCoachHead: View {
     }
 }
 
-/// A button as wide as its card allows.
+/// A button as wide as its part allows.
 struct SteelCardButton: View {
     let name: String
     let act: () -> Void

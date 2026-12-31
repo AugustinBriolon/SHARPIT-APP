@@ -16,15 +16,19 @@ enum SteelMomentLines {
     }
 }
 
-/// The session's sport on its own disc, at the head of its page.
-struct SteelSportDisc: View {
+/// A session's sign, and beside it its sport and its name.
+struct SteelSignedHead<Names: View>: View {
     let symbol: String
     let ink: SteelInk
+    @ViewBuilder let names: Names
 
     var body: some View {
-        // The three rings of a triathlon are the app's own sign: asked of the system, the disc stood empty.
-        Image(sharpitSymbol: symbol).font(.system(size: 29, weight: .semibold)).foregroundStyle(.white)
-            .frame(width: 62, height: 62).background(ink.color.mix(with: .black, by: 0.18), in: .circle).accessibilityHidden(true)
+        SteelBeside(spacing: 14) {
+            // The three rings of a triathlon are the app's own sign: asked of the system, the disc stood empty.
+            Image(sharpitSymbol: symbol).font(.system(size: 23, weight: .semibold)).foregroundStyle(ink.color)
+                .frame(width: 52, height: 52).background(ink.color.opacity(0.14), in: .circle).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) { names }
+        }
     }
 }
 

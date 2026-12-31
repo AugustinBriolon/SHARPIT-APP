@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted. Supersedes the layout of [0094](0094-a-done-session-opens-on-its-course-and-hides-no-figure.md) and amends [0076](0076-fewer-decorations-one-list-of-actions.md) for this page, [0097](0097-a-session-shows-the-muscles-it-works.md) for its muscles and [0101](0101-a-done-session-is-read-before-it-is-opened.md) for its head.
+Accepted; its cards and its tinted ground are replaced by [0113](0113-a-session-is-read-on-one-ground-without-boxes.md). Supersedes the layout of [0094](0094-a-done-session-opens-on-its-course-and-hides-no-figure.md) and amends [0076](0076-fewer-decorations-one-list-of-actions.md) for this page, [0097](0097-a-session-shows-the-muscles-it-works.md) for its muscles and [0101](0101-a-done-session-is-read-before-it-is-opened.md) for its head.
 
 ## Context
 

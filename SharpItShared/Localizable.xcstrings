@@ -79968,22 +79968,6 @@
         }
       }
     },
-    "Min" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Min"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Min"
-          }
-        }
-      }
-    },
     "%@, minute par minute" : {
       "localizations" : {
         "en" : {
@@ -80028,22 +80012,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bpm en 1 min"
-          }
-        }
-      }
-    },
-    "Répartition estimée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimated split"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Répartition estimée"
           }
         }
       }
@@ -80172,22 +80140,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effort maximal"
-          }
-        }
-      }
-    },
-    "Moy." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avg"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moy."
           }
         }
       }
@@ -80880,22 +80832,6 @@
         }
       }
     },
-    "Ce qu’elle va demander" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What it will ask for"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce qu’elle va demander"
-          }
-        }
-      }
-    },
     "Enchaînement fait" : {
       "localizations" : {
         "en" : {
@@ -80972,6 +80908,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyée"
+          }
+        }
+      }
+    },
+    "En moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On average"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En moyenne"
+          }
+        }
+      }
+    },
+    "En moyenne, de %lld à %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On average, from %lld to %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En moyenne, de %lld à %lld"
+          }
+        }
+      }
+    },
+    "%lld %% du travail, répartition estimée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% of the work, estimated split"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %% du travail, répartition estimée"
+          }
+        }
+      }
+    },
+    "%lld %% du travail prévu, répartition estimée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% of the planned work, estimated split"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %% du travail prévu, répartition estimée"
           }
         }
       }

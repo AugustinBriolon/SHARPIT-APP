@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One question a card (`docs/adr/0110`): its name in slate, then the answer.
-struct SteelDoneCard<Content: View, Accessory: View>: View {
+/// One question of a session's page (`docs/adr/0113`): its name in slate, then the answer, laid straight on the page.
+struct SteelSessionPart<Content: View, Accessory: View>: View {
     var title: String?
     @ViewBuilder let content: Content
     @ViewBuilder let accessory: Accessory
@@ -21,28 +21,55 @@ struct SteelDoneCard<Content: View, Accessory: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(SharpitSpacing.md)
-        .sharpitSurface(.panel)
+        .contentShape(.rect)
     }
 }
 
-extension SteelDoneCard where Accessory == EmptyView {
+extension SteelSessionPart where Accessory == EmptyView {
     init(title: String? = nil, @ViewBuilder content: () -> Content) {
         self.init(title: title, content: content) { EmptyView() }
     }
 }
 
-/// Cards that speak of the same thing, under its name.
-struct SteelCardGroup<Content: View>: View {
+/// Parts that speak of the same thing, under its name. No box and no line: what belongs together stands closer.
+struct SteelSessionSection<Content: View>: View {
     var title: String?
+    var above: CGFloat = SharpitSpacing.chapter
+    var between: CGFloat = SharpitSpacing.part
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            if let title { Text(title).font(SteelType.font(19, weight: .semibold, relativeTo: .title2)).tracking(-0.3).accessibilityAddTraits(.isHeader) }
-            content
+        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+            if let title { SteelHead(title: title) }
+            VStack(alignment: .leading, spacing: between) { content }
         }
-        .padding(.top, title == nil ? SharpitSpacing.sm : SharpitSpacing.lg)
+        .padding(.top, above)
+    }
+}
+
+/// What a section answers, large, and what it is under it: the page's depth is in its sizes.
+struct SteelLead: View {
+    let value: String
+    var unit: String?
+    let note: String
+    /// A word is long: it takes the size of a moment, not of a figure.
+    var isWord = false
+    /// Touched, it opens its choices.
+    var opens = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(value).font(SteelType.font(isWord ? 34 : 52, weight: .semibold, relativeTo: .largeTitle)).tracking(isWord ? -0.8 : -2).monospacedDigit().contentTransition(.numericText())
+                if let unit { Text(unit).font(SteelType.font(19, relativeTo: .title3)).foregroundStyle(SharpitColor.slate) }
+                if opens { Image(systemName: "chevron.down").font(.system(size: 15, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
+            }
+            .lineLimit(1).minimumScaleFactor(0.5)
+            Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate)
+        }
+        // Its own height: offered less by a long page, the figure shrank.
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -52,7 +79,7 @@ struct SteelShareBar: View {
     let color: Color
     var tall: CGFloat = 9
 
-    /// What is left to fill, seen on a lifted card as on a white one.
+    /// What is left to fill, seen on a dark page as on a white one.
     static let track = SharpitColor.slate.opacity(0.2)
 
     var body: some View {
@@ -86,19 +113,21 @@ struct SteelBarRow: View {
     }
 }
 
-/// A figure under its name, its unit beside it in slate.
+/// A figure over its name, its unit beside it in slate.
 struct SteelNamedFigure: View {
     let figure: SteelDoneFigure
+    var size: CGFloat = 19
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(figure.name).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(figure.value).font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4)
-                if let unit = figure.unit { Text(unit).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(figure.value).font(SteelType.font(size, weight: .semibold, relativeTo: .title3)).tracking(-0.3).monospacedDigit()
+                if let unit = figure.unit { Text(unit).font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1) }
             }
-            .lineLimit(1).minimumScaleFactor(0.6).monospacedDigit()
+            Text(figure.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+            if let note = figure.note { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
@@ -118,17 +147,11 @@ struct SteelBeside<Content: View>: View {
 }
 
 extension View {
-    /// The column a page of cards stands in: cards are nearer the edges than words are.
-    func steelCardColumn(_ width: SteelWidth) -> some View {
-        padding(.horizontal, -SharpitSpacing.xs)
-            .steelColumn(width)
-            .environment(\.sharpitElevation, .sheet)
-            .padding(.top, 2)
-            .padding(.bottom, 32)
-    }
+    /// The column a session's page stands in, and the room left at its end.
+    func steelSessionColumn(_ width: SteelWidth) -> some View { steelColumn(width).padding(.top, 2).padding(.bottom, 32) }
 
     /// Says when a page's head has gone under the bar, which then takes its name.
-    func steelHeadPasses(_ isUnder: Binding<Bool>, after depth: CGFloat = 100) -> some View {
+    func steelHeadPasses(_ isUnder: Binding<Bool>, after depth: CGFloat = 72) -> some View {
         onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > depth } action: { _, next in
             withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder.wrappedValue = next }
         }

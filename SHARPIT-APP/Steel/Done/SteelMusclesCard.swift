@@ -3,7 +3,8 @@ import SwiftUI
 /// What a session asks of each muscle, or asked, on the athlete's own body, front and back, then one by one: a share
 /// worked out from the sport or the exercises, never measured.
 struct SteelMusclesCard: View {
-    var title = String(localized: "Répartition estimée")
+    /// Said of a session to come.
+    var isAhead = false
     let shares: [SteelMuscleLoad.Portion]
     @State private var isWhole = false
     @State private var sides: [UIImage] = []
@@ -14,7 +15,7 @@ struct SteelMusclesCard: View {
     @ScaledMetric(relativeTo: .headline) private var percentWidth: CGFloat = 46
 
     private static let shown = 5
-    private static let figure = CGSize(width: 130, height: 300)
+    private static let figure = CGSize(width: 170, height: 392)
 
     /// What the figures are drawn from: drawn again when one of them changes.
     private struct Drawn: Equatable {
@@ -24,7 +25,13 @@ struct SteelMusclesCard: View {
 
     var body: some View {
         let drawn = Drawn(look: SteelHumanLook(muscles: Dictionary(shares.map { ($0.muscle, SteelFreshness.heat($0.freshness)) }, uniquingKeysWith: max), isDark: colorScheme == .dark), shape: shape)
-        SteelDoneCard(title: title) {
+        SteelSessionPart {
+            if let first = shares.first {
+                SteelLead(
+                    value: ExerciseAnatomy.muscle(first.muscle.rawValue),
+                    note: isAhead ? String(localized: "\(first.percent) % du travail prévu, répartition estimée") : String(localized: "\(first.percent) % du travail, répartition estimée"), isWord: true
+                )
+            }
             HStack(spacing: 0) {
                 side(0, String(localized: "Face"))
                 side(1, String(localized: "Dos"))
@@ -46,7 +53,8 @@ struct SteelMusclesCard: View {
     private func side(_ index: Int, _ name: String) -> some View {
         VStack(spacing: SharpitSpacing.xs) {
             Group { if sides.indices.contains(index) { Image(uiImage: sides[index]).resizable().scaledToFit() } else { Color.clear } }
-                .frame(width: Self.figure.width, height: Self.figure.height)
+                // Narrower on a small iPhone, where two do not fit.
+                .aspectRatio(Self.figure.width / Self.figure.height, contentMode: .fit).frame(maxWidth: Self.figure.width)
             Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
         }
         .frame(maxWidth: .infinity)
@@ -65,7 +73,6 @@ struct SteelMusclesCard: View {
 
     private func row(_ portion: SteelMuscleLoad.Portion) -> some View {
         VStack(spacing: 0) {
-            CliniqueDivider()
             HStack(spacing: SharpitSpacing.sm) {
                 SteelMuscleSign(muscle: portion.muscle, percent: portion.freshness)
                 Text(ExerciseAnatomy.muscle(portion.muscle.rawValue)).font(SteelType.row).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)

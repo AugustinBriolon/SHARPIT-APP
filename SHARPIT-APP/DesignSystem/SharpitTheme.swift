@@ -18,6 +18,10 @@ enum SharpitSpacing {
     static let lg: CGFloat = 24
     /// Airy — around an explanation, or below the last section.
     static let xl: CGFloat = 32
+    /// Between the parts of a section that nothing but the gap sets apart (`docs/adr/0113`).
+    static let part: CGFloat = 40
+    /// Between those sections: half as much again, so that the change of subject shows without a line.
+    static let chapter: CGFloat = 60
 
     /// System layout margin on iPhone; screen content aligns to it.
     static let pageInset: CGFloat = md

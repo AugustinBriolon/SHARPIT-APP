@@ -267,7 +267,7 @@ struct SteelSeasonTests {
     func whatIsPlannedHasFigures() {
         let edit = SteelSessionEdit(item: V1PlannedSessionItem(id: "s", date: day(1), type: "RUN", durationMin: 40, load: 48))
         #expect(SteelPlannedFigures.figures(of: edit, usualDay: 40).map(\.value) == ["48"])
-        #expect(SteelPlannedFigures.figures(of: edit, usualDay: 40).first?.unit != nil && SteelPlannedFigures.figures(of: edit, usualDay: 0).first?.unit == nil)
+        #expect(SteelPlannedFigures.figures(of: edit, usualDay: 40).first?.note != nil && SteelPlannedFigures.figures(of: edit, usualDay: 0).first?.note == nil)
         edit.draft.durationMin = 20
         #expect(SteelPlannedFigures.figures(of: edit, usualDay: nil).map(\.value) == ["≈24"])
         #expect(SteelPlannedFigures.figures(of: SteelSessionEdit(item: V1PlannedSessionItem(id: "t", date: day(1), type: "RUN")), usualDay: 40).isEmpty)

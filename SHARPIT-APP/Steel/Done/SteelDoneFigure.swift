@@ -5,6 +5,8 @@ nonisolated struct SteelDoneFigure: Equatable, Identifiable, Sendable {
     let name: String
     let value: String
     var unit: String?
+    /// What it is read against, on a line of its own.
+    var note: String?
 
     var id: String { name }
 
@@ -18,6 +20,14 @@ nonisolated struct SteelDoneFigure: Equatable, Identifiable, Sendable {
             self.value = value
             self.unit = unit.flatMap { $0.isEmpty ? nil : $0 }
         }
+    }
+
+    /// The figure a session is told by, and the others: its distance, what was lifted, else its length. A race is its time.
+    @MainActor
+    static func opening(_ figures: [SteelDoneFigure], isRace: Bool = false) -> (lead: SteelDoneFigure, others: [SteelDoneFigure])? {
+        let names = (isRace ? [] : [String(localized: "Distance"), String(localized: "Volume soulevé")]) + [String(localized: "Durée")]
+        guard let lead = names.lazy.compactMap({ name in figures.first { $0.name == name } }).first ?? figures.first else { return nil }
+        return (lead, figures.filter { $0.id != lead.id })
     }
 
     /// Every figure of a session: how long and how far first, then what its sport is read by.

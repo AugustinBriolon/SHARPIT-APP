@@ -7,7 +7,7 @@ struct SteelGoalCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        SteelDoneCard {
+        SteelSessionPart {
             SteelBeside {
                 SteelEngraving(mark: .symbol(goal?.kind == .race || goal == nil ? "flag.checkered" : "target"), ink: .indigo, isLit: true, size: 32)
                 VStack(alignment: .leading, spacing: 2) {

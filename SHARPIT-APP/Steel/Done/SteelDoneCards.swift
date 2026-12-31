@@ -7,7 +7,7 @@ struct SteelEffortCard: View {
 
     var body: some View {
         let color = SteelColor.line(SteelZones.heats(5)[effort.level], isDark: colorScheme == .dark), percent = Int((effort.share * 100).rounded())
-        SteelDoneCard {
+        SteelSessionPart {
             HStack(spacing: SharpitSpacing.sm) {
                 ZStack {
                     Circle().stroke(SteelShareBar.track, lineWidth: 6)
@@ -27,17 +27,39 @@ struct SteelEffortCard: View {
     }
 }
 
-/// Every figure of the session, two by two, to be read.
+/// The figure a session is told by, large, then the others.
 struct SteelFiguresCard: View {
-    let figures: [SteelDoneFigure]
+    let lead: SteelDoneFigure
+    let others: [SteelDoneFigure]
+    /// Given, the first figure answers to a touch.
+    var choices: [SteelChoice] = []
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        SteelDoneCard {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.sm, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: SharpitSpacing.sm) {
-                ForEach(figures) { SteelNamedFigure(figure: $0) }
+        if others.count == 1 {
+            // Side by side in two halves, and further apart when the first is long.
+            SteelBeside(alignment: .lastTextBaseline, spacing: SharpitSpacing.lg) {
+                first.frame(minWidth: 158, alignment: .leading).layoutPriority(1)
+                SteelNamedFigure(figure: others[0], size: 26)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 20) {
+                first
+                if !others.isEmpty {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.sm, alignment: .topLeading), count: columns), alignment: .leading, spacing: 20) {
+                        ForEach(others) { SteelNamedFigure(figure: $0) }
+                    }
+                }
             }
         }
+    }
+
+    private var columns: Int { typeSize.isAccessibilitySize ? 1 : typeSize > .xLarge ? 2 : 3 }
+
+    @ViewBuilder
+    private var first: some View {
+        let words = SteelLead(value: lead.value, unit: lead.unit, note: lead.name, opens: !choices.isEmpty)
+        if choices.isEmpty { words } else { SteelMenu(choices: choices) { words.contentShape(.rect) } }
     }
 }
 
@@ -53,17 +75,14 @@ struct SteelHeartCard: View {
 
     var body: some View {
         let heats = SteelZones.heats(recording.heartZones.count)
-        SteelDoneCard(title: String(localized: "Fréquence cardiaque")) {
-            ZStack(alignment: .leading) {
-                HStack(spacing: SharpitSpacing.sm) {
-                    beats(String(localized: "Moy."), heart.total)
-                    if let pulse = recording.pulse {
-                        beats(String(localized: "Min"), "\(Int(pulse.low.rounded()))")
-                        beats(String(localized: "Max"), "\(Int(pulse.high.rounded()))")
-                    }
+        SteelSessionPart {
+            HStack(alignment: .top) {
+                ZStack(alignment: .leading) {
+                    SteelLead(value: heart.total, unit: "bpm", note: range).opacity(held.value == nil ? 1 : 0)
+                    if let at = held.value { Text(recording.moment(of: heart, at: at)).font(SteelType.row).monospacedDigit() }
                 }
-                .opacity(held.value == nil ? 1 : 0)
-                if let at = held.value { Text(recording.moment(of: heart, at: at)).font(SteelType.row).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7) }
+                Spacer(minLength: 0)
+                if let expand { SteelExpandSign(act: expand).foregroundStyle(SharpitColor.slate) }
             }
             SteelDeferred {
                 SteelDoneLine(
@@ -72,20 +91,16 @@ struct SteelHeartCard: View {
                     inks: heart.marks.count == heats.count - 1 ? heats.dropFirst().map { SteelColor.line($0, isDark: colorScheme == .dark) } : []
                 )
             }
-        } accessory: { if let expand { SteelExpandSign(act: expand) } }
+        }
     }
 
-    private func beats(_ name: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
-            Text("\(value) bpm").font(SteelType.font(19, weight: .semibold, relativeTo: .headline)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+    private var range: String {
+        guard let pulse = recording.pulse else { return String(localized: "En moyenne") }
+        return String(localized: "En moyenne, de \(Int(pulse.low.rounded())) à \(Int(pulse.high.rounded()))")
     }
 }
 
-/// Every line together, from the corner of a card.
+/// Every line together, from the corner of a part.
 struct SteelExpandSign: View {
     let act: () -> Void
 
@@ -99,7 +114,7 @@ struct SteelExpandSign: View {
     }
 }
 
-/// The moment under the finger, in the corner of its card.
+/// The moment under the finger, in the corner of its part.
 struct SteelReadMoment: View {
     let recording: SteelRecording
     let measure: SteelMeasure
@@ -143,15 +158,16 @@ struct SteelDoneLine: View {
     let ghost: SteelDoneGhost?
     let held: SteelHeld<Double>
     var inks: [Color] = []
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let axis = max(ghost?.axis ?? 1, 0.01)
         VStack(alignment: .leading, spacing: 0) {
             if let ghost { Text(ghost.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
-            // The line keeps room over itself for a finger's bead: its card has given it some already.
+            // The line keeps room over itself for a finger's bead: its part has given it some already.
             SteelChart(
                 morph: morph, blend: blend, seconds: (recording.detail.duration ?? 0) * axis, share: min(1, 1 / axis), ghost: ghost?.drawn, finger: held.value,
-                tall: recording.detail.type == .hike && measure.kind == .climb ? 160 : 130, starts: measure.kind == .heart ? recording.detail.date : nil, inks: inks
+                tall: 200, starts: measure.kind == .heart ? recording.detail.date : nil, inks: inks, bleed: sizeClass == .compact ? SharpitSpacing.lg : 0
             ) { held.value = $0 }
                 .padding(.top, -SharpitSpacing.sm)
                 .accessibilityElement()
@@ -173,10 +189,9 @@ struct SteelZonesCard: View {
         // As wide in every row, or the bars would not compare.
         let clock: CGFloat = zones.contains { $0.seconds >= 3_600 } ? 60 : 44
         let heats = SteelZones.heats(zones.count), whole = max(1, zones.reduce(0) { $0 + $1.seconds })
-        SteelDoneCard(title: title) {
+        SteelSessionPart(title: title) {
             VStack(spacing: 0) {
                 ForEach(Array(zones.enumerated()), id: \.element.id) { index, zone in
-                    CliniqueDivider()
                     row(index, zone, color: SteelColor.line(heats[index], isDark: colorScheme == .dark), share: zone.seconds / whole, clock: clock)
                 }
             }
@@ -204,7 +219,7 @@ struct SteelRecoveryCard: View {
     let recovery: SteelHeartRecovery
 
     var body: some View {
-        SteelDoneCard(title: String(localized: "Récupération du cœur")) {
+        SteelSessionPart(title: String(localized: "Récupération du cœur")) {
             HStack(alignment: .firstTextBaseline) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(verbatim: "−\(recovery.drop)").font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4)

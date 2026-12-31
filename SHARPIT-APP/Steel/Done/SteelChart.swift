@@ -16,6 +16,8 @@ struct SteelChart: View {
     var starts: Date?
     /// A colour a mark, when each is where a zone begins.
     var inks: [Color] = []
+    /// How far the line reaches past the words, to the edge of an iPhone.
+    var bleed: CGFloat = 0
     /// Where the finger stands in the session; nil once it leaves.
     let move: (Double?) -> Void
 
@@ -29,8 +31,9 @@ struct SteelChart: View {
                 trace.padding(.trailing, Self.labels)
             }
             .frame(height: tall + SteelTrace.head)
-            times.padding(.trailing, Self.labels)
+            times.padding(.trailing, Self.labels).padding(.leading, bleed)
         }
+        .padding(.leading, -bleed)
     }
 
     private var trace: some View {
@@ -40,10 +43,12 @@ struct SteelChart: View {
                 GeometryReader { proxy in
                     Color.clear.contentShape(.rect).gesture(SteelReadingPan { x in
                         guard let x else { return withAnimation(.snappy) { move(nil) } }
-                        let next = min(1, max(0, x / max(1, proxy.size.width * share)))
+                        let next = min(1, max(0, (x + bleed) / max(1, proxy.size.width * share)))
                         if Int(next * 40) != finger.map({ Int($0 * 40) }) { SharpitHaptics.play(.notch(major: false)) }
                         move(next)
                     })
+                    // The edge itself is left to the way back.
+                    .padding(.leading, bleed)
                 }
             }
     }

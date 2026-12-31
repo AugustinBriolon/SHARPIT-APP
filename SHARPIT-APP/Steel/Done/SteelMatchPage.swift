@@ -36,38 +36,35 @@ struct SteelMatchPage: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, SharpitSpacing.md)
                 if !parts.isEmpty || line != nil {
-                    SteelCardGroup(title: String(localized: "Ce qui était demandé")) {
+                    SteelSessionSection(title: String(localized: "Ce qui était demandé"), above: SharpitSpacing.xl) {
                         if !parts.isEmpty {
-                            SteelDoneCard {
-                                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                                    if index > 0 { CliniqueDivider() }
-                                    row(part)
-                                }
+                            SteelSessionPart {
+                                VStack(alignment: .leading, spacing: SharpitSpacing.lg) { ForEach(Array(parts.enumerated()), id: \.offset) { _, part in row(part) } }
                             }
                         }
                         if let line {
-                            SteelDoneCard(title: line.measure.kind.name) {
+                            SteelSessionPart(title: line.measure.kind.name) {
                                 SteelDoneLine(recording: recording, measure: line.measure, morph: SteelMorph(from: nil, to: line.measure), ghost: line.ghost, held: held)
                             } accessory: { SteelReadMoment(recording: recording, measure: line.measure, held: held) }
                         }
                     }
                 }
                 if !found.isEmpty {
-                    SteelCardGroup(title: String(localized: "Ce qui a joué")) {
-                        SteelDoneCard {
+                    SteelSessionSection(title: String(localized: "Ce qui a joué")) {
+                        SteelSessionPart {
                             ForEach(found, id: \.title) { part in
                                 ForEach(Array(part.lines.enumerated()), id: \.offset) { _, line in SteelFoundLine(symbol: part.symbol, text: line) }
                             }
                         }
                     }
                 }
-                Text(note(analysis)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md)
+                Text(note(analysis)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
             }
-            .steelCardColumn(.reading)
+            .steelSessionColumn(.reading)
         }
         .steelScroll()
         .steelBar(String(localized: "Conformité au plan"))
-        .steelPage(isOfCards: true)
+        .steelPage()
     }
 
     /// A score worked out without the coach says so itself, among what was found.

@@ -69,7 +69,7 @@ struct SteelLiftLines: View {
         let records = records
         VStack(spacing: 0) {
             ForEach(report.lines + report.missed) { line in
-                CliniqueDivider()
+                if line.id != (report.lines + report.missed).first?.id { CliniqueDivider() }
                 Button { looked = line } label: {
                     SteelLiftRow(name: line.name, catalogId: line.catalogId, size: 46) {
                         VStack(alignment: .trailing, spacing: 1) {

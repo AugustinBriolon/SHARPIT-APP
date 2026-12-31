@@ -4,7 +4,7 @@ Date: 2026-12-31
 
 ## Status
 
-Accepted. Extends [0110](0110-a-done-session-is-read-in-cards-under-four-names.md) to the planned session, supersedes the layout of [0027](0027-the-planned-session-drawer-leads-with-its-steps.md) and the row of muscle signs of [0097](0097-a-session-shows-the-muscles-it-works.md).
+Accepted; its cards and its tinted ground are replaced by [0113](0113-a-session-is-read-on-one-ground-without-boxes.md). Extends [0110](0110-a-done-session-is-read-in-cards-under-four-names.md) to the planned session, supersedes the layout of [0027](0027-the-planned-session-drawer-leads-with-its-steps.md) and the row of muscle signs of [0097](0097-a-session-shows-the-muscles-it-works.md).
 
 ## Context
 

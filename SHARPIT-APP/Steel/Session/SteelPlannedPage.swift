@@ -64,8 +64,8 @@ struct SteelPlannedPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 head.padding(.top, SharpitSpacing.sm)
-                SteelSides {
-                    SteelCardGroup(title: String(localized: "La séance")) {
+                SteelSides(lift: SharpitSpacing.chapter - SharpitSpacing.xl) {
+                    SteelSessionSection(title: String(localized: "La séance"), above: SharpitSpacing.xl) {
                         SteelPlannedFigures(edit: edit, usualDay: usualDay, lengths: lengths)
                         if isLift { exercises } else { steps }
                         reason
@@ -74,27 +74,27 @@ struct SteelPlannedPage: View {
                     ready
                     muscles
                     if let last {
-                        SteelCardGroup(title: String(localized: "Pour te situer")) {
+                        SteelSessionSection(title: String(localized: "Pour te situer")) {
                             Button { open(.activity(last.id)) } label: { SteelLastTime(item: last, recordings: desk.recordings) }
                                 .buttonStyle(.sharpitPressable)
                                 .accessibilityHint("Ouvre cette séance")
                         }
                     }
                     if let goal {
-                        SteelCardGroup(title: SteelDoneGroup.goal.title(of: edit.sport)) {
+                        SteelSessionSection(title: SteelDoneGroup.goal.title(of: edit.sport)) {
                             Button { open(.goal(goal.id)) } label: { SteelGoalCard(title: goal.title, goal: goal) }.buttonStyle(.sharpitPressable)
                         }
                     }
                 }
             }
-            .steelCardColumn(.wide)
+            .steelSessionColumn(.wide)
         }
         .steelScroll()
         .steelHeadPasses($isUnder)
         .steelBar(isUnder ? edit.name : "", choices: menu, openCoach: discuss)
         .steelBarPopover(isPresented: asks(.dayFromBar), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
         .safeAreaBar(edge: .bottom, spacing: 0) { bar }
-        .steelPage(isOfCards: true)
+        .steelPage()
         .sharpitOnscreenEntity(WidgetSnapshot.link("/plan/session/\(item.id)"))
         .onChange(of: item) { _, fresh in edit.take(fresh) }
         .task(id: item.id) { last = await desk.last(like: edit.name, sport: edit.sport, before: item.date) }
@@ -120,8 +120,7 @@ struct SteelPlannedPage: View {
     /// Its sign, its sport in its hue, its name, then when it is, which answers to a touch.
     private var head: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            SteelSportDisc(symbol: edit.sport.symbolName, ink: edit.sport.steelInk)
-            VStack(alignment: .leading, spacing: 2) {
+            SteelSignedHead(symbol: edit.sport.symbolName, ink: edit.sport.steelInk) {
                 SteelBeside(spacing: SharpitSpacing.xs) {
                     if edit.name != edit.sport.label { SteelSportName(name: edit.sport.label, ink: edit.sport.steelInk) }
                     if edit.item.isKey { CliniqueStatusPill(String(localized: "Séance clé"), status: .good) }
@@ -179,17 +178,17 @@ struct SteelPlannedPage: View {
     @ViewBuilder
     private var steps: some View {
         if !edit.legs.isEmpty {
-            SteelDoneCard(title: String(localized: "Le déroulé")) {
+            SteelSessionPart(title: String(localized: "Le déroulé")) {
                 VStack(alignment: .leading, spacing: 0) { line }
                 VStack(alignment: .leading, spacing: 0) { ForEach(edit.legs) { leg in row(leg) } }
             }
         } else if let words = edit.item.description ?? edit.item.notes, !words.isEmpty {
-            SteelDoneCard(title: String(localized: "Le déroulé")) { Text(words).font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }
+            SteelSessionPart(title: String(localized: "Le déroulé")) { Text(words).font(SteelType.label).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
     private var exercises: some View {
-        SteelDoneCard(title: String(localized: "Exercices")) { SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed)) { looked = $0 } }
+        SteelSessionPart(title: String(localized: "Exercices")) { SteelLiftPlan(exercises: edit.draft.exercises.filter(\.isNamed)) { looked = $0 } }
     }
 
     private func row(_ leg: SteelLeg) -> some View {
@@ -213,7 +212,7 @@ struct SteelPlannedPage: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
-        .overlay(alignment: .top) { CliniqueDivider() }
+        .overlay(alignment: .top) { if leg.id != edit.legs.first?.id { CliniqueDivider() } }
     }
 
     /// Why the coach wrote it, and what the morning changed in it.
@@ -233,10 +232,10 @@ struct SteelPlannedPage: View {
         let routines = edit.told.breakdown?.routines.flatMap { SessionRoutinesReadout.hasMoves($0) ? $0 : nil }
         let state = edit.isChanged ? nil : desk.watchState(of: edit.item)
         if conditions != nil || routines != nil || state != nil {
-            SteelCardGroup(title: String(localized: "Te préparer")) {
+            SteelSessionSection(title: String(localized: "Te préparer")) {
                 conditions
                 if routines != nil || state != nil {
-                    SteelDoneCard {
+                    SteelSessionPart {
                         VStack(alignment: .leading, spacing: 0) {
                             if let routines {
                                 Button { inner = .routines } label: {
@@ -260,7 +259,7 @@ struct SteelPlannedPage: View {
     private var muscles: some View {
         let shares = SteelMuscleLoad.portions(of: isLift ? SteelMuscleLoad.of(edit.draft.exercises.filter(\.isNamed)) : SteelMuscleLoad.of(edit.sport))
         if !shares.isEmpty {
-            SteelCardGroup(title: SteelDoneGroup.muscles.title(of: edit.sport)) { SteelMusclesCard(title: String(localized: "Ce qu’elle va demander"), shares: shares) }
+            SteelSessionSection(title: SteelDoneGroup.muscles.title(of: edit.sport)) { SteelMusclesCard(isAhead: true, shares: shares) }
         }
     }
 

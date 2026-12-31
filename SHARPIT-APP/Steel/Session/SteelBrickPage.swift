@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Sports done one after the other without a pause, in the cards of any session to come (`docs/adr/0112`): the
-/// whole on one line, then a card a sport, and between them the change that makes it a brick.
+/// Sports done one after the other without a pause, read as any session to come (`docs/adr/0112`): the
+/// whole on one line, then a part a sport, and between them the change that makes it a brick.
 struct SteelBrickPage: View {
     let desk: SteelSessionDesk
     /// The days that already hold something, and what keeps a strength leg followed on the iPhone.
@@ -44,9 +44,9 @@ struct SteelBrickPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 head.padding(.top, SharpitSpacing.sm)
-                SteelSides {
-                    SteelCardGroup(title: String(localized: "La séance")) {
-                        SteelFiguresCard(figures: figures)
+                SteelSides(lift: SharpitSpacing.chapter - SharpitSpacing.xl) {
+                    SteelSessionSection(title: String(localized: "La séance"), above: SharpitSpacing.xl) {
+                        if let lead = figures.first { SteelFiguresCard(lead: lead, others: Array(figures.dropFirst())) }
                         lines
                         ForEach(Array(brick.legs.enumerated()), id: \.element.id) { index, leg in
                             if index > 0 { change(to: leg) }
@@ -58,18 +58,18 @@ struct SteelBrickPage: View {
                     ready
                     muscles
                     if let goal {
-                        SteelCardGroup(title: SteelDoneGroup.goal.title(of: .triathlon)) {
+                        SteelSessionSection(title: SteelDoneGroup.goal.title(of: .triathlon)) {
                             Button { open(.goal(goal.id)) } label: { SteelGoalCard(title: goal.title, goal: goal) }.buttonStyle(.sharpitPressable)
                         }
                     }
                 }
             }
-            .steelCardColumn(.wide)
+            .steelSessionColumn(.wide)
         }
         .steelScroll()
         .steelHeadPasses($isUnder)
         .steelBar(isUnder ? chain : "", choices: links, openCoach: discuss)
-        .steelPage(isOfCards: true)
+        .steelPage()
         .task(id: brick.legs.lazy.compactMap(\.goalId).first) { await desk.readGoal(brick.legs.lazy.compactMap(\.goalId).first) { goal = $0 } }
         .onChange(of: given) { _, fresh in legs = fresh.legs }
         .steelPush(item: $opened) { leg in
@@ -135,10 +135,10 @@ struct SteelBrickPage: View {
         let card = sky.flatMap { SteelGroundCard(sport: .triathlon, conditions: $0, hour: hour) }
         let watched = brick.legs.filter { desk.watchState(of: $0) != nil }
         if card != nil || !watched.isEmpty {
-            SteelCardGroup(title: String(localized: "Te préparer")) {
+            SteelSessionSection(title: String(localized: "Te préparer")) {
                 card
                 if !watched.isEmpty {
-                    SteelDoneCard(title: String(localized: "Sur ta montre")) {
+                    SteelSessionPart(title: String(localized: "Sur ta montre")) {
                         VStack(spacing: 0) {
                             ForEach(watched) { leg in
                                 SteelWatchRow(desk: desk, item: leg, name: leg.displayType, mark: Self.mark(leg.activityType)).environment(\.steelIsLastRow, leg.id == watched.last?.id)
@@ -155,7 +155,7 @@ struct SteelBrickPage: View {
     private var muscles: some View {
         let shares = SteelMuscleLoad.portions(of: SteelMuscleLoad.of(brick.legs.map { (sport: $0.activityType, load: $0.load, minutes: Double($0.durationMin ?? 0)) }))
         if !shares.isEmpty {
-            SteelCardGroup(title: SteelDoneGroup.muscles.title(of: .triathlon)) { SteelMusclesCard(title: String(localized: "Ce qu’elle va demander"), shares: shares) }
+            SteelSessionSection(title: SteelDoneGroup.muscles.title(of: .triathlon)) { SteelMusclesCard(isAhead: true, shares: shares) }
         }
     }
 
@@ -168,7 +168,7 @@ struct SteelBrickPage: View {
         let lengths = brick.legs.map { Double($0.durationMin ?? 0) }
         let total = lengths.reduce(0, +)
         if total > 0, shapes.allSatisfy({ $0 != nil }) {
-            SteelDoneCard(title: String(localized: "D’un bout à l’autre")) {
+            SteelSessionPart(title: String(localized: "D’un bout à l’autre")) {
                 GeometryReader { proxy in
                     let gap: CGFloat = 12
                     let width = proxy.size.width - gap * CGFloat(brick.legs.count - 1)
@@ -198,7 +198,7 @@ struct SteelBrickPage: View {
     }
 
     private func leg(_ leg: V1PlannedSessionItem) -> some View {
-        SteelDoneCard {
+        SteelSessionPart {
             VStack(alignment: .leading, spacing: 0) {
                 Button { opened = leg } label: {
                     HStack(spacing: SharpitSpacing.sm) {
@@ -226,7 +226,6 @@ struct SteelBrickPage: View {
             Image(systemName: "arrow.left.arrow.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
             Text(leg.activityType == .run ? String(localized: "Change de chaussures, repars tout de suite") : String(localized: "Enchaîne sans pause")).font(SteelType.font(16)).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, SharpitSpacing.md)
     }
 }
 
@@ -239,8 +238,7 @@ struct SteelChainHead: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
-            SteelSportDisc(symbol: V1ActivityType.triathlon.symbolName, ink: .indigo)
-            VStack(alignment: .leading, spacing: 2) {
+            SteelSignedHead(symbol: V1ActivityType.triathlon.symbolName, ink: .indigo) {
                 SteelBeside(spacing: SharpitSpacing.xs) {
                     SteelSportName(name: name, ink: .indigo)
                     if isKey { CliniqueStatusPill(String(localized: "Séance clé"), status: .good) }

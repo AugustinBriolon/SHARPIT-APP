@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sports done one after the other, in the cards of any done session (`docs/adr/0112`): what the athlete makes
+/// Sports done one after the other, read as any done session (`docs/adr/0112`): what the athlete makes
 /// of the chain, each leg with its change, the whole, and its muscles.
 struct SteelBrickDonePage: View {
     let desk: SteelSessionDesk
@@ -24,24 +24,25 @@ struct SteelBrickDonePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SteelChainHead(name: String(localized: "Enchaînement fait"), chain: chain, moment: moment).padding(.top, SharpitSpacing.sm)
-                SteelSides {
+                let isFelt = evaluation?.phase == .ready
+                SteelSides(lift: SharpitSpacing.chapter - (isFelt ? SharpitSpacing.sm : SharpitSpacing.part)) {
                     // A panel opens over what stands below its word.
                     if let evaluation, evaluation.phase == .ready { felt(evaluation).zIndex(1) }
-                    SteelCardGroup(title: String(localized: "Tes étapes")) {
-                        SteelDoneCard { SteelLegsTrack(legs: legs, open: { done = SteelDoneOpening(id: $0) }) }
-                        SteelFiguresCard(figures: figures)
+                    SteelSessionSection(title: String(localized: "Tes étapes"), above: SharpitSpacing.part) {
+                        SteelFiguresCard(lead: figures[0], others: Array(figures.dropFirst()))
+                        SteelSessionPart { SteelLegsTrack(legs: legs, open: { done = SteelDoneOpening(id: $0) }) }
                     }
                 } trailing: {
                     let shares = SteelMuscleLoad.portions(of: SteelMuscleLoad.of(brick.legs.compactMap(\.activity).map { (sport: $0.type, load: $0.load, minutes: ($0.duration ?? 0) / 60) }))
-                    if !shares.isEmpty { SteelCardGroup(title: SteelDoneGroup.muscles.title(of: .triathlon)) { SteelMusclesCard(shares: shares) } }
+                    if !shares.isEmpty { SteelSessionSection(title: SteelDoneGroup.muscles.title(of: .triathlon)) { SteelMusclesCard(shares: shares) } }
                 }
             }
-            .steelCardColumn(.wide)
+            .steelSessionColumn(.wide)
         }
         .steelScroll()
         .steelHeadPasses($isUnder)
         .steelBar(isUnder ? chain : "")
-        .steelPage(isOfCards: true)
+        .steelPage()
         .steelDone($done, desk: desk, usualDay: usualDay, open: open)
         .task { await readEvaluation() }
         .onDisappear { if let evaluation { Task { await evaluation.flush() } } }
@@ -103,8 +104,8 @@ struct SteelBrickDonePage: View {
     }
 
     private func felt(_ store: BrickEvaluationStore) -> some View {
-        SteelCardGroup(title: SteelDoneGroup.felt.title(of: .triathlon)) {
-            SteelDoneCard {
+        SteelSessionSection(above: SharpitSpacing.sm, between: SharpitSpacing.md) {
+            SteelSessionPart {
                 SteelFeltLine(asks: [
                     (.effort, store.rpe.flatMap { SteelEffortWord.allCases.firstIndex(of: SteelEffortWord(rpe: Double($0))) }),
                     (.feeling, store.feeling.flatMap { SessionFeeling.allCases.firstIndex(of: $0) }),
@@ -120,7 +121,7 @@ struct SteelBrickDonePage: View {
             }
             .zIndex(1)
             Button { isNoting = true } label: {
-                SteelDoneCard {
+                SteelSessionPart {
                     HStack(spacing: SharpitSpacing.sm) {
                         Text(note.isEmpty ? String(localized: "Ajouter une note") : note).font(SteelType.font(16)).foregroundStyle(note.isEmpty ? SharpitColor.slate : SharpitColor.foreground)
                             .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
