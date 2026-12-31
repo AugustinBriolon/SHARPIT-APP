@@ -298,6 +298,15 @@ Pass of 2026-12-31 on the corrections of the session pages, since `d0f74ccc` (gu
 | The largest text sizes and small iPhones | pass — nothing cut, seen on screen | 2.1 |
 | Nothing new is collected, sent or asked for | pass — no App Privacy change, no permission | 5.1.1, 5.1.3 |
 
+Pass of 2026-12-31 on the session pages without boxes and on Jour, since `d56ae734` (guidelines read the same day, last updated 2026-10-16):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| A session, done or to come, is read on one ground, its sections set apart by the gap and by large figures | pass — the same data and actions, laid out again; our own drawings and components | 2.1, 4.1 |
+| « Garmin » under Jour's gauges becomes « Source : Garmin », under the ring | pass — the credit stays on screen, beside the measures, and says what it is | 5.2.1, 5.2.2 |
+| The App Store picture of a run's page shows the old layout | risk — to be taken again before the next submission, not for TestFlight | 2.3.3 |
+| Nothing new is collected, sent or asked for | pass — no App Privacy change, no permission | 5.1.1, 5.1.3 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
