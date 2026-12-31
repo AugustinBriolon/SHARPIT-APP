@@ -144,7 +144,7 @@ import Testing
 /// what is done at a wall had no wall.
 @Test func theCoachsNamesFindTheirMovement() {
     let expected: [String: String] = [
-        "Gobelet Squat (Tempo lent 3-0-3)": "goblet-squat",
+        "Gobelet Squat (Tempo lent 3-0-3)": "goblet-squat-dumbbell",
         "Oiseau avec élastique (Band Pull-Apart)": "band-pull-apart",
         "Oiseau avec élastique": "band-pull-apart",
         "Tirage face à la poulie (Face Pull)": "face-pull",
@@ -245,3 +245,55 @@ import Testing
     }
 }
 
+
+// The coach and the plan write only these names (SHARPIT-WEBAPP ADR-252): the fixture is the server's
+// `exercise-library.json`, copied when it changes.
+private struct LibraryExercise: Decodable {
+    let name: String
+    let catalogId: String?
+    let needs: [[String]]?
+    let gymOnly: Bool?
+}
+
+@Test func everyExerciseTheServerWritesIsDrawnWithTheGearItTakes() throws {
+    let url = try #require(Bundle.allBundles.lazy.compactMap { $0.url(forResource: "exercise-library", withExtension: "json") }.first)
+    let library = try JSONDecoder().decode([LibraryExercise].self, from: Data(contentsOf: url))
+    #expect(library.count > 100)
+    for exercise in library {
+        let key = ExerciseMotionLibrary.key(catalogId: exercise.catalogId, name: exercise.name)
+        #expect(key != nil, "« \(exercise.name) » has no movement")
+        #expect(ExerciseHowToLibrary.howTo(catalogId: exercise.catalogId, name: exercise.name) != nil, "« \(exercise.name) » has no text")
+        let kit = try #require(ExerciseKit(name: exercise.name, catalogId: exercise.catalogId))
+        guard exercise.gymOnly != true else { continue }
+        let shown = Set(kit.items.map(\.id)), needs = exercise.needs ?? []
+        let owned = shown.filter { $0.hasPrefix("strength_") }
+        #expect(owned.isSubset(of: Set(needs.joined())), "« \(exercise.name) » shows \(owned) for \(needs)")
+        #expect(needs.allSatisfy { !shown.isDisjoint(with: $0) }, "« \(exercise.name) » hides some of \(needs)")
+        #expect(shown.isDisjoint(with: ["cable", "machine", "kettlebell"]), "« \(exercise.name) » needs a gym")
+    }
+}
+
+@Test func aStoredIdDoneWithOtherGearIsNotBelieved() {
+    // The session of 2026-12-31: dumbbells and rings written, a barbell drawn three times.
+    let session = [
+        ("Squat avec haltère (Gobelet) aux haltères", "0043"), ("Tirage horizontal aux anneaux (Rowing) aux anneaux", "0027"),
+        ("Soulevé de terre roumain avec haltères avec haltères", "0032"), ("Rowing haltère", "0027"),
+    ]
+    for (name, id) in session {
+        let kinds = ExerciseMotionLibrary.motion(catalogId: id, name: name)?.props.map(\.kind) ?? []
+        #expect(Set(kinds).isDisjoint(with: [.barbell, .barbellOnBack, .cable]), "\(name) draws \(kinds)")
+        #expect(ExerciseKit(name: name, catalogId: id)?.items.contains { $0.id == "strength_barbell" } != true, "\(name)")
+    }
+}
+
+@Test func theKitIsReadFromWhatIsDrawn() {
+    func words(_ name: String) -> String? { ExerciseKit(name: name)?.words() }
+    #expect(words("Squat gobelet") == "Haltères")
+    #expect(words("Pompe") == "Aucun matériel")
+    #expect(words("Développé couché avec haltères") == "Banc et haltères")
+    #expect(ExerciseKit(name: "Tirage horizontal au TRX")?.items.map(\.id) == ["strength_trx"])
+    #expect(words("Tirage vertical à la poulie") == "Poulie")
+    #expect(words("Leg curl allongé à la machine") == "Machine de salle")
+    #expect(ExerciseKit(name: "Clamshell avec élastique")?.items.map(\.id) == ["strength_bands"])
+    #expect(ExerciseKit(name: "Respiration diaphragmatique") == nil)
+}

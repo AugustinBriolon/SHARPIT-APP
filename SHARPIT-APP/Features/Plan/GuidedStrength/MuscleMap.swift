@@ -63,6 +63,9 @@ enum MuscleSecondary {
         "thruster": [.glutes, .delts, .triceps], "thruster-dumbbell": [.glutes, .delts, .triceps], "triceps-kickback": [.delts],
         "triceps-pushdown": [.forearms], "triceps-stretch": [.lats], "upright-row": [.traps, .biceps], "upright-row-dumbbell": [.traps, .biceps],
         "v-up": [.quads], "wall-march": [.glutes, .calves], "wall-push-up": [.triceps, .delts], "wall-sit": [.glutes], "windmill": [.delts, .glutes],
+        "ankle-hops": [.quads], "copenhagen-plank": [.abs, .glutes], "hip-circles": [.abs], "knee-push-up": [.triceps, .delts],
+        "leg-swings": [.quads, .glutes], "nordic-hamstring": [.glutes], "pike-push-up": [.triceps, .traps], "seated-calf-raise-dumbbell": [],
+        "shoulder-circles": [.traps], "single-leg-calf-raise": [], "single-leg-calf-raise-dumbbell": [], "sliding-leg-curl": [.glutes, .calves],
         "woodchop": [.delts, .glutes], "woodchop-dumbbell": [.delts, .glutes], "wrist-curl": [], "wrist-curl-dumbbell": [],
     ]
 }

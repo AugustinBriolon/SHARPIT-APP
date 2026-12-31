@@ -33,23 +33,25 @@ enum ExerciseMediaCatalog {
 
     /// Prefer a persisted catalog id; otherwise match the French/English label like the web resolver.
     static func resolveCatalogId(catalogId: String? = nil, name: String? = nil) -> String? {
-        if let catalogId, !catalogId.isEmpty, index.details?[catalogId] != nil {
+        // A stored id drawn with other equipment than the name says is a wrong match kept: sessions
+        // written before 2026-12-31 hold « Squat avec haltère » as the barbell squat (docs/adr/0114).
+        let stated = name.flatMap { ExerciseGear.stated(in: normalize($0)) }
+        if let catalogId, !catalogId.isEmpty, index.details?[catalogId] != nil, stated?.fits(catalogId) ?? true {
             return catalogId
         }
         guard let name, !name.isEmpty else { return nil }
         let keys = nameCandidates(name).map(normalize).filter { !$0.isEmpty }
         // A name a motion spells (« tirage horizontal aux anneaux ») is the exercise that motion stands
         // for, or none: the sheet names what the picture shows, never a near match drawn otherwise.
-        if let motion = keys.lazy.compactMap({ ExerciseMotionLibrary.index.aliases?[$0] }).first {
+        if let motion = ExerciseMotionLibrary.aliased(name) {
             return ExerciseMotionLibrary.index.exercises?[motion].flatMap { index.details?[$0] != nil ? $0 : nil }
         }
         // The equipment the name says rules out the rest: « Tirage horizontal aux anneaux (Rowing) »
         // matched « rowing », the barbell row, exactly (the athlete's audit, 2026-11-30).
-        let gear = ExerciseGear.stated(in: normalize(name))
-        let fits: (String) -> Bool = { id in gear.map { $0.fits(id) } ?? true }
+        let fits: (String) -> Bool = { id in stated?.fits(id) ?? true }
         // An exact name anywhere beats a near one: « (Face Pull) » spells what « Tirage face » means.
         return keys.lazy.compactMap(exactCatalogId).first(where: fits)
-            ?? keys.lazy.compactMap { closestCatalogId($0, gear: gear) }.first
+            ?? keys.lazy.compactMap { closestCatalogId($0, gear: stated) }.first
     }
 
     /// The catalog's English name of an exercise, and its equipment (« body weight »).

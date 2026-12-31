@@ -2136,6 +2136,190 @@ HANDPICKED |= {"1373", "3223", "2368", "3533", "3645", "0996"}
 for cid, (cname, _) in names.items():
     if re.search(r"circles knee|knee circles", cname): CATALOG[cid] = "bodyweight-squat"
 
+# ---- the exercises of the server's list that had no movement, or another one's (ADR 0114) -----------
+# Push-up on the knees — one line from the knees to the head, turning about the knees; the shins stay up.
+def on_the_knees(deg):
+    a = math.radians(deg); s_, c_ = math.sin(a), math.cos(a)
+    return dict(torso=[-c_, s_, 0], neck=[-c_, s_ + .06, 0], thigh=[c_, -s_, .05], shin=[.86, .5, 0], foot=[.5, .86, 0])
+M["knee-push-up"] = planted(m(2.2, [], [FLOOR], cycle(
+    dict(on_the_knees(35), upperArm=[0, -1, .1], forearm=[0, -1, .05]), dict(on_the_knees(9), upperArm=[.3, -.25, .92], forearm=[-.09, -.47, -.88]),
+    [0, .305, 0], [.03, .13, 0])), feet=False, pin="kneeL", hands=True, elbow=(.3, .2, 1))
+
+# Pike push-up — hands and feet stay, hips high; the head goes down between the hands.
+pike = {"foot": [-.6, -.8, 0], "upperArm": [-.6, -.8, .15], "forearm": [-.6, -.8, .1], "thigh": [.45, -.89, .04], "shin": [.45, -.89, 0]}
+M["pike-push-up"] = planted(m(2.4, [], [FLOOR], cycle(
+    dict(pike, torso=[-.62, -.78, 0], neck=[-.6, -.8, 0]), dict(pike, torso=[-.57, -.82, 0], neck=[-.45, -.89, 0]), [0, .85, 0], [-.05, .77, 0])),
+    feet=False, foot_target=lambda j, side, t: [.375, .11, side * .1], knee=(-1, -1, .1),
+    hand_target=fixed([-.68, .07, 0], .25), elbow=(.6, .1, 1))
+
+# Sliding leg curl — on the back, hips up, the heels slid along the floor towards the seat and away.
+slide = {"neck": [-1, .1, 0], "upperArm": [1, -.05, .3], "forearm": [1, 0, .1], "foot": [.3, .95, 0]}
+M["sliding-leg-curl"] = planted(m(2.8, [], [MAT], cycle(
+    w(slide, torso=[-.98, -.2, 0], thigh=[.98, -.1, .05], shin=[.98, -.2, 0]), w(slide, torso=[-.86, -.51, 0], thigh=[.8, .6, .05], shin=[.3, -.95, 0]),
+    [0, .2, 0], [0, .36, 0])), feet=False, pin="chest", foot_target=on_the_ball(18, 98, .09), knee=(0, 1, .1))
+
+# Nordic hamstring — kneeling, the ankles held under a pad, the straight body lowered forward by the thighs' back.
+def leant(deg):
+    a = math.radians(deg); s_, c_ = math.sin(a), math.cos(a)
+    return dict(torso=[s_, c_, 0], neck=[s_ + .04, c_, 0], thigh=[-s_, -c_, .04], shin=[-1, .0, 0], foot=[-1, -.05, 0],
+                upperArm=[.35 * c_ - .6 * s_, -.6 * c_ - .35 * s_, .25], forearm=[.9 * c_ + .5 * s_, .5 * c_ - .9 * s_, -.05]), [.42 * s_, .07 + .42 * c_, 0]
+(nh_up, nh_p), (nh_low, nh_q) = leant(4), leant(52)
+M["nordic-hamstring"] = m(3.0, [], [{"kind": "mat", "at": [.2, .01, 0], "size": [1.7, .02, .6]}, {"kind": "block", "at": [-.4, .2, 0], "size": [.12, .07, .5]}],
+                          cycle(nh_up, nh_low, nh_p, nh_q))
+M["nordic-hamstring"] = planted(M["nordic-hamstring"], feet=False, pin="kneeL")
+
+# Copenhagen plank — a side plank, the upper leg on a bench, the lower one bent under it.
+cp = w(sp, torso=[-1, .06, 0], neck=[-1, .1, 0], thigh=[1, -.02, .0], shin=[1, -.02, 0], foot=[0, 0, 1],
+       thighR=[.9, -.42, .1], shinR=[.35, -.12, -.93], footR=[.8, -.1, -.5])
+M["copenhagen-plank"] = m(3.0, [], [{"kind": "mat", "at": [-.3, .01, .1], "size": [1.2, .02, .7]}, {"kind": "bench", "at": [.8, .505, 0], "size": [.3, .06, .5]}],
+                          [(0, [0, .5, 0], cp), (.5, [0, .49, 0], cp), (1, [0, .5, 0], cp)], lateral=[0, 1, 0])
+
+# Calf raise on one leg — the foot under the middle of the body, the other leg folded behind.
+one_leg = w(STAND, thigh=[0, -1, -.1], shin=[0, -1, -.1], thighR=[.12, -1, -.06], shinR=[-.86, -.5, 0], footR=[-.3, -.95, 0])
+for suffix, props, held_ in (("", [], {}), ("-dumbbell", NEUTRAL, HANG)):
+    M["single-leg-calf-raise" + suffix] = m(2.0, [], props, cycle(
+        w(one_leg, **held_), w(one_leg, foot=[.71, -.7, 0], **held_), [0, .9, 0], [.057, 1.0, 0]))
+
+# Seated calf raise — on a bench, a dumbbell across each thigh by the knee, the heels raised and lowered.
+def seated_heel(j, side, t):
+    k = beat(t); return [.42 + .035 * k, ANKLE + .1 * k, side * .18]
+M["seated-calf-raise-dumbbell"] = planted(m(2.0, [], [machine_seat, {"kind": "dumbbells"}], cycle(
+    w(UPRIGHT_SEAT, torso=[.26, .96, 0], neck=[.26, .96, 0], foot=[1, 0, 0]), w(UPRIGHT_SEAT, torso=[.26, .96, 0], neck=[.26, .96, 0], foot=[.71, -.7, 0]), SEATED, SEATED)),
+    foot_target=seated_heel, knee=(1, 1, .05), elbow=(-.6, -.4, 1), hand_target=lambda j, side, t: add(j["kneeL" if side > 0 else "kneeR"], [-.05, .165, side * .01]))
+
+# Ankle hops — the skipping rope's bounce without the rope.
+M["ankle-hops"] = variant("jump-rope", [])
+for k_ in M["ankle-hops"]["keys"]:
+    k_["d"].update(upperArm=[-.1, -1, .2], forearm=[.3, -1, .1])
+
+# Hip circles — hands on the hips, which go round over feet that stay.
+def circled(i, n=24):
+    a = 2 * math.pi * i / n
+    return i / n, [.02 + .06 * math.cos(a), .885, .07 * math.sin(a)], w(STAND, torso=[-.1 * math.cos(a), 1, -.12 * math.sin(a)], neck=[.06, 1, 0], thigh=[0, -1, .14])
+M["hip-circles"] = planted(m(3.2, [], [], [circled(i) for i in range(25)]), balance=False, knee=(1, 0, .1), at={"L": [0, ANKLE, .19], "R": [0, ANKLE, -.19]},
+                           hand_target=lambda j, side, t: add(j["pelvis"], [.03, .09, side * .17]), elbow=(-.35, 0, 1))
+
+# Leg swings — on one leg, the other swung forward and back like a pendulum, the arms still.
+def swung(i, n=24):
+    c = math.cos(2 * math.pi * i / n); a = math.radians(8 + 34 * c); b = a - math.radians(12 + 26 * (1 - c * c))
+    return i / n, [0, .9, 0], w(STAND, torso=[-.05 * c, 1, .06], thigh=[math.sin(a), -math.cos(a), .06], shin=[math.sin(b), -math.cos(b), 0], foot=[math.cos(b), math.sin(b) - .1, 0],
+                                thighR=[0, -1, .08], shinR=[0, -1, .08], footR=[1, 0, 0], upperArm=[-.05 * c, -1, .2], upperArmR=[.05 * c, -1, -.2])
+M["leg-swings"] = m(1.8, [], [], [swung(i) for i in range(25)], still=0)
+
+# Shoulder circles — straight arms: forward, up by the ears, and down by the sides.
+sc = lambda x, y, z: w(STAND, upperArm=[x, y, z], forearm=[x, y, z * .9])
+M["shoulder-circles"] = m(3.0, [], [], keyed((0, STOOD, sc(0, -1, .16)), (.2, STOOD, sc(.95, -.3, .2)), (.45, STOOD, sc(.12, 1, .28)), (.72, STOOD, sc(-.1, .1, 1)), (1, STOOD, sc(0, -1, .16))), still=.45)
+
+CATALOG.update({"0696": "nordic-hamstring", "1775": "copenhagen-plank", "1387": "single-leg-calf-raise", "0409": "single-leg-calf-raise-dumbbell",
+                "1379": "seated-calf-raise-dumbbell", "0400": "seated-calf-raise-dumbbell", "3211": "knee-push-up"})
+HANDPICKED |= {"0696", "1775", "1387", "0409", "1379", "3211"}
+
+# The names of the server's one list of exercises (ADR-252, `exercise-library.json`), its other spellings
+# included, each drawn with the gear it says: a name added there is added here.
+LIBRARY = {
+    "bodyweight-squat": ["squat", "squat au poids du corps", "squat sans charge", "air squat"],
+    "goblet-squat-dumbbell": ["squat gobelet", "gobelet squat", "goblet squat", "squat avec haltere", "squat avec halteres", "squat gobelet avec haltere"],
+    "back-squat": ["squat avec barre", "squat barre", "back squat", "squat arriere"],
+    "front-squat": ["squat avant avec barre", "squat avant", "front squat"],
+    "bodyweight-squat-band": ["squat avec elastique"],
+    "jump-squat": ["squat saute", "jump squat", "squats sautes"],
+    "pistol-squat": ["pistol squat", "squat une jambe", "squat sur une jambe"],
+    "wall-sit": ["chaise contre un mur", "chaise", "chaise contre le mur", "chaise au mur", "wall sit"],
+    "leg-press": ["presse a cuisses", "leg press"],
+    "leg-extension": ["extension de jambes a la machine", "leg extension", "extension de jambes"],
+    "split-squat": ["fente", "fentes", "fente avant", "fente arriere", "fentes arriere", "fente sur place", "lunge", "reverse lunge"],
+    "dumbbell-lunge": ["fente avec halteres", "fentes avec halteres", "fente arriere avec halteres", "fente marchee avec halteres"],
+    "barbell-lunge": ["fente avec barre"],
+    "lateral-lunge": ["fente laterale", "fentes laterales", "side lunge"],
+    "lateral-lunge-dumbbell": ["fente laterale avec halteres", "fente laterale avec haltere"],
+    "bulgarian-split-squat": ["fente bulgare", "squat bulgare", "bulgarian split squat"],
+    "bulgarian-split-squat-dumbbell": ["fente bulgare avec halteres", "squat bulgare avec halteres", "squat bulgare aux halteres"],
+    "step-up-bodyweight": ["montee sur une marche", "montee sur banc", "montee de banc", "step up", "montee sur marche"],
+    "step-up": ["montee sur une marche avec halteres", "montee sur banc avec halteres", "step up avec halteres"],
+    "deadlift": ["souleve de terre avec barre", "souleve de terre", "deadlift"],
+    "deadlift-dumbbell": ["souleve de terre avec halteres", "souleve de terre halteres", "souleve de terre aux halteres"],
+    "romanian-deadlift": ["souleve de terre roumain avec barre", "souleve de terre roumain", "romanian deadlift"],
+    "romanian-deadlift-dumbbell": ["souleve de terre roumain avec halteres", "souleve de terre jambes tendues avec halteres", "souleve de terre roumain aux halteres", "souleve de terre jambes semi tendues"],
+    "romanian-deadlift-band": ["souleve de terre roumain avec elastique"],
+    "good-morning-bodyweight": ["good morning", "good morning sans charge", "good morning avec elastique"],
+    "hip-thrust": ["hip thrust avec barre", "hip thrust"],
+    "glute-bridge": ["pont fessier", "glute bridge", "pont"],
+    "glute-bridge-band": ["pont fessier avec elastique", "pont fessier avec mini bande"],
+    "single-leg-glute-bridge": ["pont fessier sur une jambe", "extension de hanche sur une jambe", "pont fessier une jambe", "pont fessier unilateral"],
+    "clamshell": ["clamshell avec elastique", "coquillage avec elastique", "clamshell", "coquillage", "exercice de la palourde"],
+    "seated-hip-abduction-band": ["abduction de hanche avec elastique", "abduction de hanche assis avec elastique"],
+    "side-leg-raise": ["elevation laterale de jambe", "abduction de hanche"],
+    "sliding-leg-curl": ["leg curl glisse", "sliding leg curl"],
+    "leg-curl": ["leg curl allonge a la machine", "leg curl allonge", "leg curl"],
+    "nordic-hamstring": ["nordic hamstring", "nordic curl", "descente nordique"],
+    "copenhagen-plank": ["planche de copenhague", "copenhagen plank"],
+    "calf-raise-bodyweight": ["montee sur pointes", "exercice de mollet debout", "mollets debout", "elevation de mollets", "releve de mollets", "extension des mollets", "calf raise", "montee sur pointes genoux plies"],
+    "single-leg-calf-raise": ["mollet debout sur une jambe", "montee sur pointe sur une jambe", "montee sur pointe un pied", "single leg calf raise", "excentrique mollets sur une marche"],
+    "single-leg-calf-raise-dumbbell": ["mollet debout sur une jambe avec haltere", "mollet debout sur une jambe avec halteres"],
+    "calf-raise": ["mollets debout avec halteres"],
+    "seated-calf-raise-dumbbell": ["mollet assis avec halteres", "mollet assis", "mollets assis", "seated calf raise"],
+    "ankle-hops": ["sauts de cheville", "pogos", "pogo jumps", "petits sauts sur place"],
+    "jump-rope": ["corde a sauter"],
+    "pull-up": ["traction", "tractions", "traction pronation", "pull up", "traction supination", "chin up", "traction lestee", "tractions lestees"],
+    "ring-row": ["tirage horizontal aux anneaux", "rowing aux anneaux", "tirage aux anneaux", "tirage inverse aux anneaux", "ring row", "tirage horizontal au trx", "rowing au trx", "tirage au trx", "tirage horizontal avec sangles"],
+    "inverted-row": ["tirage australien", "rowing inverse", "tirage inverse", "traction australienne", "inverted row"],
+    "dumbbell-row-one-arm": ["rowing haltere", "rowing avec haltere", "rowing haltere a un bras", "dumbbell row"],
+    "dumbbell-row": ["rowing avec halteres", "rowing halteres", "rowing aux halteres"],
+    "barbell-row": ["rowing barre", "rowing avec barre", "rowing", "barbell row"],
+    "seated-cable-row-band": ["rowing avec elastique", "tirage horizontal avec elastique", "tirage avec elastique"],
+    "seated-cable-row": ["tirage horizontal a la poulie", "rameur assis", "tirage assis", "seated cable row"],
+    "lat-pulldown": ["tirage vertical a la poulie", "tirage vertical", "tirage poitrine", "lat pulldown"],
+    "face-pull-band": ["tirage face avec elastique", "face pull avec elastique"],
+    "face-pull": ["tirage face a la poulie", "tirage face", "face pull"],
+    "band-pull-apart": ["oiseau avec elastique", "band pull apart", "ecartement elastique", "ecarte avec elastique", "ouverture des bras avec elastique"],
+    "reverse-fly": ["oiseau avec halteres", "oiseau"],
+    "muscle-up": ["muscle up"],
+    "push-up": ["pompe", "pompes", "pompe classique", "push up", "pompe lestee", "pompes lestees"],
+    "knee-push-up": ["pompe sur les genoux", "pompes sur les genoux", "pompes genoux", "knee push up"],
+    "wall-push-up": ["pompe contre un mur", "pompes contre un mur", "pompes au mur"],
+    "pike-push-up": ["pompe piquee", "pike push up", "pompes piquees"],
+    "dip": ["dips", "dip", "dip avec poids du corps", "dips au poids du corps", "dips lestes", "dip leste"],
+    "ring-dip": ["dips aux anneaux", "dips anneaux", "dip en suspension"],
+    "bench-press": ["developpe couche avec barre", "developpe couche", "developpe couche barre", "bench press"],
+    "bench-press-dumbbell": ["developpe couche avec halteres", "developpe avec halteres", "developpe couche halteres"],
+    "overhead-press": ["developpe militaire avec barre", "developpe militaire", "developpe vertical", "overhead press"],
+    "overhead-press-dumbbell": ["developpe militaire avec halteres", "developpe militaire halteres", "developpe epaules", "developpe epaules avec halteres", "developpe epaules halteres"],
+    "overhead-press-band": ["developpe militaire avec elastique", "developpe epaules avec elastique"],
+    "dumbbell-fly": ["ecarte couche avec halteres", "ecarte couche", "ecarte", "ecarte avec halteres"],
+    "lateral-raise": ["elevation laterale avec halteres", "elevation laterale", "elevations laterales", "lateral raise"],
+    "lateral-raise-band": ["elevation laterale avec elastique"],
+    "dumbbell-curl": ["curl avec halteres", "curl", "curl halteres", "curl biceps", "biceps curl"],
+    "dumbbell-curl-band": ["curl avec elastique"],
+    "overhead-triceps-extension": ["extension triceps avec haltere", "extension triceps", "extension des triceps"],
+    "external-rotation-band": ["rotation externe d epaule avec elastique", "rotation externe d epaule", "rotation externe de l epaule avec elastique"],
+    "farmers-walk": ["marche du fermier", "farmer s walk", "port de charge"],
+    "plank": ["planche", "gainage", "gainage planche", "planche abdominale", "gainage ventral", "gainage frontal", "plank"],
+    "side-plank": ["planche laterale", "gainage lateral", "gainage planche laterale", "side plank"],
+    "dead-bug": ["dead bug"],
+    "bird-dog": ["bird dog", "bras et jambe opposes en equilibre", "bras et jambe opposes"],
+    "pallof-press-band": ["pallof press avec elastique", "pallof press", "presse pallof", "resister a la rotation avec elastique"],
+    "hollow-body": ["gainage creux", "hollow body", "hollow hold", "gainage hollow"],
+    "mountain-climber": ["grimpeur", "mountain climber", "position grimpeur"],
+    "crunch": ["crunch", "abdominaux"],
+    "leg-raise": ["releve de jambes au sol", "releve de jambes"],
+    "hanging-leg-raise": ["releve de jambes suspendu"],
+    "hip-circles": ["cercles de hanche", "cercle de hanches debout", "cercles de hanches", "cercles de hanche debout", "hip circles"],
+    "shoulder-circles": ["cercles d epaules", "cercles des epaules", "rotations d epaules"],
+    "leg-swings": ["balancement des jambes avant et arriere", "balancement de jambe", "balancement des jambes", "leg swing"],
+    "shoulder-dislocate-band": ["circumduction des epaules avec elastique", "circumduction des epaules"],
+    "thoracic-rotation": ["rotation thoracique", "ouverture thoracique"],
+    "cat-cow": ["etirement chat et vache", "chat vache", "chat et vache", "cat cow", "dos rond dos creux"],
+    "child-pose": ["etirement posture de l enfant", "posture de l enfant", "child pose"],
+    "ninety-ninety": ["etirement 90 90", "90 90", "hanches 90 90", "etirement fessier", "etirement des fessiers", "etirement du muscle piriforme", "etirement piriforme"],
+    "hamstring-stretch": ["etirement ischio debout", "flexion buste avant", "flexion du buste avant", "etirement des ischio jambiers", "etirement ischio jambiers"],
+    "hip-flexor-stretch": ["etirement flechisseur de la hanche en fente", "etirement des flechisseurs de la hanche en fente", "etirement du psoas", "etirement des flechisseurs de hanche", "etirement des flechisseurs de la hanche"],
+    "quad-stretch": ["etirement des quadriceps", "etirement du quadriceps"],
+    "calf-stretch": ["etirement du mollet", "etirement des mollets"],
+    "chest-stretch-wall": ["etirement des pectoraux au mur", "etirement pectoraux au mur", "etirement de la poitrine", "etirement des pectoraux dans une porte"],
+    "standing-side-stretch": ["etirement des obliques"],
+}
+ALIASES.update({name: motion for motion, names_ in LIBRARY.items() for name in names_})
+
 def representatives():
     """The catalog exercise each motion stands for, for a name a motion's alias spells: drawn with what
     the motion draws first, then one of the hand-picked, then the lowest id. The sheet's « À propos »
@@ -2247,7 +2431,7 @@ for cid, key in list(CATALOG.items()) + list(ALIASES.items()):
 
 # The body has a front (docs/adr/0092): these are done belly down, or on the other side, where a trunk
 # laid towards the back would be drawn belly up.
-OVER = {"ball-pull-in", "bear-crawl", "bird-dog", "cat-cow", "child-pose", "clamshell", "cobra", "leg-curl", "mountain-climber", "planche",
+OVER = {"knee-push-up", "pike-push-up", "ball-pull-in", "bear-crawl", "bird-dog", "cat-cow", "child-pose", "clamshell", "cobra", "leg-curl", "mountain-climber", "planche",
         "plank", "push-up", "push-up-on-ball", "quadruped-hip-extension", "side-leg-raise", "side-plank", "thoracic-rotation"}
 for name in OVER: M[name]["over"] = True
 

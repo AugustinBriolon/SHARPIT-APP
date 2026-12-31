@@ -385,6 +385,22 @@
         }
       }
     },
+    "Anneaux" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anneaux"
+          }
+        }
+      }
+    },
     "Atteints" : {
       "localizations" : {
         "en" : {
@@ -397,6 +413,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atteints"
+          }
+        }
+      }
+    },
+    "aucun matériel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no equipment"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun matériel"
+          }
+        }
+      }
+    },
+    "Aucun matériel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No equipment"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun matériel"
           }
         }
       }
@@ -445,6 +493,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autorise SharpIt sur sa page"
+          }
+        }
+      }
+    },
+    "Barre basse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low bar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre basse"
+          }
+        }
+      }
+    },
+    "Barre et disques" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barbell and plates"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre et disques"
           }
         }
       }
@@ -1505,6 +1585,22 @@
         }
       }
     },
+    "Machine de salle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gym machine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Machine de salle"
+          }
+        }
+      }
+    },
     "maintenant." : {
       "localizations" : {
         "en" : {
@@ -1549,6 +1645,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mange encore"
+          }
+        }
+      }
+    },
+    "Masse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sledgehammer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masse"
           }
         }
       }
@@ -2481,6 +2593,54 @@
         }
       }
     },
+    "Un appui pour bloquer les pieds" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something to hold your feet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un appui pour bloquer les pieds"
+          }
+        }
+      }
+    },
+    "Un banc ou une chaise" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bench or a chair"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un banc ou une chaise"
+          }
+        }
+      }
+    },
+    "Un mur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A wall"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un mur"
+          }
+        }
+      }
+    },
     "Une course devant toi." : {
       "localizations" : {
         "en" : {
@@ -2493,6 +2653,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une course devant toi."
+          }
+        }
+      }
+    },
+    "Une marche ou une caisse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A step or a box"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une marche ou une caisse"
           }
         }
       }

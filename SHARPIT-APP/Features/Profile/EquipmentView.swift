@@ -108,7 +108,7 @@ private struct EquipmentLine<Tile: View>: View {
 }
 
 /// A line's tile: the item's drawing, or a glyph on the neutral tile where there is none.
-private struct EquipmentTile: View {
+struct EquipmentTile: View {
     var imageName: String?
     let symbol: String
 

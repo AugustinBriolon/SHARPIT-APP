@@ -117,6 +117,9 @@ enum SteelMuscles {
         "romanian-deadlift-dumbbell": .hamstrings, "rope-climb": .lats, "run": .quads, "seated-hamstring-stretch": .hamstrings,
         "shoulder-dislocate": .delts, "skater": .quads, "ski-erg": .lats, "snatch": .glutes, "snatch-dumbbell": .glutes, "stationary-bike": .quads,
         "step-up": .quads, "sumo-squat": .quads, "thoracic-rotation": .upperBack, "thruster-dumbbell": .quads, "triceps-pushdown": .triceps,
+        "ankle-hops": .calves, "copenhagen-plank": .adductors, "hip-circles": .glutes, "knee-push-up": .pectorals, "leg-swings": .hamstrings,
+        "nordic-hamstring": .hamstrings, "pike-push-up": .delts, "seated-calf-raise-dumbbell": .calves, "shoulder-circles": .delts,
+        "single-leg-calf-raise": .calves, "single-leg-calf-raise-dumbbell": .calves, "sliding-leg-curl": .hamstrings,
         "upright-row": .delts, "upright-row-dumbbell": .delts, "wall-march": .quads, "wall-sit": .quads,
     ]
 }

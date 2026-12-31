@@ -80,8 +80,8 @@ struct ExerciseGuidePage: View {
                         .foregroundStyle(SharpitColor.foreground)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    if let details {
-                        Text(details.equipment)
+                    if let kit {
+                        Text(kit.words())
                             .font(SharpitTypography.system(size: 16, weight: .regular, relativeTo: .callout))
                             .foregroundStyle(SharpitColor.slate)
                     }
@@ -119,6 +119,10 @@ struct ExerciseGuidePage: View {
                         RoundedRectangle(cornerRadius: SharpitRadius.panel, style: .continuous)
                             .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
                     )
+            }
+
+            if let kit {
+                section(String(localized: "Matériel")) { ExerciseKitLines(kit: kit) }
             }
 
             youTubeLink
@@ -175,15 +179,10 @@ struct ExerciseGuidePage: View {
                     CliniqueDivider()
                 }
             }
-            section(String(localized: "Équipement")) {
-                VStack(spacing: 0) {
-                    CliniqueDivider()
-                    aboutRow(symbol: "dumbbell", title: details.equipment, detail: nil)
-                    CliniqueDivider()
-                }
-            }
         }
     }
+
+    private var kit: ExerciseKit? { ExerciseKit(name: name, catalogId: catalogId) }
 
     private var secondaryMuscles: [Muscle] {
         guard let key = ExerciseMotionLibrary.key(catalogId: catalogId, name: name) else { return [] }

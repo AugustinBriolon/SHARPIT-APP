@@ -179,10 +179,21 @@ enum ExerciseMotionLibrary {
         "exercise-thumb-" + (shape == .woman ? "woman-" : "") + key + (dark ? "-dark" : "")
     }
 
+    /// The motion a name spells. A bracket is believed only if it is done with the gear the name says:
+    /// « Tirage horizontal aux anneaux (Rowing) aux anneaux » opened the barbell row (docs/adr/0114).
+    static func aliased(_ name: String) -> String? {
+        let stated = ExerciseGear.stated(in: ExerciseMediaCatalog.normalize(name))
+        return ExerciseMediaCatalog.nameCandidates(name).enumerated().lazy.compactMap { position, candidate in
+            index.aliases?[ExerciseMediaCatalog.normalize(candidate)].flatMap { motion in
+                guard position > 0, let stated, let id = index.exercises?[motion] else { return motion }
+                return stated.fits(id) ? motion : nil
+            }
+        }.first
+    }
+
     /// The motion's name for an exercise: its own alias first, then its catalog id.
     static func key(catalogId: String? = nil, name: String? = nil) -> String? {
-        let names = name.map(ExerciseMediaCatalog.nameCandidates) ?? []
-        if let key = names.lazy.compactMap({ index.aliases?[ExerciseMediaCatalog.normalize($0)] }).first { return key }
+        if let key = name.flatMap(aliased) { return key }
         guard let id = ExerciseMediaCatalog.resolveCatalogId(catalogId: catalogId, name: name) else { return nil }
         return index.catalog[id]
     }

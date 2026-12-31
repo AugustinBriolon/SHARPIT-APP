@@ -95,6 +95,8 @@ nonisolated struct EquipmentCatalogItem: Identifiable, Sendable, Equatable {
 }
 
 nonisolated enum EquipmentCatalog {
+    static func item(_ id: String) -> EquipmentCatalogItem? { all.first { $0.id == id } }
+
     static let all: [EquipmentCatalogItem] = [
         // Course
         EquipmentCatalogItem(

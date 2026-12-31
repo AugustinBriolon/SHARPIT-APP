@@ -63,9 +63,10 @@ struct SteelExercisePage: View {
     /// « Quadriceps, kettlebell ».
     private var about: String {
         let muscle = SteelMuscles.work(name: name, catalogId: catalogId).target.map { ExerciseAnatomy.muscle($0.rawValue) }
-        let gear = ExerciseMediaCatalog.details(catalogId: catalogId, name: name)?.equipment.lowercasedFirst
-        return [muscle, gear].compactMap(\.self).joined(separator: ", ")
+        return [muscle, kit?.words(inside: true)].compactMap(\.self).joined(separator: ", ")
     }
+
+    private var kit: ExerciseKit? { ExerciseKit(name: name, catalogId: catalogId) }
 
     private var key: String? { ExerciseMotionLibrary.key(catalogId: catalogId, name: name) }
 
@@ -87,6 +88,10 @@ struct SteelExercisePage: View {
                     .accessibilityHidden(true)
             }
             if let next { ask(next).padding(.top, SharpitSpacing.lg) }
+            if let kit {
+                SteelHead(title: String(localized: "Matériel")).padding(.top, SharpitSpacing.xl)
+                ExerciseKitLines(kit: kit).padding(.top, SharpitSpacing.md)
+            }
             if let text = ExerciseHowToLibrary.howTo(catalogId: catalogId, name: name) {
                 SteelHead(title: String(localized: "Le mouvement")).padding(.top, SharpitSpacing.xl)
                 SteelMoveSteps(steps: [text.setup] + text.steps).padding(.top, SharpitSpacing.md)
@@ -234,9 +239,6 @@ struct SteelExercisePage: View {
             // As in a session: what is only called on counts for 0.4 of what is worked.
             ForEach(work.others, id: \.self) { row($0, String(localized: "aussi"), level: 0.4) }
             if !work.isKnown { Text("Je ne sais pas encore quels muscles il travaille.").font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg) }
-            if let details = ExerciseMediaCatalog.details(catalogId: catalogId, name: name) {
-                SteelItem(String(localized: "Matériel"), details.equipment.lowercasedFirst).padding(.top, SharpitSpacing.md)
-            }
         }
     }
 }

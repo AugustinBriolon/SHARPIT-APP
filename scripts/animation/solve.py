@@ -54,7 +54,7 @@ def _onepost(m):   # the post the band is tied to, not its mirror
 for _n,_m in MO.items():   # shown still, a thruster is seen at the top of its press
     if _n.startswith('thruster'): _m['still']=max(_m['keys'],key=lambda k:k['d']['upperArm'][1]+k['d']['forearm'][1])['t']
 EDIT={'chest-press-machine':lambda m:_machine(m,[-.34,1.62,.46]),'shoulder-press-machine':lambda m:_machine(m,[-.42,1.25,.46]),'sledgehammer':lambda m:_hammer(m),'external-rotation':lambda m:ends(m,forearm=([.93,0,-.36],[.6,0,.8])),'push-up-on-ball':lambda m:_spread(m,.5),'human-flag':lambda m:_near(ends(m,upperArm=([-.62,.77,0],[-.62,.77,0]),forearm=([-.62,.77,0],[-.62,.77,0]),upperArmR=([-.66,-.74,0],[-.66,-.74,0]),forearmR=([-.66,-.74,0],[-.66,-.74,0])),.02),
- 'thoracic-rotation':lambda m:ends(m,upperArm=([-.1,-.72,.68],[-.05,.72,.69]),forearm=([-.72,.5,-.48],[-.8,.12,-.58]),twist=([-.28],[.55])),
+ 'thoracic-rotation':lambda m:_open_book(m),
  'hyperextension':lambda m:_hyper(m),'stationary-bike':lambda m:_cycle(m),
  'push-up':lambda m:_pushup(m),
  # the back knee goes down under the hip, not out to the side
@@ -87,6 +87,16 @@ def arms(p,torso,l,r,pole=(0,-.4,1.)):
 def _clam(m):
     lo=dict(foot=[1,0,0],footR=[1,0,0],neck=[-1,0,0],torso=[-1,0,0],upperArm=[.9,.1,.3],forearm=[.9,.1,.2],upperArmR=[-.3,0,.95],forearmR=[-.9,.2,.1],thighR=[.66,0,.75],shinR=[.58,0,-.81])
     a=dict(lo,thigh=[.66,-.06,.75],shin=[.58,-.05,-.81]); b=dict(lo,thigh=[.62,.56,.55],shin=[.6,-.56,-.57]); p=[0,.22,0]; return keyed(m,[(0,p,a),(.08,p,a),(.46,p,b),(.58,p,b),(1,p,a)])
+def _open_book(m):   # one straight arm threaded under the chest, swept out to the side, then up to the ceiling as the shoulders turn; the hips stay
+    way=np.array([[.34,-.52,-.78],[.2,-.93,.3],[.03,-.25,.97],[0,.55,.84],[0,.96,.28]]); at=np.array([0,.3,.6,.82,1.]); m=json.loads(json.dumps(m))
+    from scipy.interpolate import PchipInterpolator as P
+    def far(t):
+        r=0. if t<=.1 else (t-.1)/.4 if t<.5 else 1. if t<=.62 else (1-t)/.38
+        return r*r*(3-2*r)
+    line=P(at,way)
+    for k in m['keys']:
+        u=far(k['t']); d=line(u); d/=np.linalg.norm(d); k['d'].update(upperArm=d.tolist(),forearm=(d+np.array([-.06,.06*(1-u),0])).tolist(),twist=[-.42+1.2*u])
+    return m
 def _cat(m):   # the back rises with the shoulders over straight arms
     d=dict(foot=[1,0,0],shin=[1,-.05,0],thigh=[0,-1,.05],upperArm=[0,-1,.05],forearm=[0,-1,0]); lo=dict(d,neck=[-.8,.6,0],torso=[-1,.1,0]); up=dict(d,neck=[-.6,-.8,0],torso=[-1,.2,0]); a,b=[.25,.5,0],[.25,.55,0]
     return keyed(m,[(0,a,lo),(.15,a,lo),(.5,b,up),(.65,b,up),(1,a,lo)])

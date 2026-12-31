@@ -5,7 +5,7 @@ import Foundation
 /// « Tirage horizontal aux anneaux (Rowing) » opened the barbell row and « Good morning avec
 /// élastique » the barbell good morning.
 enum ExerciseGear: String, Equatable, Sendable {
-    case rings, cable, kettlebell, dumbbell, barbell, band, bodyweight
+    case rings, straps, cable, kettlebell, dumbbell, barbell, band, bodyweight
 
     /// The gear a name states, read on its folded form (`ExerciseMediaCatalog.normalize`); nil when it
     /// names none, or offers a choice (« Dips (poids du corps ou lestés) »).
@@ -14,7 +14,8 @@ enum ExerciseGear: String, Equatable, Sendable {
         let words = Set(folded.split(separator: " "))
         guard !words.contains("ou") else { return nil }
         if words.contains("anneau") || words.contains("anneaux") || words.contains("rings") || words.contains("ring")
-            || padded.contains(" en suspension ") || words.contains("trx") { return .rings }
+            || padded.contains(" en suspension ") { return .rings }
+        if words.contains("trx") || words.contains("sangle") || words.contains("sangles") { return .straps }
         if words.contains("poulie") || words.contains("cable") || words.contains("cables") { return .cable }
         if words.contains("kettlebell") || words.contains("kettlebells") { return .kettlebell }
         if words.contains("haltere") || words.contains("halteres") || words.contains("dumbbell") || words.contains("dumbbells") { return .dumbbell }
@@ -34,7 +35,7 @@ enum ExerciseGear: String, Equatable, Sendable {
         guard let equipment = ExerciseMediaCatalog.equipment(catalogId) else { return false }
         let name = ExerciseMediaCatalog.englishName(catalogId) ?? ""
         switch self {
-        case .rings: return name.contains("ring") || name.contains("suspen")
+        case .rings, .straps: return name.contains("ring") || name.contains("suspen")
         case .cable: return equipment.contains("cable")
         case .kettlebell: return equipment.contains("kettlebell")
         case .dumbbell: return equipment.contains("dumbbell")
