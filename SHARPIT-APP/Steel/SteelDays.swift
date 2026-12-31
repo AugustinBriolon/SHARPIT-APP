@@ -76,7 +76,7 @@ struct SteelTitleLabel: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Text(title).font(SteelType.font(16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8).contentTransition(.identity)
+            Text(title).font(SteelType.font(16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.identity)
             Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
         }
         .frame(minHeight: 44)

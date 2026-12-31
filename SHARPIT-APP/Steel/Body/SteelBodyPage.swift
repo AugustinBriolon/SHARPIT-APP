@@ -172,7 +172,7 @@ struct SteelBodyPage: View {
     private func gauge(_ name: String, _ value: String, @ViewBuilder bar: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(name).font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(name).font(SteelType.font(14, weight: .medium, relativeTo: .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
                 Text(value).font(SteelType.font(14, relativeTo: .footnote)).monospacedDigit().foregroundStyle(SharpitColor.slate).fixedSize()
             }
