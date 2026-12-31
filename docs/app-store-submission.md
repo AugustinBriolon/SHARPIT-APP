@@ -273,6 +273,13 @@ Third pass of 2026-12-31, the session to come and the done one, since `8eec883c`
 | The layout of the cards | pass — our own drawings, words and components | 4.1 |
 | Nothing new is collected, sent or asked for | pass — no App Privacy change, no permission | 5.1.1, 5.1.3 |
 
+Fourth pass of 2026-12-31, two cut texts and the store pictures, since `febb1d22` (guidelines read again the same day, last updated 2026-10-16):
+
+| Change | Verdict | Guideline |
+| --- | --- | --- |
+| A week's dates and a sensitive area's name shrink instead of being cut, in English on iPhone | pass — display only | 2.1 |
+| The store pictures are taken again on the current pages | pass — the app in use, a made-up athlete, nothing the build does not show | 2.3.3, 2.3.9 |
+
 Review notes to add for 1.4:
 
 > Nouveautés 1.4 : Nutrition › « + » › appareil photo : une photo du repas est envoyée pour en estimer
