@@ -80832,22 +80832,6 @@
         }
       }
     },
-    "Envoyée, à jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sent, up to date"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyée, à jour"
-          }
-        }
-      }
-    },
     "Séance changée depuis l’envoi" : {
       "localizations" : {
         "en" : {
@@ -80972,6 +80956,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transitions"
+          }
+        }
+      }
+    },
+    "Envoyée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyée"
           }
         }
       }

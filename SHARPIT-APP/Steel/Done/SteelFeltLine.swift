@@ -37,11 +37,13 @@ struct SteelFeltLine: View {
     /// Too near the top of the screen, the arc hangs under the line.
     @State private var hangs = false
 
-    private var isStacked: Bool { asks.count > 2 }
-    private var arc: SteelFeltArc { SteelFeltArc(width: size.width, hangs: hangs, asks: asks.map(\.ask), foot: size.height) }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Three seats, or words too large to stand beside theirs.
+    private var isStacked: Bool { asks.count > 2 || typeSize.isAccessibilitySize }
+    private var arc: SteelFeltArc { SteelFeltArc(width: size.width, hangs: hangs, asks: asks.map(\.ask), isStacked: isStacked, foot: size.height) }
 
     var body: some View {
-        HStack(spacing: SteelFeltArc.gap) {
+        HStack(alignment: isStacked ? .top : .center, spacing: SteelFeltArc.gap) {
             ForEach(asks, id: \.ask) { seat($0.ask) }
         }
         .frame(height: isStacked ? nil : SteelFeltArc.seat)
@@ -80,7 +82,7 @@ struct SteelFeltLine: View {
                 Text(ask.name).font(SteelType.font(14, relativeTo: .footnote)).foregroundStyle(SharpitColor.slate)
                 Text(chosen.map { ask.faces[$0].name } ?? String(localized: "À noter")).font(SteelType.row).contentTransition(.opacity)
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .lineLimit(1).minimumScaleFactor(isStacked ? 0.45 : 0.7)
             if !isStacked { Spacer(minLength: 0) }
         }
         .frame(maxWidth: .infinity)
@@ -135,9 +137,10 @@ struct SteelFeltLine: View {
     }
 
     private func leave() {
-        // Let go where it was held, the arc waits for a second touch.
+        // Let go where it was held, the arc waits for a second touch. The face already chosen is answered too: that is how one that
+        // could not be saved is sent again, and the stores drop an answer they already hold.
         guard let open, let aimed else { return start = nil }
-        withAnimation(SharpitMotion.gated(.snappy(duration: 0.3))) { if aimed != chosen(open) { answer(open, aimed) } }
+        withAnimation(SharpitMotion.gated(.snappy(duration: 0.3))) { answer(open, aimed) }
         close()
     }
 
@@ -150,6 +153,8 @@ nonisolated struct SteelFeltArc: Equatable {
     var hangs = false
     /// The questions side by side, each on its own part of the line.
     var asks: [SteelFeltLine.Ask] = [.effort, .feeling]
+    /// The seats stand over their words, in the middle of their part.
+    var isStacked = false
     /// Where the line ends: the arc hangs from there.
     var foot = SteelFeltArc.seat
 
@@ -166,8 +171,7 @@ nonisolated struct SteelFeltArc: Equatable {
 
     func seat(of ask: SteelFeltLine.Ask) -> CGPoint {
         let part = (width + Self.gap) / CGFloat(asks.count), start = CGFloat(asks.firstIndex(of: ask) ?? 0) * part
-        // Over its words, a seat stands in the middle of its part.
-        return CGPoint(x: start + (asks.count > 2 ? (part - Self.gap) / 2 : Self.seat / 2), y: Self.seat / 2)
+        return CGPoint(x: start + (isStacked ? (part - Self.gap) / 2 : Self.seat / 2), y: Self.seat / 2)
     }
 
     func ask(at x: CGFloat) -> SteelFeltLine.Ask { asks[min(asks.count - 1, max(0, Int(x / width * CGFloat(asks.count))))] }

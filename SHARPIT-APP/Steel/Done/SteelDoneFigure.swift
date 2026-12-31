@@ -41,8 +41,7 @@ nonisolated struct SteelDoneFigure: Equatable, Identifiable, Sendable {
         }
         if detail.type == .hike, let top = recording.measure(.climb)?.values.max() { figures.append(.init(String(localized: "Point haut"), Int(top.rounded()).formatted(.number.locale(AppLanguage.locale)), unit: "m")) }
         if let load = detail.load, load > 0 {
-            let times = SteelDoneRule.loadRatio(of: recording, usualDay: usualDay).map { $0.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)) }
-            figures.append(.init(String(localized: "Charge"), "\(Int(load.rounded()))", unit: times.map { String(localized: "\($0) × d’habitude") }))
+            figures.append(.load(load, String(localized: "Charge"), ratio: SteelDoneRule.loadRatio(of: recording, usualDay: usualDay)))
         }
         return figures
     }

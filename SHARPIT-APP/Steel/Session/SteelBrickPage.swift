@@ -64,17 +64,10 @@ struct SteelBrickPage: View {
                     }
                 }
             }
-            // Cards stand nearer the edges than words do.
-            .padding(.horizontal, -SharpitSpacing.xs)
-            .steelColumn(.wide)
-            .environment(\.sharpitElevation, .sheet)
-            .padding(.top, 2)
-            .padding(.bottom, 32)
+            .steelCardColumn(.wide)
         }
         .steelScroll()
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 100 } action: { _, next in
-            withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder = next }
-        }
+        .steelHeadPasses($isUnder)
         .steelBar(isUnder ? chain : "", choices: links, openCoach: discuss)
         .steelPage(isOfCards: true)
         .task(id: brick.legs.lazy.compactMap(\.goalId).first) { await desk.readGoal(brick.legs.lazy.compactMap(\.goalId).first) { goal = $0 } }
@@ -125,7 +118,8 @@ struct SteelBrickPage: View {
     private var figures: [SteelDoneFigure] {
         [
             brick.totalDurationMin.map { SteelDoneFigure(String(localized: "Durée"), SteelWords.duration($0)) },
-            brick.totalLoad.map { .load($0, String(localized: "Charge prévue"), usualDay: usualDay) },
+            // Part of the legs' load would read as the whole's.
+            brick.legs.contains { ($0.load ?? 0) <= 0 } ? nil : brick.totalLoad.map { .load($0, String(localized: "Charge prévue"), usualDay: usualDay) },
         ].compactMap(\.self)
     }
 
@@ -189,6 +183,7 @@ struct SteelBrickPage: View {
                     }
                 }
                 .frame(height: 122)
+                .accessibilityHidden(true)
                 if let hour {
                     HStack {
                         Text(SteelWords.clock(hour))
@@ -196,9 +191,9 @@ struct SteelBrickPage: View {
                         Text(SteelWords.clock(hour + total / 60))
                     }
                     .font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+                    .accessibilityElement(children: .combine)
                 }
             }
-            .accessibilityHidden(true)
         }
     }
 
@@ -246,7 +241,7 @@ struct SteelChainHead: View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
             SteelSportDisc(symbol: V1ActivityType.triathlon.symbolName, ink: .indigo)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: SharpitSpacing.xs) {
+                SteelBeside(spacing: SharpitSpacing.xs) {
                     SteelSportName(name: name, ink: .indigo)
                     if isKey { CliniqueStatusPill(String(localized: "Séance clé"), status: .good) }
                 }

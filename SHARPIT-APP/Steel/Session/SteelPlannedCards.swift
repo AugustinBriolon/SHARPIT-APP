@@ -10,13 +10,18 @@ struct SteelPlannedFigures: View {
     var body: some View {
         SteelDoneCard {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SharpitSpacing.sm, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: SharpitSpacing.sm) {
-                SteelMenu(choices: lengths) {
-                    HStack(alignment: .lastTextBaseline, spacing: 6) {
-                        SteelNamedFigure(figure: .init(String(localized: "Durée"), edit.minutes.map(SteelWords.duration) ?? "—")).fixedSize()
-                        Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
+                let length = SteelNamedFigure(figure: .init(String(localized: "Durée"), edit.minutes.map(SteelWords.duration) ?? "—"))
+                if lengths.isEmpty {
+                    length
+                } else {
+                    SteelMenu(choices: lengths) {
+                        HStack(alignment: .lastTextBaseline, spacing: 6) {
+                            length.fixedSize()
+                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
                 }
                 ForEach(Self.figures(of: edit, usualDay: usualDay)) { SteelNamedFigure(figure: $0) }
             }
@@ -111,7 +116,7 @@ struct SteelGroundCard: View {
 
     private func sky(_ weather: V1SessionWeather) -> some View {
         let chance = weather.maxPrecipitationProbabilityPct.flatMap { Int(exactly: $0.rounded()) }, isWet = (chance ?? 0) >= 50
-        return HStack(spacing: SharpitSpacing.sm) {
+        return SteelBeside {
             Image(systemName: isWet ? "cloud.rain.fill" : "cloud.sun.fill").symbolRenderingMode(.multicolor).font(.system(size: 24)).accessibilityHidden(true)
             if let temperature = SessionWeatherReadout.temperature(weather) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -180,9 +185,13 @@ struct SteelLastTime: View {
 
 extension SteelDoneFigure {
     /// A load against a usual day's, « 1,4 × d’habitude ».
-    static func load(_ load: Double, _ name: String, usualDay: Double?, isEstimate: Bool = false) -> SteelDoneFigure {
-        let times = usualDay.flatMap { $0 > 0 ? (load / $0).formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)) : nil }
+    static func load(_ load: Double, _ name: String, ratio: Double?, isEstimate: Bool = false) -> SteelDoneFigure {
+        let times = ratio.map { $0.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale)) }
         return .init(name, (isEstimate ? "≈" : "") + "\(Int(load.rounded()))", unit: times.map { String(localized: "\($0) × d’habitude") })
+    }
+
+    static func load(_ load: Double, _ name: String, usualDay: Double?, isEstimate: Bool = false) -> SteelDoneFigure {
+        .load(load, name, ratio: usualDay.flatMap { $0 > 0 ? load / $0 : nil }, isEstimate: isEstimate)
     }
 }
 
@@ -204,7 +213,7 @@ struct SteelWatchRow: View {
                     SteelMenu(choices: [
                         SteelChoice(title: String(localized: "Renvoyer sur ma montre"), effect: String(localized: "La version déjà sur ta montre est remplacée."), symbol: "arrow.clockwise", action: send),
                     ]) {
-                        SteelItem(name: name, note: notice ?? String(localized: "Envoyée, à jour"), mark: mark) {
+                        SteelItem(name: name, note: notice ?? String(localized: "Envoyée"), mark: mark) {
                             Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).accessibilityHidden(true)
                         }
                     }

@@ -347,6 +347,9 @@ if let index = sessions.firstIndex(where: { $0.id == "tempo" }), let minutes = a
             id: "mobility", date: day(state == .mobility ? 0 : 2), startTime: "12:30", title: String(localized: "Mobilité"), type: "OTHER", durationMin: 30, strengthPrescription: SteelStrengthDemo.stretches
         ))
         if state == .brick {
+            if UserDefaults.standard.bool(forKey: "SharpitSteelThree") {
+                week.append(V1PlannedSessionItem(id: "dip", date: day(0), startTime: "09:00", type: "SWIM", durationMin: 20, intensity: "ENDURANCE", brickGroupId: "b", brickOrder: -1))
+            }
             week.append(V1PlannedSessionItem(id: "ride", date: day(0), startTime: "09:30", type: "BIKE", durationMin: 60, intensity: "ENDURANCE", load: 45, goalId: "lacanau", breakdown: ride, brickGroupId: "b", brickOrder: 0, isKey: true, rationale: String(localized: "Courir juste après le vélo habitue tes jambes au triathlon."), conditions: V1SessionConditions(advisories: [], weather: V1SessionWeather(minTemperatureC: 8, maxTemperatureC: 8, maxPrecipitationProbabilityPct: 10, maxWindMps: 3.3))))
             week.append(V1PlannedSessionItem(id: "off", date: day(0), startTime: "10:30", type: "RUN", durationMin: 15, intensity: "TEMPO", load: 16, breakdown: off, brickGroupId: "b", brickOrder: 1))
         }

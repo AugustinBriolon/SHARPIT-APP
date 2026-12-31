@@ -112,7 +112,7 @@ final class BrickEvaluationStore: Identifiable {
     }
 
     func setNotes(_ value: String) {
-        guard notes != value else { return }
+        guard notes != value || hasFailed else { return }
         notes = value
         scheduleSave()
     }
@@ -175,8 +175,11 @@ final class BrickEvaluationStore: Identifiable {
         } catch is CancellationError {
             status = .idle
         } catch let error as SharpitAPIError where error == .unauthorized {
+            hasUnsentChange = true
             status = .failed(String(localized: "Session expirée. Reconnecte-toi."))
         } catch {
+            // Tried once more as the page closes.
+            hasUnsentChange = true
             status = .failed(String(localized: "Non enregistré. Touche une valeur pour réessayer."))
         }
     }

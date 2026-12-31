@@ -2,10 +2,7 @@ import SwiftUI
 
 /// Behind the score: what was asked, how much of it was done, and what the reading found.
 struct SteelMatchPage: View {
-    let score: Int
-    let analysis: V1PlannedSessionAnalysis
-    let recording: SteelRecording
-    let asked: V1PlannedSessionItem?
+    let store: SteelDoneStore
     /// The line the plan is drawn behind; nil when nothing it asked can be laid under one.
     let line: (measure: SteelMeasure, ghost: SteelDoneGhost)?
 
@@ -19,8 +16,15 @@ struct SteelMatchPage: View {
     }
 
     var body: some View {
+        if let recording = store.recording, let analysis = recording.detail.plannedSession?.analysis, let score = analysis.complianceScore {
+            page(recording, analysis, score: Int(score.rounded()))
+        }
+    }
+
+    private func page(_ recording: SteelRecording, _ analysis: V1PlannedSessionAnalysis, score: Int) -> some View {
+        let asked = store.asked
         let verdict = SteelComparison.verdict(analysis), parts = asked.map { SteelComparison.parts(recording, asked: $0) } ?? [], found = Self.found(in: analysis)
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: SharpitSpacing.md) {
                     SteelScoreRing(score: score, size: 132)
@@ -57,13 +61,9 @@ struct SteelMatchPage: View {
                         }
                     }
                 }
-                Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md)
+                Text(note(analysis)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.md)
             }
-            // Cards stand nearer the edges than words do.
-            .padding(.horizontal, -SharpitSpacing.xs)
-            .steelColumn(.reading)
-            .environment(\.sharpitElevation, .sheet)
-            .padding(.bottom, 32)
+            .steelCardColumn(.reading)
         }
         .steelScroll()
         .steelBar(String(localized: "Conformité au plan"))
@@ -71,7 +71,7 @@ struct SteelMatchPage: View {
     }
 
     /// A score worked out without the coach says so itself, among what was found.
-    private var note: String {
+    private func note(_ analysis: V1PlannedSessionAnalysis) -> String {
         let whole = String(localized: "100 veut dire : la séance exactement comme demandée.")
         return analysis.strengths?.isEmpty == false ? whole + " " + String(localized: "La note est une estimation de ton coach.") : whole
     }
@@ -98,9 +98,8 @@ struct SteelMatchPage: View {
 
     private func amount(_ name: String, _ value: String, _ done: Int, _ asked: Int, note: String?) -> some View {
         VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(name).font(SteelType.row)
-                Spacer(minLength: 8)
+            SteelBeside(alignment: .firstTextBaseline, spacing: 4) {
+                Text(name).font(SteelType.row).frame(maxWidth: .infinity, alignment: .leading)
                 Text(value).font(SteelType.font(19, weight: .semibold, relativeTo: .title3))
                 Text("sur \(asked)").font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }

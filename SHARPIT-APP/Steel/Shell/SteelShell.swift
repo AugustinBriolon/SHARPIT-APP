@@ -538,7 +538,7 @@ private struct SteelPages: View {
         case .brick(let brick): 
             SteelBrickPage(desk: desk, brick: planned(brick) ?? brick, taken: taken, usualDay: usual, close: pop, finish: { followed }, open: open)
         case .doneBrick(let brick):
-            SteelBrickDonePage(desk: desk, brick: brick, usualDay: usual, evaluations: evaluations, open: open)
+            SteelBrickDonePage(desk: desk, brick: planned(brick) ?? brick, usualDay: usual, evaluations: evaluations, open: open)
         case .done(let store): SteelDonePage(store: store, usualDay: usual, close: pop, open: open)
         case .review:
             SteelReviewPage(store: review, activities: season.goals.activities) { sheet = .generator }
@@ -569,6 +569,11 @@ private struct SteelPages: View {
 
     private func planned(_ brick: PlanBrick) -> PlanBrick? {
         if case .brick(let read) = entry(PlanEntry.brick(brick).id) { read } else { nil }
+    }
+
+    /// The brick done as the weeks now have it: one of its legs may have been corrected on its own page.
+    private func planned(_ brick: PlanDoneBrick) -> PlanDoneBrick? {
+        if case .doneBrick(let read) = entry(PlanEntry.doneBrick(brick).id) { read } else { nil }
     }
 
     /// The days ahead that already hold something.

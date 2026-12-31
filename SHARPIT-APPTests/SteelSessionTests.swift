@@ -227,6 +227,11 @@ struct SteelSessionTests {
         let free = V1PlannedSessionItem(id: "p", date: day, type: "RUN", durationMin: 40)
         #expect(SteelComparison.why(SteelComparison.parts(try recording(), asked: free)) == "30 min sur 40")
         #expect(SteelComparison.parts(try recording(), asked: asked) == [.minutes(done: 30, asked: 40), .target(held: 10, asked: 20, band: "4:25–4:35/km")])
+        // A step ended by hand has no length to be held against.
+        let byHand = V1PlannedSessionItem(id: "p", date: day, title: "Tempo", type: "RUN", durationMin: 40, intensity: "THRESHOLD", breakdown: V1PlannedSessionBreakdown(steps: [
+            V1PlannedSessionStep(key: "0-0", label: "Bloc", detail: "au bouton", target: "4:25–4:35/km", group: "0", kind: "interval"),
+        ]))
+        #expect(SteelComparison.parts(try recording(), asked: byHand) == [.minutes(done: 30, asked: 40)])
         #expect(SteelComparison.why([.exercises(done: 5, asked: 6, missed: ["Planche"])]) == "5 exercices sur 6" && SteelComparison.why([]) == nil)
     }
 
@@ -382,7 +387,7 @@ struct SteelSessionTests {
             #expect(arc.face(at: CGPoint(x: 177, y: 700)) == nil)
             #expect(arc.ask(at: arc.seat(of: .effort).x) == .effort && arc.ask(at: arc.seat(of: .feeling).x) == .feeling)
             // A chain asks a third thing: each seat still answers for its own part of the line.
-            let three = SteelFeltArc(width: 354, hangs: hangs, asks: [.effort, .feeling, .transitions], foot: 96)
+            let three = SteelFeltArc(width: 354, hangs: hangs, asks: [.effort, .feeling, .transitions], isStacked: true, foot: 96)
             for ask in three.asks { #expect(three.ask(at: three.seat(of: ask).x) == ask) }
             #expect(three.reach.contains(three.place(4)) && (!hangs || three.place(0).y > 96))
         }

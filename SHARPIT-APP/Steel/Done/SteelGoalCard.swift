@@ -4,10 +4,11 @@ import SwiftUI
 struct SteelGoalCard: View {
     let title: String
     let goal: V1Goal?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         SteelDoneCard {
-            HStack(spacing: SharpitSpacing.sm) {
+            SteelBeside {
                 SteelEngraving(mark: .symbol(goal?.kind == .race || goal == nil ? "flag.checkered" : "target"), ink: .indigo, isLit: true, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(SteelType.font(19, weight: .semibold, relativeTo: .title3)).tracking(-0.3).lineLimit(2)
@@ -15,7 +16,7 @@ struct SteelGoalCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let days = goal?.daysRemaining, days > 0, goal?.isReached == false {
-                    VStack(alignment: .trailing, spacing: 0) {
+                    VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
                         Text("\(days)").font(SteelType.font(26, weight: .semibold, relativeTo: .title3)).tracking(-0.4).monospacedDigit()
                         Text(days == 1 ? String(localized: "jour") : String(localized: "jours")).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
                     }
@@ -50,7 +51,7 @@ struct SteelGoalCard: View {
         } else if goal.kind != .race, let share = goal.progressFraction, let now = goal.currentValue, let target = goal.targetValue {
             VStack(spacing: SharpitSpacing.xs) {
                 SteelShareBar(share: share, color: SteelInk.indigo.color, tall: 12)
-                HStack(alignment: .firstTextBaseline) {
+                SteelBeside(alignment: .firstTextBaseline, spacing: 8) {
                     Text(goal.startValue.map { SteelFigureGoal.words($0, unit: goal.unit) } ?? "")
                     Spacer(minLength: 8)
                     Text("\(SteelFigureGoal.words(now, unit: goal.unit)) aujourd’hui").font(SteelType.font(14, weight: .semibold, relativeTo: .subheadline)).foregroundStyle(SharpitColor.foreground)
@@ -63,10 +64,11 @@ struct SteelGoalCard: View {
     }
 
     private func figures(_ name: String, _ time: Double, aim: Double?) -> some View {
-        HStack(alignment: .top, spacing: SharpitSpacing.md) {
+        SteelBeside(alignment: .top, spacing: SharpitSpacing.md) {
             SteelFigure(name: name, value: SteelSeasonWords.time(time))
             if let aim { SteelFigure(name: String(localized: "Ton objectif"), value: SteelSeasonWords.time(aim)) }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .monospacedDigit()
     }
 
@@ -74,7 +76,7 @@ struct SteelGoalCard: View {
     private func course(_ legs: [SteelLegsTrack.Leg]) -> some View {
         VStack(spacing: SharpitSpacing.xs) {
             SteelTrack(parts: legs.map { .init(amount: $0.seconds, color: $0.sport?.steelInk.color ?? SharpitColor.slate) }, height: 30).padding(.vertical, -SharpitSpacing.xs)
-            HStack(alignment: .top, spacing: SharpitSpacing.xs) {
+            SteelBeside(alignment: .top, spacing: SharpitSpacing.xs) {
                 ForEach(legs.filter { $0.sport != nil }) { leg in
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 5) {

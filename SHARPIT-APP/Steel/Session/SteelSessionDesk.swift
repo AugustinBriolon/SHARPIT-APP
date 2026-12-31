@@ -14,6 +14,8 @@ final class SteelSessionDesk {
     /// What was sent to the watch since the page opened, by session.
     private(set) var sent: [String: String] = [:]
     private(set) var sending: String?
+    /// Changed since it was sent: the watch keeps the session it was given.
+    private(set) var outdated: Set<String> = []
 
     private let watch: any GarminWorkoutPushing
     private let goals: any GoalServing
@@ -48,11 +50,15 @@ final class SteelSessionDesk {
 
     func watchState(of item: V1PlannedSessionItem) -> WatchPushState? {
         guard hasGarmin, item.completed != true, WatchPushState.canSend(type: item.type) else { return nil }
-        return WatchPushState.of(
+        let state = WatchPushState.of(
             garminWorkoutId: sent[item.id] == nil ? item.garminWorkoutId : "sent",
             scheduledDate: sent[item.id] ?? item.garminWorkoutScheduledDate, sessionDate: item.date
         )
+        return state == .sent && outdated.contains(item.id) ? .moved : state
     }
+
+    /// A length or steps kept after the session went to the watch.
+    func outdate(_ id: String) { outdated.insert(id) }
 
     /// What to say of it, nil when the session reached the watch and the page already says so.
     func send(_ item: V1PlannedSessionItem) async -> (message: String?, needsPro: Bool) {
@@ -64,6 +70,7 @@ final class SteelSessionDesk {
                 plannedSessionId: item.id, replace: watchState(of: item) != .notSent, token: try await tokenProvider()
             )
             sent[item.id] = receipt.scheduledDate
+            outdated.remove(item.id)
             return (receipt.warnings.first, false)
         } catch SharpitAPIError.proRequired {
             return (nil, true)

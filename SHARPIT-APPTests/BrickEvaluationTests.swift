@@ -6,6 +6,8 @@ private actor EvaluationRecorder {
     var stored: V1BrickEvaluation?
     private(set) var saves: [V1BrickEvaluation] = []
     var failReads = false
+    /// Refused until the network is back.
+    private(set) var failsSaves = false
 
     init(stored: V1BrickEvaluation? = nil) { self.stored = stored }
 
@@ -14,7 +16,11 @@ private actor EvaluationRecorder {
         return stored
     }
 
-    func record(_ evaluation: V1BrickEvaluation) { saves.append(evaluation) }
+    func record(_ evaluation: V1BrickEvaluation) throws {
+        if failsSaves { throw SharpitAPIError.badRequest }
+        saves.append(evaluation)
+    }
+    func setFailsSaves(_ fails: Bool) { failsSaves = fails }
     func setFailReads() { failReads = true }
 }
 
@@ -26,7 +32,7 @@ private struct StubEvaluationClient: BrickEvaluationServing {
     }
 
     func save(_ evaluation: V1BrickEvaluation, token: String) async throws {
-        await recorder.record(evaluation)
+        try await recorder.record(evaluation)
     }
 }
 
@@ -136,4 +142,28 @@ private func makeStore(_ recorder: EvaluationRecorder) -> BrickEvaluationStore {
 @Test func transitionRatingsReadTheWebHints() {
     #expect(BrickTransitionRating.allCases.map(\.rawValue) == [1, 2, 3, 4, 5])
     #expect(BrickTransitionRating.smooth.hint == "Enchaînement naturel, aucune rupture.")
+}
+
+/// What could not be saved is sent again by the same answer, the same note, or as the page closes.
+@MainActor
+@Test func aBrickAnswerThatFailedIsSentAgain() async {
+    let recorder = EvaluationRecorder()
+    let store = makeStore(recorder)
+    await store.load()
+    await recorder.setFailsSaves(true)
+    store.setRPE(8)
+    store.setNotes("T2 lente")
+    await store.flush()
+    guard case .failed = store.status else { return #expect(Bool(false), "a refused save is said") }
+    await recorder.setFailsSaves(false)
+    store.setRPE(8)
+    await store.flush()
+    #expect(await recorder.saves.last?.rpe == 8 && store.status == .saved)
+    await recorder.setFailsSaves(true)
+    store.setNotes("T2 rapide")
+    await store.flush()
+    await recorder.setFailsSaves(false)
+    // Nothing touched: closing the page is enough.
+    await store.flush()
+    #expect(await recorder.saves.last?.notes == "T2 rapide")
 }

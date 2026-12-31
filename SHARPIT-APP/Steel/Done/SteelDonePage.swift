@@ -72,21 +72,14 @@ struct SteelDonePage: View {
                     SteelDonePending()
                 }
             }
-            // Cards stand nearer the edges than words do.
-            .padding(.horizontal, -SharpitSpacing.xs)
-            .steelColumn(.wide)
-            .environment(\.sharpitElevation, .sheet)
-            .padding(.top, 2)
-            .padding(.bottom, 32)
+            .steelCardColumn(.wide)
         }
         .steelScroll()
         // At rest over the map the bar has nothing to hide.
         .scrollEdgeEffectHidden(read?.hasRoute == true && !isMoved, for: .top)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { _, next in isMoved = next }
         // The bar takes the name once the sentence has gone under it.
-        .onScrollGeometryChange(for: Bool.self) { [head = headDepth] in $0.contentOffset.y + $0.contentInsets.top > head } action: { _, next in
-            withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder = next }
-        }
+        .steelHeadPasses($isUnder, after: headDepth)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
         .steelBar(isUnder ? read?.detail.said.name ?? "" : "", choices: menu, openCoach: discuss)
         .toolbar {
@@ -117,7 +110,9 @@ struct SteelDonePage: View {
             if let recording = read {
                 switch leaf {
                 case .lines: SteelLinesPage(recording: recording, small: recording.detail.said.name)
-                case .match: match(recording)
+                case .match:
+                    // The plan may still be on its way: read as the page is drawn, not as it is opened.
+                    SteelLive { SteelMatchPage(store: store, line: store.recording.flatMap(matched)) }
                 }
             }
         }
@@ -187,7 +182,7 @@ struct SteelDonePage: View {
             VStack(alignment: .leading, spacing: 5) {
                 Label {
                     Text(SteelMomentLines.time(of: detail)).fixedSize(horizontal: false, vertical: true)
-                } icon: { Image(systemName: "calendar").frame(width: 18) }
+                } icon: { Image(systemName: "calendar").font(.system(size: 14)).frame(width: 18) }
                 if let credit = detail.credit {
                     Label { Text(credit) } icon: { Image("Provider/Garmin").resizable().scaledToFit().frame(width: 16, height: 16).clipShape(.rect(cornerRadius: 4, style: .continuous)).frame(width: 18).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 } }
                 }
@@ -358,15 +353,10 @@ struct SteelDonePage: View {
         }
     }
 
-    /// The score, and what it is made of.
-    private func match(_ recording: SteelRecording) -> some View {
-        let kind = [SteelMeasure.Kind.power, .heart].first { kind in recording.measure(kind)?.isDrawn == true }
-        let line = kind.flatMap { recording.measure($0) }.flatMap { measure in store.asked == nil ? nil : ghost(of: measure, in: recording).map { (measure, $0) } }
-        return Group {
-            if let analysis = recording.detail.plannedSession?.analysis, let score = analysis.complianceScore {
-                SteelMatchPage(score: Int(score.rounded()), analysis: analysis, recording: recording, asked: store.asked, line: line)
-            }
-        }
+    /// The effort's line with the plan behind it.
+    private func matched(_ recording: SteelRecording) -> (measure: SteelMeasure, ghost: SteelDoneGhost)? {
+        guard store.asked != nil, let kind = [SteelMeasure.Kind.power, .heart].first(where: { recording.measure($0)?.isDrawn == true }), let measure = recording.measure(kind) else { return nil }
+        return ghost(of: measure, in: recording).map { (measure, $0) }
     }
 
     private func muscles(of detail: V1ActivityDetail) -> [SteelMuscleLoad.Portion] {
@@ -477,4 +467,10 @@ struct SteelDonePage: View {
         }
         return choices
     }
+}
+
+/// Drawn from what the stores hold now: a page pushed over another is otherwise built once, as it opens.
+private struct SteelLive<Page: View>: View {
+    @ViewBuilder let page: () -> Page
+    var body: some View { page() }
 }

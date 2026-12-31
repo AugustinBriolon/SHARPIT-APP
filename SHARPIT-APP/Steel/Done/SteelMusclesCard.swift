@@ -9,6 +9,9 @@ struct SteelMusclesCard: View {
     @State private var sides: [UIImage] = []
     @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Grown with the text: scaled down to fit, the figures came out in different sizes.
+    @ScaledMetric(relativeTo: .headline) private var percentWidth: CGFloat = 46
 
     private static let shown = 5
     private static let figure = CGSize(width: 130, height: 300)
@@ -66,8 +69,12 @@ struct SteelMusclesCard: View {
             HStack(spacing: SharpitSpacing.sm) {
                 SteelMuscleSign(muscle: portion.muscle, percent: portion.freshness)
                 Text(ExerciseAnatomy.muscle(portion.muscle.rawValue)).font(SteelType.row).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                SteelShareBar(share: Double(portion.percent) / Double(max(1, shares.first?.percent ?? 1)) * 0.9, color: SteelColor.heat(SteelFreshness.heat(portion.freshness))).frame(width: 84)
-                Text("\(portion.percent) %").font(SteelType.row).monospacedDigit().lineLimit(1).frame(width: 46, alignment: .trailing)
+                if !typeSize.isAccessibilitySize {
+                    SteelShareBar(share: Double(portion.percent) / Double(max(1, shares.first?.percent ?? 1)) * 0.9, color: SteelColor.heat(SteelFreshness.heat(portion.freshness)))
+                        // As wide in every row, or they would not compare; shorter where a long name needs the room.
+                        .containerRelativeFrame(.horizontal) { width, _ in min(84, max(48, width - 318)) }
+                }
+                Text("\(portion.percent) %").font(SteelType.row).monospacedDigit().lineLimit(1).frame(width: percentWidth, alignment: .trailing)
             }
             .padding(.vertical, SharpitSpacing.xs)
         }

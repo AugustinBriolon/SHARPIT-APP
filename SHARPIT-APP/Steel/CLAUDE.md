@@ -72,6 +72,8 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 
 **A session to come is read in the same cards** (`SteelPlannedPage`, `SteelPlannedCards.swift`, `docs/adr/0112`, agreed on mock-ups 2026-12-31): the done session's head, then « La séance », « Te préparer », « Muscles », « Pour te situer », « Cette séance prépare ». A brick has them too, to come (`SteelBrickPage`, a card a sport) and done (`SteelBrickDonePage`, whose faces ask a third thing: the transitions).
 
+**Two things on one line stack at the largest text sizes** (`SteelBeside`). A `minimumScaleFactor` in a list's column is not the way: rows came out in different sizes (2026-12-31). A page pushed over another is built once, as it opens: one whose data may still be coming reads its store in its own body (`SteelLive`).
+
 **On Semaine every row has one size** and a touch on the rail opens the session: a row made larger broke its title over two lines.
 
 **The body's posters slide** (`SteelSharePage`, `SteelPosterCard`), dark whatever the phone's look, sent as a picture only. The figure in one is drawn by `SteelHumanMesh.picture`: a GPU layer does not show in an `ImageRenderer`.

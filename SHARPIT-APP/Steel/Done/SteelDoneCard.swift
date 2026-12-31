@@ -103,3 +103,34 @@ struct SteelNamedFigure: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// Side by side, and one under the other at the largest text sizes, where two words no longer share a line.
+struct SteelBeside<Content: View>: View {
+    var alignment = VerticalAlignment.center
+    var spacing: CGFloat = SharpitSpacing.sm
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: SharpitSpacing.xs)) : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        layout { content }
+    }
+}
+
+extension View {
+    /// The column a page of cards stands in: cards are nearer the edges than words are.
+    func steelCardColumn(_ width: SteelWidth) -> some View {
+        padding(.horizontal, -SharpitSpacing.xs)
+            .steelColumn(width)
+            .environment(\.sharpitElevation, .sheet)
+            .padding(.top, 2)
+            .padding(.bottom, 32)
+    }
+
+    /// Says when a page's head has gone under the bar, which then takes its name.
+    func steelHeadPasses(_ isUnder: Binding<Bool>, after depth: CGFloat = 100) -> some View {
+        onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > depth } action: { _, next in
+            withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder.wrappedValue = next }
+        }
+    }
+}

@@ -55,6 +55,8 @@ nonisolated enum SteelComparison {
         guard let main, let target = main.target, let band = band(target), let held = seconds(in: band, of: recording) else { return [whole] }
         let peak = main.stretches.map(\.effort).max() ?? 0
         let work = main.stretches.filter { $0.effort == peak }.reduce(0) { $0 + $1.seconds }
+        // A step ended by hand says no length: « sur 0 » would mean nothing.
+        guard minutes(work) > 0 else { return [whole] }
         return [whole, .target(held: minutes(held), asked: minutes(work), band: target)]
     }
 

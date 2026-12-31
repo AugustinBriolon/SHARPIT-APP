@@ -87,17 +87,10 @@ struct SteelPlannedPage: View {
                     }
                 }
             }
-            // Cards stand nearer the edges than words do.
-            .padding(.horizontal, -SharpitSpacing.xs)
-            .steelColumn(.wide)
-            .environment(\.sharpitElevation, .sheet)
-            .padding(.top, 2)
-            .padding(.bottom, 32)
+            .steelCardColumn(.wide)
         }
         .steelScroll()
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 100 } action: { _, next in
-            withAnimation(SharpitMotion.gated(.easeOut(duration: 0.2))) { isUnder = next }
-        }
+        .steelHeadPasses($isUnder)
         .steelBar(isUnder ? edit.name : "", choices: menu, openCoach: discuss)
         .steelBarPopover(isPresented: asks(.dayFromBar), width: 340) { SteelDayPicker(edit: edit, taken: taken) }
         .safeAreaBar(edge: .bottom, spacing: 0) { bar }
@@ -129,7 +122,7 @@ struct SteelPlannedPage: View {
         VStack(alignment: .leading, spacing: SharpitSpacing.sm) {
             SteelSportDisc(symbol: edit.sport.symbolName, ink: edit.sport.steelInk)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: SharpitSpacing.xs) {
+                SteelBeside(spacing: SharpitSpacing.xs) {
                     if edit.name != edit.sport.label { SteelSportName(name: edit.sport.label, ink: edit.sport.steelInk) }
                     if edit.item.isKey { CliniqueStatusPill(String(localized: "Séance clé"), status: .good) }
                 }
@@ -236,7 +229,7 @@ struct SteelPlannedPage: View {
     /// Where and under what sky, what goes around the session, and the watch.
     @ViewBuilder
     private var ready: some View {
-        let conditions = PlannedSessionPreview.isAhead(edit.item) ? edit.item.conditions.flatMap { SteelGroundCard(sport: edit.sport, conditions: $0, hour: edit.hour) } : nil
+        let conditions = PlannedSessionPreview.isAhead(edit.item) && edit.keepsItsHour ? edit.item.conditions.flatMap { SteelGroundCard(sport: edit.sport, conditions: $0, hour: edit.hour) } : nil
         let routines = edit.told.breakdown?.routines.flatMap { SessionRoutinesReadout.hasMoves($0) ? $0 : nil }
         let state = edit.isChanged ? nil : desk.watchState(of: edit.item)
         if conditions != nil || routines != nil || state != nil {
@@ -396,6 +389,7 @@ struct SteelPlannedPage: View {
     }
 
     private func keep() {
+        if edit.draft.durationMin != edit.original.durationMin || edit.draft.steps != edit.original.steps { desk.outdate(edit.item.id) }
         let edited = desk.editor.save(edit.draft, from: edit.original, of: edit.item)
         withAnimation(.smooth(duration: 0.4)) {
             edit.keep(edited)

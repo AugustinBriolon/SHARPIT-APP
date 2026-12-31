@@ -62,6 +62,8 @@ final class SteelSessionEdit {
     var name: String { SteelSessionReading.titled(item.title, sport: sport).name }
     var hour: Double? { draft.startTime.map { SteelSessionReading.clock(PlannedSessionClock.string($0)) ?? 0 } }
     var minutes: Int? { draft.durationMin }
+    /// Still when the server last read it: a forecast speaks of that day and that hour alone.
+    var keepsItsHour: Bool { Calendar.current.isDate(draft.day, inSameDayAs: told.date) && hour == SteelSessionReading.clock(told.startTime) }
     var shape: [SteelSession.Stretch]? { SteelLegReading.shape(of: legs) }
 
     /// What the session costs. While it is being changed, the server's figure follows the effort drawn.

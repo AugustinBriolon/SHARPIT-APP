@@ -206,6 +206,42 @@ struct SteelSeasonTests {
         #expect(SteelBrickPage.why([ride, run]) == "x" && SteelBrickPage.why([V1PlannedSessionItem(id: "d", date: day(0))]) == nil)
     }
 
+    @Test("A chain done ends with its last leg, even when one in between was not recorded")
+    func aChainEndsWithItsLastLeg() {
+        func leg(_ id: String, from start: Double, for duration: Double?) -> PlanDoneBrick.Leg {
+            .init(session: V1PlannedSessionItem(id: id, date: day(0), type: "RUN"), activity: duration.map { V1ActivityListItem(id: id, type: .run, date: day(0).addingTimeInterval(start), title: nil, duration: $0) })
+        }
+        #expect(SteelBrickDonePage.end(of: PlanDoneBrick(id: "c", legs: [leg("a", from: 0, for: 600), leg("b", from: 0, for: nil), leg("c", from: 5_000, for: 900)])) == day(0).addingTimeInterval(5_900))
+        #expect(SteelBrickDonePage.end(of: PlanDoneBrick(id: "c", legs: [leg("a", from: 0, for: nil)])) == nil)
+    }
+
+    @Test("A session changed after it was sent is no longer up to date on the watch, until it is sent again")
+    func theWatchKeepsWhatItWasGiven() async {
+        let plan = SteelDemoPlan(state: .day), token: () async throws -> String = { "t" }
+        let desk = SteelSessionDesk(
+            editor: PlanEditor(mutator: plan, tokenProvider: token, plan: PlanStore(client: plan, activityClient: SteelDemoActivities(state: .day), tokenProvider: token)),
+            sessions: plan, activities: SteelDemoActivities(state: .day), tokenProvider: token, watch: TakingWatch(day: APIDate.dayString(day(1)))
+        ) { true }
+        await desk.readWatch()
+        let date = day(1), run = V1PlannedSessionItem(id: "s", date: date, type: "RUN", durationMin: 40, garminWorkoutId: "w", garminWorkoutScheduledDate: APIDate.dayString(date))
+        #expect(desk.watchState(of: run) == .sent)
+        desk.outdate("s")
+        #expect(desk.watchState(of: run) == .moved)
+        _ = await desk.send(run)
+        #expect(desk.watchState(of: run) == .sent)
+    }
+
+    @Test("A forecast speaks of the hour it was read for, and no longer once the session moves")
+    func aForecastKeepsToItsHour() {
+        let edit = SteelSessionEdit(item: V1PlannedSessionItem(id: "s", date: day(1), startTime: "18:00", type: "RUN", durationMin: 40))
+        #expect(edit.keepsItsHour)
+        edit.shift(by: 2)
+        #expect(!edit.keepsItsHour)
+        edit.undo()
+        edit.move(to: day(2))
+        #expect(!edit.keepsItsHour)
+    }
+
     @Test("A chain asks its muscles for each sport's own load, or its minutes when a load is missing")
     func aChainAddsItsMuscles() {
         func first(_ bike: Double?, _ run: Double?, minutes: (Double, Double) = (60, 15)) -> Muscle? {
@@ -254,5 +290,12 @@ struct SteelSeasonTests {
         let sessions = try #require(try reach("{\(needs),\"enough\":false,\"lever\":{\"openWeekday\":null,\"sessionsPerWeek\":7,\(week)}}"))
         #expect(sessions.word.contains("7") && sessions.word != saturday.word)
         #expect(try reach("{\(needs),\"enough\":true,\"lever\":null}") == nil)
+    }
+}
+
+private struct TakingWatch: GarminWorkoutPushing {
+    let day: String
+    func sendToWatch(plannedSessionId _: String, replace _: Bool, token _: String) async throws -> V1GarminWorkoutReceipt {
+        V1GarminWorkoutReceipt(workoutId: "w", scheduledDate: day, warnings: [], derived: false)
     }
 }
