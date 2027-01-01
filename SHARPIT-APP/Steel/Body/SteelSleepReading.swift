@@ -251,64 +251,15 @@ struct SteelSleepStandout: View {
     let measure: V1SleepMeasure
     /// Off where nothing opens behind it.
     var opens = true
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(SteelSleepWords.name(measure.key)).font(SteelType.font(16, weight: .medium))
-                Spacer(minLength: 8)
-                if opens { SteelPoint() }
-            }
-            SteelWordFlow(gap: 8) {
-                Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.6)
-                // On white, orange this small cannot be read: the dot alone keeps it.
-                Text(SteelSleepWords.standing(measure)?.lowercasedFirst ?? "").font(SteelType.font(14, weight: .medium)).foregroundStyle(colorScheme == .dark ? SteelInk.flame.color : SharpitColor.foreground)
-            }
-            .padding(.top, 2)
-            Text(SteelSleepWords.meaning(measure)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
-            SteelLitCanvas { context, size in draw(in: context, size: size) }.frame(height: 92).steelTraced(duration: 0.7).accessibilityHidden(true).padding(.top, SharpitSpacing.sm)
-            if let usual = measure.usual {
-                HStack {
-                    if measure.key != .debt { Text("D’habitude, \(SteelSleepWords.says(usual.low, measure.key)) à \(SteelSleepWords.says(usual.high, measure.key))") }
-                    Spacer(minLength: 8)
-                    Text("1 mois")
-                }
-                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
-            }
-        }
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func draw(in context: GraphicsContext, size: CGSize) {
-        let known = measure.values.compactMap(\.self), edges = measure.usual.map { [$0.low, $0.high] } ?? []
-        guard let low = (known + edges).min(), let high = (known + edges).max(), high > low, measure.values.count > 1 else { return }
-        func y(_ value: Double) -> CGFloat { 6 + (size.height - 12) * CGFloat((high - value) / (high - low)) }
-        func x(_ index: Int) -> CGFloat { (size.width - 8) * CGFloat(index) / CGFloat(measure.values.count - 1) }
-        let ink = SteelInk.flame
-        if let usual = measure.usual {
-            // A groove: darker at its top edge.
-            let lane = CGRect(x: 0, y: y(usual.high), width: size.width, height: max(3, y(usual.low) - y(usual.high)))
-            context.fill(Path(roundedRect: lane, cornerRadius: min(8, lane.height / 2)), with: .linearGradient(
-                Gradient(colors: [SharpitColor.slate.opacity(0.1), SharpitColor.slate.opacity(0.26)]), startPoint: CGPoint(x: 0, y: lane.minY), endPoint: CGPoint(x: 0, y: lane.maxY)
-            ))
-        }
-        // The further back, the fainter; the last days take the colour of what is apart.
-        let trace = Gradient(stops: [
-            .init(color: SharpitColor.slate.opacity(0.35), location: 0), .init(color: SharpitColor.slate.mix(with: SharpitColor.foreground, by: 0.5), location: 0.82), .init(color: ink.color, location: 1),
-        ])
-        for run in SteelBend.runs(measure.values) {
-            let line = SteelBend.path(run.map { CGPoint(x: x($0.0), y: y($0.1)) })
-            context.stroke(line, with: .linearGradient(trace, startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-        }
-        guard let last = measure.last else { return }
-        let middle = CGPoint(x: x(measure.values.count - 1), y: y(last))
-        func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius)) }
-        context.fill(disc(8.5), with: .color(SharpitColor.card))
-        var lit = context
-        lit.addFilter(.shadow(color: ink.color.opacity(0.7), radius: 6))
-        lit.fill(disc(6), with: .color(ink.color))
+        SteelStandout(
+            name: SteelSleepWords.name(measure.key), value: measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—",
+            word: SteelSleepWords.standing(measure)?.lowercasedFirst ?? "", meaning: SteelSleepWords.meaning(measure),
+            trace: SteelGrooved(days: measure.values, usual: measure.usual.map { $0.low...$0.high }),
+            usual: measure.key == .debt ? nil : measure.usual.map { (SteelSleepWords.says($0.low, measure.key), SteelSleepWords.says($0.high, measure.key)) },
+            span: measure.usual == nil ? nil : String(localized: "1 mois"), opens: opens
+        )
     }
 }
 
@@ -334,7 +285,7 @@ struct SteelGauged: View {
     let name: String
     let value: String
     var note: String?
-    /// From 0 to 1 along the groove.
+    /// From 0 to 1 along the groove; nil leaves it empty.
     let place: Double?
     let usual: ClosedRange<Double>?
     var ink = SteelInk.sky
@@ -347,7 +298,7 @@ struct SteelGauged: View {
                 if opens { Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
             }
             Text(value).font(SteelType.font(19, weight: .semibold)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 1)
-            if let place, let usual {
+            if let usual {
                 SteelLitCanvas { context, size in draw(place, usual, in: context, size: size) }.frame(height: 12).accessibilityHidden(true).padding(.top, SharpitSpacing.xs)
             }
             if let note { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 5) }
@@ -357,7 +308,7 @@ struct SteelGauged: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func draw(_ place: Double, _ usual: ClosedRange<Double>, in context: GraphicsContext, size: CGSize) {
+    private func draw(_ place: Double?, _ usual: ClosedRange<Double>, in context: GraphicsContext, size: CGSize) {
         let middle = size.height / 2
         func groove(_ from: CGFloat, _ to: CGFloat, _ dark: Double, _ pale: Double) {
             let bed = CGRect(x: from, y: middle - 3, width: max(6, to - from), height: 6)
@@ -367,6 +318,7 @@ struct SteelGauged: View {
         }
         groove(0, size.width, 0.1, 0.16)
         groove(size.width * usual.lowerBound, size.width * usual.upperBound, 0.3, 0.5)
+        guard let place else { return }
         let x = 6 + (size.width - 12) * min(1, max(0, place))
         func disc(_ radius: CGFloat) -> CGRect { CGRect(x: x - radius, y: middle - radius, width: 2 * radius, height: 2 * radius) }
         context.fill(Path(ellipseIn: disc(7.5)), with: .color(SharpitColor.card))

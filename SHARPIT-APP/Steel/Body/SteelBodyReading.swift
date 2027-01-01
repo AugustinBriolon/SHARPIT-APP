@@ -136,7 +136,7 @@ nonisolated struct SteelBodySentence: Equatable, Sendable {
         }
         let weakest = recovery.dimensions.filter { $0.score != nil }.min { ($0.score ?? 0) < ($1.score ?? 0) }
         guard score < 70 else {
-            (lead, word) = (String(localized: "Ton corps a bien"), String(localized: "récupéré."))
+            (lead, word) = (String(localized: "Ton corps a"), String(localized: "bien récupéré."))
             return
         }
         guard let weakest, let value = weakest.score, value < 60 else {

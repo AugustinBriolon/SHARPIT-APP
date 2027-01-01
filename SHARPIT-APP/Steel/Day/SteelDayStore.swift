@@ -293,7 +293,7 @@ final class SteelDayStore {
         return TrainingDayId.date(day).flatMap(today.knownFold(on:))
     }
 
-    private func food(on day: String) -> V1NutritionDay? {
+    func food(on day: String) -> V1NutritionDay? {
         guard day == today.dayId, day == fedDay else { return reads[day]?.food }
         if case .loaded(let eaten) = nutrition.phase { return eaten }
         return nil

@@ -8,8 +8,11 @@ struct SteelLeaf<Content: View, Action: View>: View {
     let small: String
     var width = SteelWidth.reading
     var openCoach: (() -> Void)?
+    /// The hue of the sky behind its head; nil lays it on the bare sheet.
+    var sky: SteelInk?
     @ViewBuilder let content: Content
     @ViewBuilder let action: Action
+    @State private var drift = SteelSkyDepth()
 
     var body: some View {
         ScrollView {
@@ -18,17 +21,19 @@ struct SteelLeaf<Content: View, Action: View>: View {
                 .padding(.top, SharpitSpacing.xxs)
                 .padding(.bottom, 32)
         }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, depth in if sky != nil { drift.depth = depth } }
         .scrollDismissesKeyboard(.interactively)
         .steelScroll()
         .steelDock { action }
         .steelBar(small, openCoach: openCoach)
+        .background { if let sky { SteelSky(ink: sky, drift: drift) } }
         .steelPage()
     }
 }
 
 extension SteelLeaf where Action == EmptyView {
-    init(small: String, width: SteelWidth = .reading, openCoach: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
-        self.init(small: small, width: width, openCoach: openCoach, content: content) { EmptyView() }
+    init(small: String, width: SteelWidth = .reading, openCoach: (() -> Void)? = nil, sky: SteelInk? = nil, @ViewBuilder content: () -> Content) {
+        self.init(small: small, width: width, openCoach: openCoach, sky: sky, content: content) { EmptyView() }
     }
 }
 

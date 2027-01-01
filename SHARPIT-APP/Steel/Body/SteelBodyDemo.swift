@@ -287,7 +287,7 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
             let value: Double? = switch metric {
             case .hrv: [4, 9, 10].contains(Int(left)) ? nil : left == 0 ? 56 : 68 + left * 0.09 + SteelBodyDemo.wave(index, 11)
             case .restingHr: 48 + SteelBodyDemo.wave(index, 4)
-            case .weight: index.isMultiple(of: 9) ? 81.4 + SteelBodyDemo.wave(index, 1.6) : nil
+            case .weight: left == 3 ? 84.5 : left > 20 && index.isMultiple(of: 9) ? 81.4 + SteelBodyDemo.wave(index, 1) : nil
             default: index.isMultiple(of: 9) ? 11 + SteelBodyDemo.wave(index, 1) : nil
             }
             return value.map { V1BodySeries.Point(date: day, value: ($0 * 10).rounded() / 10) }
@@ -296,8 +296,8 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
     }
 
     func healthOverviewData(token _: String) async throws -> Data {
-        func marker(_ key: String, _ value: Double, _ norm: String?, swing: Double, count: Int = 30, target: Double? = nil) -> String {
-            let said = norm.map { #"{"band":"","label":"\#($0)","tone":"good","reference":"ACSM, 2021"}"# } ?? "null"
+        func marker(_ key: String, _ value: Double, _ norm: String?, swing: Double, count: Int = 30, target: Double? = nil, scale: String = "null") -> String {
+            let said = norm.map { #"{"band":"","label":"\#($0)","tone":"good","reference":"ACSM, 2021","scale":\#(scale)}"# } ?? "null"
             return #"""
             {"key":"\#(key)","value":\#(value),"basis":"latest","measuredAt":"\#(SteelSeasonDemo.day(key == "weight" ? -22 : 0).toAPI)","norm":\#(said),
              "trend":{"recent":\#(value),"baseline":\#(value),"delta":0,"stable":true,"tone":"neutral"},"target":\#(target.map { "\($0)" } ?? "null"),
@@ -306,9 +306,9 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
         }
         return Data(#"""
         {"synthesis":{"biologicalAge":{"years":23,"chronologicalYears":25,"confidenceBand":"medium","contributions":[{"key":"restingHr","years":-2},{"key":"vo2max","years":-0.3}],
-          "missingBloodMarkers":["albumin","creatinine","glucose_fasting","crp"]},"normed":8,"inNorm":7,"highlights":[]},"watch":[],
-         "vitals":[\#(marker("restingHr", 48, SteelDemo.said("Niveau athlète"), swing: 4)),\#(marker("hrv", 56, nil, swing: 9)),\#(marker("sleep", 440, nil, swing: 70)),\#(marker("vo2max", 54, SteelDemo.said("Moyenne de ton âge"), swing: 0))],
-         "body":[\#(marker("weight", 82.2, nil, swing: 0.9, target: 78)),\#(marker("bodyFatPct", 10.7, SteelDemo.said("Niveau athlète"), swing: 0.6)),\#(marker("visceralFat", 1.5, SteelDemo.said("Zone saine"), swing: 0))],
+          "missingBloodMarkers":["albumin","creatinine","glucose_fasting","crp"]},"normed":8,"inNorm":7,"highlights":[]},"watch":[{"key":"weight","title":"\#(SteelDemo.said("Poids qui bouge vite"))","detail":"\#(SteelDemo.said("2,3 kg de plus en 28 jours. À cette vitesse, c’est souvent de l’eau ou l’appétit."))"}],
+         "vitals":[\#(marker("restingHr", 48, SteelDemo.said("Niveau athlète"), swing: 4)),\#(marker("hrv", 56, nil, swing: 9)),\#(marker("sleep", 440, nil, swing: 70)),\#(marker("vo2max", 54, SteelDemo.said("Moyenne de ton âge"), swing: 0, scale: #"{"place":0.5,"low":0.438,"high":0.563}"#))],
+         "body":[\#(marker("weight", 84.5, nil, swing: 0.9, target: 78)),\#(marker("bodyFatPct", 10.7, SteelDemo.said("Niveau athlète"), swing: 0.6, scale: #"{"place":0.29,"low":0.133,"high":0.533}"#)),\#(marker("visceralFat", 1.5, SteelDemo.said("Zone saine"), swing: 0, scale: #"{"place":0.075,"low":0,"high":0.6}"#))],
          "daily":[\#(marker("steps", 8_061, nil, swing: 2_400)),\#(marker("respiration", 14.6, SteelDemo.said("Dans la norme"), swing: 0.7))]}
         """#.utf8)
     }

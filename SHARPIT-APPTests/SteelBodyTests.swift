@@ -60,7 +60,7 @@ struct SteelBodyTests {
     @Test func whatWeighsMostIsNamed() {
         #expect(SteelBodySentence(recovery(55, [("sleep", 50), ("autonomic", 56)])).lead == "Ta nuit a pesé sur")
         #expect(SteelBodySentence(recovery(55, [("sleep", 80), ("loadContext", 30)])).lead == "Ta charge pèse sur")
-        #expect(SteelBodySentence(recovery(82, [("sleep", 50)])).word == "récupéré.")
+        #expect(SteelBodySentence(recovery(82, [("sleep", 50)])).word == "bien récupéré.")
         #expect(SteelBodySentence(recovery(58, [])).word == "récupère encore.")
         #expect(SteelBodySentence(nil).lead == "Je n’ai pas encore lu")
     }

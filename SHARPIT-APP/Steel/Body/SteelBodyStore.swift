@@ -63,7 +63,7 @@ final class SteelBodyStore {
     private(set) var courses: [String: SteelNightCourse] = [:]
     var leaf: SteelBodyLeaf?
 
-    enum Track: CaseIterable { case sleep, heart, pulse, stress, load, age, readiness, strain }
+    enum Track: CaseIterable { case sleep, heart, pulse, stress, load, age, readiness, strain, weight }
 
     private let services: SteelBodyServices
     let tokenProvider: () async throws -> String
@@ -142,6 +142,7 @@ final class SteelBodyStore {
         guard let token = try? await tokenProvider() else { return }
         async let heart = try? services.health.bodySeries(metric: .hrv, range: .year, token: token)
         async let pulse = try? services.health.bodySeries(metric: .restingHr, range: .year, token: token)
+        async let weight = try? services.health.bodySeries(metric: .weight, range: .year, token: token)
         async let sleep = series("sleepMin", token: token)
         async let stress = series("stress", token: token)
         async let load = readLoad(token: token)
@@ -155,6 +156,7 @@ final class SteelBodyStore {
             self.heart = CorpsReadout.points(from: readHeart)
             tracks[.heart] = self.heart
         }
+        if let readWeight = await weight { tracks[.weight] = CorpsReadout.points(from: readWeight) }
         if let readPulse { tracks[.pulse] = CorpsReadout.points(from: readPulse) }
         if let readSleep { tracks[.sleep] = readSleep }
         if let readStress { tracks[.stress] = readStress }
@@ -192,6 +194,7 @@ final class SteelBodyStore {
             return (self.day.reads[day]?.sleep?.history ?? []).compactMap { night in night.minutes.flatMap { minutes in TrainingDayId.date(night.date).map { CorpsPoint(date: $0, value: minutes) } } }
         case .pulse: return marker(.restingHr)?.series ?? []
         case .heart: return marker(.hrv)?.series ?? []
+        case .weight: return marker(.weight)?.series ?? []
         case .stress, .load, .age: return []
         case .readiness: return month { $0.recovery?.readinessScore }
         case .strain: return month { $0.effort?.strain.score }

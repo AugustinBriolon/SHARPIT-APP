@@ -49,7 +49,7 @@ struct SteelAgePage: View {
     }
 
     /// Nil for an input this app does not know yet.
-    private static func name(_ key: String) -> String? {
+    static func name(_ key: String) -> String? {
         switch key {
         case "restingHr": String(localized: "Ton pouls au repos")
         case "vo2max": String(localized: "Ton souffle")

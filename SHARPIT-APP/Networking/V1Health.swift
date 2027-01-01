@@ -118,6 +118,15 @@ nonisolated struct V1HealthNorm: Decodable, Equatable, Sendable {
     let tone: V1HealthTone
     /// The published source of the band, said under the marker.
     let reference: String
+    /// Nil from a server before ADR-259, and for a norm no rule can show.
+    var scale: Scale?
+
+    /// Where the value and the sound range stand along one rule, from 0 to 1.
+    nonisolated struct Scale: Decodable, Equatable, Sendable {
+        let place: Double
+        let low: Double
+        let high: Double
+    }
 }
 
 nonisolated struct V1HealthTrend: Decodable, Equatable, Sendable {
