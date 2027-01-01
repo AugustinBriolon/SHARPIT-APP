@@ -39,6 +39,25 @@ nonisolated enum APIDate {
         return formatter.date(from: text)
     }
 
+    /// A session's start, which the server holds as the clock on the wall written in UTC (`docs/adr/0119`): the instant
+    /// that clock stood at here, so that the app shows the hour and the day it was done.
+    static func sessionStart(_ text: String, in timeZone: TimeZone = .current) -> Date? {
+        guard let wall = instant(text) else { return nil }
+        // The offset is the one of that hour, not of the same hour in UTC: they differ on the night the clocks change.
+        let near = wall.addingTimeInterval(-TimeInterval(timeZone.secondsFromGMT(for: wall)))
+        return wall.addingTimeInterval(-TimeInterval(timeZone.secondsFromGMT(for: near)))
+    }
+
+    /// The same start as the server holds it, to ask for the sessions around it.
+    static func wallClock(_ date: Date, in timeZone: TimeZone = .current) -> String {
+        string(from: date.addingTimeInterval(TimeInterval(timeZone.secondsFromGMT(for: date))))
+    }
+
+    /// A start sent with its own offset (`2026-12-31T17:52:03.539+01:00`): the server keeps the hour as written.
+    static func withOffset(_ date: Date, in timeZone: TimeZone = .current) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZoneSeparator: .colon, includingFractionalSeconds: true, timeZone: timeZone))
+    }
+
     /// An instant as the API writes it: with milliseconds, in UTC.
     static func string(from date: Date) -> String { fractional.format(date) }
 

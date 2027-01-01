@@ -370,7 +370,7 @@ private actor SteelDemoZones: SensitiveZoneServing {
                         more: #","resolutionSuggested":\#(status != "RESOLVED"),"upcomingSessionsLoading":2,\#(status == "RESOLVED" ? #""resolvedAt":"\#(SteelSeasonDemo.day(0).toAPI)","# : "")"proposals":\#(SteelProgrammeDemo.proposals),"timeline":[\#(timeline)]"#)
         return Data(#"""
         {"bodyParts":["Pied","Cheville","Tendon d'Achille","Mollet","Tibia","Genou","Quadriceps","Ischio","Adducteurs","Hanche","Fessier","Psoas","Bassin","Lombaires","Dos","Abdominaux","Pectoraux","Trapèzes","Épaule","Bras","Coude","Poignet","Cou"],
-         "recentSessions":[{"id":"a1","kind":"activity","title":"Tempo 40 min","type":"RUN","date":"\#(SteelSeasonDemo.day(-1).toAPI)"}],
+         "recentSessions":[{"id":"a1","kind":"activity","title":"Tempo 40 min","type":"RUN","date":"\#(APIDate.wallClock(SteelSeasonDemo.day(-1)))"}],
          "zones":[\#(isGone ? "" : knee + ",")
           \#(zone("shoulders", SteelDemo.said("Épaules enroulées"), "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.", more: isFollowing ? #","programme":\#(SteelProgrammeDemo.followed)"# : "")),
           \#(zone("hips", SteelDemo.said("Bassin"), "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.", more: isConfirming ? #","programme":\#(SteelProgrammeDemo.confirming(isDone: isConfirmed))"# : "")),

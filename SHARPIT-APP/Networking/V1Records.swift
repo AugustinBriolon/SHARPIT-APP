@@ -178,7 +178,7 @@ nonisolated struct V1RecordEntry: Decodable, Sendable, Equatable, Identifiable {
         displayValue = try container.decode(String.self, forKey: .displayValue)
         sublabel = try container.decodeIfPresent(String.self, forKey: .sublabel)
         activityId = try container.decodeIfPresent(String.self, forKey: .activityId)
-        date = try Date.fromAPI(try container.decode(String.self, forKey: .date))
+        date = try Date.sessionStart(try container.decode(String.self, forKey: .date))
         title = try container.decodeIfPresent(String.self, forKey: .title)
     }
 }
@@ -212,7 +212,7 @@ nonisolated struct V1PowerCurvePoint: Decodable, Sendable, Equatable, Identifiab
         label = try container.decode(String.self, forKey: .label)
         watts = try container.decode(Double.self, forKey: .watts)
         activityId = try container.decodeIfPresent(String.self, forKey: .activityId)
-        date = try Date.fromAPI(try container.decode(String.self, forKey: .date))
+        date = try Date.sessionStart(try container.decode(String.self, forKey: .date))
         title = try container.decodeIfPresent(String.self, forKey: .title)
     }
 }

@@ -50,7 +50,7 @@ nonisolated struct V1ActivityListItem: Decodable, Sendable, Hashable, Identifiab
         id = try container.decode(String.self, forKey: .id)
         let decodedType = try container.decodeIfPresent(V1ActivityType.self, forKey: .type) ?? .other
         type = decodedType
-        date = try Date.fromAPI(container.decode(String.self, forKey: .date))
+        date = try Date.sessionStart(container.decode(String.self, forKey: .date))
         title = try container.decodeIfPresent(String.self, forKey: .title).named
         duration = try container.decodeIfPresent(Double.self, forKey: .duration)
         load = try container.decodeIfPresent(Double.self, forKey: .load)
@@ -176,11 +176,9 @@ nonisolated struct V1ActivityPlannedSession: Decodable, Sendable, Hashable {
     /// seconds after the session arrives, so a copy read before then must not be kept. Half an
     /// hour after the session's end it is not coming by waiting (the reading failed): the page
     /// then offers to ask for it instead of « Calcul en cours ».
-    func awaitsAnalysis(sessionDate: Date, duration: Double?, now: Date = .now, timeZone: TimeZone = .current) -> Bool {
-        // A session's date is its wall clock written as UTC: now is read the same way.
-        let wallNow = now.addingTimeInterval(TimeInterval(timeZone.secondsFromGMT(for: now)))
+    func awaitsAnalysis(sessionDate: Date, duration: Double?, now: Date = .now) -> Bool {
         let sessionEnd = sessionDate.addingTimeInterval(duration ?? 0)
-        return analysis == nil && wallNow.timeIntervalSince(sessionEnd) < 30 * 60
+        return analysis == nil && now.timeIntervalSince(sessionEnd) < 30 * 60
     }
 }
 
@@ -636,7 +634,7 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         id = try container.decode(String.self, forKey: .id)
         let decodedType = try container.decodeIfPresent(V1ActivityType.self, forKey: .type) ?? .other
         type = decodedType
-        date = try Date.fromAPI(container.decode(String.self, forKey: .date))
+        date = try Date.sessionStart(container.decode(String.self, forKey: .date))
         title = try container.decodeIfPresent(String.self, forKey: .title).named
         duration = try container.decodeIfPresent(Double.self, forKey: .duration)
         load = try container.decodeIfPresent(Double.self, forKey: .load)
@@ -686,6 +684,12 @@ extension Date {
     nonisolated static func fromAPI(_ value: String) throws -> Date {
         if let date = APIDate.instant(value) { return date }
         throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Invalid activity date"))
+    }
+
+    /// A session's start (`APIDate.sessionStart`).
+    nonisolated static func sessionStart(_ value: String) throws -> Date {
+        if let date = APIDate.sessionStart(value) { return date }
+        throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Invalid session start"))
     }
 
     /// The inverse of `fromAPI`, for a payload the app writes itself rather than sends —

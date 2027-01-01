@@ -140,7 +140,7 @@ actor ActivityClient: ActivityServing, ActivityMutating {
     func activityPage(before: Date?, limit: Int, token: String) async throws -> [V1ActivityListItem] {
         var query = [URLQueryItem(name: "limit", value: String(limit))]
         if let before {
-            query.append(URLQueryItem(name: "before", value: Self.instant(before)))
+            query.append(URLQueryItem(name: "before", value: APIDate.wallClock(before)))
         }
         let data = try await fetch(path: "/api/v1/activities", queryItems: query, token: token)
         let page: [V1ActivityListItem] = try decode(data)
@@ -176,17 +176,12 @@ actor ActivityClient: ActivityServing, ActivityMutating {
 
     func activities(from: Date?, to: Date?, token: String) async throws -> [V1ActivityListItem] {
         var query: [URLQueryItem] = []
-        if let from { query.append(URLQueryItem(name: "after", value: Self.instant(from))) }
-        if let to { query.append(URLQueryItem(name: "before", value: Self.instant(to))) }
+        if let from { query.append(URLQueryItem(name: "after", value: APIDate.wallClock(from))) }
+        if let to { query.append(URLQueryItem(name: "before", value: APIDate.wallClock(to))) }
         let data = try await fetch(path: "/api/v1/activities", queryItems: query, token: token)
         let activities: [V1ActivityListItem] = try decode(data)
         if let from, let to { disk?.write(data, .listRead, id: Self.storedWindowKey(from: from, to: to)) }
         return activities
-    }
-
-    /// An instant as the server reads it, to the millisecond.
-    private nonisolated static func instant(_ date: Date) -> String {
-        date.ISO8601Format(.iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .omitted))
     }
 
     /// How many recent sessions have their disk copy checked on each list read; older ones are

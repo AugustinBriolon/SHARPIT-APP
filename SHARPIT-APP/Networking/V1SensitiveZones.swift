@@ -62,7 +62,8 @@ nonisolated struct V1ZoneSession: Decodable, Equatable, Identifiable, Hashable, 
         kind = (try? c.decode(Kind.self, forKey: .kind)) ?? .activity
         title = try c.decode(String.self, forKey: .title)
         type = (try? c.decode(String.self, forKey: .type)) ?? "OTHER"
-        date = try V1ZoneDate.decode(c, .date) ?? Date()
+        let text = try c.decodeIfPresent(String.self, forKey: .date) ?? ""
+        date = (kind == .activity ? APIDate.sessionStart(text) : APIDate.instant(text)) ?? Date()
     }
 }
 

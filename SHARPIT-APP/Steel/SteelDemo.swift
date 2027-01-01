@@ -388,7 +388,7 @@ private extension V1PlannedSessionItem {
 private enum SteelDemoRecording {
     static func detail(_ id: String) throws -> V1ActivityDetail {
         let day = Calendar.current.date(byAdding: .day, value: id == "ran" ? 0 : -2, to: Calendar.current.startOfDay(for: .now)) ?? .now
-        let start = day.addingTimeInterval(id == "ran" ? 26_100 : 65_400).toAPI
+        let start = APIDate.wallClock(day.addingTimeInterval(id == "ran" ? 26_100 : 65_400))
         let body = switch id {
         case "rode": #"""
         "type":"BIKE","title":"Vélo · Endurance","duration":5520,"load":59,"rpe":4,"bikeMetrics":{"distanceM":42100,"elevationM":163,"avgPower":101,"avgHr":103,"avgCadence":63,"calories":610},

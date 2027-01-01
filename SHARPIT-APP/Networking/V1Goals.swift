@@ -560,7 +560,7 @@ nonisolated struct V1GoalLinkedActivity: Decodable, Sendable, Equatable, Identif
         id = try container.decode(String.self, forKey: .id)
         title = try container.decodeIfPresent(String.self, forKey: .title)
         type = (try? container.decodeIfPresent(V1ActivityType.self, forKey: .type)) ?? .other
-        date = try Date.fromAPI(container.decode(String.self, forKey: .date))
+        date = try Date.sessionStart(container.decode(String.self, forKey: .date))
         duration = try container.decodeIfPresent(Double.self, forKey: .duration)
     }
 }

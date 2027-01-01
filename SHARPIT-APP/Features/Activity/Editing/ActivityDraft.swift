@@ -134,7 +134,7 @@ struct ActivityDraft: Equatable {
     func creation() -> [String: JSONValue] {
         var fields: [String: JSONValue] = [
             "type": .string(sport.rawValue),
-            "date": .string(date.toAPI),
+            "date": .string(APIDate.withOffset(date)),
         ]
         fields["title"] = Self.text(title)
         fields["duration"] = durationSeconds
@@ -155,7 +155,7 @@ struct ActivityDraft: Equatable {
         var fields: [String: JSONValue] = [:]
         let sportChanged = sport != original.sport
         if sportChanged { fields["type"] = .string(sport.rawValue) }
-        if date != original.date { fields["date"] = .string(date.toAPI) }
+        if date != original.date { fields["date"] = .string(APIDate.withOffset(date)) }
         if title != original.title { fields["title"] = Self.text(title) }
         if durationMin != original.durationMin { fields["duration"] = durationSeconds }
         if rpe != original.rpe { fields["rpe"] = rpe.map { .number(Double($0)) } ?? .null }
