@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import Sharpit
@@ -56,5 +57,36 @@ struct SteelSleepReadingTests {
         #expect(SteelSleepWords.night(sleep) == ("Courte et", "agitée."))
         sleep.reading = nil
         #expect(SteelSleepWords.night(sleep) == ("", "Agitée."))
+    }
+
+    @Test("What is out of the ordinary is set apart; a debt paid back is not")
+    func apart() throws {
+        #expect(try measure("awake", last: "55").isApart)
+        #expect(try measure("hrv", last: "9").isApart)
+        #expect(try !measure("hrv", last: "15").isApart)
+        #expect(try !measure("debt", last: "0", low: 5, high: 90).isApart)
+        #expect(try measure("debt", last: "133", low: 0, high: 90).isApart)
+    }
+
+    @Test("A gauge stays on its rule, its usual range with it")
+    func rail() throws {
+        let rail = try #require(try measure("rem", last: "55").rail)
+        #expect(rail.place == 1)
+        #expect(rail.usual.lowerBound == 0 && rail.usual.upperBound < 1)
+        #expect(try measure("rem", last: "null").rail == nil)
+    }
+
+    @Test("Every measure says what it means, whichever way it stands")
+    func meaning() throws {
+        for key in ["awake", "hrv", "restingHr", "rem", "deep", "bedtime", "wake", "debt"] {
+            for last in ["55", "15", "1", "null"] { #expect(try !SteelSleepWords.meaning(measure(key, last: last)).isEmpty) }
+        }
+    }
+
+    @Test("A panel never takes more than the room on its side")
+    func panelRoom() {
+        let high = CGRect(x: 0, y: 200, width: 100, height: 40), low = CGRect(x: 0, y: 700, width: 100, height: 40)
+        #expect(SteelRoom.tallest(of: high, in: 852) == 852 - SteelRoom.foot - 240)
+        #expect(SteelRoom.tallest(of: low, in: 852) == 700 - SteelRoom.head)
     }
 }

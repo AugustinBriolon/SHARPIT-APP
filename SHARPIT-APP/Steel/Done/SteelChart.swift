@@ -44,7 +44,7 @@ struct SteelChart: View {
                     Color.clear.contentShape(.rect).gesture(SteelReadingPan { x in
                         guard let x else { return withAnimation(.snappy) { move(nil) } }
                         let next = min(1, max(0, (x + bleed) / max(1, proxy.size.width * share)))
-                        if Int(next * 40) != finger.map({ Int($0 * 40) }) { SharpitHaptics.play(.notch(major: false)) }
+                        if Int(next * 40) != finger.map({ Int($0 * 40) }) { SharpitHaptics.play(.point) }
                         move(next)
                     })
                     // The edge itself is left to the way back.

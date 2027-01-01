@@ -369,6 +369,38 @@
         }
       }
     },
+    "%@ éveillé, une fois couché" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ awake, once in bed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ éveillé, une fois couché"
+          }
+        }
+      }
+    },
+    "%lld choses sortent de l’ordinaire cette nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld things were out of the ordinary last night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld choses sortent de l’ordinaire cette nuit."
+          }
+        }
+      }
+    },
     "a expiré." : {
       "localizations" : {
         "en" : {
@@ -609,6 +641,22 @@
         }
       }
     },
+    "au lit à" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in bed at"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "au lit à"
+          }
+        }
+      }
+    },
     "aujourd’hui." : {
       "localizations" : {
         "en" : {
@@ -737,6 +785,38 @@
         }
       }
     },
+    "Bon signe : ton corps a bien récupéré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A good sign: your body recovered well."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bon signe : ton corps a bien récupéré."
+          }
+        }
+      }
+    },
+    "Bon signe : ton cœur s’est bien reposé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A good sign: your heart rested well."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bon signe : ton cœur s’est bien reposé."
+          }
+        }
+      }
+    },
     "bonne semaine." : {
       "localizations" : {
         "en" : {
@@ -797,6 +877,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qui joue sur ton sommeil"
+          }
+        }
+      }
+    },
+    "Ce qu’il te manque sur deux semaines : rien d’inquiétant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you’re missing over two weeks: nothing to worry about."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’il te manque sur deux semaines : rien d’inquiétant."
+          }
+        }
+      }
+    },
+    "Ce qu’il te manque sur deux semaines. Quelques couchers plus tôt suffisent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you’re missing over two weeks. A few earlier nights are enough."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’il te manque sur deux semaines. Quelques couchers plus tôt suffisent."
           }
         }
       }
@@ -1025,22 +1137,6 @@
         }
       }
     },
-    "Coucher à ± %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bedtime within ± %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coucher à ± %@"
-          }
-        }
-      }
-    },
     "Cours" : {
       "localizations" : {
         "en" : {
@@ -1217,6 +1313,22 @@
         }
       }
     },
+    "de sommeil," : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of sleep,"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de sommeil,"
+          }
+        }
+      }
+    },
     "debout, %@ de sommeil" : {
       "localizations" : {
         "en" : {
@@ -1229,6 +1341,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "debout, %@ de sommeil"
+          }
+        }
+      }
+    },
+    "D’habitude, %@ à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usually %1$@ to %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’habitude, %@ à %@"
           }
         }
       }
@@ -1325,6 +1453,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encore %lld séances,"
+          }
+        }
+      }
+    },
+    "Encore quelques nuits et je connaîtrai tes habitudes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few more nights and I’ll know your habits."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore quelques nuits et je connaîtrai tes habitudes."
           }
         }
       }
@@ -1457,18 +1601,18 @@
         }
       }
     },
-    "Il change beaucoup sur deux semaines" : {
+    "Il bouge de ± %@ sur deux semaines, c’est beaucoup." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It moves a lot over two weeks"
+            "value" : "It moves by ± %@ over two weeks, which is a lot."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il change beaucoup sur deux semaines"
+            "value" : "Il bouge de ± %@ sur deux semaines, c’est beaucoup."
           }
         }
       }
@@ -1953,6 +2097,54 @@
         }
       }
     },
+    "Le reste est dans tes habitudes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest is as usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le reste est dans tes habitudes"
+          }
+        }
+      }
+    },
+    "Le sommeil des rêves, celui qui repose la tête. Il vient surtout en fin de nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dream sleep, the one that rests your mind. It comes mostly late in the night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sommeil des rêves, celui qui repose la tête. Il vient surtout en fin de nuit."
+          }
+        }
+      }
+    },
+    "Le sommeil qui répare tes muscles. Il vient surtout en début de nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sleep that repairs your muscles. It comes mostly early in the night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sommeil qui répare tes muscles. Il vient surtout en début de nuit."
+          }
+        }
+      }
+    },
     "Lecture seule : je ne change rien chez Withings" : {
       "localizations" : {
         "en" : {
@@ -1997,6 +2189,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "lire le résultat."
+          }
+        }
+      }
+    },
+    "l’heure conseillée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the time advised"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’heure conseillée"
           }
         }
       }
@@ -2077,6 +2285,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masse"
+          }
+        }
+      }
+    },
+    "Moins de ce sommeil qui répare tes muscles. Il vient surtout en début de nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less of the sleep that repairs your muscles. It comes mostly early in the night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moins de ce sommeil qui répare tes muscles. Il vient surtout en début de nuit."
+          }
+        }
+      }
+    },
+    "Moins de sommeil des rêves. Il vient surtout en fin de nuit : une nuit courte en coupe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less dream sleep. It comes mostly late in the night: a short night cuts into it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moins de sommeil des rêves. Il vient surtout en fin de nuit : une nuit courte en coupe."
           }
         }
       }
@@ -2321,6 +2561,38 @@
         }
       }
     },
+    "Plus de réveils, ou plus longs : ton sommeil a été coupé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More awakenings, or longer ones: your sleep was broken."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus de réveils, ou plus longs : ton sommeil a été coupé."
+          }
+        }
+      }
+    },
+    "Plus elle est haute pour toi, mieux ton corps récupère." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The higher it is for you, the better your body recovers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus elle est haute pour toi, mieux ton corps récupère."
+          }
+        }
+      }
+    },
     "Plus haut que d’habitude" : {
       "localizations" : {
         "en" : {
@@ -2349,6 +2621,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus haute que d’habitude"
+          }
+        }
+      }
+    },
+    "Plus il est bas pour toi, mieux ton cœur se repose." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lower it is for you, the better your heart rests."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus il est bas pour toi, mieux ton cœur se repose."
           }
         }
       }
@@ -2433,6 +2721,22 @@
         }
       }
     },
+    "Presque pas de réveils : ton sommeil s’est bien enchaîné." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almost no awakenings: your sleep ran smoothly."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presque pas de réveils : ton sommeil s’est bien enchaîné."
+          }
+        }
+      }
+    },
     "Pressé," : {
       "localizations" : {
         "en" : {
@@ -2461,6 +2765,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quelques jours d’affûtage"
+          }
+        }
+      }
+    },
+    "Quelques réveils par nuit sont normaux, même ceux dont tu ne te souviens pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few awakenings a night are normal, even those you don’t remember."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelques réveils par nuit sont normaux, même ceux dont tu ne te souviens pas."
           }
         }
       }
@@ -2513,18 +2833,18 @@
         }
       }
     },
-    "Régulier sur deux semaines" : {
+    "Régulier à ± %@ sur deux semaines." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steady over two weeks"
+            "value" : "Steady within ± %@ over two weeks."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Régulier sur deux semaines"
+            "value" : "Régulier à ± %@ sur deux semaines."
           }
         }
       }
@@ -2685,6 +3005,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de prévu,"
+          }
+        }
+      }
+    },
+    "Rien d’inhabituel cette nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing unusual last night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien d’inhabituel cette nuit."
           }
         }
       }
@@ -2861,6 +3197,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sommeil profond"
+          }
+        }
+      }
+    },
+    "Souvent un corps encore fatigué, par l’effort, le stress ou un repas tardif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Often a body still tired, from effort, stress or a late meal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Souvent un corps encore fatigué, par l’effort, le stress ou un repas tardif."
           }
         }
       }
@@ -3057,6 +3409,38 @@
         }
       }
     },
+    "Te coucher à heure fixe t’aide à mieux dormir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A steady bedtime helps you sleep better."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te coucher à heure fixe t’aide à mieux dormir."
+          }
+        }
+      }
+    },
+    "Te lever à heure fixe t’aide à mieux dormir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting up at a steady time helps you sleep better."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te lever à heure fixe t’aide à mieux dormir."
+          }
+        }
+      }
+    },
     "Tes prochaines séances et tes nuits arriveront seules." : {
       "localizations" : {
         "en" : {
@@ -3133,6 +3517,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ton bilan."
+          }
+        }
+      }
+    },
+    "Ton cœur est moins descendu : souvent la fatigue, la chaleur ou un repas tardif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your heart came down less: often tiredness, heat or a late meal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton cœur est moins descendu : souvent la fatigue, la chaleur ou un repas tardif."
           }
         }
       }
@@ -3297,6 +3697,22 @@
         }
       }
     },
+    "Tu vises" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You aim for"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu vises"
+          }
+        }
+      }
+    },
     "Un aliment créé par toi." : {
       "localizations" : {
         "en" : {
@@ -3345,6 +3761,22 @@
         }
       }
     },
+    "Un coucher tardif raccourcit souvent la nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A late bedtime often shortens the night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un coucher tardif raccourcit souvent la nuit."
+          }
+        }
+      }
+    },
     "Un mur" : {
       "localizations" : {
         "en" : {
@@ -3357,6 +3789,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un mur"
+          }
+        }
+      }
+    },
+    "Un réveil tôt coupe surtout le sommeil des rêves." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An early wake-up mostly cuts dream sleep."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réveil tôt coupe surtout le sommeil des rêves."
+          }
+        }
+      }
+    },
+    "Une chose sort de l’ordinaire cette nuit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One thing was out of the ordinary last night."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une chose sort de l’ordinaire cette nuit."
           }
         }
       }
@@ -3389,6 +3853,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une marche ou une caisse"
+          }
+        }
+      }
+    },
+    "Une matinée longue rend souvent le coucher du soir plus tardif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A long morning often pushes the next bedtime later."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une matinée longue rend souvent le coucher du soir plus tardif."
           }
         }
       }

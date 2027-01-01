@@ -92,7 +92,7 @@ struct SteelBatteryPart: View {
     private func read(_ place: Int?) {
         guard place != finger else { return }
         finger = place
-        if place != nil { SharpitHaptics.play(.notch(major: false)) }
+        if place != nil { SharpitHaptics.play(.point) }
     }
 
     private var shownFigures: [Figure] {

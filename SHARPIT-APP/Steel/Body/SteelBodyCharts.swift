@@ -289,6 +289,8 @@ struct SteelWhy: View {
     let lead: String
     let word: String
     let reasons: [(name: String, detail: String)]
+    /// Figures side by side under them.
+    var facts: [(value: String, name: String)] = []
     var size: CGFloat = 26
     @State private var isOpen = false
 
@@ -300,21 +302,37 @@ struct SteelWhy: View {
             } else {
                 GlassWord(word, size: size) { isOpen = true }
                     .steelPopover(isPresented: $isOpen, width: 300) {
-                        VStack(alignment: .leading, spacing: 14) {
-                            ForEach(reasons, id: \.name) { reason in
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(reason.name).font(SteelType.font(16, weight: .medium))
-                                    if !reason.detail.isEmpty { Text(reason.detail).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
-                                }
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityElement(children: .combine)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(20)
+                        why
                     }
             }
         }
+    }
+
+    private var why: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(reasons, id: \.name) { reason in
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(reason.name).font(SteelType.font(16, weight: .medium))
+                    if !reason.detail.isEmpty { Text(reason.detail).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+            }
+            if !facts.isEmpty {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(facts, id: \.name) { fact in
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(fact.value).font(SteelType.font(19, weight: .semibold)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(fact.name).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
     }
 }
 

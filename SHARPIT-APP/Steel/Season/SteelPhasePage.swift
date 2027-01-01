@@ -109,7 +109,7 @@ struct SteelPhasePage: View {
                 .gesture(DragGesture(minimumDistance: 0).onChanged { touch in
                     let next = min(phase.weeks.count - 1, max(0, Int(touch.location.x / step)))
                     guard next != week else { return }
-                    SharpitHaptics.play(.notch(major: false))
+                    SharpitHaptics.play(.point)
                     withAnimation(.snappy(duration: 0.2)) { week = next }
                 })
             }

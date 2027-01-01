@@ -16,14 +16,22 @@ enum SharpitHaptics {
         case notch(major: Bool)
         /// A choice stepping under a grip that is held for long: barely there, a little more where it matters.
         case tick(isMarked: Bool)
+        /// A point passed while a graph is only read: a breath, and never a buzz when the finger goes fast.
+        case point
         /// A win the screen is showing: two taps, the second firmer.
         case success
     }
+
+    private static var lastPoint = Date.distantPast
 
     static func play(_ kind: Kind) {
         switch kind {
         case .notch(let major): HapticEngine.shared.transient(intensity: major ? 1 : 0.7, sharpness: major ? 0.8 : 0.6)
         case .tick(let isMarked): HapticEngine.shared.transient(intensity: isMarked ? 0.55 : 0.3, sharpness: 0.4)
+        case .point:
+            guard Date.now.timeIntervalSince(lastPoint) > 0.05 else { return }
+            lastPoint = .now
+            HapticEngine.shared.transient(intensity: 0.2, sharpness: 0.25)
         case .success: HapticEngine.shared.pattern([(0, 0.55, 0.4), (0.11, 1, 0.7)])
         }
     }

@@ -75,6 +75,33 @@ nonisolated enum SteelSleepWords {
         }
     }
 
+    /// What a measure says of the night, in plain words: a figure nobody explains is not worth its place.
+    static func meaning(_ measure: V1SleepMeasure) -> String {
+        switch (measure.key, measure.standing) {
+        case (.awake, .above): String(localized: "Plus de réveils, ou plus longs : ton sommeil a été coupé.")
+        case (.awake, .below): String(localized: "Presque pas de réveils : ton sommeil s’est bien enchaîné.")
+        case (.awake, _): String(localized: "Quelques réveils par nuit sont normaux, même ceux dont tu ne te souviens pas.")
+        case (.hrv, .above): String(localized: "Bon signe : ton corps a bien récupéré.")
+        case (.hrv, .below): String(localized: "Souvent un corps encore fatigué, par l’effort, le stress ou un repas tardif.")
+        case (.hrv, _): String(localized: "Plus elle est haute pour toi, mieux ton corps récupère.")
+        case (.restingHr, .above): String(localized: "Ton cœur est moins descendu : souvent la fatigue, la chaleur ou un repas tardif.")
+        case (.restingHr, .below): String(localized: "Bon signe : ton cœur s’est bien reposé.")
+        case (.restingHr, _): String(localized: "Plus il est bas pour toi, mieux ton cœur se repose.")
+        case (.rem, .below): String(localized: "Moins de sommeil des rêves. Il vient surtout en fin de nuit : une nuit courte en coupe.")
+        case (.rem, _): String(localized: "Le sommeil des rêves, celui qui repose la tête. Il vient surtout en fin de nuit.")
+        case (.deep, .below): String(localized: "Moins de ce sommeil qui répare tes muscles. Il vient surtout en début de nuit.")
+        case (.deep, _): String(localized: "Le sommeil qui répare tes muscles. Il vient surtout en début de nuit.")
+        case (.bedtime, .above): String(localized: "Un coucher tardif raccourcit souvent la nuit.")
+        case (.bedtime, _): String(localized: "Te coucher à heure fixe t’aide à mieux dormir.")
+        case (.wake, .above): String(localized: "Une matinée longue rend souvent le coucher du soir plus tardif.")
+        case (.wake, .below): String(localized: "Un réveil tôt coupe surtout le sommeil des rêves.")
+        case (.wake, _): String(localized: "Te lever à heure fixe t’aide à mieux dormir.")
+        case (.debt, .above): String(localized: "Ce qu’il te manque sur deux semaines. Quelques couchers plus tôt suffisent.")
+        case (.debt, _): String(localized: "Ce qu’il te manque sur deux semaines : rien d’inquiétant.")
+        case (.unknown, _): ""
+        }
+    }
+
     /// How long it was, then how broken: « Assez longue, mais » « agitée. »
     static func night(_ sleep: V1SleepResponse) -> (lead: String, word: String) {
         let plain = (lead: "", word: (SteelBodyWords.night(sleep) ?? String(localized: "ta nuit.")).capitalizedStart)
@@ -160,34 +187,84 @@ struct SteelEvening: View {
 
 // MARK: - Against what is usual
 
-/// One measure: its name, the night's figure and where it stands, then its month over the lane eight nights in ten fall in.
-struct SteelSleepTrend: View {
-    let measure: V1SleepMeasure
-    var isLast = false
-    @Environment(\.colorScheme) private var colorScheme
+nonisolated extension V1SleepMeasure {
+    /// Out of what is usual, either way; a debt only when it grows.
+    var isApart: Bool { standing == .above || (standing == .below && key != .debt) }
 
-    private var isApart: Bool { measure.standing == .above || (measure.standing == .below && measure.key != .debt) }
-    private var ink: SteelInk { isApart ? .flame : .sky }
+    /// From 0 to 1, where the night and its usual range stand between the ends of the month.
+    var rail: (place: Double, usual: ClosedRange<Double>)? {
+        guard let last, let usual else { return nil }
+        let known = values.compactMap(\.self) + [usual.low, usual.high]
+        guard let low = known.min(), let high = known.max(), high > low else { return nil }
+        func at(_ value: Double) -> Double { (value - low) / (high - low) }
+        return (at(last), at(usual.low)...at(usual.high))
+    }
+}
+
+/// What the night has of its own, large and explained; then the rest, small, each on its rule. Eight lines of one size
+/// said nothing of what mattered (the athlete, 2027-01-01).
+struct SteelSleepAgainst: View {
+    let measures: [V1SleepMeasure]
+    let open: (V1SleepMeasure) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: SharpitSpacing.sm) {
-            SteelBeside {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(SteelSleepWords.name(measure.key)).font(SteelType.font(16, weight: .medium))
-                    Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(19, weight: .semibold)).tracking(-0.3)
-                    if let standing = SteelSleepWords.standing(measure) {
-                        // On white, orange this small cannot be read: the dot alone keeps it.
-                        Text(standing).font(SteelType.caption).foregroundStyle(!isApart ? SharpitColor.slate : colorScheme == .dark ? ink.color : SharpitColor.foreground)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                SteelLitCanvas { context, size in draw(in: context, size: size) }.frame(width: 148, height: 46).steelTraced(duration: 0.7).accessibilityHidden(true)
+        let apart = measures.filter(\.isApart), calm = measures.filter { !$0.isApart && $0.last != nil }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(said(apart.count)).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
+            ForEach(apart) { measure in
+                Button { open(measure) } label: { SteelSleepStandout(measure: measure) }.buttonStyle(.sharpitPressable).padding(.top, SharpitSpacing.lg)
             }
-            SteelPoint()
+            if !calm.isEmpty {
+                if !apart.isEmpty { Text("Le reste est dans tes habitudes").font(SteelType.font(16, weight: .medium)).padding(.top, SharpitSpacing.xl) }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 28, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 22) {
+                    ForEach(calm) { measure in Button { open(measure) } label: { SteelSleepGauge(measure: measure) }.buttonStyle(.sharpitPressable) }
+                }
+                .padding(.top, SharpitSpacing.md)
+            }
         }
-        .padding(.vertical, 13)
+    }
+
+    private func said(_ count: Int) -> String {
+        guard measures.contains(where: { $0.key != .debt && $0.usual != nil }) else { return String(localized: "Encore quelques nuits et je connaîtrai tes habitudes.") }
+        return switch count {
+        case 0: String(localized: "Rien d’inhabituel cette nuit.")
+        case 1: String(localized: "Une chose sort de l’ordinaire cette nuit.")
+        default: String(localized: "\(count) choses sortent de l’ordinaire cette nuit.")
+        }
+    }
+}
+
+/// One measure out of the ordinary: what it is, what it means, and its month.
+private struct SteelSleepStandout: View {
+    let measure: V1SleepMeasure
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(SteelSleepWords.name(measure.key)).font(SteelType.font(16, weight: .medium))
+                Spacer(minLength: 8)
+                SteelPoint()
+            }
+            SteelWordFlow(gap: 8) {
+                Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.6)
+                // On white, orange this small cannot be read: the dot alone keeps it.
+                Text(SteelSleepWords.standing(measure)?.lowercasedFirst ?? "").font(SteelType.font(14, weight: .medium)).foregroundStyle(colorScheme == .dark ? SteelInk.flame.color : SharpitColor.foreground)
+            }
+            .padding(.top, 2)
+            Text(SteelSleepWords.meaning(measure)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
+            SteelLitCanvas { context, size in draw(in: context, size: size) }.frame(height: 92).steelTraced(duration: 0.7).accessibilityHidden(true).padding(.top, SharpitSpacing.sm)
+            if let usual = measure.usual {
+                HStack {
+                    if measure.key != .debt { Text("D’habitude, \(SteelSleepWords.says(usual.low, measure.key)) à \(SteelSleepWords.says(usual.high, measure.key))") }
+                    Spacer(minLength: 8)
+                    Text("1 mois")
+                }
+                .font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xs)
+            }
+        }
         .contentShape(.rect)
-        .overlay(alignment: .bottom) { if !isLast { Rectangle().fill(SharpitColor.divider).frame(height: 1) } }
         .accessibilityElement(children: .combine)
     }
 
@@ -196,27 +273,67 @@ struct SteelSleepTrend: View {
         guard let low = (known + edges).min(), let high = (known + edges).max(), high > low, measure.values.count > 1 else { return }
         func y(_ value: Double) -> CGFloat { 6 + (size.height - 12) * CGFloat((high - value) / (high - low)) }
         func x(_ index: Int) -> CGFloat { (size.width - 8) * CGFloat(index) / CGFloat(measure.values.count - 1) }
+        let ink = SteelInk.flame
         if let usual = measure.usual {
-            let lane = CGRect(x: 0, y: y(usual.high), width: size.width, height: max(2, y(usual.low) - y(usual.high)))
             // A groove: darker at its top edge.
-            context.fill(Path(roundedRect: lane, cornerRadius: 4), with: .linearGradient(
-                Gradient(colors: [SharpitColor.slate.opacity(0.11), SharpitColor.slate.opacity(0.25)]), startPoint: CGPoint(x: 0, y: lane.minY), endPoint: CGPoint(x: 0, y: lane.maxY)
+            let lane = CGRect(x: 0, y: y(usual.high), width: size.width, height: max(3, y(usual.low) - y(usual.high)))
+            context.fill(Path(roundedRect: lane, cornerRadius: min(8, lane.height / 2)), with: .linearGradient(
+                Gradient(colors: [SharpitColor.slate.opacity(0.1), SharpitColor.slate.opacity(0.26)]), startPoint: CGPoint(x: 0, y: lane.minY), endPoint: CGPoint(x: 0, y: lane.maxY)
             ))
         }
+        // The further back, the fainter; the last days take the colour of what is apart.
+        let trace = Gradient(stops: [
+            .init(color: SharpitColor.slate.opacity(0.35), location: 0), .init(color: SharpitColor.slate.mix(with: SharpitColor.foreground, by: 0.5), location: 0.82), .init(color: ink.color, location: 1),
+        ])
         for run in SteelBend.runs(measure.values) {
-            var line = Path()
-            line.addLines(run.map { CGPoint(x: x($0.0), y: y($0.1)) })
-            // The further back, the fainter.
-            context.stroke(line, with: .linearGradient(Gradient(colors: [SharpitColor.slate.opacity(0.4), SharpitColor.slate.mix(with: SharpitColor.foreground, by: 0.6)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+            let line = SteelBend.path(run.map { CGPoint(x: x($0.0), y: y($0.1)) })
+            context.stroke(line, with: .linearGradient(trace, startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
         }
-        if let last = measure.last {
-            let middle = CGPoint(x: x(measure.values.count - 1), y: y(last))
-            func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius)) }
-            context.fill(disc(7.5), with: .color(SharpitColor.card))
-            var lit = context
-            lit.addFilter(.shadow(color: ink.color.opacity(0.7), radius: 5))
-            lit.fill(disc(5), with: .color(ink.color))
+        guard let last = measure.last else { return }
+        let middle = CGPoint(x: x(measure.values.count - 1), y: y(last))
+        func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius)) }
+        context.fill(disc(8.5), with: .color(SharpitColor.card))
+        var lit = context
+        lit.addFilter(.shadow(color: ink.color.opacity(0.7), radius: 6))
+        lit.fill(disc(6), with: .color(ink.color))
+    }
+}
+
+/// One measure as it usually is: its figure, and where it stands in its groove.
+private struct SteelSleepGauge: View {
+    let measure: V1SleepMeasure
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                Text(SteelSleepWords.name(measure.key)).font(SteelType.font(14)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
+                Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
+            }
+            Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(19, weight: .semibold)).tracking(-0.3).padding(.top, 1)
+            if let rail = measure.rail {
+                SteelLitCanvas { context, size in draw(rail, in: context, size: size) }.frame(height: 12).accessibilityHidden(true).padding(.top, SharpitSpacing.xs)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(SteelSleepWords.standing(measure) ?? "")
+    }
+
+    private func draw(_ rail: (place: Double, usual: ClosedRange<Double>), in context: GraphicsContext, size: CGSize) {
+        let middle = size.height / 2
+        func groove(_ from: CGFloat, _ to: CGFloat, _ dark: Double, _ pale: Double) {
+            let bed = CGRect(x: from, y: middle - 3, width: max(6, to - from), height: 6)
+            context.fill(Path(roundedRect: bed, cornerRadius: 3), with: .linearGradient(
+                Gradient(colors: [SharpitColor.slate.opacity(dark), SharpitColor.slate.opacity(pale)]), startPoint: CGPoint(x: 0, y: bed.minY), endPoint: CGPoint(x: 0, y: bed.maxY)
+            ))
+        }
+        groove(0, size.width, 0.1, 0.16)
+        groove(size.width * rail.usual.lowerBound, size.width * rail.usual.upperBound, 0.3, 0.5)
+        let x = 6 + (size.width - 12) * rail.place
+        func disc(_ radius: CGFloat) -> CGRect { CGRect(x: x - radius, y: middle - radius, width: 2 * radius, height: 2 * radius) }
+        context.fill(Path(ellipseIn: disc(7.5)), with: .color(SharpitColor.card))
+        context.fillLit(disc(5.5), radius: 5.5, ink: .sky)
     }
 }
 
@@ -225,6 +342,8 @@ struct SteelSleepMeasurePage: View {
     let store: SteelBodyStore
     let measure: V1SleepMeasure
     let day: String
+    /// How much the bedtime moves over two weeks, on its own page.
+    var swing: Double?
     @State private var points: [CorpsPoint] = []
 
     /// « 23 h 53, comme d’habitude. »
@@ -237,11 +356,16 @@ struct SteelSleepMeasurePage: View {
         SteelLeaf(small: SteelSleepWords.name(measure.key)) {
             SteelSentence(said, size: 26).padding(.top, SharpitSpacing.xs)
             SteelTimeline(points: points.isEmpty ? measure.points(until: day) : points, ink: .sky, floor: 5, says: { SteelSleepWords.says($0, measure.key) }).padding(.top, SharpitSpacing.lg)
+            Text(SteelSleepWords.meaning(measure)).font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
+            if let swing {
+                Text(swing <= 43 ? String(localized: "Régulier à ± \(SteelBodyWords.minutes(swing)) sur deux semaines.") : String(localized: "Il bouge de ± \(SteelBodyWords.minutes(swing)) sur deux semaines, c’est beaucoup."))
+                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
+            }
             if let usual = measure.usual {
                 Text(measure.key == .debt
                     ? String(localized: "Ce qu’il te manque sur tes quatorze dernières nuits. Au-dessus de \(SteelBodyWords.minutes(usual.high)), essaie d’en rattraper.")
                     : String(localized: "D’habitude, entre \(SteelSleepWords.says(usual.low, measure.key)) et \(SteelSleepWords.says(usual.high, measure.key)) : huit de tes nuits sur dix, sur trois mois."))
-                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
+                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
             }
         }
         .task { if let name = measure.seriesName, let read = await store.year(of: name) { withAnimation(.smooth) { points = read } } }

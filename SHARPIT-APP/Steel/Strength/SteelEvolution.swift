@@ -48,7 +48,7 @@ struct SteelEvolution: View {
     private func stop(at x: CGFloat, wide width: CGFloat) {
         let near = Self.nearest(to: (x - Self.margin) / max(1, width - 2 * Self.margin), in: points)
         guard near != place else { return }
-        SharpitHaptics.play(.notch(major: false))
+        SharpitHaptics.play(.point)
         withAnimation(.snappy(duration: 0.22)) { read = points[near].date }
     }
 

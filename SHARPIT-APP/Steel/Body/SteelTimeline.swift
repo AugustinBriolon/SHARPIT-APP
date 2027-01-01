@@ -51,7 +51,7 @@ nonisolated struct SteelTimelineCut: Equatable, Sendable {
     var mean: Double? { known.isEmpty ? nil : known.reduce(0, +) / Double(known.count) }
 }
 
-/// One measure through time: how far back is chosen under it, a finger slid along reads any point and leaves
+/// One measure through time: how far back is chosen over it, a finger slid along reads any point and leaves
 /// the graph as it was, and where a day has its own page, the point touched opens it.
 struct SteelTimeline: View {
     enum Look { case line, bars }
@@ -81,13 +81,14 @@ struct SteelTimeline: View {
     var body: some View {
         let cut = SteelTimelineCut(points, span: span), spans = SteelSpan.offered(since: points.first?.date)
         VStack(alignment: .leading, spacing: 10) {
+            // Chosen before it is read: under the graph, it was not looked for there (the athlete, 2027-01-01).
+            if spans.count > 1 {
+                Picker("Durée", selection: reach ?? $own) { ForEach(spans) { Text($0.name).tag($0) } }
+                    .pickerStyle(.segmented).padding(.bottom, SharpitSpacing.xs)
+            }
             head(cut)
             graph(cut)
             SteelAxis(ticks: ticks(cut))
-            if spans.count > 1 {
-                Picker("Durée", selection: reach ?? $own) { ForEach(spans) { Text($0.name).tag($0) } }
-                    .pickerStyle(.segmented).padding(.top, SharpitSpacing.xs)
-            }
         }
         .onChange(of: span) { finger = nil }
         // A point touched that has no page is read for a moment.
@@ -146,7 +147,8 @@ struct SteelTimeline: View {
                 .transition(.opacity)
                 .contentShape(.rect)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                .gesture(DragGesture(minimumDistance: 6).onChanged { touch in point(at: touch.location.x, in: cut) }.onEnded { _ in rest() })
+                // Sideways only: a finger going up or down from the graph scrolls the page.
+                .gesture(SteelReadingPan { x in if let x { point(at: x, in: cut) } else { rest() } })
                 .simultaneousGesture(SpatialTapGesture().onEnded { touch in
                     point(at: touch.location.x, in: cut)
                     open(cut)
@@ -162,7 +164,7 @@ struct SteelTimeline: View {
         let place = min(cut.slots.count - 1, max(0, Int((x / max(1, width) * CGFloat(cut.slots.count)).rounded(.down))))
         guard place != finger else { return }
         finger = place
-        SharpitHaptics.play(.notch(major: false))
+        SharpitHaptics.play(.point)
     }
 
     private func rest() { withAnimation(.snappy) { finger = nil } }

@@ -82,7 +82,7 @@ struct SteelRecordsPage: View {
 
     private func pick(_ place: Int, of marks: [Mark]) {
         guard place != index, marks.indices.contains(place) else { return }
-        SharpitHaptics.play(.notch(major: false))
+        SharpitHaptics.play(.point)
         withAnimation(.snappy(duration: 0.24)) { index = place }
     }
 

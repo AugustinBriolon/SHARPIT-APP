@@ -33,7 +33,7 @@ struct SteelSleepPage: View {
         ) { page($0) }
         .steelPush(item: $opened) { opened in
             switch opened {
-            case .measure(let measure, let day): SteelSleepMeasurePage(store: store, measure: measure, day: day)
+            case .measure(let measure, let day, let swing): SteelSleepMeasurePage(store: store, measure: measure, day: day, swing: swing)
             case .marker(let key): SteelMarkerPage(store: store, key: key)
             }
         }
@@ -43,7 +43,7 @@ struct SteelSleepPage: View {
 
     /// The page of a measure touched: the heart already has one.
     enum Opened: Hashable {
-        case measure(V1SleepMeasure, day: String)
+        case measure(V1SleepMeasure, day: String, swing: Double?)
         case marker(V1HealthMarker.Key)
     }
 
@@ -54,13 +54,13 @@ struct SteelSleepPage: View {
             SteelSides(lift: 28) {
             SteelAnswer(value: SteelBodyWords.minutes(minutes), of: String(localized: "sur \(SteelBodyWords.minutes(sleep.targetMin))"), glow: .sky) {
                 let said = SteelSleepWords.night(sleep)
-                SteelWhy(lead: said.lead, word: said.word, reasons: reasons(sleep), size: 19)
+                SteelWhy(lead: said.lead, word: said.word, reasons: reasons(sleep), facts: facts(sleep), size: 19)
             }
             night(sleep).padding(.top, SharpitSpacing.md)
             tonight(sleep)
             } trailing: {
                 if let reading = sleep.reading {
-                    trends(reading, day: sleep.trainingDayId)
+                    trends(reading, day: sleep.trainingDayId, swing: sleep.regularityMin)
                     weights(reading)
                 } else {
                     habits(sleep)
@@ -90,30 +90,20 @@ struct SteelSleepPage: View {
         return String(localized: "Nuit du \(first) au \(SteelSeasonWords.day(morning))")
     }
 
+    /// Two lines at most, then the night in three figures: a list of eight was not read (the athlete, 2027-01-01).
+    /// What the page says itself lower down is not said here.
     private func reasons(_ sleep: V1SleepResponse) -> [(name: String, detail: String)] {
         [
             sleep.targetDeltaMin.map { delta in
-                (abs(delta) < 10 ? String(localized: "Ton objectif est tenu") : delta < 0 ? String(localized: "\(SteelBodyWords.minutes(-delta)) de moins que ton objectif") : String(localized: "\(SteelBodyWords.minutes(delta)) de plus que ton objectif"),
-                 String(localized: "\(SteelBodyWords.minutes(sleep.targetMin)) visées"))
+                (abs(delta) < 10 ? String(localized: "Ton objectif est tenu") : delta < 0 ? String(localized: "\(SteelBodyWords.minutes(-delta)) de moins que ton objectif") : String(localized: "\(SteelBodyWords.minutes(delta)) de plus que ton objectif"), "")
             },
-            facts(sleep),
-            sleep.stages.awakeMin.flatMap { awake in awake >= 20 ? (String(localized: "\(SteelBodyWords.minutes(awake)) éveillé"), String(localized: "Une fois couché")) : nil },
-            sleep.bedtimeMin.map { bed in
-                (String(localized: "Couché à \(SteelBodyWords.clock(bed))"), sleep.recommendedBedtimeMin.map { String(localized: "\(SteelBodyWords.clock($0)) conseillé") } ?? String(localized: "L’heure lue par ta montre"))
-            },
-            sleep.reading == nil ? nil : sleep.regularityMin.map { swing in
-                (String(localized: "Coucher à ± \(SteelBodyWords.minutes(swing))"), swing <= 43 ? String(localized: "Régulier sur deux semaines") : String(localized: "Il change beaucoup sur deux semaines"))
-            },
-            sleep.score.map { score in
-                (String(localized: "\(Int(score.rounded())) sur 100"), sleep.averages.score.map { String(localized: "\(Int($0.rounded())) en moyenne sur sept nuits") } ?? String(localized: "La note de cette nuit"))
-            },
-        ].compactMap(\.self) + sleep.insights.map { ($0.title, $0.detail) }
+            sleep.stages.awakeMin.flatMap { awake in awake >= 20 ? (String(localized: "\(SteelBodyWords.minutes(awake)) éveillé, une fois couché"), "") : nil },
+        ].compactMap(\.self)
     }
 
-    /// « 8 h 37 au lit », « 89 % du temps endormi, 3 réveils ».
-    private func facts(_ sleep: V1SleepResponse) -> (name: String, detail: String)? {
-        let figures = SteelNightFigures.facts(sleep, wakings: store.courses[sleep.trainingDayId]?.wakings).map { "\($0.value) \($0.name)" }
-        return figures.first.map { ($0, figures.dropFirst().joined(separator: ", ")) }
+    private func facts(_ sleep: V1SleepResponse) -> [(value: String, name: String)] {
+        let figures = SteelNightFigures.facts(sleep, wakings: nil)
+        return figures + [sleep.score.map { ("\(Int($0.rounded()))", String(localized: "sur 100")) }].compactMap(\.self)
     }
 
     @ViewBuilder
@@ -191,22 +181,20 @@ struct SteelSleepPage: View {
     // MARK: - Against the athlete's own months
 
     @ViewBuilder
-    private func trends(_ reading: V1SleepReading, day: String) -> some View {
+    private func trends(_ reading: V1SleepReading, day: String, swing: Double?) -> some View {
         let measures = reading.measures.filter { $0.key != .unknown }
         if !measures.isEmpty {
-            SteelPart(title: String(localized: "Face à ton habitude"), trailing: String(localized: "1 mois")) {
-                ForEach(measures) { measure in
-                    Button { opened = opening(measure, day: day) } label: { SteelSleepTrend(measure: measure, isLast: measure == measures.last) }.buttonStyle(.sharpitPressable)
-                }
+            SteelPart(title: String(localized: "Face à ton habitude")) {
+                SteelSleepAgainst(measures: measures) { opened = opening($0, day: day, swing: swing) }
             }
         }
     }
 
-    private func opening(_ measure: V1SleepMeasure, day: String) -> Opened {
+    private func opening(_ measure: V1SleepMeasure, day: String, swing: Double?) -> Opened {
         switch measure.key {
         case .hrv where store.marker(.hrv) != nil: .marker(.hrv)
         case .restingHr where store.marker(.restingHr) != nil: .marker(.restingHr)
-        default: .measure(measure, day: day)
+        default: .measure(measure, day: day, swing: measure.key == .bedtime ? swing : nil)
         }
     }
 
@@ -257,29 +245,31 @@ struct SteelSleepPage: View {
     private func settings(_ sleep: V1SleepResponse?) -> some View {
         if let profile = store.profile {
             let kept = profile.sleepTargetMinutes ?? Int(sleep?.targetMin ?? 480)
-            SteelPart(title: String(localized: "Tes réglages")) {
-                Button {
-                    aim = kept / 5
-                    isAiming = true
-                } label: { SteelSetting(name: String(localized: "Sommeil visé"), value: SteelWords.duration(isAiming ? aim * 5 : kept)) }
-                    .buttonStyle(.sharpitPressable)
+            SteelPart(title: String(localized: "Ton objectif")) {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Tu vises"), size: 19)
+                    GlassWord(SteelWords.duration(isAiming ? aim * 5 : kept), size: 19) {
+                        aim = kept / 5
+                        isAiming = true
+                    }
                     .steelRule(String(localized: "Ton sommeil visé"), value: $aim, in: 60...132, unit: .fiveMinutes, isPresented: $isAiming)
                     .onChange(of: isAiming) { _, isOpen in if !isOpen, aim != kept / 5 { store.aim(sleepMinutes: aim * 5) } }
-                bedtime(profile)
+                    SteelSentence(String(localized: "de sommeil,"), size: 19)
+                    SteelSentence(String(localized: "au lit à"), size: 19)
+                    bedtime(profile)
+                }
+                .padding(.top, SharpitSpacing.xs)
             }
         }
     }
 
     /// A bedtime of one's own; without one, SharpIt works it out each evening.
     private func bedtime(_ profile: V1AthleteProfile) -> some View {
-        Button {
+        GlassWord(((unsent ?? profile.sleepBedtimeTargetMin).map { SteelBodyWords.clock(Double($0)) } ?? String(localized: "l’heure conseillée")) + ".", size: 19) {
             bed = SleepTargetFormat.date(fromMinutes: profile.sleepBedtimeTargetMin ?? 1_350)
             hadBed = profile.sleepBedtimeTargetMin != nil
             isSettingBed = true
-        } label: {
-            SteelSetting(name: String(localized: "Heure de coucher"), value: (unsent ?? profile.sleepBedtimeTargetMin).map { SteelBodyWords.clock(Double($0)) } ?? String(localized: "conseillée"))
         }
-        .buttonStyle(.sharpitPressable)
         .steelPopover(isPresented: $isSettingBed, width: 300) {
             VStack(spacing: 12) {
                 DatePicker("Ton heure de coucher", selection: Binding(get: { bed }, set: { (bed, unsent) = ($0, SleepTargetFormat.minutes(from: $0)) }), displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()

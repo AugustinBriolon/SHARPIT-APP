@@ -134,6 +134,12 @@ nonisolated enum SteelRoom {
         let under = height - foot - word.maxY, over = word.minY - head
         return under >= panel || under >= over ? .top : .bottom
     }
+
+    /// The most a panel may take on the side it opens on.
+    static func tallest(of word: CGRect, in height: CGFloat) -> CGFloat {
+        let room = edge(of: word, in: height) == .top ? height - foot - word.maxY : word.minY - head
+        return max(240, room)
+    }
 }
 
 private struct SteelHeadMenu: ViewModifier {
@@ -151,6 +157,22 @@ extension EnvironmentValues {
     @Entry var steelIsBeside = false
     /// The page came by a turn: its drawings stand complete, none is traced again.
     @Entry var steelIsTurned = false
+}
+
+/// As tall as what it holds, up to the room there is: past it, what it holds is told how little it has, and slides. Cut by
+/// the screen, the last lines of a long panel could not be read at all (the athlete, 2027-01-01).
+private struct SteelPanelRoom: Layout {
+    let tallest: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let panel = subviews.first else { return .zero }
+        let size = panel.sizeThatFits(.init(width: proposal.width, height: nil))
+        return CGSize(width: size.width, height: min(size.height, tallest))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
+    }
 }
 
 private struct SteelPopover<Panel: View>: ViewModifier {
@@ -171,9 +193,13 @@ private struct SteelPopover<Panel: View>: ViewModifier {
                 return [word.minY, word.maxY]
             } action: { place.word = CGRect(x: 0, y: $0[0], width: 0, height: $0[1] - $0[0]) }
             .popover(isPresented: $isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: isPresented ? SteelRoom.edge(of: place.word, in: screen) : .top) {
-                panel()
+                SteelPanelRoom(tallest: SteelRoom.tallest(of: place.word, in: screen)) {
+                    ViewThatFits(in: .vertical) {
+                        panel().frame(width: width)
+                        ScrollView { panel().frame(width: width) }.scrollBounceBehavior(.basedOnSize)
+                    }
+                }
                     .frame(width: width)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(SharpitColor.foreground)
                     .presentationCompactAdaptation(.popover)
             }
