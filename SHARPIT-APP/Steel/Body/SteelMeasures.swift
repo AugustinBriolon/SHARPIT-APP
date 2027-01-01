@@ -91,13 +91,7 @@ struct SteelBlood: View {
     private func note(_ text: String) -> some View { Text(text).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
 
     private func ring(_ reading: SteelBloodReading) -> some View {
-        SteelBloodRing(isOutside: reading.marks).frame(width: 128, height: 128)
-            .overlay {
-                VStack(spacing: 0) {
-                    (Text(verbatim: "\(reading.held - reading.outside.count)").font(SteelType.fixed(26, weight: .semibold)) + Text(verbatim: " / \(reading.held)").font(SteelType.fixed(16)).foregroundStyle(SharpitColor.slate)).monospacedDigit()
-                    Text("dans la plage").font(SteelType.fixed(12)).foregroundStyle(SharpitColor.slate)
-                }
-            }
+        SteelBloodRing(reading: reading).frame(width: 128, height: 128)
     }
 
     @ViewBuilder
@@ -143,23 +137,45 @@ nonisolated struct SteelBloodReading {
     }
 }
 
-/// An arc a result, as many as were logged.
-private struct SteelBloodRing: View {
+/// An arc a result, as many as were logged, and how many stand in their range. Large, it opens the test's own page.
+struct SteelBloodRing: View {
+    let reading: SteelBloodReading
+    var isLarge = false
+    @State private var isDrawn = false
+
+    var body: some View {
+        SteelBloodArcs(isOutside: reading.marks, shown: isDrawn ? 1 : 0)
+            .overlay {
+                VStack(spacing: 0) {
+                    (Text(verbatim: "\(reading.held - reading.outside.count)").font(SteelType.fixed(isLarge ? 56 : 26, weight: .semibold)) + Text(verbatim: " / \(reading.held)").font(SteelType.fixed(isLarge ? 26 : 16)).foregroundStyle(SharpitColor.slate)).monospacedDigit()
+                    Text("dans la plage").font(SteelType.fixed(isLarge ? 16 : 12)).foregroundStyle(SharpitColor.slate)
+                }
+            }
+            .steelSeen { withAnimation(SharpitMotion.gated(.easeOut(duration: 1.1))) { isDrawn = true } }
+            .accessibilityElement(children: .combine)
+    }
+}
+
+private struct SteelBloodArcs: View, Animatable {
     let isOutside: [Bool]
+    var shown: Double
+    var animatableData: Double { get { shown } set { shown = newValue } }
 
     var body: some View {
         SteelLitCanvas { context, size in
-            let count = isOutside.count, centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = size.width / 2 - 9
-            let wide: CGFloat = count < 24 ? 7.5 : 4.6, turn = 2 * Double.pi / Double(max(1, count))
+            let count = isOutside.count, scale = size.width / 128, centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = size.width / 2 - 9 * scale
+            let wide = (count < 24 ? 7.5 : 4.6) * scale, turn = 2 * Double.pi / Double(max(1, count))
             // Round ends reach half a line past the arc on both sides.
-            let gap = min(turn * 0.8, Double((wide + 3) / radius))
+            let gap = min(turn * 0.8, Double((wide + 3 * scale) / radius))
             for (index, isOut) in isOutside.enumerated() {
+                let here = min(1, max(0, shown * Double(count) - Double(index)))
+                guard here > 0 else { break }
                 let from = -Double.pi / 2 + turn * Double(index) + gap / 2, to = from + max(0.01, turn - gap), ink = isOut ? SteelInk.flame : .rose
                 var arc = Path()
-                arc.addArc(center: centre, radius: radius + (isOut ? 4 : 0), startAngle: .radians(from), endAngle: .radians(to), clockwise: false)
+                arc.addArc(center: centre, radius: radius + (isOut ? 4 * scale : 0), startAngle: .radians(from), endAngle: .radians(to), clockwise: false)
                 var lit = context
-                if isOut { lit.addFilter(.shadow(color: ink.color.opacity(0.65), radius: 5)) }
-                lit.stroke(arc, with: .color(ink.color.opacity(isOut ? 1 : 0.45 + 0.5 * Double(index) / Double(count))), style: StrokeStyle(lineWidth: isOut ? max(wide, 7) : wide, lineCap: .round))
+                if isOut { lit.addFilter(.shadow(color: ink.color.opacity(0.65), radius: 5 * scale)) }
+                lit.stroke(arc, with: .color(ink.color.opacity(here * (isOut ? 1 : 0.45 + 0.5 * Double(index) / Double(count)))), style: StrokeStyle(lineWidth: isOut ? max(wide, 7 * scale) : wide, lineCap: .round))
             }
         }
         .accessibilityHidden(true)

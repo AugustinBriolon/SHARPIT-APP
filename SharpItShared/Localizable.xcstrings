@@ -58784,22 +58784,6 @@
         }
       }
     },
-    "%lld à surveiller." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld to watch."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld à surveiller."
-          }
-        }
-      }
-    },
     "+ %@ de dette" : {
       "localizations" : {
         "en" : {
@@ -60780,22 +60764,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout est"
-          }
-        }
-      }
-    },
-    "Tout va," : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All good,"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout va,"
           }
         }
       }
@@ -86220,6 +86188,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "2,3 kg de plus en 28 jours. Deux pesées ne font pas une tendance : l’eau compte aussi."
+          }
+        }
+      }
+    },
+    "1 hors plage." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 out of range."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 hors plage."
+          }
+        }
+      }
+    },
+    "%lld hors plage." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld out of range."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld hors plage."
           }
         }
       }

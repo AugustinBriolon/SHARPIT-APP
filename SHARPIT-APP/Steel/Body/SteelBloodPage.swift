@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A blood test: what deserves a look first, one marker through time, then the rest. A marker touched is
+/// A blood test: the ring of its results, what deserves a look first, one marker through time, then the rest. A marker touched is
 /// explained in a sheet.
 struct SteelBloodPage: View {
     let store: SteelBodyStore
@@ -17,10 +17,17 @@ struct SteelBloodPage: View {
     private var test: V1BloodTest? { tests.first { $0.id == testId } ?? tests.first }
 
     var body: some View {
-        SteelLeaf(small: test.map { String(localized: "Prise de sang du \(SteelSeasonWords.day($0.sampledAt))") } ?? String(localized: "Analyses de sang")) {
+        SteelLeaf(small: test.map { String(localized: "Prise de sang du \(SteelSeasonWords.day($0.sampledAt))") } ?? String(localized: "Analyses de sang"), sky: .rose) {
             if let test {
-                let results = Self.ordered(test.results)
-                sentence(test).steelHead(choices(test)).padding(.top, SharpitSpacing.xs)
+                let results = Self.ordered(test.results), reading = SteelBloodReading(results)
+                if reading.held > 0 { SteelBloodRing(reading: reading, isLarge: true).frame(width: 264, height: 264).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.md).id(test.id) }
+                // Its own width where it holds on one line, so that it stands under the ring.
+                ViewThatFits(in: .horizontal) {
+                    sentence(test).fixedSize()
+                    sentence(test)
+                }
+                .frame(maxWidth: .infinity).steelHead(choices(test)).padding(.top, SharpitSpacing.md)
+                if let caution = reading.caution { Text(caution).font(SteelType.note).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 330).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xs) }
                 SteelPairs { ForEach(results.prefix(6), id: \.markerKey) { rule($0) } }.padding(.top, SharpitSpacing.lg)
                 history(results).padding(.top, SharpitSpacing.xl)
                 sport
@@ -66,8 +73,8 @@ struct SteelBloodPage: View {
     private func sentence(_ test: V1BloodTest) -> some View {
         let outside = test.results.filter { BloodMarkerReadout.isOutOfRange($0.status) }
         return SteelWhy(
-            lead: outside.isEmpty ? String(localized: "Tout est") : String(localized: "Tout va,"),
-            word: outside.isEmpty ? String(localized: "dans la plage.") : String(localized: "\(outside.count) à surveiller."),
+            lead: outside.isEmpty ? String(localized: "Tout est") : "",
+            word: outside.isEmpty ? String(localized: "dans la plage.") : outside.count == 1 ? String(localized: "1 hors plage.") : String(localized: "\(outside.count) hors plage."),
             reasons: outside.map { (Self.name($0.markerKey), String(localized: "\(BloodMarkerReadout.value($0.value, unit: $0.unit)), le labo attend \(BloodMarkerReadout.reference(low: $0.refLow, high: $0.refHigh))")) }
         )
     }
@@ -85,7 +92,7 @@ struct SteelBloodPage: View {
     private func rule(_ result: V1BloodTest.Result) -> some View {
         Button { touched = SteelBloodTouched(key: result.markerKey, result: result) } label: {
             if let seat = Self.seat(result) {
-                SteelWideRule(name: Self.name(result.markerKey), value: result.value.formatted(), note: Self.note(result), place: seat.place, usual: seat.usual, ink: BloodMarkerReadout.isOutOfRange(result.status) ? .gold : .moss)
+                SteelWideRule(name: Self.name(result.markerKey), value: result.value.formatted(), note: Self.note(result), place: seat.place, usual: seat.usual, ink: BloodMarkerReadout.isOutOfRange(result.status) ? .flame : .rose)
             } else {
                 SteelFigure(name: Self.name(result.markerKey), value: result.value.formatted())
             }
@@ -131,7 +138,7 @@ struct SteelBloodPage: View {
                     })
                     SteelSentence(String(localized: "dans le temps."), size: 19)
                 }
-                SteelCurve(values: points.map(\.value), ink: .gold, aim: points.last.flatMap { $0.refLow ?? $0.refHigh }).frame(height: 110).padding(.top, SharpitSpacing.md)
+                SteelCurve(values: points.map(\.value), ink: .rose, aim: points.last.flatMap { $0.refLow ?? $0.refHigh }).frame(height: 110).padding(.top, SharpitSpacing.md)
                 if let first = points.first, let last = points.last {
                     SteelEnds(from: "\(first.value.formatted()), \(SteelBodyWords.shortDay(first.date))", to: "\(last.value.formatted()), \(SteelBodyWords.shortDay(last.date))").padding(.top, SharpitSpacing.xxs)
                 }

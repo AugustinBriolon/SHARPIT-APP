@@ -14,7 +14,7 @@ On Santé each figure of a chapter opened a page of its own: the weight, the pul
 
 1. **The weight, the heart and the age open whole** (`SteelChapter.open`): one arrow, no way in on their figures. The day keeps its six ways in, having no page of its own.
 2. **Each page holds every measure its chapter names.** The weight has its two fats, the heart its variability and its breath at night (`SteelStrip`, as wide as the page and low), the age the VO₂max and the blood. A VO₂max has one reading, so a rule and no curve. Only the blood has a page under this one: it can hold much.
-3. **The blood follows what was logged** (`SteelBloodReading`, tested): an arc a result for which the lab gave a range, those outside it named. Nothing is said to be missing; the age of the blood shows only when a test can give it.
+3. **The blood follows what was logged** (`SteelBloodReading`, tested): an arc a result for which the lab gave a range, those outside it named. Nothing is said to be missing; the age of the blood shows only when a test can give it. The same ring, large, opens the page of the test (`SteelBloodRing`), where « 2 hors plage » replaces « tout va, 2 à surveiller ».
 4. **A sentence goes no further than its source.**
    - A watch misreads the VO₂max by 7 % or more ([Fenix 6, 2025](https://pubmed.ncbi.nlm.nih.gov/39797066/)), several years of age at this slope: « fairly sure » is gone, the page says « give or take several years ».
    - The pulse spares two years at most by our own rule, and the page says so.
