@@ -19,6 +19,8 @@ The journal asked some twenty-three questions, a switch a line. Over ninety days
 5. **« Le reste, c’est non » answers all that was left**, and can be taken back. It shows once one answer was given: a day nobody opened must not fill with « no ».
 6. **What is taken on the same days is stuck in one touch**, read in the days this iPhone keeps (five at least, 85 % alike). Nothing is offered before that.
 7. **Amounts are rounds of glass**, and a drink fills its own. What the watch counted is stamped, not stuck; what it said nothing of is not shown.
+8. **Nothing moves while a value is set** (the athlete's recording, the same evening). « Ta page est vide » is written on the paper: under it, the page went up at the first drop of water, the panel changed size and its rule went back to zero. A panel now keeps the room it opened with (`SteelPopover`), and the three amounts share one short panel, its figure large and kept live.
+9. **An action stands in one place.** The effects and the choice of stickers are in the page's « … » only.
 
 ## Consequences
 

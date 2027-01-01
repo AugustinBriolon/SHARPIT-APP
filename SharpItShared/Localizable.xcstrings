@@ -86704,22 +86704,6 @@
         }
       }
     },
-    "sur ton sommeil et ta récupération" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on your sleep and your recovery"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur ton sommeil et ta récupération"
-          }
-        }
-      }
-    },
     "La page du jour" : {
       "localizations" : {
         "en" : {
@@ -86780,6 +86764,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coller %@"
+          }
+        }
+      }
+    },
+    "Un quart d’heure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A quarter of an hour"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un quart d’heure"
+          }
+        }
+      }
+    },
+    "Une demi-heure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half an hour"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une demi-heure"
+          }
+        }
+      }
+    },
+    "Une heure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An hour"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une heure"
+          }
+        }
+      }
+    },
+    "Deux heures" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two hours"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux heures"
           }
         }
       }

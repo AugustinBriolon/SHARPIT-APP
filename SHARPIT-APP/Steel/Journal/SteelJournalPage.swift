@@ -26,6 +26,8 @@ struct SteelJournalPage: View {
     @State private var leaf: Leaf?
     @State private var amount: Amount?
     @State private var value = 0
+    /// When the last panel was closed.
+    @State private var closed: Date?
     /// What one touch said no to, for a second to take back.
     @State private var refused: (day: String, ids: [String])?
 
@@ -68,7 +70,6 @@ struct SteelJournalPage: View {
             } trailing: {
                 sheets(day)
                 counted(day)
-                links.padding(.top, SharpitSpacing.xl)
             }
         }
     }
@@ -80,12 +81,9 @@ struct SteelJournalPage: View {
     private func notebook(_ day: JournalDayRead, isShown: Bool) -> some View {
         let all = families.flatMap(\.stickers), stuck = all.filter { day.entry.state(of: $0.id) == .yes }
         return VStack(spacing: 0) {
-            SteelNotebook(day: day.entry.trainingDayId, stickers: stuck, takeAway: isShown ? { store.set(factorId: $0, to: .unset) } : nil)
+            SteelNotebook(day: day.entry.trainingDayId, stickers: stuck, invites: !all.isEmpty, takeAway: isShown ? { store.set(factorId: $0, to: .unset) } : nil)
             if all.isEmpty {
                 SteelSentence(String(localized: "Choisis ce que tu veux suivre."), size: 26).padding(.top, SharpitSpacing.xl)
-            } else if !day.entry.hasAnyAnswer {
-                SteelSentence(String(localized: "Ta page est vide."), size: 26).padding(.top, SharpitSpacing.xl)
-                Text("Touche un autocollant, il vient s’y coller.").font(SteelType.font(16)).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).padding(.top, SharpitSpacing.xxs)
             }
         }
         .frame(maxWidth: .infinity)
@@ -102,14 +100,14 @@ struct SteelJournalPage: View {
             if store.prefs.isEnabled("metric_hydration") {
                 // Two litres fill it.
                 SteelAmountRound(name: String(localized: "Eau"), emoji: "💧", value: water > 0 ? SteelJournalWords.litres(water) : nil, level: Double(water) / 2_000 * 0.9, drink: [SteelInk.sky.color.mix(with: .white, by: 0.3), SteelInk.sky.color]) { ask(.water, at: water / 50) }
-                    .steelPopover(isPresented: shown(.water, isShown), width: 330) { panel(.hydration, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
+                    .steelPopover(isPresented: shown(.water, isShown), width: 330) { panel(.hydration, name: String(localized: "Ce que tu as bu"), to: 6_000, mark: 50, unit: .fiftyMillilitres, words: SteelJournalWords.litres, keep: store.setHydration) }
                     .frame(maxWidth: .infinity)
             }
             if store.prefs.isEnabled("metric_caffeine") {
                 SteelAmountRound(name: String(localized: "Café"), emoji: "☕️", value: coffee > 0 ? "\(coffee) mg" : nil, level: Double(coffee) / 400 * 0.9, drink: [Color(red: 0.56, green: 0.37, blue: 0.22), Color(red: 0.33, green: 0.19, blue: 0.09)]) { ask(.coffee, at: coffee / 10) }
                     .steelPopover(isPresented: shown(.coffee, isShown), width: 330) {
                         VStack(spacing: 0) {
-                            panel(.caffeine, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
+                            panel(.caffeine, name: String(localized: "Ta caféine en milligrammes"), to: 1_000, mark: 10, unit: .tens, words: { "\($0) mg" }, keep: store.setCaffeine)
                             lastCoffee
                         }
                     }
@@ -117,7 +115,7 @@ struct SteelJournalPage: View {
             }
             if store.prefs.isEnabled("metric_driving") {
                 SteelAmountRound(name: String(localized: "Volant"), emoji: "🚗", value: entry.drivingMinutes.map { $0 == 0 ? String(localized: "aucun") : SteelWords.duration($0) }) { ask(.driving, at: (entry.drivingMinutes ?? 0) / 15) }
-                    .steelRule(String(localized: "Ton temps au volant"), value: $value, in: 0...64, unit: .quarterHours, isPresented: shown(.driving, isShown))
+                    .steelPopover(isPresented: shown(.driving, isShown), width: 330) { panel(.driving, name: String(localized: "Ton temps au volant"), to: 960, mark: 15, unit: .quarterHours, words: { $0 == 0 ? "0 h" : SteelWords.duration($0) }, keep: store.setDriving) }
                     .frame(maxWidth: .infinity)
             }
             if store.prefs.isEnabled("metric_mood") {
@@ -127,37 +125,42 @@ struct SteelJournalPage: View {
             }
         }
         .frame(maxWidth: 400).frame(maxWidth: .infinity)
-        .onChange(of: amount) { before, _ in if isShown, before == .driving { store.setDriving(value * 15) } }
     }
 
     private static func face(_ mood: String?) -> String {
         WellnessScore.allCases.first { WellnessDimension.mood.label(for: $0) == mood }.map(WellnessDimension.mood.emoji) ?? "🙂"
     }
 
-    private func ask(_ asked: Amount, at place: Int) { (value, amount) = (place, asked) }
+    /// Asked for while another panel was still closing, one never opened (the athlete's recording, 2027-01-01): it waits for it.
+    private func ask(_ asked: Amount, at place: Int) {
+        Task {
+            if let closed, case let wait = 0.5 - Date.now.timeIntervalSince(closed), wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            (value, amount) = (place, asked)
+        }
+    }
     /// A page beside the one shown must not open the same panel.
-    private func shown(_ asked: Amount, _ isShown: Bool) -> Binding<Bool> { Binding(get: { isShown && amount == asked }, set: { if !$0, amount == asked { amount = nil } }) }
+    private func shown(_ asked: Amount, _ isShown: Bool) -> Binding<Bool> { Binding(get: { isShown && amount == asked }, set: {
+        guard !$0, amount == asked else { return }
+        (amount, closed) = (nil, .now)
+    }) }
 
-    /// The rule, and the usual glasses or cups to add in one touch.
-    private func panel(
-        _ usual: JournalAmount, name: String, in range: ClosedRange<Int>, unit: SteelRuleScale.Unit, keep: @escaping (Int) -> Void, step: @escaping (Int) -> Int
-    ) -> some View {
-        SteelAmountPanel(name: name, value: $value, scale: SteelRuleScale(range: range, unit: unit), portions: usual.portions.map { ($0.label, usual.portionLabel($0), step($0.delta)) }, keep: keep)
+    private func panel(_ usual: JournalAmount, name: String, to most: Int, mark: Int, unit: SteelRuleScale.Unit, words: @escaping (Int) -> String, keep: @escaping (Int) -> Void) -> some View {
+        SteelAmountPanel(name: name, value: $value, scale: SteelRuleScale(range: 0...(most / mark), unit: unit), usual: usual, mark: mark, words: words, keep: keep)
     }
 
     /// A coffee at ten and one at four do not weigh the same on the night.
-    @ViewBuilder
     private var lastCoffee: some View {
-        if (store.entry.caffeineMg ?? 0) > 0 {
-            HStack {
-                Text("Le dernier").font(SteelType.label)
-                Spacer()
-                DatePicker("Dernier café", selection: Binding(get: {
-                    Calendar.current.date(byAdding: .minute, value: store.entry.caffeineMinute ?? 720, to: Calendar.current.startOfDay(for: .now)) ?? .now
-                }, set: { store.setCaffeineMinute(FoodEatenTime.minuteOfDay($0)) }), displayedComponents: .hourAndMinute).labelsHidden()
-            }
-            .padding(.horizontal, 20).padding(.bottom, 16)
+        let hasCoffee = (store.entry.caffeineMg ?? 0) > 0
+        return HStack {
+            Text("Le dernier").font(SteelType.label)
+            Spacer()
+            DatePicker("Dernier café", selection: Binding(get: {
+                Calendar.current.date(byAdding: .minute, value: store.entry.caffeineMinute ?? 720, to: Calendar.current.startOfDay(for: .now)) ?? .now
+            }, set: { store.setCaffeineMinute(FoodEatenTime.minuteOfDay($0)) }), displayedComponents: .hourAndMinute).labelsHidden()
         }
+        .padding(.horizontal, 20).padding(.bottom, 16)
+        // Its room is always kept: the panel must not grow under the finger.
+        .opacity(hasCoffee ? 1 : 0.3).disabled(!hasCoffee)
     }
 
     private var choices: [SteelChoice] {
@@ -203,61 +206,62 @@ struct SteelJournalPage: View {
     @ViewBuilder
     private func counted(_ day: JournalDayRead) -> some View {
         // What the watch said nothing of has nothing to show.
-        let lines = day.checklist.filter { $0.status != .unavailable }
+        let lines = day.checklist.filter(SteelSeal.holds)
         if !lines.isEmpty {
             SteelPart(title: String(localized: "Compté pour toi")) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: SharpitSpacing.xs, alignment: .top)], spacing: SharpitSpacing.md) { ForEach(lines) { SteelSeal(line: $0) } }.padding(.top, SharpitSpacing.sm)
             }
         }
     }
-
-    private var links: some View {
-        VStack(spacing: 0) {
-            if effects != nil {
-                Button { leaf = .effects } label: { SteelItem(String(localized: "Ce que ça change"), note: String(localized: "sur ton sommeil et ta récupération"), opens: true) }
-            }
-            Button { leaf = .signals } label: { SteelItem(String(localized: "Choisir mes autocollants"), opens: true) }
-        }
-        .buttonStyle(.sharpitPressable)
-    }
 }
 
-/// An amount: slid on the rule, or added a glass at a time.
+/// An amount: slid on the rule, or added a glass at a time. Short, so that it always fits whole beside its round.
 private struct SteelAmountPanel: View {
     let name: String
     @Binding var value: Int
     let scale: SteelRuleScale
-    let portions: [(name: String, amount: String, step: Int)]
+    let usual: JournalAmount
+    /// What a mark of the rule is worth, in the amount's own unit.
+    let mark: Int
+    let words: (Int) -> String
     let keep: (Int) -> Void
-    /// The portion just added, for its sign to answer.
+    /// The portion just added, for its picture to answer.
     @State private var added: String?
     @State private var adds = 0
 
+    /// The same picture each time: it grows with what it adds.
+    private var isSame: Bool { Set(usual.portions.map(\.symbol)).count == 1 }
+
     var body: some View {
         VStack(spacing: 6) {
-            Text(verbatim: scale.words(value)).font(SteelType.font(34, weight: .semibold, relativeTo: .largeTitle)).tracking(-0.8).monospacedDigit()
+            Text(words(value * mark)).font(SteelType.font(34, weight: .semibold, relativeTo: .largeTitle)).tracking(-0.8).monospacedDigit()
                 .contentTransition(.numericText(value: Double(value))).padding(.top, SharpitSpacing.md).accessibilityHidden(true)
             SteelRule(name: name, value: $value, scale: scale)
-            ForEach(portions, id: \.name) { portion in
-                Button {
-                    added = portion.name
-                    adds += 1
-                    withAnimation(SharpitMotion.gated(.spring(duration: 0.6, bounce: 0.18))) { value = scale.clamped(value + portion.step) }
-                } label: {
-                    HStack {
-                        Text(portion.name)
-                        Spacer()
-                        Text(portion.amount).foregroundStyle(SharpitColor.slate)
-                        Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(SteelInk.sky.color)
-                            .symbolEffect(.bounce, value: added == portion.name ? adds : 0)
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(Array(usual.portions.enumerated()), id: \.element.id) { index, portion in
+                    Button {
+                        added = portion.id
+                        adds += 1
+                        withAnimation(SharpitMotion.gated(.spring(duration: 0.6, bounce: 0.18))) { value = scale.clamped(value + portion.delta / mark) }
+                    } label: {
+                        VStack(spacing: 4) {
+                            if !portion.symbol.isEmpty {
+                                Text(portion.symbol).font(.system(size: isSame ? 14 + 4 * CGFloat(index) : 26)).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: 46).frame(height: 34, alignment: .bottom).keyframeAnimator(initialValue: 1.0, trigger: added == portion.id ? adds : 0) { $0.scaleEffect($1) } keyframes: { _ in
+                                    SpringKeyframe(1.3, duration: 0.12)
+                                    SpringKeyframe(1, duration: 0.3)
+                                }
+                            }
+                            Text(usual.portionLabel(portion)).font(SteelType.fixed(portion.symbol.isEmpty ? 16 : 12, weight: portion.symbol.isEmpty ? .medium : .regular)).foregroundStyle(portion.symbol.isEmpty ? Color.primary : SharpitColor.slate).lineLimit(1).fixedSize()
+                        }
+                        .frame(maxWidth: .infinity, minHeight: SharpitSpacing.minimumTouchTarget).contentShape(.rect)
                     }
-                    .font(SteelType.label).frame(minHeight: SharpitSpacing.minimumTouchTarget).contentShape(.rect)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(portion.label).accessibilityValue(usual.portionLabel(portion))
                 }
-                .buttonStyle(.plain)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 10)
         }
         .padding(.bottom, 14)
-        .onChange(of: value) { _, value in keep(value) }
+        .onChange(of: value) { _, value in keep(value * mark) }
     }
 }

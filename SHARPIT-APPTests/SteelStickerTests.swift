@@ -78,5 +78,9 @@ struct SteelStickerTests {
         #expect(SteelSeal.value("12 207 / 10 000") == "12 207")
         #expect(SteelSeal.value("41 min / ≥ 20 min") == "41 min")
         #expect(SteelSeal.value(nil) == nil)
+        func line(_ id: String, _ status: JournalAutoStatus, _ detail: String?) -> V1JournalAutoChecklistItem { .init(id: id, label: "Stress sous cible", status: status, detail: detail) }
+        #expect(SteelSeal.name(line("stress_ok", .done, nil)) == "Stress")
+        #expect(SteelSeal.holds(line("steps_10k", .missed, "6 280 / 10 000")) && !SteelSeal.holds(line("strength_20", .missed, "0 min / ≥ 20 min")))
+        #expect(!SteelSeal.holds(line("nap", .missed, "Aucune sieste")) && !SteelSeal.holds(line("sleep_target", .unavailable, "Données absentes")))
     }
 }

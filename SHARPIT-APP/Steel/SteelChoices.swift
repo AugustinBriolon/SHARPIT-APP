@@ -184,16 +184,29 @@ private struct SteelPopover<Panel: View>: ViewModifier {
 
     private final class Place {
         var word = CGRect.zero
+        var opened: CGRect?
+    }
+
+    /// The word as it stood when the panel opened. What is set in a panel may move the page under it: measured again, the
+    /// panel changed size under the finger and its rule went back to zero (the athlete's recording, 2027-01-01).
+    private var word: CGRect {
+        guard isPresented else {
+            place.opened = nil
+            return place.word
+        }
+        if place.opened == nil { place.opened = place.word }
+        return place.opened ?? place.word
     }
 
     func body(content: Content) -> some View {
-        content
+        let word = word
+        return content
             .onGeometryChange(for: [CGFloat].self) { proxy in
                 let word = proxy.frame(in: .global)
                 return [word.minY, word.maxY]
             } action: { place.word = CGRect(x: 0, y: $0[0], width: 0, height: $0[1] - $0[0]) }
-            .popover(isPresented: $isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: isPresented ? SteelRoom.edge(of: place.word, in: screen) : .top) {
-                SteelPanelRoom(tallest: SteelRoom.tallest(of: place.word, in: screen)) {
+            .popover(isPresented: $isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: isPresented ? SteelRoom.edge(of: word, in: screen) : .top) {
+                SteelPanelRoom(tallest: SteelRoom.tallest(of: word, in: screen)) {
                     ViewThatFits(in: .vertical) {
                         panel().frame(width: width)
                         ScrollView { panel().frame(width: width) }.scrollBounceBehavior(.basedOnSize)

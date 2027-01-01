@@ -89,6 +89,8 @@ final class SteelStickerPlaces {
 struct SteelNotebook: View {
     let day: String
     let stickers: [SteelSticker]
+    /// There is something to stick on it.
+    var invites = true
     /// Nil on a page only seen beside the one shown.
     let takeAway: ((String) -> Void)?
 
@@ -123,6 +125,14 @@ struct SteelNotebook: View {
         let shown = stickers + [held?.sticker].compactMap(\.self).filter { !stickers.contains($0) }
         ZStack(alignment: .topLeading) {
             paper
+            // Said on the paper itself: under it, the page went up as soon as anything was answered.
+            if invites, stickers.isEmpty, held == nil {
+                VStack(spacing: SharpitSpacing.xxs) {
+                    Text("Ta page est vide.").font(SteelType.fixed(19, weight: .semibold))
+                    Text("Touche un autocollant, il vient s’y coller.").font(SteelType.fixed(14)).foregroundStyle(SharpitColor.slate)
+                }
+                .multilineTextAlignment(.center).frame(width: 200).frame(maxWidth: .infinity, maxHeight: .infinity).transition(.opacity)
+            }
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, sticker in
                 let mine = held?.sticker.id == sticker.id ? held : nil
                 let centre = mine?.centre ?? self.centre(at: index, in: laid)

@@ -243,13 +243,28 @@ struct SteelSeal: View {
             .frame(width: 58, height: 58)
             VStack(spacing: 0) {
                 if let value = Self.value(line.detail) { Text(value).font(SteelType.font(14, weight: .semibold)).foregroundStyle(isDone ? Color.primary : SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.7) }
-                Text(line.label).font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(Self.name(line)).font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(line.label)
+        .accessibilityLabel(Self.name(line))
         .accessibilityValue([line.detail, isDone ? String(localized: "atteint") : String(localized: "pas atteint")].compactMap(\.self).joined(separator: ", "))
+    }
+
+    /// The lines worth a seal: what the watch did not say, or a session that was not done, has nothing to show.
+    nonisolated static func holds(_ line: V1JournalAutoChecklistItem) -> Bool {
+        line.status == .done || (line.status == .missed && value(line.detail)?.contains(/[1-9]/) == true)
+    }
+
+    /// Without the aim the server writes after it: « Pas (objectif) », « Stress sous cible ».
+    nonisolated static func name(_ line: V1JournalAutoChecklistItem) -> String {
+        switch line.id {
+        case "steps_10k": String(localized: "Pas")
+        case "stress_ok": String(localized: "Stress")
+        case "sleep_target": String(localized: "Sommeil")
+        default: line.label.components(separatedBy: " (").first ?? line.label
+        }
     }
 
     /// « 12 207 / 10 000 » : what was done, without what was aimed at.
