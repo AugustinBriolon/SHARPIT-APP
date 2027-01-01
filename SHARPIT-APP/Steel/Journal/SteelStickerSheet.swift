@@ -158,6 +158,8 @@ private struct SteelStickerCell: View {
 struct SteelAmountRound: View {
     let name: String
     let emoji: String
+    /// The morning's own face, in place of a picture.
+    var face: SteelMorningAnswers?
     /// Nil while nothing was said.
     let value: String?
     /// How full it stands, from 0 to 1.
@@ -175,6 +177,8 @@ struct SteelAmountRound: View {
                         SteelWave(level: min(0.94, level)).fill(LinearGradient(colors: drink, startPoint: .top, endPoint: .bottom))
                             .overlay { SteelWave(level: min(0.94, level), isLine: true).stroke(.white.opacity(0.55), lineWidth: 1.5) }
                             .clipShape(.circle).transition(.opacity)
+                    } else if let face {
+                        SteelMorningFace(face).frame(width: 46, height: 46)
                     } else {
                         Text(emoji).font(.system(size: 26))
                     }

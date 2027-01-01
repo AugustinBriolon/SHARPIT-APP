@@ -50,19 +50,29 @@ nonisolated private extension CGPoint {
     func distance(to other: CGPoint) -> CGFloat { hypot(x - other.x, y - other.y) }
 }
 
-/// Where the athlete stuck a sticker back by hand, in parts of the page. Kept on this iPhone: it means nothing elsewhere.
+/// Where the athlete stuck a sticker back by hand, in parts of the page. Kept on this iPhone: it means nothing elsewhere. Its
+/// names are answers of the journal: a protected file out of the backups, never the preferences.
 @Observable
 final class SteelStickerPlaces {
-    static let shared = SteelStickerPlaces()
-    static let storageKey = "steel.stickers.places"
+    static let shared: SteelStickerPlaces = {
+        let places = SteelStickerPlaces()
+        // shortcut: one evening's builds kept them in the preferences; drop this once the athlete's iPhone has run it.
+        if let old = UserDefaults.standard.data(forKey: "steel.stickers.places") {
+            if places.days.isEmpty { places.days = (try? JSONDecoder().decode([String: [String: [Double]]].self, from: old)) ?? [:] }
+            places.save()
+            UserDefaults.standard.removeObject(forKey: "steel.stickers.places")
+        }
+        return places
+    }()
+
     private static let kept = 60
 
     private var days: [String: [String: [Double]]]
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let file: URL
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        days = defaults.data(forKey: Self.storageKey).flatMap { try? JSONDecoder().decode([String: [String: [Double]]].self, from: $0) } ?? [:]
+    init(file: URL = URL.applicationSupportDirectory.appending(path: "SteelStickerPlaces.json")) {
+        self.file = file
+        days = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: [String: [Double]]].self, from: $0) } ?? [:]
     }
 
     func place(of id: String, on day: String) -> UnitPoint? {
@@ -75,12 +85,19 @@ final class SteelStickerPlaces {
         days[day, default: [:]][id] = place.map { [Double($0.x), Double($0.y)] }
         // The oldest pages go back to being laid on their own.
         for old in days.keys.sorted().dropLast(Self.kept) { days[old] = nil }
-        defaults.set(try? JSONEncoder().encode(days), forKey: Self.storageKey)
+        save()
+    }
+
+    private func save() {
+        // A place lost is laid again on its own: a write that fails is not worth a word.
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(days).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        BackupExclusion.exclude(file)
     }
 
     func erase() {
         days = [:]
-        defaults.removeObject(forKey: Self.storageKey)
+        try? FileManager.default.removeItem(at: file)
     }
 }
 
@@ -91,6 +108,8 @@ struct SteelNotebook: View {
     let stickers: [SteelSticker]
     /// There is something to stick on it.
     var invites = true
+    /// What moves on the page but is not taken off it: let go outside, it comes back.
+    var fixed: Set<String> = []
     /// Nil on a page only seen beside the one shown.
     let takeAway: ((String) -> Void)?
 
@@ -220,6 +239,7 @@ struct SteelNotebook: View {
     private func letGo() {
         guard let now = held, !now.isFalling else { return }
         guard !now.isOver else { return stick(back: false) }
+        guard !fixed.contains(now.sticker.id) else { return stick(back: true) }
         held?.isFalling = true
         places.put(now.sticker.id, at: nil, on: day)
         takeAway?(now.sticker.id)

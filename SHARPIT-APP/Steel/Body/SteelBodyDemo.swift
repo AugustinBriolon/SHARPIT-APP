@@ -36,6 +36,8 @@ enum SteelBodyDemo {
 
     static func store(context: ModelContext? = nil) -> SteelBodyStore {
         let day = SteelDemoBodyDay()
+        var services = services
+        if UserDefaults.standard.string(forKey: "SharpitSteelFace") != nil { services.wellness = SteelDemoWellness() }
         return SteelBodyStore(
             day: SteelDayStore(today: day, signals: day, nutrition: day, status: SteelDemoStatus(isSick: false), wellness: SteelDemoWellness(), tokenProvider: { "demo" }, modelContext: nil),
             services: services, tokenProvider: { "demo" }, modelContext: context

@@ -21,6 +21,9 @@ final class MorningWellnessStore {
     var notes = ""
     private(set) var picks: [WellnessDimension: WellnessScore] = [:]
 
+    /// What was sent last, for the day's journal to show at once.
+    private(set) var said: V1WellnessEntry?
+
     private let client: any WellnessServing
     private let tokenProvider: () async throws -> String
     @ObservationIgnored private var write: Task<Void, Never>?
@@ -88,10 +91,7 @@ final class MorningWellnessStore {
     }
 
     private func hydrate(from entry: V1WellnessEntry) {
-        picks[.mood] = WellnessScore(rawValue: entry.mood)
-        picks[.energy] = WellnessScore(rawValue: entry.energyLevel)
-        picks[.soreness] = WellnessSoreness.ui(fromDomain: entry.perceivedSoreness)
-        picks[.stress] = WellnessScore(rawValue: entry.stressLevel)
+        picks = entry.picks
         notes = entry.notes ?? ""
     }
 
@@ -120,6 +120,7 @@ final class MorningWellnessStore {
         )
 
         alreadyCompleted = true
+        said = entry
         // Sent behind the closing sheet, retried on a transient failure; the sheet is gone by
         // the time a write fails for good, so that is said in the app's toast.
         write = Task { [client, tokenProvider, trainingDayId, onSaved] in

@@ -79,9 +79,11 @@ struct SteelJournalPage: View {
     private var families: [SteelStickerFamily] { SteelStickerFamily.all(night: store.priorNightTrackables, day: store.dayTrackables, own: store.visibleCustomItems) }
 
     private func notebook(_ day: JournalDayRead, isShown: Bool) -> some View {
-        let all = families.flatMap(\.stickers), stuck = all.filter { day.entry.state(of: $0.id) == .yes }
+        let all = families.flatMap(\.stickers)
+        let morning = store.prefs.isEnabled("metric_mood") ? SteelMorningAnswers(checkin: day.checkin, moodLabel: day.moodLabel).map(SteelSticker.init) : nil
+        let stuck = [morning].compactMap(\.self) + all.filter { day.entry.state(of: $0.id) == .yes }
         return VStack(spacing: 0) {
-            SteelNotebook(day: day.entry.trainingDayId, stickers: stuck, invites: !all.isEmpty, takeAway: isShown ? { store.set(factorId: $0, to: .unset) } : nil)
+            SteelNotebook(day: day.entry.trainingDayId, stickers: stuck, invites: !all.isEmpty, fixed: [SteelSticker.morning], takeAway: isShown ? { store.set(factorId: $0, to: .unset) } : nil)
             if all.isEmpty {
                 SteelSentence(String(localized: "Choisis ce que tu veux suivre."), size: 26).padding(.top, SharpitSpacing.xl)
             }
@@ -120,15 +122,11 @@ struct SteelJournalPage: View {
             }
             if store.prefs.isEnabled("metric_mood") {
                 // The morning holds it, with what else was said then: told here alone, the coach never heard it.
-                SteelAmountRound(name: String(localized: "Humeur"), emoji: Self.face(day.moodLabel), value: day.moodLabel) { open(.morning(entry.trainingDayId)) }
+                SteelAmountRound(name: String(localized: "Humeur"), emoji: "🙂", face: SteelMorningAnswers(checkin: day.checkin, moodLabel: day.moodLabel), value: day.moodLabel) { open(.morning(entry.trainingDayId)) }
                     .frame(maxWidth: .infinity)
             }
         }
         .frame(maxWidth: 400).frame(maxWidth: .infinity)
-    }
-
-    private static func face(_ mood: String?) -> String {
-        WellnessScore.allCases.first { WellnessDimension.mood.label(for: $0) == mood }.map(WellnessDimension.mood.emoji) ?? "🙂"
     }
 
     /// Asked for while another panel was still closing, one never opened (the athlete's recording, 2027-01-01): it waits for it.

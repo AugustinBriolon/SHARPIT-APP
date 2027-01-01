@@ -88,9 +88,9 @@ final class SteelBodyStore {
         return JournalStore(
             client: services.journal, tokenProvider: tokenProvider, modelContext: modelContext,
             journalDays: dataDays.map { client in { @Sendable from, to, token in try await client.dataDays(domain: .journal, from: from, to: to, token: token) } },
-            checkinMood: wellness.map { client in
+            checkin: wellness.map { client in
                 { @Sendable dayId, token in
-                    try await client.wellnessCheckin(trainingDayId: dayId, token: token).entry.flatMap { WellnessScore(rawValue: $0.mood) }.map { WellnessDimension.mood.label(for: $0) }
+                    try await client.wellnessCheckin(trainingDayId: dayId, token: token).entry
                 }
             }
         )

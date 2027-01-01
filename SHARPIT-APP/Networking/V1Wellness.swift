@@ -22,6 +22,17 @@ nonisolated struct V1WellnessEntry: Codable, Equatable, Sendable {
     var perceivedSoreness: Int
     var stressLevel: Int
     var notes: String?
+
+    var moodLabel: String? { WellnessScore(rawValue: mood).map { WellnessDimension.mood.label(for: $0) } }
+
+    /// Each answer on its own 1–5 tiles.
+    var picks: [WellnessDimension: WellnessScore] {
+        var picks: [WellnessDimension: WellnessScore] = [.soreness: WellnessSoreness.ui(fromDomain: perceivedSoreness)]
+        picks[.mood] = WellnessScore(rawValue: mood)
+        picks[.energy] = WellnessScore(rawValue: energyLevel)
+        picks[.stress] = WellnessScore(rawValue: stressLevel)
+        return picks
+    }
 }
 
 nonisolated struct V1WellnessCheckin: Decodable, Equatable, Sendable {

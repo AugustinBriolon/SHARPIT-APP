@@ -563,7 +563,11 @@ struct SteelDemoStatus: ActivityStatusServing {
 }
 
 struct SteelDemoWellness: WellnessServing {
-    func wellnessCheckin(trainingDayId _: String, token _: String) async throws -> V1WellnessCheckin { V1WellnessCheckin(completed: false, entry: nil) }
+    func wellnessCheckin(trainingDayId _: String, token _: String) async throws -> V1WellnessCheckin {
+        // With `-SharpitSteelFace 5,4,8,4`, that morning was told.
+        let said = UserDefaults.standard.string(forKey: "SharpitSteelFace")?.split(separator: ",").compactMap { Int($0) } ?? []
+        return V1WellnessCheckin(completed: said.count == 4, entry: said.count == 4 ? V1WellnessEntry(mood: said[0], energyLevel: said[1], perceivedSoreness: said[2], stressLevel: said[3], notes: nil) : nil)
+    }
     func wellnessCheckinStatus(token _: String) async throws -> V1WellnessCheckinStatus { V1WellnessCheckinStatus(localDate: "", completed: false) }
     func submitWellnessCheckin(_: V1WellnessEntry, trainingDayId _: String, token _: String) async throws -> V1WellnessSubmitResponse { throw SharpitAPIError.server }
 }

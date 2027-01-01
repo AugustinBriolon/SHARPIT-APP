@@ -6,9 +6,9 @@ import SwiftData
 struct JournalDayRead {
     var entry: V1DayJournalEntry
     var checklist: [V1JournalAutoChecklistItem] = []
-    var checkinMoodLabel: String?
+    var checkin: V1WellnessEntry?
 
-    var moodLabel: String? { entry.moodLabel ?? checkinMoodLabel }
+    var moodLabel: String? { entry.moodLabel ?? checkin?.moodLabel }
 }
 
 /// The day's journal and the preferences that decide what it asks for.
@@ -52,8 +52,8 @@ final class JournalStore {
     private let answeredDays: DataDaysMarker?
     /// The mood of the day's morning check-in, where the journal's mood actually lives: the
     /// journal row only echoes it when the check-in was made from the journal.
-    private(set) var checkinMoodLabel: String?
-    private let fetchCheckinMood: (@Sendable (_ trainingDayId: String, _ token: String) async throws -> String?)?
+    private(set) var checkin: V1WellnessEntry?
+    private let fetchCheckin: (@Sendable (_ trainingDayId: String, _ token: String) async throws -> V1WellnessEntry?)?
 
     private let client: any JournalServing
     private let tokenProvider: () async throws -> String
@@ -73,9 +73,9 @@ final class JournalStore {
         saveDelay: Duration = .milliseconds(700),
         modelContext: ModelContext? = nil,
         journalDays: (@Sendable (_ from: String, _ to: String, _ token: String) async throws -> [String])? = nil,
-        checkinMood: (@Sendable (_ trainingDayId: String, _ token: String) async throws -> String?)? = nil
+        checkin: (@Sendable (_ trainingDayId: String, _ token: String) async throws -> V1WellnessEntry?)? = nil
     ) {
-        self.fetchCheckinMood = checkinMood
+        self.fetchCheckin = checkin
         self.answeredDays = journalDays.map { DataDaysMarker(tokenProvider: tokenProvider, fetch: $0) }
         self.client = client
         self.tokenProvider = tokenProvider
@@ -133,7 +133,7 @@ final class JournalStore {
 
     /// The open day as a page draws it.
     var openDay: JournalDayRead {
-        JournalDayRead(entry: entry, checklist: checklist, checkinMoodLabel: checkinMoodLabel)
+        JournalDayRead(entry: entry, checklist: checklist, checkin: checkin)
     }
 
     /// A day already read — this launch, or kept on the iPhone — as the page drawn beside the
@@ -167,7 +167,7 @@ final class JournalStore {
         guard hasReadPrefs, let read = knownDay(id: entry.trainingDayId) else { return false }
         entry = read.entry
         checklist = read.checklist
-        checkinMoodLabel = read.checkinMoodLabel
+        checkin = read.checkin
         phase = .ready
         return true
     }
@@ -209,7 +209,7 @@ final class JournalStore {
     /// The checklist and the check-in's mood, asked together: neither waits for the other.
     private func loadDerived(token: String) async {
         async let checklistRead: Void = loadChecklist(token: token)
-        async let moodRead: Void = loadCheckinMood(token: token)
+        async let moodRead: Void = loadCheckin(token: token)
         _ = await (checklistRead, moodRead)
     }
 
@@ -236,19 +236,18 @@ final class JournalStore {
         checklist = signals.checklist
     }
 
-    /// Reads the morning check-in's mood when the journal row carries none. A failed read
-    /// leaves the row as it was: the check-in is shown, never required.
-    private func loadCheckinMood(token: String) async {
-        guard entry.moodLabel == nil, let fetchCheckinMood else { return }
+    /// Reads the morning check-in, whose face is stuck in the notebook. A failed read leaves the day as it was: the
+    /// check-in is shown, never required.
+    private func loadCheckin(token: String) async {
+        guard let fetchCheckin else { return }
         let requested = entry.trainingDayId
-        let label = try? await fetchCheckinMood(requested, token)
-        guard requested == entry.trainingDayId else { return }
-        checkinMoodLabel = label ?? nil
+        guard let read = try? await fetchCheckin(requested, token), requested == entry.trainingDayId else { return }
+        checkin = read
         updateCompletionState()
     }
 
     /// Something was noted on the open day — on the journal row or in the morning check-in.
-    private var openDayHasAnswer: Bool { entry.hasAnyAnswer || checkinMoodLabel != nil }
+    private var openDayHasAnswer: Bool { entry.hasAnyAnswer || checkin != nil }
 
     /// The trackables the athlete turned on, in catalogue order, then their own items.
     var visibleTrackables: [JournalTrackable] {
@@ -292,7 +291,7 @@ final class JournalStore {
     }
 
     var moodLabel: String? {
-        entry.moodLabel ?? checkinMoodLabel
+        openDay.moodLabel
     }
 
     var trainingDayId: String { entry.trainingDayId }
@@ -355,7 +354,7 @@ final class JournalStore {
         selectedDate = date
         let newDayId = TrainingDayId.today(now: date)
         entry = V1DayJournalEntry(trainingDayId: newDayId)
-        checkinMoodLabel = nil
+        checkin = nil
         checklist = []
         saveFailure = nil
 
@@ -421,8 +420,9 @@ final class JournalStore {
 
     /// Echoes the morning check-in's mood onto the day, as the web does. The journal
     /// does not own the value — the check-in does — it only shows what was answered.
-    func applyMoodLabel(_ label: String) {
-        entry.moodLabel = label
+    func apply(_ said: V1WellnessEntry) {
+        checkin = said
+        entry.moodLabel = said.moodLabel
         updateCompletionState()
         scheduleSave()
     }

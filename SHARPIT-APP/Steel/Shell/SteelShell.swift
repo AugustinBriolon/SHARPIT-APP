@@ -717,10 +717,14 @@ private struct SteelPages: View {
                 SteelMorningPage(store: MorningWellnessStore(client: wellness, tokenProvider: tokenProvider, trainingDayId: dayId) { router.noteMorningCheckIn() }, open: { next in
                     self.sheet = nil
                     open(next)
-                }, day: dayId) { mood in
+                }, day: dayId) { said in
                     if dayId == TrainingDayId.today() { day.said() }
                     // The journal only shows the mood: the morning keeps it.
-                    if let mood, bodily.journal.trainingDayId == dayId { bodily.journal.applyMoodLabel(mood) }
+                    Task {
+                        // Once the sheet is down, for its face to be seen coming onto the page.
+                        try? await Task.sleep(for: .milliseconds(450))
+                        if bodily.journal.trainingDayId == dayId { bodily.journal.apply(said) }
+                    }
                 }
             }
         }

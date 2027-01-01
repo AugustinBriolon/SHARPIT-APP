@@ -12,9 +12,6 @@ extension [SteelFace] {
     static let efforts = zip(SteelEffortWord.allCases, ["😌", "🙂", "😮‍💨", "😤", "🥵"]).map { SteelFace(emoji: $1, name: $0.name) }
     /// In the order of `BrickTransitionRating.allCases`.
     static let transitions = zip(BrickTransitionRating.allCases, ["🥴", "😮‍💨", "😐", "🙂", "😎"]).map { SteelFace(emoji: $1, name: $0.label) }
-    static func scale(of dimension: WellnessDimension) -> [SteelFace] {
-        WellnessScore.allCases.map { SteelFace(emoji: dimension.emoji(for: $0), name: dimension.label(for: $0)) }
-    }
 }
 
 /// The same rule as `SteelRule`, its marks turned into faces: they slide under the finger, and the one that

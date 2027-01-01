@@ -62448,22 +62448,6 @@
         }
       }
     },
-    "Autre chose à dire ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anything else to say?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autre chose à dire ?"
-          }
-        }
-      }
-    },
     "Avec ses ingrédients" : {
       "localizations" : {
         "en" : {
@@ -63196,22 +63180,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je regarde ton assiette"
-          }
-        }
-      }
-    },
-    "Je suis malade" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I am ill"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je suis malade"
           }
         }
       }
@@ -86828,6 +86796,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deux heures"
+          }
+        }
+      }
+    },
+    "Un mot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A word"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un mot"
           }
         }
       }

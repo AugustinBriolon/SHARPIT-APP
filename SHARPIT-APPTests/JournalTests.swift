@@ -241,7 +241,7 @@ private actor StubJournalClient: JournalServing {
     )
     await store.load()
 
-    store.applyMoodLabel("Bien")
+    store.apply(V1WellnessEntry(mood: 4, energyLevel: 4, perceivedSoreness: 0, stressLevel: 2, notes: nil))
     await store.flushPendingSave()
 
     #expect(await client.saveCount() == 1)
@@ -951,7 +951,7 @@ private struct FailingJournalClient: JournalServing {
         client: StubJournalClient(entry: V1DayJournalEntry(trainingDayId: "2026-09-21")),
         tokenProvider: { "token" },
         trainingDayId: "2026-09-21",
-        checkinMood: { _, _ in "Bien" }
+        checkin: { _, _ in V1WellnessEntry(mood: 4, energyLevel: 2, perceivedSoreness: 0, stressLevel: 3, notes: nil) }
     )
 
     await store.load()
@@ -968,7 +968,7 @@ private struct FailingJournalClient: JournalServing {
         client: StubJournalClient(entry: entry),
         tokenProvider: { "token" },
         trainingDayId: "2026-09-21",
-        checkinMood: { _, _ in "Bien" }
+        checkin: { _, _ in V1WellnessEntry(mood: 4, energyLevel: 2, perceivedSoreness: 0, stressLevel: 3, notes: nil) }
     )
 
     await store.load()

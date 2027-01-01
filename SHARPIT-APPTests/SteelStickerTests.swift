@@ -36,17 +36,18 @@ struct SteelStickerTests {
     }
 
     @Test func aStickerStaysWhereItWasPut() throws {
-        let defaults = try #require(UserDefaults(suiteName: "steel.stickers.\(UUID().uuidString)"))
-        let places = SteelStickerPlaces(defaults: defaults)
+        let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString)/places.json")
+        let places = SteelStickerPlaces(file: file)
         places.put("zinc", at: UnitPoint(x: 0.25, y: 0.75), on: "2026-12-28")
-        #expect(SteelStickerPlaces(defaults: defaults).place(of: "zinc", on: "2026-12-28") == UnitPoint(x: 0.25, y: 0.75))
+        #expect(SteelStickerPlaces(file: file).place(of: "zinc", on: "2026-12-28") == UnitPoint(x: 0.25, y: 0.75))
         #expect(places.place(of: "zinc", on: "2026-12-27") == nil)
         places.put("zinc", at: nil, on: "2026-12-28")
-        #expect(SteelStickerPlaces(defaults: defaults).place(of: "zinc", on: "2026-12-28") == nil)
+        #expect(SteelStickerPlaces(file: file).place(of: "zinc", on: "2026-12-28") == nil)
         for day in 10..<90 { places.put("zinc", at: .center, on: "2027-\(day)") }
+        #expect(BackupExclusion.isExcluded(file))
         #expect(places.place(of: "zinc", on: "2027-10") == nil && places.place(of: "zinc", on: "2027-89") == .center)
         places.erase()
-        #expect(places.place(of: "zinc", on: "2027-89") == nil && defaults.data(forKey: SteelStickerPlaces.storageKey) == nil)
+        #expect(places.place(of: "zinc", on: "2027-89") == nil && !FileManager.default.fileExists(atPath: file.path()))
     }
 
     @Test func whatIsTakenTogetherIsReadInTheDaysKept() {
@@ -72,6 +73,24 @@ struct SteelStickerTests {
         #expect(journal.entry.state(of: "zinc") == .yes)
         journal.set(factorId: "zinc", to: .unset)
         #expect(journal.entry.state(of: "zinc") == .unset)
+    }
+
+    @Test func theFaceIsWhatTheMorningSaid() {
+        let said = V1WellnessEntry(mood: 5, energyLevel: 4, perceivedSoreness: 8, stressLevel: 4, notes: nil)
+        #expect(SteelMorningAnswers(checkin: said, moodLabel: nil) == SteelMorningAnswers(mood: 4, energy: 3, soreness: 3, stress: 3))
+        // Until the check-in is read, the mood the journal holds: a face with its mouth, and plain eyes.
+        #expect(SteelMorningAnswers(checkin: nil, moodLabel: "Bien") == SteelMorningAnswers(mood: 3, energy: 3))
+        #expect(SteelMorningAnswers(checkin: nil, moodLabel: nil) == nil)
+        #expect(SteelMorningAnswers(mood: 4, energy: 3).said == "Humeur : Top, Énergie : En forme")
+    }
+
+    @Test @MainActor func everyFaceIsCutIntoASticker() {
+        for answers in [SteelMorningAnswers(mood: 0), SteelMorningAnswers(mood: 4, energy: 3, soreness: 3, stress: 3), SteelMorningAnswers(mood: 1, energy: 0, soreness: 4, stress: 4)] { _ = SteelStickerCut.of(.morning(answers)) }
+    }
+
+    @Test func aStepIsTheNearestToTheFinger() {
+        func step(_ x: CGFloat) -> Int { SteelStepTrack.step(at: x, width: 332, of: 5) }
+        #expect([-40, 16, 50, 60, 166, 316, 400].map(step) == [0, 0, 0, 1, 2, 4, 4])
     }
 
     @Test func aSealSaysWhatWasDone() {
