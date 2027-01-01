@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The page of a marker: the pulse and the weight have their own, the others stand on one.
+/// The page of a marker: the pulse, the weight and the steps have their own, the others stand on one.
 struct SteelMarkerPage: View {
     let store: SteelBodyStore
     let key: V1HealthMarker.Key
@@ -9,6 +9,7 @@ struct SteelMarkerPage: View {
         switch key {
         case .restingHr: SteelPulsePage(store: store)
         case .weight: SteelWeightPage(store: store)
+        case .steps: SteelWalkPage(store: store)
         default: SteelPlainMarkerPage(store: store, key: key)
         }
     }

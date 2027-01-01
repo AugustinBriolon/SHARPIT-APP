@@ -86223,6 +86223,310 @@
           }
         }
       }
+    },
+    "Autre sport" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another sport"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre sport"
+          }
+        }
+      }
+    },
+    "Jour par jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day by day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jour par jour"
+          }
+        }
+      }
+    },
+    "C’est un lien observé, pas une promesse." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is a link observed, not a promise."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est un lien observé, pas une promesse."
+          }
+        }
+      }
+    },
+    "pas aujourd’hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "steps today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pas aujourd’hui"
+          }
+        }
+      }
+    },
+    "Une empreinte, mille pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One print, a thousand steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une empreinte, mille pas."
+          }
+        }
+      }
+    },
+    "Une empreinte, deux mille pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One print, two thousand steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une empreinte, deux mille pas."
+          }
+        }
+      }
+    },
+    "Une empreinte, cinq mille pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One print, five thousand steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une empreinte, cinq mille pas."
+          }
+        }
+      }
+    },
+    "En pointillé, ton %@ habituel : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dotted, your usual %1$@: %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pointillé, ton %@ habituel : %@."
+          }
+        }
+      }
+    },
+    "Un trait, mille pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One stroke, a thousand steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un trait, mille pas."
+          }
+        }
+      }
+    },
+    "Un trait, mille pas. Le pointillé, c’est ton habitude." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One stroke, a thousand steps. The dotted line is your usual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un trait, mille pas. Le pointillé, c’est ton habitude."
+          }
+        }
+      }
+    },
+    "Ce qui te fait marcher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What makes you walk"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui te fait marcher"
+          }
+        }
+      }
+    },
+    "Ta moyenne sur un an, selon ce que tu avais fait ce jour-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your average over a year, by what you had done that day."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta moyenne sur un an, selon ce que tu avais fait ce jour-là."
+          }
+        }
+      }
+    },
+    "Tes jours de vélo sont ceux où tu marches le moins. Ce n’est pas un manque : pédaler ne compte aucun pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your cycling days are those you walk least. Nothing is missing: pedalling counts no steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes jours de vélo sont ceux où tu marches le moins. Ce n’est pas un manque : pédaler ne compte aucun pas."
+          }
+        }
+      }
+    },
+    "%@, ton plus grand mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, your biggest month"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ton plus grand mois"
+          }
+        }
+      }
+    },
+    "Mois par mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month by month"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mois par mois"
+          }
+        }
+      }
+    },
+    "%@ pas par jour, contre %@ en %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ steps a day, against %2$@ in %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pas par jour, contre %@ en %@."
+          }
+        }
+      }
+    },
+    "Le week-end, tu marches %lld %% de plus que la semaine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At weekends you walk %lld%% more than in the week."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le week-end, tu marches %lld %% de plus que la semaine."
+          }
+        }
+      }
+    },
+    "Le week-end, tu marches %lld %% de moins que la semaine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At weekends you walk %lld%% less than in the week."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le week-end, tu marches %lld %% de moins que la semaine."
+          }
+        }
+      }
+    },
+    "Tes plus grandes journées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your biggest days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes plus grandes journées"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

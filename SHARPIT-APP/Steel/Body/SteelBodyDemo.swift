@@ -6,7 +6,7 @@ import SwiftUI
 enum SteelBodyDemo {
     private static let leaves: [SteelDemo: SteelBodyLeaf] = [
         .slept: .sleep, .recovered: .recovery, .strained: .effort, .fresh: .muscles, .sore: .zones, .hurting: .hurt, .aching: .zone("knee"),
-        .weight: .marker(.weight), .pulse: .marker(.restingHr), .aged: .age, .blood: .blood, .bleeding: .bloodImport, .shared: .share,
+        .weight: .marker(.weight), .pulse: .marker(.restingHr), .walking: .marker(.steps), .aged: .age, .blood: .blood, .bleeding: .bloodImport, .shared: .share,
     ]
 
     static var services: SteelBodyServices {
@@ -270,6 +270,8 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
             case "sleepWakeMin": (516, 55)
             case "readiness": (70, 22)
             case "strain": (8, 5)
+            // More in August, and at weekends.
+            case "steps": ((130..<161 ~= count - index ? 13_800 : 7_600) + (Calendar.current.isDateInWeekend(SteelSeasonDemo.day(index - count + 1)) ? 3_400 : 0), 4_200)
             default: (31, 14)
             }
             // The day the page opens on, as its own answer gives it.

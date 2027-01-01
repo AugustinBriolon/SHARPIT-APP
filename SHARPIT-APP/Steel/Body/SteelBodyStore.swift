@@ -174,6 +174,12 @@ final class SteelBodyStore {
         return (try? await client.daySeries(metric, range: .year, token: token)).map(CorpsReadout.points(from:))
     }
 
+    /// What was done each day of a year; nil when it cannot be read.
+    func sportsByDay() async -> [Date: [V1ActivityType]]? {
+        guard let token = try? await tokenProvider(), let done = try? await services.activities?.lastYear(token: token) else { return nil }
+        return Dictionary(grouping: done) { Calendar.current.startOfDay(for: $0.date) }.mapValues { $0.map(\.type) }
+    }
+
     /// What was trained, day by day over a year; a day of rest counts for nothing, and is drawn so.
     private func readLoad(token: String) async -> [CorpsPoint]? {
         let calendar = Calendar.current, today = calendar.startOfDay(for: .now)
