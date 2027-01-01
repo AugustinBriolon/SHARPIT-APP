@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The resting heart, read in its own unit: beats. The page beats at the athlete's rate, then counts what ten seconds
+/// The heart: its beat at rest, read in its own unit, then its variability and the breath of its nights (`docs/adr/0124`). The page beats at the athlete's rate, then counts what ten seconds
 /// hold and what a night costs (mock-up chosen by the athlete, 2027-01-01, `docs/adr/0122`).
 struct SteelPulsePage: View {
     let store: SteelBodyStore
@@ -11,7 +11,7 @@ struct SteelPulsePage: View {
     private var marker: V1HealthMarker? { store.marker(.restingHr) }
 
     var body: some View {
-        SteelLeaf(small: SteelMarkerWords.name(.restingHr), sky: .rose) {
+        SteelLeaf(small: String(localized: "Ton cœur"), sky: .rose) {
             if let marker {
                 let year = SteelStrays.pulse(store.track(.pulse, on: TrainingDayId.today())), slowest = SteelResting.slowest(year, than: marker.value)
                 SteelHeartbeat(bpm: marker.value)
@@ -21,12 +21,31 @@ struct SteelPulsePage: View {
                 Text(SanteReadout.explanation(.restingHr)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
                 if let norm = marker.norm { Text(verbatim: "\(norm.label). \(norm.reference)").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm) }
             } else {
-                SteelSentence(String(localized: "Pas encore mesuré."), size: 26).padding(.top, SharpitSpacing.xs)
+                SteelSentence(String(localized: "Ton pouls au repos n’est pas encore mesuré."), size: 26).padding(.top, SharpitSpacing.xs)
             }
+            month(.hrv, String(localized: "Ta variabilité"), ink: .moss, meaning: String(localized: "Le temps entre deux battements varie un peu, et c’est bon signe. Sous ta bande plusieurs jours de suite, tu récupères souvent moins bien."))
+            month(.respiration, String(localized: "Ta respiration, la nuit"), ink: .sky, meaning: String(localized: "Une hausse inhabituelle accompagne parfois une infection. Seule, elle ne prouve rien."))
         }
         .task {
             if let kept = await SharpitLastAnswer.recalled({ await store.year(of: "sleepBedtimeMin") }) ?? nil { bedtimes = kept }
             if let read = await SharpitLastAnswer.keeping({ await store.year(of: "sleepBedtimeMin") }) { withAnimation(.smooth) { bedtimes = read } }
+        }
+    }
+
+    // MARK: - What goes with it
+
+    @ViewBuilder
+    private func month(_ key: V1HealthMarker.Key, _ title: String, ink: SteelInk, meaning: String) -> some View {
+        if let marker = store.marker(key) {
+            let floor = SteelMarkerWords.floor(key), days = SteelFactor(days: marker.series, last: 30, floor: floor)?.values ?? [], usual = SteelUsual.range(days.compactMap(\.self), floor: floor)
+            let digits = key == .respiration ? 1 : 0, unit = key == .hrv ? " ms" : ""
+            SteelPart(title: title) {
+                SteelStrip(
+                    value: SteelHealthWords.says(marker), word: [key == .respiration ? String(localized: "par minute") : nil, SteelHealthWords.moved(marker)].compactMap(\.self).joined(separator: ", "),
+                    trace: SteelGrooved(days: days, usual: usual, ink: ink), usual: usual.map { String(localized: "\(SteelBodyWords.number($0.lowerBound, digits: digits)) à \(SteelBodyWords.number($0.upperBound, digits: digits))") + unit },
+                    span: String(localized: "1 mois"), meaning: meaning
+                )
+            }
         }
     }
 
@@ -38,7 +57,7 @@ struct SteelPulsePage: View {
             if let slowest { lane(String(localized: "Toi, en \(slowest.name)"), slowest.bpm, ink: SteelInk.rose.color.opacity(0.55)) }
             if let average = marker.norm?.average {
                 lane(store.sex == .female ? String(localized: "Une femme de ton âge") : String(localized: "Un homme de ton âge"), average, ink: SharpitColor.slate)
-                if marker.value < average - 5 { Text("Ton cœur envoie plus de sang à chaque coup : il lui en faut moins.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm) }
+                if marker.value < average - 5 { Text("Chez un sportif d’endurance, c’est souvent le signe d’un cœur entraîné.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm) }
             }
         }
     }
@@ -65,8 +84,8 @@ struct SteelPulsePage: View {
     @ViewBuilder
     private func nights(_ nights: [SteelResting.Night]) -> some View {
         if !nights.isEmpty {
-            SteelPart(title: String(localized: "Ce que ta nuit lui coûte")) {
-                Text("Sur huit heures de repos. Un point, c’est cent battements.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
+            SteelPart(title: String(localized: "Après tes nuits")) {
+                Text("Sur huit heures de repos, cent battements par point. Un lien vu dans tes matins, pas une cause prouvée.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
                 ForEach(nights) { night in
                     let ink = night.beats > 0 ? SteelInk.flame : .moss
                     HStack(spacing: 10) {

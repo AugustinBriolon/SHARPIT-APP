@@ -302,7 +302,7 @@ struct SteelGauged: View {
             }
             Text(value).font(SteelType.font(19, weight: .semibold)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 1)
             if let usual {
-                SteelLitCanvas { context, size in draw(place, usual, in: context, size: size) }.frame(height: 12).accessibilityHidden(true).padding(.top, SharpitSpacing.xs)
+                SteelPlaced(place: place, usual: usual, ink: ink).padding(.top, SharpitSpacing.xs)
             }
             if let note { Text(note).font(SteelType.font(12, weight: isApart ? .semibold : .regular, relativeTo: .footnote)).foregroundStyle(isApart ? SteelChapterWords.ink(isDark: colorScheme == .dark) : SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, usual == nil ? 1 : 5) }
         }
@@ -310,8 +310,20 @@ struct SteelGauged: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func draw(_ place: Double?, _ usual: ClosedRange<Double>, in context: GraphicsContext, size: CGSize) {
+/// Where a value stands in its groove, the usual part of it darker.
+struct SteelPlaced: View {
+    /// From 0 to 1; nil leaves it empty.
+    let place: Double?
+    let usual: ClosedRange<Double>
+    let ink: SteelInk
+
+    var body: some View {
+        SteelLitCanvas { context, size in draw(in: context, size: size) }.frame(height: 12).accessibilityHidden(true)
+    }
+
+    private func draw(in context: GraphicsContext, size: CGSize) {
         let middle = size.height / 2
         func groove(_ from: CGFloat, _ to: CGFloat, _ dark: Double, _ pale: Double) {
             let bed = CGRect(x: from, y: middle - 3, width: max(6, to - from), height: 6)

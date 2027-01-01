@@ -59696,54 +59696,6 @@
         }
       }
     },
-    "Lecture assez sûre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fairly sure reading"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lecture assez sûre"
-          }
-        }
-      }
-    },
-    "Lecture peu sûre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unsure reading"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lecture peu sûre"
-          }
-        }
-      }
-    },
-    "Lecture sûre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sure reading"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lecture sûre"
-          }
-        }
-      }
-    },
     "Les %lld autres marqueurs" : {
       "localizations" : {
         "en" : {
@@ -83216,22 +83168,6 @@
         }
       }
     },
-    "2,3 kg de plus en 28 jours. À cette vitesse, c’est souvent de l’eau ou l’appétit." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2.3 kg more in 28 days. At this pace, it’s often water or appetite."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2,3 kg de plus en 28 jours. À cette vitesse, c’est souvent de l’eau ou l’appétit."
-          }
-        }
-      }
-    },
     "Sûr" : {
       "localizations" : {
         "en" : {
@@ -84192,54 +84128,6 @@
         }
       }
     },
-    "Ton cœur envoie plus de sang à chaque coup : il lui en faut moins." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your heart sends more blood with each beat: it needs fewer."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton cœur envoie plus de sang à chaque coup : il lui en faut moins."
-          }
-        }
-      }
-    },
-    "Ce que ta nuit lui coûte" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What your night costs it"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que ta nuit lui coûte"
-          }
-        }
-      }
-    },
-    "Sur huit heures de repos. Un point, c’est cent battements." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Over eight hours at rest. One dot is a hundred beats."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sur huit heures de repos. Un point, c’est cent battements."
-          }
-        }
-      }
-    },
     "d’après %lld matins" : {
       "localizations" : {
         "en" : {
@@ -84752,38 +84640,6 @@
         }
       }
     },
-    "Le prochain anneau attend une mesure" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The next ring waits for a reading"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le prochain anneau attend une mesure"
-          }
-        }
-      }
-    },
-    "Ta mesure de souffle date du %@. Après le %@, elle sera trop vieille et je ne pourrai plus compter." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your breath was last measured on %1$@. After %2$@ it will be too old and I will not be able to count."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta mesure de souffle date du %@. Après le %@, elle sera trop vieille et je ne pourrai plus compter."
-          }
-        }
-      }
-    },
     "dernier jour" : {
       "localizations" : {
         "en" : {
@@ -84832,54 +84688,6 @@
         }
       }
     },
-    "Compter plus juste" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To count closer"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compter plus juste"
-          }
-        }
-      }
-    },
-    "Une prise de sang lirait tes anneaux de l’intérieur." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A blood test would read your rings from the inside."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une prise de sang lirait tes anneaux de l’intérieur."
-          }
-        }
-      }
-    },
-    "Quoi demander au labo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What to ask the lab"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quoi demander au labo"
-          }
-        }
-      }
-    },
     "Comme un arbre, un anneau par an. Au cœur, tes %lld premières années se resserrent, un anneau tous les dix ans." : {
       "localizations" : {
         "en" : {
@@ -84908,70 +84716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comme un arbre, un anneau par an."
-          }
-        }
-      }
-    },
-    "Ton corps n’a pas pris celui en pointillé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body did not take the dotted one."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton corps n’a pas pris celui en pointillé."
-          }
-        }
-      }
-    },
-    "Ton corps n’a pas pris les %lld en pointillé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body did not take the %lld dotted ones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton corps n’a pas pris les %lld en pointillé."
-          }
-        }
-      }
-    },
-    "Le dernier est de trop." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The last one is one too many."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le dernier est de trop."
-          }
-        }
-      }
-    },
-    "Les %lld derniers sont de trop." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The last %lld are too many."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les %lld derniers sont de trop."
           }
         }
       }
@@ -85808,38 +85552,6 @@
         }
       }
     },
-    "À découvrir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Find out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À découvrir"
-          }
-        }
-      }
-    },
-    "avec Pro" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "with Pro"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "avec Pro"
-          }
-        }
-      }
-    },
     "Sang" : {
       "localizations" : {
         "en" : {
@@ -85852,22 +85564,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sang"
-          }
-        }
-      }
-    },
-    "À importer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To import"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À importer"
           }
         }
       }
@@ -85900,22 +85596,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld bilans"
-          }
-        }
-      }
-    },
-    "une analyse" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "a blood test"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "une analyse"
           }
         }
       }
@@ -86060,6 +85740,486 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Viscérale"
+          }
+        }
+      }
+    },
+    "Analyse du %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test of %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyse du %@"
+          }
+        }
+      }
+    },
+    "%lld marqueurs, sans plage donnée par le labo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld markers, with no range given by the lab."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld marqueurs, sans plage donnée par le labo."
+          }
+        }
+      }
+    },
+    "Cette analyse suffit aussi à estimer l’âge de ton sang : %lld ans. Il compte dans tes anneaux." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This test is also enough to estimate the age of your blood: %lld. It counts in your rings."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette analyse suffit aussi à estimer l’âge de ton sang : %lld ans. Il compte dans tes anneaux."
+          }
+        }
+      }
+    },
+    "Tout est dans la plage de ton labo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is within your lab's range."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout est dans la plage de ton labo."
+          }
+        }
+      }
+    },
+    "Et %lld de plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "And %lld more."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et %lld de plus."
+          }
+        }
+      }
+    },
+    "Hors plage ne veut pas dire malade. Parles-en à ton médecin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of range does not mean ill. Talk to your doctor about it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors plage ne veut pas dire malade. Parles-en à ton médecin."
+          }
+        }
+      }
+    },
+    "Hors plage ne veut pas dire malade : chez quelqu’un en bonne santé, un ou deux résultats sur %lld en sortent souvent. Parles-en à ton médecin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of range does not mean ill: in someone healthy, one or two results out of %lld often are. Talk to your doctor about it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors plage ne veut pas dire malade : chez quelqu’un en bonne santé, un ou deux résultats sur %lld en sortent souvent. Parles-en à ton médecin."
+          }
+        }
+      }
+    },
+    "Hors plage ne veut pas dire malade : chez quelqu’un en bonne santé, deux ou trois résultats sur %lld en sortent souvent. Parles-en à ton médecin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of range does not mean ill: in someone healthy, two or three results out of %lld often are. Talk to your doctor about it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors plage ne veut pas dire malade : chez quelqu’un en bonne santé, deux ou trois résultats sur %lld en sortent souvent. Parles-en à ton médecin."
+          }
+        }
+      }
+    },
+    "Ton pouls au repos n’est pas encore mesuré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your resting pulse has not been measured yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton pouls au repos n’est pas encore mesuré."
+          }
+        }
+      }
+    },
+    "Le temps entre deux battements varie un peu, et c’est bon signe. Sous ta bande plusieurs jours de suite, tu récupères souvent moins bien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The time between two beats varies a little, and that is a good sign. Below your band several days in a row, you often recover less well."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le temps entre deux battements varie un peu, et c’est bon signe. Sous ta bande plusieurs jours de suite, tu récupères souvent moins bien."
+          }
+        }
+      }
+    },
+    "Ta respiration, la nuit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your breathing at night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta respiration, la nuit"
+          }
+        }
+      }
+    },
+    "Une hausse inhabituelle accompagne parfois une infection. Seule, elle ne prouve rien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An unusual rise sometimes comes with an infection. On its own, it proves nothing."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une hausse inhabituelle accompagne parfois une infection. Seule, elle ne prouve rien."
+          }
+        }
+      }
+    },
+    "Chez un sportif d’endurance, c’est souvent le signe d’un cœur entraîné." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In an endurance athlete, it is often the sign of a trained heart."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chez un sportif d’endurance, c’est souvent le signe d’un cœur entraîné."
+          }
+        }
+      }
+    },
+    "Après tes nuits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your nights"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après tes nuits"
+          }
+        }
+      }
+    },
+    "Sur huit heures de repos, cent battements par point. Un lien vu dans tes matins, pas une cause prouvée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over eight hours at rest, a hundred beats a dot. A link seen in your mornings, not a proven cause."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur huit heures de repos, cent battements par point. Un lien vu dans tes matins, pas une cause prouvée."
+          }
+        }
+      }
+    },
+    "Ta graisse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your fat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta graisse"
+          }
+        }
+      }
+    },
+    "de ton poids" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of your weight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de ton poids"
+          }
+        }
+      }
+    },
+    "autour des organes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "around the organs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autour des organes"
+          }
+        }
+      }
+    },
+    "Une balance se trompe de 2 à 4 kg de graisse. Suis la tendance, pas le chiffre du jour." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A scale is 2 to 4 kg of fat off. Follow the trend, not the figure of the day."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une balance se trompe de 2 à 4 kg de graisse. Suis la tendance, pas le chiffre du jour."
+          }
+        }
+      }
+    },
+    "relevé du %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading of %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "relevé du %@"
+          }
+        }
+      }
+    },
+    "de VO₂ max" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of VO₂ max"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de VO₂ max"
+          }
+        }
+      }
+    },
+    "sous la moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "below average"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sous la moyenne"
+          }
+        }
+      }
+    },
+    "moyenne de ton âge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "average at your age"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moyenne de ton âge"
+          }
+        }
+      }
+    },
+    "Mesure du %@ : au-delà de trois mois, je ne m’y fie plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measured on %@: past three months, I no longer trust it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure du %@ : au-delà de trois mois, je ne m’y fie plus."
+          }
+        }
+      }
+    },
+    "Une montre l’estime à 7 % près, au mieux." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A watch estimates it to within 7% at best."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une montre l’estime à 7 % près, au mieux."
+          }
+        }
+      }
+    },
+    "Si tu as une prise de sang, je la lis et je la suis ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have a blood test, I read it and follow it here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu as une prise de sang, je la lis et je la suis ici."
+          }
+        }
+      }
+    },
+    "Importer une analyse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a test"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer une analyse"
+          }
+        }
+      }
+    },
+    "C’est une estimation, à plusieurs années près." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is an estimate, give or take several years."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est une estimation, à plusieurs années près."
+          }
+        }
+      }
+    },
+    "C’est le plus que je lui accorde." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That is the most I grant it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le plus que je lui accorde."
+          }
+        }
+      }
+    },
+    "2,3 kg de plus en 28 jours. Deux pesées ne font pas une tendance : l’eau compte aussi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2.3 kg more in 28 days. Two weigh-ins don't make a trend: water counts too."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2,3 kg de plus en 28 jours. Deux pesées ne font pas une tendance : l’eau compte aussi."
           }
         }
       }

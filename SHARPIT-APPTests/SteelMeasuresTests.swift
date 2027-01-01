@@ -73,15 +73,14 @@ struct SteelMeasuresTests {
 
     @Test func anOldTrunkGathersItsFirstDecades() {
         #expect([(23, 25), (35, 35), (62, 70), (90, 90)].map { SteelRing.heart(years: $0.0, civil: $0.1) } == [0, 10, 40, 60])
-        #expect(SteelRing.said(years: 62, civil: 70, band: nil) == "Comme un arbre, un anneau par an. Au cœur, tes 40 premières années se resserrent, un anneau tous les dix ans. Ton corps n’a pas pris les 8 en pointillé.")
+        #expect(SteelRing.said(years: 62, civil: 70) == "Comme un arbre, un anneau par an. Au cœur, tes 40 premières années se resserrent, un anneau tous les dix ans. C’est une estimation, à plusieurs années près.")
     }
 
     @Test func ringsAreCountedInWords() throws {
         #expect([0.3, 0.5, 1.1, 2].map(SteelRing.count) == ["un tiers", "la moitié", "1,1 anneau", "2 anneaux"])
-        #expect(SteelRing.said(years: 23, civil: 25, band: "medium") == "Comme un arbre, un anneau par an. Ton corps n’a pas pris les 2 en pointillé. Lecture assez sûre.")
-        #expect(SteelRing.said(years: 27, civil: 25, band: nil).hasSuffix("Les 2 derniers sont de trop."))
+        #expect(SteelRing.said(years: 23, civil: 25) == "Comme un arbre, un anneau par an. C’est une estimation, à plusieurs années près.")
         let part = try JSONDecoder().decode(V1BiologicalAge.Contribution.self, from: Data(#"{"key":"restingHr","years":-2,"value":48,"reference":71}"#.utf8))
-        #expect(SteelRing.note(part, isWoman: false) == "48 par minute, 71 chez un homme de ton âge")
+        #expect(SteelRing.note(part, isWoman: false) == "48 par minute, 71 chez un homme de ton âge. C’est le plus que je lui accorde.")
         // An older server says neither.
         #expect(SteelRing.note(.init(key: "vo2max", years: -0.3), isWoman: false) == nil)
     }
@@ -89,5 +88,30 @@ struct SteelMeasuresTests {
     @Test func aReadingCountsItsLastDays() {
         #expect(SteelRing.daysLeft(until: today.addingTimeInterval(7 * 86_400 + 36_000), now: today.addingTimeInterval(60_000)) == 7)
         #expect(SteelRing.daysLeft(until: today, now: today.addingTimeInterval(60)) == nil)
+    }
+
+    /// The ring follows what was logged, whatever it is.
+    @Test func bloodIsReadAsItWasLogged() {
+        func result(_ key: String, _ value: Double, _ low: Double? = 10, _ high: Double? = 20) -> V1BloodTest.Result { .init(markerKey: key, value: value, unit: "", refLow: low, refHigh: high) }
+        let six = SteelBloodReading([result("ferritin", 5), result("a", 15), result("b", 12), result("c", 18), result("d", 11), result("e", 3, nil, nil)])
+        #expect(six.held == 5 && six.outside.map(\.markerKey) == ["ferritin"] && six.marks == [true, false, false, false, false])
+        #expect(six.caution == "Hors plage ne veut pas dire malade. Parles-en à ton médecin.")
+        #expect(SteelBloodReading([result("a", 15)]).caution == nil)
+        let many = SteelBloodReading((0..<28).map { result("\($0)", $0 < 2 ? 30 : 15) })
+        #expect(many.caution?.contains("un ou deux résultats sur 28") == true)
+        #expect(SteelBloodReading([]).held == 0)
+    }
+
+    @Test func theAgeOfTheBloodIsSaidOnlyWhenItsMarkersGiveIt() {
+        func age(_ parts: [V1BiologicalAge.Contribution]) -> V1BiologicalAge { .init(years: 23, chronologicalYears: 25, method: nil, confidence: nil, computedAt: nil, contributions: parts) }
+        #expect(SteelRing.blood(age([.init(key: "phenoAge", years: -3.2)])) == 22)
+        #expect(SteelRing.blood(age([.init(key: "vo2max", years: -0.3)])) == nil)
+    }
+
+    @Test func readingsStandWhereTheyFell() throws {
+        let points = [20.0, 10, 5].map { CorpsPoint(date: today.addingTimeInterval(-$0 * 86_400), value: 9) }
+        let run = try #require(SteelGrooved(points: points, until: today, usual: nil, ink: .gold).runs.first)
+        #expect(run.map(\.at) == [0, 0.5, 0.75])
+        #expect(SteelGrooved(points: [points[0]], until: today, usual: nil, ink: .gold).runs.isEmpty)
     }
 }

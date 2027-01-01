@@ -1,12 +1,20 @@
 import SwiftUI
 
-/// The age of the body counted as a tree's: a ring a year, those it was spared dotted around it, who spared them, and the
-/// reading that is growing too old (mock-up chosen by the athlete, 2027-01-01, `docs/adr/0122`).
+/// The age of the body counted as a tree's: a ring a year, those it was spared dotted around it, who spared them, then
+/// the breath and the blood it is read in (mock-up chosen by the athlete, 2027-01-01, `docs/adr/0122`).
 struct SteelAgePage: View {
     let store: SteelBodyStore
 
     @State private var isImporting = false
-    @State private var isAsking = false
+    /// The one page under this one: a blood test can hold much.
+    private enum Door: Hashable, Identifiable {
+        case blood
+        var id: Self { self }
+    }
+
+    @State private var door: Door?
+    @State private var isAskingPro = false
+    @Environment(ProStore.self) private var pro: ProStore?
 
     var body: some View {
         SteelLeaf(small: String(localized: "Âge du corps"), sky: .moss) {
@@ -15,20 +23,34 @@ struct SteelAgePage: View {
                 SteelRings(years: years, civil: civil)
                 VStack(spacing: SharpitSpacing.xxs) {
                     SteelSentence(years == civil ? String(localized: "\(years) anneaux, comme toi.") : String(localized: "\(years) anneaux, pas \(civil)."), size: 26)
-                    Text(SteelRing.said(years: years, civil: civil, band: age.confidenceBand)).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                    Text(SteelRing.said(years: years, civil: civil)).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xs)
                 let parts = (age.contributions ?? []).filter { Self.name($0.key) != nil && abs($0.years) >= 0.1 }.sorted { abs($0.years) > abs($1.years) }
                 group(String(localized: "Qui te les épargne"), parts.filter { $0.years < 0 })
                 group(String(localized: "Qui t’en ajoute"), parts.filter { $0.years > 0 })
-                ageing(age)
-                surer(age)
+                breath(age)
+                blood(age)
                 past
                 Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xl)
             } else {
-                SteelSentence(BiologicalAgeReadout.requirements, size: 19).padding(.top, SharpitSpacing.xs)
+                if store.overview?.synthesis.biologicalAgeRequiresPro == true {
+                    SteelWordFlow {
+                        SteelSentence(String(localized: "Ton corps a"), size: 26)
+                        GlassWord(String(localized: "quel âge ?")) { isAskingPro = true }
+                    }
+                    .padding(.top, SharpitSpacing.xs)
+                    Text("Avec SharpIt Pro").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xxs)
+                } else {
+                    SteelSentence(BiologicalAgeReadout.requirements, size: 19).padding(.top, SharpitSpacing.xs)
+                }
+                breath(nil)
+                blood(nil)
             }
         }
+        .task { await store.blood.load() }
+        .sheet(isPresented: $isAskingPro) { if let pro { SteelProPage(store: pro) } }
+        .steelPush(item: $door) { _ in SteelBloodPage(store: store) }
         .steelSheet(isPresented: $isImporting) { SteelBloodImportPage(store: store) }
     }
 
@@ -85,42 +107,56 @@ struct SteelAgePage: View {
         }
     }
 
-    // MARK: - The reading that ages
+    // MARK: - The breath
 
-    /// Its last month only: before, there is nothing to do.
+    /// One reading, so no curve: where it stands at that age, and how long it can still be trusted.
     @ViewBuilder
-    private func ageing(_ age: V1BiologicalAge) -> some View {
-        if let breath = age.contributions?.first(where: { $0.key == "vo2max" }), let read = breath.asOf.flatMap({ try? Date.fromAPI($0) }), let end = breath.usableUntil.flatMap({ try? Date.fromAPI($0) }), let left = SteelRing.daysLeft(until: end), left <= 28 {
-            SteelPart(title: String(localized: "Le prochain anneau attend une mesure")) {
-                Text("Ta mesure de souffle date du \(SteelSeasonWords.day(read)). Après le \(SteelSeasonWords.day(end)), elle sera trop vieille et je ne pourrai plus compter.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
-                SteelWeeks(from: read, to: end).frame(height: 24).padding(.top, SharpitSpacing.sm)
-                HStack {
-                    Text(SteelBodyWords.shortDay(read)).foregroundStyle(SharpitColor.slate)
-                    Spacer(minLength: 8)
-                    Text(left == 0 ? String(localized: "dernier jour") : left == 1 ? String(localized: "plus qu’un jour") : String(localized: "plus que \(left) jours")).fontWeight(.semibold)
+    private func breath(_ age: V1BiologicalAge?) -> some View {
+        if let marker = store.marker(.vo2max) {
+            let part = age?.contributions?.first { $0.key == "vo2max" }
+            SteelPart(title: String(localized: "Ton souffle")) {
+                SteelFigured(value: SteelHealthWords.says(marker), word: [String(localized: "de VO₂ max"), marker.norm?.label.lowercasedFirst].compactMap(\.self).joined(separator: ", "))
+                if let scale = marker.norm?.scale {
+                    SteelPlaced(place: scale.place, usual: scale.low...max(scale.low, scale.high), ink: .sky).padding(.top, SharpitSpacing.sm)
+                    SteelEnds(from: String(localized: "sous la moyenne"), to: String(localized: "au-dessus")).overlay { Text("moyenne de ton âge").font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge).padding(.top, SharpitSpacing.xs).accessibilityHidden(true)
                 }
-                .font(SteelType.caption).padding(.top, SharpitSpacing.xs)
+                let read = marker.measuredAt.map { String(localized: "Mesure du \(SteelSeasonWords.day($0)) : au-delà de trois mois, je ne m’y fie plus.") }
+                Text([String(localized: "Une montre l’estime à 7 % près, au mieux."), read].compactMap(\.self).joined(separator: " ")).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
+                if let part { ageing(part) }
             }
         }
     }
 
-    // MARK: - Surer
-
+    /// Its last month only: before, there is nothing to do.
     @ViewBuilder
-    private func surer(_ age: V1BiologicalAge) -> some View {
-        if let missing = age.missingBloodMarkers, !missing.isEmpty {
-            SteelPart(title: String(localized: "Compter plus juste")) {
-                Text("Une prise de sang lirait tes anneaux de l’intérieur.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
-                SteelWordFlow(gap: 10) {
-                    GlassWord(String(localized: "Quoi demander au labo"), size: 16) { isAsking = true }
-                        .steelPopover(isPresented: $isAsking, width: 300) {
-                            Text(BiologicalAgeReadout.markerLabels(missing).formatted(.list(type: .and).locale(AppLanguage.locale))).font(SteelType.font(16)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(20)
-                        }
-                    GlassWord(String(localized: "Importer"), size: 16) { isImporting = true }
-                }
-                .padding(.top, SharpitSpacing.sm)
+    private func ageing(_ breath: V1BiologicalAge.Contribution) -> some View {
+        if let read = breath.asOf.flatMap({ try? Date.fromAPI($0) }), let end = breath.usableUntil.flatMap({ try? Date.fromAPI($0) }), let left = SteelRing.daysLeft(until: end), left <= 28 {
+            SteelWeeks(from: read, to: end).frame(height: 24).padding(.top, SharpitSpacing.sm)
+            HStack {
+                Text(SteelBodyWords.shortDay(read)).foregroundStyle(SharpitColor.slate)
+                Spacer(minLength: 8)
+                Text(left == 0 ? String(localized: "dernier jour") : left == 1 ? String(localized: "plus qu’un jour") : String(localized: "plus que \(left) jours")).fontWeight(.semibold)
             }
+            .font(SteelType.caption).padding(.top, SharpitSpacing.xs)
         }
+    }
+
+    // MARK: - The blood
+
+    private func blood(_ age: V1BiologicalAge?) -> some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.md) {
+            if let test = store.blood.tests.first {
+                SteelBlood(test: test, age: SteelRing.blood(age)) { door = .blood }
+            } else {
+                VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
+                    SteelHead(title: String(localized: "Ton sang"))
+                    Text("Si tu as une prise de sang, je la lis et je la suis ici.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            GlassWord(String(localized: "Importer une analyse"), size: 16) { isImporting = true }
+        }
+        .padding(.top, SharpitSpacing.xl)
     }
 }
 
@@ -163,23 +199,17 @@ nonisolated enum SteelRing {
         return path
     }
 
-    static func said(years: Int, civil: Int, band: String?) -> String {
+    /// A watch misreads the VO₂max by 7 % or more: years of age, which no « fairly sure » may hide (`docs/adr/0124`).
+    static func said(years: Int, civil: Int) -> String {
         let heart = heart(years: years, civil: civil)
         let tree = heart == 0 ? String(localized: "Comme un arbre, un anneau par an.") : String(localized: "Comme un arbre, un anneau par an. Au cœur, tes \(heart) premières années se resserrent, un anneau tous les dix ans.")
-        let gap = switch civil - years {
-        case 0: ""
-        case 1: String(localized: "Ton corps n’a pas pris celui en pointillé.")
-        case let less where less > 1: String(localized: "Ton corps n’a pas pris les \(less) en pointillé.")
-        case -1: String(localized: "Le dernier est de trop.")
-        case let more: String(localized: "Les \(-more) derniers sont de trop.")
-        }
-        let sure: String? = switch band {
-        case "high": String(localized: "Lecture sûre")
-        case "medium": String(localized: "Lecture assez sûre")
-        case "low": String(localized: "Lecture peu sûre")
-        default: nil
-        }
-        return [tree, gap, sure.map { $0 + "." } ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        return tree + " " + String(localized: "C’est une estimation, à plusieurs années près.")
+    }
+
+    /// The age nine of its markers give the blood, when a test has them all.
+    static func blood(_ age: V1BiologicalAge?) -> Int? {
+        guard let civil = age?.chronologicalYears, let years = age?.contributions?.first(where: { $0.key == "phenoAge" })?.years else { return nil }
+        return Int((civil + years).rounded())
     }
 
     /// « 2 anneaux », « un tiers ».
@@ -203,7 +233,9 @@ nonisolated enum SteelRing {
         case "restingHr":
             guard let value = part.value, let mean = part.reference else { return nil }
             let (own, other) = (Int(value.rounded()), Int(mean.rounded()))
-            return isWoman ? String(localized: "\(own) par minute, \(other) chez une femme de ton âge") : String(localized: "\(own) par minute, \(other) chez un homme de ton âge")
+            let said = isWoman ? String(localized: "\(own) par minute, \(other) chez une femme de ton âge") : String(localized: "\(own) par minute, \(other) chez un homme de ton âge")
+            // The server never counts more than two years for it.
+            return abs(part.years) < 1.95 ? said : said + ". " + String(localized: "C’est le plus que je lui accorde.")
         case "vo2max":
             guard let value = part.value, let mean = part.reference, mean > 0 else { return nil }
             let own = Int(value.rounded())

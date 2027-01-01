@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// The weight on a scale's dial, then as the relief of the years, then plate by plate on a bar (mock-up chosen by the
+/// The weight on a scale's dial, then as the relief of the years, plate by plate on a bar, then its fat through time (mock-up chosen by the
 /// athlete, 2027-01-01, `docs/adr/0122`).
 struct SteelWeightPage: View {
     let store: SteelBodyStore
 
     @State private var points: [CorpsPoint] = []
+    /// A year at most, on the scale of today: the server keeps the two apart (SHARPIT ADR-262).
+    @State private var fat: [CorpsPoint] = []
+    @State private var visceral: [CorpsPoint] = []
     @State private var isAiming = false
     @State private var aim = 0
     /// Where the rule opened: closed there, it has said nothing.
@@ -25,6 +28,7 @@ struct SteelWeightPage: View {
                 doors(marker, target).padding(.top, SharpitSpacing.md)
                 if known.count > 2 { SteelRelief(points: known, target: target) }
                 plates(known)
+                fats
                 Text(SanteReadout.explanation(.weight)).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
                 if let source = store.corps.metric(.weight)?.source { Text("Mesuré par \(source)").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm) }
             } else {
@@ -33,8 +37,16 @@ struct SteelWeightPage: View {
         }
         .task {
             if points.isEmpty { points = await SharpitLastAnswer.recalled { await store.series(of: .weight, range: .all) } ?? store.track(.weight, on: TrainingDayId.today()) }
-            await read()
+            async let weight: Void = read()
+            async let fats: Void = readFat()
+            _ = await (weight, fats)
         }
+    }
+
+    private func readFat() async {
+        if fat.isEmpty, let kept = await SharpitLastAnswer.recalled({ await (store.series(of: .bodyFatPct, range: .year), store.series(of: .visceralFat, range: .year)) }) { (fat, visceral) = kept }
+        let read = await SharpitLastAnswer.keeping { await (store.series(of: .bodyFatPct, range: .year), store.series(of: .visceralFat, range: .year)) }
+        withAnimation(.smooth) { (fat, visceral) = read }
     }
 
     private func read() async {
@@ -96,6 +108,30 @@ struct SteelWeightPage: View {
                 }
                 .buttonStyle(.steelCold).padding(.horizontal, 16).padding(.bottom, 16)
             }
+        }
+    }
+
+    // MARK: - The fat
+
+    @ViewBuilder
+    private var fats: some View {
+        if store.marker(.bodyFatPct) != nil || store.marker(.visceralFat) != nil {
+            SteelPart(title: String(localized: "Ta graisse")) {
+                strip(.bodyFatPct, fat, word: String(localized: "de ton poids"), ink: .gold)
+                strip(.visceralFat, visceral, word: String(localized: "autour des organes"), ink: .flame).padding(.top, SharpitSpacing.md)
+                Text("Une balance se trompe de 2 à 4 kg de graisse. Suis la tendance, pas le chiffre du jour.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func strip(_ key: V1HealthMarker.Key, _ points: [CorpsPoint], word: String, ink: SteelInk) -> some View {
+        if let marker = store.marker(key) {
+            let usual = SteelUsual.range(points.dropLast().map(\.value), floor: key == .visceralFat ? 0.15 : SteelMarkerWords.floor(key)), unit = key == .bodyFatPct ? " %" : ""
+            SteelStrip(
+                value: SteelHealthWords.says(marker), word: [word, marker.norm?.label.lowercasedFirst].compactMap(\.self).joined(separator: ", "), trace: SteelGrooved(points: points, usual: usual, ink: ink),
+                usual: usual.map { String(localized: "\(SteelBodyWords.number(max(0, $0.lowerBound), digits: 1)) à \(SteelBodyWords.number($0.upperBound, digits: 1))") + unit }, span: points.last.map { String(localized: "relevé du \(SteelBodyWords.shortDay($0.date))") }
+            )
         }
     }
 

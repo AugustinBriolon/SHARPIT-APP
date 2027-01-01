@@ -3,17 +3,25 @@ import SwiftUI
 // What Santé draws (`docs/adr/0120`): a measure in its groove, large when it is apart, small when it is not, and the
 // words a marker is read in.
 
-/// A month in the groove of what is usual, its last value lit.
+/// A measure through time in the groove of what is usual, its last value lit.
 struct SteelGrooved: View {
     /// Stretches without a hole, each value with its place along the time, from 0 to 1.
     let runs: [[(at: Double, value: Double)]]
     let usual: ClosedRange<Double>?
     var ink = SteelInk.flame
+    /// Each reading marked: they are few, and the line between them is only drawn.
+    var isMarked = false
 
     /// A value a day, oldest first, nil where nothing was read.
     init(days: [Double?], usual: ClosedRange<Double>?, ink: SteelInk = .flame) {
         let last = Double(max(1, days.count - 1))
         (runs, self.usual, self.ink) = (SteelBend.runs(days).map { $0.map { (Double($0.0) / last, $0.1) } }, usual, ink)
+    }
+
+    /// Readings where they fell, from the first of them to now.
+    init(points: [CorpsPoint], until end: Date = .now, usual: ClosedRange<Double>?, ink: SteelInk) {
+        let start = points.first?.date ?? end, length = max(1, end.timeIntervalSince(start))
+        (runs, self.usual, self.ink, isMarked) = (points.count < 2 ? [] : [points.map { (at: min(1, $0.date.timeIntervalSince(start) / length), value: $0.value) }], usual, ink, true)
     }
 
     var body: some View {
@@ -40,8 +48,11 @@ struct SteelGrooved: View {
                 SteelBend.path(run.map(point)), with: .linearGradient(trace, startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)),
                 style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)
             )
+            if isMarked {
+                for middle in run.dropLast().map(point) { context.fill(Path(ellipseIn: CGRect(x: middle.x - 2.5, y: middle.y - 2.5, width: 5, height: 5)), with: .color(near)) }
+            }
         }
-        guard let last = runs.last?.last, last.at == 1 else { return }
+        guard let last = runs.last?.last, isMarked || last.at == 1 else { return }
         let middle = point(last), size = 6.0
         func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius)) }
         context.fill(disc(size + 2.5), with: .color(SharpitColor.card))

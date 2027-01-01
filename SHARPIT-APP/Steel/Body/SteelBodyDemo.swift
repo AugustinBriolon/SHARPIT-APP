@@ -289,6 +289,7 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
             // Lower after a long night, and slower five months ago.
             case .restingHr: 48 - SteelBodyDemo.wave(index, 4) - (120..<190 ~= left ? 4 : 0)
             case .weight: left == 3 ? 84.5 : left > 20 && index.isMultiple(of: 9) ? 81.4 + SteelBodyDemo.wave(index, 1) : nil
+            case .visceralFat: index.isMultiple(of: 9) ? 1.3 + SteelBodyDemo.wave(index, 0.3) : nil
             default: index.isMultiple(of: 9) ? 11 + SteelBodyDemo.wave(index, 1) : nil
             }
             return value.map { V1BodySeries.Point(date: day, value: ($0 * 10).rounded() / 10) }
@@ -307,7 +308,7 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
         }
         return Data(#"""
         {"synthesis":{"biologicalAge":{"years":23,"chronologicalYears":25,"confidenceBand":"medium","contributions":[{"key":"restingHr","years":-2,"value":48,"reference":71},{"key":"vo2max","years":-0.3,"value":54,"reference":54,"asOf":"\#(SteelSeasonDemo.day(-83).toAPI)","usableUntil":"\#(SteelSeasonDemo.day(7).toAPI)"}],
-          "missingBloodMarkers":["albumin","creatinine","glucose_fasting","crp"]},"normed":8,"inNorm":7,"highlights":[]},"watch":[{"key":"weight","title":"\#(SteelDemo.said("Poids qui bouge vite"))","detail":"\#(SteelDemo.said("2,3 kg de plus en 28 jours. À cette vitesse, c’est souvent de l’eau ou l’appétit."))"}],
+          "missingBloodMarkers":["albumin","creatinine","glucose_fasting","crp"]},"normed":8,"inNorm":7,"highlights":[]},"watch":[{"key":"weight","title":"\#(SteelDemo.said("Poids qui bouge vite"))","detail":"\#(SteelDemo.said("2,3 kg de plus en 28 jours. Deux pesées ne font pas une tendance : l’eau compte aussi."))"}],
          "vitals":[\#(marker("restingHr", 48, SteelDemo.said("Niveau athlète"), swing: 4, average: 71)),\#(marker("hrv", 56, nil, swing: 9)),\#(marker("sleep", 440, nil, swing: 70)),\#(marker("vo2max", 54, SteelDemo.said("Moyenne de ton âge"), swing: 0, scale: #"{"place":0.5,"low":0.438,"high":0.563}"#))],
          "body":[\#(marker("weight", 84.5, nil, swing: 0.9, target: 78)),\#(marker("bodyFatPct", 10.7, SteelDemo.said("Niveau athlète"), swing: 0.6, scale: #"{"place":0.29,"low":0.133,"high":0.533}"#)),\#(marker("visceralFat", 1.5, SteelDemo.said("Zone saine"), swing: 0, scale: #"{"place":0.075,"low":0,"high":0.6}"#))],
          "daily":[\#(marker("steps", 8_061, nil, swing: 2_400)),\#(marker("respiration", 14.6, SteelDemo.said("Dans la norme"), swing: 0.7))]}

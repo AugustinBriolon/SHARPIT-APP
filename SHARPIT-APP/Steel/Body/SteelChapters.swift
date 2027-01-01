@@ -2,17 +2,27 @@ import SwiftUI
 
 // What Santé is made of (`docs/adr/0123`): four chapters, each a sign, what it concludes, then its figures.
 
-/// One question about the body: its sign, the answer in a sentence, and the figures it rests on, each its own way in.
+/// One question about the body: its sign, the answer in a sentence, and the figures it rests on. It opens whole, or its
+/// figures do, never both.
 struct SteelChapter<Sign: View, Figures: View>: View {
     let said: SteelChapterWords
     /// Who measured it.
     var source: String?
+    var open: (() -> Void)?
     @ViewBuilder let sign: Sign
     @ViewBuilder let figures: Figures
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        if let open {
+            Button(action: open) { content.contentShape(.rect) }.buttonStyle(.sharpitPressable).accessibilityElement(children: .combine)
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: SharpitSpacing.md) {
                 sign.frame(width: 72, height: 72).accessibilityHidden(true)
@@ -22,7 +32,9 @@ struct SteelChapter<Sign: View, Figures: View>: View {
                     if let note = said.note { Text(note).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if open != nil { SteelPoint() }
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
