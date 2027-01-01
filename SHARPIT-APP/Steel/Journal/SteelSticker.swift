@@ -5,7 +5,7 @@ import SwiftUI
 
 /// A thing followed: its picture, or the first letter of what the athlete named themselves.
 struct SteelSticker: Identifiable, Equatable {
-    enum Face: Hashable { case picture(String), letter(String), morning(SteelMorningAnswers) }
+    enum Face: Hashable { case picture(String), letter(String) }
 
     let id: String
     let name: String
@@ -16,11 +16,6 @@ struct SteelSticker: Identifiable, Equatable {
         // What a label says in brackets does not fit under a sticker.
         name = trackable.label.components(separatedBy: " (").first ?? trackable.label
     }
-
-    /// How the morning felt: the mood of the day's journal, and the face it was told with.
-    init(_ answers: SteelMorningAnswers) { (id, name, face) = (Self.morning, String(localized: "Humeur"), .morning(answers)) }
-
-    static let morning = "metric_mood"
 
     init(_ own: JournalCustomItem) { (id, name, face) = (own.id, own.label, .letter(own.label.prefix(1).uppercased())) }
 }
@@ -43,10 +38,6 @@ struct SteelStickerCut {
         let bare = renderer.image { context in
             switch face {
             case .picture(let emoji): write(emoji, font: .systemFont(ofSize: 66), in: bounds)
-            case .morning(let answers):
-                let drawn = ImageRenderer(content: SteelMorningFace(answers, isCut: false).frame(width: 90, height: 90))
-                drawn.scale = 3
-                drawn.uiImage?.draw(in: bounds.insetBy(dx: 3, dy: 3))
             case .letter(let letter):
                 UIColor(SteelInk.copper.color).setFill()
                 context.cgContext.fillEllipse(in: bounds.insetBy(dx: 15, dy: 15))

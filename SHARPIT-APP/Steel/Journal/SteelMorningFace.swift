@@ -17,12 +17,12 @@ struct SteelMorningAnswers: Hashable {
         self.init(mood: place(.mood), energy: place(.energy), soreness: place(.soreness), stress: place(.stress))
     }
 
-    /// The face stuck in the day's notebook: the whole check-in, or its mood until it is read. Nil without a mood.
+    /// The face on the journal's « Humeur »: the whole check-in, or its mood until it is read. Nil without a mood.
     init?(checkin: V1WellnessEntry?, moodLabel: String?) {
         if let checkin {
             self.init(checkin.picks)
         } else if let mood = WellnessScore.allCases.first(where: { WellnessDimension.mood.label(for: $0) == moodLabel }) {
-            // Plain open eyes meanwhile: a sticker with holes for eyes looked unfinished.
+            // Plain open eyes meanwhile: a face with holes for eyes looked unfinished.
             self.init(mood: mood.rawValue - 1, energy: 3)
         } else {
             return nil
@@ -43,12 +43,10 @@ struct SteelMorningFace: View, Animatable {
     private var energy: Double
     private var soreness: Double
     private var stress: Double
-    /// The paper left around a sticker.
-    var isCut = true
 
-    init(_ answers: SteelMorningAnswers, isCut: Bool = true) {
+    init(_ answers: SteelMorningAnswers) {
         func place(_ answer: Int?) -> Double { answer.map(Double.init) ?? -1 }
-        (mood, energy, soreness, stress, self.isCut) = (place(answers.mood), place(answers.energy), place(answers.soreness), place(answers.stress), isCut)
+        (mood, energy, soreness, stress) = (place(answers.mood), place(answers.energy), place(answers.soreness), place(answers.stress))
     }
 
     var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
@@ -76,7 +74,7 @@ struct SteelMorningFace: View, Animatable {
         Canvas { context, size in
             // Drawn on 200 points, whatever its size.
             context.scaleBy(x: size.width / 200, y: size.height / 200)
-            if isCut { context.fill(Self.round(100, 100, 97), with: .color(.white)) }
+            context.fill(Self.round(100, 100, 97), with: .color(.white))
             let head = Self.round(100, 100, 88), life = Self.part(max(mood, energy, soreness, stress) + 1)
             func paint(_ colors: [Color]) -> GraphicsContext.Shading { .radialGradient(Gradient(stops: [.init(color: colors[0], location: 0), .init(color: colors[1], location: 0.62), .init(color: colors[2], location: 1)]), center: CGPoint(x: 82, y: 65), startRadius: 0, endRadius: 141) }
             context.fill(head, with: paint(Self.bare))

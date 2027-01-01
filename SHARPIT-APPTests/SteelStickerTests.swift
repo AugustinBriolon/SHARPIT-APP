@@ -84,10 +84,6 @@ struct SteelStickerTests {
         #expect(SteelMorningAnswers(mood: 4, energy: 3).said == "Humeur : Top, Énergie : En forme")
     }
 
-    @Test @MainActor func everyFaceIsCutIntoASticker() {
-        for answers in [SteelMorningAnswers(mood: 0), SteelMorningAnswers(mood: 4, energy: 3, soreness: 3, stress: 3), SteelMorningAnswers(mood: 1, energy: 0, soreness: 4, stress: 4)] { _ = SteelStickerCut.of(.morning(answers)) }
-    }
-
     @Test func aStepIsTheNearestToTheFinger() {
         func step(_ x: CGFloat) -> Int { SteelStepTrack.step(at: x, width: 332, of: 5) }
         #expect([-40, 16, 50, 60, 166, 316, 400].map(step) == [0, 0, 0, 1, 2, 4, 4])

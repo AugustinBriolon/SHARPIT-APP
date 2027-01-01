@@ -721,7 +721,7 @@ private struct SteelPages: View {
                     if dayId == TrainingDayId.today() { day.said() }
                     // The journal only shows the mood: the morning keeps it.
                     Task {
-                        // Once the sheet is down, for its face to be seen coming onto the page.
+                        // Once the sheet is down, for its face to be seen coming into its round.
                         try? await Task.sleep(for: .milliseconds(450))
                         if bodily.journal.trainingDayId == dayId { bodily.journal.apply(said) }
                     }

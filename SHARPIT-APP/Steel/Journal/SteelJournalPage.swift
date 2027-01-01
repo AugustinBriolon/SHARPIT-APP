@@ -80,10 +80,9 @@ struct SteelJournalPage: View {
 
     private func notebook(_ day: JournalDayRead, isShown: Bool) -> some View {
         let all = families.flatMap(\.stickers)
-        let morning = store.prefs.isEnabled("metric_mood") ? SteelMorningAnswers(checkin: day.checkin, moodLabel: day.moodLabel).map(SteelSticker.init) : nil
-        let stuck = [morning].compactMap(\.self) + all.filter { day.entry.state(of: $0.id) == .yes }
+        let stuck = all.filter { day.entry.state(of: $0.id) == .yes }
         return VStack(spacing: 0) {
-            SteelNotebook(day: day.entry.trainingDayId, stickers: stuck, invites: !all.isEmpty, fixed: [SteelSticker.morning], takeAway: isShown ? { store.set(factorId: $0, to: .unset) } : nil)
+            SteelNotebook(day: day.entry.trainingDayId, stickers: stuck, invites: !all.isEmpty, takeAway: isShown ? { store.set(factorId: $0, to: .unset) } : nil)
             if all.isEmpty {
                 SteelSentence(String(localized: "Choisis ce que tu veux suivre."), size: 26).padding(.top, SharpitSpacing.xl)
             }

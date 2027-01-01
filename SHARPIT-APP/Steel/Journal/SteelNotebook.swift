@@ -108,8 +108,6 @@ struct SteelNotebook: View {
     let stickers: [SteelSticker]
     /// There is something to stick on it.
     var invites = true
-    /// What moves on the page but is not taken off it: let go outside, it comes back.
-    var fixed: Set<String> = []
     /// Nil on a page only seen beside the one shown.
     let takeAway: ((String) -> Void)?
 
@@ -239,7 +237,6 @@ struct SteelNotebook: View {
     private func letGo() {
         guard let now = held, !now.isFalling else { return }
         guard !now.isOver else { return stick(back: false) }
-        guard !fixed.contains(now.sticker.id) else { return stick(back: true) }
         held?.isFalling = true
         places.put(now.sticker.id, at: nil, on: day)
         takeAway?(now.sticker.id)
