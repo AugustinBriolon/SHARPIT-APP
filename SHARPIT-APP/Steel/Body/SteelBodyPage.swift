@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The body as it stands now, never another day: one sentence, the figure in its light, what is worth watching in full,
-/// then today, the month and the norms in small (mock-up chosen by the athlete, 2027-01-01, `docs/adr/0120`).
+/// The body as it stands now, never another day: one sentence, the figure in its light, then four chapters that each
+/// answer one question, the day first (mock-up chosen by the athlete, 2027-01-01, `docs/adr/0123`).
 struct SteelBodyPage: View {
     @Bindable var store: SteelBodyStore
     let open: SteelOpener
@@ -31,16 +31,20 @@ struct SteelBodyPage: View {
         let day = TrainingDayId.today()
         SteelLeaf(small: String(localized: "Santé"), width: .wide, sky: .hike) {
             sentence(day).padding(.top, SharpitSpacing.xs)
-            SteelSides(lift: 20) {
+            SteelSides(lift: SharpitSpacing.xs) {
                 figure.padding(.top, SharpitSpacing.md)
-                watched
             } trailing: {
                 today(day)
-                month
-                age
-                norms
-                beside
-                BodyCredit().padding(.top, SharpitSpacing.lg)
+                ForEach(chapters, id: \.self) { chapter in
+                    SharpitColor.divider.frame(height: 1)
+                    switch chapter {
+                    case .weight: weight
+                    case .heart: heart
+                    case .age: age
+                    }
+                }
+                failure
+                BodyCredit().padding(.top, SharpitSpacing.xs)
             }
         }
         .refreshable { await store.refresh() }
@@ -183,84 +187,148 @@ struct SteelBodyPage: View {
         }
     }
 
-    // MARK: - Out of the ordinary
+    // MARK: - The chapters
 
-    /// What the server says to keep an eye on; the sore places already stand beside the figure.
-    private var watches: [V1HealthWatch] { (store.overview?.watch ?? []).filter { $0.key != "zone" } }
+    private enum Chapter: CaseIterable { case weight, heart, age }
+
+    private func watch(_ keys: V1HealthMarker.Key...) -> V1HealthWatch? { store.overview?.watch.first { watch in keys.contains { $0.rawValue == watch.key } } }
+
+    /// What the server says to keep an eye on comes first; one with nothing read is not there.
+    private var chapters: [Chapter] {
+        guard store.overview != nil else { return [] }
+        let known: [Chapter] = Chapter.allCases.filter { chapter in
+            switch chapter {
+            case .weight: [.weight, .bodyFatPct, .visceralFat].contains { store.marker($0) != nil }
+            case .heart: [.restingHr, .hrv, .respiration].contains { store.marker($0) != nil }
+            case .age: true
+            }
+        }
+        func isApart(_ chapter: Chapter) -> Bool {
+            switch chapter {
+            case .weight: watch(.weight) != nil
+            case .heart: watch(.restingHr, .hrv) != nil
+            case .age: false
+            }
+        }
+        return known.filter(isApart) + known.filter { !isApart($0) }
+    }
+
+    /// One figure, whole, opens its page.
+    private func figure(_ name: String, _ value: String, _ note: String?, isApart: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) { SteelGauged(name: name, value: value, note: note, place: nil, usual: nil, opens: true, isApart: isApart) }.buttonStyle(.sharpitPressable)
+    }
 
     @ViewBuilder
-    private var watched: some View {
-        let watches = watches
-        if !watches.isEmpty {
-            SteelPart(title: String(localized: "À surveiller")) {
-                ForEach(watches) { watch in
-                    if let marker = V1HealthMarker.Key(rawValue: watch.key).flatMap(store.marker) {
-                        Button { store.leaf = .marker(marker.key) } label: { standout(marker, watch.detail) }.buttonStyle(.sharpitPressable).padding(.top, SharpitSpacing.md)
-                    } else {
-                        SteelItem(name: watch.title, note: watch.detail) { EmptyView() }
-                    }
-                }
+    private func figure(_ key: V1HealthMarker.Key, note: (V1HealthMarker) -> String?) -> some View {
+        if let marker = store.marker(key) {
+            figure(SteelHealthWords.name(key), SteelHealthWords.says(marker), note(marker), isApart: watch(key) != nil) { store.leaf = .marker(key) }
+        }
+    }
+
+    private var weight: some View {
+        let marker = store.marker(.weight), change = SteelChapterWords.change(store.track(.weight, on: TrainingDayId.today())), watch = watch(.weight)
+        return SteelChapter(said: .weight(marker, change: change, watch: watch)) {
+            if let marker { SteelDialSign(value: marker.value, target: marker.target) } else { Image(systemName: "scalemass").font(.system(size: 34)).foregroundStyle(SteelInk.indigo.color) }
+        } figures: {
+            figure(.weight) { marker in watch != nil ? change.map { $0 > 0 ? String(localized: "en hausse") : String(localized: "en baisse") } : SteelMarkerWords.note(marker) }
+            figure(.bodyFatPct, note: SteelMarkerWords.note)
+            figure(.visceralFat, note: SteelMarkerWords.note)
+        }
+    }
+
+    private var heart: some View {
+        let pulse = store.marker(.restingHr)
+        return SteelChapter(said: .heart(pulse: pulse, variability: store.marker(.hrv), watch: watch(.restingHr, .hrv))) {
+            SteelBeatSign(bpm: pulse?.value ?? 60)
+        } figures: {
+            figure(.restingHr, note: SteelHealthWords.moved)
+            figure(.hrv, note: SteelHealthWords.moved)
+            figure(.respiration) { marker in marker.trend?.stable == false ? SteelHealthWords.moved(marker) : String(localized: "par minute") }
+        }
+    }
+
+    private var age: some View {
+        let synthesis = store.overview?.synthesis, age = synthesis?.biologicalAge, needsPro = age == nil && synthesis?.biologicalAgeRequiresPro == true, tests = store.blood.tests
+        return SteelChapter(said: .age(age, needsPro: needsPro)) {
+            SteelTrunkSign(gap: age.map { age in age.chronologicalYears.map { Int(age.years.rounded()) - Int($0.rounded()) } ?? 0 })
+        } figures: {
+            if let age {
+                figure(String(localized: "Âge du corps"), String(localized: "\(Int(age.years.rounded())) ans"), age.chronologicalYears.map { String(localized: "toi, \(Int($0.rounded())) ans") }) { store.leaf = .age }
+            } else if needsPro {
+                figure(String(localized: "Âge du corps"), String(localized: "À découvrir"), String(localized: "avec Pro")) { isAskingPro = true }
+            }
+            figure(.vo2max, note: SteelMarkerWords.note)
+            figure(String(localized: "Sang"), tests.isEmpty ? String(localized: "À importer") : tests.count == 1 ? String(localized: "1 bilan") : String(localized: "\(tests.count) bilans"), tests.first.map { SteelBodyWords.shortDay($0.sampledAt) } ?? String(localized: "une analyse")) {
+                store.leaf = tests.isEmpty ? .bloodImport : .blood
             }
         }
     }
 
-    private func standout(_ marker: V1HealthMarker, _ detail: String) -> some View {
-        let isWeight = marker.key == .weight, points = isWeight ? store.track(.weight, on: TrainingDayId.today()) : marker.series
-        // What is usual is read from what came before: the value apart would pull it along.
-        let usual = SteelUsual.range((isWeight ? points.dropLast() : points.dropLast(7)).map(\.value), floor: SteelMarkerWords.floor(marker.key))
-        func says(_ value: Double) -> String { [SanteReadout.reading(value, of: marker.key).text, SteelMarkerWords.unit(marker.key)].compactMap(\.self).joined(separator: " ") }
-        return SteelStandout(
-            name: isWeight ? String(localized: "Ton poids") : SteelHealthWords.name(marker.key), value: SteelHealthWords.says(marker), word: SteelHealthWords.apart(marker, usual: usual) ?? "", meaning: detail,
-            trace: isWeight
-                ? SteelGrooved(points: points, over: 92, usual: usual, aim: marker.target.map { ($0, String(localized: "ta cible, \(says($0))")) })
-                : SteelGrooved(days: SteelFactor(days: points, last: 30, floor: SteelMarkerWords.floor(marker.key))?.values ?? [], usual: usual),
-            tall: isWeight && marker.target != nil ? 116 : 92, usual: usual.map { (says($0.lowerBound), says($0.upperBound)) }, span: isWeight ? String(localized: "3 mois") : String(localized: "1 mois")
-        )
-    }
-
-    // MARK: - Today
-
-    private func today(_ day: String) -> some View {
-        let order: [SteelGauge.Kind] = [.recovery, .sleep, .effort, .fuel]
-        let gauges = store.day.gauges(on: day).followed(features).sorted { (order.firstIndex(of: $0.kind) ?? 9) < (order.firstIndex(of: $1.kind) ?? 9) }
-        return SteelPart(title: String(localized: "Aujourd’hui"), trailing: readsGarmin ? "Garmin" : nil) {
-            SteelGauges {
-                ForEach(gauges) { gauge in
-                    let read = reading(gauge, day)
-                    Button { store.leaf = leaf(of: gauge.kind) } label: {
-                        SteelGauged(name: gauge.kind == .fuel ? String(localized: "Repas") : gauge.name, value: read.value, note: read.note, place: read.place, usual: read.usual, ink: gauge.ink, opens: true)
-                    }
-                    .buttonStyle(.sharpitPressable)
+    @ViewBuilder
+    private var failure: some View {
+        if store.overview == nil, case .failed(let message) = store.health.phase {
+            VStack(alignment: .leading, spacing: 6) {
+                SteelWordFlow {
+                    SteelSentence(String(localized: "Le reste ne vient pas,"), size: 19)
+                    GlassWord(String(localized: "réessayer ?"), size: 19) { Task { await store.load() } }
                 }
+                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate)
             }
             .padding(.top, SharpitSpacing.md)
         }
     }
 
-    private func reading(_ gauge: SteelGauge, _ dayId: String) -> (value: String, note: String?, place: Double?, usual: ClosedRange<Double>?) {
-        let day = store.day.reads[dayId]
+    // MARK: - The day
+
+    private func today(_ day: String) -> some View {
+        let read = store.day.reads[day], effort = read?.effort, sleep = read?.sleep
+        let order: [SteelGauge.Kind] = [.recovery, .sleep, .effort, .fuel]
+        let gauges = store.day.gauges(on: day).followed(features).sorted { (order.firstIndex(of: $0.kind) ?? 9) < (order.firstIndex(of: $1.kind) ?? 9) }
+        let isBegun = store.journal.trainingDayId == TrainingDayId.today() && store.journal.entry.hasAnyAnswer
+        return SteelChapter(
+            said: .day(recovery: read?.recovery?.readinessScore, strain: effort?.strain.score, aim: effort?.targetBand.map { min($0.low, $0.high)...max($0.low, $0.high) }, watch: watch(.sleep)),
+            source: readsGarmin ? "Garmin" : nil
+        ) {
+            TimelineView(.everyMinute) { time in
+                SteelDayRound(
+                    bed: sleep?.bedtimeMin, wake: sleep?.wakeMin, sessions: (store.day.bodily.days[day]?.sessions ?? []).map { $0.startMin...($0.startMin + max(0, $0.minutes)) },
+                    now: time.date.timeIntervalSince(Calendar.current.startOfDay(for: time.date)) / 60
+                )
+            }
+        } figures: {
+            ForEach(gauges.filter { $0.kind != .fuel }) { gauge in
+                figure(gauge.name, value(gauge, day), note(gauge, day)) { store.leaf = leaf(of: gauge.kind) }
+            }
+            figure(.steps, note: SteelHealthWords.moved)
+            ForEach(gauges.filter { $0.kind == .fuel }) { gauge in
+                figure(String(localized: "Repas"), value(gauge, day), note(gauge, day)) { store.leaf = .fuel }
+            }
+            if features.isOn(.journal) {
+                figure(String(localized: "Journal"), isBegun ? String(localized: "Commencé") : String(localized: "À remplir"), String(localized: "quelques touches")) { store.leaf = .journal }
+            }
+        }
+    }
+
+    private func value(_ gauge: SteelGauge, _ day: String) -> String {
         switch gauge.kind {
-        case .recovery:
-            guard let score = day?.recovery?.readinessScore else { return (gauge.says, nil, nil, nil) }
-            let week = (1...6).compactMap { SteelDayStore.day(dayId, moved: -$0) }.compactMap { store.day.recovery(on: $0)?.readinessScore }
-            return (String(localized: "\(gauge.says) sur 100"), SteelHealthWords.morning(score, among: week), score / 100, 0.6...1)
+        case .effort: store.day.reads[day]?.effort?.strain.score.map(EffortReadout.strain) ?? gauge.says
+        case .fuel: store.day.food(on: day).map { $0.calories > 0 } == true ? "\(gauge.says) kcal" : gauge.says.capitalizedStart
+        case .recovery, .sleep: gauge.says
+        }
+    }
+
+    private func note(_ gauge: SteelGauge, _ day: String) -> String? {
+        let read = store.day.reads[day]
+        switch gauge.kind {
+        case .recovery: return read?.recovery?.readinessScore.map { _ in String(localized: "sur 100") }
         case .sleep:
-            guard let sleep = day?.sleep, let minutes = sleep.durationMin else { return (gauge.says, nil, nil, nil) }
-            let gap = sleep.targetDeltaMin ?? minutes - sleep.targetMin, note = gap <= -10 ? String(localized: "\(SteelBodyWords.minutes(-gap)) de moins que visé") : String(localized: "Ton objectif est tenu").lowercasedFirst
-            // Five hours along, the night aimed at two thirds of the way.
-            return (gauge.says, note, (gap + 180) / 300, 0.5...0.8)
+            guard let sleep = read?.sleep, let minutes = sleep.durationMin else { return nil }
+            let gap = sleep.targetDeltaMin ?? minutes - sleep.targetMin
+            return gap <= -10 ? String(localized: "\(SteelBodyWords.minutes(-gap)) de moins") : String(localized: "objectif tenu")
         case .effort:
-            guard let effort = day?.effort, let score = effort.strain.score else { return (gauge.says, nil, nil, nil) }
-            let most = Double(EffortReadout.strainScale), zone = effort.targetBand.map { min($0.low, $0.high)...max($0.low, $0.high) }
-            return (
-                String(localized: "\(EffortReadout.strain(score)) sur \(EffortReadout.strainScale)"), zone.map { String(localized: "ta zone, \(SteelBodyWords.number($0.lowerBound.rounded())) à \(SteelBodyWords.number($0.upperBound.rounded()))") },
-                score / most, zone.map { $0.lowerBound / most...$0.upperBound / most }
-            )
-        case .fuel:
-            let food = store.day.food(on: dayId)
-            guard let eaten = food?.calories, eaten > 0 else { return (gauge.says.capitalizedStart, String(localized: "rien d’écrit aujourd’hui"), nil, 0.72...0.88) }
-            let goal = food?.goals?.calories.goal
-            return ("\(gauge.says) kcal", gauge.goal, goal.map { eaten / ($0 * 1.25) }, goal == nil ? nil : 0.72...0.88)
+            guard let effort = read?.effort, effort.strain.score != nil else { return nil }
+            return effort.targetBand.map { String(localized: "vise \(SteelBodyWords.number(min($0.low, $0.high).rounded())) à \(SteelBodyWords.number(max($0.low, $0.high).rounded()))") } ?? String(localized: "sur \(EffortReadout.strainScale)")
+        case .fuel: return store.day.food(on: day).map { $0.calories > 0 } == true ? gauge.goal : String(localized: "rien d’écrit")
         }
     }
 
@@ -270,109 +338,6 @@ struct SteelBodyPage: View {
         case .fuel: .fuel
         case .sleep: .sleep
         case .effort: .effort
-        }
-    }
-
-    // MARK: - The month
-
-    /// Each against the athlete's own days; what stands above in full is not said twice.
-    @ViewBuilder
-    private var month: some View {
-        let apart = Set(watches.map(\.key)), markers = [V1HealthMarker.Key.weight, .restingHr, .hrv, .steps, .respiration].filter { !apart.contains($0.rawValue) }.compactMap(store.marker)
-        if !markers.isEmpty {
-            SteelPart(title: String(localized: "Ton mois"), trailing: String(localized: "la bande, c’est ton habitude")) {
-                SteelGauges {
-                    ForEach(markers) { marker in
-                        Button { store.leaf = .marker(marker.key) } label: { monthly(marker) }.buttonStyle(.sharpitPressable)
-                    }
-                }
-                .padding(.top, SharpitSpacing.md)
-            }
-        } else if case .failed(let message) = store.health.phase {
-            VStack(alignment: .leading, spacing: 6) {
-                SteelWordFlow {
-                    SteelSentence(String(localized: "Le reste ne vient pas,"), size: 19)
-                    GlassWord(String(localized: "réessayer ?"), size: 19) { Task { await store.load() } }
-                }
-                Text(message).font(SteelType.note).foregroundStyle(SharpitColor.slate)
-            }
-            .padding(.top, SharpitSpacing.xl)
-        }
-    }
-
-    private func monthly(_ marker: V1HealthMarker) -> some View {
-        let days = SteelFactor(days: marker.series, last: 30, floor: SteelMarkerWords.floor(marker.key))?.values ?? []
-        let usual = SteelUsual.range(days.compactMap(\.self), floor: SteelMarkerWords.floor(marker.key))
-        let note = marker.key == .weight ? SteelMarkerWords.note(marker) : SteelHealthWords.moved(marker) ?? SteelMarkerWords.note(marker)
-        return SteelMonthly(name: SteelHealthWords.name(marker.key), value: SteelHealthWords.says(marker), note: note, trace: SteelGrooved(days: days, usual: usual, ink: SteelMarkerWords.ink(marker.key), isSmall: true))
-    }
-
-    // MARK: - The age of the body
-
-    @ViewBuilder
-    private var age: some View {
-        if let age = store.overview?.synthesis.biologicalAge {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelWordFlow {
-                    SteelSentence(String(localized: "Ton corps a"), size: 19)
-                    GlassWord(String(localized: "\(Int(age.years.rounded())) ans."), size: 19) { store.leaf = .age }
-                }
-                if let said = SteelHealthWords.younger(age) { Text(said).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs) }
-                if let civil = age.chronologicalYears { SteelAgeRule(years: age.years, civil: civil).padding(.top, SharpitSpacing.sm) }
-            }
-            .padding(.top, SharpitSpacing.xl)
-        } else if store.overview?.synthesis.biologicalAgeRequiresPro == true {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelWordFlow {
-                    SteelSentence(String(localized: "Ton corps a"), size: 19)
-                    GlassWord(String(localized: "quel âge ?"), size: 19) { isAskingPro = true }
-                }
-                Text("Avec SharpIt Pro").font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xxs)
-            }
-            .padding(.top, SharpitSpacing.xl)
-        }
-    }
-
-    // MARK: - Against the norm
-
-    /// Measured now and then: where they stand among other people, not among the athlete's own days.
-    @ViewBuilder
-    private var norms: some View {
-        let apart = Set(watches.map(\.key)), markers = [V1HealthMarker.Key.vo2max, .bodyFatPct, .visceralFat].filter { !apart.contains($0.rawValue) }.compactMap(store.marker)
-        if !markers.isEmpty {
-            SteelPart(title: String(localized: "Face à la norme")) {
-                SteelGauges {
-                    ForEach(markers) { marker in
-                        let scale = marker.norm?.scale
-                        Button { store.leaf = .marker(marker.key) } label: {
-                            SteelGauged(
-                                name: SteelHealthWords.name(marker.key), value: SteelHealthWords.says(marker), note: SteelMarkerWords.note(marker),
-                                place: scale?.place, usual: scale.map { $0.low...max($0.low, $0.high) }, ink: SteelMarkerWords.ink(marker.key), opens: true
-                            )
-                        }
-                        .buttonStyle(.sharpitPressable)
-                    }
-                }
-                .padding(.top, SharpitSpacing.md)
-            }
-        }
-    }
-
-    // MARK: - What the athlete keeps
-
-    private var beside: some View {
-        let tests = store.blood.tests
-        return SteelPart(title: String(localized: "Ce que tu notes")) {
-            if features.isOn(.journal) {
-                SteelBodyLine(
-                    name: String(localized: "Journal"), note: String(localized: "ta journée en quelques touches"), symbol: "book.closed.fill", ink: .gold,
-                    value: store.journal.trainingDayId == TrainingDayId.today() && store.journal.entry.hasAnyAnswer ? String(localized: "Commencé") : String(localized: "À remplir")
-                ) { store.leaf = .journal }
-            }
-            SteelBodyLine(
-                name: String(localized: "Analyses de sang"), note: tests.count > 1 ? String(localized: "\(tests.count) analyses") : nil, symbol: "drop.fill", ink: .rose,
-                value: tests.first.map { SteelSeasonWords.day($0.sampledAt) } ?? String(localized: "à importer")
-            ) { store.leaf = tests.isEmpty ? .bloodImport : .blood }
         }
     }
 }
@@ -386,24 +351,6 @@ struct SteelPainDots: View {
             ForEach(1...10, id: \.self) { Capsule().fill($0 <= severity ? SteelInk.rose.color : SharpitColor.divider).frame(height: 5) }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// What the athlete keeps, on one line: its sign, its name, where it stands.
-private struct SteelBodyLine: View {
-    let name: String
-    var note: String?
-    let symbol: String
-    let ink: SteelInk
-    let value: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            SteelItem(name: name, note: note, mark: SteelEngraving(mark: .symbol(symbol), ink: ink, isLit: true), opens: true) { SteelItemValue(text: value).lineLimit(1) }
-        }
-        .buttonStyle(.sharpitPressable)
-        .accessibilityElement(children: .combine)
     }
 }
 

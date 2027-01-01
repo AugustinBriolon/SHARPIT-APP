@@ -62,9 +62,6 @@ struct SteelAgePage: View {
         }
     }
 
-    /// On a rule twelve years wide, the athlete's own age in the middle.
-    static func share(_ years: Double, civil: Double) -> Double { min(0.98, max(0.02, 0.5 + (years - civil) / 12)) }
-
     // MARK: - Who spares them
 
     @ViewBuilder
@@ -145,6 +142,25 @@ nonisolated enum SteelRing {
     static func swell(radius: Double, turn: Double, moment: Double) -> Double {
         let reach = radius / 157
         return reach * (2.2 * sin(3 * turn + radius * 0.06 - moment * 0.8) + 1.4 * sin(2 * turn - radius * 0.05 + moment * 0.55) + 1.6 * sin(radius * 0.08 - moment * 1.1))
+    }
+
+    private static let turns = (0..<96).map { place in
+        let turn = 2 * Double.pi * Double(place) / 96
+        return (turn: turn, across: cos(turn), down: sin(turn))
+    }
+
+    /// One ring, uneven as a tree's.
+    static func outline(radius: Double, around centre: CGPoint, moment: Double) -> Path {
+        let bent = (radius - 44) / 4.5
+        var path = Path()
+        path.addLines(turns.map { place in
+            let turn = place.turn
+            let uneven = 1 + 0.035 * sin(2 * turn + 2.8 + bent * 0.05) + 0.022 * sin(3 * turn + 3.5 - bent * 0.07) + 0.010 * sin(7 * turn + 5.8 + bent * 0.3)
+            let reach = radius * uneven + swell(radius: radius, turn: turn, moment: moment)
+            return CGPoint(x: centre.x + reach * place.across, y: centre.y + reach * place.down)
+        })
+        path.closeSubpath()
+        return path
     }
 
     static func said(years: Int, civil: Int, band: String?) -> String {
@@ -235,11 +251,6 @@ private struct SteelTrunk: View, Animatable {
     let moment: Double
     var animatableData: Double { get { grown } set { grown = newValue } }
 
-    private static let turns = (0..<96).map { place in
-        let turn = 2 * Double.pi * Double(place) / 96
-        return (turn: turn, across: cos(turn), down: sin(turn))
-    }
-
     var body: some View {
         SteelLitCanvas { context, size in
             let centre = CGPoint(x: size.width / 2, y: size.height / 2), heart = SteelRing.heart(years: years, civil: civil)
@@ -249,7 +260,7 @@ private struct SteelTrunk: View, Animatable {
             for (ring, radius) in rings {
                 let wide = random.next(in: 0.28...0.6), shown = min(1, max(0, grown - Double(ring) + 1))
                 guard shown > 0 else { break }
-                let path = outline(radius: radius, around: centre)
+                let path = SteelRing.outline(radius: radius, around: centre, moment: moment)
                 if ring == heart { context.fill(path, with: .color(SteelInk.moss.color.opacity(0.14 * shown))) }
                 if ring > years {
                     context.stroke(path, with: .color(SharpitColor.slate.opacity(shown)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [0.5, 5]))
@@ -263,19 +274,6 @@ private struct SteelTrunk: View, Animatable {
                 }
             }
         }
-    }
-
-    private func outline(radius: Double, around centre: CGPoint) -> Path {
-        let bent = (radius - 44) / 4.5
-        var path = Path()
-        path.addLines(Self.turns.map { place in
-            let turn = place.turn
-            let uneven = 1 + 0.035 * sin(2 * turn + 2.8 + bent * 0.05) + 0.022 * sin(3 * turn + 3.5 - bent * 0.07) + 0.010 * sin(7 * turn + 5.8 + bent * 0.3)
-            let reach = radius * uneven + SteelRing.swell(radius: radius, turn: turn, moment: moment)
-            return CGPoint(x: centre.x + reach * place.across, y: centre.y + reach * place.down)
-        })
-        path.closeSubpath()
-        return path
     }
 }
 

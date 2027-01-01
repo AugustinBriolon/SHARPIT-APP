@@ -105,19 +105,19 @@ nonisolated enum SteelResting {
     private static let beat: [(at: Double, rise: Double)] = [(-0.19, 0), (-0.14, 0.09), (-0.095, 0), (-0.033, 0), (-0.017, -0.10), (0, 0.54), (0.021, -0.22), (0.04, 0), (0.124, 0), (0.19, 0.17), (0.27, 0)]
     private static let level = 0.62
 
-    /// Ten seconds of it ending `moment` seconds after a beat zero, the beats as far apart as they are.
-    static func trace(bpm: Double, until moment: Double, in size: CGSize) -> Path {
+    /// Ten seconds of it, or `span`, ending `moment` seconds after a beat zero, the beats as far apart as they are.
+    static func trace(bpm: Double, until moment: Double, over span: Double = 10, in size: CGSize) -> Path {
         var path = Path()
         guard bpm > 20, size.width > 0 else { return path }
-        let period: Double = 60 / bpm, from: Double = moment - 10, base: CGFloat = size.height * level
+        let period: Double = 60 / bpm, from: Double = moment - span, base: CGFloat = size.height * level
         let first = Int(((from - 0.27) / period).rounded(.up)), last = Int(((moment + 0.19) / period).rounded(.down))
         // A beat half in goes on past the edge: it slides in rather than appear whole.
-        path.move(to: CGPoint(x: min(0, size.width * (Double(first) * period - 0.19 - from) / 10), y: base))
+        path.move(to: CGPoint(x: min(0, size.width * (Double(first) * period - 0.19 - from) / span), y: base))
         var end = size.width
         for index in first...max(first, last) {
             for step in beat {
                 let time: Double = Double(index) * period + step.at - from
-                let place = CGPoint(x: size.width * time / 10, y: base - size.height * step.rise)
+                let place = CGPoint(x: size.width * time / span, y: base - size.height * step.rise)
                 path.addLine(to: place)
                 end = max(end, place.x)
             }

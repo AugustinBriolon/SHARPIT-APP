@@ -290,6 +290,9 @@ struct SteelGauged: View {
     let usual: ClosedRange<Double>?
     var ink = SteelInk.sky
     var opens = false
+    /// Its note takes the colour of what is apart.
+    var isApart = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -301,7 +304,7 @@ struct SteelGauged: View {
             if let usual {
                 SteelLitCanvas { context, size in draw(place, usual, in: context, size: size) }.frame(height: 12).accessibilityHidden(true).padding(.top, SharpitSpacing.xs)
             }
-            if let note { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 5) }
+            if let note { Text(note).font(SteelType.font(12, weight: isApart ? .semibold : .regular, relativeTo: .footnote)).foregroundStyle(isApart ? SteelChapterWords.ink(isDark: colorScheme == .dark) : SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, usual == nil ? 1 : 5) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
