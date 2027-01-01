@@ -79,15 +79,19 @@ struct SteelSetting: View {
 }
 
 /// The night on one line: each stage has its name, its time and its share of the night on the same row, and the
-/// blocks are tied, so the eye follows the sleeper down and up.
+/// blocks are tied, so the eye follows the sleeper down and up. Under it, on the same hours, the heart as the watch read it.
 struct SteelNightStair: View {
     let course: SteelNightCourse
     let stages: V1SleepStages
-    @ScaledMetric(relativeTo: .callout) private var row: CGFloat = 46
+    var heart: [Double?] = []
+    @ScaledMetric(relativeTo: .callout) private var row: CGFloat = 56
     @ScaledMetric(relativeTo: .callout) private var names: CGFloat = 92
 
+    private static let heartHeight: CGFloat = 84
+    private var lowest: Double? { heart.compactMap(\.self).min() }
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             VStack(spacing: 0) {
                 ForEach(SteelNightCourse.Depth.allCases, id: \.self) { depth in
                     VStack(alignment: .leading, spacing: 0) {
@@ -97,15 +101,26 @@ struct SteelNightStair: View {
                     .frame(width: names, height: row, alignment: .leading)
                     .accessibilityElement(children: .combine)
                 }
+                if let lowest {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("\(Int(lowest)) bpm").font(SteelType.font(16, weight: .semibold)).tracking(-0.4)
+                        Text("cœur, minimum").font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(width: names, height: Self.heartHeight, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
             }
-            Canvas { context, size in draw(in: context, size: size) }.steelTraced(duration: 1).accessibilityHidden(true)
+            Canvas { context, size in
+                draw(in: context, size: size)
+                drawHeart(in: context, size: size)
+            }.steelTraced(duration: 1).accessibilityHidden(true)
         }
-        .frame(height: row * 4)
+        .frame(height: row * 4 + (lowest == nil ? 0 : Self.heartHeight))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func draw(in context: GraphicsContext, size: CGSize) {
-        let tall: CGFloat = 20
+        let tall: CGFloat = 26
         func middle(_ depth: SteelNightCourse.Depth) -> CGFloat { row * (CGFloat(depth.rawValue) + 0.5) }
         for depth in SteelNightCourse.Depth.allCases {
             context.fill(Path(CGRect(x: 0, y: middle(depth) - 0.5, width: size.width, height: 1)), with: .color(SharpitColor.divider))
@@ -119,7 +134,24 @@ struct SteelNightStair: View {
         }
         for stretch in course.stretches {
             let block = CGRect(x: size.width * stretch.from, y: middle(stretch.depth) - tall / 2, width: max(4, size.width * (stretch.to - stretch.from)), height: tall)
-            context.fill(Path(roundedRect: block, cornerRadius: min(6, block.width / 2)), with: .color(stretch.depth.ink.color))
+            context.fill(Path(roundedRect: block, cornerRadius: min(7, block.width / 2)), with: .color(stretch.depth.ink.color))
+        }
+    }
+
+    private func drawHeart(in context: GraphicsContext, size: CGSize) {
+        guard let lowest, let highest = heart.compactMap(\.self).max(), heart.count > 1 else { return }
+        let top = row * 4 + 16, tall = Self.heartHeight - 32, span = max(10, highest - lowest)
+        func point(_ index: Int, _ bpm: Double) -> CGPoint {
+            CGPoint(x: size.width * CGFloat(index) / CGFloat(heart.count - 1), y: top + tall * CGFloat(1 - (bpm - lowest) / span))
+        }
+        for run in SteelBend.runs(heart) {
+            context.stroke(SteelBend.path(run.map { point($0.0, $0.1) }), with: .color(SharpitColor.foreground), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        if let index = heart.firstIndex(of: lowest) {
+            let middle = point(index, lowest)
+            func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius)) }
+            context.fill(disc(6), with: .color(SharpitColor.card))
+            context.fill(disc(4.5), with: .color(SharpitColor.foreground))
         }
     }
 }

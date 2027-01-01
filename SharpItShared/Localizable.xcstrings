@@ -337,6 +337,38 @@
         }
       }
     },
+    "1 nuit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 night"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 nuit"
+          }
+        }
+      }
+    },
+    "%lld nuits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld nights"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld nuits"
+          }
+        }
+      }
+    },
     "a expiré." : {
       "localizations" : {
         "en" : {
@@ -349,6 +381,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "a expiré."
+          }
+        }
+      }
+    },
+    "À rattraper" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To catch up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À rattraper"
           }
         }
       }
@@ -397,6 +445,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anneaux"
+          }
+        }
+      }
+    },
+    "Après du cardio, tu dors %@ de moins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After cardio, you sleep %@ less."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après du cardio, tu dors %@ de moins."
+          }
+        }
+      }
+    },
+    "Après du cardio, tu dors %@ de plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After cardio, you sleep %@ longer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après du cardio, tu dors %@ de plus."
+          }
+        }
+      }
+    },
+    "Après du renfo, tu dors %@ de moins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After strength training, you sleep %@ less."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après du renfo, tu dors %@ de moins."
+          }
+        }
+      }
+    },
+    "Après du renfo, tu dors %@ de plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After strength training, you sleep %@ longer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après du renfo, tu dors %@ de plus."
+          }
+        }
+      }
+    },
+    "Après du sport le soir, tu dors %@ de moins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After evening training, you sleep %@ less."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après du sport le soir, tu dors %@ de moins."
+          }
+        }
+      }
+    },
+    "Après du sport le soir, tu dors %@ de plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After evening training, you sleep %@ longer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après du sport le soir, tu dors %@ de plus."
+          }
+        }
+      }
+    },
+    "Après ta mobilité, tu dors %@ de moins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After mobility work, you sleep %@ less."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après ta mobilité, tu dors %@ de moins."
+          }
+        }
+      }
+    },
+    "Après ta mobilité, tu dors %@ de plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After mobility work, you sleep %@ longer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après ta mobilité, tu dors %@ de plus."
+          }
+        }
+      }
+    },
+    "Assez longue, mais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long enough, but"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assez longue, mais"
           }
         }
       }
@@ -461,6 +653,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autorise SharpIt sur sa page"
+          }
+        }
+      }
+    },
+    "Avant minuit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before midnight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant minuit"
           }
         }
       }
@@ -577,6 +785,38 @@
         }
       }
     },
+    "Ce qui joue sur ton sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What weighs on your sleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui joue sur ton sommeil"
+          }
+        }
+      }
+    },
+    "Ce qu’il te manque sur tes quatorze dernières nuits. Au-dessus de %@, essaie d’en rattraper." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you are missing over your last fourteen nights. Above %@, try to catch some up."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’il te manque sur tes quatorze dernières nuits. Au-dessus de %@, essaie d’en rattraper."
+          }
+        }
+      }
+    },
     "ce soir" : {
       "localizations" : {
         "en" : {
@@ -621,6 +861,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir un autre jour"
+          }
+        }
+      }
+    },
+    "Comme d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comme d’habitude"
           }
         }
       }
@@ -705,6 +961,38 @@
         }
       }
     },
+    "Couché avant minuit, tu dors %@ de moins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In bed before midnight, you sleep %@ less."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couché avant minuit, tu dors %@ de moins."
+          }
+        }
+      }
+    },
+    "Couché avant minuit, tu dors %@ de plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In bed before midnight, you sleep %@ longer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couché avant minuit, tu dors %@ de plus."
+          }
+        }
+      }
+    },
     "Couche-toi vers" : {
       "localizations" : {
         "en" : {
@@ -717,6 +1005,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couche-toi vers"
+          }
+        }
+      }
+    },
+    "Coucher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedtime"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coucher"
+          }
+        }
+      }
+    },
+    "Coucher à ± %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedtime within ± %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coucher à ± %@"
           }
         }
       }
@@ -769,6 +1089,22 @@
         }
       }
     },
+    "Courte et" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short and"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courte et"
+          }
+        }
+      }
+    },
     "crée le premier." : {
       "localizations" : {
         "en" : {
@@ -781,6 +1117,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "crée le premier."
+          }
+        }
+      }
+    },
+    "Cœur au repos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resting heart"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cœur au repos"
+          }
+        }
+      }
+    },
+    "cœur, minimum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart, lowest"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cœur, minimum"
           }
         }
       }
@@ -845,6 +1213,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dans %lld min."
+          }
+        }
+      }
+    },
+    "debout, %@ de sommeil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "up, %@ of sleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "debout, %@ de sommeil"
+          }
+        }
+      }
+    },
+    "D’habitude, entre %@ et %@ : huit de tes nuits sur dix, sur trois mois." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usually between %1$@ and %2$@: eight of your nights in ten, over three months."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’habitude, entre %@ et %@ : huit de tes nuits sur dix, sur trois mois."
           }
         }
       }
@@ -961,6 +1361,22 @@
         }
       }
     },
+    "Face à ton habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Against your usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face à ton habitude"
+          }
+        }
+      }
+    },
     "Fait et prévu" : {
       "localizations" : {
         "en" : {
@@ -1037,6 +1453,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glisse sous cette ligne pour ne plus la lire"
+          }
+        }
+      }
+    },
+    "Il change beaucoup sur deux semaines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It moves a lot over two weeks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il change beaucoup sur deux semaines"
           }
         }
       }
@@ -1649,6 +2081,22 @@
         }
       }
     },
+    "Moins que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moins que d’habitude"
+          }
+        }
+      }
+    },
     "Ne rien changer" : {
       "localizations" : {
         "en" : {
@@ -1793,6 +2241,22 @@
         }
       }
     },
+    "Pas encore sûr, à confirmer avec d’autres nuits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sure yet, more nights will tell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore sûr, à confirmer avec d’autres nuits"
+          }
+        }
+      }
+    },
     "pas faite" : {
       "localizations" : {
         "en" : {
@@ -1821,6 +2285,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas relié"
+          }
+        }
+      }
+    },
+    "Plus bas que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus bas que d’habitude"
+          }
+        }
+      }
+    },
+    "Plus basse que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus basse que d’habitude"
+          }
+        }
+      }
+    },
+    "Plus haut que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Higher than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus haut que d’habitude"
+          }
+        }
+      }
+    },
+    "Plus haute que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Higher than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus haute que d’habitude"
+          }
+        }
+      }
+    },
+    "Plus que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus que d’habitude"
+          }
+        }
+      }
+    },
+    "Plus tard que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard que d’habitude"
+          }
+        }
+      }
+    },
+    "Plus tôt que d’habitude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier than usual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tôt que d’habitude"
           }
         }
       }
@@ -1889,6 +2465,22 @@
         }
       }
     },
+    "ralentis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "slow down"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ralentis"
+          }
+        }
+      }
+    },
     "Rattraper" : {
       "localizations" : {
         "en" : {
@@ -1917,6 +2509,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recette, %@"
+          }
+        }
+      }
+    },
+    "Régulier sur deux semaines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady over two weeks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régulier sur deux semaines"
           }
         }
       }
@@ -2001,6 +2609,22 @@
         }
       }
     },
+    "Réveil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake-up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réveil"
+          }
+        }
+      }
+    },
     "rien aujourd’hui." : {
       "localizations" : {
         "en" : {
@@ -2065,6 +2689,22 @@
         }
       }
     },
+    "Rien d’inquiétant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to worry about"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien d’inquiétant"
+          }
+        }
+      }
+    },
     "rien ne change." : {
       "localizations" : {
         "en" : {
@@ -2093,6 +2733,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "rien à changer."
+          }
+        }
+      }
+    },
+    "Rien ne ressort encore de tes nuits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing stands out from your nights yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ne ressort encore de tes nuits."
           }
         }
       }
@@ -2157,6 +2813,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sans course"
+          }
+        }
+      }
+    },
+    "Sommeil en retard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep to catch up"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommeil en retard"
+          }
+        }
+      }
+    },
+    "Sommeil paradoxal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REM sleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommeil paradoxal"
+          }
+        }
+      }
+    },
+    "Sommeil profond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep sleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommeil profond"
+          }
+        }
+      }
+    },
+    "Sport après 18 h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training after 6 pm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport après 18 h"
           }
         }
       }

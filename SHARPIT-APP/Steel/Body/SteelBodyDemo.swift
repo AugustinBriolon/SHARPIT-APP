@@ -134,8 +134,30 @@ struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing {
           "recommendedBedtimeMin": 1350, "recommendedDurationMin": 505, "sleepNeededMin": 505,
           "sleepNeededContributors": { "debtBoostMin": 25, "strainBoostMin": 0, "efficiencyBoostMin": 0 }, "debt7Min": 60, "debt14Min": 80, "recoveryNote": null,
           "history": [\#(history)], "insights": [], "confidencePct": 80,
+          "reading": \#(Self.reading),
           "tonight": { "bedtimeMin": 1350, "windDownStartMin": 1305, "tomorrow": { "sportLabel": "\#(SteelDemo.said("Course"))", "startTime": "12:45" } } }
         """#.utf8))
+    }
+
+    /// A month of nights, a heart that settles after three, one habit that holds.
+    nonisolated private static var reading: String {
+        func measure(_ key: String, _ last: Double, _ middle: Double, _ swing: Double) -> String {
+            let values = (0..<31).map { index -> String in
+                index == 30 ? "\(last)" : index == 12 || index == 18 ? "null" : "\((middle + SteelBodyDemo.wave(index, swing)).rounded())"
+            }
+            return #"{"key":"\#(key)","values":[\#(values.joined(separator: ","))],"usual":{"low":\#(middle - swing * 0.7),"high":\#(middle + swing * 0.7)}}"#
+        }
+        let heart = (0..<49).map { slot in "\((50 + 12 * exp(-Double(slot) / 9) + SteelBodyDemo.wave(slot, 3)).rounded())" }.joined(separator: ",")
+        let measures = [
+            measure("awake", 96, 18, 16), measure("hrv", 54, 69, 11), measure("restingHr", 50, 48, 3), measure("rem", 35, 58, 38), measure("deep", 71, 94, 38),
+            measure("bedtime", 80, 34, 80), measure("wake", 572, 516, 55), measure("debt", 80, 60, 40),
+        ].joined(separator: ",")
+        return #"""
+        { "measures": [\#(measures)], "heart": [\#(heart)], "weights": [
+          { "key": "beforeMidnight", "minutes": 64, "nights": 25, "isSure": true }, { "key": "mobility", "minutes": 38, "nights": 20, "isSure": false },
+          { "key": "strength", "minutes": 14, "nights": 15, "isSure": false }, { "key": "cardio", "minutes": -26, "nights": 41, "isSure": false },
+          { "key": "lateSport", "minutes": -35, "nights": 11, "isSure": false }] }
+        """#
     }
 
     func recovery(trainingDayId: String, token _: String) async throws -> V1RecoveryResponse {
@@ -194,7 +216,16 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
         let count = min(range.days ?? 365, 365)
         let points = (0..<count).compactMap { index -> V1BodySeries.Point? in
             guard index % 11 != 4 else { return nil }
-            let value = metric == "sleepMin" ? 440 + SteelBodyDemo.wave(index, 80) : 31 + SteelBodyDemo.wave(index, 14)
+            let (middle, swing): (Double, Double) = switch metric {
+            case "sleepMin": (440, 80)
+            case "sleepAwakeMin": (18, 16)
+            case "sleepRemMin": (58, 38)
+            case "sleepDeepMin": (94, 38)
+            case "sleepBedtimeMin": (34, 80)
+            case "sleepWakeMin": (516, 55)
+            default: (31, 14)
+            }
+            let value = middle + SteelBodyDemo.wave(index, swing)
             return V1BodySeries.Point(date: APIDate.dayString(SteelSeasonDemo.day(index - count + 1)), value: value.rounded())
         }
         return V1BodySeries(metric: metric, range: range.apiValue, points: points, baseline: nil)

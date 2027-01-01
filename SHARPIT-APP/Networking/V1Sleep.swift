@@ -39,6 +39,54 @@ nonisolated struct V1SleepResponse: Decodable, Sendable, Equatable {
     /// Tonight's bedtime (moved earlier for an early session tomorrow) and wind-down start, for
     /// the evening reminder. Absent from servers before it existed.
     var tonight: V1SleepTonight? = nil
+    /// The night against the athlete's own months (SHARPIT ADR-254); absent from an older server.
+    var reading: V1SleepReading? = nil
+}
+
+nonisolated struct V1SleepReading: Decodable, Sendable, Equatable {
+    let measures: [V1SleepMeasure]
+    let weights: [V1SleepWeight]
+    /// From bed to wake, a mean every ten minutes; nil where the watch read nothing.
+    let heart: [Double?]?
+
+    func measure(_ key: V1SleepMeasure.Key) -> V1SleepMeasure? { measures.first { $0.key == key } }
+}
+
+nonisolated struct V1SleepMeasure: Decodable, Sendable, Hashable, Identifiable {
+    let key: Key
+    /// One value a day, oldest first, ending on the night read; a bedtime of the evening is under zero.
+    let values: [Double?]
+    /// Where eight nights in ten fall.
+    let usual: Usual?
+
+    var id: Key { key }
+
+    nonisolated struct Usual: Decodable, Sendable, Hashable {
+        let low: Double
+        let high: Double
+    }
+
+    nonisolated enum Key: String, Decodable, Sendable {
+        case awake, hrv, restingHr, rem, deep, bedtime, wake, debt, unknown
+
+        init(from decoder: Decoder) throws { self = try Key(rawValue: decoder.singleValueContainer().decode(String.self)) ?? .unknown }
+    }
+}
+
+/// Sleep gained, or lost under zero, on the nights that had it; not sure while it may still be chance.
+nonisolated struct V1SleepWeight: Decodable, Sendable, Equatable, Identifiable {
+    let key: Key
+    let minutes: Double
+    let nights: Int
+    let isSure: Bool
+
+    var id: Key { key }
+
+    nonisolated enum Key: String, Decodable, Sendable {
+        case beforeMidnight, mobility, strength, cardio, lateSport, unknown
+
+        init(from decoder: Decoder) throws { self = try Key(rawValue: decoder.singleValueContainer().decode(String.self)) ?? .unknown }
+    }
 }
 
 nonisolated struct V1SleepTonight: Decodable, Sendable, Equatable {

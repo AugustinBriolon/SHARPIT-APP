@@ -137,6 +137,7 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 
 - **`SteelBodyStore` reads through the shipped stores** (`SanteStore`, `CorpsStore`, `MuscleFreshnessStore`, `SensitiveZonesStore`, `BloodTestsStore`) and Jour's own `SteelDayStore`; its clients come in one `SteelBodyServices`, which the demo replaces whole.
 - **Sleep, recovery and effort share one frame** (`SteelBodyFrame`, approved on mock-ups 2026-12-26): the answer large, what explains it without a touch (`SteelCause`), what to do, the time behind last. The night is `SteelNightStair`: a stage's name and time stand on its own line.
+- **Sommeil opens on the stages, the heart under them** (`docs/adr/0115`, mock-up chosen 2027-01-01), then tonight, each measure against the athlete's usual (`SteelSleepTrend`) and what weighs on sleep, in minutes (`SteelSleepWeights`). Orange there says unusual, never bad. The ranges and the effects are the server's `reading` (SHARPIT ADR-254).
 - **A panel opens on the side with room** (`SteelRoom`), and the glass is on what changes, never on the words around it (the athlete, 2026-12-26).
 - **A blood marker touched is explained** (`SteelBloodMarkerPage`, over `BloodMarkerGuide.json`): the lab's range first, then the ABIM's. A marker added goes to the server's catalog first.
 - **A curve only covers what the server keeps**: a year of heart and scale, a month of nights, eight weeks of load, nothing for meals. Only the heart is offered over six weeks or six months.

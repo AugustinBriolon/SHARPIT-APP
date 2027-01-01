@@ -156,6 +156,12 @@ final class SteelBodyStore {
         if let readLoad { tracks[.load] = readLoad }
     }
 
+    /// A year of a night's own measure; nil when the server does not serve it.
+    func year(of metric: String) async -> [CorpsPoint]? {
+        guard let token = try? await tokenProvider() else { return nil }
+        return await series(metric, token: token)
+    }
+
     private func series(_ metric: String, token: String) async -> [CorpsPoint]? {
         guard let client = services.health as? any DaySeriesServing else { return nil }
         return (try? await client.daySeries(metric, range: .year, token: token)).map(CorpsReadout.points(from:))

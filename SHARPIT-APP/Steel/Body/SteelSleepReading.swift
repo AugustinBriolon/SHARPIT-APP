@@ -1,0 +1,290 @@
+import SwiftUI
+
+// The night against the athlete's own months (SHARPIT ADR-254), in the app's words and drawings.
+
+nonisolated extension V1SleepMeasure {
+    var last: Double? { values.last ?? nil }
+
+    enum Standing { case above, below, usual }
+
+    /// Nil where the night has no value, or the past is too short to call anything usual.
+    var standing: Standing? {
+        guard let last, let usual else { return nil }
+        return last > usual.high ? .above : last < usual.low ? .below : .usual
+    }
+
+    /// What `/api/v1/body/series` calls it; the heart has a page of its own, a debt only the month sent.
+    var seriesName: String? {
+        switch key {
+        case .awake: "sleepAwakeMin"
+        case .rem: "sleepRemMin"
+        case .deep: "sleepDeepMin"
+        case .bedtime: "sleepBedtimeMin"
+        case .wake: "sleepWakeMin"
+        case .hrv, .restingHr, .debt, .unknown: nil
+        }
+    }
+
+    /// The month as dated points, for a graph.
+    func points(until day: String) -> [CorpsPoint] {
+        guard let end = TrainingDayId.date(day) else { return [] }
+        return values.enumerated().compactMap { index, value in
+            value.flatMap { value in Calendar.current.date(byAdding: .day, value: index + 1 - values.count, to: end).map { CorpsPoint(date: $0, value: value) } }
+        }
+    }
+}
+
+nonisolated enum SteelSleepWords {
+    static func name(_ key: V1SleepMeasure.Key) -> String {
+        switch key {
+        case .awake: String(localized: "Éveillé")
+        case .hrv: String(localized: "Variabilité du cœur")
+        case .restingHr: String(localized: "Cœur au repos")
+        case .rem: String(localized: "Sommeil paradoxal")
+        case .deep: String(localized: "Sommeil profond")
+        case .bedtime: String(localized: "Coucher")
+        case .wake: String(localized: "Réveil")
+        case .debt: String(localized: "Sommeil en retard")
+        case .unknown: ""
+        }
+    }
+
+    static func says(_ value: Double, _ key: V1SleepMeasure.Key) -> String {
+        switch key {
+        case .awake, .rem, .deep, .debt, .unknown: SteelBodyWords.minutes(value)
+        case .hrv: "\(Int(value.rounded())) ms"
+        case .restingHr: "\(Int(value.rounded())) bpm"
+        // An evening is under zero.
+        case .bedtime, .wake: SteelBodyWords.clock(value < 0 ? value + 1_440 : value)
+        }
+    }
+
+    static func standing(_ measure: V1SleepMeasure) -> String? {
+        guard let standing = measure.standing else { return nil }
+        if measure.key == .debt { return standing == .above ? String(localized: "À rattraper") : String(localized: "Rien d’inquiétant") }
+        return switch (standing, measure.key) {
+        case (.usual, _): String(localized: "Comme d’habitude")
+        case (.above, .hrv): String(localized: "Plus haute que d’habitude")
+        case (.below, .hrv): String(localized: "Plus basse que d’habitude")
+        case (.above, .restingHr): String(localized: "Plus haut que d’habitude")
+        case (.below, .restingHr): String(localized: "Plus bas que d’habitude")
+        case (.above, .bedtime), (.above, .wake): String(localized: "Plus tard que d’habitude")
+        case (.below, .bedtime), (.below, .wake): String(localized: "Plus tôt que d’habitude")
+        case (.above, _): String(localized: "Plus que d’habitude")
+        case (.below, _): String(localized: "Moins que d’habitude")
+        }
+    }
+
+    /// How long it was, then how broken: « Assez longue, mais » « agitée. »
+    static func night(_ sleep: V1SleepResponse) -> (lead: String, word: String) {
+        let plain = (lead: "", word: (SteelBodyWords.night(sleep) ?? String(localized: "ta nuit.")).capitalizedStart)
+        let isRestless = (sleep.stages.awakeMin ?? 0) >= 30 && sleep.reading?.measure(.awake)?.standing == .above
+        guard isRestless, let delta = sleep.targetDeltaMin else { return plain }
+        return (delta >= -30 ? String(localized: "Assez longue, mais") : String(localized: "Courte et"), String(localized: "agitée."))
+    }
+
+    static func name(_ key: V1SleepWeight.Key) -> (emoji: String, name: String) {
+        switch key {
+        case .beforeMidnight: ("🌙", String(localized: "Avant minuit"))
+        case .mobility: ("🧘", String(localized: "Mobilité"))
+        case .strength: ("🏋️", String(localized: "Renfo"))
+        case .cardio: ("🏃", String(localized: "Cardio"))
+        case .lateSport: ("🌆", String(localized: "Sport après 18 h"))
+        case .unknown: ("", "")
+        }
+    }
+
+    /// « + 1 h 04 », « − 26 min ».
+    static func gained(_ minutes: Double) -> String {
+        let size = SteelBodyWords.minutes(abs(minutes))
+        return minutes == 0 ? size : (minutes > 0 ? "+ " : "− ") + size
+    }
+
+    /// The one that holds, in a sentence.
+    static func sure(_ weight: V1SleepWeight) -> String {
+        let size = SteelBodyWords.minutes(abs(weight.minutes)), isMore = weight.minutes > 0
+        return switch weight.key {
+        case .beforeMidnight: isMore ? String(localized: "Couché avant minuit, tu dors \(size) de plus.") : String(localized: "Couché avant minuit, tu dors \(size) de moins.")
+        case .mobility: isMore ? String(localized: "Après ta mobilité, tu dors \(size) de plus.") : String(localized: "Après ta mobilité, tu dors \(size) de moins.")
+        case .strength: isMore ? String(localized: "Après du renfo, tu dors \(size) de plus.") : String(localized: "Après du renfo, tu dors \(size) de moins.")
+        case .cardio: isMore ? String(localized: "Après du cardio, tu dors \(size) de plus.") : String(localized: "Après du cardio, tu dors \(size) de moins.")
+        case .lateSport: isMore ? String(localized: "Après du sport le soir, tu dors \(size) de plus.") : String(localized: "Après du sport le soir, tu dors \(size) de moins.")
+        case .unknown: ""
+        }
+    }
+}
+
+// MARK: - Tonight
+
+/// Tonight on one line: slowing down, then the night, its hours under it.
+struct SteelEvening: View {
+    let windDown: Double
+    let bed: Double
+    let asleep: Double
+
+    var body: some View {
+        let calm = (bed - windDown + 1_440).truncatingRemainder(dividingBy: 1_440)
+        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
+            GeometryReader { proxy in
+                let slow = proxy.size.width * calm / (calm + asleep)
+                HStack(spacing: 3) {
+                    RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [SteelInk.sky.color.opacity(0.12), SteelInk.sky.color], startPoint: .leading, endPoint: .trailing)).frame(width: max(0, slow - 3))
+                    RoundedRectangle(cornerRadius: 5).fill(SteelInk.sky.color)
+                }
+            }
+            .frame(height: 14)
+            .steelTraced()
+            .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 20) {
+                hour(windDown, String(localized: "ralentis"))
+                hour(bed, String(localized: "au lit"))
+                Spacer(minLength: 0)
+                hour(bed + asleep, String(localized: "debout, \(SteelBodyWords.minutes(asleep)) de sommeil"), isLast: true)
+            }
+        }
+    }
+
+    private func hour(_ minutes: Double, _ name: String, isLast: Bool = false) -> some View {
+        VStack(alignment: isLast ? .trailing : .leading, spacing: 1) {
+            Text(SteelBodyWords.clock(minutes)).font(SteelType.font(14, weight: .semibold))
+            Text(name).font(SteelType.caption).foregroundStyle(SharpitColor.slate).multilineTextAlignment(isLast ? .trailing : .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Against what is usual
+
+/// One measure: its name, the night's figure and where it stands, then its month over the lane eight nights in ten fall in.
+struct SteelSleepTrend: View {
+    let measure: V1SleepMeasure
+    var isLast = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isApart: Bool { measure.standing == .above || (measure.standing == .below && measure.key != .debt) }
+    private var ink: Color { (isApart ? SteelInk.flame : .sky).color }
+
+    var body: some View {
+        HStack(spacing: SharpitSpacing.sm) {
+            SteelBeside {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(SteelSleepWords.name(measure.key)).font(SteelType.font(16, weight: .medium))
+                    Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(19, weight: .semibold)).tracking(-0.3)
+                    if let standing = SteelSleepWords.standing(measure) {
+                        // On white, orange this small cannot be read: the dot alone keeps it.
+                        Text(standing).font(SteelType.caption).foregroundStyle(!isApart ? SharpitColor.slate : colorScheme == .dark ? ink : SharpitColor.foreground)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Canvas { context, size in draw(in: context, size: size) }.frame(width: 148, height: 46).steelTraced(duration: 0.7).accessibilityHidden(true)
+            }
+            SteelPoint()
+        }
+        .padding(.vertical, 13)
+        .contentShape(.rect)
+        .overlay(alignment: .bottom) { if !isLast { Rectangle().fill(SharpitColor.divider).frame(height: 1) } }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func draw(in context: GraphicsContext, size: CGSize) {
+        let known = measure.values.compactMap(\.self), edges = measure.usual.map { [$0.low, $0.high] } ?? []
+        guard let low = (known + edges).min(), let high = (known + edges).max(), high > low, measure.values.count > 1 else { return }
+        func y(_ value: Double) -> CGFloat { 6 + (size.height - 12) * CGFloat((high - value) / (high - low)) }
+        func x(_ index: Int) -> CGFloat { (size.width - 8) * CGFloat(index) / CGFloat(measure.values.count - 1) }
+        if let usual = measure.usual {
+            let lane = CGRect(x: 0, y: y(usual.high), width: size.width, height: max(2, y(usual.low) - y(usual.high)))
+            context.fill(Path(roundedRect: lane, cornerRadius: 4), with: .color(SharpitColor.slate.opacity(0.18)))
+        }
+        for run in SteelBend.runs(measure.values) {
+            var line = Path()
+            line.addLines(run.map { CGPoint(x: x($0.0), y: y($0.1)) })
+            context.stroke(line, with: .color(SharpitColor.slate), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+        }
+        if let last = measure.last {
+            let middle = CGPoint(x: x(measure.values.count - 1), y: y(last))
+            func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius)) }
+            context.fill(disc(7.5), with: .color(SharpitColor.card))
+            context.fill(disc(5), with: .color(ink))
+        }
+    }
+}
+
+/// One measure of the nights through time, as far back as the server keeps it.
+struct SteelSleepMeasurePage: View {
+    let store: SteelBodyStore
+    let measure: V1SleepMeasure
+    let day: String
+    @State private var points: [CorpsPoint] = []
+
+    /// « 23 h 53, comme d’habitude. »
+    private var said: String {
+        let facts = [measure.last.map { SteelSleepWords.says($0, measure.key) }, SteelSleepWords.standing(measure)?.lowercasedFirst].compactMap(\.self)
+        return facts.isEmpty ? SteelSleepWords.name(measure.key) : facts.joined(separator: ", ") + "."
+    }
+
+    var body: some View {
+        SteelLeaf(small: SteelSleepWords.name(measure.key)) {
+            SteelSentence(said, size: 26).padding(.top, SharpitSpacing.xs)
+            SteelTimeline(points: points.isEmpty ? measure.points(until: day) : points, ink: .sky, floor: 5, says: { SteelSleepWords.says($0, measure.key) }).padding(.top, SharpitSpacing.lg)
+            if let usual = measure.usual {
+                Text(measure.key == .debt
+                    ? String(localized: "Ce qu’il te manque sur tes quatorze dernières nuits. Au-dessus de \(SteelBodyWords.minutes(usual.high)), essaie d’en rattraper.")
+                    : String(localized: "D’habitude, entre \(SteelSleepWords.says(usual.low, measure.key)) et \(SteelSleepWords.says(usual.high, measure.key)) : huit de tes nuits sur dix, sur trois mois."))
+                    .font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
+            }
+        }
+        .task { if let name = measure.seriesName, let read = await store.year(of: name) { withAnimation(.smooth) { points = read } } }
+    }
+}
+
+// MARK: - What weighs on it
+
+/// What goes with a longer or a shorter night: bars poured from one line down the middle.
+struct SteelSleepWeights: View {
+    let weights: [V1SleepWeight]
+
+    var body: some View {
+        let sure = weights.filter(\.isSure), open = weights.filter { !$0.isSure }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(sure.first.map(SteelSleepWords.sure) ?? String(localized: "Rien ne ressort encore de tes nuits."))
+                .font(SteelType.font(16, weight: .medium)).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
+            if !sure.isEmpty { VStack(spacing: 0) { ForEach(sure) { line($0) } }.padding(.top, SharpitSpacing.xs) }
+            if !open.isEmpty {
+                Text("Pas encore sûr, à confirmer avec d’autres nuits").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
+                VStack(spacing: 0) { ForEach(open) { line($0) } }
+            }
+        }
+    }
+
+    private var most: Double { max(30, weights.map { abs($0.minutes) }.max() ?? 0) }
+
+    private func line(_ weight: V1SleepWeight) -> some View {
+        let said = SteelSleepWords.name(weight.key)
+        return SteelBeside(spacing: 6) {
+            HStack(spacing: 6) {
+                Text(said.emoji).font(SteelType.font(19)).frame(width: 28, alignment: .leading).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(said.name).font(SteelType.font(14, weight: .medium))
+                    Text(weight.nights == 1 ? String(localized: "1 nuit") : String(localized: "\(weight.nights) nuits")).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                bar(weight).frame(width: 132, height: 60)
+                Text(SteelSleepWords.gained(weight.minutes)).font(SteelType.font(14, weight: weight.isSure ? .semibold : .medium)).foregroundStyle(weight.isSure ? SharpitColor.foreground : SharpitColor.slate)
+                    .lineLimit(1).frame(minWidth: 64, alignment: .trailing)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func bar(_ weight: V1SleepWeight) -> some View {
+        Canvas { context, size in
+            let middle = size.width / 2, wide = max(2, middle * abs(weight.minutes) / most)
+            context.fill(Path(CGRect(x: middle - 0.5, y: 0, width: 1, height: size.height)), with: .color(SharpitColor.slate.opacity(0.4)))
+            let block = CGRect(x: weight.minutes >= 0 ? middle : middle - wide, y: size.height / 2 - 7, width: wide, height: 14)
+            context.fill(Path(roundedRect: block, cornerRadius: min(5, wide / 2)), with: .color((weight.minutes >= 0 ? SteelInk.sky : .flame).color.opacity(weight.isSure ? 1 : 0.38)))
+        }
+        .accessibilityHidden(true)
+    }
+}
