@@ -169,10 +169,50 @@ struct SteelFoodTests {
         #expect(food.imported.isEmpty)
     }
 
-    @Test @MainActor func theTwoWeeksAreCountedAgainstTheGoal() {
-        func day(_ adherence: V1CalorieAdherence) -> V1NutritionHistoryDay { V1NutritionHistoryDay(date: "2026-12-20", calories: 2_000, goalCalories: 2_400, adherence: adherence) }
-        #expect(SteelFoodStore.regularity([day(.none)]) == nil)
-        #expect(SteelFoodStore.regularity([day(.onTarget), day(.under), day(.under), day(.none)]) == "1 dans l’objectif, 2 en dessous, 0 au-dessus")
+    // MARK: - The plate
+
+    /// Whatever was eaten, each food keeps its own place inside the plate.
+    @Test(arguments: [[68.0], [68, 122, 188, 104, 104, 224, 123, 154, 156, 300, 38], [1_610, 760], Array(repeating: 40.0, count: 30), [0, 900], [1_200, 1_100, 900, 800]])
+    func foodsLieInsideThePlateAndApart(kcals: [Double]) {
+        let spots = SteelServing.laid(kcals, goal: 2_400)
+        #expect(spots.count == kcals.count)
+        for (index, spot) in spots.enumerated() {
+            #expect(spot.radius > 0 && hypot(spot.centre.x, spot.centre.y) + spot.radius <= 1.001)
+            for other in spots.dropFirst(index + 1) { #expect(hypot(spot.centre.x - other.centre.x, spot.centre.y - other.centre.y) >= (spot.radius + other.radius) * 0.96) }
+        }
+        #expect(spots == SteelServing.laid(kcals, goal: 2_400))
+    }
+
+    @Test func aFoodIsAsLargeAsItsEnergy() {
+        let spots = SteelServing.laid([400, 100], goal: 2_400)
+        #expect(abs(spots[0].radius / spots[1].radius - 2) < 0.01)
+        // Half the goal takes half the room a full day takes.
+        #expect(abs(SteelServing.laid([1_200], goal: 2_400)[0].radius - (0.33 as CGFloat).squareRoot()) < 0.001)
+    }
+
+    @Test func aFoodTakesTheColourOfWhatItHoldsMost() {
+        #expect(SteelServing.Food(id: "a", name: "", macros: SteelMacros(kcal: 104, carbs: 0, protein: 7, fat: 8)).kind == .fat)
+        #expect(SteelServing.Food(id: "b", name: "", macros: SteelMacros(kcal: 122, carbs: 0, protein: 25, fat: 2)).kind == .protein)
+        #expect(SteelServing.Food(id: "c", name: "", macros: SteelMacros(kcal: 156, carbs: 30, protein: 5, fat: 1)).kind == .carbs)
+    }
+
+    @Test func aFoodIsNamedInTwoWords() {
+        let names = ["Pain de mie american sandwich complet sans sucres ajoutés 600g", "Oeuf, au plat, sans matière grasse", "Collagène Marin en poudre goût Neutre", "Filet de Poulet - Rôti", "Comté", "Steaks Hachés Auchan Pur Bœuf 15% de matière grasse"]
+        #expect(names.map(SteelFoodWords.brief) == ["Pain de mie", "Oeuf", "Collagène Marin", "Filet de Poulet", "Comté", "Steaks Hachés"])
+    }
+
+    @Test func thePlateNeverSaysWhatIsMissing() {
+        func said(_ eaten: Double, _ goal: Double?, _ trained: Double = 0) -> String { SteelFoodWords.room(eaten: eaten, goal: goal, trained: trained).replacing(/\s/, with: " ") }
+        #expect(said(810, 2_400) == "Chaque aliment prend sa place dans tes 2 400 du jour. Il en reste 1 590.")
+        #expect(said(2_700, 2_610, 210) == "Ton assiette dépasse tes 2 610 du jour, dont 210 pour l’entraînement, de 90.")
+        #expect(said(810, nil) == "Chaque aliment prend sa place dans ton assiette.")
+    }
+
+    @Test func aDayFromAnOlderServerHasNoUsualFoodNorWeeks() throws {
+        let day = try JSONDecoder().decode(V1FoodLogDay.self, from: Data(#"{"trainingDayId":"2027-01-01","entries":[]}"#.utf8))
+        #expect(day.usual.isEmpty)
+        let read = try JSONDecoder().decode(V1NutritionResponse.self, from: Data(#"{"apiVersion":1,"trainingDayId":"2027-01-01","connected":true,"weeks":[{"date":"2026-12-31","calories":null},{"date":"2027-01-01","calories":1581}],"fullDays":{"days":12,"calories":2356}}"#.utf8))
+        #expect(read.weeks.map(\.calories) == [nil, 1_581] && read.fullDays?.calories == 2_356)
     }
 
     // MARK: - Journal

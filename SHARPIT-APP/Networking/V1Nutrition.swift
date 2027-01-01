@@ -24,9 +24,22 @@ nonisolated struct V1NutritionResponse: Decodable, Sendable, Equatable {
     let history: [V1NutritionHistoryDay]
     /// How many of those days were logged, and how many kept the calorie goal.
     let regularity: V1NutritionRegularity?
+    /// From the Monday four weeks before to the day, and what a day with three meals holds (SHARPIT ADR-263); empty from an older server.
+    var weeks: [Logged] = []
+    var fullDays: FullDays? = nil
+
+    nonisolated struct Logged: Decodable, Sendable, Equatable {
+        let date: String
+        let calories: Double?
+    }
+
+    nonisolated struct FullDays: Decodable, Sendable, Equatable {
+        let days: Int
+        let calories: Double
+    }
 
     enum CodingKeys: String, CodingKey {
-        case apiVersion, trainingDayId, connected, empty, day, coachReading, diet, history, regularity
+        case apiVersion, trainingDayId, connected, empty, day, coachReading, diet, history, regularity, weeks, fullDays
     }
 
     init(
@@ -38,7 +51,9 @@ nonisolated struct V1NutritionResponse: Decodable, Sendable, Equatable {
         coachReading: V1NutritionCoachReading? = nil,
         diet: [String] = [],
         history: [V1NutritionHistoryDay] = [],
-        regularity: V1NutritionRegularity? = nil
+        regularity: V1NutritionRegularity? = nil,
+        weeks: [Logged] = [],
+        fullDays: FullDays? = nil
     ) {
         self.apiVersion = apiVersion
         self.trainingDayId = trainingDayId
@@ -49,6 +64,8 @@ nonisolated struct V1NutritionResponse: Decodable, Sendable, Equatable {
         self.diet = diet
         self.history = history
         self.regularity = regularity
+        self.weeks = weeks
+        self.fullDays = fullDays
     }
 
     init(from decoder: Decoder) throws {
@@ -63,6 +80,8 @@ nonisolated struct V1NutritionResponse: Decodable, Sendable, Equatable {
         diet = try container.decodeIfPresent([String].self, forKey: .diet) ?? []
         history = try container.decodeIfPresent([V1NutritionHistoryDay].self, forKey: .history) ?? []
         regularity = try? container.decodeIfPresent(V1NutritionRegularity.self, forKey: .regularity)
+        weeks = (try? container.decodeIfPresent([Logged].self, forKey: .weeks)) ?? []
+        fullDays = (try? container.decodeIfPresent(FullDays.self, forKey: .fullDays)) ?? nil
     }
 }
 

@@ -99,7 +99,7 @@ actor SteelDemoMeals: FoodLogServing {
     ]
 
     func day(trainingDayId: String, token _: String) async throws -> V1FoodLogDay {
-        V1FoodLogDay(trainingDayId: trainingDayId, entries: entries, health: nil, targets: targets, recent: Self.habits.map { V1FoodLogRecentFood(product: $0.0, lastGrams: $0.1) }, skippedMeals: skipped)
+        V1FoodLogDay(trainingDayId: trainingDayId, entries: entries, health: nil, targets: targets, recent: Self.habits.map { V1FoodLogRecentFood(product: $0.0, lastGrams: $0.1) }, usual: Self.habits.map { V1FoodLogRecentFood(product: $0.0, lastGrams: $0.1) }, skippedMeals: skipped)
     }
 
     private func made(_ draft: FoodLogDraft, group: String?) async -> V1FoodLogEntry {
@@ -219,7 +219,11 @@ struct SteelDemoTable: NutritionServing {
                 status: "FINAL", refreshing: false, verdict: .init(headline: SteelDemo.said("Il te manque des glucides."), tone: .watch),
                 findings: [.init(job: "fuel", text: SteelDemo.said("145 g sur 300, et une course demain."))], action: .init(text: SteelDemo.said("Du riz ou du pain avec ta soupe.")), flaggedEntries: [.init(meal: "lunch", entry: "Gouda", reason: "diet_conflict")]
             )),
-            history: past.enumerated().map { V1NutritionHistoryDay(date: APIDate.dayString(SteelSeasonDemo.day($0 - 13)), calories: $1, goalCalories: 2_400, adherence: adherence($1)) }
+            history: past.enumerated().map { V1NutritionHistoryDay(date: APIDate.dayString(SteelSeasonDemo.day($0 - 13)), calories: $1, goalCalories: 2_400, adherence: adherence($1)) },
+            weeks: (0..<(28 + (Calendar.current.component(.weekday, from: .now) + 5) % 7 + 1)).reversed().map { back in
+                .init(date: APIDate.dayString(SteelSeasonDemo.day(-back)), calories: back == 0 ? 1_477 : past[back % 14].map { $0 * (back % 5 == 0 ? 1.3 : 0.95) })
+            },
+            fullDays: .init(days: 12, calories: 2_356)
         )
     }
 }

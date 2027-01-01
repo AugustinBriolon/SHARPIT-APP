@@ -412,10 +412,12 @@ nonisolated struct V1FoodLogDay: Codable, Sendable, Equatable {
     let health: V1FoodLogDayHealth?
     let targets: V1NutritionTargets
     let recent: [V1FoodLogRecentFood]
+    /// The foods the athlete comes back to, the most eaten first (SHARPIT ADR-263); empty from an older server.
+    var usual: [V1FoodLogRecentFood] = []
     /// Meals skipped on purpose (SHARPIT ADR-113); absent from an older server.
     let skippedMeals: [FoodLogMeal]
 
-    enum CodingKeys: String, CodingKey { case trainingDayId, entries, health, targets, recent, skippedMeals }
+    enum CodingKeys: String, CodingKey { case trainingDayId, entries, health, targets, recent, usual, skippedMeals }
 
     init(
         trainingDayId: String,
@@ -423,6 +425,7 @@ nonisolated struct V1FoodLogDay: Codable, Sendable, Equatable {
         health: V1FoodLogDayHealth? = nil,
         targets: V1NutritionTargets = .none,
         recent: [V1FoodLogRecentFood] = [],
+        usual: [V1FoodLogRecentFood] = [],
         skippedMeals: [FoodLogMeal] = []
     ) {
         self.trainingDayId = trainingDayId
@@ -430,6 +433,7 @@ nonisolated struct V1FoodLogDay: Codable, Sendable, Equatable {
         self.health = health
         self.targets = targets
         self.recent = recent
+        self.usual = usual
         self.skippedMeals = skippedMeals
     }
 
@@ -440,6 +444,7 @@ nonisolated struct V1FoodLogDay: Codable, Sendable, Equatable {
         health = try container.decodeIfPresent(V1FoodLogDayHealth.self, forKey: .health)
         targets = try container.decodeIfPresent(V1NutritionTargets.self, forKey: .targets) ?? .none
         recent = try container.decodeIfPresent([V1FoodLogRecentFood].self, forKey: .recent) ?? []
+        usual = try container.decodeIfPresent([V1FoodLogRecentFood].self, forKey: .usual) ?? []
         skippedMeals = try container.decodeIfPresent([FoodLogMeal].self, forKey: .skippedMeals) ?? []
     }
 }

@@ -5841,22 +5841,6 @@
         }
       }
     },
-    "%lld jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld day"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld jour"
-          }
-        }
-      }
-    },
     "Tout va bien : tu peux charger normalement." : {
       "localizations" : {
         "en" : {
@@ -32986,22 +32970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Objectif · %@"
-          }
-        }
-      }
-    },
-    "objectif %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "goal %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "objectif %@"
           }
         }
       }
@@ -62272,22 +62240,6 @@
         }
       }
     },
-    "%@ kcal, sur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ kcal, out of"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ kcal, sur"
-          }
-        }
-      }
-    },
     "%lld %% %@" : {
       "localizations" : {
         "en" : {
@@ -62364,22 +62316,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld signaux."
-          }
-        }
-      }
-    },
-    "+ %@ d’entraînement" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+ %@ from training"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+ %@ d’entraînement"
           }
         }
       }
@@ -62540,22 +62476,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Au petit-déjeuner,"
-          }
-        }
-      }
-    },
-    "Au-delà de" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Over by"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Au-delà de"
           }
         }
       }
@@ -62912,22 +62832,6 @@
         }
       }
     },
-    "Combien dois-tu manger ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How much should you eat?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Combien dois-tu manger ?"
-          }
-        }
-      }
-    },
     "Commencé" : {
       "localizations" : {
         "en" : {
@@ -63056,22 +62960,6 @@
         }
       }
     },
-    "Déjà comptées dans l’objectif" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already counted in the target"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déjà comptées dans l’objectif"
-          }
-        }
-      }
-    },
     "D’après %lld jours notés" : {
       "localizations" : {
         "en" : {
@@ -63152,22 +63040,6 @@
         }
       }
     },
-    "Fixe-le." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set it."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixe-le."
-          }
-        }
-      }
-    },
     "Garde un repas : il sera ici, à remettre en un geste." : {
       "localizations" : {
         "en" : {
@@ -63244,22 +63116,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Humeur :"
-          }
-        }
-      }
-    },
-    "Il manquait" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You were short of"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il manquait"
           }
         }
       }
@@ -63676,22 +63532,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’appareil photo n’est pas autorisé."
-          }
-        }
-      }
-    },
-    "Mangées, sur ton objectif du jour" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eaten, out of today’s target"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mangées, sur ton objectif du jour"
           }
         }
       }
@@ -64940,22 +64780,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "protéines"
-          }
-        }
-      }
-    },
-    "quel objectif ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "which target?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quel objectif ?"
           }
         }
       }
@@ -73196,22 +73020,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copier celui de la veille"
-          }
-        }
-      }
-    },
-    "%lld dans l’objectif, %lld en dessous, %lld au-dessus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld on target, %lld under, %lld over"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dans l’objectif, %lld en dessous, %lld au-dessus"
           }
         }
       }
@@ -86524,6 +86332,374 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes plus grandes journées"
+          }
+        }
+      }
+    },
+    "Les sportifs qui notent leurs repas en oublient près d’un cinquième en moyenne (Capling, 2017)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Athletes who log their meals leave out nearly a fifth on average (Capling, 2017)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sportifs qui notent leurs repas en oublient près d’un cinquième en moyenne (Capling, 2017)."
+          }
+        }
+      }
+    },
+    "Ton assiette est libre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your plate is free."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton assiette est libre."
+          }
+        }
+      }
+    },
+    "Un seul repas suffit, une photo aussi. Rien n’oblige à tout noter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One meal is enough, so is a photo. You don't have to log everything."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seul repas suffit, une photo aussi. Rien n’oblige à tout noter."
+          }
+        }
+      }
+    },
+    "kcal notées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal logged"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal notées"
+          }
+        }
+      }
+    },
+    "On en oublie souvent un peu : prends-le comme un minimum." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We often forget a little: take it as a minimum."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On en oublie souvent un peu : prends-le comme un minimum."
+          }
+        }
+      }
+    },
+    "Fixer un objectif" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a goal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixer un objectif"
+          }
+        }
+      }
+    },
+    "Ce qu’il y a dedans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is in it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’il y a dedans"
+          }
+        }
+      }
+    },
+    "Tes habitués" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your regulars"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes habitués"
+          }
+        }
+      }
+    },
+    "Touche pour en remettre %@, comme la dernière fois." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to add it again %@, as last time."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche pour en remettre %@, comme la dernière fois."
+          }
+        }
+      }
+    },
+    "Ce qu’en dit ton coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What your coach says"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’en dit ton coach"
+          }
+        }
+      }
+    },
+    "Tes cinq semaines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your five weeks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes cinq semaines"
+          }
+        }
+      }
+    },
+    "1 jour noté. Plus le rond est grand, plus tu as mangé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day logged. The larger the round, the more you ate."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jour noté. Plus le rond est grand, plus tu as mangé."
+          }
+        }
+      }
+    },
+    "%lld jours notés. Plus le rond est grand, plus tu as mangé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days logged. The larger the round, the more you ate."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld jours notés. Plus le rond est grand, plus tu as mangé."
+          }
+        }
+      }
+    },
+    "Tes journées bien remplies, trois repas ou plus, tournent autour de %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your full days, three meals or more, hover around %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes journées bien remplies, trois repas ou plus, tournent autour de %@."
+          }
+        }
+      }
+    },
+    "le carburant de tes séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the fuel of your sessions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le carburant de tes séances"
+          }
+        }
+      }
+    },
+    "pour réparer tes muscles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to repair your muscles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pour réparer tes muscles"
+          }
+        }
+      }
+    },
+    "l’énergie lente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "slow energy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’énergie lente"
+          }
+        }
+      }
+    },
+    "Chaque aliment prend sa place dans ton assiette." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each food takes its place on your plate."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque aliment prend sa place dans ton assiette."
+          }
+        }
+      }
+    },
+    "tes %@ du jour, dont %@ pour l’entraînement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your %1$@ of the day, %2$@ of them for training"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tes %@ du jour, dont %@ pour l’entraînement"
+          }
+        }
+      }
+    },
+    "tes %@ du jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your %@ of the day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tes %@ du jour"
+          }
+        }
+      }
+    },
+    "Ton assiette dépasse %@, de %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your plate goes past %1$@, by %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton assiette dépasse %@, de %@."
+          }
+        }
+      }
+    },
+    "Chaque aliment prend sa place dans %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each food takes its place in %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque aliment prend sa place dans %@."
+          }
+        }
+      }
+    },
+    "Il en reste %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il en reste %@."
           }
         }
       }

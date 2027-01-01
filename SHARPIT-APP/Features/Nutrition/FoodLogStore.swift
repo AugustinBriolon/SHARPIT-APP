@@ -40,6 +40,7 @@ final class FoodLogStore {
     private(set) var entries: [V1FoodLogEntry] = []
     private(set) var targets: V1NutritionTargets = .none
     /// Kept on the iPhone as they change (`FoodShelf`), so a day never read still offers them.
+    private(set) var usual: [V1FoodLogRecentFood] = []
     private(set) var recent: [V1FoodLogRecentFood] = [] {
         didSet { shelf?.remember(recent) }
     }
@@ -343,11 +344,13 @@ final class FoodLogStore {
     /// An own food edited from the sheet: the recent list picks it with its new values.
     func productChanged(_ product: V1FoodProduct) {
         recent = recent.map { $0.product.id == product.id ? V1FoodLogRecentFood(product: product, lastGrams: $0.lastGrams) : $0 }
+        usual = usual.map { $0.product.id == product.id ? V1FoodLogRecentFood(product: product, lastGrams: $0.lastGrams) : $0 }
     }
 
     /// An own food deleted: it can no longer be picked. Entries logged with it stay.
     func productDeleted(_ product: V1FoodProduct) {
         recent.removeAll { $0.product.id == product.id }
+        usual.removeAll { $0.product.id == product.id }
         shelf?.write(shelf?.recent.filter { $0.product.id != product.id } ?? [], .recent)
     }
 
@@ -506,6 +509,7 @@ final class FoodLogStore {
         targets = day.targets
         // A day with no recent foods of its own still offers the ones kept on the iPhone.
         recent = day.recent.isEmpty ? shelf?.recent ?? [] : day.recent
+        usual = day.usual
         skippedMeals = Set(day.skippedMeals)
         adoptHealth(day)
         phase = .ready
@@ -531,6 +535,7 @@ final class FoodLogStore {
             health: scored ? health : nil,
             targets: targets,
             recent: recent,
+            usual: usual,
             skippedMeals: FoodLogMeal.allCases.filter(skippedMeals.contains)
         )
         ResponseCache.write(day, key: ResponseCacheKey.foodLogDay(trainingDayId), context: modelContext)

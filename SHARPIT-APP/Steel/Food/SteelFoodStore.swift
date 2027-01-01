@@ -133,11 +133,16 @@ final class SteelFoodStore {
 
     var history: [V1NutritionHistoryDay] { day?.history ?? [] }
 
-    /// « 4 dans l’objectif, 3 en dessous, 2 au-dessus », nil while no day was read against a goal.
-    static func regularity(_ history: [V1NutritionHistoryDay]) -> String? {
-        let tally = NutritionRegularityReadout.tally(history)
-        guard tally != .init() else { return nil }
-        return String(localized: "\(tally.onTarget) dans l’objectif, \(tally.under) en dessous, \(tally.over) au-dessus")
+    /// The days of the calendar; an older server gives the last two weeks alone.
+    var weeks: [(date: Date, kcal: Double?)] {
+        let days = day?.weeks.map { ($0.date, $0.calories) } ?? []
+        return (days.isEmpty ? history.map { ($0.date, $0.calories) } : days).compactMap { date, kcal in TrainingDayId.date(date).map { ($0, kcal) } }
+    }
+
+    /// Everything on the day's plate, wherever it was logged.
+    var served: [SteelServing.Food] {
+        let imported = imported
+        return imported.isEmpty ? log.entries.map(SteelServing.Food.init) : imported.flatMap(SteelServing.foods(of:))
     }
 
     /// The meals of a day that came from another app, read and not changed here.
@@ -204,6 +209,15 @@ nonisolated struct SteelMacros: Equatable, Sendable {
             case .carbs: String(localized: "glucides")
             case .protein: String(localized: "protéines")
             case .fat: String(localized: "lipides")
+            }
+        }
+
+        /// What the body does with it, in a few words.
+        var role: String {
+            switch self {
+            case .carbs: String(localized: "le carburant de tes séances")
+            case .protein: String(localized: "pour réparer tes muscles")
+            case .fat: String(localized: "l’énergie lente")
             }
         }
 
@@ -276,6 +290,28 @@ nonisolated enum SteelFoodWords {
 
     /// « au dîner », inside a sentence.
     static func within(_ meal: FoodLogMeal) -> String { String(at(meal).dropLast()).lowercasedFirst }
+
+    /// What the plate still holds today. Nothing is short: what was not written is not known.
+    static func room(eaten: Double, goal: Double?, trained: Double) -> String {
+        guard let goal else { return String(localized: "Chaque aliment prend sa place dans ton assiette.") }
+        let aim = trained > 0 ? String(localized: "tes \(kcal(goal)) du jour, dont \(kcal(trained)) pour l’entraînement") : String(localized: "tes \(kcal(goal)) du jour")
+        return eaten <= goal
+            ? [String(localized: "Chaque aliment prend sa place dans \(aim)."), String(localized: "Il en reste \(kcal(goal - eaten)).")].joined(separator: "\n")
+            : String(localized: "Ton assiette dépasse \(aim), de \(kcal(eaten - goal)).")
+    }
+
+    /// A food's name without its brand nor its weight, for a place that holds two words: « Pain de mie ».
+    static func brief(_ name: String) -> String {
+        let head = name.prefix { !",(/".contains($0) }.components(separatedBy: " - ")[0], words = head.split(separator: " ").map(String.init)
+        var kept: [String] = []
+        for word in words {
+            guard kept.isEmpty || (kept + [word]).joined(separator: " ").count <= 18 else { break }
+            kept.append(word)
+        }
+        // « Pain de », « Collagène marin en »: a link with nothing behind it.
+        while kept.count > 1, let last = kept.last, last.count < 3 || ["avec", "sans", "aux", "pour"].contains(last.lowercased()) { kept.removeLast() }
+        return kept.joined(separator: " ")
+    }
 
     /// What a found food says of itself: a portion, how often it was eaten, how good it is, and the diet it breaks.
     static func detail(of product: V1FoodProduct, grams: Double, times: Int = 0) -> String {

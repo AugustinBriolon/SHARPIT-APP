@@ -207,17 +207,6 @@ private extension StubReviewClient {
     #expect(WeeklyReviewReadout.duration(minutes: 77) == "1 h 17")
 }
 
-@Test func theRegularityStripCountsItsDaysByAdherence() {
-    func day(_ adherence: V1CalorieAdherence) -> V1NutritionHistoryDay {
-        V1NutritionHistoryDay(date: "2026-11-20", calories: 2000, goalCalories: 2000, adherence: adherence)
-    }
-    let tally = NutritionRegularityReadout.tally([day(.onTarget), day(.under), day(.under), day(.over), day(.none)])
-    #expect(tally == .init(onTarget: 1, under: 2, over: 1))
-    #expect(NutritionRegularityReadout.days(0) == "0 jour")
-    #expect(NutritionRegularityReadout.days(3) == "3 jours")
-    #expect(NutritionRegularityReadout.span(logged: 10, days: 14) == "10 jours notés sur 14")
-}
-
 @Test func aPoolSwimReadsAsSetsSplitByItsRests() {
     func length(_ seconds: Double, _ strokes: Int?, _ stroke: String? = "freestyle", active: Bool = true) -> V1SwimLength {
         V1SwimLength(startSec: 0, durationSec: seconds, distanceM: active ? 25 : 0, active: active, strokes: strokes, stroke: stroke)
