@@ -17,12 +17,12 @@ struct SteelFoodPage: View {
         case scan(FoodLogMeal)
         case photo(FoodLogMeal, PhotoSource)
         case tell(FoodLogMeal, String)
-        case goal, diet
+        case goal, diet, coach
 
         /// Something to read; the others are filled in.
         var isRead: Bool {
             switch self {
-            case .meal, .imported: true
+            case .meal, .imported, .coach: true
             default: false
             }
         }
@@ -70,6 +70,7 @@ struct SteelFoodPage: View {
         case .tell(let meal, let words): SteelTellPage(store: store, meal: meal, words: words)
         case .goal: SteelFoodGoalPage(store: store)
         case .diet: SteelDietPage(journal: journal)
+        case .coach: SteelFoodReadingPage(store: store)
         }
     }
 }
@@ -99,7 +100,6 @@ private struct SteelFoodDay: View {
                 if !usualFirst { usual }
             }
             weeks
-            Text("Les sportifs qui notent leurs repas en oublient près d’un cinquième en moyenne (Capling, 2017).").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
         }
         .onChange(of: isEmpty, initial: true) { _, isEmpty in if isEmpty { foundEmpty = store.dayId } }
     }
@@ -192,8 +192,7 @@ private struct SteelFoodDay: View {
     private var usual: some View {
         let foods = store.log.usual
         if !foods.isEmpty {
-            SteelPart(title: String(localized: "Tes habitués")) {
-                Text("Touche pour en remettre \(SteelFoodWords.within(next)), comme la dernière fois.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
+            SteelPart(title: String(localized: "Remettre"), trailing: SteelFoodWords.within(next)) {
                 SteelWordFlow(gap: 9) {
                     ForEach(foods, id: \.product.id) { food in
                         SteelUsualFood(food: food) { store.add(food.product, grams: food.lastGrams, to: next) }
@@ -294,10 +293,22 @@ private struct SteelFoodDay: View {
     private var reading: some View {
         switch store.day?.coachReading {
         case .ready(let read):
-            SteelPart(title: String(localized: "Ce qu’en dit ton coach")) {
-                SteelWhy(lead: "", word: read.verdict.headline, reasons: read.findings.map { (NutritionReadout.jobLabel($0.job), $0.text) }, size: 19).padding(.top, SharpitSpacing.xs)
-                Text(read.action.text).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
+            // What he writes runs to several lines: here its first words, as a line of the page, the whole on its own.
+            Button { leaf = .coach } label: {
+                HStack(spacing: 14) {
+                    if !typeSize.isAccessibilitySize { SteelKnot(size: 34, isStill: true).frame(width: 58, height: 58) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("L’avis de ton coach").font(SteelType.font(16, weight: .medium))
+                        Text(read.verdict.headline).font(SteelType.caption).foregroundStyle(SharpitColor.slate).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    }
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    SteelPoint()
+                }
+                .contentShape(.rect)
+                .accessibilityElement(children: .combine)
             }
+            .buttonStyle(.sharpitPressable)
+            .padding(.top, SharpitSpacing.xl)
         case .proRequired where store.log.hasEntries:
             SteelWordFlow {
                 SteelSentence(String(localized: "Ton coach lit ta journée avec"), size: 19)
@@ -315,12 +326,33 @@ private struct SteelFoodDay: View {
     private var weeks: some View {
         let days = store.weeks, logged = days.filter { $0.kcal != nil }.count
         if logged > 0 {
-            SteelPart(title: days.count > 20 ? String(localized: "Tes cinq semaines") : String(localized: "Tes deux semaines")) {
-                Text(logged == 1 ? String(localized: "1 jour noté. Plus le rond est grand, plus tu as mangé.") : String(localized: "\(logged) jours notés. Plus le rond est grand, plus tu as mangé.")).font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
+            SteelPart(title: days.count > 20 ? String(localized: "Tes cinq semaines") : String(localized: "Tes deux semaines"), trailing: logged == 1 ? String(localized: "1 jour noté") : String(localized: "\(logged) jours notés")) {
                 SteelFoodWeeks(days: days, goal: store.goal ?? 2_400, shown: TrainingDayId.date(store.dayId)).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.sm)
-                if let full = store.day?.fullDays { Text("Tes journées bien remplies, trois repas ou plus, tournent autour de \(Text("\(SteelFoodWords.kcal((full.calories / 10).rounded() * 10)) kcal").foregroundStyle(SharpitColor.foreground)).").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs) }
+                if let full = store.day?.fullDays { SteelFigured(value: "\(SteelFoodWords.kcal((full.calories / 10).rounded() * 10)) kcal", word: String(localized: "une journée complète")).padding(.top, SharpitSpacing.xs) }
             }
         }
+    }
+}
+
+/// What the coach makes of the day: his verdict, what to do about it, and what he saw.
+private struct SteelFoodReadingPage: View {
+    let store: SteelFoodStore
+
+    var body: some View {
+        SteelLeaf(small: String(localized: "L’avis de ton coach"), sky: .flame) {
+            if case .ready(let read) = store.day?.coachReading {
+                SteelSentence(read.verdict.headline, size: 26).padding(.top, SharpitSpacing.xs)
+                SteelPart(title: String(localized: "À faire")) { words(read.action.text) }
+                // Two findings may bear on the same subject.
+                ForEach(Array(read.findings.enumerated()), id: \.offset) { _, finding in
+                    SteelPart(title: NutritionReadout.jobLabel(finding.job)) { words(finding.text) }
+                }
+            }
+        }
+    }
+
+    private func words(_ text: String) -> some View {
+        Text(text).font(SteelType.font(16)).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
     }
 }
 

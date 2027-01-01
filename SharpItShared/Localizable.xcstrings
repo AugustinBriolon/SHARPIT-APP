@@ -86336,22 +86336,6 @@
         }
       }
     },
-    "Les sportifs qui notent leurs repas en oublient près d’un cinquième en moyenne (Capling, 2017)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Athletes who log their meals leave out nearly a fifth on average (Capling, 2017)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les sportifs qui notent leurs repas en oublient près d’un cinquième en moyenne (Capling, 2017)."
-          }
-        }
-      }
-    },
     "Un seul repas suffit, une photo aussi. Rien n’oblige à tout noter." : {
       "localizations" : {
         "en" : {
@@ -86432,54 +86416,6 @@
         }
       }
     },
-    "Tes habitués" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your regulars"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes habitués"
-          }
-        }
-      }
-    },
-    "Touche pour en remettre %@, comme la dernière fois." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap to add it again %@, as last time."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touche pour en remettre %@, comme la dernière fois."
-          }
-        }
-      }
-    },
-    "Ce qu’en dit ton coach" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What your coach says"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce qu’en dit ton coach"
-          }
-        }
-      }
-    },
     "Tes cinq semaines" : {
       "localizations" : {
         "en" : {
@@ -86492,54 +86428,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes cinq semaines"
-          }
-        }
-      }
-    },
-    "1 jour noté. Plus le rond est grand, plus tu as mangé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 day logged. The larger the round, the more you ate."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 jour noté. Plus le rond est grand, plus tu as mangé."
-          }
-        }
-      }
-    },
-    "%lld jours notés. Plus le rond est grand, plus tu as mangé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld days logged. The larger the round, the more you ate."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld jours notés. Plus le rond est grand, plus tu as mangé."
-          }
-        }
-      }
-    },
-    "Tes journées bien remplies, trois repas ou plus, tournent autour de %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your full days, three meals or more, hover around %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes journées bien remplies, trois repas ou plus, tournent autour de %@."
           }
         }
       }
@@ -86700,6 +86588,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton assiette est vide."
+          }
+        }
+      }
+    },
+    "L’avis de ton coach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your coach’s view"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’avis de ton coach"
+          }
+        }
+      }
+    },
+    "Remettre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remettre"
+          }
+        }
+      }
+    },
+    "1 jour noté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day logged"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jour noté"
+          }
+        }
+      }
+    },
+    "%lld jours notés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days logged"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld jours notés"
+          }
+        }
+      }
+    },
+    "une journée complète" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a full day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "une journée complète"
+          }
+        }
+      }
+    },
+    "À faire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to do"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À faire"
+          }
+        }
+      }
+    },
+    "Tes apports en glucides sont trop faibles pour soutenir ton entraînement et ta récupération." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your carbohydrate intake is too low to support your training and your recovery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes apports en glucides sont trop faibles pour soutenir ton entraînement et ta récupération."
+          }
+        }
+      }
+    },
+    "Tu en as noté 145 g sur 300, et une course t’attend demain. Tes réserves risquent de manquer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You logged 145 g of 300, and a run awaits you tomorrow. Your stores may fall short."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu en as noté 145 g sur 300, et une course t’attend demain. Tes réserves risquent de manquer."
+          }
+        }
+      }
+    },
+    "Ajoute une portion de féculents à ta soupe, comme du riz ou du pain, pour reconstituer tes stocks." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a portion of starch to your soup, such as rice or bread, to rebuild your stores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute une portion de féculents à ta soupe, comme du riz ou du pain, pour reconstituer tes stocks."
           }
         }
       }

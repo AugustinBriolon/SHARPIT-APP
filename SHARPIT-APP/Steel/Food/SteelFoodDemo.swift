@@ -216,8 +216,8 @@ struct SteelDemoTable: NutritionServing {
                 calories: line(1_477, 2_400), protein: line(72, 90), carbohydrates: line(145, 300), fat: line(66, 93), exerciseCalories: 210, calorieBudget: 2_610
             ), fuelDensity: nil, meals: []),
             coachReading: .ready(.init(
-                status: "FINAL", refreshing: false, verdict: .init(headline: SteelDemo.said("Il te manque des glucides."), tone: .watch),
-                findings: [.init(job: "fuel", text: SteelDemo.said("145 g sur 300, et une course demain."))], action: .init(text: SteelDemo.said("Du riz ou du pain avec ta soupe.")), flaggedEntries: [.init(meal: "lunch", entry: "Gouda", reason: "diet_conflict")]
+                status: "FINAL", refreshing: false, verdict: .init(headline: SteelDemo.said("Tes apports en glucides sont trop faibles pour soutenir ton entraînement et ta récupération."), tone: .watch),
+                findings: [.init(job: "fuel", text: SteelDemo.said("Tu en as noté 145 g sur 300, et une course t’attend demain. Tes réserves risquent de manquer."))], action: .init(text: SteelDemo.said("Ajoute une portion de féculents à ta soupe, comme du riz ou du pain, pour reconstituer tes stocks.")), flaggedEntries: [.init(meal: "lunch", entry: "Gouda", reason: "diet_conflict")]
             )),
             history: past.enumerated().map { V1NutritionHistoryDay(date: APIDate.dayString(SteelSeasonDemo.day($0 - 13)), calories: $1, goalCalories: 2_400, adherence: adherence($1)) },
             weeks: (0..<(28 + (Calendar.current.component(.weekday, from: .now) + 5) % 7 + 1)).reversed().map { back in
