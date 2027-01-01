@@ -185,11 +185,6 @@ struct SteelFoodTests {
         #expect(SteelJournalWords.caffeine(0) == "aucun café")
     }
 
-    @Test func aChangeHasASizeWhateverItsUnit() {
-        #expect(SteelJournalWords.size("−52′") == 52)
-        #expect(SteelJournalWords.size("+8,5") == 8.5)
-    }
-
     @Test @MainActor func everySignalHasItsOwnSign() {
         let unknown = SteelSignals.mark("nothing").mark
         #expect(JournalCatalogue.all.filter { SteelSignals.mark($0.id).mark == unknown }.map(\.id).isEmpty)

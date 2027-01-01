@@ -250,17 +250,22 @@ actor SteelDemoJournal: JournalServing, JournalAnalysesServing {
         self.prefs = prefs
         return (prefs, true)
     }
+    /// Nothing sure but one lead; with `-SharpitSteelSure YES`, an effect that holds.
     func journalAnalyses(token _: String) async throws -> V1JournalAnalyses {
-        func row(_ habit: String, _ delta: String, _ with: String, _ without: String) -> V1JournalAnalysesRow {
-            V1JournalAnalysesRow(key: habit, habit: habit, lagLabel: "mesure +1 j", weak: false, withoutLabel: without, withLabel: with, deltaLabel: delta, mediansLabel: "", overlapSentence: "Tes nuits avec et sans se recouvrent peu.", withoutPct: 40, withPct: 60, withDaysPct: [], withoutDaysPct: [], nYes: 14, nNo: 27)
+        let isSure = UserDefaults.standard.bool(forKey: "SharpitSteelSure")
+        func contrast(_ id: String, _ label: String, _ outcome: V1JournalAnalysesDomain.Outcome, _ with: Int, _ without: Int, _ nYes: Int, _ nNo: Int, companions: Int = 0, sure: Bool = false, lead: Bool = false) -> V1JournalContrast {
+            func days(_ count: Int, _ middle: Int, _ seed: Int) -> [Double] { (0..<count).map { Double(middle) + SteelBodyDemo.wave($0 * 3 + seed, outcome == .sleepMinutes ? 70 : 24).rounded() } }
+            return V1JournalContrast(factorId: id, label: SteelDemo.said(label), companions: companions, outcome: outcome, delta: with - without, with: with, without: without, withDays: days(nYes, with, 1), withoutDays: days(nNo, without, 5), isSure: sure, isLead: lead)
         }
-        return V1JournalAnalyses(
-            minDays: 7, daysWithSignal: 41, daysInSpan: 60,
-            reading: V1JournalAnalysesReading(headline: "Tu dors mieux sans écran.", verdict: "26 min de plus par nuit", summary: "", actionHint: "Essaie sept nuits sans écran.", strengths: []),
-            lifts: [V1JournalAnalysesDomain(outcome: .sleepMinutes, title: "Sommeil", ticks: [], rows: [row("Pas d’écran au lit", "+26′", "7 h 42", "7 h 16"), row("Magnésium", "+14′", "7 h 31", "7 h 17")])],
-            drags: [V1JournalAnalysesDomain(outcome: .recoveryScore, title: "Récupération", ticks: [], rows: [row("Repas tardif", "−9", "58", "67"), row("Alcool", "−6", "60", "66")])],
-            leads: [V1JournalAnalysesDomain(outcome: .sleepMinutes, title: "Sommeil", ticks: [], rows: [row("Créatine", "+5′", "7 h 25", "7 h 20")])]
-        )
+        func named(_ id: String, _ label: String) -> V1JournalHabits.Named { .init(factorId: id, label: SteelDemo.said(label)) }
+        let habits = V1JournalHabits(compared: 19, contrasts: [
+            contrast("magnesium", "Magnésium, Zinc et Créatine", .recoveryScore, 68, 53, 50, 9, companions: 2, lead: !isSure), contrast("added_sugar", "Sucre ajouté", .recoveryScore, 69, 58, 59, 12),
+            contrast("electrolytes", "Électrolytes", .recoveryScore, 74, 64, 10, 47), contrast("mobility", "Mobilité", .recoveryScore, 69, 61, 25, 43), contrast("cold_shower", "Douche froide", .recoveryScore, 60, 68, 24, 40),
+            contrast("late_meal", "Repas tardif", .recoveryScore, 54, isSure ? 68 : 63, 14, 43, sure: isSure), contrast("intermittent_fasting", "Jeûne", .recoveryScore, 60, 71, 48, 25),
+            contrast("magnesium", "Magnésium, Zinc et Créatine", .sleepMinutes, 444, 406, 50, 9, companions: 2), contrast("multivitamin", "Multivitamines", .sleepMinutes, 433, 455, 42, 31),
+        ], flat: [named("device_in_bed", "Écran au lit"), named("shared_bed", "Lit partagé"), named("probiotic", "Probiotique"), named("omega3", "Oméga-3"), named("collagen", "Collagène"), named("vitamin_d", "Vitamine D")],
+        uncompared: [.init(factorId: "hydration_quality", label: SteelDemo.said("Bonne hydratation"), nYes: 73, nNo: 2), .init(factorId: "alcohol", label: SteelDemo.said("Alcool"), nYes: 3, nNo: 52)])
+        return V1JournalAnalyses(minDays: 7, daysWithSignal: 90, daysInSpan: 114, reading: V1JournalAnalysesReading(headline: "", verdict: "", summary: "", actionHint: "", strengths: []), habits: habits)
     }
 }
 #endif

@@ -404,20 +404,28 @@ struct SteelSleepWeights: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
-                bar(weight).frame(width: 132, height: 60)
+                SteelSwing(value: weight.minutes, most: most, isSure: weight.isSure, up: .sky).frame(width: 132, height: 60)
                 Text(SteelSleepWords.gained(weight.minutes)).font(SteelType.font(14, weight: weight.isSure ? .semibold : .medium)).foregroundStyle(weight.isSure ? SharpitColor.foreground : SharpitColor.slate)
                     .lineLimit(1).frame(minWidth: 64, alignment: .trailing)
             }
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func bar(_ weight: V1SleepWeight) -> some View {
+/// More or less than without, poured from a line down the middle: it glows once it is sure.
+struct SteelSwing: View {
+    let value: Double
+    let most: Double
+    let isSure: Bool
+    let up: SteelInk
+
+    var body: some View {
         SteelLitCanvas { context, size in
-            let middle = size.width / 2, wide = max(2, middle * abs(weight.minutes) / most)
+            let middle = size.width / 2, wide = max(2, middle * min(1, abs(value) / max(most, .ulpOfOne)))
             context.fill(Path(CGRect(x: middle - 0.5, y: 0, width: 1, height: size.height)), with: .color(SharpitColor.slate.opacity(0.4)))
-            let block = CGRect(x: weight.minutes >= 0 ? middle : middle - wide, y: size.height / 2 - 7, width: wide, height: 14)
-            context.fillLit(block, radius: min(5, wide / 2), ink: weight.minutes >= 0 ? .sky : .flame, opacity: weight.isSure ? 1 : 0.42, glows: weight.isSure)
+            let block = CGRect(x: value >= 0 ? middle : middle - wide, y: size.height / 2 - 7, width: wide, height: 14)
+            context.fillLit(block, radius: min(5, wide / 2), ink: value >= 0 ? up : .flame, opacity: isSure ? 1 : 0.42, glows: isSure)
         }
         .accessibilityHidden(true)
     }

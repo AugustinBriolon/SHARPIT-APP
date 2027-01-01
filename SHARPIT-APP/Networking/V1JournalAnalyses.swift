@@ -18,6 +18,8 @@ nonisolated struct V1JournalAnalyses: Decodable, Sendable, Equatable {
     let drags: [V1JournalAnalysesDomain]
     /// Habits whose every association is still weak.
     let leads: [V1JournalAnalysesDomain]
+    /// Every habit noted, whether or not something came of it (SHARPIT ADR-260); nil from an older server.
+    let habits: V1JournalHabits?
 
     init(
         minDays: Int,
@@ -26,7 +28,8 @@ nonisolated struct V1JournalAnalyses: Decodable, Sendable, Equatable {
         reading: V1JournalAnalysesReading? = nil,
         lifts: [V1JournalAnalysesDomain] = [],
         drags: [V1JournalAnalysesDomain] = [],
-        leads: [V1JournalAnalysesDomain] = []
+        leads: [V1JournalAnalysesDomain] = [],
+        habits: V1JournalHabits? = nil
     ) {
         self.minDays = minDays
         self.daysWithSignal = daysWithSignal
@@ -35,10 +38,11 @@ nonisolated struct V1JournalAnalyses: Decodable, Sendable, Equatable {
         self.lifts = lifts
         self.drags = drags
         self.leads = leads
+        self.habits = habits
     }
 
     private enum CodingKeys: String, CodingKey {
-        case minDays, daysWithSignal, daysInSpan, reading, lifts, drags, leads
+        case minDays, daysWithSignal, daysInSpan, reading, lifts, drags, leads, habits
     }
 
     init(from decoder: Decoder) throws {
@@ -50,14 +54,57 @@ nonisolated struct V1JournalAnalyses: Decodable, Sendable, Equatable {
         lifts = try container.decodeIfPresent([V1JournalAnalysesDomain].self, forKey: .lifts) ?? []
         drags = try container.decodeIfPresent([V1JournalAnalysesDomain].self, forKey: .drags) ?? []
         leads = try container.decodeIfPresent([V1JournalAnalysesDomain].self, forKey: .leads) ?? []
+        habits = try container.decodeIfPresent(V1JournalHabits.self, forKey: .habits)
     }
 
     var isReady: Bool { reading != nil }
 
     /// Days still to note before the analyses open.
     var remainingDays: Int { max(0, minDays - daysWithSignal) }
+}
 
-    var hasAssociations: Bool { !lifts.isEmpty || !drags.isEmpty || !leads.isEmpty }
+nonisolated struct V1JournalHabits: Decodable, Sendable, Equatable {
+    nonisolated struct Named: Decodable, Sendable, Equatable, Identifiable {
+        let factorId: String
+        let label: String
+        var id: String { factorId }
+    }
+
+    nonisolated struct Uncompared: Decodable, Sendable, Equatable, Identifiable {
+        let factorId: String
+        let label: String
+        let nYes: Int
+        let nNo: Int
+        var id: String { factorId }
+    }
+
+    let compared: Int
+    /// The gaps wide enough to draw, the widest first within an outcome.
+    let contrasts: [V1JournalContrast]
+    /// Compared, and the mornings are alike with and without.
+    let flat: [Named]
+    /// Too few days on one side.
+    let uncompared: [Uncompared]
+}
+
+/// The mornings with a habit against the mornings without.
+nonisolated struct V1JournalContrast: Decodable, Sendable, Equatable, Identifiable {
+    let factorId: String
+    /// Names the habits the days cannot tell apart from this one too.
+    let label: String
+    let companions: Int
+    let outcome: V1JournalAnalysesDomain.Outcome
+    let delta: Int
+    let with: Int
+    let without: Int
+    let withDays: [Double]
+    let withoutDays: [Double]
+    /// Anything else may still be chance.
+    let isSure: Bool
+    /// The one worth following while nothing is sure.
+    let isLead: Bool
+
+    var id: String { factorId + outcome.rawValue }
 }
 
 nonisolated struct V1JournalAnalysesReading: Decodable, Sendable, Equatable {

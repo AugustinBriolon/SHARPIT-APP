@@ -8,11 +8,6 @@ nonisolated enum SteelJournalWords {
 
     /// Coffee is counted in milligrams, and said so: an espresso is not a filter.
     static func caffeine(_ milligrams: Int) -> String { milligrams == 0 ? String(localized: "aucun café") : String(localized: "\(milligrams) mg de caféine") }
-
-    /// How a day's figure counts against the best of its kind, for the length of a bar: « −52′ », « +8 ».
-    static func size(_ delta: String) -> Double {
-        Double(delta.replacingOccurrences(of: ",", with: ".").filter { $0.isNumber || $0 == "." }) ?? 0
-    }
 }
 
 /// The day told in a sentence, then what repeats, one switch a line.
