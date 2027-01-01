@@ -62,6 +62,8 @@ struct SteelTimeline: View {
     /// Bars lit from above, on a page that has a sky.
     var isLit = false
     var aim: Double?
+    /// Where bars start from, for a measure that never comes near zero.
+    var foot: Double?
     /// The top of the scale, when it has one: each bar then stands in its tube.
     var most: Double?
     /// What was right that day, for the days it is known.
@@ -205,7 +207,7 @@ struct SteelTimeline: View {
         guard let least = all.min(), let most = all.max() else { return }
         let room = max((most - least) * 0.08, .ulpOfOne)
         // Bars stand on nothing; a line only needs its own room.
-        let low = look == .bars ? 0 : least - room, high = max(low + .ulpOfOne, most + room)
+        let low = look == .bars ? foot ?? 0 : least - room, high = max(low + .ulpOfOne, most + room)
         func x(_ index: Int) -> CGFloat { slot * (CGFloat(index) + 0.5) }
         func y(_ value: Double) -> CGFloat { size.height * CGFloat(1 - (value - low) / (high - low)) }
 
@@ -236,7 +238,7 @@ struct SteelTimeline: View {
                 groove(CGRect(x: x(index) - broad / 2, y: y(right.upperBound), width: broad, height: max(4, y(right.lowerBound) - y(right.upperBound))), min(8, broad / 3))
             }
             for (index, value) in values.enumerated() {
-                guard let value, value > 0 else { continue }
+                guard let value, value > low else { continue }
                 let top = min(y(value), size.height - 3)
                 let bar = CGRect(x: x(index) - wide / 2, y: top, width: wide, height: size.height - top), strength = read == nil || read == index ? 1 : 0.4
                 if isLit {

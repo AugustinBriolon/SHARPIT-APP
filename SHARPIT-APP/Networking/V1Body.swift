@@ -115,6 +115,11 @@ nonisolated struct V1BiologicalAge: Decodable, Sendable, Equatable {
         let years: Double
         var weight: Double? = nil
         var asOf: String? = nil
+        /// What was read and the mean at that age it is held against (SHARPIT ADR-261).
+        var value: Double? = nil
+        var reference: Double? = nil
+        /// Past it, the reading is too old to estimate anything.
+        var usableUntil: String? = nil
     }
 }
 

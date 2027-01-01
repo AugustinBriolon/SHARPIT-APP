@@ -1,30 +1,35 @@
 import SwiftUI
 
-/// The age of the body beside the athlete's own, what moves it, and what would make it surer.
+/// The age of the body counted as a tree's: a ring a year, those it was spared dotted around it, who spared them, and the
+/// reading that is growing too old (mock-up chosen by the athlete, 2027-01-01, `docs/adr/0122`).
 struct SteelAgePage: View {
     let store: SteelBodyStore
 
     @State private var isImporting = false
+    @State private var isAsking = false
 
     var body: some View {
-        SteelLeaf(small: String(localized: "Âge du corps")) {
+        SteelLeaf(small: String(localized: "Âge du corps"), sky: .moss) {
             if let age = store.overview?.synthesis.biologicalAge {
-                let years = Int(age.years.rounded())
-                SteelWhy(lead: String(localized: "Ton corps a"), word: String(localized: "\(years) ans."), reasons: reasons(age)).padding(.top, SharpitSpacing.xs)
-                Text("\(years)").font(SteelType.font(84, weight: .semibold, relativeTo: .largeTitle)).tracking(-3).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xs)
-                    .dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
-                if let civil = age.chronologicalYears { rule(age, civil: civil) }
-                past.padding(.top, SharpitSpacing.xl)
-                movers(age).padding(.top, SharpitSpacing.xl)
-                surer(age).padding(.top, SharpitSpacing.lg)
-                Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.lg)
+                let years = Int(age.years.rounded()), civil = age.chronologicalYears.map { Int($0.rounded()) } ?? years
+                SteelRings(years: years, civil: civil)
+                VStack(spacing: SharpitSpacing.xxs) {
+                    SteelSentence(years == civil ? String(localized: "\(years) anneaux, comme toi.") : String(localized: "\(years) anneaux, pas \(civil)."), size: 26)
+                    Text(SteelRing.said(years: years, civil: civil, band: age.confidenceBand)).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xs)
+                let parts = (age.contributions ?? []).filter { Self.name($0.key) != nil && abs($0.years) >= 0.1 }.sorted { abs($0.years) > abs($1.years) }
+                group(String(localized: "Qui te les épargne"), parts.filter { $0.years < 0 })
+                group(String(localized: "Qui t’en ajoute"), parts.filter { $0.years > 0 })
+                ageing(age)
+                surer(age)
+                past
+                Text("Une estimation pour suivre ta tendance, pas un diagnostic.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.xl)
             } else {
                 SteelSentence(BiologicalAgeReadout.requirements, size: 19).padding(.top, SharpitSpacing.xs)
             }
         }
-        .steelSheet(isPresented: $isImporting) {
-            SteelBloodImportPage(store: store)
-        }
+        .steelSheet(isPresented: $isImporting) { SteelBloodImportPage(store: store) }
     }
 
     /// « 2 de moins que toi ».
@@ -38,13 +43,12 @@ struct SteelAgePage: View {
         }
     }
 
+    /// The iPhone writes the age down day by day: drawn once it has moved.
     @ViewBuilder
     private var past: some View {
         let ages = store.track(.age, on: TrainingDayId.today())
-        if ages.count > 1 {
-            SteelTimeline(points: ages, ink: .moss, says: { String(localized: "\(Int($0.rounded())) ans") })
-        } else {
-            Text("Je note ton âge du corps chaque jour à partir d’aujourd’hui. Sa courbe se dessinera ici.").font(SteelType.label).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
+        if Set(ages.map { $0.value.rounded() }).count > 1 {
+            SteelPart(title: String(localized: "Dans le temps")) { SteelTimeline(points: ages, ink: .moss, says: { String(localized: "\(Int($0.rounded())) ans") }).padding(.top, SharpitSpacing.sm) }
         }
     }
 
@@ -61,54 +65,225 @@ struct SteelAgePage: View {
     /// On a rule twelve years wide, the athlete's own age in the middle.
     static func share(_ years: Double, civil: Double) -> Double { min(0.98, max(0.02, 0.5 + (years - civil) / 12)) }
 
-    private func reasons(_ age: V1BiologicalAge) -> [(name: String, detail: String)] {
-        [
-            Self.gap(age).map { gap in (gap.capitalizedFirst, age.chronologicalYears.map { String(localized: "Tu en as \(Int($0.rounded()))") } ?? "") },
-            age.confidenceBand.flatMap { band in
-                let said: String? = switch band {
-                case "high": String(localized: "Lecture sûre")
-                case "medium": String(localized: "Lecture assez sûre")
-                case "low": String(localized: "Lecture peu sûre")
-                default: nil
-                }
-                return said.map { ($0, age.missingBloodMarkers?.isEmpty == false ? String(localized: "Une prise de sang l’affinerait") : String(localized: "Elle suit tes dernières mesures")) }
-            },
-        ].compactMap(\.self)
-    }
-
-    private func rule(_ age: V1BiologicalAge, civil: Double) -> some View {
-        VStack(spacing: 4) {
-            SteelScale(value: age.years, range: min(age.years, civil)...max(age.years, civil), ends: (civil - 6)...(civil + 6), ink: .moss, other: civil)
-            ZStack {
-                SteelEnds(from: "\(Int((civil - 6).rounded()))", to: "\(Int((civil + 6).rounded()))")
-                Text("toi, \(Int(civil.rounded()))").font(SteelType.caption).foregroundStyle(SharpitColor.slate)
-            }
-        }
-        .accessibilityHidden(true)
-    }
+    // MARK: - Who spares them
 
     @ViewBuilder
-    private func movers(_ age: V1BiologicalAge) -> some View {
-        let lines = (age.contributions ?? []).compactMap { part in Self.name(part.key).map { (label: $0, effect: BiologicalAgeReadout.effect(part.years), detail: BiologicalAgeReadout.detail(part)) } }
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelHead(title: String(localized: "Ce qui le fait bouger")).padding(.bottom, 4)
-                ForEach(lines, id: \.label) { SteelItem($0.label, $0.effect, note: $0.detail?.replacingOccurrences(of: " · ", with: ", ")) }
+    private func group(_ title: String, _ parts: [V1BiologicalAge.Contribution]) -> some View {
+        if !parts.isEmpty {
+            SteelPart(title: title) {
+                ForEach(parts, id: \.key) { part in
+                    HStack(spacing: 14) {
+                        SteelRingSign(years: abs(part.years), ink: part.years < 0 ? .moss : .flame).frame(width: 44, height: 44)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(Self.name(part.key) ?? "").font(SteelType.font(16, weight: .medium))
+                            if let note = SteelRing.note(part, isWoman: store.sex == .female) { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(SteelRing.count(abs(part.years))).font(SteelType.font(19, weight: .semibold)).fixedSize()
+                    }
+                    .padding(.top, SharpitSpacing.sm)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
     }
+
+    // MARK: - The reading that ages
+
+    /// Its last month only: before, there is nothing to do.
+    @ViewBuilder
+    private func ageing(_ age: V1BiologicalAge) -> some View {
+        if let breath = age.contributions?.first(where: { $0.key == "vo2max" }), let read = breath.asOf.flatMap({ try? Date.fromAPI($0) }), let end = breath.usableUntil.flatMap({ try? Date.fromAPI($0) }), let left = SteelRing.daysLeft(until: end), left <= 28 {
+            SteelPart(title: String(localized: "Le prochain anneau attend une mesure")) {
+                Text("Ta mesure de souffle date du \(SteelSeasonWords.day(read)). Après le \(SteelSeasonWords.day(end)), elle sera trop vieille et je ne pourrai plus compter.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
+                SteelWeeks(from: read, to: end).frame(height: 24).padding(.top, SharpitSpacing.sm)
+                HStack {
+                    Text(SteelBodyWords.shortDay(read)).foregroundStyle(SharpitColor.slate)
+                    Spacer(minLength: 8)
+                    Text(left == 0 ? String(localized: "dernier jour") : left == 1 ? String(localized: "plus qu’un jour") : String(localized: "plus que \(left) jours")).fontWeight(.semibold)
+                }
+                .font(SteelType.caption).padding(.top, SharpitSpacing.xs)
+            }
+        }
+    }
+
+    // MARK: - Surer
 
     @ViewBuilder
     private func surer(_ age: V1BiologicalAge) -> some View {
         if let missing = age.missingBloodMarkers, !missing.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelHead(title: String(localized: "Pour l’affiner")).padding(.bottom, 4)
-                Button { isImporting = true } label: { SteelItem(String(localized: "Une prise de sang"), String(localized: "importer")) }
-                    .buttonStyle(.plain)
-                SteelFoldedItem(name: String(localized: "Ce qu’il faut demander au labo")) {
-                    Text(BiologicalAgeReadout.markerLabels(missing).formatted(.list(type: .and).locale(AppLanguage.locale)))
+            SteelPart(title: String(localized: "Compter plus juste")) {
+                Text("Une prise de sang lirait tes anneaux de l’intérieur.").font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xxs)
+                SteelWordFlow(gap: 10) {
+                    GlassWord(String(localized: "Quoi demander au labo"), size: 16) { isAsking = true }
+                        .steelPopover(isPresented: $isAsking, width: 300) {
+                            Text(BiologicalAgeReadout.markerLabels(missing).formatted(.list(type: .and).locale(AppLanguage.locale))).font(SteelType.font(16)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(20)
+                        }
+                    GlassWord(String(localized: "Importer"), size: 16) { isImporting = true }
+                }
+                .padding(.top, SharpitSpacing.sm)
+            }
+        }
+    }
+}
+
+nonisolated enum SteelRing {
+    static func said(years: Int, civil: Int, band: String?) -> String {
+        let tree = String(localized: "Comme un arbre, un anneau par an.")
+        let gap = switch civil - years {
+        case 0: ""
+        case 1: String(localized: "Ton corps n’a pas pris celui en pointillé.")
+        case let less where less > 1: String(localized: "Ton corps n’a pas pris les \(less) en pointillé.")
+        case -1: String(localized: "Le dernier est de trop.")
+        case let more: String(localized: "Les \(-more) derniers sont de trop.")
+        }
+        let sure: String? = switch band {
+        case "high": String(localized: "Lecture sûre")
+        case "medium": String(localized: "Lecture assez sûre")
+        case "low": String(localized: "Lecture peu sûre")
+        default: nil
+        }
+        return [tree, gap, sure.map { $0 + "." } ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// « 2 anneaux », « un tiers ».
+    static func count(_ years: Double) -> String {
+        if years < 0.95 {
+            return switch years {
+            case ..<0.29: String(localized: "un quart")
+            case ..<0.42: String(localized: "un tiers")
+            case ..<0.58: String(localized: "la moitié")
+            case ..<0.71: String(localized: "deux tiers")
+            default: String(localized: "trois quarts")
+            }
+        }
+        let said = SteelBodyWords.number(years, digits: 1)
+        return years < 1.95 ? String(localized: "\(said) anneau") : String(localized: "\(said) anneaux")
+    }
+
+    /// What was read, beside the mean of that age.
+    static func note(_ part: V1BiologicalAge.Contribution, isWoman: Bool) -> String? {
+        switch part.key {
+        case "restingHr":
+            guard let value = part.value, let mean = part.reference else { return nil }
+            let (own, other) = (Int(value.rounded()), Int(mean.rounded()))
+            return isWoman ? String(localized: "\(own) par minute, \(other) chez une femme de ton âge") : String(localized: "\(own) par minute, \(other) chez un homme de ton âge")
+        case "vo2max":
+            guard let value = part.value, let mean = part.reference, mean > 0 else { return nil }
+            let own = Int(value.rounded())
+            return value / mean >= 1.05 ? String(localized: "VO₂ max \(own), au-dessus de la moyenne") : value / mean <= 0.95 ? String(localized: "VO₂ max \(own), sous la moyenne") : String(localized: "VO₂ max \(own), juste dans la moyenne")
+        default: return nil
+        }
+    }
+
+    /// Days still to run, as a calendar counts them; nil once it is past.
+    static func daysLeft(until end: Date, now: Date = .now, calendar: Calendar = .current) -> Int? {
+        end < now ? nil : calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: end)).day
+    }
+}
+
+/// A ring a year, uneven as a tree's, growing from the heart as the page opens.
+private struct SteelRings: View {
+    let years: Int
+    let civil: Int
+    @State private var isGrown = false
+
+    var body: some View {
+        ZStack {
+            SteelTrunk(grown: isGrown ? Double(max(years, civil)) : 0, years: years, civil: civil)
+            Text(verbatim: "\(years)").font(SteelType.fixed(56, weight: .semibold)).tracking(-2).monospacedDigit()
+        }
+        .frame(width: 330, height: 330).frame(maxWidth: .infinity)
+        .steelSeen { withAnimation(SharpitMotion.gated(.easeOut(duration: 1.4))) { isGrown = true } }
+        .accessibilityElement()
+        .accessibilityLabel(String(localized: "Âge du corps"))
+        .accessibilityValue(String(localized: "\(years) ans"))
+    }
+}
+
+private struct SteelTrunk: View, Animatable {
+    var grown: Double
+    let years: Int
+    let civil: Int
+    var animatableData: Double { get { grown } set { grown = newValue } }
+
+    var body: some View {
+        SteelLitCanvas { context, size in
+            let all = max(years, civil), centre = CGPoint(x: size.width / 2, y: size.height / 2), step = (size.width / 2 - 52) / CGFloat(max(1, all))
+            var random = SleepCourseEstimate.SplitMix(5)
+            for ring in 1...max(1, all) {
+                let wide = random.next(in: 0.28...0.6), shown = min(1, max(0, grown - Double(ring) + 1))
+                guard shown > 0 else { break }
+                let path = outline(radius: 44 + step * CGFloat(ring), ring: Double(ring), around: centre)
+                if ring > years {
+                    context.stroke(path, with: .color(SharpitColor.slate.opacity(shown)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [0.5, 5]))
+                } else {
+                    // Older than the athlete, the rings in excess take the colour of what is apart.
+                    let ink = ring > civil ? SteelInk.flame : .moss, isLast = ring == years
+                    var lit = context
+                    if isLast { lit.addFilter(.shadow(color: ink.color.opacity(0.7), radius: 8)) }
+                    let share = Double(ring) / Double(years)
+                    lit.stroke(path, with: .color(ink.color.opacity(shown * (isLast || ring > civil ? 1 : 0.22 + 0.58 * share))), lineWidth: isLast ? 2.8 : max(0.8, min(2.7, step * wide)))
                 }
             }
         }
+    }
+
+    private func outline(radius: CGFloat, ring: Double, around centre: CGPoint) -> Path {
+        var path = Path()
+        path.addLines((0..<120).map { place in
+            let turn = 2 * Double.pi * Double(place) / 120
+            let uneven = 1 + 0.035 * sin(2 * turn + 2.8 + ring * 0.05) + 0.022 * sin(3 * turn + 3.5 - ring * 0.07) + 0.010 * sin(7 * turn + 5.8 + ring * 0.3)
+            return CGPoint(x: centre.x + radius * uneven * cos(turn), y: centre.y + radius * uneven * sin(turn))
+        })
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Whole rings and the part of one.
+private struct SteelRingSign: View {
+    let years: Double
+    let ink: SteelInk
+
+    var body: some View {
+        Canvas { context, size in
+            let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+            var lit = context
+            lit.addFilter(.shadow(color: ink.color.opacity(0.5), radius: 3))
+            var left = min(3, years), radius: CGFloat = 7
+            while left > 0.04 {
+                var arc = Path()
+                arc.addArc(center: centre, radius: radius, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * min(1, left)), clockwise: false)
+                lit.stroke(arc, with: .color(ink.color), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                left -= 1
+                radius += 5.5
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The weeks a reading lasts: those gone filled, the one running open.
+private struct SteelWeeks: View {
+    let from: Date
+    let to: Date
+
+    var body: some View {
+        SteelLitCanvas { context, size in
+            let weeks = max(1, Int((to.timeIntervalSince(from) / 604_800).rounded(.up))), running = min(weeks - 1, Int(Date.now.timeIntervalSince(from) / 604_800))
+            let slot = size.width / CGFloat(weeks), radius = min(9, slot / 2 - 2), ink = SteelInk.flame
+            for week in 0..<weeks {
+                let dot = Path(ellipseIn: CGRect(x: slot * (CGFloat(week) + 0.5) - radius, y: size.height / 2 - radius, width: 2 * radius, height: 2 * radius))
+                if week < running {
+                    context.fill(dot, with: .color(ink.color.opacity(0.16 + 0.6 * Double(week) / Double(weeks))))
+                } else {
+                    var lit = context
+                    if week == running { lit.addFilter(.shadow(color: ink.color.opacity(0.5), radius: 5)) }
+                    lit.stroke(dot, with: .color(ink.color.opacity(week == running ? 1 : 0.35)), lineWidth: 2.4)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

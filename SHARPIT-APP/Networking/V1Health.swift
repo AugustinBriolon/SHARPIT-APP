@@ -120,6 +120,8 @@ nonisolated struct V1HealthNorm: Decodable, Equatable, Sendable {
     let reference: String
     /// Nil from a server before ADR-259, and for a norm no rule can show.
     var scale: Scale?
+    /// The mean at the athlete’s age and sex, in the marker’s own unit (SHARPIT ADR-261).
+    var average: Double?
 
     /// Where the value and the sound range stand along one rule, from 0 to 1.
     nonisolated struct Scale: Decodable, Equatable, Sendable {

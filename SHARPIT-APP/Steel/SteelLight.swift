@@ -44,7 +44,8 @@ final class SteelSkyDepth {
     var depth: CGFloat = 0
 }
 
-/// The night behind the head of a page: stars in the dark, a pale dawn in the light. It goes up with the page.
+/// The light behind the head of a page, in its own hue; it goes up with the page. Only sleep has a night: its stars meant
+/// nothing over a weight or an effort (the athlete, 2027-01-01).
 struct SteelSky: View {
     let ink: SteelInk
     let drift: SteelSkyDepth
@@ -69,7 +70,7 @@ struct SteelSky: View {
         ZStack(alignment: .top) {
             LinearGradient(stops: [.init(color: high, location: 0), .init(color: high.mix(with: ground, by: 0.62), location: 0.45), .init(color: ground, location: 1)], startPoint: .top, endPoint: .bottom)
             RadialGradient(colors: [(isDark ? night : ink.color).opacity(isDark ? 0.36 : 0.28), .clear], center: UnitPoint(x: 0.78, y: 0), startRadius: 0, endRadius: 430)
-            if isDark {
+            if isDark, ink == .sky {
                 Canvas { context, size in
                     for star in Self.stars {
                         context.fill(Path(ellipseIn: CGRect(x: star.x * size.width, y: star.y * size.height, width: star.size, height: star.size)), with: .color(.white.opacity(star.light * (1 - star.y * 0.6))))
