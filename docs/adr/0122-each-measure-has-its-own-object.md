@@ -18,6 +18,7 @@ After Sommeil, Récupération, Effort, Santé and the effects of the journal, th
 4. **What is drawn is real, or said to be a drawing.** The rate is the athlete's; the shape of the beat is not their heart's, and nothing on the page calls it an electrocardiogram.
 5. **A reading that cannot be theirs leaves the drawing, never the data** (`SteelStrays`): a resting heart at 143, another person on the scale.
 6. **A night is said to cost something only past fifteen mornings and twice its own error**, against the mornings around it.
+7. **The trunk reads at any age.** Past thirty-four rings, whole decades gather in a darker heart, one ring every ten years, and the page says so; the twenty to thirty outer years stay one by one. A slow swell runs outward through the rings, never enough for two to meet, and stops when scrolled past, the app left, or motion reduced (asked for by the athlete, 2027-01-01).
 
 ## Consequences
 

@@ -85088,6 +85088,22 @@
         }
       }
     },
+    "Comme un arbre, un anneau par an. Au cœur, tes %lld premières années se resserrent, un anneau tous les dix ans." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like a tree, one ring a year. At the heart your first %lld years draw in, one ring every ten years."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comme un arbre, un anneau par an. Au cœur, tes %lld premières années se resserrent, un anneau tous les dix ans."
+          }
+        }
+      }
+    },
     "Comme un arbre, un anneau par an." : {
       "localizations" : {
         "en" : {

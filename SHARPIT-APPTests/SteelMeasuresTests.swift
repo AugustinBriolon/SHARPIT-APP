@@ -56,6 +56,26 @@ struct SteelMeasuresTests {
         #expect(SteelWeight.ticks(from: try day("2026-06-01"), to: try day("2026-12-29")).count == 4)
     }
 
+    /// At any age the rings stay apart and the swell never makes two of them meet.
+    @Test(arguments: [(16, 18), (23, 25), (34, 34), (35, 35), (38, 45), (62, 70), (76, 70), (90, 90), (30, 70)])
+    func aTrunkStaysLegibleAtAnyAge(years: Int, civil: Int) {
+        let rings = SteelRing.radii(years: years, civil: civil, from: 44, to: 157)
+        #expect(rings.last?.ring == max(years, civil) && abs((rings.last?.radius ?? 0) - 157) < 0.01)
+        #expect(rings.contains { $0.ring == years })
+        for (near, far) in zip(rings, rings.dropFirst()) {
+            #expect(far.radius - near.radius >= 2.2)
+            for place in 0..<24 {
+                let turn = Double(place) * .pi / 12
+                #expect(far.radius + SteelRing.swell(radius: far.radius, turn: turn, moment: Double(place)) - near.radius - SteelRing.swell(radius: near.radius, turn: turn, moment: Double(place)) > 1)
+            }
+        }
+    }
+
+    @Test func anOldTrunkGathersItsFirstDecades() {
+        #expect([(23, 25), (35, 35), (62, 70), (90, 90)].map { SteelRing.heart(years: $0.0, civil: $0.1) } == [0, 10, 40, 60])
+        #expect(SteelRing.said(years: 62, civil: 70, band: nil) == "Comme un arbre, un anneau par an. Au cœur, tes 40 premières années se resserrent, un anneau tous les dix ans. Ton corps n’a pas pris les 8 en pointillé.")
+    }
+
     @Test func ringsAreCountedInWords() throws {
         #expect([0.3, 0.5, 1.1, 2].map(SteelRing.count) == ["un tiers", "la moitié", "1,1 anneau", "2 anneaux"])
         #expect(SteelRing.said(years: 23, civil: 25, band: "medium") == "Comme un arbre, un anneau par an. Ton corps n’a pas pris les 2 en pointillé. Lecture assez sûre.")
