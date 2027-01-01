@@ -6,11 +6,10 @@ nonisolated enum SteelJournalWords {
         millilitres < 1_000 ? "\(millilitres / 10) cl" : (Double(millilitres) / 1_000).formatted(.number.precision(.fractionLength(0...2)).locale(AppLanguage.locale)) + " l"
     }
 
-    /// Coffee is counted in milligrams, and said so: an espresso is not a filter.
-    static func caffeine(_ milligrams: Int) -> String { milligrams == 0 ? String(localized: "aucun café") : String(localized: "\(milligrams) mg de caféine") }
 }
 
-/// The day told in a sentence, then what repeats, one switch a line.
+/// The day as a page of a notebook, the stickers it is told with, and what the watch counted (mock-up chosen by the athlete,
+/// 2027-01-01, `docs/adr/0127`).
 struct SteelJournalPage: View {
     let store: JournalStore
     let effects: JournalAnalysesStore?
@@ -27,11 +26,12 @@ struct SteelJournalPage: View {
     @State private var leaf: Leaf?
     @State private var amount: Amount?
     @State private var value = 0
-    @State private var isTimingCoffee = false
+    /// What one touch said no to, for a second to take back.
+    @State private var refused: (day: String, ids: [String])?
 
     var body: some View {
         SteelDayLeaf(
-            day: store.trainingDayId, marker: marker, refresh: { await store.load() },
+            day: store.trainingDayId, marker: marker, width: .wide, refresh: { await store.load() }, sky: .azure,
             select: { day in if let date = TrainingDayId.date(day) { Task { await store.selectDate(date) } } }
         ) { page($0) }
         .steelPush(item: $leaf) { leaf in
@@ -61,69 +61,82 @@ struct SteelJournalPage: View {
         case .loading where !store.hasReadPrefs:
             SteelSentence(String(localized: "Je lis ta journée"), size: 26).padding(.top, SharpitSpacing.xs)
         default:
-            story(day).steelHead(choices).padding(.top, SharpitSpacing.xs)
-            signals(String(localized: "La nuit dernière"), store.priorNightTrackables, custom: [], day: day).padding(.top, SharpitSpacing.xl)
-            signals(dayId == TrainingDayId.today() ? String(localized: "Aujourd’hui") : String(localized: "Ce jour-là"), store.dayTrackables, custom: store.visibleCustomItems, day: day).padding(.top, SharpitSpacing.lg)
-            counted(day).padding(.top, SharpitSpacing.lg)
-            if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
-            HStack(spacing: 10) {
-                if effects != nil { SteelSoftButton(String(localized: "Ce que ça change")) { leaf = .effects } }
-                SteelSoftButton(String(localized: "Choisir")) { leaf = .signals }
+            SteelSides(lift: SharpitSpacing.xs) {
+                notebook(day, isShown: isShown).steelHead(choices).padding(.top, SharpitSpacing.lg)
+                amounts(day, isShown: isShown).padding(.top, SharpitSpacing.xl)
+                if let failure = store.saveFailure { Text(failure).font(SteelType.note).foregroundStyle(SharpitColor.slate).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.md) }
+            } trailing: {
+                sheets(day)
+                counted(day)
+                links.padding(.top, SharpitSpacing.xl)
             }
-            .padding(.top, SharpitSpacing.lg)
         }
     }
 
-    // MARK: - The story
+    // MARK: - The page
+
+    private var families: [SteelStickerFamily] { SteelStickerFamily.all(night: store.priorNightTrackables, day: store.dayTrackables, own: store.visibleCustomItems) }
+
+    private func notebook(_ day: JournalDayRead, isShown: Bool) -> some View {
+        let all = families.flatMap(\.stickers), stuck = all.filter { day.entry.state(of: $0.id) == .yes }
+        return VStack(spacing: 0) {
+            SteelNotebook(day: day.entry.trainingDayId, stickers: stuck, takeAway: isShown ? { store.set(factorId: $0, to: .unset) } : nil)
+            if all.isEmpty {
+                SteelSentence(String(localized: "Choisis ce que tu veux suivre."), size: 26).padding(.top, SharpitSpacing.xl)
+            } else if !day.entry.hasAnyAnswer {
+                SteelSentence(String(localized: "Ta page est vide."), size: 26).padding(.top, SharpitSpacing.xl)
+                Text("Touche un autocollant, il vient s’y coller.").font(SteelType.font(16)).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).padding(.top, SharpitSpacing.xxs)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        // One held passes over what follows.
+        .zIndex(1)
+    }
+
+    // MARK: - The amounts
 
     @ViewBuilder
-    private func story(_ day: JournalDayRead) -> some View {
-        let isDriving = store.prefs.isEnabled("metric_driving"), hasWater = store.prefs.isEnabled("metric_hydration"), hasCoffee = store.prefs.isEnabled("metric_caffeine"), hasMood = store.prefs.isEnabled("metric_mood")
-        if !isDriving, !hasWater, !hasCoffee, !hasMood {
-            SteelSentence(store.hasNothingToShow ? String(localized: "Choisis ce que tu veux suivre.") : String(localized: "Ta journée"), size: 26)
-        } else {
-            // One thing told a line.
-            VStack(alignment: .leading, spacing: 8) {
-                if hasWater {
-                    SteelWordFlow {
-                        SteelSentence(String(localized: "Tu as bu"), size: 26)
-                        GlassWord((day.entry.hydrationMl ?? 0) == 0 ? String(localized: "combien d’eau ?") : String(localized: "\(SteelJournalWords.litres(day.entry.hydrationMl ?? 0)) d’eau") + (hasCoffee ? "" : "."), sign: SteelSignals.sign("metric_hydration")) { ask(.water, at: (day.entry.hydrationMl ?? 0) / 50) }
-                            .steelPopover(isPresented: shown(.water), width: 330) { panel(.hydration, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
-                    }
-                }
-                if hasCoffee {
-                    SteelWordFlow {
-                        SteelSentence(hasWater ? String(localized: "et") : String(localized: "Tu as bu"), size: 26)
-                        GlassWord(SteelJournalWords.caffeine(day.entry.caffeineMg ?? 0) + ".", sign: SteelSignals.sign("metric_caffeine")) { ask(.coffee, at: (day.entry.caffeineMg ?? 0) / 10) }
-                            .steelPopover(isPresented: shown(.coffee), width: 330) {
-                                VStack(spacing: 0) {
-                                    panel(.caffeine, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
-                                    lastCoffee
-                                }
-                            }
-                    }
-                }
-                if isDriving {
-                    SteelWordFlow {
-                        SteelSentence(String(localized: "Tu as conduit"), size: 26)
-                        GlassWord((day.entry.drivingMinutes.map { $0 == 0 ? String(localized: "pas du tout") : SteelWords.duration($0) } ?? String(localized: "combien ?")) + (day.entry.drivingMinutes == nil ? "" : "."), sign: SteelSignals.sign("metric_driving")) { ask(.driving, at: (day.entry.drivingMinutes ?? 0) / 15) }
-                            .steelRule(String(localized: "Ton temps au volant"), value: $value, in: 0...64, unit: .quarterHours, isPresented: shown(.driving))
-                    }
-                }
-                if hasMood {
-                    SteelWordFlow {
-                        SteelSentence(String(localized: "Humeur :"), size: 26)
-                        // The morning holds it, with what else was said then: told here alone, the coach never heard it.
-                        GlassWord(day.moodLabel.map { $0.lowercasedFirst + "." } ?? String(localized: "comment ?")) { open(.morning(day.entry.trainingDayId)) }
-                    }
-                }
+    private func amounts(_ day: JournalDayRead, isShown: Bool) -> some View {
+        let entry = day.entry, water = entry.hydrationMl ?? 0, coffee = entry.caffeineMg ?? 0
+        HStack(alignment: .top, spacing: 0) {
+            if store.prefs.isEnabled("metric_hydration") {
+                // Two litres fill it.
+                SteelAmountRound(name: String(localized: "Eau"), emoji: "💧", value: water > 0 ? SteelJournalWords.litres(water) : nil, level: Double(water) / 2_000 * 0.9, drink: [SteelInk.sky.color.mix(with: .white, by: 0.3), SteelInk.sky.color]) { ask(.water, at: water / 50) }
+                    .steelPopover(isPresented: shown(.water, isShown), width: 330) { panel(.hydration, name: String(localized: "Ce que tu as bu"), in: 0...120, unit: .fiftyMillilitres) { store.setHydration($0 * 50) } step: { $0 / 50 } }
+                    .frame(maxWidth: .infinity)
             }
-            .onChange(of: amount) { before, _ in if before == .driving { store.setDriving(value * 15) } }
+            if store.prefs.isEnabled("metric_caffeine") {
+                SteelAmountRound(name: String(localized: "Café"), emoji: "☕️", value: coffee > 0 ? "\(coffee) mg" : nil, level: Double(coffee) / 400 * 0.9, drink: [Color(red: 0.56, green: 0.37, blue: 0.22), Color(red: 0.33, green: 0.19, blue: 0.09)]) { ask(.coffee, at: coffee / 10) }
+                    .steelPopover(isPresented: shown(.coffee, isShown), width: 330) {
+                        VStack(spacing: 0) {
+                            panel(.caffeine, name: String(localized: "Ta caféine en milligrammes"), in: 0...100, unit: .tens) { store.setCaffeine($0 * 10) } step: { $0 / 10 }
+                            lastCoffee
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+            }
+            if store.prefs.isEnabled("metric_driving") {
+                SteelAmountRound(name: String(localized: "Volant"), emoji: "🚗", value: entry.drivingMinutes.map { $0 == 0 ? String(localized: "aucun") : SteelWords.duration($0) }) { ask(.driving, at: (entry.drivingMinutes ?? 0) / 15) }
+                    .steelRule(String(localized: "Ton temps au volant"), value: $value, in: 0...64, unit: .quarterHours, isPresented: shown(.driving, isShown))
+                    .frame(maxWidth: .infinity)
+            }
+            if store.prefs.isEnabled("metric_mood") {
+                // The morning holds it, with what else was said then: told here alone, the coach never heard it.
+                SteelAmountRound(name: String(localized: "Humeur"), emoji: Self.face(day.moodLabel), value: day.moodLabel) { open(.morning(entry.trainingDayId)) }
+                    .frame(maxWidth: .infinity)
+            }
         }
+        .frame(maxWidth: 400).frame(maxWidth: .infinity)
+        .onChange(of: amount) { before, _ in if isShown, before == .driving { store.setDriving(value * 15) } }
+    }
+
+    private static func face(_ mood: String?) -> String {
+        WellnessScore.allCases.first { WellnessDimension.mood.label(for: $0) == mood }.map(WellnessDimension.mood.emoji) ?? "🙂"
     }
 
     private func ask(_ asked: Amount, at place: Int) { (value, amount) = (place, asked) }
-    private func shown(_ asked: Amount) -> Binding<Bool> { Binding(get: { amount == asked }, set: { if !$0, amount == asked { amount = nil } }) }
+    /// A page beside the one shown must not open the same panel.
+    private func shown(_ asked: Amount, _ isShown: Bool) -> Binding<Bool> { Binding(get: { isShown && amount == asked }, set: { if !$0, amount == asked { amount = nil } }) }
 
     /// The rule, and the usual glasses or cups to add in one touch.
     private func panel(
@@ -149,41 +162,63 @@ struct SteelJournalPage: View {
 
     private var choices: [SteelChoice] {
         (effects == nil ? [] : [SteelChoice(title: String(localized: "Ce que ça change"), symbol: "chart.xyaxis.line") { leaf = .effects }])
-            + [SteelChoice(title: String(localized: "Choisir ce que je suis"), symbol: "checklist") { leaf = .signals }]
+            + [SteelChoice(title: String(localized: "Choisir mes autocollants"), symbol: "checklist") { leaf = .signals }]
     }
 
-    // MARK: - What repeats
+    // MARK: - The sheets
 
-    /// Not answered is not « no »: only a line turned says it.
     @ViewBuilder
-    private func signals(_ title: String, _ trackables: [JournalTrackable], custom: [JournalCustomItem], day: JournalDayRead) -> some View {
-        let lines = trackables.map { ($0.id, $0.label) } + custom.map { ($0.id, $0.label) }
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelHead(title: title).padding(.bottom, 2)
-                ForEach(lines, id: \.0) { id, label in
-                    let state = day.entry.state(of: id)
-                    SteelSwitchLine(id: id, name: label, note: state == .no ? String(localized: "non") : nil, isInked: true, isOn: state == .yes) { store.set(factorId: id, to: $0 ? .yes : .no) }
-                        // Touched by mistake, a line would count in what the habits change.
-                        .contextMenu { if state != .unset { Button("Retirer ma réponse", systemImage: "arrow.uturn.backward") { store.set(factorId: id, to: .unset) } } }
-                        .accessibilityAction(named: "Retirer ma réponse") { store.set(factorId: id, to: .unset) }
-                }
+    private func sheets(_ day: JournalDayRead) -> some View {
+        let families = families, entry = day.entry, all = families.flatMap(\.stickers)
+        ForEach(families) { family in
+            SteelStickerSheet(family: family, together: together(family, entry), state: { entry.state(of: $0) }) { id, state in
+                refused = nil
+                store.set(factorId: id, to: state)
             }
         }
+        let left = all.filter { entry.state(of: $0.id) == .unset }, isRefused = refused?.day == entry.trainingDayId
+        if isRefused || (!left.isEmpty && left.count < all.count) {
+            // Every other one was answered by hand, a dozen « no » a day (the athlete's own journal).
+            SteelSoftButton(isRefused ? String(localized: "Annuler") : String(localized: "Le reste, c’est non")) {
+                withAnimation(SharpitMotion.gated(.smooth(duration: 0.3))) {
+                    if let refused, isRefused {
+                        for id in refused.ids { store.set(factorId: id, to: .unset) }
+                        self.refused = nil
+                    } else {
+                        for sticker in left { store.set(factorId: sticker.id, to: .no) }
+                        refused = (entry.trainingDayId, left.map(\.id))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xl)
+        }
+    }
+
+    /// What is taken on the same days, while none of it is answered.
+    private func together(_ family: SteelStickerFamily, _ entry: V1DayJournalEntry) -> [SteelSticker] {
+        guard family.kind == .supplements, let ids = SteelStickerFamily.together(family.stickers.map(\.id), in: store.keptAnswers), ids.allSatisfy({ entry.state(of: $0) == .unset }) else { return [] }
+        return family.stickers.filter { ids.contains($0.id) }
     }
 
     @ViewBuilder
     private func counted(_ day: JournalDayRead) -> some View {
-        if !day.checklist.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SteelHead(title: String(localized: "Compté pour toi")).padding(.bottom, 2)
-                ForEach(day.checklist) { line in
-                    let sign = SteelSignals.mark(line.id)
-                    SteelItem(line.label, line.detail ?? "", mark: SteelEngraving(mark: sign.mark, ink: sign.ink, isLit: line.status == .done, size: 30))
-                        .accessibilityValue(line.status == .done ? String(localized: "atteint") : line.status == .missed ? String(localized: "pas atteint") : String(localized: "pas de donnée"))
-                }
+        // What the watch said nothing of has nothing to show.
+        let lines = day.checklist.filter { $0.status != .unavailable }
+        if !lines.isEmpty {
+            SteelPart(title: String(localized: "Compté pour toi")) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: SharpitSpacing.xs, alignment: .top)], spacing: SharpitSpacing.md) { ForEach(lines) { SteelSeal(line: $0) } }.padding(.top, SharpitSpacing.sm)
             }
         }
+    }
+
+    private var links: some View {
+        VStack(spacing: 0) {
+            if effects != nil {
+                Button { leaf = .effects } label: { SteelItem(String(localized: "Ce que ça change"), note: String(localized: "sur ton sommeil et ta récupération"), opens: true) }
+            }
+            Button { leaf = .signals } label: { SteelItem(String(localized: "Choisir mes autocollants"), opens: true) }
+        }
+        .buttonStyle(.sharpitPressable)
     }
 }
 

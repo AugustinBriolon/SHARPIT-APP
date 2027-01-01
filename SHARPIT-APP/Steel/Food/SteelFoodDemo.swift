@@ -229,12 +229,21 @@ struct SteelDemoTable: NutritionServing {
 }
 
 actor SteelDemoJournal: JournalServing, JournalAnalysesServing {
-    private var entry = V1DayJournalEntry(
-        trainingDayId: "", factors: ["device_in_bed": .yes, "late_meal": .no, "creatine": .yes, "magnesium": .yes], moodLabel: String(localized: "Bien"), hydrationMl: 1_500, caffeineMg: 0, drivingMinutes: 300
-    )
-    private var prefs = JournalPrefs(raw: ["version": .number(2), "enabled": .object(Dictionary(uniqueKeysWithValues: [
-        "metric_hydration", "metric_caffeine", "metric_driving", "metric_mood", "late_meal", "device_in_bed", "alcohol", "creatine", "magnesium", "omega3", "headache", "steps_10k", "sleep_target", "diet_dairy_free",
-    ].map { ($0, JSONValue.bool(true)) }))])
+    private static let followed = [
+        "late_meal", "device_in_bed", "shared_bed", "zinc", "creatine", "magnesium", "omega3", "vitamin_d", "probiotic", "multivitamin", "collagen", "protein_powder", "electrolytes",
+        "hydration_quality", "added_sugar", "alcohol", "intermittent_fasting", "pain", "headache", "mobility", "cold_shower", "sun_exposure", "sexual_activity",
+    ]
+    /// With `-SharpitSteelStickers 23`, that many are stuck; without, a day half told.
+    private var entry: V1DayJournalEntry = {
+        let count = UserDefaults.standard.object(forKey: "SharpitSteelStickers").map { _ in UserDefaults.standard.integer(forKey: "SharpitSteelStickers") }
+        if count == 0 { return V1DayJournalEntry(trainingDayId: "") }
+        let factors: [String: JournalFactorState] = count.map { Dictionary(uniqueKeysWithValues: followed.prefix($0).map { ($0, .yes) }) }
+            ?? ["device_in_bed": .yes, "shared_bed": .yes, "late_meal": .no, "creatine": .yes, "magnesium": .yes, "zinc": .yes, "omega3": .yes, "added_sugar": .yes, "hydration_quality": .yes, "intermittent_fasting": .yes, "cold_shower": .yes]
+        return V1DayJournalEntry(trainingDayId: "", factors: factors, moodLabel: String(localized: "Bien"), hydrationMl: 1_500, caffeineMg: 80, drivingMinutes: 300)
+    }()
+    private var prefs = JournalPrefs(raw: ["version": .number(2), "enabled": .object(Dictionary(uniqueKeysWithValues: (followed + [
+        "metric_hydration", "metric_caffeine", "metric_driving", "metric_mood", "steps_10k", "sleep_target", "cardio_20", "stress_ok", "body_battery_ok", "diet_dairy_free",
+    ]).map { ($0, JSONValue.bool(true)) }))])
 
     func dayJournal(trainingDayId: String, token _: String) async throws -> V1DayJournalEntry {
         entry.trainingDayId = trainingDayId
@@ -246,7 +255,8 @@ actor SteelDemoJournal: JournalServing, JournalAnalysesServing {
     }
     func journalDaySignals(trainingDayId: String, token _: String) async throws -> V1JournalDaySignals {
         V1JournalDaySignals(trainingDayId: trainingDayId, checklist: [
-            .init(id: "steps_10k", label: "10 000 pas", status: .missed, detail: "7 847"), .init(id: "sleep_target", label: "Nuit de 8 h", status: .done, detail: "8 h 06"),
+            .init(id: "steps_10k", label: "Pas", status: .done, detail: "12 207 / 10 000"), .init(id: "sleep_target", label: "Sommeil", status: .done, detail: "8 h 07 / ≥ 7 h"), .init(id: "cardio_20", label: "Cardio", status: .done, detail: "41 min / ≥ 20 min"),
+            .init(id: "stress_ok", label: "Stress", status: .done, detail: "26 / 40"), .init(id: "body_battery_ok", label: "Body Battery", status: .missed, detail: "24 / 50"), .init(id: "hydration_sync", label: "Hydratation (sync)", status: .unavailable, detail: "Données absentes"),
         ])
     }
     func journalPrefs(token _: String) async throws -> (prefs: JournalPrefs, isPro: Bool) { (prefs, true) }

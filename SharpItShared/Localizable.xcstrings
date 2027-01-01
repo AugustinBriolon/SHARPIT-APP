@@ -17024,22 +17024,6 @@
         }
       }
     },
-    "Choisir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisir"
-          }
-        }
-      }
-    },
     "Choisir comme principale" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -62272,22 +62256,6 @@
         }
       }
     },
-    "%lld mg de caféine" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mg of caffeine"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mg de caféine"
-          }
-        }
-      }
-    },
     "%lld parts," : {
       "localizations" : {
         "en" : {
@@ -62528,22 +62496,6 @@
         }
       }
     },
-    "Ce jour-là" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That day"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce jour-là"
-          }
-        }
-      }
-    },
     "Ce que je mange" : {
       "localizations" : {
         "en" : {
@@ -62764,22 +62716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cherche un signal"
-          }
-        }
-      }
-    },
-    "Choisir ce que je suis" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose what I follow"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisir ce que je suis"
           }
         }
       }
@@ -63100,22 +63036,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hors ligne : seulement ce que tu as déjà mangé."
-          }
-        }
-      }
-    },
-    "Humeur :" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mood:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Humeur :"
           }
         }
       }
@@ -64160,38 +64080,6 @@
         }
       }
     },
-    "Tu as bu" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You drank"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu as bu"
-          }
-        }
-      }
-    },
-    "Tu as conduit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You drove"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu as conduit"
-          }
-        }
-      }
-    },
     "Tu le remettras en un geste." : {
       "localizations" : {
         "en" : {
@@ -64448,22 +64336,6 @@
         }
       }
     },
-    "aucun café" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no coffee"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aucun café"
-          }
-        }
-      }
-    },
     "avec, %lld jours" : {
       "localizations" : {
         "en" : {
@@ -64492,22 +64364,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "combien de kcal ?"
-          }
-        }
-      }
-    },
-    "combien d’eau ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "how much water?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "combien d’eau ?"
           }
         }
       }
@@ -64672,22 +64528,6 @@
         }
       }
     },
-    "non" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "non"
-          }
-        }
-      }
-    },
     "par jour, dont" : {
       "localizations" : {
         "en" : {
@@ -64716,38 +64556,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pas atteint"
-          }
-        }
-      }
-    },
-    "pas de donnée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no data"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pas de donnée"
-          }
-        }
-      }
-    },
-    "pas du tout" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not at all"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pas du tout"
           }
         }
       }
@@ -86732,6 +86540,246 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoute une portion de féculents à ta soupe, comme du riz ou du pain, pour reconstituer tes stocks."
+          }
+        }
+      }
+    },
+    "Eau" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eau"
+          }
+        }
+      }
+    },
+    "Café" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffee"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Café"
+          }
+        }
+      }
+    },
+    "Volant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Driving"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volant"
+          }
+        }
+      }
+    },
+    "Tes compléments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your supplements"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes compléments"
+          }
+        }
+      }
+    },
+    "À table" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the table"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À table"
+          }
+        }
+      }
+    },
+    "À toi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À toi"
+          }
+        }
+      }
+    },
+    "Ta page est vide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your page is empty."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta page est vide."
+          }
+        }
+      }
+    },
+    "Touche un autocollant, il vient s’y coller." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch a sticker and it goes on the page."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche un autocollant, il vient s’y coller."
+          }
+        }
+      }
+    },
+    "Le reste, c’est non" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest is a no"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le reste, c’est non"
+          }
+        }
+      }
+    },
+    "Choisir mes autocollants" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose my stickers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir mes autocollants"
+          }
+        }
+      }
+    },
+    "sur ton sommeil et ta récupération" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on your sleep and your recovery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sur ton sommeil et ta récupération"
+          }
+        }
+      }
+    },
+    "La page du jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The day’s page"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page du jour"
+          }
+        }
+      }
+    },
+    "vide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "empty"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vide"
+          }
+        }
+      }
+    },
+    "les %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "all %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les %lld"
+          }
+        }
+      }
+    },
+    "Coller %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stick %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coller %@"
           }
         }
       }

@@ -375,7 +375,7 @@ struct SteelSignalsPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 SteelHead(title: String(localized: "Les tiens")).padding(.bottom, 2)
                 ForEach(items) { item in
-                    SteelSwitchLine(id: item.id, name: item.label, isOn: item.enabled) { wanted in Task { await store.setCustomItemEnabled(item.id, wanted) } }
+                    SteelSwitchLine(sticker: SteelSticker(item), isOn: item.enabled) { wanted in Task { await store.setCustomItemEnabled(item.id, wanted) } }
                         .contextMenu { SharpitDeleteMenuButton { removing = item } }
                         .accessibilityAction(named: "Supprimer") { removing = item }
                 }

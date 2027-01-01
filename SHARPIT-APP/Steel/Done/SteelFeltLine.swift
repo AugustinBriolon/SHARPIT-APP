@@ -223,7 +223,7 @@ private struct SteelFeltFaces: View {
 }
 
 /// A finger that stays, then slides: held a moment, it takes the touch from the page's scroll.
-private struct SteelHoldAndSlide: UIGestureRecognizerRepresentable {
+struct SteelHoldAndSlide: UIGestureRecognizerRepresentable {
     enum Phase { case began(CGPoint), moved(CGPoint), ended, cancelled }
 
     let isEnabled: Bool

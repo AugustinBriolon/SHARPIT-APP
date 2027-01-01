@@ -64,6 +64,7 @@ enum LocalAccountData {
         SpotlightIndex.eraseAll()
         defaults.removeObject(forKey: OnDeviceSuggestionsPreference.storageKey)
         SteelFoodSigns.shared.erase()
+        SteelStickerPlaces.shared.erase()
         defaults.removeObject(forKey: PhotoSendingPreference.storageKey)
         defaults.removeObject(forKey: SteelAgeLog.key)
         defaults.removeObject(forKey: SteelDayStore.seenOfferKey)

@@ -46,6 +46,8 @@ final class JournalStore {
     private(set) var saveFailure: String?
     private(set) var selectedDate: Date
     private(set) var completedDayIds: Set<String> = []
+    /// The answers this iPhone kept of the days before, as the page opened: what is taken together is read in them.
+    @ObservationIgnored private(set) var keptAnswers: [[String: JournalFactorState]] = []
     /// Which days hold an answer, read across the picker's history; nil without a data-days reader.
     private let answeredDays: DataDaysMarker?
     /// The mood of the day's morning check-in, where the journal's mood actually lives: the
@@ -307,6 +309,7 @@ final class JournalStore {
                   let cachedEntry = try? JSONDecoder().decode(V1DayJournalEntry.self, from: data) else { continue }
             if cachedEntry.hasAnyAnswer {
                 ids.insert(snapshot.trainingDayId)
+                keptAnswers.append(cachedEntry.factors)
             }
         }
         completedDayIds = ids

@@ -222,15 +222,6 @@ struct SteelFoodTests {
         #expect(SteelJournalWords.litres(750) == "75 cl")
         #expect(SteelRuleScale(range: 0...120, unit: .fiftyMillilitres).words(30) == "1,5 l")
         #expect(SteelRuleScale(range: 0...64, unit: .quarterHours).words(5) == "1 h 15")
-        #expect(SteelJournalWords.caffeine(0) == "aucun café")
-    }
-
-    @Test @MainActor func everySignalHasItsOwnSign() {
-        let unknown = SteelSignals.mark("nothing").mark
-        #expect(JournalCatalogue.all.filter { SteelSignals.mark($0.id).mark == unknown }.map(\.id).isEmpty)
-        for item in JournalCatalogue.all {
-            if case .symbol(let name) = SteelSignals.mark(item.id).mark { #expect(UIImage(systemName: name) != nil, "\(name)") }
-        }
     }
 
     @Test @MainActor func notAnsweredIsNotNo() async {
