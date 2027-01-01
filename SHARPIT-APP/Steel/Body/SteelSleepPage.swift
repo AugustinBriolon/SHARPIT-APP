@@ -29,7 +29,7 @@ struct SteelSleepPage: View {
         SteelDayLeaf(
             day: shown, name: Self.name, marker: store.day.marker(.sleep), width: .wide,
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: Self.name(shown), symbol: "moon.zzz"))) },
-            refresh: { await store.refreshNight(shown) }, select: { turned = $0 }
+            refresh: { await store.refreshNight(shown) }, sky: .sky, select: { turned = $0 }
         ) { page($0) }
         .steelPush(item: $opened) { opened in
             switch opened {
@@ -52,7 +52,7 @@ struct SteelSleepPage: View {
         let sleep = store.day.night(day)
         if let sleep, let minutes = sleep.durationMin {
             SteelSides(lift: 28) {
-            SteelAnswer(value: SteelBodyWords.minutes(minutes), of: String(localized: "sur \(SteelBodyWords.minutes(sleep.targetMin))")) {
+            SteelAnswer(value: SteelBodyWords.minutes(minutes), of: String(localized: "sur \(SteelBodyWords.minutes(sleep.targetMin))"), glow: .sky) {
                 let said = SteelSleepWords.night(sleep)
                 SteelWhy(lead: said.lead, word: said.word, reasons: reasons(sleep), size: 19)
             }
@@ -244,7 +244,7 @@ struct SteelSleepPage: View {
     private func past(_ sleep: V1SleepResponse) -> some View {
         SteelPart(title: String(localized: "Dans le temps")) {
             SteelTimeline(
-                points: store.track(.sleep, on: sleep.trainingDayId), ink: .sky, look: .bars, aim: sleep.targetMin, says: SteelBodyWords.minutes,
+                points: store.track(.sleep, on: sleep.trainingDayId), ink: .sky, look: .bars, isLit: true, aim: sleep.targetMin, says: SteelBodyWords.minutes,
                 chosen: Binding(get: { sleep.trainingDayId }, set: { turned = $0 }), reach: $reach
             )
             .padding(.top, SharpitSpacing.sm)

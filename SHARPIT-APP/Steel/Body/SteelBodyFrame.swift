@@ -7,12 +7,15 @@ import SwiftUI
 struct SteelAnswer<Says: View>: View {
     let value: String
     var of: String?
+    /// What the figure spills around itself, over a sky.
+    var glow: SteelInk?
     @ViewBuilder let says: Says
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value).font(SteelType.font(52, weight: .semibold, relativeTo: .largeTitle)).tracking(-2)
+                    .shadow(color: glow?.color.opacity(0.35) ?? .clear, radius: 14, y: 4)
                 if let of { Text(of).font(SteelType.font(19, relativeTo: .title3)).foregroundStyle(SharpitColor.slate) }
                 Spacer(minLength: 8)
                 SteelCredit()
@@ -110,7 +113,7 @@ struct SteelNightStair: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            Canvas { context, size in
+            SteelLitCanvas { context, size in
                 draw(in: context, size: size)
                 drawHeart(in: context, size: size)
             }.steelTraced(duration: 1).accessibilityHidden(true)
@@ -134,7 +137,7 @@ struct SteelNightStair: View {
         }
         for stretch in course.stretches {
             let block = CGRect(x: size.width * stretch.from, y: middle(stretch.depth) - tall / 2, width: max(4, size.width * (stretch.to - stretch.from)), height: tall)
-            context.fill(Path(roundedRect: block, cornerRadius: min(7, block.width / 2)), with: .color(stretch.depth.ink.color))
+            context.fillLit(block, radius: min(7, block.width / 2), ink: stretch.depth.ink)
         }
     }
 
@@ -145,6 +148,13 @@ struct SteelNightStair: View {
             CGPoint(x: size.width * CGFloat(index) / CGFloat(heart.count - 1), y: top + tall * CGFloat(1 - (bpm - lowest) / span))
         }
         for run in SteelBend.runs(heart) {
+            guard let first = run.first, let last = run.last else { continue }
+            var under = SteelBend.path(run.map { point($0.0, $0.1) })
+            under.addLine(to: CGPoint(x: point(last.0, last.1).x, y: size.height))
+            under.addLine(to: CGPoint(x: point(first.0, first.1).x, y: size.height))
+            under.closeSubpath()
+            let light = SteelInk.sky.color.mix(with: SharpitColor.foreground, by: 0.3)
+            context.fill(under, with: .linearGradient(Gradient(colors: [light.opacity(0.3), light.opacity(0)]), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: size.height)))
             context.stroke(SteelBend.path(run.map { point($0.0, $0.1) }), with: .color(SharpitColor.foreground), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
         if let index = heart.firstIndex(of: lowest) {

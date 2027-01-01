@@ -92,12 +92,16 @@ struct SteelDayLeaf<Content: View>: View {
     var width = SteelWidth.reading
     var openCoach: (() -> Void)?
     var refresh: (() async -> Void)?
+    /// The hue of the sky behind its head; nil lays it on the bare sheet.
+    var sky: SteelInk?
     let select: (String) -> Void
     /// Drawn for the day shown and, while a finger turns it, for the days beside.
     @ViewBuilder let content: (String) -> Content
+    @State private var drift = SteelSkyDepth()
 
     var body: some View {
         ScrollView { column(day) }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, depth in if sky != nil { drift.depth = depth } }
             .scrollsToTop(whenChanged: day)
             .scrollDismissesKeyboard(.interactively)
             .steelScroll()
@@ -105,6 +109,7 @@ struct SteelDayLeaf<Content: View>: View {
             .steelDays(day, select: select, beside: column)
             .steelBar(name(day), openCoach: openCoach)
             .toolbar { ToolbarItem(placement: .principal) { SteelDayTitle(day: day, name: name, marker: marker, select: select) } }
+            .background { if let sky { SteelSky(ink: sky, drift: drift) } }
             .steelPage()
     }
 

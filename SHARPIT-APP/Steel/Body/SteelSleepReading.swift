@@ -129,7 +129,12 @@ struct SteelEvening: View {
                 let slow = proxy.size.width * calm / (calm + asleep)
                 HStack(spacing: 3) {
                     RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [SteelInk.sky.color.opacity(0.12), SteelInk.sky.color], startPoint: .leading, endPoint: .trailing)).frame(width: max(0, slow - 3))
-                    RoundedRectangle(cornerRadius: 5).fill(SteelInk.sky.color)
+                    // Deeper towards the middle of the night, warm where the day comes.
+                    RoundedRectangle(cornerRadius: 5).fill(LinearGradient(stops: [
+                        .init(color: SteelInk.sky.color.mix(with: .white, by: 0.1), location: 0), .init(color: SteelInk.sky.color.mix(with: SteelInk.indigo.color, by: 0.25).mix(with: .black, by: 0.12), location: 0.45),
+                        .init(color: SteelInk.sky.color, location: 0.82), .init(color: SteelInk.flame.color.mix(with: .white, by: 0.35), location: 1),
+                    ], startPoint: .leading, endPoint: .trailing))
+                    .shadow(color: SteelInk.sky.color.opacity(0.35), radius: 7, y: 3)
                 }
             }
             .frame(height: 14)
@@ -162,7 +167,7 @@ struct SteelSleepTrend: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var isApart: Bool { measure.standing == .above || (measure.standing == .below && measure.key != .debt) }
-    private var ink: Color { (isApart ? SteelInk.flame : .sky).color }
+    private var ink: SteelInk { isApart ? .flame : .sky }
 
     var body: some View {
         HStack(spacing: SharpitSpacing.sm) {
@@ -172,11 +177,11 @@ struct SteelSleepTrend: View {
                     Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(19, weight: .semibold)).tracking(-0.3)
                     if let standing = SteelSleepWords.standing(measure) {
                         // On white, orange this small cannot be read: the dot alone keeps it.
-                        Text(standing).font(SteelType.caption).foregroundStyle(!isApart ? SharpitColor.slate : colorScheme == .dark ? ink : SharpitColor.foreground)
+                        Text(standing).font(SteelType.caption).foregroundStyle(!isApart ? SharpitColor.slate : colorScheme == .dark ? ink.color : SharpitColor.foreground)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Canvas { context, size in draw(in: context, size: size) }.frame(width: 148, height: 46).steelTraced(duration: 0.7).accessibilityHidden(true)
+                SteelLitCanvas { context, size in draw(in: context, size: size) }.frame(width: 148, height: 46).steelTraced(duration: 0.7).accessibilityHidden(true)
             }
             SteelPoint()
         }
@@ -193,18 +198,24 @@ struct SteelSleepTrend: View {
         func x(_ index: Int) -> CGFloat { (size.width - 8) * CGFloat(index) / CGFloat(measure.values.count - 1) }
         if let usual = measure.usual {
             let lane = CGRect(x: 0, y: y(usual.high), width: size.width, height: max(2, y(usual.low) - y(usual.high)))
-            context.fill(Path(roundedRect: lane, cornerRadius: 4), with: .color(SharpitColor.slate.opacity(0.18)))
+            // A groove: darker at its top edge.
+            context.fill(Path(roundedRect: lane, cornerRadius: 4), with: .linearGradient(
+                Gradient(colors: [SharpitColor.slate.opacity(0.11), SharpitColor.slate.opacity(0.25)]), startPoint: CGPoint(x: 0, y: lane.minY), endPoint: CGPoint(x: 0, y: lane.maxY)
+            ))
         }
         for run in SteelBend.runs(measure.values) {
             var line = Path()
             line.addLines(run.map { CGPoint(x: x($0.0), y: y($0.1)) })
-            context.stroke(line, with: .color(SharpitColor.slate), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+            // The further back, the fainter.
+            context.stroke(line, with: .linearGradient(Gradient(colors: [SharpitColor.slate.opacity(0.4), SharpitColor.slate.mix(with: SharpitColor.foreground, by: 0.6)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
         }
         if let last = measure.last {
             let middle = CGPoint(x: x(measure.values.count - 1), y: y(last))
             func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - radius, y: middle.y - radius, width: 2 * radius, height: 2 * radius)) }
             context.fill(disc(7.5), with: .color(SharpitColor.card))
-            context.fill(disc(5), with: .color(ink))
+            var lit = context
+            lit.addFilter(.shadow(color: ink.color.opacity(0.7), radius: 5))
+            lit.fill(disc(5), with: .color(ink.color))
         }
     }
 }
@@ -279,11 +290,11 @@ struct SteelSleepWeights: View {
     }
 
     private func bar(_ weight: V1SleepWeight) -> some View {
-        Canvas { context, size in
+        SteelLitCanvas { context, size in
             let middle = size.width / 2, wide = max(2, middle * abs(weight.minutes) / most)
             context.fill(Path(CGRect(x: middle - 0.5, y: 0, width: 1, height: size.height)), with: .color(SharpitColor.slate.opacity(0.4)))
             let block = CGRect(x: weight.minutes >= 0 ? middle : middle - wide, y: size.height / 2 - 7, width: wide, height: 14)
-            context.fill(Path(roundedRect: block, cornerRadius: min(5, wide / 2)), with: .color((weight.minutes >= 0 ? SteelInk.sky : .flame).color.opacity(weight.isSure ? 1 : 0.38)))
+            context.fillLit(block, radius: min(5, wide / 2), ink: weight.minutes >= 0 ? .sky : .flame, opacity: weight.isSure ? 1 : 0.42, glows: weight.isSure)
         }
         .accessibilityHidden(true)
     }

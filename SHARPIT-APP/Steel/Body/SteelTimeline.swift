@@ -59,6 +59,8 @@ struct SteelTimeline: View {
     let points: [CorpsPoint]
     let ink: SteelInk
     var look = Look.line
+    /// Bars lit from above, on a page that has a sky.
+    var isLit = false
     var aim: Double?
     /// The least swing worth a lane of what is usual; nil draws none.
     var floor: Double?
@@ -204,10 +206,12 @@ struct SteelTimeline: View {
             for (index, value) in values.enumerated() {
                 guard let value, value > 0 else { continue }
                 let top = min(y(value), size.height - 3)
-                context.fill(
-                    Path(roundedRect: CGRect(x: x(index) - wide / 2, y: top, width: wide, height: size.height - top), cornerRadius: min(6, wide / 2)),
-                    with: .color(ink.color.opacity(read == nil || read == index ? 1 : 0.4))
-                )
+                let bar = CGRect(x: x(index) - wide / 2, y: top, width: wide, height: size.height - top), strength = read == nil || read == index ? 1 : 0.4
+                if isLit {
+                    context.fillLit(bar, radius: min(6, wide / 2), ink: ink, opacity: strength, glows: read == index)
+                } else {
+                    context.fill(Path(roundedRect: bar, cornerRadius: min(6, wide / 2)), with: .color(ink.color.opacity(strength)))
+                }
             }
         case .line:
             let top = usual.enumerated().compactMap { index, range in range.map { CGPoint(x: x(index), y: y($0.upperBound)) } }
