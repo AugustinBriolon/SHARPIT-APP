@@ -43,6 +43,10 @@ nonisolated struct V1SleepResponse: Decodable, Sendable, Equatable {
     var reading: V1SleepReading? = nil
 }
 
+nonisolated struct V1SleepNights: Decodable, Sendable {
+    let nights: [V1SleepResponse]
+}
+
 nonisolated struct V1SleepReading: Decodable, Sendable, Equatable {
     let measures: [V1SleepMeasure]
     let weights: [V1SleepWeight]

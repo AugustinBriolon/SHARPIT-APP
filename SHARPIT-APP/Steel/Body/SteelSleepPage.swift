@@ -29,7 +29,7 @@ struct SteelSleepPage: View {
         SteelDayLeaf(
             day: shown, name: Self.name, marker: store.day.marker(.sleep), width: .wide,
             openCoach: { open(.discuss(CoachDiscussContext(target: .morningBrief(trainingDayId: shown), label: Self.name(shown), symbol: "moon.zzz"))) },
-            refresh: { await store.day.read(shown) }, select: { turned = $0 }
+            refresh: { await store.refreshNight(shown) }, select: { turned = $0 }
         ) { page($0) }
         .steelPush(item: $opened) { opened in
             switch opened {
@@ -38,11 +38,7 @@ struct SteelSleepPage: View {
             }
         }
         .task { if store.profile == nil { await store.load() } }
-        .task(id: shown) {
-            await store.readNight(shown)
-            await store.turn(to: shown)
-            for day in [shown] + SteelDayStore.beside(shown) { await store.readNight(day) }
-        }
+        .task(id: shown) { await store.openNight(shown) }
     }
 
     /// The page of a measure touched: the heart already has one.
@@ -53,7 +49,7 @@ struct SteelSleepPage: View {
 
     @ViewBuilder
     private func page(_ day: String) -> some View {
-        let sleep = store.day.reads[day]?.sleep
+        let sleep = store.day.night(day)
         if let sleep, let minutes = sleep.durationMin {
             SteelSides(lift: 28) {
             SteelAnswer(value: SteelBodyWords.minutes(minutes), of: String(localized: "sur \(SteelBodyWords.minutes(sleep.targetMin))")) {
@@ -123,7 +119,7 @@ struct SteelSleepPage: View {
     @ViewBuilder
     private func night(_ sleep: V1SleepResponse) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            let course = store.courses[sleep.trainingDayId]
+            let course = store.course(of: sleep)
             if let course {
                 SteelNightStair(course: course, stages: sleep.stages, heart: sleep.reading?.heart ?? [])
                 SteelEnds(from: hour(course.start), to: hour(course.end)).padding(.leading, stageNames + 8).padding(.top, 2)

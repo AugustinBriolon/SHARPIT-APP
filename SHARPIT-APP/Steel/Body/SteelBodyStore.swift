@@ -204,10 +204,32 @@ final class SteelBodyStore {
 
     /// The watch's own course when Apple Health has it, else one drawn from the night's totals, and said so.
     func readNight(_ dayId: String) async {
-        guard let sleep = day.reads[dayId]?.sleep, let morning = TrainingDayId.date(sleep.trainingDayId) else { return }
+        guard let sleep = day.night(dayId), let morning = TrainingDayId.date(sleep.trainingDayId) else { return }
         let reader = HealthKitReader()
         let recorded = reader.isAvailable ? await reader.sleepSegments(nightEndingOn: morning) : []
-        courses[dayId] = SteelNightCourse(recorded, isEstimate: false) ?? SleepCourseEstimate.segments(sleep).flatMap { SteelNightCourse($0, isEstimate: true) }
+        if let course = SteelNightCourse(recorded, isEstimate: false), course != courses[dayId] { courses[dayId] = course }
+    }
+
+    /// There from the first frame: the watch's own once read, until then the night's totals laid out.
+    func course(of sleep: V1SleepResponse) -> SteelNightCourse? {
+        courses[sleep.trainingDayId] ?? SleepCourseEstimate.segments(sleep).flatMap { SteelNightCourse($0, isEstimate: true) }
+    }
+
+    /// The night shown and those a finger reaches next. A night gone by asks for nothing but its month, known
+    /// most of the time; only today's has a read of its own.
+    func openNight(_ shown: String) async {
+        await day.readNights(around: shown)
+        if day.nights.isEmpty { await turn(to: shown) } else if day.night(shown) == nil || shown == TrainingDayId.today() { await day.read(shown, ifStale: true) }
+        for step in [0, -1, 1, -2, 2, -3, 3] {
+            guard !Task.isCancelled, let near = SteelDayStore.day(shown, moved: step) else { return }
+            if step == 0 || courses[near] == nil { await readNight(near) }
+        }
+    }
+
+    func refreshNight(_ shown: String) async {
+        async let month: Void = day.readNights(around: shown, force: true)
+        async let live: Void = day.read(shown)
+        _ = await (month, live)
     }
 
     /// A page turned to another day: that day, then the ones beside it.

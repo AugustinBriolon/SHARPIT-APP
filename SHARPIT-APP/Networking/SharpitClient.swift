@@ -6,6 +6,11 @@ nonisolated protocol SleepServing: Sendable {
     func sleep(trainingDayId: String, token: String) async throws -> V1SleepResponse
 }
 
+/// A month of nights in one answer (SHARPIT ADR-255), ending on `until`, or on the athlete's today without one.
+nonisolated protocol SleepNightsServing: Sendable {
+    func sleepNights(until: String?, token: String) async throws -> [V1SleepResponse]
+}
+
 nonisolated protocol RecoveryServing: Sendable {
     func recovery(trainingDayId: String, token: String) async throws -> V1RecoveryResponse
 }
@@ -100,6 +105,10 @@ actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, Recover
 
     func sleep(trainingDayId: String, token: String) async throws -> V1SleepResponse {
         try await day(V1SleepResponse.self, path: "/api/v1/sleep", trainingDayId: trainingDayId, token: token)
+    }
+
+    func sleepNights(until: String?, token: String) async throws -> [V1SleepResponse] {
+        try await send(V1SleepNights.self, path: "/api/v1/sleep/nights", method: "GET", query: until.map { [URLQueryItem(name: "until", value: $0)] } ?? [], token: token).nights
     }
 
     func recovery(trainingDayId: String, token: String) async throws -> V1RecoveryResponse {

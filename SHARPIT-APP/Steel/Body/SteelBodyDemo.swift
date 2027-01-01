@@ -101,7 +101,16 @@ private struct SteelBodyDemoPage: View {
 }
 
 /// The day of the other demos, with the history the body's pages stand on.
-struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing {
+struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing, SleepNightsServing {
+    func sleepNights(until: String?, token: String) async throws -> [V1SleepResponse] {
+        let last = until ?? TrainingDayId.today()
+        var nights: [V1SleepResponse] = []
+        for step in -30...0 {
+            if let day = await SteelDayStore.day(last, moved: step) { nights.append(try await sleep(trainingDayId: day, token: token)) }
+        }
+        return nights
+    }
+
     /// Filled by the night, spent by the day, the watch off for a while.
     func dayHeart(_: String, token _: String) async throws -> V1DayHeart {
         Self.battery(until: 21)

@@ -113,6 +113,9 @@ nonisolated final class DayReadCache: Sendable {
         }
     }
 
+    /// When something last changed what the server would answer.
+    var expiredAt: Date { defaults.object(forKey: expiredAtKey) as? Date ?? .distantPast }
+
     func expireAll() {
         state.withLock { state in
             for key in state.entries.keys { state.entries[key]?.isFresh = false }
@@ -131,7 +134,6 @@ nonisolated final class DayReadCache: Sendable {
         guard let stored = settledCopy ?? disk.read(.dayRead, id: key + Self.liveSuffix),
               let payload = try? JSONDecoder().decode(Payload.self, from: stored.data)
         else { return nil }
-        let expiredAt = defaults.object(forKey: expiredAtKey) as? Date ?? .distantPast
         let isFresh = stored.savedAt > expiredAt
         let isFinal = settledCopy != nil
         state.withLock { state in
