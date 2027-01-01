@@ -6,6 +6,8 @@ struct SteelLane: View {
     let factor: SteelFactor
     let ink: SteelInk
     var height: CGFloat = 130
+    /// Its light under the line.
+    var isLit = false
     /// The value under the finger, by its place.
     var read: Int?
     /// Asked for the value nearest the finger, nil once it has left; nil where the lane is only looked at.
@@ -62,6 +64,13 @@ struct SteelLane: View {
         let runs = SteelBend.runs(factor.values).map { $0.map { CGPoint(x: x($0.0), y: y($0.1)) } }
         for run in runs {
             let line = SteelBend.path(run)
+            if isLit, let first = run.first, let last = run.last {
+                var under = line
+                under.addLine(to: CGPoint(x: last.x, y: size.height))
+                under.addLine(to: CGPoint(x: first.x, y: size.height))
+                under.closeSubpath()
+                context.fill(under, with: .linearGradient(Gradient(colors: [ink.color.opacity(0.32), ink.color.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            }
             context.stroke(line, with: .color(ink.color.opacity(0.55)), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             beyond.stroke(line, with: .color(ink.color), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
         }

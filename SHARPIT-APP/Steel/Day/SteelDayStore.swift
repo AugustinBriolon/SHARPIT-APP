@@ -12,9 +12,10 @@ final class SteelDayStore {
     /// What was read of each day, kept: a day seen once is there at once, and the pages beside the one shown
     /// are drawn from it while a finger turns them.
     private(set) var reads: [String: Read] = [:]
-    /// The nights gone by, whole: a month comes in one answer, kept on the iPhone, so that turning from one to the
-    /// next asks nothing and no part of the page comes after another (`docs/adr/0116`).
-    private(set) var nights: [String: V1SleepResponse] = [:]
+    /// The nights gone by, whole, and the recovery and effort of each day, a month in one answer.
+    let nightly: SteelMonths<V1SleepResponse>
+    let bodily: SteelMonths<V1BodyDay>
+    var nights: [String: V1SleepResponse] { nightly.days }
     /// This morning's answer, nil until it is known whether there is one.
     private(set) var hasFeeling: Bool?
     /// Today's proposal was just answered: Jour says so, and offers to take it back, until it is left.
@@ -49,11 +50,6 @@ final class SteelDayStore {
     /// The watch's own, by the server; a demo makes it up or has none.
     private let pulse: (any DayHeartServing)?
     private let signals: any SleepServing & RecoveryServing & EffortServing
-    /// Nil where the client reads its nights one by one.
-    private let nightly: (any SleepNightsServing)?
-    @ObservationIgnored private var nightsAt: Date?
-    /// The one on its way, joined rather than asked twice: the app opening and the page just touched both want it.
-    @ObservationIgnored private var nightsRead: Task<Void, Never>?
     private let wellness: any WellnessServing
     /// When the server last gave a day whole.
     @ObservationIgnored private var answeredAt: [String: Date] = [:]
@@ -75,7 +71,8 @@ final class SteelDayStore {
         self.nutrition = NutritionTodayStore(client: nutrition, tokenProvider: tokenProvider, modelContext: modelContext)
         self.status = ActivityStatusStore(client: status, tokenProvider: tokenProvider)
         self.signals = signals
-        nightly = signals as? any SleepNightsServing
+        nightly = SteelMonths(name: \.trainingDayId, tokenProvider: tokenProvider, ask: (signals as? any SleepNightsServing).map { client in { @Sendable until, token in try await client.sleepNights(until: until, token: token) } })
+        bodily = SteelMonths(name: \.trainingDayId, tokenProvider: tokenProvider, ask: (signals as? any BodyDaysServing).map { client in { @Sendable until, token in try await client.bodyDays(until: until, token: token) } })
         meals = nutrition
         heart = signals as? any SteelHeartReading ?? SteelHealthHeart()
         self.wellness = wellness
@@ -84,7 +81,8 @@ final class SteelDayStore {
 
     func load(force: Bool = false) async {
         let day = today.dayId
-        async let kept: Void = recallNights()
+        async let nights: Void = nightly.recall()
+        async let days: Void = bodily.recall()
         // Never back to loading: a second read asked for as the first one lands (the app coming back)
         // would find the day fresh, read nothing, and leave the page waiting.
         async let fold: Void = today.load(resetToLoading: false, force: force)
@@ -92,11 +90,13 @@ final class SteelDayStore {
         async let mode: Void = force ? status.load() : status.loadIfNeeded()
         async let body: Void = read(day, ifStale: !force)
         async let morning: Void = readFeeling()
-        _ = await (kept, fold, food, mode, body, morning)
+        _ = await (nights, days, fold, food, mode, body, morning)
         // Ahead of a swipe: nothing on screen waits for them.
         beside?.cancel()
         beside = Task {
-            await readNights(around: day)
+            async let nights: Void = readNights(around: day)
+            async let days: Void = readBodyDays(around: day)
+            _ = await (nights, days)
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { await readBeside(day) }
         }
@@ -146,41 +146,29 @@ final class SteelDayStore {
         return live
     }
 
-    /// Ten minutes, or the next thing written: a sync may have brought a night the watch was late with.
-    private static let nightsStaleAfter: TimeInterval = 600
-    /// Asked for again this many nights before the last one known: a finger never reaches the end.
-    private static let nightsAhead = 7
+    /// The month of nights behind `day`.
+    func readNights(around day: String, force: Bool = false) async { await nightly.read(around: day, force: force) }
 
-    /// What the iPhone kept of them, without a word to the server.
-    private func recallNights() async {
-        guard let nightly, nights.isEmpty, let kept = await SharpitLastAnswer.recalled({ try await nightly.sleepNights(until: nil, token: "") }), nights.isEmpty else { return }
-        keep(kept)
+    // MARK: - The body's days
+
+    /// The recovery and the effort of a day as they are best known: today's by their own read, a day gone by from its month.
+    func recovery(on day: String) -> V1RecoveryResponse? { known(day, live: reads[day]?.recovery, kept: bodily.days[day]?.recovery) }
+    func effort(on day: String) -> V1EffortResponse? { known(day, live: reads[day]?.effort, kept: bodily.days[day]?.effort) }
+
+    private func known<Part>(_ day: String, live: Part?, kept: Part?) -> Part? { day >= TrainingDayId.today() ? live ?? kept : kept ?? live }
+
+    func battery(on day: String) -> SteelBattery {
+        if let live = reads[day]?.battery, !live.levels.isEmpty { return live }
+        return bodily.days[day].map { SteelBattery(slots: $0.heart.battery, isMeasured: $0.heart.batterySource != "sharpit") } ?? SteelBattery()
     }
 
-    /// The month behind `day`: at most one call, none while it is known.
-    func readNights(around day: String, force: Bool = false) async {
-        guard let nightly else { return }
-        await recallNights()
-        if force || nightsAt.map({ $0 < DayReadCache.shared.expiredAt || Date.now.timeIntervalSince($0) > Self.nightsStaleAfter }) ?? true {
-            if nightsRead == nil { nightsRead = Task { await readMonth(nightly) } }
-            await nightsRead?.value
-        }
-        guard !nights.isEmpty, let edge = Self.day(day, moved: -Self.nightsAhead), nights[edge] == nil, let until = Self.day(day, moved: Self.nightsAhead),
-              let token = try? await tokenProvider(), !Task.isCancelled, let older = try? await nightly.sleepNights(until: min(until, TrainingDayId.today()), token: token) else { return }
-        keep(older)
+    func beats(on day: String) -> [SteelBeat] {
+        if let live = reads[day]?.beats, !live.isEmpty { return live }
+        return bodily.days[day].map { SteelBeat.read(V1DayHeart(slotMinutes: 10, bpm: $0.heart.bpm)) } ?? []
     }
 
-    private func readMonth(_ nightly: any SleepNightsServing) async {
-        defer { nightsRead = nil }
-        let asked = Date.now
-        guard let token = try? await tokenProvider(), let read = try? await SharpitLastAnswer.keeping({ try await nightly.sleepNights(until: nil, token: token) }) else { return }
-        nightsAt = asked
-        keep(read)
-    }
-
-    private func keep(_ read: [V1SleepResponse]) {
-        nights.merge(read.map { ($0.trainingDayId, $0) }) { $1 }
-    }
+    /// The month of recovery and effort behind `day`.
+    func readBodyDays(around day: String, force: Bool = false) async { await bodily.read(around: day, force: force) }
 
     static func day(_ day: String, moved days: Int) -> String? {
         TrainingDayId.date(day).flatMap { Calendar.current.date(byAdding: .day, value: days, to: $0) }.map { TrainingDayId.today(now: $0) }

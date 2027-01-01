@@ -18,15 +18,17 @@ nonisolated struct SteelBattery: Equatable, Sendable {
     init(_ day: V1DayHeart) { self.init(slots: day.battery ?? [], isMeasured: day.batterySource != "sharpit") }
 }
 
-/// The battery and its course, then what goes with it: how high and low it went, or the day's steps and stress.
+/// The battery and its course, said in a sentence on the effort page, with the day's steps and stress on Jour.
 struct SteelBatteryPart: View {
     enum Figures {
-        case ends
+        case said
         case day(steps: Double?, stress: Double?)
     }
 
     let battery: SteelBattery
     let figures: Figures
+    /// Lit under its line, on a page that has a sky.
+    var isLit = false
 
     /// The ten minutes under the finger.
     @State private var finger: Int?
@@ -45,8 +47,8 @@ struct SteelBatteryPart: View {
         if factor != nil || !shown.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 if let factor, let now = battery.reading(at: finger) ?? battery.reading() {
-                    head(level: now.level, hour: now.hour)
-                    SteelLane(factor: factor, ink: .moss, height: 110, read: finger, reading: read, glance: { place in
+                    if case .said = figures { sentence(level: now.level, hour: now.hour) } else { head(level: now.level, hour: now.hour) }
+                    SteelLane(factor: factor, ink: .moss, height: 110, isLit: isLit, read: finger, reading: read, glance: { place in
                         read(place)
                         glances += 1
                     })
@@ -89,6 +91,16 @@ struct SteelBatteryPart: View {
         .accessibilityValue(String(localized: "\(level) sur 100") + ", " + hour)
     }
 
+    /// What the day took; under a finger, the level held there.
+    private func sentence(level: Int, hour: String) -> some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.xxs) {
+            SteelHead(title: String(localized: "Ton énergie"), trailing: battery.isMeasured ? "Body Battery" : String(localized: "estimé"))
+            Text(finger == nil ? SteelEffortWords.drained(battery) ?? "" : String(localized: "\(level) à \(hour)"))
+                .font(SteelType.note).foregroundStyle(SharpitColor.slate).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private func read(_ place: Int?) {
         guard place != finger else { return }
         finger = place
@@ -97,12 +109,7 @@ struct SteelBatteryPart: View {
 
     private var shownFigures: [Figure] {
         switch figures {
-        case .ends:
-            guard let high = battery.levels.max(), let low = battery.levels.min() else { return [] }
-            return [
-                Figure(symbol: "arrow.up", ink: .moss, value: "\(high)", name: String(localized: "au plus haut")),
-                Figure(symbol: "arrow.down", ink: .slate, value: "\(low)", name: String(localized: "au plus bas")),
-            ]
+        case .said: return []
         case .day(let steps, let stress):
             return [
                 steps.map { Figure(symbol: "shoeprints.fill", ink: .azure, value: EffortReadout.steps($0), name: String(localized: "pas")) },

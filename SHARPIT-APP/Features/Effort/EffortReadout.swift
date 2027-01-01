@@ -78,7 +78,7 @@ enum EffortReadout {
     static let rampSweetSpot: ClosedRange<Double> = 0.9...1.3
 
     /// « 1,21 »; « — » when no ratio can be read yet (the web shows nothing at 0).
-    static func ramp(_ acwr: Double) -> String {
+    nonisolated static func ramp(_ acwr: Double) -> String {
         guard acwr > 0 else { return "—" }
         return acwr.formatted(.number.precision(.fractionLength(2)).locale(AppLanguage.locale))
     }
@@ -118,7 +118,7 @@ enum EffortReadout {
     }
 
     /// « 8 400 » steps, the French way.
-    static func steps(_ value: Double) -> String {
+    nonisolated static func steps(_ value: Double) -> String {
         Int(value.rounded()).formatted(.number.locale(AppLanguage.locale))
     }
 }

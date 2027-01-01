@@ -62,6 +62,10 @@ struct SteelTimeline: View {
     /// Bars lit from above, on a page that has a sky.
     var isLit = false
     var aim: Double?
+    /// The top of the scale, when it has one: each bar then stands in its tube.
+    var most: Double?
+    /// What was right that day, for the days it is known.
+    var corridor: ((Date) -> ClosedRange<Double>?)?
     /// The least swing worth a lane of what is usual; nil draws none.
     var floor: Double?
     let says: (Double) -> String
@@ -88,7 +92,7 @@ struct SteelTimeline: View {
             }
             head(cut)
             graph(cut)
-            SteelAxis(ticks: ticks(cut))
+            if look == .bars, span == .week { week(cut) } else { SteelAxis(ticks: ticks(cut)) }
         }
         .onChange(of: span) { finger = nil }
         // A point touched that has no page is read for a moment.
@@ -131,6 +135,20 @@ struct SteelTimeline: View {
                 : span == .week ? start.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)) : SteelBodyWords.shortDay(start)
             return .init(name: name, at: Double(index) / Double(last))
         }
+    }
+
+    /// Seven days have room to say each its figure.
+    private func week(_ cut: SteelTimelineCut) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(cut.slots.enumerated()), id: \.offset) { index, slot in
+                VStack(spacing: 1) {
+                    Text(slot.value.map(says) ?? "—").fontWeight(read(cut) == index ? .semibold : .regular).foregroundStyle(read(cut) == index ? SharpitColor.foreground : SharpitColor.slate)
+                    Text(slot.start.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale)).replacingOccurrences(of: ".", with: "")).foregroundStyle(SharpitColor.slate)
+                }
+                .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+            }
+        }
+        .font(SteelType.caption).accessibilityHidden(true)
     }
 
     // MARK: - What it draws
@@ -182,7 +200,8 @@ struct SteelTimeline: View {
         let values = cut.slots.map(\.value), slot = size.width / CGFloat(values.count)
         let usual = look == .line ? floor.map { SteelUsual.lane(values, span: span.isByWeek ? 8 : 21, floor: $0) } ?? [] : []
         let edges = usual.compactMap(\.self).flatMap { [$0.lowerBound, $0.upperBound] }
-        let all = cut.known + edges + [aim].compactMap(\.self)
+        let corridors = look == .bars && !span.isByWeek ? cut.slots.map { corridor?($0.start) } : []
+        let all = cut.known + edges + [aim, self.most].compactMap(\.self) + corridors.compactMap { $0?.upperBound }
         guard let least = all.min(), let most = all.max() else { return }
         let room = max((most - least) * 0.08, .ulpOfOne)
         // Bars stand on nothing; a line only needs its own room.
@@ -205,14 +224,25 @@ struct SteelTimeline: View {
         switch look {
         case .bars:
             let wide = min(22, slot * 0.68)
+            func groove(_ rect: CGRect, _ radius: CGFloat) {
+                context.fill(Path(roundedRect: rect, cornerRadius: radius), with: .linearGradient(
+                    Gradient(colors: [SharpitColor.slate.opacity(0.1), SharpitColor.slate.opacity(0.24)]), startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: rect.maxY)
+                ))
+            }
+            if let top = self.most { for index in values.indices { groove(CGRect(x: x(index) - wide / 2, y: y(top), width: wide, height: size.height - y(top)), min(11, wide / 2)) } }
+            for (index, right) in corridors.enumerated() {
+                guard let right else { continue }
+                let broad = min(slot, wide * 1.5)
+                groove(CGRect(x: x(index) - broad / 2, y: y(right.upperBound), width: broad, height: max(4, y(right.lowerBound) - y(right.upperBound))), min(8, broad / 3))
+            }
             for (index, value) in values.enumerated() {
                 guard let value, value > 0 else { continue }
                 let top = min(y(value), size.height - 3)
                 let bar = CGRect(x: x(index) - wide / 2, y: top, width: wide, height: size.height - top), strength = read == nil || read == index ? 1 : 0.4
                 if isLit {
-                    context.fillLit(bar, radius: min(6, wide / 2), ink: ink, opacity: strength, glows: read == index)
+                    context.fillLit(bar, radius: min(self.most == nil ? 6 : 11, wide / 2), ink: ink, opacity: strength, glows: read == index)
                 } else {
-                    context.fill(Path(roundedRect: bar, cornerRadius: min(6, wide / 2)), with: .color(ink.color.opacity(strength)))
+                    context.fill(Path(roundedRect: bar, cornerRadius: min(self.most == nil ? 6 : 11, wide / 2)), with: .color(ink.color.opacity(strength)))
                 }
             }
         case .line:

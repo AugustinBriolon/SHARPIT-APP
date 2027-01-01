@@ -4,7 +4,7 @@ import Testing
 @testable import Sharpit
 
 /// The made-up nights, every question to the server counted.
-private final class CountedNights: SleepServing, RecoveryServing, EffortServing, SleepNightsServing, SteelHeartReading {
+private final class CountedNights: SleepServing, RecoveryServing, EffortServing, SleepNightsServing, BodyDaysServing, SteelHeartReading {
     private let day = SteelDemoBodyDay()
     private let asked = OSAllocatedUnfairLock(initialState: [String]())
     /// Today's answer as an app before this one kept it: without the months behind it.
@@ -27,6 +27,12 @@ private final class CountedNights: SleepServing, RecoveryServing, EffortServing,
         count("nights")
         try await Task.sleep(for: .milliseconds(20))
         return try await day.sleepNights(until: until, token: token)
+    }
+
+    func bodyDays(until: String?, token: String) async throws -> [V1BodyDay] {
+        if SharpitLastAnswer.isRecalling { throw CancellationError() }
+        count("days")
+        return try await day.bodyDays(until: until, token: token)
     }
 
     func recovery(trainingDayId: String, token: String) async throws -> V1RecoveryResponse {
@@ -106,5 +112,28 @@ struct SteelNightsTests {
         await store.openNight(try day(3))
         await store.refreshNight(try day(3))
         #expect(signals.calls.filter { $0 == "nights" }.count == 2)
+    }
+
+    @Test("The recovery and the effort of three weeks come in one answer, whole from their first frame")
+    func oneCallForThreeWeeksOfBody() async throws {
+        let signals = CountedNights(), store = store(signals)
+        await store.openBodyDay(TrainingDayId.today())
+        let opened = signals.calls
+        #expect(opened.filter { $0 == "days" }.count == 1)
+        for back in 1...21 {
+            let shown = try day(back)
+            #expect(store.day.recovery(on: shown)?.readinessScore != nil)
+            #expect(store.day.effort(on: shown)?.strain.score != nil)
+            #expect(!store.day.battery(on: shown).levels.isEmpty && !store.day.beats(on: shown).isEmpty)
+            await store.openBodyDay(shown)
+        }
+        #expect(signals.calls == opened)
+    }
+
+    @Test("The app's own client reads by the month: a conformance forgotten would only show on a phone")
+    func realClient() {
+        let client: Any = SharpitClient()
+        #expect(client is any SleepNightsServing)
+        #expect(client is any BodyDaysServing)
     }
 }

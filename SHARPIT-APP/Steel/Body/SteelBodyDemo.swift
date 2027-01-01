@@ -101,7 +101,39 @@ private struct SteelBodyDemoPage: View {
 }
 
 /// The day of the other demos, with the history the body's pages stand on.
-struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing, SleepNightsServing {
+struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing, SleepNightsServing, BodyDaysServing {
+    /// A month that goes up and down, its lift in the evening, a walk at noon.
+    func bodyDays(until: String?, token: String) async throws -> [V1BodyDay] {
+        let last = until ?? TrainingDayId.today(), day = Self.battery(until: 24), heart = Self.heart
+        var days: [V1BodyDay] = []
+        for step in -30...0 {
+            guard let id = await SteelDayStore.day(last, moved: step) else { continue }
+            let swing = Int(SteelBodyDemo.wave(step + 60, 22).rounded())
+            days.append(V1BodyDay(
+                trainingDayId: id, recovery: try Self.recovery(on: id, score: step == 0 ? 55 : 70 + swing), effort: try Self.effort(on: id, strain: step == 0 ? 8.7 : max(1, 8 + Double(swing) / 4)),
+                heart: .init(bpm: heart, battery: day.battery ?? [], batterySource: "garmin"), measures: try Self.measures(),
+                sessions: step.isMultiple(of: 2) ? [.init(id: "lifted", sport: .strength, title: "Renfo", startMin: 1_072, minutes: 58)] : []
+            ))
+        }
+        return days
+    }
+
+    nonisolated private static let heart: [Int?] = (0..<144).map { slot in
+        let hour = Double(slot) / 6
+        guard !(17.4...17.8).contains(hour) else { return nil }
+        let day = hour < 8.5 ? 52.0 : 72, walk = 38 * exp(-pow((hour - 12.4) / 0.6, 2)), lift = 58 * exp(-pow((hour - 18.3) / 0.35, 2))
+        return Int(day + walk + lift + SteelBodyDemo.wave(slot, 6))
+    }
+
+    nonisolated private static func measures() throws -> [V1SleepMeasure] {
+        func measure(_ key: String, _ last: Double, _ middle: Double, _ swing: Double) -> String {
+            let values = (0..<31).map { $0 == 30 ? "\(last)" : $0 == 12 ? "null" : "\((middle + SteelBodyDemo.wave($0, swing)).rounded())" }.joined(separator: ",")
+            return #"{"key":"\#(key)","values":[\#(values)],"usual":{"low":\#(middle - swing * 0.7),"high":\#(middle + swing * 0.7),"middle":\#(middle)}}"#
+        }
+        let all = [measure("hrv", 54, 69, 11), measure("restingHr", 50, 48, 4), measure("sleep", 396, 440, 70), measure("stress", 32, 30, 8), measure("steps", 13_347, 7_400, 6_000)]
+        return try JSONDecoder().decode([V1SleepMeasure].self, from: Data("[\(all.joined(separator: ","))]".utf8))
+    }
+
     func sleepNights(until: String?, token: String) async throws -> [V1SleepResponse] {
         let last = until ?? TrainingDayId.today()
         var nights: [V1SleepResponse] = []
@@ -169,19 +201,23 @@ struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing, Sl
         """#
     }
 
-    func recovery(trainingDayId: String, token _: String) async throws -> V1RecoveryResponse {
+    func recovery(trainingDayId: String, token _: String) async throws -> V1RecoveryResponse { try Self.recovery(on: trainingDayId, score: 55) }
+
+    nonisolated private static func recovery(on trainingDayId: String, score: Int) throws -> V1RecoveryResponse {
         try JSONDecoder().decode(V1RecoveryResponse.self, from: Data(#"""
-        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "empty": null, "readinessScore": 55, "signal": { "label": "", "tone": "moderate" },
+        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "empty": null, "readinessScore": \#(score), "signal": { "label": "", "tone": "moderate" },
           "isCalibrating": false, "limiter": "Sommeil", "estimatedRecoveryDays": 1, "intensity": "",
           "rationale": ["\#(String(localized: "Ta nuit a été courte, reste facile."))"],
           "dimensions": [{ "key": "autonomic", "score": 56, "status": "" }, { "key": "sleep", "score": 50, "status": "" },
             { "key": "loadContext", "score": 84, "status": "" }, { "key": "subjective", "score": null, "status": "" }], "pillars": [],
           "dissonanceDetected": false, "today": { "hrv": 56, "restingHr": 49, "bodyBattery": 60, "hrvBaselineLow": 62, "hrvBaselineHigh": 74 },
-          "history": [], "alerts": [], "keyEvidence": [], "confidencePct": 80, "completenessLabel": "" }
+          "history": [], "alerts": [], "keyEvidence": ["Variabilité du cœur sous ton habitude"], "confidencePct": 80, "completenessLabel": "" }
         """#.utf8))
     }
 
-    func effort(trainingDayId: String, token _: String) async throws -> V1EffortResponse {
+    func effort(trainingDayId: String, token _: String) async throws -> V1EffortResponse { try Self.effort(on: trainingDayId, strain: 5.2) }
+
+    nonisolated private static func effort(on trainingDayId: String, strain: Double) throws -> V1EffortResponse {
         let weeks = [253, 254, 246, 217, 120, 168, 181, 122].enumerated().map { #"{"label":"\#(SteelBodyWords.shortDay(SteelSeasonDemo.day(($0 - 7) * 7)))","tss":\#($1)}"# }.joined(separator: ",")
         let pmc = (0..<48).map { index in
             let day = APIDate.dayString(SteelSeasonDemo.day(index - 47)), form = 42 - Double(index) * 0.3
@@ -192,7 +228,7 @@ struct SteelDemoBodyDay: SteelDayServing, AdaptationServing, DayHeartServing, Sl
             #"{"date":"\#(APIDate.dayString(SteelSeasonDemo.day(index - 6)))","strain":\#(strain),"low":6,"high":\#([8, 6, 11, 13, 8, 9, 11][index]),"status":"within"}"#
         }.joined(separator: ",")
         return try JSONDecoder().decode(V1EffortResponse.self, from: Data(#"""
-        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "empty": null, "strain": { "score": 5.2, "label": "Charge légère", "subtitle": "", "tone": "good" },
+        { "apiVersion": 1, "trainingDayId": "\#(trainingDayId)", "empty": null, "strain": { "score": \#(strain), "label": "Charge légère", "subtitle": "", "tone": "good" },
           "verdict": { "key": "MAINTAIN", "label": "Maintenir", "tone": "good" }, "fatigueTypeLabel": null, "trainingCapacity": "FULL", "rationale": [], "keyEvidence": [],
           "consecutiveDays": 2, "estimatedDaysToFresh": 1, "load": { "daily": 34, "weekly": 122, "acwr": 1.09, "chronicWeeklyAvg": 160, "tsb": 10, "avgWeeklyTss": 160 },
           "dimensions": [], "dominantDimension": null, "limitingFactor": null, "overreaching": null,
@@ -232,10 +268,14 @@ private struct SteelDemoHealth: BodyServing, HealthOverviewServing, DaySeriesSer
             case "sleepDeepMin": (94, 38)
             case "sleepBedtimeMin": (34, 80)
             case "sleepWakeMin": (516, 55)
+            case "readiness": (70, 22)
+            case "strain": (8, 5)
             default: (31, 14)
             }
-            let value = middle + SteelBodyDemo.wave(index, swing)
-            return V1BodySeries.Point(date: APIDate.dayString(SteelSeasonDemo.day(index - count + 1)), value: value.rounded())
+            // The day the page opens on, as its own answer gives it.
+            let today = index == count - 1 ? ["readiness": 55, "strain": 5.2][metric] : nil
+            let value = today ?? middle + SteelBodyDemo.wave(index, swing)
+            return V1BodySeries.Point(date: APIDate.dayString(SteelSeasonDemo.day(index - count + 1)), value: metric == "strain" ? (value * 10).rounded() / 10 : value.rounded())
         }
         return V1BodySeries(metric: metric, range: range.apiValue, points: points, baseline: nil)
     }

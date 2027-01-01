@@ -65,7 +65,7 @@ nonisolated protocol LiveActivityTokenServing: Sendable {
     func registerSessionDayEndToken(_ hex: String, startsAt: Double, debug: Bool, token: String) async throws
 }
 
-actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, RecoveryServing, EffortServing, AdaptationServing, TrainingLoadServing, NutritionServing, DataDaysServing, SyncServing, HealthUploadServing, PushDeviceTokenServing, LiveActivityTokenServing, ProviderOAuthHandoffServing, SourcePrefsServing, AppleHealthLinking, AppleCalendarLinking, AppleCalendarBusyServing {
+actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, SleepNightsServing, BodyDaysServing, RecoveryServing, EffortServing, AdaptationServing, TrainingLoadServing, NutritionServing, DataDaysServing, SyncServing, HealthUploadServing, PushDeviceTokenServing, LiveActivityTokenServing, ProviderOAuthHandoffServing, SourcePrefsServing, AppleHealthLinking, AppleCalendarLinking, AppleCalendarBusyServing {
     private let session: URLSession
     private let baseURL: URL
     private let dayReads: DayReadCache
@@ -109,6 +109,10 @@ actor SharpitClient: TodayServing, MorningProposalServing, SleepServing, Recover
 
     func sleepNights(until: String?, token: String) async throws -> [V1SleepResponse] {
         try await send(V1SleepNights.self, path: "/api/v1/sleep/nights", method: "GET", query: until.map { [URLQueryItem(name: "until", value: $0)] } ?? [], token: token).nights
+    }
+
+    func bodyDays(until: String?, token: String) async throws -> [V1BodyDay] {
+        try await send(V1BodyDays.self, path: "/api/v1/body/days", method: "GET", query: until.map { [URLQueryItem(name: "until", value: $0)] } ?? [], token: token).days
     }
 
     func recovery(trainingDayId: String, token: String) async throws -> V1RecoveryResponse {

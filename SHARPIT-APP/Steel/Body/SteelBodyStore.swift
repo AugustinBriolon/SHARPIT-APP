@@ -63,7 +63,7 @@ final class SteelBodyStore {
     private(set) var courses: [String: SteelNightCourse] = [:]
     var leaf: SteelBodyLeaf?
 
-    enum Track: CaseIterable { case sleep, heart, pulse, stress, load, age }
+    enum Track: CaseIterable { case sleep, heart, pulse, stress, load, age, readiness, strain }
 
     private let services: SteelBodyServices
     let tokenProvider: () async throws -> String
@@ -145,7 +145,12 @@ final class SteelBodyStore {
         async let sleep = series("sleepMin", token: token)
         async let stress = series("stress", token: token)
         async let load = readLoad(token: token)
+        async let readiness = series("readiness", token: token)
+        async let strain = series("strain", token: token)
         let (readHeart, readPulse, readSleep, readStress, readLoad) = await (heart, pulse, sleep, stress, load)
+        let (readReadiness, readStrain) = await (readiness, strain)
+        if let readReadiness { tracks[.readiness] = readReadiness }
+        if let readStrain { tracks[.strain] = readStrain }
         if let readHeart {
             self.heart = CorpsReadout.points(from: readHeart)
             tracks[.heart] = self.heart
@@ -188,7 +193,14 @@ final class SteelBodyStore {
         case .pulse: return marker(.restingHr)?.series ?? []
         case .heart: return marker(.hrv)?.series ?? []
         case .stress, .load, .age: return []
+        case .readiness: return month { $0.recovery?.readinessScore }
+        case .strain: return month { $0.effort?.strain.score }
         }
+    }
+
+    /// Out of the days that came with the page: there before a year of them is.
+    private func month(_ value: (V1BodyDay) -> Double?) -> [CorpsPoint] {
+        day.bodily.days.values.compactMap { one in value(one).flatMap { value in TrainingDayId.date(one.trainingDayId).map { CorpsPoint(date: $0, value: value) } } }.sorted { $0.date < $1.date }
     }
 
     private func readProfile() async {
@@ -224,6 +236,24 @@ final class SteelBodyStore {
             guard !Task.isCancelled, let near = SteelDayStore.day(shown, moved: step) else { return }
             if step == 0 || courses[near] == nil { await readNight(near) }
         }
+    }
+
+    /// A day's recovery and effort, as `openNight` does a night: a day gone by asks for nothing but its month.
+    func openBodyDay(_ shown: String) async {
+        async let days: Void = day.readBodyDays(around: shown)
+        async let nights: Void = day.readNights(around: shown)
+        _ = await (days, nights)
+        if day.bodily.days.isEmpty {
+            await turn(to: shown)
+        } else if shown == TrainingDayId.today() || day.recovery(on: shown) == nil || day.effort(on: shown) == nil {
+            await day.read(shown, ifStale: true)
+        }
+    }
+
+    func refreshBodyDay(_ shown: String) async {
+        async let month: Void = day.readBodyDays(around: shown, force: true)
+        async let live: Void = day.read(shown)
+        _ = await (month, live)
     }
 
     func refreshNight(_ shown: String) async {

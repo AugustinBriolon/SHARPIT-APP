@@ -175,6 +175,13 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 
 **Jour's bar holds the journal and the state, no menu**; « comment ? » opens the whole morning page at once. **On « Toi » a setting is a row** (name, what is chosen, the others behind it), never a sentence: « Je te parle avec les sigles » was not understood.
 
+**Récupération and Effort (2027-01-01, `docs/adr/0118`).** Read as Sommeil is: a sky, what is out of the ordinary large, the rest small, the past under one span.
+
+- **A page of the day takes its days from `SteelMonths`** (`SteelDayStore.nightly`, `bodily`): one answer a month, kept on the iPhone. Turning a day asks for nothing; no part comes after another. The client is found by a cast: a new protocol must be declared on `SharpitClient` and held by `SteelNightsTests`.
+- **Only the harmful side holds the recovery back** (`SteelRecoveryWords.holdsBack`).
+- **A day still running is never held against whole ones**: « jusqu’ici ».
+- Demos: `recovered`, `strained`.
+
 **The coach (lot 7, 2026-12-23).** `Coach/` holds the conversation (`SteelCoachPage`), the past ones, what the coach keeps, the messages it sends when asked, and the days away (`SteelTripsPage`, from Semaine). It opens from the bar's bubble, from every « Coach » button and from links and notifications.
 
 - **`SteelCoachStore` lives in the shell**, over the shipped `CoachStore`, `CoachHistoryStore`, `CoachSubjectsStore`, `CoachMemoryStore` and `CoachCheckInsStore`: closing the page never cuts an answer. The stream, the proposals, the photo and its notice, the quota and the recovery of a cut answer are theirs, and so are the rules in `Features/Coach/CLAUDE.md` that do not speak of looks.

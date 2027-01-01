@@ -21,7 +21,7 @@ nonisolated extension V1SleepMeasure {
         case .deep: "sleepDeepMin"
         case .bedtime: "sleepBedtimeMin"
         case .wake: "sleepWakeMin"
-        case .hrv, .restingHr, .debt, .unknown: nil
+        case .hrv, .restingHr, .debt, .sleep, .stress, .steps, .unknown: nil
         }
     }
 
@@ -45,13 +45,18 @@ nonisolated enum SteelSleepWords {
         case .bedtime: String(localized: "Coucher")
         case .wake: String(localized: "Réveil")
         case .debt: String(localized: "Sommeil en retard")
+        case .sleep: String(localized: "Ta nuit")
+        case .stress: String(localized: "Stress")
+        case .steps: String(localized: "Tes pas")
         case .unknown: ""
         }
     }
 
     static func says(_ value: Double, _ key: V1SleepMeasure.Key) -> String {
         switch key {
-        case .awake, .rem, .deep, .debt, .unknown: SteelBodyWords.minutes(value)
+        case .awake, .rem, .deep, .debt, .sleep, .unknown: SteelBodyWords.minutes(value)
+        case .stress: String(localized: "\(Int(value.rounded())) sur 100")
+        case .steps: EffortReadout.steps(value)
         case .hrv: "\(Int(value.rounded())) ms"
         case .restingHr: "\(Int(value.rounded())) bpm"
         // An evening is under zero.
@@ -68,6 +73,8 @@ nonisolated enum SteelSleepWords {
         case (.below, .hrv): String(localized: "Plus basse que d’habitude")
         case (.above, .restingHr): String(localized: "Plus haut que d’habitude")
         case (.below, .restingHr): String(localized: "Plus bas que d’habitude")
+        case (.above, .sleep): String(localized: "Plus longue que d’habitude")
+        case (.below, .sleep): String(localized: "Plus courte que d’habitude")
         case (.above, .bedtime), (.above, .wake): String(localized: "Plus tard que d’habitude")
         case (.below, .bedtime), (.below, .wake): String(localized: "Plus tôt que d’habitude")
         case (.above, _): String(localized: "Plus que d’habitude")
@@ -98,6 +105,11 @@ nonisolated enum SteelSleepWords {
         case (.wake, _): String(localized: "Te lever à heure fixe t’aide à mieux dormir.")
         case (.debt, .above): String(localized: "Ce qu’il te manque sur deux semaines. Quelques couchers plus tôt suffisent.")
         case (.debt, _): String(localized: "Ce qu’il te manque sur deux semaines : rien d’inquiétant.")
+        case (.sleep, .below): String(localized: "Une nuit plus courte que les tiennes : c’est elle qui te manque le plus.")
+        case (.sleep, _): String(localized: "Une nuit qui te ressemble.")
+        case (.stress, .above): String(localized: "Une journée plus tendue que d’habitude, même hors du sport.")
+        case (.stress, _): String(localized: "Ta journée, hors du sport.")
+        case (.steps, _): String(localized: "Ce que tu as bougé, séances comprises.")
         case (.unknown, _): ""
         }
     }
@@ -206,7 +218,6 @@ nonisolated extension V1SleepMeasure {
 struct SteelSleepAgainst: View {
     let measures: [V1SleepMeasure]
     let open: (V1SleepMeasure) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let apart = measures.filter(\.isApart), calm = measures.filter { !$0.isApart && $0.last != nil }
@@ -217,7 +228,7 @@ struct SteelSleepAgainst: View {
             }
             if !calm.isEmpty {
                 if !apart.isEmpty { Text("Le reste est dans tes habitudes").font(SteelType.font(16, weight: .medium)).padding(.top, SharpitSpacing.xl) }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 28, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 22) {
+                SteelGauges {
                     ForEach(calm) { measure in Button { open(measure) } label: { SteelSleepGauge(measure: measure) }.buttonStyle(.sharpitPressable) }
                 }
                 .padding(.top, SharpitSpacing.md)
@@ -236,8 +247,10 @@ struct SteelSleepAgainst: View {
 }
 
 /// One measure out of the ordinary: what it is, what it means, and its month.
-private struct SteelSleepStandout: View {
+struct SteelSleepStandout: View {
     let measure: V1SleepMeasure
+    /// Off where nothing opens behind it.
+    var opens = true
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -245,7 +258,7 @@ private struct SteelSleepStandout: View {
             HStack {
                 Text(SteelSleepWords.name(measure.key)).font(SteelType.font(16, weight: .medium))
                 Spacer(minLength: 8)
-                SteelPoint()
+                if opens { SteelPoint() }
             }
             SteelWordFlow(gap: 8) {
                 Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(26, weight: .semibold, relativeTo: .title2)).tracking(-0.6)
@@ -300,27 +313,51 @@ private struct SteelSleepStandout: View {
 }
 
 /// One measure as it usually is: its figure, and where it stands in its groove.
-private struct SteelSleepGauge: View {
+struct SteelSleepGauge: View {
     let measure: V1SleepMeasure
+    /// Under the rule, where the page does not say it for all of them.
+    var note: String?
+    var ink = SteelInk.sky
+    var opens = true
+
+    var body: some View {
+        SteelGauged(
+            name: SteelSleepWords.name(measure.key), value: measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—", note: note,
+            place: measure.rail?.place, usual: measure.rail?.usual, ink: ink, opens: opens
+        )
+        .accessibilityValue(SteelSleepWords.standing(measure) ?? "")
+    }
+}
+
+/// A figure and its groove: the lane that is usual, or right, and the bead where it stands.
+struct SteelGauged: View {
+    let name: String
+    let value: String
+    var note: String?
+    /// From 0 to 1 along the groove.
+    let place: Double?
+    let usual: ClosedRange<Double>?
+    var ink = SteelInk.sky
+    var opens = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
-                Text(SteelSleepWords.name(measure.key)).font(SteelType.font(14)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true)
+                Text(name).font(SteelType.font(14)).foregroundStyle(SharpitColor.slate).lineLimit(1).minimumScaleFactor(0.8)
+                if opens { Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
             }
-            Text(measure.last.map { SteelSleepWords.says($0, measure.key) } ?? "—").font(SteelType.font(19, weight: .semibold)).tracking(-0.3).padding(.top, 1)
-            if let rail = measure.rail {
-                SteelLitCanvas { context, size in draw(rail, in: context, size: size) }.frame(height: 12).accessibilityHidden(true).padding(.top, SharpitSpacing.xs)
+            Text(value).font(SteelType.font(19, weight: .semibold)).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 1)
+            if let place, let usual {
+                SteelLitCanvas { context, size in draw(place, usual, in: context, size: size) }.frame(height: 12).accessibilityHidden(true).padding(.top, SharpitSpacing.xs)
             }
+            if let note { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, 5) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(SteelSleepWords.standing(measure) ?? "")
     }
 
-    private func draw(_ rail: (place: Double, usual: ClosedRange<Double>), in context: GraphicsContext, size: CGSize) {
+    private func draw(_ place: Double, _ usual: ClosedRange<Double>, in context: GraphicsContext, size: CGSize) {
         let middle = size.height / 2
         func groove(_ from: CGFloat, _ to: CGFloat, _ dark: Double, _ pale: Double) {
             let bed = CGRect(x: from, y: middle - 3, width: max(6, to - from), height: 6)
@@ -329,11 +366,21 @@ private struct SteelSleepGauge: View {
             ))
         }
         groove(0, size.width, 0.1, 0.16)
-        groove(size.width * rail.usual.lowerBound, size.width * rail.usual.upperBound, 0.3, 0.5)
-        let x = 6 + (size.width - 12) * rail.place
+        groove(size.width * usual.lowerBound, size.width * usual.upperBound, 0.3, 0.5)
+        let x = 6 + (size.width - 12) * min(1, max(0, place))
         func disc(_ radius: CGFloat) -> CGRect { CGRect(x: x - radius, y: middle - radius, width: 2 * radius, height: 2 * radius) }
         context.fill(Path(ellipseIn: disc(7.5)), with: .color(SharpitColor.card))
-        context.fillLit(disc(5.5), radius: 5.5, ink: .sky)
+        context.fillLit(disc(5.5), radius: 5.5, ink: ink)
+    }
+}
+
+/// Gauges two by two, one under the other at the largest text sizes.
+struct SteelGauges<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 28, alignment: .topLeading), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 22) { content }
     }
 }
 

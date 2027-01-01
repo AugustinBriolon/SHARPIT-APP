@@ -68,10 +68,15 @@ nonisolated struct V1SleepMeasure: Decodable, Sendable, Hashable, Identifiable {
     nonisolated struct Usual: Decodable, Sendable, Hashable {
         let low: Double
         let high: Double
+        /// The day in the middle, where it is sent.
+        var middle: Double? = nil
     }
 
     nonisolated enum Key: String, Decodable, Sendable {
-        case awake, hrv, restingHr, rem, deep, bedtime, wake, debt, unknown
+        case awake, hrv, restingHr, rem, deep, bedtime, wake, debt
+        /// Of the day (`V1BodyDay`).
+        case sleep, stress, steps
+        case unknown
 
         init(from decoder: Decoder) throws { self = try Key(rawValue: decoder.singleValueContainer().decode(String.self)) ?? .unknown }
     }
