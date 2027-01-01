@@ -86352,22 +86352,6 @@
         }
       }
     },
-    "Ton assiette est libre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your plate is free."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton assiette est libre."
-          }
-        }
-      }
-    },
     "Un seul repas suffit, une photo aussi. Rien n’oblige à tout noter." : {
       "localizations" : {
         "en" : {
@@ -86700,6 +86684,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il en reste %@."
+          }
+        }
+      }
+    },
+    "Ton assiette est vide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your plate is empty."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton assiette est vide."
           }
         }
       }

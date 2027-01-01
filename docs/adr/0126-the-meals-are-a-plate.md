@@ -15,7 +15,7 @@ The page opened on « Mange encore 1 133 kcal » and, on a day gone by, on « Il
 1. **The day is a plate seen from above.** Each food logged lies on it, as large as its energy, in the colour of what it holds most; the day's goal fills it (`SteelServing`, tested: inside the plate, apart, always the same way).
 2. **What was not logged is never said to be missing.** Today has room left; a day gone by is a minimum. In athletes, intake logged by hand falls [19 % short](https://www.mdpi.com/2072-6643/9/12/1313) on average, and the page says so at its foot.
 3. **An empty day asks for nothing** and offers the foods the athlete comes back to, one touch each, in the meal of the hour (SHARPIT ADR-263).
-4. **Each meal has its own plate**, dotted while nothing is written in it. Every gesture of the page before stays: adding, photo, scan, words, held menus, copying the day before, goal, diet, coach.
+4. **Each meal has its own plate**, empty while nothing is written in it. Every gesture of the page before stays: adding, photo, scan, words, held menus, copying the day before, goal, diet, coach.
 5. **The weeks are rounds, not bars held to a goal.** The count of days « in the goal » is gone: on days written in part it meant nothing. What a full day holds is said instead, from days of three meals or more.
 
 ## Consequences

@@ -142,19 +142,6 @@ struct SteelPlateView: View {
     }
 }
 
-/// A meal nothing is written in: its place, waiting.
-struct SteelPlatePlace: View {
-    let side: CGFloat
-    let isSkipped: Bool
-
-    var body: some View {
-        Circle().strokeBorder(SharpitColor.slate.opacity(0.8), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [0.5, 4]))
-            .overlay { Image(systemName: isSkipped ? "forward.end" : "plus").font(.system(size: 15, weight: .medium)).foregroundStyle(SharpitColor.slate) }
-            .frame(width: side, height: side)
-            .accessibilityHidden(true)
-    }
-}
-
 /// A food the athlete comes back to, added in one touch.
 struct SteelUsualFood: View {
     let food: V1FoodLogRecentFood

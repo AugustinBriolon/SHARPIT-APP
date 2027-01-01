@@ -126,7 +126,7 @@ private struct SteelFoodDay: View {
                     SteelSentence(String(localized: "Je lis ta journée"), size: 26)
                 }
             } else if eaten == 0 {
-                SteelSentence(String(localized: "Ton assiette est libre."), size: 26)
+                SteelSentence(String(localized: "Ton assiette est vide."), size: 26)
                 words(String(localized: "Un seul repas suffit, une photo aussi. Rien n’oblige à tout noter."))
             } else {
                 VStack(spacing: 2) {
@@ -237,11 +237,13 @@ private struct SteelFoodDay: View {
         }
     }
 
-    /// A meal on its own plate, or its place while nothing is written in it.
+    /// A meal on its own plate, an empty one while nothing is written in it.
     private func row(_ name: String, _ note: String, foods: [SteelServing.Food], kcal: Double, lines: Int, isSkipped: Bool = false, lacksNote: Bool = false) -> some View {
         HStack(spacing: 14) {
             if !typeSize.isAccessibilitySize {
-                if foods.isEmpty { SteelPlatePlace(side: 58, isSkipped: isSkipped) } else { SteelPlateView(foods: foods, goal: (store.goal ?? 2_400) * 0.4, side: 58, isSmall: true) }
+                SteelPlateView(foods: foods, goal: (store.goal ?? 2_400) * 0.4, side: 58, isSmall: true).overlay {
+                    if foods.isEmpty { Image(systemName: isSkipped ? "forward.end" : "plus").font(.system(size: 15, weight: .medium)).foregroundStyle(SharpitColor.slate).accessibilityHidden(true) }
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(SteelType.font(16, weight: .medium))
