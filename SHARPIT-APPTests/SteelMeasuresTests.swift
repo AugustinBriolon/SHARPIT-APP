@@ -26,6 +26,18 @@ struct SteelMeasuresTests {
         #expect(trace.minY > 0 && trace.maxY < 100 && trace.minX >= 0 && trace.maxX <= 300.5)
     }
 
+    @Test func aBeatComesInAsTheFigureSwells() {
+        for bpm in [44.0, 48, 71] {
+            let period = 60 / bpm
+            // The figure swells at each whole beat: one then stands at the right edge of the page, ten seconds in.
+            for beat in 9...40 {
+                let edge = (10 + SteelResting.gone(Double(beat) * period, bpm: bpm)) / period
+                #expect(abs(edge - edge.rounded()) < 0.000_1)
+            }
+            #expect((0..<period).contains(SteelResting.gone(10 - period / 2, bpm: bpm)), "Standing still, it is before a beat zero")
+        }
+    }
+
     @Test func aNightCostsOnlyWhatHolds() {
         // One night in three is short, and the morning after beats four higher.
         let sleep = points((0..<90).map { $0 % 3 == 0 ? 360 : 440 }), pulse = points((0..<90).map { $0 % 3 == 0 ? 52 : 48 })

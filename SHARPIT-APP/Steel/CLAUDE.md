@@ -53,6 +53,7 @@ The app's pages. « Steel » is only the name of the directory and of its types:
 - **An answer always changes something on screen**: « Oui, ça me va » turns the question into « c’est parti. », kept until a session moves or comes (`SteelWeekReading.ahead`), and runs along the rail.
 - **A menu's glass is its own**: laid in a larger piece (the coach's field), the menu lifted all of it. A menu that acts has icons (`SteelChoice.symbol`), one that answers a question with values has none.
 - Everything goes through `SharpitMotion.gated` or `accessibilityReduceMotion`.
+- **An open page costs nothing at rest** (`docs/adr/0131`): what moves for ever is drawn once and slid, what the finger moves is alone in its view, a standing drawing is never masked.
 
 **Turning days and weeks (2026-12-24, the athlete missed it).**
 

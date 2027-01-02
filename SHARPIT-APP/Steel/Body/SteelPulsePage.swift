@@ -145,6 +145,12 @@ nonisolated enum SteelResting {
         return path
     }
 
+    /// How much of the strip's first beat has left the page at a moment, in seconds: a beat comes in as the figure swells.
+    static func gone(_ moment: Double, bpm: Double) -> Double {
+        let period = 60 / bpm, left = (moment - 10).truncatingRemainder(dividingBy: period)
+        return left < 0 ? left + period : left
+    }
+
     /// Whole beats in ten seconds.
     static func count(_ bpm: Double) -> Int { Int((bpm / 6).rounded()) }
 
@@ -234,12 +240,30 @@ private struct SteelHeartbeat: View {
             .font(SteelType.font(16)).foregroundStyle(SharpitColor.slate).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 300).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.sm)
     }
 
+    /// Every beat is the same: one more than the page holds is drawn once, and slid. Drawn again at each frame, its glow kept
+    /// the phone busy for as long as the page was open.
     private func trace(_ moment: Double) -> some View {
-        let ink = SteelInk.rose.color, near = colorScheme == .dark ? ink.mix(with: .white, by: 0.25) : ink
-        return Canvas { context, size in
-            var lit = context
-            lit.addFilter(.shadow(color: ink.opacity(0.6), radius: 9, y: 2))
-            lit.stroke(SteelResting.trace(bpm: bpm, until: moment, in: size), with: .linearGradient(Gradient(stops: [.init(color: ink.opacity(0), location: 0), .init(color: ink.opacity(0.55), location: 0.3), .init(color: near, location: 1)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        let ink = SteelInk.rose.color, near = colorScheme == .dark ? ink.mix(with: .white, by: 0.25) : ink, period = 60 / bpm
+        return LinearGradient(stops: [.init(color: ink.opacity(0), location: 0), .init(color: ink.opacity(0.55), location: 0.3), .init(color: near, location: 1)], startPoint: .leading, endPoint: .trailing)
+            .mask {
+                GeometryReader { proxy in
+                    SteelBeats(bpm: bpm).equatable()
+                        .frame(width: proxy.size.width * (1 + period / 10))
+                        .offset(x: -proxy.size.width * SteelResting.gone(moment, bpm: bpm) / 10)
+                }
+            }
+    }
+}
+
+/// Ten seconds of beats and one more, for `SteelHeartbeat` to slide.
+private struct SteelBeats: View, Equatable {
+    let bpm: Double
+
+    var body: some View {
+        Canvas { context, size in
+            let span = 10 + 60 / bpm
+            context.addFilter(.shadow(color: .black.opacity(0.6), radius: 9, y: 2))
+            context.stroke(SteelResting.trace(bpm: bpm, until: span, over: span, in: size), with: .color(.black), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }
     }
 }

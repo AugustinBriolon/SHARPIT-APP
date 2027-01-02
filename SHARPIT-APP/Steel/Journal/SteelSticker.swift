@@ -22,18 +22,23 @@ struct SteelSticker: Identifiable, Equatable {
 
 /// A sticker cut out once: its picture with the paper left around it, and its outline alone.
 @MainActor
-struct SteelStickerCut {
+final class SteelStickerCut {
     let picture: Image
     let outline: Image
 
-    private static var made: [SteelSticker.Face: SteelStickerCut] = [:]
+    private init(picture: Image, outline: Image) { (self.picture, self.outline) = (picture, outline) }
+
+    /// Given back to the system when memory is short: cut again, they come out the same.
+    private static let made = NSCache<NSString, SteelStickerCut>()
     private static let side: CGFloat = 96
     private static let paper: CGFloat = 4
 
     static func of(_ face: SteelSticker.Face) -> SteelStickerCut {
-        if let known = made[face] { return known }
+        let key = "\(face)" as NSString
+        if let known = made.object(forKey: key) { return known }
         let bounds = CGRect(x: 0, y: 0, width: side, height: side), format = UIGraphicsImageRendererFormat()
-        (format.scale, format.opaque) = (3, false)
+        // An emoji has no colour beyond sRGB: a wide picture weighs twice as much for nothing.
+        (format.scale, format.opaque, format.preferredRange) = (3, false, .standard)
         let renderer = UIGraphicsImageRenderer(bounds: bounds, format: format)
         let bare = renderer.image { context in
             switch face {
@@ -61,7 +66,7 @@ struct SteelStickerCut {
             bare.draw(in: bounds)
         }
         let cut = SteelStickerCut(picture: Image(uiImage: picture), outline: Image(uiImage: outline))
-        made[face] = cut
+        made.setObject(cut, forKey: key)
         return cut
     }
 

@@ -111,8 +111,10 @@ struct SteelReadingPan: UIGestureRecognizerRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
-            let way = pan.velocity(in: pan.view)
-            return abs(way.x) > abs(way.y)
+            let way = pan.velocity(in: pan.view), isSideways = abs(way.x) > abs(way.y)
+            // Made at the first notch, its engine held a frame.
+            if isSideways { SharpitHaptics.prepare() }
+            return isSideways
         }
     }
 }

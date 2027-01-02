@@ -42,6 +42,19 @@ private struct SteelSeen: ViewModifier {
     }
 }
 
+/// How much of a drawing shows, with the room its glow needs around it. A plain rectangle: a mask would be drawn apart for as
+/// long as the drawing stands.
+private nonisolated struct SteelReach: Shape {
+    var share: Double
+    let axis: Axis
+    var animatableData: Double { get { share } set { share = newValue } }
+
+    func path(in rect: CGRect) -> Path {
+        let all = rect.insetBy(dx: -GraphicsContext.glowRoom, dy: -GraphicsContext.glowRoom)
+        return Path(CGRect(x: all.minX, y: all.minY, width: all.width * (axis == .horizontal ? share : 1), height: all.height * (axis == .vertical ? share : 1)))
+    }
+}
+
 private struct SteelTraced: ViewModifier {
     let axis: Axis
     let duration: Double
@@ -50,13 +63,8 @@ private struct SteelTraced: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let share = isTurned ? 1 : share
-        return content
-            .mask(alignment: .topLeading) {
-                Rectangle()
-                    .padding(-12)
-                    .scaleEffect(x: axis == .horizontal ? share : 1, y: axis == .vertical ? share : 1, anchor: .topLeading)
-            }
+        content
+            .clipShape(SteelReach(share: isTurned ? 1 : share, axis: axis))
             .steelSeen { withAnimation(reduceMotion ? nil : .smooth(duration: duration)) { self.share = 1 } }
     }
 }

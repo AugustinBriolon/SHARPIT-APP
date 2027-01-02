@@ -167,7 +167,7 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
 
     /// Nil without a GPU or without its file: the page then shows its list alone.
     private init?(_ shape: SteelHumanShape) {
-        guard let forge = SteelForge.shared, let url = Bundle.main.url(forResource: shape.rawValue, withExtension: "bin"), let data = try? Data(contentsOf: url), data.count > 8 else { return nil }
+        guard let forge = SteelForge.shared, let url = Bundle.main.url(forResource: shape.rawValue, withExtension: "bin"), let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count > 8 else { return nil }
         let head = data.withUnsafeBytes { ($0.loadUnaligned(as: UInt32.self), $0.loadUnaligned(fromByteOffset: 4, as: UInt32.self)) }
         (count, faceCount) = (Int(head.0), Int(head.1))
         let length = count * Self.stride

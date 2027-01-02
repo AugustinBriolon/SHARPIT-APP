@@ -66,7 +66,7 @@ struct SteelPinnedBody: View {
             .accessibilityElement()
             .accessibilityLabel("Ton corps")
             .accessibilityAction(named: "J’ai mal quelque part") { touched(nil) }
-            .overlay { if let mesh, size.width > 0 { SteelPins(pins: Self.pins(zones, on: mesh, in: size), mesh: mesh, size: size, turntable: turntable, choose: choose) } }
+            .overlay { if let mesh, size.width > 0 { SteelPins(pins: Self.pins(zones, on: mesh, in: size), size: size, turntable: turntable, choose: choose) } }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
     }
 
@@ -87,7 +87,7 @@ struct SteelPinnedBody: View {
         var isBehind: Bool { places.allSatisfy { $0.z < SteelZoneLight.behind } }
     }
 
-    static let gap: CGFloat = 54
+    nonisolated static let gap: CGFloat = 54
     private static let most = 4
 
     /// Each name on the side its place is seen on from the front, one on both sides where there is less; then pushed apart.
@@ -123,26 +123,20 @@ struct SteelPinnedBody: View {
     }
 }
 
-/// The names and their threads: they follow the body as it turns, and nothing else is drawn again.
+/// The names beside the body, each at the end of its thread.
 private struct SteelPins: View {
     let pins: [SteelPinnedBody.Pin]
-    let mesh: SteelHumanMesh
     let size: CGSize
     let turntable: SteelTurntable
     let choose: (V1SensitiveZone) -> Void
-    @State private var angle: Float?
     /// How wide each name is drawn: its thread starts there.
     @State private var widths: [String: CGFloat] = [:]
 
     private static let wide: CGFloat = 104
 
     var body: some View {
-        let angle = angle ?? turntable.angle
         ZStack(alignment: .topLeading) {
-            Canvas { context, _ in
-                for pin in pins { thread(pin, angle, context) }
-            }
-            .allowsHitTesting(false).accessibilityHidden(true)
+            SteelThreads(pins: pins, size: size, widths: widths.mapValues { $0 + 6 }, turntable: turntable)
             ForEach(pins) { pin in
                 Button { choose(pin.zone) } label: {
                     VStack(alignment: pin.isLeft ? .leading : .trailing, spacing: 1) {
@@ -157,6 +151,24 @@ private struct SteelPins: View {
                 .position(x: pin.isLeft ? Self.wide / 2 : size.width - Self.wide / 2, y: pin.y)
             }
         }
+    }
+}
+
+/// The threads follow the body as it turns: they alone are drawn again.
+private struct SteelThreads: View {
+    let pins: [SteelPinnedBody.Pin]
+    let size: CGSize
+    /// How far from the edge each one starts.
+    let widths: [String: CGFloat]
+    let turntable: SteelTurntable
+    @State private var angle: Float?
+
+    var body: some View {
+        let angle = angle ?? turntable.angle
+        Canvas { context, _ in
+            for pin in pins { thread(pin, angle, context) }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
         .onAppear { turntable.onTurn = { self.angle = $0 } }
         .onDisappear { turntable.onTurn = nil }
     }
@@ -164,9 +176,9 @@ private struct SteelPins: View {
     /// From the name to its place; dashed to one on the far side.
     private func thread(_ pin: SteelPinnedBody.Pin, _ angle: Float, _ context: GraphicsContext) {
         let seen = pin.places.map { SteelHumanMesh.seen($0, in: size, turned: angle) }
-        guard let nearest = seen.min(by: { pin.isLeft ? $0.at.x < $1.at.x : $0.at.x > $1.at.x }) else { return }
-        let isBehind = nearest.near < SteelZoneLight.behind, color = SteelZoneLight(pin.zone).color, name = (widths[pin.id] ?? Self.wide) + 6
-        let from = CGPoint(x: pin.isLeft ? name : size.width - name, y: pin.y)
+        guard let start = widths[pin.id], let nearest = seen.min(by: { pin.isLeft ? $0.at.x < $1.at.x : $0.at.x > $1.at.x }) else { return }
+        let isBehind = nearest.near < SteelZoneLight.behind, color = SteelZoneLight(pin.zone).color
+        let from = CGPoint(x: pin.isLeft ? start : size.width - start, y: pin.y)
         context.stroke(Path { path in
             path.move(to: from)
             path.addLine(to: nearest.at)
@@ -238,7 +250,7 @@ struct SteelZoneCoin: View {
     private func drawn(isDark: Bool) -> UIImage? {
         guard let mesh = SteelHumanMesh.of(shape) else { return nil }
         // One side is enough to know the place.
-        let marks = Array(SteelZoneLight(zone).marks(zone.bodyPart, zone.side, isDark: isDark)), places = marks.prefix(1).map { mesh.place($0.point) }
+        let marks = SteelZoneLight(zone).marks(zone.bodyPart, zone.side, isDark: isDark), places = marks.prefix(1).map { mesh.place($0.point) }
         let facing: Float = (places.first?.z ?? 0) < SteelZoneLight.behind ? .pi : 0.2
         var look = SteelHumanLook(isDark: isDark)
         (look.marks, look.zoom) = (marks, SteelHumanMesh.zoom(on: places, by: 5, in: Self.size, turned: facing))

@@ -10,7 +10,7 @@ extension SteelInk {
 
 extension GraphicsContext {
     /// The room a glow needs around a drawing. Within what `steelTraced` lets show.
-    static let glowRoom: CGFloat = 12
+    nonisolated static let glowRoom: CGFloat = 12
 
     /// A block lit from above, its hue spilling under it.
     func fillLit(_ rect: CGRect, radius: CGFloat, ink: SteelInk, opacity: Double = 1, glows: Bool = true) {

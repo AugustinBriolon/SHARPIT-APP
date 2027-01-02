@@ -226,7 +226,7 @@ struct SteelMorningFace: View, Animatable {
     }
 }
 
-/// Five steps under the finger. Nothing is answered until it is touched; a finger going down the page leaves it alone.
+/// Steps under the finger. Nothing is answered until it is touched; a finger going down the page leaves it alone.
 struct SteelStepTrack: View {
     let name: String
     let words: [String]
@@ -236,7 +236,7 @@ struct SteelStepTrack: View {
     @State private var isHeld = false
     @State private var width: CGFloat = 1
 
-    private static let inset: CGFloat = 16
+    nonisolated private static let inset: CGFloat = 16
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -283,7 +283,7 @@ struct SteelStepTrack: View {
     }
 
     nonisolated static func step(at x: CGFloat, width: CGFloat, of count: Int) -> Int {
-        let inset: CGFloat = 16, share = (x - inset) / max(1, width - 2 * inset)
+        let share = (x - inset) / max(1, width - 2 * inset)
         return min(count - 1, max(0, Int((share * CGFloat(count - 1)).rounded())))
     }
 }

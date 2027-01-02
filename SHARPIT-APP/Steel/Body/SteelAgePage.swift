@@ -262,7 +262,8 @@ private struct SteelRings: View {
 
     var body: some View {
         ZStack {
-            TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion || !isVisible || scenePhase != .active)) { time in
+            // So slow a swell moves less than a point between two frames.
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || !isVisible || scenePhase != .active)) { time in
                 SteelTrunk(grown: isGrown ? Double(max(years, civil)) : 0, years: years, civil: civil, moment: reduceMotion ? 0 : time.date.timeIntervalSince(start))
             }
             Text(verbatim: "\(years)").font(SteelType.fixed(56, weight: .semibold)).tracking(-2).monospacedDigit()

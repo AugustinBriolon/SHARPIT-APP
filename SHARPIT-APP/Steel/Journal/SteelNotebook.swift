@@ -54,16 +54,7 @@ nonisolated private extension CGPoint {
 /// names are answers of the journal: a protected file out of the backups, never the preferences.
 @Observable
 final class SteelStickerPlaces {
-    static let shared: SteelStickerPlaces = {
-        let places = SteelStickerPlaces()
-        // shortcut: one evening's builds kept them in the preferences; drop this once the athlete's iPhone has run it.
-        if let old = UserDefaults.standard.data(forKey: "steel.stickers.places") {
-            if places.days.isEmpty { places.days = (try? JSONDecoder().decode([String: [String: [Double]]].self, from: old)) ?? [:] }
-            places.save()
-            UserDefaults.standard.removeObject(forKey: "steel.stickers.places")
-        }
-        return places
-    }()
+    static let shared = SteelStickerPlaces()
 
     private static let kept = 60
 

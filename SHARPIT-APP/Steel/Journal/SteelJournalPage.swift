@@ -5,7 +5,6 @@ nonisolated enum SteelJournalWords {
     static func litres(_ millilitres: Int) -> String {
         millilitres < 1_000 ? "\(millilitres / 10) cl" : (Double(millilitres) / 1_000).formatted(.number.precision(.fractionLength(0...2)).locale(AppLanguage.locale)) + " l"
     }
-
 }
 
 /// The day as a page of a notebook, the stickers it is told with, and what the watch counted (mock-up chosen by the athlete,
@@ -135,6 +134,7 @@ struct SteelJournalPage: View {
             (value, amount) = (place, asked)
         }
     }
+
     /// A page beside the one shown must not open the same panel.
     private func shown(_ asked: Amount, _ isShown: Bool) -> Binding<Bool> { Binding(get: { isShown && amount == asked }, set: {
         guard !$0, amount == asked else { return }
