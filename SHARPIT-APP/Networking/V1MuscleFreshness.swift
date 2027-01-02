@@ -5,6 +5,28 @@ import Foundation
 nonisolated struct V1MuscleFreshness: Decodable, Equatable, Sendable {
     let trainingDayId: String
     let muscles: [V1MuscleFreshnessEntry]
+    /// The days around it (SHARPIT ADR-265); nil from a server that does not say them.
+    var timeline: V1MuscleTimeline?
+}
+
+/// Each muscle's freshness from two days before to two days after, the planned sessions counted. Every moment is the
+/// athlete's wall clock written as UTC, as the sessions are.
+nonisolated struct V1MuscleTimeline: Decodable, Equatable, Sendable {
+    struct Session: Decodable, Equatable, Sendable, Identifiable {
+        let id: String
+        let type: V1ActivityType
+        var title: String?
+        let at: String
+        let isPlanned: Bool
+        /// Hard sets on each muscle it loads.
+        let doses: [String: Double]
+    }
+
+    let now: String
+    let times: [String]
+    let freshness: [String: [Int]]
+    let sessions: [Session]
+    let halfLifeHours: [String: Double]
 }
 
 nonisolated struct V1MuscleFreshnessEntry: Decodable, Equatable, Sendable, Identifiable {

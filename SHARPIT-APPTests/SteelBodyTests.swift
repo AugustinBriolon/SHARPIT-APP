@@ -244,7 +244,7 @@ struct SteelBodyTests {
         store.aim(bedtime: nil)
         #expect(store.profile?.sleepBedtimeTargetMin == nil)
         #expect(store.sore.first?.id == "shoulders")
-        #expect(store.tired.map(\.muscle).first == "calves")
+        #expect(store.tired.map(\.muscle).first == "quads")
         #expect(store.factor(.recovery, isLong: true) != nil && store.factor(.fuel, isLong: true) == nil)
     }
 

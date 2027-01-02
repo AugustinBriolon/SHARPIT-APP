@@ -342,12 +342,33 @@ private actor SteelDemoFreshness: MuscleFreshnessServing {
     private var said: [String: Int] = [:]
 
     func muscleFreshnessData(trainingDayId: String, token _: String) async throws -> Data {
-        let muscles = [("calves", 42), ("quads", 74), ("hamstrings", 78), ("lats", 68), ("glutes", 96), ("pectorals", 100), ("abs", 100), ("delts", 92)]
-        let rows = muscles.map { name, computed in
-            let percent = said[name] ?? computed
-            return #"{"muscle":"\#(name)","freshnessPct":\#(percent),"state":"\#(percent < 50 ? "exhausted" : percent < 85 ? "fatigued" : "recovered")","lastLoadedAt":null,"overriddenAt":\#(said[name] == nil ? "null" : "\"now\"")}"#
+        // Two days of the athlete's own, a strength session then a ride, and the run planned this morning.
+        let doses: [(type: String, hours: Double, doses: [String: Double])] = [
+            ("SWIM", -61, ["lats": 1, "delts": 1.5, "triceps": 0.6, "upper back": 0.6]),
+            ("STRENGTH", -38, ["quads": 2.8, "glutes": 2.5, "delts": 2.8, "upper back": 2, "abs": 1.5, "calves": 1.5, "pectorals": 1.5, "triceps": 1.3, "biceps": 1, "hamstrings": 0.8, "traps": 0.5]),
+            ("BIKE", -15.75, ["quads": 1.4, "glutes": 1, "hamstrings": 0.6, "calves": 0.5]), ("RUN", 3.25, ["calves": 3.58, "quads": 3.07, "hamstrings": 2.15, "glutes": 1.79]),
+        ]
+        let big: Set<String> = ["quads", "glutes", "hamstrings", "lats", "pectorals", "upper back"]
+        let names = ["quads", "glutes", "upper back", "delts", "hamstrings", "calves", "abs", "triceps", "biceps", "traps", "lats"]
+        func percent(_ muscle: String, _ hours: Double) -> Int {
+            let half = big.contains(muscle) ? 30.0 : 20, start = hours >= 0 ? said[muscle].map { 10 - Double($0) / 10 } : nil
+            let left = doses.filter { $0.hours <= hours && (start == nil || $0.hours > 0) }.reduce(0) { $0 + ($1.doses[muscle] ?? 0) * pow(0.5, (hours - $1.hours) / half) }
+            return Int((100 - 10 * min(10, left + (start ?? 0) * pow(0.5, hours / half))).rounded())
         }
-        return Data(#"{"trainingDayId":"\#(trainingDayId)","muscles":[\#(rows.joined(separator: ",")),{"muscle":"biceps","freshnessPct":100,"state":"calibrating","lastLoadedAt":null}]}"#.utf8)
+        let now = try Date("\(TrainingDayId.today())T08:00:00Z", strategy: .iso8601)
+        func stamp(_ hours: Double) -> String { now.addingTimeInterval(hours * 3_600).formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
+        let moments = (Array(stride(from: -56.0, through: 64, by: 3)) + [0] + doses.flatMap { [$0.hours - 0.001, $0.hours] }).filter { $0 >= -56 }.sorted()
+        let rows = names.map { name in
+            let percent = percent(name, 0)
+            return #"{"muscle":"\#(name)","freshnessPct":\#(percent),"state":"\#(percent < 40 ? "exhausted" : percent < 80 ? "fatigued" : "recovered")","lastLoadedAt":null,"overriddenAt":\#(said[name] == nil ? "null" : "\"now\"")}"#
+        }
+        let curves = names.map { name in #""\#(name)":[\#(moments.map { "\(percent(name, $0))" }.joined(separator: ","))]"# }
+        let sessions = doses.map { dose in
+            #"{"id":"\#(dose.type)","type":"\#(dose.type)","title":null,"at":"\#(stamp(dose.hours))","isPlanned":\#(dose.hours > 0),"doses":{\#(dose.doses.map { "\"\($0)\":\($1)" }.joined(separator: ","))}}"#
+        }
+        let lives = names.map { #""\#($0)":\#(big.contains($0) ? 30 : 20)"# }
+        let timeline = #"{"now":"\#(stamp(0))","times":[\#(moments.map { "\"\(stamp($0))\"" }.joined(separator: ","))],"freshness":{\#(curves.joined(separator: ","))},"sessions":[\#(sessions.joined(separator: ","))],"halfLifeHours":{\#(lives.joined(separator: ","))}}"#
+        return Data(#"{"trainingDayId":"\#(trainingDayId)","muscles":[\#(rows.joined(separator: ",")),{"muscle":"forearms","freshnessPct":100,"state":"calibrating","lastLoadedAt":null}],"timeline":\#(timeline)}"#.utf8)
     }
 
     func setFreshness(muscle: String, freshnessPct: Int?, token _: String) async throws { said[muscle] = freshnessPct }
