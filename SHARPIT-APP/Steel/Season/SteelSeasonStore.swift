@@ -60,12 +60,12 @@ final class SteelSeasonStore {
     }
 
     private func readPlan() async {
-        // A read that failed keeps the plan already shown.
-        guard let token = try? await desk.tokenProvider(), let read = try? await plans.fetchActivePlan(token: token) else { return }
-        plan = read
+        guard let token = try? await desk.tokenProvider() else { return }
+        // A read that failed keeps the plan already shown; one that answers « none » is an answer. `try?` takes both for nil.
+        do { plan = try await plans.fetchActivePlan(token: token) } catch { return }
         hasReadPlan = true
         // A line under the season: without it the page says the rest.
-        guard read != nil else { return reach = nil }
+        guard plan != nil else { return reach = nil }
         if let short = try? await plans.fetchReach(token: token) { reach = short }
     }
 

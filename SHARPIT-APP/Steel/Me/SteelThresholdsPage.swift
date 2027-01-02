@@ -28,7 +28,7 @@ struct SteelThresholdsPage: View {
             }
             .disabled(!store.isRead)
             .padding(.top, SharpitSpacing.md)
-            SteelAsk(lead: String(localized: "Ton bassin fait"), word: athlete.defaultPoolLengthM.map { "\($0) m." } ?? String(localized: "combien ?"), choices: [25, 50].map { length in
+            SteelAsk(lead: String(localized: "Ton bassin fait"), word: athlete.defaultPoolLengthM.map { "\($0) m." } ?? String(localized: "combien ?"), choices: [25, 50].map { (length: Int) in
                 SteelChoice(title: "\(length) m", isChosen: athlete.defaultPoolLengthM == length) { store.set { $0.set(.defaultPoolLengthM, int: length) } }
             }, size: 19)
             .padding(.top, SharpitSpacing.md)

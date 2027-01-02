@@ -16,7 +16,7 @@ enum SteelSeasonDemo {
         return AnyView(SteelSeasonDemoPage(state: state))
     }
 
-    static func store() -> SteelSeasonStore {
+    static func store(plans: any TrainingPlanServing = SteelDemoPlans()) -> SteelSeasonStore {
         let activities = SteelDemoActivities(state: .season), plan = SteelDemoPlan(state: .week)
         let token: () async throws -> String = { "demo" }
         let desk = SteelSessionDesk(
@@ -25,7 +25,7 @@ enum SteelSeasonDemo {
         )
         return SteelSeasonStore(
             goals: GoalStore(client: SteelDemoGoals(), plannedSessionClient: plan, activityClient: activities, tokenProvider: token),
-            records: RecordsStore(client: SteelDemoRecords(), tokenProvider: token), plans: SteelDemoPlans(), desk: desk, modelContext: nil
+            records: RecordsStore(client: SteelDemoRecords(), tokenProvider: token), plans: plans, desk: desk, modelContext: nil
         )
     }
 }
