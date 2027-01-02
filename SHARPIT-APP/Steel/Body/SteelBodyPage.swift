@@ -142,15 +142,22 @@ struct SteelBodyPage: View {
                     }
                 }
                 aside(String(localized: "Zones sensibles")) { store.leaf = .zones } content: {
-                    // One that no longer hurts is on its own page; a posture does not hurt.
-                    let sore = store.sore.filter { $0.severity != 0 && !$0.isTrait }
-                    if sore.isEmpty { said(String(localized: "Rien ne fait mal")) }
-                    ForEach(sore.prefix(3)) { zone in
-                        gauge(zone.bodyPart ?? zone.title, zone.severity.map { "\($0)/10" } ?? "") { SteelPainDots(severity: zone.severity ?? 0) }
+                    // All that is followed: said empty because nothing hurt, it read as nothing known (the athlete, 2027-01-02).
+                    let followed = SteelFollowed(store.sore)
+                    ForEach(followed.pains.prefix(3)) { zone in
+                        let severity = zone.severity ?? 0
+                        gauge(zone.title, severity > 0 ? "\(severity)/10" : SteelZoneWords.state(zone)) { SteelPainDots(severity: severity) }
                     }
+                    if let traits = followed.traits { said(traits) }
+                    if store.sore.isEmpty { said(store.zones.zones == nil ? zonesMissing : String(localized: "Rien ne fait mal")) }
                 }
             }
         }
+    }
+
+    /// Not read yet is never « nothing ».
+    private var zonesMissing: String {
+        if case .failed = store.zones.phase { String(localized: "Je n’arrive pas à les lire") } else { String(localized: "Je lis tes zones") }
     }
 
     /// What stands beside the body, on the sky itself; whole, it opens its page.

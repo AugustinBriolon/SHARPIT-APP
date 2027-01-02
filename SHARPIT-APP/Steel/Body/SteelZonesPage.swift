@@ -30,6 +30,22 @@ enum SteelZoneWords {
     }
 }
 
+/// What Santé says of the open places: each pain, felt or quiet, and how many postures.
+struct SteelFollowed {
+    let pains: [V1SensitiveZone]
+    let traits: String?
+
+    init(_ open: [V1SensitiveZone]) {
+        pains = open.filter { !$0.isTrait }
+        let traits = open.filter(\.isTrait)
+        self.traits = switch traits.count {
+        case 0: nil
+        case 1: traits[0].title
+        default: traits.allSatisfy { $0.category == "POSTURE" } ? String(localized: "\(traits.count) postures") : String(localized: "\(traits.count) postures et raideurs")
+        }
+    }
+}
+
 /// The sore places pinned on the body: the pains kept an eye on, the postures, which are none, and those healed (mock-up
 /// chosen by the athlete, 2027-01-02, `docs/adr/0130`).
 struct SteelZonesPage: View {

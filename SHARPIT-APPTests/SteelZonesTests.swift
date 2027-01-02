@@ -56,6 +56,15 @@ struct SteelZonesTests {
         #expect(SteelZoneLight(try zone()) == .calm)
     }
 
+    @Test func santeNamesWhatIsFollowedEvenWhenNothingHurts() throws {
+        let posture = { (id: String) in try self.zone(id, category: "POSTURE", severity: 5) }
+        let followed = SteelFollowed([try posture("a"), try posture("b"), try zone("quiet")])
+        #expect(followed.pains.map(\.id) == ["quiet"])
+        #expect(followed.traits?.contains("2") == true)
+        #expect(SteelFollowed([try posture("a")]).traits == "Zone", "One alone is named")
+        #expect(SteelFollowed([]).traits == nil)
+    }
+
     @Test func onlyTheFirstSentenceOfAVerdictIsSaid() {
         #expect(SteelZoneWords.first("Très courant. Rien à corriger.") == "Très courant.")
         #expect(SteelZoneWords.first("Une seule phrase.") == "Une seule phrase.")

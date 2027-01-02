@@ -67725,6 +67725,38 @@
           }
         }
       }
+    },
+    "%lld postures" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld postures"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld postures"
+          }
+        }
+      }
+    },
+    "%lld postures et raideurs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld postures and stiff spots"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld postures et raideurs"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
