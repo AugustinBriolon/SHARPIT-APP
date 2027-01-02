@@ -216,6 +216,23 @@ nonisolated final class SteelHumanMesh: @unchecked Sendable {
         return SIMD3<Float>(Float(at.load(as: Int16.self)), Float(at.load(fromByteOffset: 2, as: Int16.self)), Float(at.load(fromByteOffset: 4, as: Int16.self))) * Self.step
     }
 
+    /// Where a place of the body is seen in the picture, and how near the eye it is: under nothing, it is on the far side.
+    nonisolated static func seen(_ place: SIMD3<Float>, in size: CGSize, turned angle: Float, zoom: SteelHumanZoom = .init()) -> (at: CGPoint, near: Float) {
+        let uniforms = uniforms(turned: angle, zoom: zoom, size: size), near = place.z * uniforms.turn.x - place.x * uniforms.turn.y
+        let across = place.x * uniforms.turn.x + place.z * uniforms.turn.y
+        let at = SIMD2(across, place.y) * uniforms.scale / (1 - near / eye) + uniforms.shift
+        return (CGPoint(x: Double(at.x + 1) / 2 * size.width, y: Double(1 - at.y) / 2 * size.height), near)
+    }
+
+    /// Closer, with these places in the middle.
+    nonisolated static func zoom(on places: [SIMD3<Float>], by scale: Double, in size: CGSize, turned angle: Float) -> SteelHumanZoom {
+        guard !places.isEmpty, size.width > 0, size.height > 0 else { return .init() }
+        var zoom = SteelHumanZoom(scale: scale)
+        let middle = seen(places.reduce(.zero, +) / Float(places.count), in: size, turned: angle, zoom: zoom).at
+        zoom.shift = [-(middle.x / size.width * 2 - 1), -(1 - middle.y / size.height * 2)]
+        return zoom
+    }
+
     /// The body's point seen at a point of the picture: the nearest to the eye among those under the finger.
     func point(at touch: CGPoint, in size: CGSize, turned angle: Float, zoom: SteelHumanZoom = .init()) -> Int? {
         let uniforms = Self.uniforms(turned: angle, zoom: zoom, size: size)
@@ -395,7 +412,10 @@ final class SteelHumanLayerView: UIView {
     fileprivate func step(at time: CFTimeInterval) {
         let passed = last == 0 ? 1 / 60 : min(0.1, time - last)
         last = time
-        if turntable?.advance(by: passed) != nil { isStale = true }
+        if let angle = turntable?.advance(by: passed) {
+            isStale = true
+            turntable?.onTurn?(angle)
+        }
         guard isStale else {
             idle += 1
             if idle > 10, turntable?.isHeld != true { link?.isPaused = true }

@@ -39051,22 +39051,6 @@
         }
       }
     },
-    "Rien à suivre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to track"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien à suivre"
-          }
-        }
-      }
-    },
     "Rien à surveiller" : {
       "localizations" : {
         "en" : {
@@ -58576,22 +58560,6 @@
         }
       }
     },
-    "%@, depuis le %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, since %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, depuis le %@"
-          }
-        }
-      }
-    },
     "%@, le labo attend %@" : {
       "localizations" : {
         "en" : {
@@ -58880,22 +58848,6 @@
         }
       }
     },
-    "Au dernier point," : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last time,"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Au dernier point,"
-          }
-        }
-      }
-    },
     "Au repos, tu brûles" : {
       "localizations" : {
         "en" : {
@@ -59004,22 +58956,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que ton corps peut prendre"
-          }
-        }
-      }
-    },
-    "Ce que ton plan en fait" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What your plan does with it"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que ton plan en fait"
           }
         }
       }
@@ -59516,22 +59452,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "J’apprends ton rythme, encore quelques nuits."
-          }
-        }
-      }
-    },
-    "La séance :" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The session:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La séance :"
           }
         }
       }
@@ -60912,22 +60832,6 @@
         }
       }
     },
-    "adapté ma séance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adapted my session"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adapté ma séance"
-          }
-        }
-      }
-    },
     "agitée." : {
       "localizations" : {
         "en" : {
@@ -61152,22 +61056,6 @@
         }
       }
     },
-    "continué pareil" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "carried on"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "continué pareil"
-          }
-        }
-      }
-    },
     "c’est guéri ?" : {
       "localizations" : {
         "en" : {
@@ -61232,22 +61120,6 @@
         }
       }
     },
-    "dû arrêter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "had to stop"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dû arrêter"
-          }
-        }
-      }
-    },
     "et %lld autres" : {
       "localizations" : {
         "en" : {
@@ -61260,22 +61132,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "et %lld autres"
-          }
-        }
-      }
-    },
-    "fait quoi ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "did what?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "fait quoi ?"
           }
         }
       }
@@ -62060,22 +61916,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "à écrire"
-          }
-        }
-      }
-    },
-    "ça va comment ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "how is it?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ça va comment ?"
           }
         }
       }
@@ -87388,6 +87228,486 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En forme, avant %@ de %@."
+          }
+        }
+      }
+    },
+    "%lld sur 10 le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld out of 10 on %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sur 10 le %@"
+          }
+        }
+      }
+    },
+    "Adaptée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapted"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adaptée"
+          }
+        }
+      }
+    },
+    "Arrêtée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêtée"
+          }
+        }
+      }
+    },
+    "Guérie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Healed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guérie."
+          }
+        }
+      }
+    },
+    "Jamais au-dessus de %lld sur 10 depuis le %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never above %1$lld out of 10 since %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais au-dessus de %lld sur 10 depuis le %@."
+          }
+        }
+      }
+    },
+    "L’aider" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aider"
+          }
+        }
+      }
+    },
+    "Pareil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As planned"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pareil"
+          }
+        }
+      }
+    },
+    "Posture et mobilité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posture and mobility"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posture et mobilité"
+          }
+        }
+      }
+    },
+    "Quand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand"
+          }
+        }
+      }
+    },
+    "Si tu veux t’en occuper" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you want to work on it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu veux t’en occuper"
+          }
+        }
+      }
+    },
+    "Si ça change, touche l’endroit sur ton corps." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If that changes, touch the spot on your body."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si ça change, touche l’endroit sur ton corps."
+          }
+        }
+      }
+    },
+    "Sous surveillance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Being watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous surveillance"
+          }
+        }
+      }
+    },
+    "Ta douleur dans le temps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your pain over time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta douleur dans le temps"
+          }
+        }
+      }
+    },
+    "Ta posture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your posture"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta posture"
+          }
+        }
+      }
+    },
+    "Voir le programme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the programme"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir le programme"
+          }
+        }
+      }
+    },
+    "au dernier point, le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at the last check-in, on %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "au dernier point, le %@"
+          }
+        }
+      }
+    },
+    "calme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quiet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "calme"
+          }
+        }
+      }
+    },
+    "calme depuis le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quiet since %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "calme depuis le %@"
+          }
+        }
+      }
+    },
+    "derrière" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at the back"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "derrière"
+          }
+        }
+      }
+    },
+    "guérie le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "healed on %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "guérie le %@"
+          }
+        }
+      }
+    },
+    "mobilité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mobility"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mobilité"
+          }
+        }
+      }
+    },
+    "posture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "posture"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "posture"
+          }
+        }
+      }
+    },
+    "programme en cours, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "programme under way, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "programme en cours, %@"
+          }
+        }
+      }
+    },
+    "rien à réparer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nothing to fix"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rien à réparer"
+          }
+        }
+      }
+    },
+    "un programme, si tu veux" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a programme, if you want"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un programme, si tu veux"
+          }
+        }
+      }
+    },
+    "À zéro depuis le %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At zero since %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À zéro depuis le %@."
+          }
+        }
+      }
+    },
+    "Ça fait mal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It hurts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ça fait mal"
+          }
+        }
+      }
+    },
+    "Ça ne fait pas mal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It does not hurt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ça ne fait pas mal."
+          }
+        }
+      }
+    },
+    "Ta mobilité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your mobility"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta mobilité"
+          }
+        }
+      }
+    },
+    "Rien ne fait mal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing hurts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ne fait mal"
           }
         }
       }

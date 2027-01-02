@@ -5,7 +5,7 @@ import SwiftUI
 /// A made-up body: a short night, tired calves, a knee on the mend, a year of heart.
 enum SteelBodyDemo {
     private static let leaves: [SteelDemo: SteelBodyLeaf] = [
-        .slept: .sleep, .recovered: .recovery, .strained: .effort, .fresh: .muscles, .sore: .zones, .hurting: .hurt, .aching: .zone("knee"),
+        .slept: .sleep, .recovered: .recovery, .strained: .effort, .fresh: .muscles, .sore: .zones, .hurting: .hurt, .aching: .zone(UserDefaults.standard.string(forKey: "SharpitSteelZone") ?? "knee"),
         .weight: .marker(.weight), .pulse: .marker(.restingHr), .walking: .marker(.steps), .aged: .age, .blood: .blood, .bleeding: .bloodImport, .shared: .share,
     ]
 
@@ -29,6 +29,10 @@ enum SteelBodyDemo {
                     client: SteelDemoNight(), tokenProvider: { "demo" }
                 ) { _ in }
             })
+        }
+        // With `-SharpitSteelBare 0` (or 3.14), the body alone, turned so: what mock-ups are drawn on.
+        if state == .fresh, let turned = UserDefaults.standard.string(forKey: "SharpitSteelBare").flatMap(Float.init) {
+            return AnyView(SteelHuman(muscles: [], shape: .man, turntable: SteelTurntable(facing: turned)) { _ in }.frame(height: 620).frame(maxHeight: .infinity).steelPage())
         }
         guard state == .checking || leaves[state] != nil else { return nil }
         return AnyView(SteelBodyDemoPage(leaf: leaves[state]))
@@ -375,7 +379,7 @@ private actor SteelDemoFreshness: MuscleFreshnessServing {
 }
 
 private actor SteelDemoZones: SensitiveZoneServing {
-    private var levels: [Int] = [3, 4, 5, 5, 4, 4, 3, 2, 1, 2, 1, 0, 0]
+    private var levels: [Int] = [5, 3, 2, 1, 0, 1, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 1, 2, 3, 1, 0, 0, 0, 0, 1, 0, 0, 0]
     private var status = "ACTIVE"
     private var isGone = false
     private var isFollowing = true
@@ -384,12 +388,12 @@ private actor SteelDemoZones: SensitiveZoneServing {
 
     func sensitiveZonesData(token _: String) async throws -> Data {
         let timeline = levels.enumerated().reversed().map { index, level in
-            let day = SteelSeasonDemo.day((index - levels.count + 1) * 4).toAPI
-            return #"{"id":"r\#(index)","date":"\#(day)","kind":"reading","label":"\#(level)/10","severity":\#(level),"moment":"\#(index.isMultiple(of: 2) ? "WAKING" : "AFTER")"\#(index == 9 ? #","comment":"Gêne en fin de sortie longue""# : "")}"#
+            let day = SteelSeasonDemo.day((index - levels.count + 1) * 5).toAPI
+            return #"{"id":"r\#(index)","date":"\#(day)","kind":"reading","label":"\#(level)/10","severity":\#(level),"moment":"\#(index.isMultiple(of: 2) ? "WAKING" : "AFTER")"\#(index == 30 ? #","comment":"Gêne en fin de sortie longue""# : "")}"#
         }.joined(separator: ",")
-        func zone(_ id: String, _ title: String, _ part: String, _ side: String, _ severity: Int, _ strategy: String, _ label: String, _ detail: String, status: String = "ACTIVE", more: String = "") -> String {
+        func zone(_ id: String, _ title: String, _ part: String, _ side: String, _ severity: Int, _ strategy: String, _ label: String, _ detail: String, status: String = "ACTIVE", category: (String, String) = ("PAIN", "Douleur"), more: String = "") -> String {
             #"""
-            {"id":"\#(id)","title":"\#(title)","category":"PAIN","categoryLabel":"Douleur","bodyPart":"\#(part)","side":"\#(side)","sideLabel":null,"status":"\#(status)","statusLabel":"Active",
+            {"id":"\#(id)","title":"\#(title)","category":"\#(category.0)","categoryLabel":"\#(category.1)","bodyPart":"\#(part)","side":"\#(side)","sideLabel":null,"status":"\#(status)","statusLabel":"Active",
              "severity":\#(severity),"affectsTraining":true,"startDate":"\#(SteelSeasonDemo.day(-61).toAPI)","strategy":"\#(strategy)","strategyLabel":"\#(label)","strategyDetail":"\#(detail)"\#(more)}
             """#
         }
@@ -399,8 +403,8 @@ private actor SteelDemoZones: SensitiveZoneServing {
         {"bodyParts":["Pied","Cheville","Tendon d'Achille","Mollet","Tibia","Genou","Quadriceps","Ischio","Adducteurs","Hanche","Fessier","Psoas","Bassin","Lombaires","Dos","Abdominaux","Pectoraux","Trapèzes","Épaule","Bras","Coude","Poignet","Cou"],
          "recentSessions":[{"id":"a1","kind":"activity","title":"Tempo 40 min","type":"RUN","date":"\#(APIDate.wallClock(SteelSeasonDemo.day(-1)))"}],
          "zones":[\#(isGone ? "" : knee + ",")
-          \#(zone("shoulders", SteelDemo.said("Épaules enroulées"), "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.", more: isFollowing ? #","programme":\#(SteelProgrammeDemo.followed)"# : "")),
-          \#(zone("hips", SteelDemo.said("Bassin"), "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.", more: isConfirming ? #","programme":\#(SteelProgrammeDemo.confirming(isDone: isConfirmed))"# : "")),
+          \#(zone("shoulders", SteelDemo.said("Épaules enroulées"), "Épaule", "BILATERAL", 5, "correct", "À corriger", "Ton renfo du mercredi y travaille.", category: ("POSTURE", "Posture"), more: isFollowing ? #","programme":\#(SteelProgrammeDemo.followed)"# : "")),
+          \#(zone("hips", SteelDemo.said("Bassin"), "Bassin", "NA", 2, "correct", "À corriger", "Ta mobilité y travaille.", category: ("POSTURE", "Posture"), more: isConfirming ? #","programme":\#(SteelProgrammeDemo.confirming(isDone: isConfirmed))"# : "")),
           \#(zone("thigh", "Biceps fémoral", "Ischio", "RIGHT", 0, "none", "Sans effet", "", status: "RESOLVED", more: #","resolvedAt":"\#(SteelSeasonDemo.day(-79).toAPI)""#))]}
         """#.utf8)
     }

@@ -1,67 +1,146 @@
 import SwiftUI
 
-/// The sore places on the body, the one that asks first, and those behind.
+/// What is said of a sore place.
+enum SteelZoneWords {
+    /// Under its name on the body.
+    static func state(_ zone: V1SensitiveZone) -> String {
+        if zone.isTrait { return zone.category == "MOBILITY" ? String(localized: "mobilité") : String(localized: "posture") }
+        guard let severity = zone.severity, severity > 0 else { return String(localized: "calme") }
+        return String(localized: "\(severity) sur 10")
+    }
+
+    /// « calme depuis le 20 décembre », « 3 sur 10 le 2 janvier ».
+    static func lately(_ zone: V1SensitiveZone, _ past: SteelZonePast) -> String {
+        guard let last = past.last else { return state(zone) }
+        if last.severity > 0 { return String(localized: "\(last.severity) sur 10 le \(SteelSeasonWords.day(last.date))") }
+        return past.lastFelt.map { String(localized: "calme depuis le \(SteelSeasonWords.day($0.date))") } ?? String(localized: "calme")
+    }
+
+    /// The two lines of a place's own page.
+    static func said(_ zone: V1SensitiveZone, _ past: SteelZonePast) -> (title: String, note: String?) {
+        if zone.isResolved { return (zone.resolvedAt.map { String(localized: "Guérie le \(SteelSeasonWords.day($0)).") } ?? String(localized: "Guérie."), nil) }
+        let ceiling = past.ceiling.map { $0.most == 0 ? String(localized: "À zéro depuis le \(SteelSeasonWords.day($0.since)).") : String(localized: "Jamais au-dessus de \($0.most) sur 10 depuis le \(SteelSeasonWords.day($0.since)).") }
+        guard let severity = zone.severity else { return (zone.statusLabel, nil) }
+        return severity == 0 ? (String(localized: "Ça ne fait pas mal."), ceiling) : (String(localized: "\(severity) sur 10"), past.last.map { String(localized: "au dernier point, le \(SteelSeasonWords.day($0.date))") })
+    }
+
+    /// The first sentence of a programme's verdict: what it is worth knowing before anything else.
+    static func first(_ verdict: String) -> String {
+        verdict.range(of: ". ").map { String(verdict[..<$0.lowerBound]) + "." } ?? verdict
+    }
+}
+
+/// The sore places pinned on the body: the pains kept an eye on, the postures, which are none, and those healed (mock-up
+/// chosen by the athlete, 2027-01-02, `docs/adr/0130`).
 struct SteelZonesPage: View {
     let store: SteelBodyStore
     let open: SteelOpener
 
+    /// Where it hurts, touched on the body, or still to say.
+    private struct Hurt: Identifiable {
+        let spot: SteelBodySpot?
+        var id: String { "\(spot?.part ?? "")\(spot?.side ?? "")" }
+    }
+
     @State private var inner: SteelBodyLeaf?
+    @State private var hurt: Hurt?
+    @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
 
     var body: some View {
-        let sore = store.sore
-        SteelLeaf(small: String(localized: "Zones sensibles")) {
-            sentence(sore).padding(.top, SharpitSpacing.xs)
-            SteelBodyFigure(marks: sore.flatMap { SteelBodySpot.marks(part: $0.bodyPart, side: $0.side, level: SteelBodyMark.level(ofPain: $0.severity)) })
-                .frame(height: 380).padding(.top, SharpitSpacing.xs)
-            ForEach(sore) { row($0, value: $0.severity.map { "\($0)" } ?? "", note: $0.strategyLabel) }.padding(.top, SharpitSpacing.xxs)
-            SteelSoftButton(String(localized: "J’ai mal quelque part"), symbol: "plus") { inner = .hurt }
-                .padding(.top, SharpitSpacing.md)
-            healed.padding(.top, SharpitSpacing.xl)
-            Text("Indicateur Sharpit pour adapter tes séances, pas un avis médical.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
+        let open = store.sore, pains = open.filter { !$0.isTrait }, traits = open.filter(\.isTrait), healed = store.zones.zones?.resolved ?? []
+        let felt = pains.first { ($0.severity ?? 0) > 0 }
+        SteelLeaf(small: String(localized: "Zones sensibles"), width: .wide, sky: felt.map { SteelZoneLight($0).sky } ?? .hike) {
+            SteelSides(lift: SharpitSpacing.xl) {
+                SteelPinnedBody(zones: open, offered: store.zones.zones?.bodyParts ?? [], shape: SteelHumanShape(store.sex, chosen: shape)) { inner = .zone($0.id) } touched: { spot in
+                    // A place already followed opens; another one is declared.
+                    if let spot, let known = open.first(where: { $0.bodyPart == spot.part && ($0.side == spot.side || ["BILATERAL", "NA"].contains($0.side)) }) { inner = .zone(known.id) } else { hurt = Hurt(spot: spot) }
+                }
+                .frame(height: 440)
+                sentence(felt)
+            } trailing: {
+                if !pains.isEmpty { watched(pains) }
+                if !traits.isEmpty { postures(traits) }
+                if !healed.isEmpty {
+                    SteelPart(title: String(localized: "Guéries")) {
+                        ForEach(healed) { zone in row(zone, note: zone.resolvedAt.map { String(localized: "guérie le \(SteelSeasonWords.day($0))") }) }
+                    }
+                }
+                Text("Indicateur Sharpit pour adapter tes séances, pas un avis médical.").font(SteelType.caption).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xl)
+            }
         }
-        .steelPush(item: $inner.only { $0 != .hurt }) { leaf in
-            SteelBodyLeafPage(store: store, leaf: leaf, open: open)
-        }
-        .steelSheet(item: $inner.only { $0 == .hurt }) { leaf in
-            SteelBodyLeafPage(store: store, leaf: leaf, open: open)
-        }
+        .steelPush(item: $inner) { SteelBodyLeafPage(store: store, leaf: $0, open: self.open) }
+        .steelSheet(item: $hurt) { SteelHurtPage(store: store, zone: nil, spot: $0.spot) }
         .task { await store.zones.load() }
     }
 
-    @ViewBuilder
-    private func sentence(_ sore: [V1SensitiveZone]) -> some View {
-        if let asking = sore.first(where: { $0.resolutionSuggested || $0.followUpQuestion != nil }) ?? sore.first {
-            SteelWordFlow {
-                SteelSentence(asking.title + ",", size: 26)
-                if let severity = asking.severity {
-                    SteelPainWord(severity: severity, size: 26) { level in Task { await store.zones.checkin(asking, ZoneCheckinDraft(severity: level)) } }
-                } else {
-                    GlassWord(String(localized: "ça va comment ?")) { inner = .zone(asking.id) }
+    private func sentence(_ felt: V1SensitiveZone?) -> some View {
+        VStack(spacing: SharpitSpacing.xxs) {
+            if store.zones.zones == nil, case .failed(let message) = store.zones.phase {
+                Text("Je n’arrive pas à les lire").font(SteelType.font(26, weight: .semibold, relativeTo: .title)).tracking(-0.5)
+                Text(message).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate)
+                GlassWord(String(localized: "réessayer ?"), size: 16) { Task { await store.zones.load() } }
+            } else if store.zones.zones == nil {
+                Text("Je lis tes zones").font(SteelType.font(26, weight: .semibold, relativeTo: .title)).tracking(-0.5)
+            } else {
+                Text(felt.map { "\($0.title), \(SteelZoneWords.state($0))" } ?? String(localized: "Rien ne te fait mal.")).font(SteelType.font(26, weight: .semibold, relativeTo: .title)).tracking(-0.5)
+                Text(felt?.followUpQuestion ?? String(localized: "Si ça change, touche l’endroit sur ton corps.")).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate)
+            }
+        }
+        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.sm)
+    }
+
+    private func watched(_ pains: [V1SensitiveZone]) -> some View {
+        SteelPart(title: String(localized: "Sous surveillance")) {
+            ForEach(pains) { zone in
+                let past = SteelZonePast(zone)
+                Button { inner = .zone(zone.id) } label: {
+                    VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(zone.title).font(SteelType.font(16, weight: .medium))
+                                Text(zone.resolutionSuggested ? String(localized: "c’est guéri ?") : SteelZoneWords.lately(zone, past)).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+                            }
+                            Spacer(minLength: SharpitSpacing.xs)
+                            SteelPoint()
+                        }
+                        SteelZoneString(past: past)
+                    }
+                    .multilineTextAlignment(.leading).padding(.vertical, SharpitSpacing.sm).contentShape(.rect)
                 }
+                .buttonStyle(.sharpitPressable)
             }
-        } else if case .failed(let message) = store.zones.phase {
-            SteelWordFlow {
-                SteelSentence(String(localized: "Je n’arrive pas à les lire,"), size: 26)
-                GlassWord(String(localized: "réessayer ?")) { Task { await store.zones.load() } }
-            }
-            Text(message).font(SteelType.label).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.sm)
-        } else {
-            SteelSentence(store.zones.zones == nil ? String(localized: "Je lis tes zones") : String(localized: "Rien ne te fait mal."), size: 26)
         }
     }
 
-    @ViewBuilder
-    private var healed: some View {
-        let healed = store.zones.zones?.resolved ?? []
-        if !healed.isEmpty {
-            SteelHead(title: String(localized: "Guéries")).padding(.bottom, 4)
-            ForEach(healed) { row($0, value: $0.resolvedAt.map(SteelBodyWords.shortDay) ?? "", note: nil) }
+    private func postures(_ traits: [V1SensitiveZone]) -> some View {
+        let isPosture = traits.allSatisfy { $0.category == "POSTURE" }
+        return SteelPart(title: isPosture ? String(localized: "Ta posture") : String(localized: "Posture et mobilité"), trailing: isPosture ? String(localized: "rien à réparer") : nil) {
+            ForEach(traits) { zone in
+                Button { inner = .zone(zone.id) } label: {
+                    HStack(spacing: 14) {
+                        SteelZoneCoin(zone: zone, shape: SteelHumanShape(store.sex, chosen: shape))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(zone.title).font(SteelType.font(16, weight: .medium))
+                            if let note = help(zone) { Text(note).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
+                        }
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                        SteelPoint()
+                    }
+                    .padding(.vertical, SharpitSpacing.xs).contentShape(.rect)
+                    .overlay(alignment: .bottom) { CliniqueDivider() }
+                }
+                .buttonStyle(.sharpitPressable)
+            }
         }
     }
 
-    private func row(_ zone: V1SensitiveZone, value: String, note: String?) -> some View {
-        Button { inner = .zone(zone.id) } label: { SteelItem(zone.title, value, note: note, opens: true) }
-            .buttonStyle(.plain)
+    /// The programme followed, or that there is one.
+    private func help(_ zone: V1SensitiveZone) -> String? {
+        zone.programme.map { programme in programme.phase.map { String(localized: "programme en cours, \($0.title.lowercasedFirst)") } ?? programme.name } ?? (zone.proposals.isEmpty ? nil : String(localized: "un programme, si tu veux"))
+    }
+
+    private func row(_ zone: V1SensitiveZone, note: String?) -> some View {
+        Button { inner = .zone(zone.id) } label: { SteelItem(zone.title, note: note, opens: true) }.buttonStyle(.sharpitPressable)
     }
 }
 
@@ -84,7 +163,7 @@ struct SteelPainWord: View {
     }
 }
 
-/// One sore place: how it goes, what the plan does with it, and what was said of it.
+/// One place: close up on the body, what it was through time, what the plan does with it, and what may help.
 struct SteelZonePage: View {
     let store: SteelBodyStore
     let id: String
@@ -95,29 +174,33 @@ struct SteelZonePage: View {
     @State private var isDeleting = false
     /// The programme opened over the zone, by its id.
     @State private var shown: String?
+    @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
     @Environment(\.dismiss) private var dismiss
 
     private var zone: V1SensitiveZone? { store.zones.zone(id) }
+    /// A posture's own name is written large on its page.
+    private var name: String? { zone.map { !$0.isTrait || $0.isResolved ? $0.title : $0.category == "POSTURE" ? String(localized: "Ta posture") : String(localized: "Ta mobilité") } }
 
     var body: some View {
-        SteelLeaf(small: small) {
+        SteelLeaf(small: name ?? String(localized: "Zone sensible"), sky: zone.map { SteelZoneLight($0).sky }) {
             if let zone {
-                sentence(zone).steelHead(choices(zone)).padding(.top, SharpitSpacing.xs)
+                let past = SteelZonePast(zone)
+                SteelZoneClose(part: zone.bodyPart, side: zone.side, light: SteelZoneLight(zone), shape: SteelHumanShape(store.sex, chosen: shape)).steelHead(choices(zone))
+                head(zone, past)
                 if !zone.bodyPartRecognized {
                     Text("Zone non reconnue : le plan ne peut pas vérifier qu'il l'épargne. Choisis-la sur le corps pour qu'il le fasse.")
                         .font(SteelType.note).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.sm)
                 }
-                curve(zone)
+                if !zone.isTrait { SteelZoneString(past: past, height: 104).padding(.top, SharpitSpacing.md) }
                 if !zone.isResolved { healing(zone) }
-                programme(zone)
-                plan(zone).padding(.top, SharpitSpacing.xl)
+                if zone.isTrait { programme(zone); plan(zone) } else if zone.isResolved { programme(zone) } else { plan(zone); programme(zone) }
                 notes(zone)
             } else {
                 SteelSentence(String(localized: "Cette zone n’est plus suivie."), size: 26).padding(.top, SharpitSpacing.xs)
             }
         } action: {
-            if zone?.isResolved == false {
-                Button("Faire le point") { isChecking = true }.buttonStyle(.steelCold)
+            if let zone, !zone.isResolved, !zone.isTrait {
+                Button("Faire le point") { isChecking = true }.buttonStyle(.steelTempered)
             } else {
                 Spacer(minLength: 0)
             }
@@ -139,38 +222,24 @@ struct SteelZonePage: View {
         .task { if store.zones.zones == nil { await store.zones.load() } }
     }
 
-    private var small: String {
-        guard let zone else { return String(localized: "Zone sensible") }
-        return String(localized: "\(zone.title), depuis le \(SteelSeasonWords.day(zone.startDate))")
-    }
-
-    private func sentence(_ zone: V1SensitiveZone) -> some View {
-        SteelWordFlow {
-            if let resolved = zone.resolvedAt, zone.isResolved {
-                SteelSentence(String(localized: "Guérie le \(SteelSeasonWords.day(resolved))."), size: 26)
-            } else if let severity = zone.severity {
-                SteelSentence(zone.readings.last.map { Calendar.current.isDateInToday($0.date) } == true ? String(localized: "Aujourd’hui,") : String(localized: "Au dernier point,"), size: 26)
-                SteelPainWord(severity: severity) { level in Task { await store.zones.checkin(zone, ZoneCheckinDraft(severity: level)) } }
-            } else {
-                SteelSentence(zone.statusLabel + ".", size: 26)
-            }
+    /// A pain says how it goes; a posture what it is worth knowing, never a figure.
+    private func head(_ zone: V1SensitiveZone, _ past: SteelZonePast) -> some View {
+        let said = SteelZoneWords.said(zone, past), verdict = (zone.programme ?? (zone.proposals.count == 1 ? zone.proposals.first : nil)).map { SteelZoneWords.first($0.verdict) }
+        let isTrait = zone.isTrait && !zone.isResolved
+        return VStack(spacing: SharpitSpacing.xxs) {
+            Text(isTrait ? zone.title : said.title).font(SteelType.font(26, weight: .semibold, relativeTo: .title)).tracking(-0.5)
+            if let note = isTrait ? verdict : said.note { Text(note).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate) }
         }
+        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity).padding(.top, SharpitSpacing.xxs)
+        .accessibilityElement(children: .combine)
     }
 
     private func choices(_ zone: V1SensitiveZone) -> [SteelChoice] {
-        [SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { isEditing = true }]
-            + ZoneStatusAction.available(for: zone.status).map { action in SteelChoice(title: action.label) { Task { await store.zones.setStatus(zone, to: action.rawValue) } } }
+        (zone.isTrait && !zone.isResolved ? [SteelChoice(title: String(localized: "Faire le point"), symbol: "checkmark.circle") { isChecking = true }] : [])
+            + [SteelChoice(title: String(localized: "Modifier"), symbol: "pencil") { isEditing = true }]
+            + ZoneStatusAction.available(for: zone.status).map { action in SteelChoice(title: action.label, symbol: action.symbol) { Task { await store.zones.setStatus(zone, to: action.rawValue) } } }
             + (zone.isResolved ? [SteelChoice(title: String(localized: "Ça revient"), symbol: "arrow.uturn.backward") { Task { await store.zones.setStatus(zone, to: ZoneStatusAction.resume.rawValue) } }] : [])
             + [SteelChoice(title: String(localized: "Supprimer"), isDestructive: true) { isDeleting = true }]
-    }
-
-    @ViewBuilder
-    private func curve(_ zone: V1SensitiveZone) -> some View {
-        let readings = zone.readings
-        if readings.count > 1, let first = readings.first, let last = readings.last {
-            SteelCurve(values: readings.compactMap(\.severity).map(Double.init), ink: .copper, aim: Double(SensitiveZoneOptions.painThreshold)).frame(height: 140).padding(.top, SharpitSpacing.lg)
-            SteelEnds(from: SteelBodyWords.shortDay(first.date), to: SteelBodyWords.shortDay(last.date)).padding(.top, SharpitSpacing.xxs)
-        }
     }
 
     /// Asked once the readings say it, never decided for the athlete.
@@ -189,42 +258,100 @@ struct SteelZonePage: View {
     @ViewBuilder
     private func programme(_ zone: V1SensitiveZone) -> some View {
         if let followed = zone.programme {
-            SteelHead(title: String(localized: "Ton programme")).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
-            row(followed, note: followed.mustSee.map(SteelProgrammeWords.mustSee) ?? followed.phase.map { "\($0.title), \(SteelProgrammeWords.rhythm($0))" })
+            SteelPart(title: String(localized: "Ton programme")) { steps(followed, current: followed.phase?.key) }
+        } else if zone.proposals.count == 1, let only = zone.proposals.first {
+            if zone.isTrait { SteelPart(title: String(localized: "Si tu veux t’en occuper")) { steps(only, current: nil) } } else {
+                SteelPart(title: String(localized: "L’aider")) {
+                    Button { shown = only.id } label: { SteelItem(only.name, note: only.phases.map(\.title.lowercasedFirst).joined(separator: ", "), opens: true) }.buttonStyle(.sharpitPressable)
+                }
+            }
         } else if !zone.proposals.isEmpty {
-            SteelHead(title: String(localized: "Ça ressemble à quoi ?")).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
-            ForEach(zone.proposals) { row($0, note: nil) }
+            SteelPart(title: String(localized: "Ça ressemble à quoi ?")) {
+                ForEach(zone.proposals) { one in
+                    Button { shown = one.id } label: { SteelItem(one.name, opens: true) }.buttonStyle(.sharpitPressable)
+                }
+            }
         }
     }
 
-    private func row(_ programme: V1Programme, note: String?) -> some View {
-        Button { shown = programme.id } label: {
-            SteelItem(name: programme.name, note: note) { SteelPoint() }
+    /// The phases as steps: the one under way is filled, the others wait.
+    private func steps(_ programme: V1Programme, current: String?) -> some View {
+        let ink = SteelInk.posture.color
+        return VStack(spacing: SharpitSpacing.md) {
+            if let why = programme.mustSee { Text(SteelProgrammeWords.mustSee(why)).font(SteelType.font(16)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
+            HStack(alignment: .top, spacing: SharpitSpacing.xs) {
+                ForEach(Array(programme.phases.enumerated()), id: \.element.id) { index, phase in
+                    let isCurrent = phase.key == current
+                    VStack(spacing: 2) {
+                        Text("\(index + 1)").font(SteelType.font(16, weight: .semibold)).foregroundStyle(isCurrent ? .white : SharpitColor.slate).frame(width: 44, height: 44)
+                            .background { if isCurrent { Circle().fill(ink) } else { Circle().strokeBorder(ink.opacity(0.6), style: StrokeStyle(lineWidth: 2, dash: [4, 3.5])) } }
+                            .padding(.bottom, 5)
+                        Text(phase.title).font(SteelType.font(14, weight: .semibold))
+                        Text(SteelProgrammeWords.rhythm(phase)).font(SteelType.caption).foregroundStyle(SharpitColor.slate)
+                    }
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+                }
+            }
+            SteelSoftButton(String(localized: "Voir le programme")) { shown = programme.id }
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity).padding(.top, SharpitSpacing.md)
     }
 
     private func plan(_ zone: V1SensitiveZone) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SteelHead(title: String(localized: "Ce que ton plan en fait"))
-            Text(zone.strategyLabel).font(SteelType.font(16, weight: .medium)).tracking(-0.4)
-            Text([zone.strategyDetail, ZoneAlarmReadout.sentence(zone.alarm)].compactMap(\.self).joined(separator: " ")).font(SteelType.label).lineSpacing(2).foregroundStyle(SharpitColor.slate).fixedSize(horizontal: false, vertical: true)
-            if let ahead = SensitiveZoneReadout.upcoming(zone.upcomingSessionsLoading) { Text(ahead).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+        SteelPart(title: String(localized: "Ton plan")) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text([zone.strategyDetail.isEmpty ? zone.strategyLabel : zone.strategyDetail, ZoneAlarmReadout.sentence(zone.alarm)].compactMap(\.self).joined(separator: " ")).font(SteelType.font(16)).lineSpacing(2)
+                if let ahead = SensitiveZoneReadout.upcoming(zone.upcomingSessionsLoading) { Text(ahead).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+            }
+            .fixedSize(horizontal: false, vertical: true).padding(.top, SharpitSpacing.xs)
         }
     }
 
     @ViewBuilder
     private func notes(_ zone: V1SensitiveZone) -> some View {
         if !zone.timeline.isEmpty {
-            SteelHead(title: String(localized: "Tes points")).padding(.top, SharpitSpacing.xl).padding(.bottom, 4)
-            ForEach(zone.timeline.prefix(12)) { entry in
-                SteelItem(ZoneAlarmReadout.when(entry).replacingOccurrences(of: " · ", with: ", "), entry.kind == .reading ? entry.severity.map { "\($0)" } ?? "" : entry.label, note: entry.comment)
+            SteelPart(title: String(localized: "Tes points")) {
+                ForEach(zone.timeline.prefix(12)) { entry in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Circle().fill(entry.severity.map { zone.isTrait ? SteelZoneLight.trait.color : $0 > 0 ? SteelZoneLight.felt($0).color : SteelZoneLight.calm.color } ?? SharpitColor.slate).frame(width: 10, height: 10)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(SteelSeasonWords.day(entry.date)).font(SteelType.font(16, weight: .medium))
+                            if let said = [PainMoment.from(entry.moment)?.label.lowercasedFirst, entry.sessionTitle].compactMap(\.self).nonEmpty?.joined(separator: ", ") { Text(said).font(SteelType.caption).foregroundStyle(SharpitColor.slate) }
+                            if let comment = entry.comment { Text(comment).font(SteelType.note).foregroundStyle(SharpitColor.slate) }
+                        }
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(entry.kind == .reading ? entry.severity.map { "\($0)" } ?? "" : entry.label).font(SteelType.font(16, weight: .semibold)).monospacedDigit()
+                    }
+                    .padding(.vertical, 11)
+                    .overlay(alignment: .bottom) { CliniqueDivider() }
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
     }
 }
 
-/// A point on a sore place: how much, when, and what it stopped.
+private extension Array {
+    var nonEmpty: Self? { isEmpty ? nil : self }
+}
+
+/// An answer touched: the one given is filled.
+struct SteelReply: View {
+    let name: String
+    let isGiven: Bool
+    let give: () -> Void
+
+    var body: some View {
+        Button(action: give) {
+            Text(name).font(SteelType.font(16, weight: isGiven ? .semibold : .medium)).lineLimit(1).padding(.horizontal, 15).frame(minHeight: 44).contentShape(.capsule)
+                .foregroundStyle(isGiven ? SharpitColor.card : SharpitColor.foreground)
+                .background { if isGiven { Capsule().fill(SharpitColor.foreground) } }
+        }
+        .buttonStyle(.plain).steelGlass().accessibilityAddTraits(isGiven ? .isSelected : [])
+    }
+}
+
+/// A point on a sore place: how much, when, and what it stopped. The place takes the colour of the pain.
 struct SteelCheckPage: View {
     let zones: SensitiveZonesStore
     let zone: V1SensitiveZone
@@ -236,6 +363,7 @@ struct SteelCheckPage: View {
     @State private var isSaving = false
     @State private var isKept = false
     @State private var isWriting = false
+    @AppStorage(SteelHumanShape.key) private var shape = SteelHumanShape.man
     @Environment(\.dismiss) private var dismiss
 
     init(zones: SensitiveZonesStore, zone: V1SensitiveZone) {
@@ -255,37 +383,31 @@ struct SteelCheckPage: View {
         _draft = State(initialValue: start)
     }
 
+    private var light: SteelZoneLight { (draft.severity ?? 0) > 0 ? .felt(draft.severity ?? 0) : .calm }
+
     var body: some View {
-        SteelLeaf(small: zone.title) {
-            SteelBodyFigure(marks: SteelBodySpot.marks(part: zone.bodyPart, side: zone.side, level: SteelBodyMark.level(ofPain: draft.severity))).frame(height: 340)
-            // A sentence a line: its glass word never waits for it on the next one.
-            SteelWordFlow {
-                SteelSentence(String(localized: "Ça fait"), size: 26)
-                SteelPainWord(severity: draft.severity ?? 0, end: ",") { draft.severity = $0 }
-                GlassMenu((draft.moment?.label.lowercasedFirst ?? String(localized: "quand ?")) + (draft.moment == nil ? "" : "."), choices: PainMoment.allCases.map { moment in
-                    SteelChoice(title: moment.label, isChosen: moment == draft.moment) { withAnimation(.snappy) { draft.pick(moment, recent: sessions) } }
-                })
-            }
-            .padding(.top, SharpitSpacing.sm)
-            if draft.moment?.followsASession == true, let session = draft.session {
-                SteelWordFlow {
-                    SteelSentence(String(localized: "La séance :"), size: 26)
-                    GlassMenu(session.title + ".", choices: sessions.map { recent in
+        SteelLeaf(small: zone.title, sky: light.sky) {
+            SteelZoneClose(part: zone.bodyPart, side: zone.side, light: light, shape: shape, height: 280)
+            SteelStepTrack(name: String(localized: "Ça fait mal"), words: (0...10).map { String(localized: "\($0) sur 10") }, value: $draft.severity, hues: [0, 2, 4, 7, 10].map { $0 == 0 ? SteelZoneLight.calm.color : SteelZoneLight.felt($0).color })
+                .padding(.top, SharpitSpacing.sm)
+            asked(String(localized: "Quand")) {
+                ForEach(PainMoment.allCases) { moment in
+                    SteelReply(name: moment.label, isGiven: moment == draft.moment) { withAnimation(.snappy) { draft.pick(moment == draft.moment ? nil : moment, recent: sessions) } }
+                }
+                if draft.moment?.followsASession == true, let session = draft.session {
+                    GlassMenu(session.title, size: 16, choices: sessions.map { recent in
                         SteelChoice(title: recent.title, effect: SteelSeasonWords.day(recent.date), isChosen: recent.id == session.id) { draft.session = recent }
                     })
                 }
-                .padding(.top, SharpitSpacing.xs)
             }
-            SteelWordFlow {
-                SteelSentence(String(localized: "J’ai"), size: 26)
-                GlassMenu(impact, choices: Self.impacts.map { choice in
-                    SteelChoice(title: choice.said.capitalizedFirst, isChosen: choice.value.rawValue == draft.functionalImpact) { withAnimation(.snappy) { draft.functionalImpact = choice.value.rawValue } }
-                })
+            asked(String(localized: "Ta séance")) {
+                ForEach(Self.impacts, id: \.value) { impact in
+                    let isGiven = impact.value.rawValue == draft.functionalImpact
+                    SteelReply(name: impact.said, isGiven: isGiven) { withAnimation(.snappy) { draft.functionalImpact = isGiven ? nil : impact.value.rawValue } }
+                }
+                SteelReply(name: "✏️  " + (draft.comment.isEmpty ? String(localized: "Un mot") : draft.comment), isGiven: false) { isWriting = true }
+                    .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu as senti"), text: $draft.comment, isLong: true) }
             }
-            .padding(.top, SharpitSpacing.xs)
-            GlassWord(draft.comment.isEmpty ? String(localized: "Ajouter un mot") : draft.comment, size: 16) { isWriting = true }
-                .steelPopover(isPresented: $isWriting) { SteelTextPanel(prompt: String(localized: "Ce que tu as senti"), text: $draft.comment, isLong: true) }
-                .padding(.top, SharpitSpacing.lg)
             if let error = zones.saveError { Text(error).font(SteelType.note).foregroundStyle(SharpitColor.slate).padding(.top, SharpitSpacing.md) }
         } action: {
             Button("Noter") { save() }.buttonStyle(.steelTempered).disabled(isSaving)
@@ -293,11 +415,17 @@ struct SteelCheckPage: View {
         .sharpitDoneSeal(isKept)
     }
 
-    private static let impacts: [(value: ZoneCheckinImpact, said: String)] = [
-        (.unchanged, String(localized: "continué pareil")), (.adapted, String(localized: "adapté ma séance")), (.stopped, String(localized: "dû arrêter")),
-    ]
+    private func asked(_ title: String, @ViewBuilder _ answers: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: SharpitSpacing.xs) {
+            Text(title).font(SteelType.font(16, weight: .medium))
+            SteelWordFlow(gap: 8) { answers() }
+        }
+        .padding(.top, SharpitSpacing.md)
+    }
 
-    private var impact: String { Self.impacts.first { $0.value.rawValue == draft.functionalImpact }.map { $0.said + "." } ?? String(localized: "fait quoi ?") }
+    private static let impacts: [(value: ZoneCheckinImpact, said: String)] = [
+        (.unchanged, String(localized: "Pareil")), (.adapted, String(localized: "Adaptée")), (.stopped, String(localized: "Arrêtée")),
+    ]
 
     private func save() {
         isSaving = true
@@ -326,9 +454,12 @@ struct SteelHurtPage: View {
     @State private var unread: String?
     @Environment(\.dismiss) private var dismiss
 
-    init(store: SteelBodyStore, zone: V1SensitiveZone?) {
+    init(store: SteelBodyStore, zone: V1SensitiveZone?, spot: SteelBodySpot? = nil) {
         (self.store, self.zone) = (store, zone)
-        _draft = State(initialValue: zone.map { SensitiveZoneDraft(zone: $0, offered: store.zones.zones?.bodyParts ?? []) } ?? .newReport())
+        var draft = zone.map { SensitiveZoneDraft(zone: $0, offered: store.zones.zones?.bodyParts ?? []) } ?? .newReport()
+        // Touched on the page before: it is already said.
+        if let spot { (draft.bodyPart, draft.side, draft.severity) = (spot.part, spot.side, 4) }
+        _draft = State(initialValue: draft)
     }
 
     private var parts: [String] { store.zones.zones?.bodyParts ?? [] }

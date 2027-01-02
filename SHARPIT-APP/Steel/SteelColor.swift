@@ -22,6 +22,8 @@ nonisolated enum SteelInk: CaseIterable, Sendable {
     case sky
     /// Food.
     case flame
+    /// A posture: the blue of sleep without its night, whose stars are its own.
+    case posture
     case hike, slate
 
     var color: Color {
@@ -33,7 +35,7 @@ nonisolated enum SteelInk: CaseIterable, Sendable {
         case .gold: SportHue.bike
         case .rose: SharpitColor.zone5
         case .moss: SharpitColor.pillarRecovery
-        case .sky: SharpitColor.pillarSleep
+        case .sky, .posture: SharpitColor.pillarSleep
         case .flame: SharpitColor.pillarNutrition
         case .hike: SportHue.hike
         case .slate: SharpitColor.slate

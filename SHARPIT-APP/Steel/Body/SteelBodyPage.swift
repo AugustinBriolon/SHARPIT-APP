@@ -142,9 +142,9 @@ struct SteelBodyPage: View {
                     }
                 }
                 aside(String(localized: "Zones sensibles")) { store.leaf = .zones } content: {
-                    // One that no longer hurts is on its own page.
-                    let sore = store.sore.filter { $0.severity != 0 }
-                    if sore.isEmpty { said(String(localized: "Rien à suivre")) }
+                    // One that no longer hurts is on its own page; a posture does not hurt.
+                    let sore = store.sore.filter { $0.severity != 0 && !$0.isTrait }
+                    if sore.isEmpty { said(String(localized: "Rien ne fait mal")) }
                     ForEach(sore.prefix(3)) { zone in
                         gauge(zone.bodyPart ?? zone.title, zone.severity.map { "\($0)/10" } ?? "") { SteelPainDots(severity: zone.severity ?? 0) }
                     }

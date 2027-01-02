@@ -121,6 +121,8 @@ nonisolated struct V1SensitiveZone: Decodable, Equatable, Identifiable, Hashable
     let proposals: [V1Programme]
 
     var isResolved: Bool { status == "RESOLVED" }
+    /// A posture or a stiffness: worked on if one wants to, never a pain.
+    var isTrait: Bool { SensitiveZoneOptions.isCorrective(category) }
 
     /// « Genou · Gauche », or the category when no region was given.
     var place: String {

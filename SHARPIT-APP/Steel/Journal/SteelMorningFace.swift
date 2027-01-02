@@ -231,6 +231,8 @@ struct SteelStepTrack: View {
     let name: String
     let words: [String]
     @Binding var value: Int?
+    /// What its length is worth, from one end to the other; nil in one plain yellow.
+    var hues: [Color]?
     @State private var isHeld = false
     @State private var width: CGFloat = 1
 
@@ -247,7 +249,12 @@ struct SteelStepTrack: View {
                 Capsule().fill(SharpitColor.slate.opacity(0.18)).frame(height: 26)
                 ForEach(words.indices, id: \.self) { step in Circle().fill(SharpitColor.slate.opacity(0.75)).frame(width: 6, height: 6).offset(x: place(step) - 3) }
                 if let value {
-                    Capsule().fill(LinearGradient(colors: SteelMorningFace.glow, startPoint: .top, endPoint: .bottom)).frame(width: place(value) + Self.inset, height: 26).transition(.opacity)
+                    Group {
+                        if let hues { Rectangle().fill(LinearGradient(colors: hues, startPoint: .leading, endPoint: .trailing)) } else { Rectangle().fill(LinearGradient(colors: SteelMorningFace.glow, startPoint: .top, endPoint: .bottom)) }
+                    }
+                    .frame(width: width, height: 26)
+                    .mask(alignment: .leading) { Capsule().frame(width: place(value) + Self.inset) }
+                    .transition(.opacity)
                     SteelGrip(isHeld: isHeld).offset(x: place(value) - 15).transition(.scale.combined(with: .opacity))
                 }
             }

@@ -41,7 +41,7 @@ nonisolated struct SteelBodySpot: Equatable, Sendable {
     func place(on mesh: SteelHumanMesh) -> SIMD3<Float> { mesh.place(point) }
 
     /// Seen from behind only.
-    func isBehind(on mesh: SteelHumanMesh) -> Bool { place(on: mesh).z < -0.055 }
+    func isBehind(on mesh: SteelHumanMesh) -> Bool { place(on: mesh).z < SteelZoneLight.behind }
 
     /// The place a finger means: the nearest one to what it touched on the body.
     static func nearest(to touched: SIMD3<Float>, among spots: [SteelBodySpot], on mesh: SteelHumanMesh) -> SteelBodySpot? {

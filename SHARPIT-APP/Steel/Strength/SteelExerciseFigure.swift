@@ -236,6 +236,8 @@ final class SteelTurntable {
     var isHeld: Bool { grabbed != nil }
     /// Said at each touch, for a figure whose clock has stopped.
     var onTouch: (() -> Void)?
+    /// Said at each new angle, for what is pinned to the figure to follow it.
+    var onTurn: ((Float) -> Void)?
 
     /// A full turn takes about a screen and a half.
     private static let reach: Float = 0.0105
