@@ -70,8 +70,6 @@ private struct SteelPages: View {
     @State private var isWarming = true
     /// The tab the coach was opened from.
     @State private var cameFrom = ShellTab.today
-    /// The missed session the adapter was opened for: said settled once the plan has changed.
-    @State private var catchUp: PlanCatchUp?
 
     @Environment(ShellRouter.self) private var router
     @Environment(SharpitToastCenter.self) private var toasts: SharpitToastCenter?
@@ -183,7 +181,7 @@ private struct SteelPages: View {
         _day = State(initialValue: day)
         _bodily = State(initialValue: SteelBodyStore(
             day: day, services: body ?? SteelBodyServices(
-                recovery: sharpit, today: sharpit, adaptation: sharpit as? any AdaptationServing, nutrition: sharpit, wellness: wellness, dataDays: sharpit as? any DataDaysServing, activities: activities
+                recovery: sharpit, adaptation: sharpit as? any AdaptationServing, nutrition: sharpit, wellness: wellness, activities: activities
             ),
             tokenProvider: tokenProvider, modelContext: modelContext
         ))
@@ -255,11 +253,6 @@ private struct SteelPages: View {
             router.pendingActivityId = nil
             push(.done(doneStore(id)))
         }
-        .onChange(of: router.planFocusDay, initial: true) { _, day in
-            guard let day else { return }
-            router.planFocusDay = nil
-            plan.selectedOffset = plan.offset(forWeekContaining: day)
-        }
         // Once this week is read, or cannot be: most are in it.
         .onChange(of: isReadingWeek ? nil : router.pendingPlannedSessionId, initial: true) { _, id in
             guard let id else { return }
@@ -316,12 +309,6 @@ private struct SteelPages: View {
             guard let asked else { return }
             router.pendingCatchUp = nil
             adapt(asked.focus())
-            catchUp = asked
-        }
-        .onChange(of: router.pendingTravelConflict, initial: true) { _, conflict in
-            guard let conflict else { return }
-            router.pendingTravelConflict = nil
-            adapt(PlanTripAdaptation.focus(for: conflict))
         }
         .onChange(of: router.pendingMorningCheck, initial: true) { _, check in
             guard let check else { return }
@@ -458,7 +445,6 @@ private struct SteelPages: View {
     }
 
     private func prepareAdapter(_ focus: String) {
-        catchUp = nil
         offer.cancel()
         offer.adjustment.reset()
         offer.adjustment.focus = focus
@@ -685,11 +671,7 @@ private struct SteelPages: View {
         switch sheet {
         case .adapter:
             SteelSheetRoot {
-                SteelAdjustPage(store: offer.adjustment) {
-                    catchUp?.markSettled()
-                    catchUp = nil
-                    router.noteCalendarChanged()
-                }
+                SteelAdjustPage(store: offer.adjustment) { router.noteCalendarChanged() }
             }
         case .generator:
             SteelSheetRoot { SteelFillPage(store: generation) { router.noteCalendarChanged() } }

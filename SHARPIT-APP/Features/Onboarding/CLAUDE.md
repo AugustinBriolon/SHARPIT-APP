@@ -48,8 +48,7 @@ hand-off as Settings › Sources, but offers nothing for MyFitnessPal, which the
 (`docs/adr/0013`, `docs/adr/0010`). Debug builds open the wizard on in-memory
 services with the `-SharpitOnboardingDemo` launch argument (`OnboardingDemoHost`).
 
-The page is one page: the header's tick dial (`SharpitTickGauge`, animatable, so it sweeps from step
-to step) and the step's title stay put, and only the content under them slides in from the side the
+The page is one page: the header's dial and the step's title stay put, and only the content under them slides in from the side the
 athlete is heading. The dial's thumb shows from the first step, at its start, with the position
 (« 1 / 10 ») inside the arc. A choice is seen by its fill — no haptic, no symbol
 animates (a wiggle on every tile read as unfinished); triathlon is the app's own symbol
@@ -80,8 +79,7 @@ opens the sign-up drawer — the account is asked on a page that says why, never
 Corps. Confidentialité is switches: health (required), AI, Apple Intelligence where offered; the two
 documents are accepted by « Accepter et continuer », named and readable above it. Sources is switches
 throughout: an OAuth source's switch opens its sign-in, and unlinks when turned off. The first week's
-button reads « Garder cette semaine », and a free athlete's way out « Continuer gratuitement ». The
-welcome shows what SharpIt does as the paywall's rising loop (`ProPerkConveyor`).
+button reads « Garder cette semaine », and a free athlete's way out « Continuer gratuitement ».
 
 **The account last, a tap as an answer (`docs/adr/0059`, the athlete's call, 2026-12-13).** This
 replaces what is above where they differ. The path ends … Corps → Confidentialité → Compte → Sources →

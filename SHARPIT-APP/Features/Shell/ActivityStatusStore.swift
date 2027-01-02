@@ -170,18 +170,8 @@ final class ActivityStatusStore {
 
 /// `yyyy-MM-dd` in the athlete's own calendar, which is what the API stores.
 enum ActivityStatusDate {
-    nonisolated static func string(from date: Date, calendar: Calendar = .current) -> String {
-        APIDate.dayString(date, calendar: calendar)
-    }
-
     nonisolated static func date(from string: String, calendar: Calendar = .current) -> Date? {
         APIDate.day(string, calendar: calendar)
-    }
-
-    /// The date a freshly picked deadline starts on. A week out, because a mode ending
-    /// today would expire on the next read and read as an accident.
-    nonisolated static func defaultUntil(from now: Date = .now, calendar: Calendar = .current) -> Date {
-        calendar.date(byAdding: .day, value: 7, to: now) ?? now
     }
 
     nonisolated static func label(for day: String, calendar: Calendar = .current) -> String {

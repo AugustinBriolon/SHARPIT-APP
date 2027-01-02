@@ -137,7 +137,7 @@ nonisolated enum SteelFoodSignModel {
     static func pick(_ name: String) async -> String? {
         let session = LanguageModelSession(instructions: instructions)
         // Greedy: the same food always takes the same picture.
-        let answer = try? await session.respond(to: name, generating: SteelFoodPicture.self, options: GenerationOptions(sampling: .greedy)).content
+        let answer = try? await session.respond(to: name, generating: SteelFoodPicture.self, options: GenerationOptions(samplingMode: .greedy)).content
         return answer.flatMap { sign(for: $0.picture) }
     }
 }

@@ -15,10 +15,9 @@ struct SteelMusclesPage: View {
     private static let top = "muscles.top"
 
     private var read: [V1MuscleFreshnessEntry] { store.muscles.reading?.muscles ?? [] }
-    private var course: SteelMuscleCourse? { SteelMuscleCourse(store.muscles.reading?.timeline) }
 
     var body: some View {
-        let course = course, at = moment ?? openOn(course), muscles = at.flatMap { at in course?.entries(at: at, from: read) } ?? read
+        let course = store.muscleCourse, at = moment ?? openOn(course), muscles = at.flatMap { at in course?.entries(at: at, from: read) } ?? read
         ScrollViewReader { page in
             SteelLeaf(small: String(localized: "Tes muscles"), width: .wide, sky: .flame) {
                 SteelSides(lift: SharpitSpacing.xl) {

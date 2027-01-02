@@ -151,8 +151,6 @@ nonisolated struct CorpsMetric: Identifiable, Equatable, Sendable {
     let tone: CorpsTone
 
     var id: String { key.rawValue }
-
-    var formattedValue: String { CorpsReadout.format(value, for: key) }
 }
 
 /// Colour only for a semantic state (`docs/adr/0004`): a reading inside or outside a band.
@@ -407,38 +405,10 @@ nonisolated enum CorpsReadout {
 
 /// The biological age as Corps words it (SHARPIT ADR-045). Never framed as a medical age.
 enum BiologicalAgeReadout {
-    static let disclaimer = String(localized: "Estimation d'entraînement à partir de ta VO₂max, pas un diagnostic.")
     /// What the estimate needs (SHARPIT ADR-045), said when one is missing.
     static let requirements = String(localized: "Pour le calculer, il faut ta date de naissance, ton sexe et une VO₂max de moins de 90 jours (course ou vélo, lue sur ta montre).")
 
     static func years(_ value: Double) -> String {
         "\(Int(value.rounded()))"
-    }
-
-    /// `36 ans · 3 ans de moins`, or just the civil age when the two match.
-    static func comparison(_ age: V1BiologicalAge) -> String? {
-        guard let civil = age.chronologicalYears else { return nil }
-        let base = String(localized: "Âge civil \(Int(civil.rounded())) ans")
-        let gap = Int(civil.rounded()) - Int(age.years.rounded())
-        switch gap {
-        case 0: return base
-        case 1: return String(localized: "\(base) · 1 an de moins")
-        case -1: return String(localized: "\(base) · 1 an de plus")
-        case let years where years > 0: return String(localized: "\(base) · \(years) ans de moins")
-        default: return String(localized: "\(base) · \(-gap) ans de plus")
-        }
-    }
-
-    /// Younger than the civil age reads as recovery green; older is a caution, never a risk red.
-    /// « 4 ans de moins » — the gap alone, for the Santé hero's pill.
-    static func gap(_ age: V1BiologicalAge) -> String? {
-        guard let civil = age.chronologicalYears else { return nil }
-        switch Int(civil.rounded()) - Int(age.years.rounded()) {
-        case 0: return String(localized: "Comme ton âge civil")
-        case 1: return String(localized: "1 an de moins que ton âge civil")
-        case -1: return String(localized: "1 an de plus que ton âge civil")
-        case let years where years > 0: return String(localized: "\(years) ans de moins que ton âge civil")
-        case let years: return String(localized: "\(-years) ans de plus que ton âge civil")
-        }
     }
 }

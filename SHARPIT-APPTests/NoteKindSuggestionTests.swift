@@ -22,15 +22,6 @@ private let note = "Gêne au tendon d'Achille gauche depuis dimanche"
     #expect(!NoteKindSuggestionPolicy.shouldAsk(text: note, type: .note, isNew: true, preference: .on, isAvailable: true))
 }
 
-/// An eligible iPhone with Apple Intelligence off is told how to turn it on; an iPhone without it is
-/// promised nothing; a ready model shows the switch instead of a sentence.
-@Test func appleIntelligenceOffIsOfferedOnlyWhereTheIPhoneCanRunIt() {
-    #expect(OnDeviceSuggestionsCopy.pending(.notEnabled)?.contains("Réglages") == true)
-    #expect(OnDeviceSuggestionsCopy.pending(.downloading) != nil)
-    #expect(OnDeviceSuggestionsCopy.pending(.unsupported) == nil)
-    #expect(OnDeviceSuggestionsCopy.pending(.ready) == nil)
-}
-
 @Test func onlyAKindWithItsOwnFormIsSuggested() {
     #expect(NoteKindSuggestionPolicy.accepted(.injury, from: .note) == .injury)
     #expect(NoteKindSuggestionPolicy.accepted(.travel, from: .preference) == .travel)
@@ -40,7 +31,6 @@ private let note = "Gêne au tendon d'Achille gauche depuis dimanche"
     #expect(NoteKindSuggestionPolicy.accepted(nil, from: .note) == nil)
     for kind in NoteKindSuggestionPolicy.offered {
         #expect(!NoteKindSuggestionPolicy.headline(kind).isEmpty)
-        #expect(!NoteKindSuggestionPolicy.action(kind).isEmpty)
     }
 }
 
@@ -104,16 +94,6 @@ private struct SlowSuggester: NoteKindSuggesting {
     #expect(await suggester.counter.asked.count == 1)
     reader.clear()
     #expect(reader.kind == nil)
-}
-
-@Test func aNoteIsReadAheadEveryCoupleOfWordsNotAtEachOne() {
-    #expect(NoteKindReader.isWorthReadingAhead("Douleur au genou ", since: ""))
-    #expect(NoteKindReader.isWorthReadingAhead("Douleur au genou droit en descente.", since: "Douleur au genou"))
-    // One more word: the pause will read it, not a reading of its own.
-    #expect(!NoteKindReader.isWorthReadingAhead("Douleur au genou droit ", since: "Douleur au genou"))
-    // A word still being typed is never read ahead.
-    #expect(!NoteKindReader.isWorthReadingAhead("Douleur au genou droit en desc", since: ""))
-    #expect(!NoteKindReader.isWorthReadingAhead("", since: ""))
 }
 
 @MainActor

@@ -114,11 +114,6 @@ import Testing
     let goal = try JSONDecoder().decode(V1Goal.self, from: Data(json.utf8))
     #expect(goal.id == "goal_test_1")
     #expect(goal.createdAt != nil)
-
-    // Verify countdown text helper
-    if let cd = goal.countdownText {
-        #expect(cd.contains("jours restants") || cd.contains("J-") || cd.contains("Jour J") || cd.contains("passée"))
-    }
 }
 
 @Test func aReachedRaceCountsItsPreparationFromActivitiesWhenNoSessionIsTied() {

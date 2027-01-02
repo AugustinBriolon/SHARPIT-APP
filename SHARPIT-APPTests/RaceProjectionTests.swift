@@ -63,28 +63,11 @@ import Testing
         let now = try Date.fromAPI("2026-10-12T00:00:00.000Z")
         let readout = RaceProjectionReadout(try #require(try decodeGoal(fullProjection).projection), now: now)
         #expect(readout.trajectory.map(\.finishSec) == [21780, 21000, 20460])
-        #expect(readout.trajectoryLine == "−22 min en 8 semaines")
     }
 
     @Test func aLoneProjectionDrawsNoTrajectory() {
         let readout = RaceProjectionReadout(V1RaceProjection(finishSec: 3000, lowSec: 2900, highSec: 3100))
         #expect(readout.trajectory.isEmpty)
-        #expect(readout.trajectoryLine == nil)
-    }
-
-    @Test func trajectoryReadsSlowerAndStable() {
-        let start = Date(timeIntervalSince1970: 0)
-        let week = 604_800.0
-        let slower = RaceProjectionReadout(
-            V1RaceProjection(finishSec: 3300, lowSec: 3200, highSec: 3400, history: [.init(weekKey: "a", date: start, finishSec: 3000)]),
-            now: start.addingTimeInterval(week)
-        )
-        #expect(slower.trajectoryLine == "+5 min en 1 semaine")
-        let stable = RaceProjectionReadout(
-            V1RaceProjection(finishSec: 3010, lowSec: 2900, highSec: 3100, history: [.init(weekKey: "a", date: start, finishSec: 3000)]),
-            now: start.addingTimeInterval(3 * week)
-        )
-        #expect(stable.trajectoryLine == "stable en 3 semaines")
     }
 
     @Test func noProjectionOrNullReadsNil() throws {
@@ -123,7 +106,6 @@ import Testing
         #expect(readout.legs.map(\.sourceLabel) == [
             "valeur du profil", "valeur par défaut", "d'après tes courses récentes", "valeur par défaut", "d'après ton historique",
         ])
-        #expect(readout.legs[2].timeLabel == "2:55:00")
         #expect(abs(readout.legs.reduce(0) { $0 + $1.segment.fraction } - 1) < 0.0001)
     }
 
@@ -132,22 +114,6 @@ import Testing
         #expect(readout.delta == nil)
         #expect(readout.confidenceLabel == nil)
         #expect(readout.legs.isEmpty)
-    }
-
-    @Test func plannedSaysWhenItWasRecalculated() {
-        let frozen = RaceProjectionReadout(V1RaceProjection(finishSec: 21_912, lowSec: 21_000, highSec: 22_500, frozenAt: Date()))
-        let live = RaceProjectionReadout(V1RaceProjection(finishSec: 21_912, lowSec: 21_000, highSec: 22_500))
-        #expect(frozen.plannedVsActual(actualSeconds: 20_403) == "Prévu 6h05 · Réalisé 5h40")
-        #expect(live.plannedVsActual(actualSeconds: 20_403) == "Prévu (recalculé) 6h05 · Réalisé 5h40")
-    }
-
-    @Test func storeReadsTheServerProjectionForRacesOnly() throws {
-        let store = GoalStore(client: StubGoalClient(stubbedGoals: []), plannedSessionClient: nil, profileClient: nil, activityClient: nil, tokenProvider: { "t" })
-        let race = try decodeGoal(fullProjection)
-        #expect(store.raceProjection(for: try decodeGoal(nil)) == nil)
-        var metric = race
-        metric.kind = .metric
-        #expect(store.raceProjection(for: metric) == nil)
     }
 }
 

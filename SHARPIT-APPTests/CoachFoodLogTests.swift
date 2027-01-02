@@ -80,27 +80,6 @@ private func foodProposal(in message: CoachMessage) -> CoachFoodLogProposal? {
     #expect(patched["date"]?.string == "2026-10-08")
 }
 
-@Test func coachFoodLogReadyItemsParsesValidGrams() throws {
-    let item = try #require(CoachFoodLogProposal(part: foodPart())?.items.first)
-    let ready = CoachFoodLogProposal.readyItems(from: [("150", item)])
-    #expect(ready?.count == 1)
-    #expect(ready?[0].grams == 150)
-}
-
-@Test func coachFoodLogReadyItemsAcceptsFrenchDecimal() throws {
-    let item = try #require(CoachFoodLogProposal(part: foodPart())?.items.first)
-    let ready = CoachFoodLogProposal.readyItems(from: [("12,5", item)])
-    #expect(ready?[0].grams == 12.5)
-}
-
-@Test func coachFoodLogReadyItemsRejectsEmptyOrInvalid() throws {
-    let item = try #require(CoachFoodLogProposal(part: foodPart())?.items.first)
-    #expect(CoachFoodLogProposal.readyItems(from: [("", item)]) == nil)
-    #expect(CoachFoodLogProposal.readyItems(from: [("0", item)]) == nil)
-    #expect(CoachFoodLogProposal.readyItems(from: [("abc", item)]) == nil)
-    #expect(CoachFoodLogProposal.readyItems(from: [("9000", item)]) == nil)
-}
-
 @Test func coachFoodLogGramPresetsLeadWithPortionWhenDistinct() {
     let presets = CoachFoodLogProposal.gramPresets(proposedGrams: 175)
     #expect(presets.map(\.grams) == [175, 100, 200])
@@ -258,13 +237,4 @@ private let foodLogApplied: [JSONValue] = [
     } else {
         Issue.record("expected applied after retry, got \(String(describing: afterRetry.status))")
     }
-}
-
-@Test func coachFoodLogTotalSumsTheFiguresShown() {
-    let rice = CoachFoodLogProposal.Item(id: "0", name: "Riz", grams: 180, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3)
-    let chicken = CoachFoodLogProposal.Item(id: "1", name: "Poulet", grams: 150, kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6)
-    // 234 + 248 (247,5 shown whole): the total is the sum of the figures above it.
-    #expect(CoachFoodLogProposal.totalKcal(of: [("180", rice), ("150", chicken)]) == 482)
-    // An edited weight moves it; an unreadable one counts at the coach's weight.
-    #expect(CoachFoodLogProposal.totalKcal(of: [("100", rice), ("", chicken)]) == 378)
 }

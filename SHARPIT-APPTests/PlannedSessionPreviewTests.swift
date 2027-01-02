@@ -115,27 +115,6 @@ import UIKit
 
 // MARK: - Breakdown fetched for Today's line
 
-private func plannedItems() throws -> [V1PlannedSessionItem] {
-    let json = """
-    [
-      { "id": "a", "date": "2026-09-21T00:00:00.000Z", "title": "Vélo", "type": "BIKE",
-        "breakdown": { "steps": [], "derived": true, "warnings": [] } },
-      { "id": "b", "date": "2026-09-21T00:00:00.000Z", "title": "Renfo", "type": "STRENGTH",
-        "breakdown": { "steps": [{ "key": "s1", "label": "Squat", "detail": "4 × 8", "target": null, "repeat": 1, "notes": null }],
-                       "derived": false, "warnings": [] } }
-    ]
-    """
-    return try JSONDecoder().decode([V1PlannedSessionItem].self, from: Data(json.utf8))
-}
-
-/// Today's line carries no prescription; the drawer finds it among the day's sessions.
-@Test func theBreakdownOfTodaysLineIsFoundAmongTheDaysSessions() throws {
-    let sessions = try plannedItems()
-    #expect(PlannedSessionPreview.breakdown(of: "b", in: sessions)?.steps.map(\.label) == ["Squat"])
-    #expect(PlannedSessionPreview.breakdown(of: "a", in: sessions) == nil)
-    #expect(PlannedSessionPreview.breakdown(of: "missing", in: sessions) == nil)
-}
-
 @Test func theWarmUpAndStretchesTravelFromTheBreakdownIntoThePreview() throws {
     let json = #"""
     {"steps":[],"derived":true,"warnings":[],"routines":{
@@ -196,32 +175,6 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     #expect(card.brickChain == "Vélo → Course")
 }
 
-/// A strength line from Résumé carries its exercises, so « Lancer la séance » shows as the
-/// drawer opens rather than after a read of the plan.
-@Test func aTodayStrengthLineCanBeFollowedAtOnce() throws {
-    let json = """
-    {
-      "id": "ps-1", "kind": "planned", "title": "Muscu haut du corps", "subtitle": null,
-      "metrics": [], "plannedSessionId": "ps-1",
-      "strengthPrescription": { "version": 1, "sets": [{ "exercise": "Développé couché", "sets": 4, "reps": 8 }] }
-    }
-    """
-    let session = try JSONDecoder().decode(V1TodaySession.self, from: Data(json.utf8))
-    let card = SessionCardModel(
-        id: session.id,
-        kind: .planned,
-        title: session.title,
-        subtitle: session.subtitle,
-        metrics: session.metrics,
-        sport: "Musculation",
-        priority: true,
-        plannedSessionId: session.plannedSessionId,
-        strengthPrescription: session.strengthPrescription
-    )
-
-    #expect(PlannedSessionPreview(card: card).canFollowOnPhone)
-}
-
 @Test func aTodayLineFromAnOlderServerStillDecodes() throws {
     let json = #"{ "id": "s1", "kind": "planned", "title": "Seuil", "subtitle": null, "metrics": [] }"#
     let session = try JSONDecoder().decode(V1TodaySession.self, from: Data(json.utf8))
@@ -233,15 +186,7 @@ private func plannedItems() throws -> [V1PlannedSessionItem] {
     #expect(PlanAdapterReadout.apply(2) == "Appliquer les 2 changements")
 }
 
-@Test func aGeneratedWeekSaysItsTotalAndEachLine() {
-    let week = [
-        V1GeneratedSession(date: "2026-11-17", type: .run, intensity: "TEMPO", title: "Tempo", description: "", durationMin: 55, load: 68),
-        V1GeneratedSession(date: "2026-11-19", type: .strength, intensity: "ENDURANCE", title: "Gainage", description: "", durationMin: 35, load: 0),
-        V1GeneratedSession(date: "2026-11-20", type: .bike, intensity: "THRESHOLD", title: "Seuil", description: "", durationMin: 120, load: 85),
-    ]
-    #expect(GeneratedWeekReadout.detail(week[0]) == "55 min · charge 68")
-    #expect(GeneratedWeekReadout.detail(week[1]) == "35 min")
-    #expect(GeneratedWeekReadout.duration(120) == "2 h")
+@Test func aGeneratedWeekSaysHowManySessionsItAdds() {
     #expect(GeneratedWeekReadout.add(1) == "Ajouter 1 séance")
     #expect(GeneratedWeekReadout.add(4) == "Ajouter 4 séances")
 }

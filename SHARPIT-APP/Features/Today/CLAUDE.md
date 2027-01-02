@@ -16,7 +16,7 @@ reason if refused, and an accepted proposal reloads Résumé and bumps `calendar
 trip or constraint of the next 14 days whose sessions to do do not fit it — a pause, a sport off its
 list, or a key or hard session under « Allégé ». `TravelConflictCard` shows it under `PlanHorizonCard`
 (« Ton déplacement à Lyon bouscule ton plan », « 2 séances ne collent pas, du … ») and opens Plan's
-adapter with the trip said (`ShellRouter.openTravelConflict`, `docs/adr/0029`). The server reads it
+adapter with the trip said (`docs/adr/0029`). The server reads it
 again on every load, so the card leaves once the sessions fit; it has no « Ignorer ».
 
 **Activity status.** The mode chip in Today's toolbar writes `/api/activity-status` on every
@@ -32,7 +32,7 @@ touch. `TodayStore.select(day:)` names the page at once; the new day arrives fro
 (`/api/v1/today?trainingDayId=`, snapshot cached per day; any day read this launch,
 today included, opens at once from `DayReadCache` while the server answers behind, and a past day is
 not asked for again until a write or a pull-to-refresh); `selectedDayId` nil
-follows today, midnight included. The page returns to the top when the day changes (`.id` on the fold), the loading shape keeps the chips row, and Sommeil, Récupération, Nutrition and Régularité (`ShellRouter.openPlan(on:)`, read by Plan as `planFocusDay`) open on the day shown. A past day is read-only: no ressenti, no check-in invitation, and it never
+follows today, midnight included. The page returns to the top when the day changes (`.id` on the fold), the loading shape keeps the chips row, and Sommeil, Récupération, Nutrition and Régularité open on the day shown. A past day is read-only: no ressenti, no check-in invitation, and it never
 reaches the widgets.
 
 **Ressenti du jour.** The half-sheet (`RessentiDuJourSheet`) asks one thing: five named steps
@@ -56,7 +56,7 @@ then each leg and each transition as a line.
 **The rail reads the clock (SHARPIT ADR-138, the athlete's remarks, 2026-11-21).** The server places
 each beat of « Fil de la journée »: a meal at its foods' time (ADR-137), the coffee when it was noted,
 a session at its activity's start or else its plan's. Only a session done fills its dot
-(`V1DayTimelineEvent.isDoneSession`: the server's `state`, else « Faite » in the detail); a planned
+(the server's `state`); a planned
 one stays hollow — a green dot before the session read as done.
 
 *Question sheets open at their content's height

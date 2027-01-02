@@ -588,7 +588,7 @@ struct GuidedStrengthWorkoutView: View {
     /// The session's exercises as round pictures: the shown one larger in an ink ring, a done one
     /// ticked. Centred while they fit, scrolled — the shown one kept in sight — when they do not.
     /// How far the strip's ends dip below its middle, in points.
-    private static let stripArc: CGFloat = 30
+    nonisolated private static let stripArc: CGFloat = 30
     private static let stripItem: CGFloat = 56
     /// Room between two pictures: the ring, wider while the strip turns, never touches a neighbour.
     private static let stripSpacing: CGFloat = 10
@@ -646,7 +646,7 @@ struct GuidedStrengthWorkoutView: View {
             .overlay(Circle().strokeBorder(SharpitColor.divider, lineWidth: 1))
             .accessibilityHidden(true)
     }
-    private static let stripSpace = "exerciseStrip"
+    nonisolated private static let stripSpace = "exerciseStrip"
 
     private func exerciseStrip(selected: String) -> some View {
         // Always scrolled, with half the strip's width as margins: the first and the last exercise

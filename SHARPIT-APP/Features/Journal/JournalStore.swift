@@ -45,11 +45,8 @@ final class JournalStore {
     /// what the athlete just tapped would be worse than showing it unsaved.
     private(set) var saveFailure: String?
     private(set) var selectedDate: Date
-    private(set) var completedDayIds: Set<String> = []
     /// The answers this iPhone kept of the days before, as the page opened: what is taken together is read in them.
     @ObservationIgnored private(set) var keptAnswers: [[String: JournalFactorState]] = []
-    /// Which days hold an answer, read across the picker's history; nil without a data-days reader.
-    private let answeredDays: DataDaysMarker?
     /// The mood of the day's morning check-in, where the journal's mood actually lives: the
     /// journal row only echoes it when the check-in was made from the journal.
     private(set) var checkin: V1WellnessEntry?
@@ -72,18 +69,16 @@ final class JournalStore {
         trainingDayId: String = TrainingDayId.today(),
         saveDelay: Duration = .milliseconds(700),
         modelContext: ModelContext? = nil,
-        journalDays: (@Sendable (_ from: String, _ to: String, _ token: String) async throws -> [String])? = nil,
         checkin: (@Sendable (_ trainingDayId: String, _ token: String) async throws -> V1WellnessEntry?)? = nil
     ) {
         self.fetchCheckin = checkin
-        self.answeredDays = journalDays.map { DataDaysMarker(tokenProvider: tokenProvider, fetch: $0) }
         self.client = client
         self.tokenProvider = tokenProvider
         self.saveDelay = saveDelay
         self.modelContext = modelContext
         self.selectedDate = TrainingDayId.date(trainingDayId) ?? .now
         entry = V1DayJournalEntry(trainingDayId: trainingDayId)
-        loadCompletedDayIds()
+        loadKeptAnswers()
     }
 
     // MARK: Reading
@@ -243,11 +238,7 @@ final class JournalStore {
         let requested = entry.trainingDayId
         guard let read = try? await fetchCheckin(requested, token), requested == entry.trainingDayId else { return }
         checkin = read
-        updateCompletionState()
     }
-
-    /// Something was noted on the open day — on the journal row or in the morning check-in.
-    private var openDayHasAnswer: Bool { entry.hasAnyAnswer || checkin != nil }
 
     /// The trackables the athlete turned on, in catalogue order, then their own items.
     var visibleTrackables: [JournalTrackable] {
@@ -283,59 +274,24 @@ final class JournalStore {
         prefs.customItems.filter(\.enabled)
     }
 
-    /// True when there is nothing on screen at all. The checklist counts: an athlete who
-    /// enabled only derived lines has a journal to read, even with nothing to answer. A diet
-    /// draws no row on the day, so it does not count.
-    var hasNothingToShow: Bool {
-        !visibleTrackables.contains { $0.kind != .diet } && visibleCustomItems.isEmpty && checklist.isEmpty
-    }
-
     var moodLabel: String? {
         openDay.moodLabel
     }
 
     var trainingDayId: String { entry.trainingDayId }
 
-    // MARK: Date Navigation & Completion
+    // MARK: Date Navigation
 
-    private func loadCompletedDayIds() {
+    private func loadKeptAnswers() {
         guard let modelContext else { return }
         let descriptor = FetchDescriptor<JournalDaySnapshot>()
         guard let snapshots = try? modelContext.fetch(descriptor) else { return }
-        var ids: Set<String> = []
         for snapshot in snapshots {
             guard let data = snapshot.entryJSON,
                   let cachedEntry = try? JSONDecoder().decode(V1DayJournalEntry.self, from: data) else { continue }
             if cachedEntry.hasAnyAnswer {
-                ids.insert(snapshot.trainingDayId)
                 keptAnswers.append(cachedEntry.factors)
             }
-        }
-        completedDayIds = ids
-    }
-
-    /// Whether something was noted on `date`: the open day as it stands, then what the server
-    /// said, then what this iPhone saw. Nil while the day is unknown — the picker marks nothing
-    /// rather than claiming it empty.
-    func hasAnswer(on date: Date) -> Bool? {
-        let id = TrainingDayId.today(now: date)
-        // While the day is read its row is blank: what is already known of it stands instead.
-        if id == entry.trainingDayId, phase == .ready, !isReadingDay { return openDayHasAnswer }
-        if completedDayIds.contains(id) { return true }
-        return answeredDays?[id]
-    }
-
-    /// Reads the marks around `day` now, and the rest of the history on its own.
-    func markAnsweredDays(around day: Date = .now) async {
-        await answeredDays?.ensure(around: day)
-    }
-
-    private func updateCompletionState() {
-        answeredDays?.note(entry.trainingDayId, hasData: openDayHasAnswer)
-        if openDayHasAnswer {
-            completedDayIds.insert(entry.trainingDayId)
-        } else {
-            completedDayIds.remove(entry.trainingDayId)
         }
     }
 
@@ -389,7 +345,6 @@ final class JournalStore {
             await loadDerived(token: token)
             guard entry.trainingDayId == newDayId else { return }
             persistCache()
-            updateCompletionState()
             prefetchNeighbors(of: newDayId, token: token)
         } catch is CancellationError {
         } catch {
@@ -407,14 +362,12 @@ final class JournalStore {
 
     func cycle(factorId: String) {
         entry.factors[factorId] = entry.state(of: factorId).next
-        updateCompletionState()
         scheduleSave()
     }
 
     func set(factorId: String, to state: JournalFactorState) {
         guard entry.state(of: factorId) != state else { return }
         entry.factors[factorId] = state
-        updateCompletionState()
         scheduleSave()
     }
 
@@ -423,13 +376,7 @@ final class JournalStore {
     func apply(_ said: V1WellnessEntry) {
         checkin = said
         entry.moodLabel = said.moodLabel
-        updateCompletionState()
         scheduleSave()
-    }
-
-    /// Steps match the web's: one cup of coffee, one large glass.
-    func adjustCaffeine(by delta: Int) {
-        setCaffeine((entry.caffeineMg ?? 0) + delta)
     }
 
     func setCaffeine(_ mg: Int) {
@@ -442,7 +389,6 @@ final class JournalStore {
             isToday: entry.trainingDayId == TrainingDayId.today(),
             nowMinute: FoodEatenTime.minuteOfDay(.now)
         )
-        updateCompletionState()
         scheduleSave()
     }
 
@@ -464,29 +410,17 @@ final class JournalStore {
         return isToday ? nowMinute : kept
     }
 
-    func adjustHydration(by delta: Int) {
-        entry.hydrationMl = max(0, (entry.hydrationMl ?? 0) + delta)
-        updateCompletionState()
-        scheduleSave()
-    }
-
     func setHydration(_ ml: Int) {
         let clamped = max(0, ml)
         guard (entry.hydrationMl ?? 0) != clamped else { return }
         entry.hydrationMl = clamped
-        updateCompletionState()
         scheduleSave()
-    }
-
-    func adjustDriving(by delta: Int) {
-        setDriving((entry.drivingMinutes ?? 0) + delta)
     }
 
     func setDriving(_ minutes: Int) {
         let clamped = min(max(0, minutes), 1_440)
         guard entry.drivingMinutes != clamped else { return }
         entry.drivingMinutes = clamped
-        updateCompletionState()
         scheduleSave()
     }
 

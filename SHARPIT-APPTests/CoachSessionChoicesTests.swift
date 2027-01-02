@@ -87,10 +87,6 @@ import Testing
         #expect(subjects[1].context.prompt == CoachQuickAction.tiredOrHurt.prompt)
         #expect(subjects[1].sport == .bike)
     }
-
-    @Test func onlyTheSessionStartingPointsAskWhich() {
-        #expect(CoachQuickAction.allCases.filter { $0.picksASession } == [.adjustSession, .tiredOrHurt])
-    }
 }
 
 @Suite struct CoachSwipeTests {

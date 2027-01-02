@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One turn. The athlete's words lie in a shallow of the steel, on the right; the coach's are the page itself.
-struct SteelTurn: View, Equatable {
+struct SteelTurn: View, @MainActor Equatable {
     let store: SteelCoachStore
     let food: SteelFoodStore
     let message: CoachMessage
@@ -20,7 +20,7 @@ struct SteelTurn: View, Equatable {
         if message.role == .user { said } else { answered }
     }
 
-    nonisolated static func == (left: Self, right: Self) -> Bool {
+    static func == (left: Self, right: Self) -> Bool {
         left.message == right.message && left.isLast == right.isLast && left.answersPhoto == right.answersPhoto && (left.ask == nil) == (right.ask == nil)
     }
 

@@ -328,7 +328,7 @@ keep a hue (`RecoveryReadout.tone`). Session feeling is written in the web's wor
 
 Motion: `SharpitMotion.selection` for controls under the finger, `reveal` for a layout change,
 `arrival` for content coming onto a screen: a 0.24 s fade over 6 pt of rise, no spring
-(`.arrived(_:delay:)`; `.revealed(_:index:)` adds the capped `staggerDelay(index:)`). An arrival
+(`.arrived(_:delay:)`). An arrival
 never bounces, travels further or lands piece after piece — that read as cheap (the athlete's
 remark, 2026-11-18); a ring filling is the one thing that takes its time. A skeleton is the
 screen's own components drawn redacted over placeholder data (Résumé, the day screens, Activité),
@@ -337,7 +337,7 @@ fixed list keeps its names — Nutrition's four meals, a section's title — and
 read waits; a page left and opened again paints the answer kept on the iPhone on its first frame
 (`docs/adr/0038`). A Clinique button is felt under the finger (`CliniqueButtonStyle`: 0.97, `selection`), as a pressable
 tile is. A change that moves the layout rides `SharpitMotion.run` rather than jumping: the strength
-set in hand closing into its line, the map card growing for its legend. `SharpitTickGauge` is animatable: a score changed inside an animation sweeps the ticks. A day or a week turned to — a swipe, the calendar, « Aujourd'hui » — opens at its top, at once, never
+set in hand closing into its line, the map card growing for its legend. A day or a week turned to — a swipe, the calendar, « Aujourd'hui » — opens at its top, at once, never
 at the depth the previous one was read to (`scrollsToTop(whenChanged:)` on Résumé, the day screens,
 the journal and Plan's weeks; the athlete's call, 2026-11-25).
 

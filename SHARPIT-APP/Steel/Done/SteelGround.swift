@@ -142,16 +142,19 @@ nonisolated enum SteelEngraver {
         options.mapRect = area
         // MapKit draws nothing at a scale the screen does not have: twice on an iPad and on some iPhones. The plate is then
         // drawn larger, which gives back the detail; an iPad also shows the head larger.
-        let (screen, isPad) = await MainActor.run { (UIScreen.main.scale, UIDevice.current.userInterfaceIdiom == .pad) }
+        let (screen, isPad, traits) = await MainActor.run {
+            let screen = UIScreen.main.scale
+            return (screen, UIDevice.current.userInterfaceIdiom == .pad, UITraitCollection {
+                $0.userInterfaceStyle = style
+                $0.displayScale = screen
+            })
+        }
         let grown = !isPad ? max(1, 3 / screen) : use == .head ? SteelDoneHero.widest : 1
         options.size = CGSize(width: size.width * grown, height: size.height * grown)
         let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         look.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = look
-        options.traitCollection = UITraitCollection {
-            $0.userInterfaceStyle = style
-            $0.displayScale = screen
-        }
+        options.traitCollection = traits
         guard let drawn = try? await MKMapSnapshotter(options: options).start().image.cgImage else { return nil }
         SteelGroundShelf.write(drawn, name)
         return drawn

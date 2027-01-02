@@ -456,18 +456,6 @@ nonisolated struct V1Goal: Identifiable, Codable, Sendable, Equatable {
         return components.day
     }
 
-    /// Full countdown label matching the web app: e.g. "J-19 jours restants"
-    var countdownText: String? {
-        guard let days = daysRemaining else { return nil }
-        if days > 0 {
-            return String(localized: "J-\(days) jours restants")
-        } else if days == 0 {
-            return String(localized: "Jour J")
-        } else {
-            return String(localized: "Épreuve passée")
-        }
-    }
-
     /// Progress fraction between 0.0 and 1.0 for metrics.
     var progressFraction: Double? {
         guard let current = currentValue, let target = targetValue else { return nil }

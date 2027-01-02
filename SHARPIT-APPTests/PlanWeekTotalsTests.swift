@@ -27,8 +27,6 @@ private func session(_ id: String, minutes: Int?, load: Double?) -> V1PlannedSes
     #expect(totals.totalMinutes == 240)
     #expect(totals.doneLoad == 80)
     #expect(totals.totalLoad == 200)
-    #expect(totals.sessionsFraction == 0.5)
-    #expect(totals.loadFraction == 0.4)
 }
 
 @Test func aBrickIsOneSessionOfItsWholeLength() {
@@ -43,24 +41,4 @@ private func session(_ id: String, minutes: Int?, load: Double?) -> V1PlannedSes
     #expect(totals.doneSessions == 0)
     #expect(totals.totalMinutes == 160)
     #expect(totals.totalLoad == 100)
-}
-
-@Test func anEmptyWeekDrawsNoArc() {
-    let totals = PlanWeekTotals([])
-    #expect(totals.sessionsFraction == nil)
-    #expect(totals.volumeFraction == nil)
-    #expect(totals.loadFraction == nil)
-}
-
-@Test func aWeekWithoutPrescribedLoadHasNoLoadRing() {
-    let totals = PlanWeekTotals([.planned(session("p", minutes: 45, load: nil))])
-    #expect(totals.loadFraction == nil)
-    #expect(totals.volumeFraction == 0)
-}
-
-@Test func aVolumeReadsInHoursAndMinutes() {
-    #expect(PlanWeekTotals.duration(minutes: 400) == "6 h 40")
-    #expect(PlanWeekTotals.duration(minutes: 45) == "45 min")
-    #expect(PlanWeekTotals.duration(minutes: 120) == "2 h")
-    #expect(PlanWeekTotals.duration(minutes: 65) == "1 h 05")
 }

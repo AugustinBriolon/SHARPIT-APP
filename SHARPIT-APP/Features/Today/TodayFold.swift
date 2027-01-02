@@ -48,45 +48,11 @@ struct InkPlateModel: Sendable, Equatable {
     /// « Hier : Prudence » — set only when the verdict changed since yesterday.
     var yesterdayLabel: String? = nil
 
-    /// Explanation for the current reading density — plain text only.
-    func explanation(isExpert: Bool) -> String? {
-        let raw = isExpert ? explanationExpert : explanationEssential
-        return VerdictCopySanitizer.display(raw, fallback: VerdictCopySanitizer.fallbackExplanation)
-    }
-
     /// Instruction, with placeholder guard.
     var safeInstruction: String? {
         VerdictCopySanitizer.display(instruction, fallback: VerdictCopySanitizer.fallbackInstruction)
             ?? VerdictCopySanitizer.display(actionLine, fallback: VerdictCopySanitizer.fallbackInstruction)
     }
-
-    /// The facts the verdict was read from: up to two freins, then what held up — three at most.
-    func reasons(isExpert: Bool) -> [VerdictReason] {
-        let freins = limiterSignals.compactMap { code in
-            code.label(isExpert: isExpert).map { VerdictReason(label: $0, isSupport: false) }
-        }
-        let supports = supportSignals.map { VerdictReason(label: $0.label(isExpert: isExpert), isSupport: true) }
-        return Array((freins.prefix(2) + supports).prefix(3))
-    }
-
-    /// Only when the reading is partial: what is missing, so the athlete knows what would sharpen it.
-    var estimationNote: String? {
-        switch packTier {
-        case .partial, .low:
-            let gap = estimationGaps.first.map { " · \($0)" } ?? ""
-            return String(localized: "Estimation partielle") + gap
-        case .insufficient:
-            return String(localized: "Données insuffisantes pour un verdict fiable")
-        case .full, nil:
-            return nil
-        }
-    }
-}
-
-struct VerdictReason: Sendable, Equatable, Hashable {
-    var label: String
-    /// False for a frein, true for what held up.
-    var isSupport: Bool
 }
 
 struct SessionCardModel: Sendable, Equatable, Identifiable {
@@ -121,34 +87,6 @@ struct OvernightGaugeModel: Sendable, Equatable, Identifiable {
     var caption: String?
 
     var id: V1TodaySignalKey { key }
-}
-
-enum ConfidenceBars {
-    static func filled(fromPct pct: Int?) -> Int {
-        guard let pct else { return 0 }
-        if pct >= 67 { return 3 }
-        if pct >= 34 { return 2 }
-        if pct > 0 { return 1 }
-        return 0
-    }
-}
-
-enum PackTierTone: Equatable {
-    case highlight
-    case caution
-    case muted
-
-    /// Confidence bars / trust chrome — mirrors web `packTierConfidenceBarsTone`.
-    static func bars(for tier: V1TodayPackTier?) -> PackTierTone {
-        switch tier {
-        case .partial, .low:
-            return .caution
-        case .insufficient:
-            return .muted
-        case .full, .none:
-            return .highlight
-        }
-    }
 }
 
 enum TodayFoldMapper {

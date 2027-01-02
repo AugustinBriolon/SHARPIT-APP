@@ -100,7 +100,7 @@ struct SteelNoticesPage: View {
         }
     }
 
-    private func line(_ name: String, _ symbol: String, _ ink: SteelInk, _ isOn: Bool, turn: @escaping (Bool) -> Void) -> some View {
+    private func line(_ name: String, _ symbol: String, _ ink: SteelInk, _ isOn: Bool, turn: @escaping @MainActor @Sendable (Bool) -> Void) -> some View {
         SteelTurnLine(name: name, symbol: symbol, ink: ink, isOn: isOn, turn: turn)
     }
 
@@ -121,7 +121,7 @@ struct SteelTurnLine: View {
     let symbol: String
     let ink: SteelInk
     let isOn: Bool
-    let turn: (Bool) -> Void
+    let turn: @MainActor @Sendable (Bool) -> Void
 
     var body: some View {
         Toggle(isOn: Binding(get: { isOn }, set: turn)) {

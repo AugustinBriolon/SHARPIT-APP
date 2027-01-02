@@ -41,11 +41,6 @@ struct PlannedSessionPreview: Identifiable, Hashable {
 
     var id: String { sessionId ?? title }
 
-    /// True when the prescription has at least one named exercise to follow on the phone.
-    var canFollowOnPhone: Bool {
-        StrengthExerciseDraft.exercises(in: strengthPrescription).contains(where: \.isNamed)
-    }
-
     init(
         sessionId: String?,
         title: String,
@@ -143,19 +138,6 @@ extension PlannedSessionPreview {
     static func isAhead(_ session: V1PlannedSessionItem, now: Date = .now) -> Bool {
         session.completed != true
             && Calendar.current.startOfDay(for: session.date) >= Calendar.current.startOfDay(for: now)
-    }
-
-    /// Today's own line. Its metrics are already resolved for display, so they travel as
-    /// they are rather than being recomputed from a shape Today does not have.
-    /// The breakdown of `sessionId` among the sessions of a day, nil when it is not there
-    /// or carries none.
-    static func breakdown(
-        of sessionId: String,
-        in sessions: [V1PlannedSessionItem]
-    ) -> V1PlannedSessionBreakdown? {
-        guard let breakdown = sessions.first(where: { $0.id == sessionId })?.breakdown,
-              !breakdown.steps.isEmpty else { return nil }
-        return breakdown
     }
 
     /// A session the coach proposes and the athlete has not added yet: no id, so nothing to

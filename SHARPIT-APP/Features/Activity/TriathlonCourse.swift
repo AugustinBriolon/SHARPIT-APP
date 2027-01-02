@@ -1,12 +1,5 @@
 import Foundation
 
-/// What the triathlon page reads: the whole course, or one leg of it.
-nonisolated enum TriathlonSelection: Hashable, Sendable {
-    case overview
-    /// A leg by its segment id — its place among the timed legs.
-    case leg(Int)
-}
-
 /// One leg of the course as the page draws it: its stretch of the route and its samples, the
 /// time rebased to the leg's start.
 nonisolated struct TriathlonLegTrack: Sendable, Equatable, Identifiable {
@@ -52,31 +45,6 @@ nonisolated enum TriathlonCourse {
             )
         }
         return bridgingTransitions(tracks)
-    }
-
-    /// « Tout », then each leg in race order: « Natation · T1 · Vélo · T2 · Course ».
-    static func options(_ tracks: [TriathlonLegTrack]) -> [(value: TriathlonSelection, label: String)] {
-        [(.overview, String(localized: "Tout"))] + tracks.map { (.leg($0.id), $0.segment.label) }
-    }
-
-    static func track(for selection: TriathlonSelection, in tracks: [TriathlonLegTrack]) -> TriathlonLegTrack? {
-        guard case .leg(let id) = selection else { return nil }
-        return tracks.first { $0.id == id }
-    }
-
-    /// A tapped leg row selects that leg in place; only a leg the course does not draw opens its
-    /// own recording — an Apple Health leg row has neither the route nor the splits.
-    static func selection(forLegSource id: String, in tracks: [TriathlonLegTrack]) -> TriathlonSelection? {
-        tracks.first { $0.leg.sourceActivityId == id }.map { .leg($0.id) }
-    }
-
-    /// What the camera frames: the whole course, or the leg; empty for a leg without GPS, which
-    /// leaves the camera where it is.
-    static func route(for selection: TriathlonSelection, in tracks: [TriathlonLegTrack]) -> [V1ActivityCoordinate] {
-        switch selection {
-        case .overview: tracks.flatMap(\.route)
-        case .leg: track(for: selection, in: tracks)?.route ?? []
-        }
     }
 
     private static func bridgingTransitions(_ tracks: [TriathlonLegTrack]) -> [TriathlonLegTrack] {

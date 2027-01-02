@@ -86,36 +86,7 @@ private nonisolated func decodedRecords() throws -> V1Records {
 }
 
 @Suite struct RecordsReadoutTests {
-    private var utc: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }
-
-    private let now = Date(timeIntervalSince1970: 1_791_000_000) // 2026-10-02
-
-    private func daysAgo(_ days: Int) -> Date {
-        now.addingTimeInterval(-Double(days) * 86_400)
-    }
-
-    @Test func narratesHowOldARecordIsAsTheWebDoes() {
-        #expect(RecordsReadout.narrative(daysAgo(0), now: now, calendar: utc) == "aujourd'hui")
-        #expect(RecordsReadout.narrative(daysAgo(5), now: now, calendar: utc) == "il y a 5 jours")
-        #expect(RecordsReadout.narrative(daysAgo(61), now: now, calendar: utc) == "il y a 2 mois")
-        #expect(RecordsReadout.narrative(daysAgo(200), now: now, calendar: utc) == "record de la saison")
-        #expect(RecordsReadout.narrative(daysAgo(800), now: now, calendar: utc) == "il y a 2 ans")
-    }
-
-    @Test func aRecordOfTheLastTwoWeeksIsNew() {
-        #expect(RecordsReadout.isRecent(daysAgo(14), now: now, calendar: utc))
-        #expect(!RecordsReadout.isRecent(daysAgo(15), now: now, calendar: utc))
-    }
-
-    @Test func wordsTheSummaryAndTheMeta() throws {
-        let records = try decodedRecords()
-        #expect(RecordsReadout.summary(records) == "Top 5 par catégorie sur 214 séances (180 avec données détaillées).")
-        let best = try #require(records.prs.run.first?.entries.first)
-        #expect(RecordsReadout.meta(best).hasPrefix("5:02/km · "))
+    @Test func aPowerReadsInWholeWatts() {
         #expect(RecordsReadout.watts(277.6) == "278 W")
     }
 }
@@ -243,75 +214,4 @@ private actor StubThresholdClient: AthleteProfileServing, ThresholdEstimating {
 
     #expect(failures.latest?.message == "Tes seuils sont déjà à jour.")
     #expect(profile.profile.ftpW == 250)
-}
-
-// MARK: - Goal achievements
-
-private nonisolated let achievementsJSON = """
-[
-  { "id": "ga1", "goalId": "g1", "activityId": "a1", "source": "auto", "value": 42195, "targetValue": 40000,
-    "periodKey": "2026-W27", "achievedAt": "2026-07-05T12:00:00.000Z", "createdAt": "2026-07-05T12:00:00.000Z",
-    "goal": { "id": "g1", "title": "40 km par semaine", "unit": "km", "metricKey": null, "kind": "METRIC" },
-    "activity": { "id": "a1", "title": "Sortie longue", "type": "RUN", "date": "2026-07-05T08:00:00.000Z" } },
-  { "id": "ga2", "goalId": "g2", "activityId": null, "source": "manual", "value": 2520, "targetValue": 2700,
-    "periodKey": "_performance", "achievedAt": "2026-06-10T12:00:00Z",
-    "goal": { "id": "g2", "title": "10 km en 45:00", "unit": "chrono",
-              "metricKey": "{\\"v\\":1,\\"template\\":\\"performance\\",\\"sport\\":\\"RUN\\",\\"distanceM\\":10000}", "kind": "METRIC" },
-    "activity": null },
-  { "id": "broken" }
-]
-"""
-
-@Suite struct GoalAchievementTests {
-    @Test func readsTheHistoryAndDropsWhatItCannot() throws {
-        let achievements = try JSONDecoder().decode(
-            LossyRecordArray<V1GoalAchievement>.self,
-            from: Data(achievementsJSON.utf8)
-        ).items
-        #expect(achievements.map(\.id) == ["ga1", "ga2"])
-        #expect(achievements[0].activity?.id == "a1")
-        #expect(achievements[1].activity == nil)
-    }
-
-    @Test func aReachedGoalsSingleResultIsNotListedTwice() throws {
-        let achievements = try JSONDecoder().decode(
-            LossyRecordArray<V1GoalAchievement>.self,
-            from: Data(achievementsJSON.utf8)
-        ).items
-        // g2's result already reads on its « Atteints » card; g1's weekly periods stay.
-        #expect(GoalOrdering.recentAchievements(achievements, reachedGoalIds: ["g1", "g2"]).map(\.id) == ["ga1"])
-        #expect(GoalOrdering.recentAchievements(achievements, reachedGoalIds: []).map(\.id) == ["ga1", "ga2"])
-    }
-
-}
-
-@Test func aRecordFigureSplitsItsUnitButNotAClock() {
-    #expect(RecordsReadout.figure("21,4 km") == ("21,4", "km"))
-    #expect(RecordsReadout.figure("265 W") == ("265", "W"))
-    #expect(RecordsReadout.figure("22:14") == ("22:14", nil))
-    #expect(RecordsReadout.figure("4:27 /km") == ("4:27", "/km"))
-}
-
-// MARK: - Board
-
-private func mark(_ rank: Int, _ value: Double) -> V1RecordEntry {
-    V1RecordEntry(rank: rank, value: value, displayValue: "\(value)", date: Date(timeIntervalSince1970: 1_790_000_000))
-}
-
-/// A distance is better higher, a pace lower: either way the record's bar is the full one.
-@Test func aBarIsTheMarkAgainstTheRecordWhicheverWayBetterRuns() {
-    let distances = [mark(1, 30), mark(2, 24), mark(3, 15)]
-    #expect(!RecordsReadout.lowerIsBetter(distances))
-    #expect(RecordsReadout.fractions(distances) == [1, 0.8, 0.5])
-
-    let paces = [mark(1, 240), mark(2, 300)]
-    #expect(RecordsReadout.lowerIsBetter(paces))
-    #expect(RecordsReadout.fractions(paces) == [1, 0.8])
-}
-
-@Test func aMarkThatCannotBeComparedDrawsNothing() {
-    #expect(RecordsReadout.fractions([]) == [])
-    #expect(RecordsReadout.fractions([mark(1, 0), mark(2, 10)]) == [0, 0])
-    #expect(RecordsReadout.fractions([mark(1, 20), mark(2, .nan)]) == [1, 0])
-    #expect(RecordsReadout.fractions([mark(1, 20)]) == [1])
 }

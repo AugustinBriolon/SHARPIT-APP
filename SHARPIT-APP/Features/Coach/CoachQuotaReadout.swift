@@ -17,36 +17,6 @@ nonisolated enum CoachQuotaReadout {
         return quota.usedRatio >= lowThreshold ? .low : .ample
     }
 
-    /// The gauge's needle follows the spend: a third, two thirds, full.
-    static func symbol(_ level: Level?) -> String {
-        switch level {
-        case .low: "gauge.with.dots.needle.67percent"
-        case .spent: "gauge.with.dots.needle.100percent"
-        case .ample, nil: "gauge.with.dots.needle.33percent"
-        }
-    }
-
-    /// What VoiceOver adds to « Consommation » when the dot shows.
-    static func accessibilityValue(_ level: Level?) -> String? {
-        switch level {
-        case .low: String(localized: "Budget presque épuisé")
-        case .spent: String(localized: "Budget épuisé")
-        case .ample, nil: nil
-        }
-    }
-
-    /// « échanges restants », agreed with the count read big beside it.
-    static func remainingCaption(_ quota: V1CoachQuota) -> String {
-        max(0, quota.remainingQuestions) == 1
-            ? String(localized: "échange restant")
-            : String(localized: "échanges restants")
-    }
-
-    /// « sur 62 · 24 h glissantes »: what the count is out of, and over which window.
-    static func window(_ quota: V1CoachQuota) -> String {
-        String(localized: "sur \(quota.dailyQuestions) · 24 h glissantes")
-    }
-
     /// The one sentence under the figure, only when the budget asks something of the athlete.
     static func note(_ quota: V1CoachQuota, now: Date = .now) -> String? {
         if let wait = quota.retryAfterSeconds {
@@ -64,11 +34,6 @@ nonisolated enum CoachQuotaReadout {
     static func isSpent(_ quota: V1CoachQuota?, readAt: Date?, now: Date = .now) -> Bool {
         guard let wait = quota?.retryAfterSeconds, let readAt else { return false }
         return now < readAt.addingTimeInterval(TimeInterval(wait))
-    }
-
-    /// « 38 % » of the budget spent, for the Consommation sheet.
-    static func usedPercent(_ quota: V1CoachQuota) -> String {
-        "\(Int((min(max(quota.usedRatio, 0), 1) * 100).rounded())) %"
     }
 
     /// « dans 12 min », or the clock time past an hour: a relative wait goes stale on a screen

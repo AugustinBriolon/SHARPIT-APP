@@ -63,13 +63,6 @@ nonisolated enum DisconnectableSource: String, CaseIterable, Identifiable, Senda
         }
     }
 
-    /// The sources that read as connected in a sync status, in the screen's order.
-    static func connected(in status: V1SyncStatus?) -> [DisconnectableSource] {
-        guard let status else { return [] }
-        let keys = Set(status.providers.map(\.key))
-        return allCases.filter { keys.contains($0.statusKey) }
-    }
-
     /// The sources the phone connects itself, in the web's Compte → Sources order.
     static let oauthConnectable: [DisconnectableSource] = [.withings, .google, .strava, .garmin]
 

@@ -122,26 +122,6 @@ private func step(_ minutes: Double, _ cost: Double, _ isWork: Bool = false) -> 
     .init(seconds: minutes * 60, cost: cost, isWork: isWork)
 }
 
-@Test func theFiguresOutOfRangeComeFirstAndAreCounted() {
-    let signal = { (label: String, status: V1BodySignal.Status) in V1BodySignal(label: label, value: "", reference: "", status: status) }
-    let signals = [signal("a", .good), signal("b", .low), signal("c", .good)]
-    #expect(BodySignalReadout.ordered(signals).map(\.label) == ["b", "a", "c"])
-    #expect(BodySignalReadout.summary(signals) == "1 sur 3 hors de tes repères.")
-    #expect(BodySignalReadout.summary([signals[0]]) == "Tout est dans tes repères.")
-}
-
-@Test func anOpenRangeIsShadedToTheFurthestMeasure() {
-    var sleep = V1BodySignal(label: "Sommeil", value: "", reference: "", status: .good, key: "SLEEP")
-    #expect(BodySignalReadout.band(sleep) == nil)
-    sleep.days = [.init(day: "2026-12-16", value: 420), .init(day: "2026-12-17", value: 480)]
-    sleep.low = 360
-    #expect(BodySignalReadout.band(sleep) == 360...480)
-    sleep.low = nil
-    sleep.high = 400
-    #expect(BodySignalReadout.band(sleep) == 400...400)
-    #expect(BodySignalReadout.points(sleep)?.count == 2)
-}
-
 @Test func aProposalCarriesItsDrawingAndItsNights() throws {
     let decoded = try JSONDecoder().decode(V1TodayMorningProposal.self, from: Data("""
     { "decisionId": "d1", "sessionId": "s1", "sessionType": "BIKE", "direction": "UP",

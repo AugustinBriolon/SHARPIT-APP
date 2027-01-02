@@ -56,12 +56,6 @@ nonisolated struct V1DayTimelineEvent: Codable, Sendable, Equatable, Identifiabl
     /// a server before it, where the detail still says « Faite ».
     var state: String? = nil
 
-    /// Only a session done is drawn as done: a planned one is a hollow dot like the rest.
-    var isDoneSession: Bool {
-        guard kind == "session" else { return false }
-        return state.map { $0 == "done" } ?? (detail == "Faite")
-    }
-
     var id: String { "\(kind)-\(minuteOfDay.map { String(Int($0)) } ?? "x")-\(title)" }
 }
 
@@ -355,16 +349,6 @@ nonisolated enum V1TodaySignalKey: String, Codable, Sendable {
     case effort
     case adaptation
     case stress
-
-    var instrumentSymbol: String {
-        switch self {
-        case .sleep: "moon.zzz"
-        case .recovery: "heart"
-        case .effort: "bolt"
-        case .adaptation: "arrow.triangle.2.circlepath"
-        case .stress: "waveform.path.ecg"
-        }
-    }
 }
 
 nonisolated enum TrainingDayId {

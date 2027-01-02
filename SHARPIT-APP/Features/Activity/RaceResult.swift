@@ -36,10 +36,6 @@ nonisolated struct RaceDelta: Sendable, Equatable {
     var label: String {
         String(localized: "\(isAhead ? "−" : "+")\(RaceTime.clock(abs(seconds))) vs objectif")
     }
-
-    var spokenLabel: String {
-        String(localized: "\(RaceTime.spoken(abs(seconds))) \(isAhead ? "sous" : "au-dessus de") l’objectif")
-    }
 }
 
 /// One stretch of a race as the legs bar draws it: a sport, or a transition between two.
@@ -76,21 +72,6 @@ nonisolated enum RaceLegsTimeline {
             )
         }
     }
-
-    /// Each segment's drawn width in `width`, gaps taken out: a segment narrower than `minimum`
-    /// is drawn at `minimum`, and the others share what is left in proportion, so the bar
-    /// still fills its width exactly.
-    static func widths(_ segments: [RaceLegSegment], in width: Double, minimum: Double, gap: Double) -> [Double] {
-        let available = max(width - gap * Double(max(segments.count - 1, 0)), 0)
-        let isPinned = segments.map { $0.fraction * available < minimum }
-        let pinnedCount = Double(isPinned.filter { $0 }.count)
-        let freeShare = zip(segments, isPinned).filter { !$1 }.reduce(0) { $0 + $1.0.fraction }
-        let freeWidth = available - minimum * pinnedCount
-        guard freeShare > 0, freeWidth > 0 else { return segments.map { $0.fraction * available } }
-        return zip(segments, isPinned).map { segment, pinned in
-            pinned ? minimum : freeWidth * segment.fraction / freeShare
-        }
-    }
 }
 
 nonisolated enum RaceTime {
@@ -103,14 +84,6 @@ nonisolated enum RaceTime {
         return hours > 0
             ? String(format: "%d:%02d:%02d", hours, minutes, secs)
             : String(format: "%d:%02d", minutes, secs)
-    }
-
-    /// The same time in words, for VoiceOver: « 2 heures, 26 minutes et 48 secondes ».
-    static func spoken(_ seconds: Double) -> String {
-        Duration.seconds(Int(seconds.rounded())).formatted(
-            .units(allowed: [.hours, .minutes, .seconds], width: .wide)
-                .locale(AppLanguage.locale)
-        )
     }
 
     /// The target time a goal's free-text performance names — « Sub 2h30 », « 2:28:00 »,

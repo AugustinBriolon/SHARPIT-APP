@@ -44,8 +44,7 @@ the server derives the constraint from the sports as soon as any are sent (`reso
 carries no sports, and the sentence under the choice says what will really happen. The server sends a trip's
 days as `yyyy-MM-dd`; `CoachMemoryEntry` reads them as UTC midnights and refuses a day it cannot read (it once
 fell back to today, showing every trip as starting today). Saving opens nothing: a trip the sessions ahead no
-longer fit shows on Résumé (`TravelConflictCard`, `docs/adr/0029`), whose tap sets
-`ShellRouter.pendingTravelConflict`; Plan then opens « Ajuster le planning » with the trip said
+longer fit is asked about on Semaine (`SteelPlanNews`, `docs/adr/0029`), which opens « Ajuster le planning » with the trip said
 (`PlanTripAdaptation.focus(for:)`) through `startAdapter(focus:catchUp:)`, as « Rattraper ma semaine » does.
 
 *« Modifier » is pushed inside the drawer, one sheet at a
@@ -133,8 +132,7 @@ est prête », « Semaine du … » and its total (`GeneratedWeekReadout`), each
 take them). The guided strength session keeps its flow and takes the sheet: exercises and sets as
 lines, « Exercice 1 sur 4 », a check per set. The set in hand (`GuidedStrengthSession.nextSet`: the
 exercise's first neither done nor skipped, a hold aside) is the mock-up's ink-lined card — its
-number, repetitions and load each stepped in place (`stepReps`, `stepWeight` by 2,5 kg, unset rather
-than « 0 kg ») — with « Série terminée » docked at the foot; the other sets stay lines typed in
+number, repetitions and load each stepped in place — with « Série terminée » docked at the foot; the other sets stay lines typed in
 place. The rest has no page of its own (the athlete's call, 2026-12-04): a bar under the list shows the
 time left, the next set, −15 s / +15 s / « Passer », so the next set is typed while it runs; the lock screen
 and the Island keep the full clock. « Ça fait mal » is not built. A week read, not over and holding nothing shows

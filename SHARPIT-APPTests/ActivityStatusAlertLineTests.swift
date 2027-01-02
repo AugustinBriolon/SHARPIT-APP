@@ -3,16 +3,6 @@ import Testing
 
 // MARK: - Alert copy mapping
 
-@Test func alertLineCopyIsEmptyForActiveStatus() {
-    #expect(ActivityStatusId.active.alertLine.isEmpty)
-}
-
-@Test func alertLineIsNonEmptyForAllNonActiveStatuses() {
-    for status in ActivityStatusId.allCases where status != .active {
-        #expect(!status.alertLine.isEmpty, "\(status) should have an alert line")
-    }
-}
-
 @Test func alertLineReusesStatusTone() {
     #expect(ActivityStatusId.injured.tone == SharpitColor.signalRisk)
     #expect(ActivityStatusId.sick.tone == SharpitColor.signalCaution)
@@ -26,24 +16,6 @@ import Testing
     #expect(ActivityStatusId.injured.symbolName == "bandage")
     #expect(ActivityStatusId.sick.symbolName == "thermometer.medium")
     #expect(ActivityStatusId.active.symbolName == "figure.run")
-}
-
-// MARK: - Visibility mapping
-
-@Test func alertIsHiddenWhenStatusIsActive() {
-    #expect(ActivityStatusId.active.alertLine.isEmpty)
-}
-
-@Test func alertTextForPaused() {
-    #expect(ActivityStatusId.paused.alertLine == "En pause. Le plan est en veille jusqu'à reprise.")
-}
-
-@Test func alertTextForInjured() {
-    #expect(ActivityStatusId.injured.alertLine == "Blessé : priorité sécurité, les séances à risque sont adaptées ou reportées.")
-}
-
-@Test func alertTextForSick() {
-    #expect(ActivityStatusId.sick.alertLine == "Repos. Reprenez quand le corps suit.")
 }
 
 // MARK: - Store.current mapping
@@ -89,11 +61,10 @@ private final class StubStatusClient: ActivityStatusServing {
 }
 
 @MainActor
-@Test func alertHiddenWhenStoreCurrentIsActive() async throws {
+@Test func storeCurrentIsActiveWhenTheServerSaysSo() async throws {
     let client = StubStatusClient(status: .active)
     let store = ActivityStatusStore(client: client, tokenProvider: { "token" })
     await store.load()
 
     #expect(store.current == .active)
-    #expect(store.current.alertLine.isEmpty)
 }

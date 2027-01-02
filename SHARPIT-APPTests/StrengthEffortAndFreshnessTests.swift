@@ -39,8 +39,8 @@ private let todayPayload = """
             ]),
         ])
         var session = try #require(GuidedStrengthSession.make(title: "Mix", plannedSessionId: nil, prescription: prescription))
-        session.completeCurrent()
-        session.completeCurrent()
+        session.completeSet(id: try #require(session.current).id)
+        session.completeSet(id: try #require(session.current).id)
 
         let draft = session.activityDraft(efforts: ["Squat": .hard])
         #expect(draft.exercises.map(\.rpe) == [9, nil])
@@ -53,8 +53,6 @@ private let todayPayload = """
         let reading = try JSONDecoder().decode(V1MuscleFreshness.self, from: Data(todayPayload.utf8))
         let quads = try #require(reading.muscles.first)
         #expect(quads.overriddenAt != nil)
-        #expect(MuscleFreshnessReadout.line(quads) == "Fatigué · 45 % · selon toi")
-        #expect(MuscleFreshnessReadout.line(reading.muscles[1]) == "Récupéré · 90 %")
         #expect(MuscleFreshnessReadout.feelings.map(\.freshnessPct) == [100, 70, 50, 25])
     }
 

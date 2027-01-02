@@ -17,8 +17,6 @@ import Testing
         GuidedStrengthRestLiveActivityCopy.subtitle(nextExercise: "", nextSetLine: "")
             == "Séance en cours"
     )
-    #expect(GuidedStrengthRestLiveActivityCopy.eyebrow(kind: .active) == "Séance")
-    #expect(GuidedStrengthRestLiveActivityCopy.eyebrow(kind: .resting) == "Repos")
 }
 
 @Test func guidedRestPausedLabelFormatsClock() {

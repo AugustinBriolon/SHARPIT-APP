@@ -42,8 +42,6 @@ final class ShellRouter {
     var pendingAdaptFocus: String?
     /// The morning sheet to show over the app, once — the next-morning push tapped (web ADR-181).
     var pendingMorningCheck: MorningZoneCheck?
-    /// A trip the plan no longer fits, to adjust in Plan, once — Résumé's conflict card tapped.
-    var pendingTravelConflict: V1TodayTravelConflict?
     /// A page of Résumé to show, once — a widget tapped: the day itself, Sommeil, Nutrition or
     /// its barcode scanner.
     var pendingTodayPage: TodayPage?
@@ -103,35 +101,13 @@ final class ShellRouter {
         selectedTab = tab
     }
 
-    /// Bumped when the Plan tab is tapped while already showing: Plan returns to the active week.
-    private(set) var planReselectTick = 0
     /// Bumped when the Coach tab is tapped while already showing: the thread goes to its latest message.
     private(set) var coachReselectTick = 0
 
     /// A tap on the tab bar. `select` is for code; this one also sees a tap on the tab already shown.
     func tabBarSelected(_ tab: ShellTab) {
-        if tab == .plan, selectedTab == .plan { planReselectTick += 1 }
         if tab == .coach, selectedTab == .coach { coachReselectTick += 1 }
         selectedTab = tab
-    }
-
-    /// A day Plan should open on — the week holding it. Read and cleared by Plan.
-    var planFocusDay: Date?
-
-    func openPlan(on day: Date) {
-        planFocusDay = day
-        selectedTab = .plan
-    }
-
-    func openTravelConflict(_ conflict: V1TodayTravelConflict) {
-        pendingTravelConflict = conflict
-        selectedTab = .plan
-    }
-
-    /// A sheet someone asked for — a link, a notification, a tap — is up or on its way. What the
-    /// app would open by itself (the morning check-in) waits for it rather than taking its place.
-    var isShowingRequestedSheet: Bool {
-        isShowingSettings || isShowingGoals || isShowingPlanGenerator || isShowingWeeklyReview
     }
 
     func openSettings(on route: SettingsRoute? = nil) {

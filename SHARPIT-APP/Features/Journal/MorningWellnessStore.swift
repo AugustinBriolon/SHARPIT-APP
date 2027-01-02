@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The morning check-in: four scales and an optional note, asked one at a time.
+/// The morning check-in: four scales and an optional note.
 ///
 /// Mood is not a standalone field. The web asks the whole start-of-day ressenti in one
 /// pass because the four dimensions are read together by recovery, and writes the mood's
@@ -17,7 +17,6 @@ final class MorningWellnessStore {
 
     private(set) var phase: Phase = .loading
     private(set) var alreadyCompleted = false
-    var step = 0
     var notes = ""
     private(set) var picks: [WellnessDimension: WellnessScore] = [:]
 
@@ -41,26 +40,6 @@ final class MorningWellnessStore {
         self.tokenProvider = tokenProvider
         self.trainingDayId = trainingDayId
         self.onSaved = onSaved
-    }
-
-    /// Steps are the four scales plus the note.
-    ///
-    /// `nonisolated`, because a view body reads it and SwiftUI evaluates bodies on its
-    /// own renderer thread: a main-actor static would assert the main queue the first
-    /// time it is initialised there.
-    nonisolated static let noteStep = WellnessDimension.allCases.count
-    nonisolated var stepCount: Int { Self.noteStep + 1 }
-
-    var dimension: WellnessDimension? {
-        step < WellnessDimension.allCases.count ? WellnessDimension.allCases[step] : nil
-    }
-
-    var isOnNoteStep: Bool { step == Self.noteStep }
-
-    /// The note is optional; every scale before it is not.
-    var canGoForward: Bool {
-        guard let dimension else { return true }
-        return picks[dimension] != nil
     }
 
     var canSubmit: Bool {

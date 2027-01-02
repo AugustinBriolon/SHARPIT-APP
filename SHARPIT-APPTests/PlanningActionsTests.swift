@@ -238,7 +238,6 @@ struct PlanningActionsTests {
         fields.setDescription("Zone 2")
         fields.setDurationMin(90)
         fields.setIntensity(.endurance)
-        fields.setGoal("goal-1")
         let item = try await client.createSession(fields, token: "tok-create")
 
         let request = try #require(PlanningStubURLProtocol.lastRequest)
@@ -251,7 +250,6 @@ struct PlanningActionsTests {
         #expect(body?["type"] as? String == "BIKE")
         #expect(body?["title"] as? String == "Sortie vélo")
         #expect(body?["durationMin"] as? Double == 90)
-        #expect(body?["goalId"] as? String == "goal-1")
         let sentDay = try #require((body?["date"] as? String).flatMap { try? Date.fromPlannedAPI($0) })
         #expect(TrainingDayId.today(now: sentDay) == "2026-09-24")
         #expect(body?["intensity"] as? String == "ENDURANCE")

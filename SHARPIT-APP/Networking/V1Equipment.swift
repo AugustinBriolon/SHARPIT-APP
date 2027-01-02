@@ -34,22 +34,6 @@ nonisolated struct V1AthleteEquipment: Codable, Sendable, Equatable {
             case .bodyweight: "figure.cross.training"
             }
         }
-
-        /// The athlete can train in a gym: its machines, racks and cables need no inventory.
-        var hasGym: Bool { self == .gym || self == .both }
-        /// The athlete trains at home, with what they list as owned.
-        var hasHome: Bool { self == .home || self == .both }
-
-        /// The wire value for where the athlete trains. Neither place is `bodyweight`: nothing
-        /// to train with, not a choice against the two — bodyweight work is always possible.
-        static func training(inGym gym: Bool, atHome home: Bool) -> StrengthVenue {
-            switch (gym, home) {
-            case (true, true): .both
-            case (true, false): .gym
-            case (false, true): .home
-            case (false, false): .bodyweight
-            }
-        }
     }
 }
 

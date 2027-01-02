@@ -57,20 +57,6 @@ age, VO₂max — each an ink poster: the brand, the day, one ring in the pillar
 inside, its meaning under it (`SanteShareReadout.reading`); the summary adds resting heart rate,
 HRV and VO₂max as three facts. Fixed colours, so the image is the same in light and dark.
 
-**Order and colour (the athlete's call, 2026-11-16).** Under the hero: « Tendances », « Aujourd'hui »,
-« À surveiller », then the markers. « Aujourd'hui » is a ring strip like the hero's (`SanteDayState.Tile`
-carries its pillar, glyph and fraction; « Effort visé » closes once the band is reached, the day's
-strain not being in the payload). « À surveiller » is one plate in the watch status' hue, a dot a line.
-
-**Aujourd'hui as gauges, À surveiller as lines (the athlete's call, 2026-11-16, later that day).**
-Rings under the hero's rings read as the same section twice, and the tinted plate as a warning box. « À surveiller » is lines on the sheet, each behind a bar
-in the watch hue, as the weekly review's « À retenir ».
-
-**« Aujourd'hui » paints with the page (the athlete's remark, 2026-11-21).** It used to come in after
-the rest, once `/api/v1/today` answered, and push the tables down. `SanteStore` now opens on the day
-Résumé kept (`DayReadCache.lastKnown`); with none, the section holds its place drawn redacted
-(`SanteDayState.placeholder`) until the read answers, and goes only if it fails with nothing kept. Written without Xcode: not built or seen yet.
-
 **The exercise sheet's body (the athlete's call, 2026-11-28).** The zone picker and the zones page draw
 `MuscleFigure` — the body map of an exercise's « À propos », muscle by muscle — instead of the two plain
 silhouettes; the athlete preferred it. A marked zone fills the muscles under it on its side, in the
@@ -86,7 +72,7 @@ row opens « Comment le sens-tu ? » — Frais 100, Un peu fatigué 70, Fatigué
 server holds it 48 h, then computes again; the row reads « · selon toi » meanwhile, and the plan spares
 the muscle. A past day only reads.
 
-**Âge biologique v2 (SHARPIT ADR-166, 2026-12-01).** The hero's age ring pushes `BiologicalAgeView`:
+**Âge biologique v2 (SHARPIT ADR-166, 2026-12-01).** The age has its page (`SteelAgePage`):
 the age over the civil one, « Confiance faible / moyenne / élevée » (`confidenceBand`), « Sur quoi il
 repose » — one line per `contributions` entry (VO₂max, PhenoAge, resting HR), its signed effect
 (« −7,3 ans », « +1,2 an »), the reading's day and its share when under 1 — then « Pour l'affiner »,

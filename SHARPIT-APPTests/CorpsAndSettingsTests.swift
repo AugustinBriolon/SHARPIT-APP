@@ -36,7 +36,6 @@ private func weighIn(_ daysAgo: Double, weight: Double?, fat: Double? = nil, sou
     )
     let weight = metrics.first { $0.key == .weight }
 
-    #expect(weight?.formattedValue == "72,4")
     #expect(weight?.note == "−1,0 kg sur 7 j")
     #expect(weight?.series.map(\.value) == [73.4, 72.9, 72.4])
     #expect(weight?.source == "Withings")

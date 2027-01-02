@@ -13,12 +13,3 @@ import UserNotifications
     #expect(!ForegroundNotice.options.contains(.sound))
     #expect(ForegroundNotice.options.contains(.list))
 }
-
-@Test func theVerdictTimeReadsAndWritesHoursAndMinutes() {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
-    let day = Date(timeIntervalSince1970: 1_797_000_000)
-    #expect(MorningTime.string(MorningTime.date("07:30", calendar: calendar, now: day), calendar: calendar) == "07:30")
-    // No time set reads as the earliest, when the night is read.
-    #expect(MorningTime.string(MorningTime.date(nil, calendar: calendar, now: day), calendar: calendar) == "05:30")
-}

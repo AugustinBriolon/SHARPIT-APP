@@ -5,22 +5,6 @@ nonisolated enum FoodDescribeFlow {
     /// Words are Pro: below it a photo goes alone, whatever the page was opened on (a Visual
     /// Intelligence seed), or the server refuses the whole request as `pro_required`.
     static func sentWords(_ words: String, isPro: Bool) -> String { isPro ? words : "" }
-
-    enum FailedPhotoStep: Equatable { case retry, words, anotherPhoto }
-
-    /// The page's button under a photo that failed. Words are never offered below Pro: the
-    /// button would open a paywall under the name of a free action.
-    static func failedPhotoStep(isPro: Bool, refused: Bool) -> FailedPhotoStep {
-        guard refused else { return .retry }
-        return isPro ? .words : .anotherPhoto
-    }
-
-    /// « Préciser » sends the photo again, which the server counts: not offered once the
-    /// allowance is spent, or the read on screen would be traded for a refusal.
-    static func offersRefine(hasPhoto: Bool, photoSpent: Bool) -> Bool { !(hasPhoto && photoSpent) }
-
-    /// A photo's re-read that fails returns to the read it was refining.
-    static func keepsReview(hasPhoto: Bool, hasRead: Bool) -> Bool { hasPhoto && hasRead }
 }
 
 /// One dish of a described meal under review: its name, editable, and its foods.
@@ -155,41 +139,6 @@ struct DescribedFoodLine: Identifiable, Equatable {
     /// Still the photo's guess: the athlete has not set the weight.
     var isPhotoEstimate: Bool { photoGramsText == gramsText }
 
-    /// The food's second line: where its figures come from, and that it is to check when the
-    /// read is unsure.
-    var matchCaption: String? {
-        guard let caption = sourceCaption else { return nil }
-        return isUnsure ? String(localized: "\(caption) · à vérifier") : caption
-    }
-
-    /// The `match` wording first — it names the catalogue and a chain's country — then `source`
-    /// where `match` says nothing (an estimate, an alternative chosen).
-    private var sourceCaption: String? {
-        switch match {
-        case "eaten": return String(localized: "Déjà mangé")
-        case "own": return String(localized: "Tes aliments")
-        case "generic": return String(localized: "Table Ciqual")
-        case "product": return String(localized: "Open Food Facts")
-        case "menu":
-            let country = product?.country.flatMap { Locale.current.localizedString(forRegionCode: $0) }
-            return country.map { String(localized: "Donnée de l’enseigne · \($0)") }
-                ?? String(localized: "Donnée de l’enseigne")
-        default:
-            if let source { return source.label }
-            return product == nil ? String(localized: "Estimation (sans note)") : nil
-        }
-    }
-
-    var macrosCaption: String {
-        guard let grams = gramsValue else { return String(localized: "Indique un poids") }
-        let factor = grams / 100
-        let kcal = Int((per100g.kcal * factor).rounded())
-        let p = Int((per100g.protein * factor).rounded())
-        let c = Int((per100g.carbs * factor).rounded())
-        let f = Int((per100g.fat * factor).rounded())
-        return String(localized: "\(kcal) kcal · P \(p) g · G \(c) g · L \(f) g")
-    }
-
     func draft(trainingDayId: String, meal: FoodLogMeal) -> FoodLogDraft? {
         guard let grams = gramsValue, grams > 0 else { return nil }
         if let product {
@@ -247,8 +196,4 @@ struct DescribedMealTotal: Equatable {
     static var photoMealName: String { String(localized: "Repas photographié") }
     /// Reliability as a fact of the screen, never a claim against another app.
     static var sourcesCaption: String { String(localized: "Chaque chiffre a sa source. Rien n'est enregistré sans toi.") }
-
-    static func macrosCaption(_ total: DescribedMealTotal) -> String {
-        String(localized: "Glucides \(NutritionReadout.grams(total.carbs)) · Protéines \(NutritionReadout.grams(total.protein)) · Lipides \(NutritionReadout.grams(total.fat))")
-    }
 }

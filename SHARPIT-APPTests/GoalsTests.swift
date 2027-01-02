@@ -79,7 +79,6 @@ struct StubGoalClient: GoalServing {
     let store = GoalStore(
         client: client,
         plannedSessionClient: nil,
-        profileClient: nil,
         activityClient: nil,
         tokenProvider: { "token" }
     )
@@ -95,14 +94,14 @@ struct StubGoalClient: GoalServing {
     let goal = V1Goal(id: "1", title: "Course 1", kind: .race, achieved: false)
     let first = GoalStore(
         client: StubGoalClient(stubbedGoals: [goal]),
-        plannedSessionClient: nil, profileClient: nil, activityClient: nil, tokenProvider: { "token" }
+        plannedSessionClient: nil, activityClient: nil, tokenProvider: { "token" }
     )
     await first.load(keptIn: context)
 
     // A new launch with the session gone: the read fails, the kept goals stand.
     let again = GoalStore(
         client: StubGoalClient(stubbedGoals: []),
-        plannedSessionClient: nil, profileClient: nil, activityClient: nil,
+        plannedSessionClient: nil, activityClient: nil,
         tokenProvider: { throw SharpitAPIError.transport }
     )
     await again.load(keptIn: context)
@@ -118,10 +117,9 @@ struct StubGoalClient: GoalServing {
     ]
     let store = GoalStore(
         client: StubGoalClient(stubbedGoals: goals),
-        plannedSessionClient: nil, profileClient: nil, activityClient: nil, tokenProvider: { "token" }
+        plannedSessionClient: nil, activityClient: nil, tokenProvider: { "token" }
     )
     await store.load(keptIn: context)
-    #expect(!store.showsSkeleton)
     await store.delete(id: "1")
 
     let kept = ResponseCache.read([V1Goal].self, key: ResponseCacheKey.goals, context: context)

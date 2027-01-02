@@ -73,55 +73,8 @@ private func decodedEffort(_ json: String = effortJSON) throws -> V1EffortRespon
     #expect(EffortReadout.strain(nil) == "—")
 }
 
-@Test func theLoadIsNamedForTheReading() {
-    #expect(EffortReadout.dailyCaption(isExpert: false) == "Charge du jour")
-    #expect(EffortReadout.dailyCaption(isExpert: true) == "TSS du jour")
-    #expect(EffortReadout.rampCaption(isExpert: false) == "Montée")
-    #expect(EffortReadout.rampCaption(isExpert: true) == "ACWR")
-    #expect(EffortReadout.formCaption(isExpert: true) == "TSB")
-}
-
 @Test func theRampUsesTheWebsZones() {
     #expect(EffortReadout.ramp(1.21) == "1,21")
     #expect(EffortReadout.ramp(0) == "—")
 }
 
-@Test func theHeroLineSaysWhenTheAthleteIsFreshFirst() throws {
-    let effort = try decodedEffort()
-    #expect(EffortReadout.actionLine(effort) == "Frais dans 2 jours")
-    let stacked = try decodedEffort(effortJSON.replacingOccurrences(of: "\"estimatedDaysToFresh\": 2", with: "\"estimatedDaysToFresh\": null"))
-    #expect(EffortReadout.actionLine(stacked) == "3 j d'accumulation")
-}
-
-@Test func aFatigueDimensionReadsHigherAsWorse() throws {
-    let effort = try decodedEffort()
-    #expect(EffortReadout.dimensionTone(effort.dimensions[2]) == SharpitColor.primary)
-    #expect(EffortReadout.dimensionTone(effort.dimensions[1]) == SharpitColor.signalNeutral)
-    #expect(EffortReadout.capacity("REDUCED") == "Capacité réduite")
-}
-
-private struct StubEffort: EffortServing {
-    let payload: V1EffortResponse
-    func effort(trainingDayId: String, token: String) async throws -> V1EffortResponse { payload }
-}
-
-@Test func aLimitingFactorKeyReadsAsWords() {
-    #expect(EffortReadout.limitingFactor("fatigue.primaryLimitingFactor.load")
-        == "La charge d’entraînement est le principal levier aujourd’hui.")
-    #expect(EffortReadout.limitingFactor("Le sommeil pèse le plus.") == "Le sommeil pèse le plus.")
-    #expect(EffortReadout.limitingFactor("fatigue.primaryLimitingFactor.unknown") == nil)
-    #expect(EffortReadout.limitingFactor("  ") == nil)
-}
-
-@MainActor @Test func theDayIsReadAgainstItsAdvisedZone() {
-    #expect(EffortReadout.zoneWord("within") == "Dans ta zone")
-    #expect(EffortReadout.zoneWord("above") == "Au-dessus")
-    #expect(EffortReadout.zoneWord(nil) == nil)
-    #expect(EffortReadout.zoneStatus("within") == .good)
-    #expect(EffortReadout.zoneStatus("above") == .watch)
-    #expect(EffortReadout.zoneStatus("unknown") == nil)
-    #expect(EffortReadout.rampStatus(1.09) == .good)
-    #expect(EffortReadout.rampStatus(1.6) == .watch)
-    #expect(EffortReadout.weekdayInitial("2026-11-13", locale: Locale(identifier: "fr_FR")) == "V")
-    #expect(EffortReadout.weekdayInitial("nope") == "")
-}

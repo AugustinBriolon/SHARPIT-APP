@@ -188,6 +188,14 @@ private actor PullRecorder: SyncServing {
     }
 }
 
+private extension OnboardingStore {
+    /// The week the coach wrote, once it is ready to show.
+    var firstWeekSessions: [V1GeneratedSession]? {
+        if case .ready(_, let sessions) = firstWeek { return sessions }
+        return nil
+    }
+}
+
 @MainActor
 private func makeStore(
     profile: RecordingProfileClient = RecordingProfileClient(),
@@ -447,15 +455,6 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     // No sport chosen yet: « Où tu en es » has nothing to ask.
     #expect(makeStore(consentsOwed: true).path == OnboardingStep.order.filter { $0 != .account && $0 != .practice })
     #expect(!makeStore(hasAccount: false).path.contains(.account))
-}
-
-@Test func theWeekReadsAsSessionsThenDays() {
-    #expect(OnboardingWeekday.reading(V1TrainingAvailability()) == nil)
-    #expect(OnboardingWeekday.reading(V1TrainingAvailability(availableWeekdays: [3])) == "1 séance possible · Mercredi")
-    #expect(
-        OnboardingWeekday.reading(V1TrainingAvailability(availableWeekdays: [0, 2]))
-            == "2 séances possibles · Mardi, Dimanche"
-    )
 }
 
 // MARK: - Intention
@@ -964,7 +963,7 @@ private func freshDefaults(_ name: String) throws -> UserDefaults {
     knee.side = .both
     #expect(knee.isComplete)
     // Unrated, the pain is noted at the threshold and its start left open.
-    #expect(knee.note().severity == OnboardingInjuryDraft.painThreshold)
+    #expect(knee.note().severity == 5)
     #expect(knee.note().startDate == nil)
     #expect(knee.title == "Douleur genou des deux côtés")
 
@@ -2291,42 +2290,4 @@ private func answerTheProfileSteps(_ store: OnboardingStore) async {
     #expect(OnboardingPractice.lengthClause(90, sport: "bike") == "ma plus longue sortie fait 1\u{00A0}h\u{00A0}30")
     #expect(OnboardingPractice.weekClause(5) == "5 fois ou plus par semaine")
     #expect(OnboardingPractice.options(.length, sport: "bike").count == OnboardingPractice.lengths(for: "bike").count)
-}
-
-/// The page opens on the first word unanswered; a pick stays on its word while the finger
-/// slides, and the release moves on to the next word left, the next sport included.
-@MainActor
-@Test func theDockedStaircaseWalksTheWordsLeftToAnswer() async {
-    let store = makeStore()
-    await store.load()
-    store.toggleSport("run")
-    store.toggleSport("swim")
-    await store.advance()
-    #expect(store.step == .practice)
-
-    store.focusFirstPracticeWord()
-    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .span))
-    store.pickPractice(1)
-    store.pickPractice(3)
-    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .span))
-    #expect(store.practice["run"]?.span == .oneToThreeYears)
-    store.advancePracticeFocus()
-    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .week))
-
-    // A word touched out of order is answered there; the walk then picks up what is left.
-    store.practiceFocus = PracticeFocus(sport: "run", field: .length)
-    store.pickPractice(4)
-    store.advancePracticeFocus()
-    #expect(store.practiceFocus == PracticeFocus(sport: "swim", field: .span))
-    #expect(!store.canAdvance)
-
-    store.pickPractice(0)
-    store.advancePracticeFocus()
-    store.pickPractice(0)
-    store.advancePracticeFocus()
-    store.pickPractice(0)
-    store.advancePracticeFocus()
-    // Only the run's week is left: the walk goes back to it.
-    #expect(store.practiceFocus == PracticeFocus(sport: "run", field: .week))
-    #expect(store.canAdvance)
 }

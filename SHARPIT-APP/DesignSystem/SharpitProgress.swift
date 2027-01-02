@@ -7,11 +7,4 @@ enum SharpitProgressMath {
         guard fraction.isFinite else { return 0 }
         return min(max(fraction, 0), 1)
     }
-
-    /// How far `current` has travelled from `start` toward `goal`, 0…1.
-    /// Works both ways: a time going down toward a faster goal, a load going up.
-    static func fraction(start: Double, current: Double, goal: Double) -> Double {
-        guard goal != start else { return current == goal ? 1 : 0 }
-        return clamped((current - start) / (goal - start))
-    }
 }

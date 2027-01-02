@@ -14,19 +14,6 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
     /// on this alone, so an athlete who refused the camera is told why instead of losing it.
     static var isSupported: Bool { DataScannerViewController.isSupported }
 
-    /// …and may right now: the athlete's permission, no restriction.
-    static var isAvailable: Bool {
-        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
-    }
-
-    /// Where the code has to sit, in the scanner's own bounds: the frame the page draws, and
-    /// the only region read — a second barcode elsewhere in the picture is not picked instead.
-    static func aimRect(in size: CGSize) -> CGRect {
-        let width = min(size.width - 64, 320)
-        let height = width * 0.56
-        return CGRect(x: (size.width - width) / 2, y: size.height * 0.38 - height / 2, width: width, height: height)
-    }
-
     /// The lamp, for a label in a dim cupboard. The scanner holds the camera, so the lamp is
     /// switched on the same device; false when the iPhone has none or it cannot be reached.
     @discardableResult

@@ -74,12 +74,6 @@ private let overviewJSON = """
     #expect(SanteReadout.trend(sleep) == "Stable sur le mois")
     // Weight has no better direction, but a change of 1,8 kg is still named.
     #expect(SanteReadout.trend(weight) == "−1,8 kg sur le mois")
-
-    #expect(SanteReadout.highlight(overview.synthesis.highlights[0]) == "FC de repos +5 bpm")
-    #expect(SanteReadout.synthesis(overview.synthesis) == "3 repères sur 4 dans leur norme")
-    #expect(SanteReadout.synthesis(V1HealthSynthesis(normed: 2, inNorm: 2)) == "Tes 2 repères sont dans leur norme")
-    #expect(SanteReadout.synthesis(V1HealthSynthesis()) == nil)
-    #expect(SanteReadout.comparison(heart, trend: heart.trend!) == "Tes 7 derniers jours : 52 bpm · le mois d'avant : 47 bpm")
 }
 
 @MainActor
@@ -150,24 +144,6 @@ private actor StubHealthClient: HealthOverviewServing {
     #expect(SanteReadout.signedDelta(3_234, for: .steps) == "+3,2 k pas")
 }
 
-@Test func theCheckUpOpensOnWhatThereIsToWatch() {
-    #expect(SanteHeroReadout.headline(normed: 0, watchCount: 0) == nil)
-    #expect(SanteHeroReadout.headline(normed: 4, watchCount: 0)?.text == "Rien à surveiller")
-    #expect(SanteHeroReadout.headline(normed: 4, watchCount: 0)?.status == .good)
-    #expect(SanteHeroReadout.headline(normed: 4, watchCount: 1)?.text == "1 point à surveiller")
-    #expect(SanteHeroReadout.headline(normed: 0, watchCount: 3)?.status == .watch)
-    #expect(SanteHeroReadout.wash(watchCount: 0) == .good)
-    #expect(SanteHeroReadout.wash(watchCount: 2) == .watch)
-}
-
-@Test func aNeutralToneCarriesNoPill() {
-    #expect(SanteHeroReadout.status(.good) == .good)
-    #expect(SanteHeroReadout.status(.watch) == .watch)
-    #expect(SanteHeroReadout.status(.neutral) == nil)
-    #expect(SanteHeroReadout.word(.good) == "Bon")
-    #expect(SanteHeroReadout.word(.watch) == "À surveiller")
-}
-
 @Test func theAgeIsReadAgainstTheCivilOneInWords() {
     func age(_ years: Double, civil: Double?) -> V1BiologicalAge {
         V1BiologicalAge(years: years, chronologicalYears: civil, method: nil, confidence: nil, computedAt: nil)
@@ -197,32 +173,4 @@ private actor StubHealthClient: HealthOverviewServing {
 
     let v1 = try JSONDecoder().decode(V1BiologicalAge.self, from: Data(#"{ "years": 31, "chronologicalYears": 35 }"#.utf8))
     #expect(v1.contributions == nil && v1.confidenceBand == nil && v1.missingBloodMarkers == nil)
-}
-
-@Test func aContributionReadsAsASignedEffectWithItsDateAndShare() throws {
-    #expect(BiologicalAgeReadout.effect(-7.3) == "−7,3 ans")
-    #expect(BiologicalAgeReadout.effect(1.2) == "+1,2 an")
-    #expect(BiologicalAgeReadout.effect(-1.96) == "−2,0 ans")
-    #expect(BiologicalAgeReadout.effect(0.02) == "0,0 an")
-
-    let blended = V1BiologicalAge.Contribution(key: "phenoAge", years: -2.5, weight: 0.5, asOf: "2026-09-01T10:00:00.000Z")
-    let line = try #require(BiologicalAgeReadout.line(blended))
-    #expect(line.label == "Analyse de sang (PhenoAge)")
-    #expect(line.effect == "−2,5 ans")
-    #expect(line.detail?.hasPrefix("Mesurée le 1 sept.") == true)
-    #expect(line.detail?.contains("compte pour 50") == true)
-
-    let whole = V1BiologicalAge.Contribution(key: "restingHr", years: 1, weight: 1, asOf: nil)
-    #expect(BiologicalAgeReadout.line(whole)?.label == "FC au repos")
-    #expect(BiologicalAgeReadout.line(whole)?.detail == nil)
-    #expect(BiologicalAgeReadout.label("vo2max") == "Forme cardio (VO₂max)")
-    #expect(BiologicalAgeReadout.line(.init(key: "hrv", years: 1)) == nil)
-}
-
-@Test func theGapSetsTheToneAndTheMissingMarkersAreSaidInWords() {
-    #expect(BiologicalAgeReadout.status(V1BiologicalAge(years: 23, chronologicalYears: 25, method: nil, confidence: nil, computedAt: nil)) == .good)
-    #expect(BiologicalAgeReadout.status(V1BiologicalAge(years: 28, chronologicalYears: 25, method: nil, confidence: nil, computedAt: nil)) == .watch)
-    #expect(BiologicalAgeReadout.wash(V1BiologicalAge(years: 25.2, chronologicalYears: 25, method: nil, confidence: nil, computedAt: nil)) == .neutral)
-    #expect(BiologicalAgeReadout.markerLabels(["albumin", "crp", "glucose_fasting", "unknown"])
-        == ["Albumine", "CRP", "Glycémie à jeun", "unknown"])
 }

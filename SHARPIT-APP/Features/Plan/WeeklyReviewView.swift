@@ -90,31 +90,6 @@ nonisolated enum WeeklyReviewReadout {
         return planned > 0 && done >= planned
     }
 
-    /// How full the week was against its plan; nil when the sessions are not counted.
-    static func standing(_ stats: V1WeeklyStats?) -> (text: String, status: CliniqueStatus)? {
-        guard let (done, planned) = sessions(stats), planned > 0 else { return nil }
-        if isFull(stats) { return (String(localized: "Semaine pleine"), .good) }
-        return Double(done) / Double(planned) >= 0.5
-            ? (String(localized: "Semaine presque pleine"), .good)
-            : (String(localized: "Semaine légère"), .watch)
-    }
-
-    /// The strip under the title: sessions against the plan, the volume, the load.
-    static func strip(_ stats: V1WeeklyStats) -> [ReviewHeroFigure] {
-        var figures: [ReviewHeroFigure] = []
-        if let (done, planned) = sessions(stats) {
-            figures.append(.init(caption: String(localized: "Séances"), value: "\(done)", unit: "/ \(planned)"))
-        }
-        if let minutes = stats.totalDurationMin, minutes > 0 {
-            let whole = Int(minutes.rounded())
-            figures.append(.init(caption: String(localized: "Volume"), value: duration(minutes: Double(whole)), unit: nil))
-        }
-        if let load = stats.totalLoad {
-            figures.append(.init(caption: String(localized: "Charge"), value: "\(Int(load.rounded()))", unit: nil))
-        }
-        return figures
-    }
-
     /// The sport a share names: the server sends some by key, older reviews in French words.
     static func sport(_ type: String) -> V1ActivityType? {
         if let sport = V1ActivityType(rawValue: type.uppercased()) { return sport }
@@ -131,18 +106,5 @@ nonisolated enum WeeklyReviewReadout {
     static func sessions(_ count: Int) -> String {
         count <= 1 ? String(localized: "\(count) séance") : String(localized: "\(count) séances")
     }
-
-    /// « 52 min », « 1 h 17 ».
-    static func duration(minutes: Double) -> String {
-        let whole = Int(minutes.rounded())
-        return whole >= 60 ? "\(whole / 60) h \(String(format: "%02d", whole % 60))" : String(localized: "\(whole) min")
-    }
 }
 
-/// A figure of the strip: « 5 / 6 Séances », « 9 h 10 Volume », « 412 Charge ».
-struct ReviewHeroFigure: Identifiable, Equatable {
-    let caption: String
-    let value: String
-    let unit: String?
-    var id: String { caption }
-}

@@ -54,9 +54,8 @@ private let nutritionJSON = """
         Issue.record("expected a ready reading")
         return
     }
-    #expect(ready.isProvisional)
+    #expect(ready.status == "PROVISIONAL")
     #expect(ready.verdict.tone == .watch)
-    #expect(nutrition.dataByDay == ["2026-09-26": false, "2026-09-27": true])
 }
 
 @Test func anUnknownReadingShapeDoesNotCostTheDay() throws {
@@ -89,32 +88,6 @@ private let nutritionJSON = """
 }
 
 // MARK: - Readout
-
-@Test func caloriesReadTheFrenchWay() {
-    #expect(NutritionReadout.kcal(2140.5) == "2141")
-    #expect(NutritionReadout.kcal(12_480) == "12\u{202F}480")
-    #expect(NutritionReadout.kcal(nil) == "—")
-    #expect(NutritionReadout.grams(71.2) == "71 g")
-}
-
-@Test func theRemainingCaloriesSayWhichSideOfTheGoal() {
-    #expect(NutritionReadout.remainingLabel(259.5) == "Reste 260 kcal")
-    #expect(NutritionReadout.remainingLabel(-120) == "120 kcal au-delà")
-    #expect(NutritionReadout.remainingLabel(nil) == nil)
-}
-
-@Test func aGoalBarFillsUpToTheGoalOnly() {
-    #expect(NutritionReadout.fill(pct: 45) == 0.45)
-    #expect(NutritionReadout.fill(pct: 130) == 1)
-    #expect(NutritionReadout.fill(pct: nil) == 0)
-}
-
-@Test func onTrackMeansWithinTenPercent() {
-    #expect(NutritionReadout.isOnGoal(pct: 92))
-    #expect(NutritionReadout.isOnGoal(pct: 110))
-    #expect(!NutritionReadout.isOnGoal(pct: 80))
-    #expect(!NutritionReadout.isOnGoal(pct: 125))
-}
 
 @Test func findingsUseTheWebsLabels() {
     #expect(NutritionReadout.jobLabel("quality") == "Produits")
@@ -233,33 +206,7 @@ private struct CountingNutritionClient: NutritionServing {
     #expect(nutrition.diet == ["Végétarien"])
 }
 
-@Test func weightTargetsReadTheFrenchWay() {
-    #expect(NutritionReadout.kilograms(72.5) == "72,5 kg")
-    #expect(NutritionReadout.kilograms(70) == "70 kg")
-}
-
-@Test func aFoodsEnergySplitFollowsAtwater() {
-    // 10 g protein (40 kcal), 10 g carbohydrates (40 kcal), 20 g fat (180 kcal).
-    let split = NutritionReadout.energySplit(protein: 10, carbohydrates: 10, fat: 20)
-
-    #expect(split.map(\.macro) == [.protein, .carbohydrates, .fat])
-    #expect(abs(split[2].share - 180.0 / 260.0) < 0.0001)
-    #expect(NutritionReadout.energySplit(protein: 0, carbohydrates: 0, fat: 0).isEmpty)
-}
-
 @Test func theNutritionSheetWordsItsRingItsFrameAndItsMeals() {
-    #expect(NutritionReadout.remainingCaption(1_640) == "Restant")
-    #expect(NutritionReadout.remainingCaption(-120) == "Au-delà")
     #expect(NutritionReadout.mealLine(["Flocons d'avoine", "Banane", "Boisson soja"]) == "Flocons d'avoine, banane, boisson soja")
     #expect(NutritionReadout.mealLine([]) == "")
-}
-
-@Test func anEmptyDayLeavesTheWholeTargetToEat() {
-        let day = NutritionReadout.emptyDay(targets: V1NutritionTargets(kcal: 2_400, proteinG: 140, carbsG: nil, fatG: 70))
-        #expect(day.calories == 0)
-        #expect(day.goals?.calories.remaining == 2_400)
-        #expect(day.goals?.calories.pct == 0)
-        #expect(day.goals?.carbohydrates.goal == nil)
-        #expect(day.goals?.carbohydrates.pct == nil)
-        #expect(NutritionReadout.emptyDay(targets: .none).goals?.calories.remaining == nil)
 }

@@ -19,7 +19,6 @@ import Testing
     for trackable in JournalCatalogue.all {
         #expect(trackable.emoji.unicodeScalars.contains { $0.properties.isEmoji && $0.value > 0x238C }, "\(trackable.id)")
     }
-    #expect(JournalCatalogue.emoji(forAuto: "unknown_signal") == "📈")
 }
 
 @Test func aWellnessFaceFollowsTheWayTheQuestionRuns() {

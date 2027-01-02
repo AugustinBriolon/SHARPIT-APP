@@ -7,7 +7,6 @@ struct SteelBodyServices {
     var health: any BodyServing & HealthOverviewServing = BodyClient()
     var profile: any AthleteProfileServing & BodyCompositionServing = AthleteProfileClient()
     var recovery: any RecoveryServing
-    var today: any TodayServing
     /// Nil where the server's client does not read it.
     var adaptation: (any AdaptationServing)?
     var muscles: any MuscleFreshnessServing = MuscleFreshnessClient()
@@ -18,7 +17,6 @@ struct SteelBodyServices {
     var nutrition: (any NutritionServing)?
     var journal: any JournalServing = JournalClient()
     var wellness: (any WellnessServing)?
-    var dataDays: (any DataDaysServing)?
     var weight: any BodyWeightWriting = BodyWeightClient()
     var healthWriter: (any HealthWriting)? = HealthKitWriter()
     /// The sessions a load is added up from.
@@ -38,12 +36,19 @@ enum SteelBodyLeaf: Hashable, Identifiable {
 final class SteelBodyStore {
     let day: SteelDayStore
     // Read and decoded from the iPhone as each is made: they wait for Santé, closed at launch.
-    @ObservationIgnored private(set) lazy var health = SanteStore(client: services.health, todayClient: services.today, tokenProvider: tokenProvider, modelContext: modelContext)
+    @ObservationIgnored private(set) lazy var health = SanteStore(client: services.health, tokenProvider: tokenProvider, modelContext: modelContext)
     @ObservationIgnored private(set) lazy var corps = CorpsStore(
         overviewClient: services.health, profileClient: services.profile, bodyClient: services.profile, recoveryClient: services.recovery,
         tokenProvider: tokenProvider, healthWriter: services.healthWriter
     )
     @ObservationIgnored private(set) lazy var muscles = MuscleFreshnessStore(client: services.muscles, tokenProvider: tokenProvider, modelContext: modelContext)
+    /// Its dates are read once a reading: the page asks for it at every step of the finger.
+    var muscleCourse: SteelMuscleCourse? {
+        let timeline = muscles.reading?.timeline
+        if timeline != courseRead.of { courseRead = (timeline, SteelMuscleCourse(timeline)) }
+        return courseRead.course
+    }
+    @ObservationIgnored private var courseRead: (of: V1MuscleTimeline?, course: SteelMuscleCourse?) = (nil, nil)
     @ObservationIgnored private(set) lazy var blood = BloodTestsStore(client: services.blood, tokenProvider: tokenProvider, modelContext: modelContext)
     @ObservationIgnored private(set) lazy var journal = makeJournal()
     /// Nil where the journal's client compares nothing.
@@ -75,7 +80,7 @@ final class SteelBodyStore {
         self.services = services
         self.tokenProvider = tokenProvider
         self.modelContext = modelContext
-        zones = SensitiveZonesStore(client: services.zones, profileClient: services.profile, tokenProvider: tokenProvider, modelContext: modelContext)
+        zones = SensitiveZonesStore(client: services.zones, tokenProvider: tokenProvider, modelContext: modelContext)
         food = SteelFoodStore(
             client: services.meals, nutrition: services.nutrition ?? SharpitClient(), dayId: day.today.dayId, tokenProvider: tokenProvider,
             healthWriter: services.healthWriter, modelContext: modelContext, shelf: services.healthWriter == nil ? nil : .shared
@@ -84,10 +89,9 @@ final class SteelBodyStore {
     }
 
     private func makeJournal() -> JournalStore {
-        let wellness = services.wellness, dataDays = services.dataDays
+        let wellness = services.wellness
         return JournalStore(
             client: services.journal, tokenProvider: tokenProvider, modelContext: modelContext,
-            journalDays: dataDays.map { client in { @Sendable from, to, token in try await client.dataDays(domain: .journal, from: from, to: to, token: token) } },
             checkin: wellness.map { client in
                 { @Sendable dayId, token in
                     try await client.wellnessCheckin(trainingDayId: dayId, token: token).entry

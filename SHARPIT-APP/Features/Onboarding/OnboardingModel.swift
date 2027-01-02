@@ -79,19 +79,6 @@ nonisolated enum OnboardingStep: Int, CaseIterable, Identifiable, Codable, Senda
         }
     }
 
-    /// Under the title, only what the page cannot show by itself: the consents can be changed,
-    /// and the coach reads the sources before writing. Every other page is its title and its
-    /// answers (the athlete's call, 2026-12-14).
-    var intro: String {
-        switch self {
-        case .privacy: String(localized: "Tu les changes quand tu veux, dans Paramètres.")
-        case .sources: String(localized: "Le coach lit tes six dernières semaines avant d'écrire la tienne.")
-        // The mock-up's line: a word to touch is a gesture the page cannot show by itself.
-        case .practice: String(localized: "Raconte ta pratique comme à ton coach. Touche un mot pour le changer.")
-        default: ""
-        }
-    }
-
     /// The optional steps: an athlete may not know their kit, their week or their goal yet, and
     /// may have nothing to declare.
     var allowsSkip: Bool {
@@ -256,9 +243,6 @@ nonisolated struct OnboardingInjuryDraft: Identifiable, Equatable, Codable, Send
 
     /// The web's `COMMON_BODY_PARTS` the silhouette draws — never the onboarding's old « Cuisse ».
     static let bodyParts: [String] = SensitiveZoneBody.mappedParts.filter { $0 != "Cuisse" }.sorted()
-
-    /// The pain-monitoring threshold: above it the plan lightens instead of loading.
-    static let painThreshold = 5
 
     var id: String { bodyPart }
     let bodyPart: String
@@ -571,16 +555,6 @@ nonisolated enum OnboardingWeekday {
     static func label(_ day: Int) -> String {
         labels.indices.contains(day) ? labels[day] : ""
     }
-
-    /// « 3 séances possibles · Mardi, Jeudi, Samedi » — nil when nothing is declared, rather
-    /// than inventing a default.
-    static func reading(_ availability: V1TrainingAvailability) -> String? {
-        let days = availability.availableWeekdays
-        guard !days.isEmpty else { return nil }
-        let count = availability.targetSessionsPerWeek ?? days.count
-        let sessions = count == 1 ? String(localized: "1 séance possible") : String(localized: "\(count) séances possibles")
-        return "\(sessions) · \(days.map(label).joined(separator: ", "))"
-    }
 }
 
 private extension String {
@@ -621,12 +595,6 @@ nonisolated enum PracticeSpan: String, Codable, CaseIterable, Sendable {
 /// One of the three words of a sport's sentence on « Où tu en es » (`docs/adr/0084`).
 nonisolated enum PracticeField: CaseIterable, Sendable {
     case span, week, length
-}
-
-/// The word being set: the docked staircase answers it.
-nonisolated struct PracticeFocus: Equatable, Sendable {
-    let sport: String
-    let field: PracticeField
 }
 
 /// What the athlete does in one endurance sport today: behaviour, not a label — the coach starts

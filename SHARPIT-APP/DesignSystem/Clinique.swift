@@ -395,17 +395,6 @@ nonisolated enum CliniqueWash: CaseIterable, Sendable {
     }
 }
 
-/// What shows behind a sheet's rounded top: ink on light, the deep canvas on dark. Résumé's
-/// date sits on it, in the dark colour scheme.
-struct CliniqueBackdrop: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        // The mock-up's backdrop: ink with a breath of green, never a brand hue.
-        colorScheme == .dark ? SharpitColor.background : Color(red: 15 / 255, green: 31 / 255, blue: 28 / 255)
-    }
-}
-
 /// The 1 pt line between rows, and under a table header.
 struct CliniqueDivider: View {
     var body: some View {

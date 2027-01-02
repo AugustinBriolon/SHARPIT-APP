@@ -94,18 +94,6 @@ private final class TokenCapturingToday: TodayServing, MorningProposalServing, @
         ))
     }
 
-    @Test func ownSamplesAtTheSameTimestampAreReplaced() {
-        let at = Date(timeIntervalSince1970: 1_800_000_000)
-        let ids = BodyMassMirror.ownSamplesToReplace(
-            at: at,
-            existingOwn: [
-                (id: "a", kg: 72.0, at: at),
-                (id: "b", kg: 71.0, at: at.addingTimeInterval(60)),
-            ]
-        )
-        #expect(ids == ["a"])
-    }
-
     @MainActor
     @Test func corpsLoadDoesNotMirrorTheSameWeighInTwice() async {
         let at = Date(timeIntervalSince1970: 1_800_000_000)
@@ -168,18 +156,6 @@ private final class TokenCapturingToday: TodayServing, MorningProposalServing, @
         }
         #expect(throws: ActivityClientError.self) {
             try ActivityClient.mapReadStatus(500, body: Data("boom".utf8))
-        }
-    }
-
-    @Test func plannedSessionClientMaps403AsUnauthorized() {
-        #expect(throws: SharpitAPIError.unauthorized) {
-            try PlannedSessionClient.mapListStatus(401)
-        }
-        #expect(throws: SharpitAPIError.unauthorized) {
-            try PlannedSessionClient.mapListStatus(403)
-        }
-        #expect(throws: SharpitAPIError.server) {
-            try PlannedSessionClient.mapListStatus(500)
         }
     }
 

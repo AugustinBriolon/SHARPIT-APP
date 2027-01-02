@@ -47,91 +47,13 @@ private func decodedSleep(_ json: String = sleepJSON) throws -> V1SleepResponse 
 
 // MARK: - Readout
 
-@Test func sleepDurationsReadInHoursAndMinutes() {
-    #expect(SleepReadout.duration(452) == "7 h 32")
-    #expect(SleepReadout.duration(480) == "8 h")
-    #expect(SleepReadout.duration(45) == "45 min")
-    #expect(SleepReadout.duration(nil) == "—")
-}
-
-@Test func sleepDeltasCarryTheirSignAndHideZero() {
-    #expect(SleepReadout.delta(18) == "+18 min")
-    #expect(SleepReadout.delta(-65) == "−1 h 05")
-    #expect(SleepReadout.delta(0) == nil)
-    #expect(SleepReadout.delta(nil) == nil)
-}
-
 @Test func bedtimesPastMidnightWrapOnTheClock() {
     #expect(SleepReadout.clock(1390) == "23:10")
     #expect(SleepReadout.clock(1470) == "00:30")
     #expect(SleepReadout.clock(422) == "07:02")
 }
 
-@Test func timeInBedSpansMidnight() {
-    #expect(SleepReadout.timeInBed(bedtime: 1390, wake: 422) == 472)
-    #expect(SleepReadout.timeInBed(bedtime: 30, wake: 450) == 420)
-    #expect(SleepReadout.timeInBed(bedtime: nil, wake: 422) == nil)
-}
-
-@Test func theSleepBankReadsDebtAsAWithdrawal() {
-    #expect(SleepReadout.bankBalance(debtMin: 96) == "−1 h 36")
-    #expect(SleepReadout.bankBalance(debtMin: 0) == "À l'équilibre")
-    #expect(SleepReadout.bankBalance(debtMin: nil) == "—")
-}
-
-/// Time awake is not sleep: the structure splits the sleep itself.
-@Test func stageSharesAddUpAndSkipAnEmptyNight() throws {
-    let shares = try #require(SleepReadout.stageShares(decodedSleep().stages))
-    #expect(shares.map(\.stage) == [.deep, .rem, .light])
-    #expect(abs(shares.map(\.share).reduce(0, +) - 1) < 0.000_1)
-    #expect(SleepReadout.stageShares(V1SleepStages(deepMin: nil, remMin: nil, lightMin: nil, awakeMin: nil)) == nil)
-}
-
-// MARK: - Store
-
-private struct StubSleep: SleepServing {
-    var result: Result<V1SleepResponse, SharpitAPIError>
-
-    func sleep(trainingDayId: String, token: String) async throws -> V1SleepResponse {
-        try result.get()
-    }
-}
-
 // MARK: - Picking another day
-
-private actor DayRecorder {
-    private(set) var requested: [String] = []
-    func record(_ day: String) { requested.append(day) }
-}
-
-private actor InFlightGauge {
-    private var current = 0
-    private(set) var peak = 0
-    func enter() { current += 1; peak = max(peak, current) }
-    func leave() { current -= 1 }
-}
-
-@Test func theScoreReadsAgainstTheRecentAverage() {
-    #expect(SleepReadout.scoreDelta(score: 86, average: 78) == "↑ 8 vs moy.")
-    #expect(SleepReadout.scoreDelta(score: 70, average: 73.4) == "↓ 3 vs moy.")
-    #expect(SleepReadout.scoreDelta(score: 80.2, average: 79.8) == nil)
-    #expect(SleepReadout.scoreDelta(score: nil, average: 80) == nil)
-}
-
-@Test func theScoreComponentsAreOnAHundredAndSkipWhatIsMissing() {
-    let parts = SleepReadout.components(
-        V1SleepBreakdown(durationScore: 94, architectureScore: nil, restorativeRatio: 0.88)
-    )
-    #expect(parts.map(\.label) == ["Durée", "Récupération"])
-    #expect(parts.map(\.value) == [94, 88])
-}
-
-@Test func sleepEfficiencyIsTheShareOfTimeInBedAsleep() {
-    #expect(SleepReadout.efficiency(asleep: 450, inBed: 500) == "90 %")
-    #expect(SleepReadout.efficiency(asleep: 520, inBed: 500) == "100 %")
-    #expect(SleepReadout.efficiency(asleep: nil, inBed: 500) == "—")
-    #expect(SleepReadout.efficiency(asleep: 450, inBed: 0) == "—")
-}
 
 @Test func theNightsCourseComesFromTheSourceThatRecordedTheMostSleep() {
     let start = Date(timeIntervalSince1970: 0)
@@ -142,8 +64,6 @@ private actor InFlightGauge {
     let phone = [sample(.asleep, 60, "iPhone")]
     #expect(HealthSleepSample.fromDominantSource(phone + watch) == watch)
     #expect(HealthSleepSample.fromDominantSource([sample(.awake, 20, "Watch")]).isEmpty)
-    #expect(SleepReadout.TimelineLevel(.core) == .light)
-    #expect(SleepReadout.TimelineLevel(.inBed) == nil)
 }
 
 // MARK: - Estimated course

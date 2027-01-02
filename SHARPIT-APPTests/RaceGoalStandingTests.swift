@@ -32,12 +32,6 @@ import Testing
         #expect(goal.isReached)
     }
 
-    @Test func doneRaceWithoutAimOrTimeStaysShort() {
-        var goal = race(status: .done, achieved: true)
-        goal.targetPerformance = "Finir"
-        #expect(GoalFormat.doneLine(goal) == "Terminée")
-    }
-
     @Test func awaitingRaceStaysInProgressAndSaysSo() {
         let goal = race(status: .awaitingResult)
         #expect(!goal.isReached)

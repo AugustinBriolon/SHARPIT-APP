@@ -523,12 +523,12 @@ struct SteelDemoActivities: ActivityServing, ActivityMutating {
         return done
     }
 
-    func activity(id: String, token _: String) async throws -> V1ActivityDetail { try await SteelDemoRecording.detail(id) }
-    func activityStream(id: String, token _: String) async throws -> V1ActivityStreamPayload { try await SteelDemoRecording.stream(id) }
+    func activity(id: String, token _: String) async throws -> V1ActivityDetail { try SteelDemoRecording.detail(id) }
+    func activityStream(id: String, token _: String) async throws -> V1ActivityStreamPayload { try SteelDemoRecording.stream(id) }
     func multisportStreams(id: String, token _: String) async throws -> [V1MultisportLegStream] {
         var legs: [V1MultisportLegStream] = []
-        for (leg, own) in zip(try await SteelDemoRecording.detail(id).multisportLegs.filter { $0.kind != "transition" }, ["swam", "rode", "ran"]) {
-            legs.append(V1MultisportLegStream(leg: leg, stream: try await SteelDemoRecording.stream(own)))
+        for (leg, own) in zip(try SteelDemoRecording.detail(id).multisportLegs.filter { $0.kind != "transition" }, ["swam", "rode", "ran"]) {
+            legs.append(V1MultisportLegStream(leg: leg, stream: try SteelDemoRecording.stream(own)))
         }
         return legs
     }

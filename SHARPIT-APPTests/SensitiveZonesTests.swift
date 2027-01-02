@@ -93,18 +93,6 @@ private nonisolated func decodedZones() throws -> V1SensitiveZones {
         #expect(draft.createInput.title == "Tendinite rotulienne")
     }
 
-    @Test func theSideIsAskedOnlyOffTheBody() {
-        var draft = SensitiveZoneDraft()
-        draft.bodyPart = "Genou"
-        draft.side = "LEFT"
-        #expect(!draft.asksForSide)
-
-        draft.bodyPart = nil
-        draft.customBodyPart = "Plexus"
-        draft.side = "NA"
-        #expect(draft.asksForSide)
-    }
-
     /// One page (ADR 0077): a new report has « Douleur » chosen, so a pain on the map is sent
     /// after a spot and a level — and the sheet says what is still missing, in order.
     @Test func aNewReportNeedsOnlyThePlaceAndTheLevel() {
@@ -179,35 +167,15 @@ private nonisolated func decodedZones() throws -> V1SensitiveZones {
 }
 
 @Suite struct SensitiveZoneReadoutTests {
-    @Test func summarisesWhatTheOpenZonesDoToThePlan() throws {
-        let zones = try decodedZones().zones
-        #expect(SensitiveZoneReadout.summary(zones) == "1 en reprise · 1 à corriger")
-        #expect(SensitiveZoneReadout.summary([zones[2]]) == nil)
-    }
-
-    @Test func asksToCloseASilentZoneFirst() throws {
-        let zones = try decodedZones().zones
-        #expect(SensitiveZoneReadout.prompt(zones) == "« Nerf sciatique » ne fait plus mal : c'est résolu ?")
-        #expect(SensitiveZoneReadout.prompt([zones[1]]) == nil)
-    }
-
-    @MainActor @Test func theListSaysHowManyAreOpenAndWhereEachStands() throws {
-        let zones = try decodedZones().zones
+    @MainActor @Test func theListSaysHowManyAreOpen() {
         #expect(SensitiveZoneReadout.count(open: 2, resolved: 1) == "2 ouvertes · 1 résolue")
         #expect(SensitiveZoneReadout.count(open: 1, resolved: 0) == "1 ouverte")
         #expect(SensitiveZoneReadout.count(open: 0, resolved: 0) == "Aucune zone déclarée")
-        #expect(SensitiveZoneReadout.levels(zones[0].readings) == [3, 0])
-        #expect(SensitiveZoneReadout.standing(zones[0]) == "gêne 0 / 10 · en baisse")
-        // One reading or none: no trend to claim, the place instead.
-        #expect(SensitiveZoneReadout.standing(zones[1]) == "gêne 5 / 10 · Épaule · Bilatéral")
-        #expect(SensitiveZoneReadout.resolved(zones[2].resolvedAt, locale: Locale(identifier: "fr_FR")) == "résolue en avril")
-        #expect(SensitiveZoneReadout.resolved(nil) == "résolue")
     }
 
     @Test func wordsCounts() {
         #expect(SensitiveZoneReadout.upcoming(0) == nil)
         #expect(SensitiveZoneReadout.upcoming(2) == "2 séances à venir la sollicitent")
-        #expect(SensitiveZoneReadout.severity(nil) == "—")
     }
 }
 

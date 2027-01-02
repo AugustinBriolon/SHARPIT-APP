@@ -24,8 +24,6 @@ final class PlanStore {
     let weekCalendar = SharpitWeeks(offsets: PlanStore.offsets)
 
     var selectedOffset = 0
-    /// A day the strip asked the list to scroll to. Consumed by the visible page.
-    var scrollTarget: Date?
 
     private var weeks: [Int: Phase] = [:]
     /// The weeks the server answered this launch. A week painted from the iPhone's copy is not
@@ -129,28 +127,6 @@ final class PlanStore {
 
     func status(on day: Date) -> PlanDayStatus? {
         status(on: day, offset: selectedOffset)
-    }
-
-    /// Next actionable session in the visible week: today or later, and still to be done.
-    /// Never highlights the past, and never a session already absorbed by an activity.
-    func focusSession(from entries: [PlanEntry], now: Date = Date()) -> PlanSelection? {
-        let startOfToday = calendar.startOfDay(for: now)
-        return entries
-            .compactMap { entry -> PlanSelection? in
-                switch entry {
-                case .planned(let session): .session(session)
-                case .brick(let brick) where !brick.isMissed: .brick(brick)
-                default: nil
-                }
-            }
-            .filter { $0.date >= startOfToday }
-            .sorted { lhs, rhs in
-                if calendar.isDateInToday(lhs.date) != calendar.isDateInToday(rhs.date) {
-                    return calendar.isDateInToday(lhs.date)
-                }
-                return lhs.date < rhs.date
-            }
-            .first
     }
 
     // MARK: - Local edits

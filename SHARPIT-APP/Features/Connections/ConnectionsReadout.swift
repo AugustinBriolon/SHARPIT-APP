@@ -23,53 +23,6 @@ enum ConnectionsReadout {
         return sources
     }
 
-    struct Badge: Equatable {
-        let text: String
-        let tone: Tone
-
-        enum Tone {
-            case positive
-            case neutral
-            case negative
-
-            var color: Color {
-                switch self {
-                case .positive: SharpitColor.signalRecovery
-                case .neutral: SharpitColor.slate
-                case .negative: SharpitColor.signalRisk
-                }
-            }
-        }
-    }
-
-    /// A status line and whether it is a problem the switch does not show.
-    struct Line: Equatable {
-        let text: String
-        let isProblem: Bool
-    }
-
-    /// What Apple Health is for, unless something stops it: the switch already says on or off.
-    static func appleHealthSubtitle(isAvailable: Bool, state: AppleHealthSource.State) -> Line {
-        guard isAvailable else { return Line(text: String(localized: "Indisponible sur cet appareil"), isProblem: false) }
-        if case .failed(let message) = state { return Line(text: message, isProblem: true) }
-        return Line(text: ManagedSource.appleHealth.purpose, isProblem: false)
-    }
-
-    /// A source linked, read as connected: what it brings, in the positive tone.
-    static func connected(_ source: DisconnectableSource) -> Badge {
-        Badge(text: source.purpose, tone: .positive)
-    }
-
-    /// A source the device cannot run (Apple Health on an iPad) is never offered.
-    static func split(
-        linked: Set<ManagedSource>,
-        unavailable: Set<ManagedSource> = []
-    ) -> (connected: [ManagedSource], available: [ManagedSource]) {
-        let connected = ManagedSource.allCases.filter { linked.contains($0) }
-        let available = ManagedSource.allCases.filter { !linked.contains($0) && !unavailable.contains($0) }
-        return (connected, available)
-    }
-
     /// A disconnection that failed for good: the cause when the server gave one, else the fix.
     static func disconnectFailure(_ source: DisconnectableSource, error: any Error) -> String {
         switch error as? SharpitAPIError {

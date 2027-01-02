@@ -23,22 +23,6 @@ struct FeedbackPassTests {
         #expect(ActivityRoutinesReadout.line(warmupOnly, said: [.warmup: .shortened]) == V1RoutineStatus.shortened.label)
     }
 
-    @Test func aDaysSecondSessionDoesNotRepeatTheDay() {
-        let day = Date(timeIntervalSince1970: 1_700_000_000)
-        #expect(PlanTimelineReadout.lead(day, rank: 0) == PlanTimelineReadout.dayLabel(day))
-        #expect(PlanTimelineReadout.lead(day, rank: 1) == "2ᵉ séance")
-        #expect(PlanTimelineReadout.lead(day, rank: 2) == "3ᵉ séance")
-    }
-
-    /// 2026-11-29: the line's tile shows the sport, so its name no longer repeats it.
-    @Test func aPlanLineDropsTheSportItsTileShows() {
-        #expect(PlanTimelineReadout.name("Course · Tempo Seuil", sport: .run) == "Tempo Seuil")
-        #expect(PlanTimelineReadout.name("Natation Technique", sport: .swim) == "Natation Technique")
-        #expect(PlanTimelineReadout.name("Vélo · ", sport: .bike) == "Vélo ·")
-        #expect(PlanTimelineReadout.name(nil, sport: .bike) == "Vélo")
-        #expect(PlanTimelineReadout.name("  ", sport: .swim) == "Natation")
-    }
-
     @Test func aStrengthSessionIsMirroredOnceIntoAppleHealth() {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         #expect(StrengthWorkoutMirror.interval(start: start, end: start.addingTimeInterval(2_700))?.duration == 2_700)

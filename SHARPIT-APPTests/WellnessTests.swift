@@ -97,25 +97,6 @@ private actor StubWellnessClient: WellnessServing {
     #expect(store.canSubmit)
 }
 
-/// A scale must be answered before the flow moves on; the note may be skipped.
-@MainActor
-@Test func aScaleBlocksTheNextStepButTheNoteDoesNot() async {
-    let store = MorningWellnessStore(
-        client: StubWellnessClient(),
-        tokenProvider: { "token" },
-        trainingDayId: "2026-09-20"
-    )
-    await store.load()
-
-    #expect(!store.canGoForward)
-    store.pick(.four, for: .mood)
-    #expect(store.canGoForward)
-
-    store.step = MorningWellnessStore.noteStep
-    #expect(store.isOnNoteStep)
-    #expect(store.canGoForward)
-}
-
 @MainActor
 @Test func submittingSendsTheDomainSorenessAndReturnsTheMoodLabel() async {
     let client = StubWellnessClient()

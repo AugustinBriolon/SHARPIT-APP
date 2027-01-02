@@ -10,7 +10,6 @@ struct RaceProjectionReadout: Sendable, Equatable {
         let sourceLabel: String?
 
         var id: Int { segment.id }
-        var timeLabel: String { RaceTime.clock(segment.durationSec) }
     }
 
     /// A point of the trajectory chart: a week's race-day projection, or today's.
@@ -48,19 +47,6 @@ struct RaceProjectionReadout: Sendable, Equatable {
         return points.count >= 2 ? points : []
     }
 
-    /// « −22 min en 8 semaines »; nil without a trajectory spanning a week.
-    var trajectoryLine: String? {
-        guard let first = trajectory.first, let last = trajectory.last else { return nil }
-        let weeks = Int((last.date.timeIntervalSince(first.date) / 604_800).rounded())
-        guard weeks >= 1 else { return nil }
-        let span = weeks == 1 ? String(localized: "1 semaine") : "\(weeks) semaines"
-        let change = last.finishSec - first.finishSec
-        let minutes = Int((abs(change) / 60).rounded())
-        guard minutes > 0 else { return String(localized: "stable en \(span)") }
-        let amount = minutes < 60 ? "\(minutes) min" : GoalAnalyticsEngine.formatDuration(abs(change))
-        return "\(change < 0 ? "−" : "+")\(amount) en \(span)"
-    }
-
     var missing: [String] { projection.missing.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
 
     var legs: [Leg] {
@@ -79,13 +65,6 @@ struct RaceProjectionReadout: Sendable, Equatable {
                 sourceLabel: leg.source.map(Self.sourceLabel)
             )
         }
-    }
-
-    /// « Prévu 6h05 · Réalisé 5h40 » against a frozen pre-race projection; « Prévu (recalculé) »
-    /// when the server re-projected after the race, so the comparison stays honest.
-    func plannedVsActual(actualSeconds: Double) -> String {
-        let planned = projection.frozenAt == nil ? String(localized: "Prévu (recalculé)") : String(localized: "Prévu")
-        return String(localized: "\(planned) \(GoalAnalyticsEngine.formatDuration(projection.finishSec)) · Réalisé \(GoalAnalyticsEngine.formatDuration(actualSeconds))")
     }
 
     private static func sport(_ kind: V1RaceProjection.LegKind) -> V1ActivityType? {

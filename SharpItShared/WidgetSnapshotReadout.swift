@@ -156,15 +156,6 @@ extension WidgetSnapshot.Goal {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: self.date)).day ?? 0
     }
 
-    /// « 42 jours », « Demain », « Aujourd'hui ».
-    func countdownCaption(from date: Date, calendar: Calendar = .current) -> String {
-        switch daysLeft(from: date, calendar: calendar) {
-        case 0: String(localized: "Aujourd'hui")
-        case 1: String(localized: "Demain")
-        case let days: days >= 21 ? String(localized: "\(days) jours · \(days / 7) sem.") : "\(days) jours"
-        }
-    }
-
     /// « dim. 14 juin 2027 ».
     var dateLine: String {
         date.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).year().locale(AppLanguage.locale))

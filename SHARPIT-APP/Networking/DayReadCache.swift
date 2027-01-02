@@ -42,7 +42,7 @@ nonisolated final class DayReadCache: Sendable {
     private let disk: ActivityDiskCache?
     private let expiredAtKey: String
     // UserDefaults is thread-safe; it is not marked Sendable.
-    nonisolated(unsafe) private let defaults: UserDefaults
+    nonisolated private let defaults: UserDefaults
 
     init(
         today: @escaping @Sendable () -> String = { TrainingDayId.today() },

@@ -218,7 +218,6 @@ private func trained(_ day: String, _ sport: V1ActivityType, km: Double, minutes
 
     #expect(goal?.id == "a")
     #expect(goal?.daysLeft(from: wednesday, calendar: parisCalendar) == 42)
-    #expect(goal?.countdownCaption(from: wednesday, calendar: parisCalendar) == "42 jours · 6 sem.")
     #expect(goal?.contextLine == "70.3 · Nice · visé 5 h 15")
     #expect(WidgetSnapshot.Goal(goals: [], now: wednesday) == nil)
 }

@@ -16,24 +16,6 @@ enum CoachMessageCopy {
             return nil
         }.joined(separator: "\n\n")
     }
-
-    static func roleLabel(for message: CoachMessage) -> String {
-        message.role == .user ? String(localized: "Moi") : String(localized: "Coach")
-    }
-
-    /// « Coach\n… » / « Moi\n… » — what selection and long-press put on the pasteboard.
-    static func labeledTurn(_ message: CoachMessage) -> String {
-        let body = plainText(of: message).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return "" }
-        return "\(roleLabel(for: message))\n\(body)"
-    }
-
-    static func labeledTranscript(messages: [CoachMessage]) -> String {
-        messages.compactMap { turn -> String? in
-            let labeled = labeledTurn(turn)
-            return labeled.isEmpty ? nil : labeled
-        }.joined(separator: "\n\n")
-    }
 }
 
 /// A coach turn read in order: its prose, its proposals and its cards where the coach made them.

@@ -30,21 +30,6 @@ enum SanteReadout {
         }
     }
 
-    static func symbol(_ key: V1HealthMarker.Key) -> String {
-        switch key {
-        case .restingHr: "heart"
-        case .hrv: "waveform.path.ecg"
-        case .sleep: "moon.zzz"
-        case .vo2max: "lungs"
-        case .weight: "scalemass"
-        case .bodyFatPct: "drop"
-        case .visceralFat: "circle.dotted"
-        case .musclePct: "figure.strengthtraining.traditional"
-        case .steps: "figure.walk"
-        case .respiration: "wind"
-        }
-    }
-
     /// What the marker is and why it matters, for its sheet.
     static func explanation(_ key: V1HealthMarker.Key) -> String {
         switch key {
@@ -109,34 +94,6 @@ enum SanteReadout {
         return String(localized: "\(signedDelta(trend.delta, for: marker.key)) sur le mois")
     }
 
-    /// « Tes 7 derniers jours : 47 bpm · le mois d'avant : 50 bpm ».
-    static func comparison(_ marker: V1HealthMarker, trend: V1HealthTrend) -> String {
-        let recent = value(V1HealthMarker(key: marker.key, value: trend.recent))
-        let before = value(V1HealthMarker(key: marker.key, value: trend.baseline))
-        let unit = recent.unit.map { " \($0)" } ?? ""
-        let span = marker.basis == .average7 ? String(localized: "Tes 7 derniers jours") : String(localized: "Ta dernière période")
-        return String(localized: "\(span) : \(recent.text)\(unit) · le mois d'avant : \(before.text)\(unit)")
-    }
-
-    /// « FC de repos −3 bpm » — a highlight of the synthesis.
-    static func highlight(_ highlight: V1HealthHighlight) -> String {
-        "\(title(highlight.key)) \(signedDelta(highlight.delta, for: highlight.key))"
-    }
-
-    /// « 7 repères sur 8 dans leur norme »; nil when nothing could be normed.
-    static func synthesis(_ synthesis: V1HealthSynthesis) -> String? {
-        guard synthesis.normed > 0 else { return nil }
-        if synthesis.inNorm == synthesis.normed {
-            return synthesis.normed == 1 ? String(localized: "Ton repère est dans sa norme") : String(localized: "Tes \(synthesis.normed) repères sont dans leur norme")
-        }
-        return String(localized: "\(synthesis.inNorm) repères sur \(synthesis.normed) dans leur norme")
-    }
-
-    /// « 9 repères »: the measured markers' table.
-    static func markers(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 repère") : String(localized: "\(count) repères")
-    }
-
     /// The Corps metric whose longer history the web keeps, for the sheet's ranges.
     static func corpsKey(_ key: V1HealthMarker.Key) -> CorpsMetricKey? {
         switch key {
@@ -188,16 +145,5 @@ enum SanteReadout {
                 .precision(.fractionLength(0...digits))
                 .locale(AppLanguage.locale)
         )
-    }
-}
-
-extension V1HealthTone {
-    /// Colour only for a semantic state (`docs/adr/0004`).
-    var color: Color {
-        switch self {
-        case .good: SharpitColor.foreground
-        case .neutral: SharpitColor.slate
-        case .watch: SharpitColor.signalCaution
-        }
     }
 }

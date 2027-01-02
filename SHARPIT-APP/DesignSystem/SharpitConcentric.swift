@@ -43,16 +43,3 @@ private struct SharpitConcentricBackground<S: ShapeStyle>: ViewModifier {
     }
 }
 
-private struct SharpitConcentricClip: ViewModifier {
-    let radius: CGFloat
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(radius)), isUniform: true)
-            content.clipShape(shape).contentShape(shape)
-        } else {
-            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            content.clipShape(shape).contentShape(shape)
-        }
-    }
-}

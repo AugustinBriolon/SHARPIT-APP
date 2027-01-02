@@ -40,36 +40,12 @@ struct WorstCaseReadoutTests {
         #expect(SharpitFigureFormat.duration(seconds: -1) == "—")
         #expect(SharpitFigureFormat.duration(seconds: .infinity) == "—")
         #expect(SharpitFigureFormat.duration(minutes: 899) == "14 h 59")
-        #expect(PlannedSessionFormat.duration(899) == PlanWeekTotals.duration(minutes: 899))
+        #expect(PlannedSessionFormat.duration(899) == "14 h 59")
         #expect(DoneBrickFormat.duration(4_800) == "1 h 20")
-    }
-
-    @Test func aFigureKeepsItsUnitWhenTheLineBreaks() {
-        let line = ["Ven. 13", "128,4 km", "14 h 59"].joinedAsFacts()
-        // Breakable only around the points between two facts.
-        #expect(line == "Ven.\u{00A0}13 · 128,4\u{00A0}km · 14\u{00A0}h\u{00A0}59")
-    }
-
-    @Test func gramsAreGroupedAndNeverTrap() {
-        #expect(NutritionReadout.grams(71.2) == "71 g")
-        #expect(NutritionReadout.grams(18_632.4) == "\(18_632.formatted(.number.locale(AppLanguage.locale))) g")
-        #expect(NutritionReadout.grams(.nan) == "—")
-        #expect(NutritionReadout.grams(nil) == "—")
     }
 
 }
 
 @MainActor
 struct RequestedSheetTests {
-    @Test func aSheetTheAthleteAskedForIsKnownToBeUp() {
-        let router = ShellRouter()
-        #expect(!router.isShowingRequestedSheet)
-
-        router.openSettings()
-        #expect(router.isShowingRequestedSheet)
-
-        router.isShowingSettings = false
-        router.isShowingGoals = true
-        #expect(router.isShowingRequestedSheet)
-    }
 }

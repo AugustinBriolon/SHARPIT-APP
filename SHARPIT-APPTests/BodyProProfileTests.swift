@@ -38,7 +38,6 @@ private let overviewJSON = """
     #expect(weight.source == "Withings")
     #expect(hrv.note == "plage 55–70")
     #expect(hrv.tone == .belowRange)
-    #expect(bmr.formattedValue == "1712")
     #expect(bmr.key.section == .composition)
 }
 
@@ -121,14 +120,6 @@ private let overviewJSON = """
     #expect(patch.fields["sex"] == .null)
 }
 
-@Test func sleepTargetsReadInHours() {
-    #expect(SleepTargetFormat.duration(450) == "7 h 30")
-    #expect(SleepTargetFormat.duration(480) == "8 h")
-    #expect(SleepTargetFormat.short(510) == "8h30")
-    // Bed at 23:00 for 8 h wakes at 07:00, across midnight.
-    #expect(SleepTargetFormat.clock(SleepTargetFormat.wake(bedtime: 23 * 60, duration: 480)) == "07:00")
-}
-
 // MARK: - Biological age (SHARPIT ADR-045)
 
 @Test func theBiologicalAgeDecodesAndReadsBesideTheCivilAge() throws {
@@ -143,19 +134,6 @@ private let overviewJSON = """
     let age = try #require(overview.biologicalAge)
 
     #expect(BiologicalAgeReadout.years(age.years) == "33")
-    #expect(BiologicalAgeReadout.comparison(age) == "Âge civil 36 ans · 3 ans de moins")
-}
-
-@Test func anOlderBiologicalAgeSaysSoPlainly() {
-    let one = V1BiologicalAge(years: 37, chronologicalYears: 36, method: nil, confidence: nil, computedAt: nil)
-    let same = V1BiologicalAge(years: 36, chronologicalYears: 36, method: nil, confidence: nil, computedAt: nil)
-    #expect(BiologicalAgeReadout.comparison(one) == "Âge civil 36 ans · 1 an de plus")
-    #expect(BiologicalAgeReadout.comparison(same) == "Âge civil 36 ans")
-    // An age that reads the same as the civil one is neither younger nor older, even a few
-    // months over it.
-    let almost = V1BiologicalAge(years: 36.3, chronologicalYears: 36, method: nil, confidence: nil, computedAt: nil)
-    #expect(BiologicalAgeReadout.gap(almost) == "Comme ton âge civil")
-    #expect(BiologicalAgeReadout.gap(one) == "1 an de plus que ton âge civil")
 }
 
 @Test func belowProTheOverviewSaysTheBiologicalAgeIsPro() throws {

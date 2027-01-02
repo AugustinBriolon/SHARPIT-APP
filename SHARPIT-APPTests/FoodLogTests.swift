@@ -115,7 +115,6 @@ private let scoredV2JSON = """
     #expect(health.detail == .summary)
     #expect(health.additivesKnown == .count)
     #expect(health.nutriScoreEstimated)
-    #expect(health.watchPoints.map(\.key) == ["sugars_high"])
     #expect(health.strengths.map(\.key) == ["protein_rich"])
     #expect(health.notes.map(\.key) == ["sports_nutrition"])
     #expect(health.incompatibleDiets.map(\.label) == ["Végétalien"])
@@ -158,8 +157,6 @@ private let scoredV2JSON = """
     let eaten = try #require(results.eaten.first)
     #expect(eaten.timesEaten == 12)
     #expect(eaten.lastGrams == 150)
-    #expect(eaten.product.isVerified)
-    #expect(eaten.product.verifiedLabel == "Vérifié, données du fabricant")
     #expect(!results.isEmpty)
 
     let older = try JSONDecoder().decode(
@@ -169,28 +166,15 @@ private let scoredV2JSON = """
     #expect(older.eaten.isEmpty)
 }
 
-@Test func aFoodWithoutTheFieldIsNotVerified() throws {
-    let product = try JSONDecoder().decode(V1FoodProduct.self, from: Data(#"""
-    { "id": "c1", "source": "CUSTOM", "name": "Granola maison",
-      "kcalPer100g": 450, "proteinPer100g": 10, "carbsPer100g": 60, "fatPer100g": 18 }
-    """#.utf8))
-    #expect(!product.isVerified)
-    #expect(product.verifiedLabel == nil)
-}
-
 @Test func theScoreReadsInWords() throws {
     let health = try JSONDecoder().decode(V1FoodHealth.self, from: Data(scoredV2JSON.utf8))
-    #expect(FoodHealthPresentation.verdict(health) == "1 point à surveiller\n1 point fort")
     #expect(FoodHealthPresentation.sources(health) == "Nutri-Score C (estimé) · NOVA 4")
-    #expect(FoodHealthPresentation.symbol(for: health.watchPoints[0]) == "cube")
-    #expect(FoodHealthPresentation.symbol(for: .init(key: "mystery", tone: .positive, label: "?", detail: nil)) == "checkmark.circle")
 
     var quiet = health
     quiet.highlights = []
     quiet.nutriScore = nil
     quiet.nova = nil
     quiet.additivesKnown = .list
-    #expect(FoodHealthPresentation.verdict(quiet) == "Rien de marquant dans sa composition")
     #expect(FoodHealthPresentation.sources(quiet) == nil)
 }
 
@@ -396,38 +380,12 @@ private func object(_ data: Data) throws -> [String: Any] {
     #expect(FoodPortion.initialGrams(for: rice, lastGrams: 150) == 150)
 }
 
-/// The aiming frame sits inside the camera's picture on every iPhone, centred, wider than tall.
-@Test func theScannersAimingFrameStaysInsideThePicture() {
-    for size in [CGSize(width: 320, height: 568), CGSize(width: 402, height: 874), CGSize(width: 680, height: 900)] {
-        let aim = BarcodeScannerView.aimRect(in: size)
-        #expect(CGRect(origin: .zero, size: size).contains(aim))
-        #expect(aim.midX == size.width / 2)
-        #expect(aim.width > aim.height)
-    }
-}
-
-/// A reason for or against a food says which in a word; a neutral one carries no pill.
-@Test func aReasonSaysWhichWayItWeighs() {
-    #expect(FoodHealthPresentation.highlightWord(.positive) == "Atout")
-    #expect(FoodHealthPresentation.highlightWord(.negative) == "À limiter")
-    #expect(FoodHealthPresentation.highlightWord(.neutral) == nil)
-}
-
 @Test func onlyFoodBarcodesAreLookedUp() {
     #expect(FoodBarcode.normalized("3017620422003") == "3017620422003")
     #expect(FoodBarcode.normalized(" 12345670 ") == "12345670")
     #expect(FoodBarcode.normalized("https://example.com") == nil)
     #expect(FoodBarcode.normalized("12345") == nil)
     #expect(FoodBarcode.normalized(nil) == nil)
-}
-
-@Test func targetsParseFrenchNumbersAndRefuseOutOfRange() {
-    #expect(NutritionTargetsInput.parse(kcal: "2400", protein: "140,5", carbs: "", fat: " ")
-        == V1NutritionTargets(kcal: 2400, proteinG: 140.5, carbsG: nil, fatG: nil))
-    #expect(NutritionTargetsInput.parse(kcal: "500", protein: "", carbs: "", fat: "") == nil)
-    #expect(NutritionTargetsInput.parse(kcal: "", protein: "abc", carbs: "", fat: "") == nil)
-    #expect(NutritionTargetsInput.parse(kcal: "", protein: "", carbs: "", fat: "") == V1NutritionTargets.none)
-    #expect(NutritionTargetsInput.text(2400) == "2400")
 }
 
 // MARK: - Targets split
@@ -463,25 +421,6 @@ private func object(_ data: Data) throws -> [String: Any] {
     #expect(NutritionTargetSplit(kcal: "2400", protein: "100", carbs: "0", fat: "0").targets != nil)
 }
 
-@Test func gramsSwitchedToPercentGiveSharesThatMakeAHundred() throws {
-    // 150 g × 4 = 600 kcal (25 %), 270 g × 4 = 1080 (45 %), 80 g × 9 = 720 (30 %).
-    let exact = try #require(NutritionTargetSplit.fromGramsForm(kcal: "2400", protein: "150", carbs: "270", fat: "80"))
-    #expect([exact.proteinPct, exact.carbsPct, exact.fatPct] == [25, 45, 30])
-
-    // 140 g → 23,3 %, 280 g → 46,7 %, 80 g → 30 %: rounded to a total of exactly 100.
-    let rounded = try #require(NutritionTargetSplit.fromGramsForm(kcal: "2400", protein: "140", carbs: "280", fat: "80"))
-    #expect([rounded.proteinPct, rounded.carbsPct, rounded.fatPct] == [23, 47, 30])
-    #expect(rounded.total == 100)
-
-    // Grams that do not fill the energy keep their own shares: the total says they are off.
-    let partial = try #require(NutritionTargetSplit.fromGramsForm(kcal: "2400", protein: "150", carbs: "", fat: "80"))
-    #expect([partial.proteinPct, partial.carbsPct, partial.fatPct] == [25, nil, 30])
-    #expect(!partial.isBalanced)
-
-    #expect(NutritionTargetSplit.fromGramsForm(kcal: "", protein: "150", carbs: "270", fat: "80") == nil)
-    #expect(NutritionTargetSplit.fromGramsForm(kcal: "2400", protein: "", carbs: "", fat: "") == nil)
-}
-
 @Test func theTargetsSheetOpensOnTheStoredMode() {
     let percent = V1NutritionTargets(
         mode: .percent, kcal: 2400, proteinG: 150, carbsG: 270, fatG: 80, proteinPct: 25, carbsPct: 45, fatPct: 30
@@ -514,23 +453,6 @@ private func object(_ data: Data) throws -> [String: Any] {
     // another page, then a list that changes under the finger.
     #expect(NutritionMealsMode.resolve(foodLogReady: false, foodLogEntries: 0, importedMeals: 1) == .loading)
     #expect(NutritionMealsMode.resolve(foodLogReady: false, foodLogEntries: 0, importedMeals: 0) == .loading)
-}
-
-@Test func aDayWrittenBeforeTheTargetsStillShowsItsGoalAndWhatIsLeft() throws {
-    let day = V1NutritionDay(
-        calories: 1_200, protein: 60, carbohydrates: 150, fat: 40, fiber: nil, sugar: nil,
-        complete: false, goals: nil, fuelDensity: nil, meals: []
-    )
-    var targets = V1NutritionTargets.none
-    targets.kcal = 2_000
-    targets.proteinG = 120
-    let goals = try #require(NutritionReadout.withGoals(day, targets: targets).goals)
-    #expect(goals.calories.goal == 2_000)
-    #expect(goals.calories.remaining == 800)
-    #expect(goals.protein.remaining == 60)
-    #expect(goals.fat.goal == nil)
-    // No target set: nothing invented.
-    #expect(NutritionReadout.withGoals(day, targets: .none).goals == nil)
 }
 
 // MARK: - Store
@@ -1374,36 +1296,12 @@ private nonisolated let skyrItem = V1SavedMealItem(
     #expect(decoded.recipe?.ingredients.first?.kcalPer100g == 350)
 }
 
-@Test func addingAFoodNamesTheMealWithItsArticle() {
-    #expect(FoodLogMeal.dinner.addTitle == "Ajouter au dîner")
-    #expect(FoodLogMeal.snacks.addTitle == "Ajouter aux collations")
-    #expect(Set(FoodLogMeal.allCases.map(\.addTitle)).count == FoodLogMeal.allCases.count)
-}
-
 @Test func theBatchCarriesTheMealNameOnlyWhenThereIsOne() {
     #expect(FoodLogClient.batchPayload([], groupLabel: nil)["group"] == nil)
     #expect((FoodLogClient.batchPayload([], groupLabel: "Kebab")["group"] as? [String: String]) == ["label": "Kebab"])
     #expect(DescribedMealTotal.name("  kebab, frites ") == "Kebab, frites")
     #expect(DescribedMealTotal.name("   ") == nil)
     #expect(DescribedMealTotal.name(String(repeating: "a", count: 200))?.count == 80)
-}
-
-@Test func aChainsFoodSaysItsDataComesFromTheChainAndForWhichCountry() {
-    var bigMac = rice
-    bigMac.source = "MENU"
-    bigMac.country = "US"
-    let per100g = V1DescribedFoodPer100g(kcal: 272, protein: 12, carbs: 21, fat: 16)
-    func caption(_ product: V1FoodProduct?) -> String? {
-        DescribedFoodLine(from: V1DescribedFood(
-            name: "Big Mac", grams: 217, kcal: 590, protein: 25, carbs: 46, fat: 34,
-            per100g: per100g, product: product, match: "menu"
-        )).matchCaption
-    }
-    let named = try? #require(caption(bigMac))
-    let country = Locale.current.localizedString(forRegionCode: "US") ?? ""
-    #expect(named?.hasSuffix(country) == true)
-    #expect(caption(rice) != nil)
-    #expect(caption(rice) != named)
 }
 
 /// The row of a food kept offline takes the id the server will store it under: it can be edited or

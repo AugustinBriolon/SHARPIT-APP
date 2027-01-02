@@ -425,39 +425,6 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
 
     var goalId: String? { goal?.id }
 
-    static func preview(from activity: V1ActivityListItem) -> V1ActivityDetail {
-        V1ActivityDetail(
-            id: activity.id,
-            type: activity.type,
-            date: activity.date,
-            title: activity.title,
-            duration: activity.duration,
-            load: activity.load,
-            rpe: activity.rpe,
-            feeling: nil,
-            weather: activity.weather,
-            notes: nil,
-            distanceM: activity.distanceM,
-            elevationM: activity.elevationM,
-            paceSecPerKm: nil,
-            avgPaceSecPer100m: nil,
-            avgHr: nil,
-            cadence: nil,
-            avgCadence: nil,
-            avgPower: nil,
-            swimSets: nil,
-            swolf: nil,
-            calories: nil,
-            strengthSets: [],
-            plannedSession: activity.plannedSession,
-            narrativeAnalysis: nil,
-            stream: nil,
-            multisportLegs: [],
-            goal: nil,
-            raceAnalysis: nil
-        ).wearing(activity.sport, nil)
-    }
-
     /// The same session after the athlete rated it — applied locally so the page does not
     /// refetch, and flash, for a value it already knows.
     func withSubjective(rpe: Double?, feeling: String?) -> V1ActivityDetail {
@@ -478,12 +445,6 @@ nonisolated struct V1ActivityDetail: Decodable, Sendable, Equatable, Identifiabl
         var copy = self
         copy.loadImpact = source.loadImpact
         (copy.sport, copy.measures, copy.credit) = (source.sport, source.measures, source.credit)
-        return copy
-    }
-
-    private func wearing(_ sport: String?, _ measures: V1ActivityMeasures?) -> V1ActivityDetail {
-        var copy = self
-        (copy.sport, copy.measures) = (sport, measures)
         return copy
     }
 

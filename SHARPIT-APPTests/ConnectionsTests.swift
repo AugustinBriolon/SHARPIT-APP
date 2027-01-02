@@ -4,21 +4,6 @@ import Foundation
 import Testing
 @testable import Sharpit
 
-// MARK: - Apple Santé
-
-/// The switch says on or off; the line only turns into a reason when the switch alone would mislead.
-@Test func appleHealthSubtitleOnlyBecomesAReasonWhenSomethingStopsIt() {
-    let normal = ConnectionsReadout.appleHealthSubtitle(isAvailable: true, state: .idle)
-    let sending = ConnectionsReadout.appleHealthSubtitle(isAvailable: true, state: .sending)
-    let unavailable = ConnectionsReadout.appleHealthSubtitle(isAvailable: false, state: .idle)
-    let refused = ConnectionsReadout.appleHealthSubtitle(isAvailable: true, state: .failed("Accès refusé."))
-
-    #expect(normal == .init(text: "Séances, sommeil et cœur de ta montre", isProblem: false))
-    #expect(sending == normal)
-    #expect(unavailable == .init(text: "Indisponible sur cet appareil", isProblem: false))
-    #expect(refused == .init(text: "Accès refusé.", isProblem: true))
-}
-
 // MARK: - Provider OAuth in-app session
 
 private struct StubOAuthHandoff: ProviderOAuthHandoffServing {
@@ -67,11 +52,6 @@ private func connectOAuth(
         closingOn: .success(URL(string: "https://sharpit.app/connect/google/callback?google=connected")!)
     )
     #expect(mismatch == .failed)
-}
-
-@Test func thePullAfterAConnectionStaysQuietWhenOneJustRan() {
-    #expect(ProviderOAuthConnect.followUpSyncFailureMessage(for: SharpitAPIError.rateLimited) == nil)
-    #expect(ProviderOAuthConnect.followUpSyncFailureMessage(for: SharpitAPIError.unauthorized) != nil)
 }
 
 @Test func oauthOutcomesReadTheWebsStatusesAndSayThemInFrench() {

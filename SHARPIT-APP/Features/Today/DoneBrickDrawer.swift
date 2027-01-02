@@ -86,12 +86,6 @@ struct DoneBrickPreview: Identifiable, Equatable {
 }
 
 enum DoneBrickFormat {
-    /// « 2 min 04 », « 45 s » — as the web writes it.
-    static func transition(_ seconds: Int) -> String {
-        guard seconds >= 60 else { return "\(seconds) s" }
-        return "\(seconds / 60) min \(String(format: "%02d", seconds % 60))"
-    }
-
     /// « 1 h 20 », « 30 min ».
     static func duration(_ seconds: Int) -> String {
         SharpitFigureFormat.duration(seconds: Double(seconds))

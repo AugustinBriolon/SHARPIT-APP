@@ -72,18 +72,6 @@ import UIKit
     #expect(homeItemsWithBodyweight.contains(where: { $0.id == "strength_weighted_vest" }))
 }
 
-@Test func whereTheAthleteLiftsIsTwoSwitchesAndBodyweightIsWhatIsLeft() {
-    typealias Venue = V1AthleteEquipment.StrengthVenue
-    #expect(Venue.training(inGym: true, atHome: false) == .gym)
-    #expect(Venue.training(inGym: false, atHome: true) == .home)
-    #expect(Venue.training(inGym: true, atHome: true) == .both)
-    // Neither place: nothing to lift with, so bodyweight — never a third switch.
-    #expect(Venue.training(inGym: false, atHome: false) == .bodyweight)
-    for venue in Venue.allCases {
-        #expect(Venue.training(inGym: venue.hasGym, atHome: venue.hasHome) == venue)
-    }
-}
-
 @Test func equipmentAndPracticedSportsDecodesFromProfileJson() throws {
     let json = """
     {

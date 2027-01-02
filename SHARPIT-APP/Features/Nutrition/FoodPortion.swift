@@ -68,11 +68,6 @@ nonisolated enum FoodPortion {
         "\(grams.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))) g"
     }
 
-    /// `12,5` — a grams or macro figure with at most one decimal, French separator.
-    static func figure(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))
-    }
-
     /// `2400`, `12,5` — the same without grouping, so a field shows what it parses back.
     static func editableFigure(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...1)).grouping(.never).locale(AppLanguage.locale))
@@ -105,24 +100,6 @@ private extension Character {
 /// The targets form as typed: empty clears a target, anything out of the server's range is refused.
 nonisolated enum NutritionTargetsInput {
     static let kcalRange = 800...8000
-    static let proteinRange = 0.0...600
-    static let carbsRange = 0.0...1500
-    static let fatRange = 0.0...500
-
-    /// Nil when one field holds something the server would refuse.
-    static func parse(kcal: String, protein: String, carbs: String, fat: String) -> V1NutritionTargets? {
-        guard let kcalValue = field(kcal, in: Double(kcalRange.lowerBound)...Double(kcalRange.upperBound)),
-              let proteinValue = field(protein, in: proteinRange),
-              let carbsValue = field(carbs, in: carbsRange),
-              let fatValue = field(fat, in: fatRange)
-        else { return nil }
-        return V1NutritionTargets(
-            kcal: kcalValue.map { Int($0.rounded()) },
-            proteinG: proteinValue,
-            carbsG: carbsValue,
-            fatG: fatValue
-        )
-    }
 
     /// The energy a « % » split is taken from: required, whole, within the server's range.
     static func requiredKcal(_ text: String) -> Int? {
@@ -140,11 +117,5 @@ nonisolated enum NutritionTargetsInput {
             return nil
         }
         return .some(value)
-    }
-
-    /// `2400`, `140`, `72,5` — what a field shows for a stored target; empty when unset.
-    static func text(_ value: Double?) -> String {
-        guard let value else { return "" }
-        return FoodPortion.editableFigure(value)
     }
 }

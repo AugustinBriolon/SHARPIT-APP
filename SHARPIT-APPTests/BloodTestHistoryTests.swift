@@ -60,10 +60,6 @@ private let newer = V1BloodTest(id: "t2", sampledAt: day("2026-05-12"), results:
     #expect(BloodMarkerReadout.reference(low: 4.1, high: 10.8) == "4,1 – 10,8")
     #expect(BloodMarkerReadout.reference(low: nil, high: 1.5) == "< 1,5")
     #expect(BloodMarkerReadout.reference(low: 0.4, high: nil) == "> 0,4")
-    #expect(BloodMarkerReadout.caption(status: .low, low: 30, high: 400) == "Bas · 30 – 400")
-    #expect(BloodMarkerReadout.caption(status: .noReference, low: nil, high: nil) == "Sans intervalle")
-    #expect(BloodMarkerReadout.delta(-15) == "−15")
-    #expect(BloodMarkerReadout.delta(0.12) == "+0,12")
 }
 
 // MARK: - Store

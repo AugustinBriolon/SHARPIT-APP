@@ -12,17 +12,6 @@ nonisolated enum BloodMarkerReadout {
         }
     }
 
-    /// The line under a marker: its interval, led by « Bas » or « Haut » when the value is outside.
-    static func caption(status: BloodMarkerStatus, low: Double?, high: Double?) -> String {
-        let reference = reference(low: low, high: high)
-        switch status {
-        case .low: return String(localized: "Bas · \(reference)")
-        case .high: return String(localized: "Haut · \(reference)")
-        case .inRange: return reference
-        case .noReference: return String(localized: "Sans intervalle")
-        }
-    }
-
     static func isOutOfRange(_ status: BloodMarkerStatus) -> Bool {
         status == .low || status == .high
     }
@@ -30,12 +19,6 @@ nonisolated enum BloodMarkerReadout {
     /// « 1,8 » with its unit, the way a row shows it.
     static func value(_ value: Double, unit: String) -> String {
         "\(value.formatted()) \(unit)"
-    }
-
-    /// « +0,12 », « −3 »: the change since the test before, signed with a true minus.
-    static func delta(_ delta: Double) -> String {
-        let magnitude = abs(delta).formatted()
-        return delta > 0 ? "+\(magnitude)" : delta < 0 ? "−\(magnitude)" : "="
     }
 }
 

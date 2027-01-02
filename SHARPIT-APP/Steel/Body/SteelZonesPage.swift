@@ -570,7 +570,7 @@ struct SteelHurtPage: View {
     private var places: [SteelChoice] {
         parts.map { part in
             let sides = SensitiveZoneBody.isPaired(part) ? ["LEFT", "RIGHT", "BILATERAL"] : ["NA"]
-            func pick(_ side: String) { withAnimation(.snappy) { (draft.bodyPart, draft.side) = (part, side) }; if draft.severity == nil { draft.severity = 4 } }
+            @MainActor func pick(_ side: String) { withAnimation(.snappy) { (draft.bodyPart, draft.side) = (part, side) }; if draft.severity == nil { draft.severity = 4 } }
             guard sides.count > 1 else { return SteelChoice(title: part, isChosen: draft.bodyPart == part) { pick("NA") } }
             return SteelChoice(title: part, isChosen: draft.bodyPart == part, children: sides.map { side in
                 SteelChoice(title: SensitiveZoneOptions.label(side, in: SensitiveZoneOptions.sides), isChosen: draft.bodyPart == part && draft.side == side) { pick(side) }

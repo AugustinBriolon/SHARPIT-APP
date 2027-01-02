@@ -27,7 +27,7 @@ struct SteelFaceRule: View {
     @State private var target: Int?
     @State private var isHeld = false
 
-    private static let step: CGFloat = 74
+    nonisolated private static let step: CGFloat = 74
     private var middle: Int { faces.count / 2 }
 
     var body: some View {

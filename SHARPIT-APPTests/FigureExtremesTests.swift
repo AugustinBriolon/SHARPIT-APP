@@ -12,7 +12,6 @@ private let unreadable: [Double] = [.nan, .infinity, -.infinity, 1e300, -1e300]
         #expect(ActivityFormat.duration(value) == "—")
         #expect(ActivityFormat.paceClock(value) == "—")
         #expect(ActivityFormat.speedKmh(distanceM: value, duration: 3_600) == "—")
-        #expect(ActivityFormat.trainingLoad(value, isExpertReading: true) == "0 TSS")
     }
     #expect(ActivityFormat.speedKmh(distanceM: 40_000, duration: 0) == "—")
     #expect(ActivityFormat.duration(-60) == "—")
@@ -32,20 +31,10 @@ private let unreadable: [Double] = [.nan, .infinity, -.infinity, 1e300, -1e300]
 @Test func sharedFiguresReadUnreadableValuesAsMissing() {
     for value in unreadable {
         #expect(SharpitFigureFormat.kcal(value) == "—")
-        #expect(SharpitFigureFormat.remainingKcal(value) == nil)
         #expect(SharpitFigureFormat.target(value) == "— kg")
         #expect(SharpitFigureFormat.kilometers(value) == "—")
         #expect(SharpitFigureFormat.duration(minutes: value) == "—")
     }
     #expect(SharpitFigureFormat.kcal(123_456) == 123_456.formatted(.number.locale(AppLanguage.locale)))
     #expect(SharpitFigureFormat.kilometers(12_345.6) == 12_346.formatted(.number.locale(AppLanguage.locale)))
-}
-
-@Test func sleepFiguresReadUnreadableValuesAsMissing() {
-    for value in unreadable {
-        #expect(SleepReadout.duration(value) == "—")
-        #expect(SleepReadout.delta(value) == nil)
-        #expect(SleepReadout.scoreDelta(score: value, average: 70) == nil)
-    }
-    #expect(SleepReadout.duration(0) == "0 min")
 }

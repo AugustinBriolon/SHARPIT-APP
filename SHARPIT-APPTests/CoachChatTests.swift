@@ -373,18 +373,6 @@ private func store(_ client: StubCoachClient = StubCoachClient(deltas: ["Oui"]))
 @Test func copyingACoachTurnUsesTheAssembledProse() {
     let message = CoachMessage(role: .assistant, text: "Paragraphe un.\n\nParagraphe deux.")
     #expect(CoachMessageCopy.plainText(of: message) == "Paragraphe un.\n\nParagraphe deux.")
-    #expect(CoachMessageCopy.labeledTurn(message) == "Coach\nParagraphe un.\n\nParagraphe deux.")
-}
-
-@Test func labeledTranscriptPrefixesEachTurn() {
-    let messages = [
-        CoachMessage(role: .user, text: "Salut"),
-        CoachMessage(role: .assistant, text: "Coucou"),
-    ]
-    #expect(
-        CoachMessageCopy.labeledTranscript(messages: messages)
-            == "Moi\nSalut\n\nCoach\nCoucou"
-    )
 }
 
 @Test func copyingFallsBackToTextPartsWhenTheAssembledLineIsEmpty() {

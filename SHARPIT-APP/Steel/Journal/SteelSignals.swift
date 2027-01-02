@@ -15,7 +15,7 @@ struct SteelSignalSwitch: View {
 struct SteelSwitchLine: View {
     let sticker: SteelSticker
     let isOn: Bool
-    let turn: (Bool) -> Void
+    let turn: @MainActor @Sendable (Bool) -> Void
 
     var body: some View {
         Toggle(isOn: Binding(get: { isOn }, set: turn)) {

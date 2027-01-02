@@ -38,7 +38,3 @@ private func decodedAdaptation(_ json: String = adaptationJSON) throws -> V1Adap
     #expect(adaptation.historyLength == 42)
 }
 
-private struct StubAdaptation: AdaptationServing {
-    let payload: V1AdaptationResponse
-    func adaptation(trainingDayId: String, token: String) async throws -> V1AdaptationResponse { payload }
-}

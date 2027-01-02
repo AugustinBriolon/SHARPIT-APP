@@ -76,75 +76,10 @@ nonisolated enum SensitiveZoneBody {
         return spots
     }()
 
-    /// The spots placed on a figure. One body is drawn for everyone now (`MuscleFigure`), so the
-    /// spots no longer move with the declared sex.
-    static func spots(for figure: SensitiveZoneFigure) -> [Spot] { spots }
-
     static let mappedParts: Set<String> = Set(spots.map(\.part))
-
-    static func isOnMap(_ part: String?) -> Bool {
-        part.map(mappedParts.contains) ?? false
-    }
 
     static func isPaired(_ part: String) -> Bool {
         spots.contains { $0.part == part && $0.side != .none }
-    }
-
-    /// The spots of one face the server offers — a part it does not list is never drawn.
-    static func spots(on face: Face, offered: [String], figure: SensitiveZoneFigure = .male) -> [Spot] {
-        let offered = Set(offered)
-        return spots(for: figure).filter { $0.face == face && offered.contains($0.part) }
-    }
-
-    /// The spot a finger at `point` (a share of the silhouette, as `x` and `y`) means: the
-    /// nearest one, measured on the figure's 1:2 frame, within `reach` of it.
-    static func nearest(to point: CGPoint, in spots: [Spot], reach: Double = 0.09) -> Spot? {
-        func distance(_ spot: Spot) -> Double {
-            // The figure is twice as tall as it is wide: a share across is half a share down.
-            hypot((spot.x - point.x) / 2, spot.y - point.y)
-        }
-        guard let best = spots.min(by: { distance($0) < distance($1) }), distance(best) <= reach else { return nil }
-        return best
-    }
-
-    /// The face a part opens on: the back for the back of the body, else the front.
-    static func face(for part: String?) -> Face {
-        guard let part else { return .front }
-        let faces = Set(spots.filter { $0.part == part }.map(\.face))
-        return faces == [.back] ? .back : .front
-    }
-
-    /// The sides a stored side covers.
-    private static func sides(_ side: String) -> Set<Side> {
-        switch side {
-        case "LEFT": [.left]
-        case "RIGHT": [.right]
-        case "BILATERAL": [.left, .right]
-        default: []
-        }
-    }
-
-    /// Whether a spot is part of the zone as it stands.
-    static func isSelected(_ spot: Spot, part: String?, side: String) -> Bool {
-        guard spot.part == part else { return false }
-        if spot.side == .none { return true }
-        return sides(side).contains(spot.side)
-    }
-
-    /// A tap on a spot: another part takes its place; on the same paired part it adds or removes
-    /// that side (both sides read « Les deux »); the last side, or a single part, tapped again
-    /// clears the choice.
-    static func select(_ spot: Spot, part: String?, side: String) -> (part: String?, side: String) {
-        guard spot.part == part else { return (spot.part, spot.side.rawValue) }
-        guard spot.side != .none else { return (nil, Side.none.rawValue) }
-        var chosen = sides(side)
-        if chosen.contains(spot.side) { chosen.remove(spot.side) } else { chosen.insert(spot.side) }
-        switch chosen {
-        case [.left, .right]: return (part, "BILATERAL")
-        case [.left]: return (part, Side.left.rawValue)
-        case [.right]: return (part, Side.right.rawValue)
-        default: return (nil, Side.none.rawValue)
-        }
     }
 
     /// The parts French makes feminine, so the right one reads « Épaule droite ».
@@ -159,48 +94,5 @@ nonisolated enum SensitiveZoneBody {
         case "BILATERAL": return String(localized: "\(part) · des deux côtés")
         default: return part
         }
-    }
-
-    /// The muscles a part covers on one face, coloured on the body map when a zone is there.
-    static func muscles(of part: String, on face: Face) -> [Muscle] {
-        switch part {
-        case "Cou": [.levator]
-        case "Épaule": [.delts]
-        case "Pectoraux": [.pectorals]
-        case "Bras": face == .front ? [.biceps] : [.triceps]
-        case "Coude": [.triceps]
-        case "Poignet": [.forearms]
-        case "Abdominaux": [.abs]
-        case "Hanche": [.abductors]
-        case "Psoas", "Bassin": [.adductors]
-        case "Adducteurs": [.adductors]
-        case "Quadriceps", "Cuisse": [.quads]
-        case "Tibia", "Mollet", "Tendon d'Achille": [.calves]
-        case "Trapèzes": [.traps]
-        case "Dos": [.upperBack, .lats]
-        case "Lombaires": [.spine]
-        case "Fessier": [.glutes]
-        case "Ischio": [.hamstrings]
-        default: []
-        }
-    }
-
-    static func label(_ spot: Spot) -> String {
-        switch spot.side {
-        case .left: String(localized: "\(spot.part), côté gauche")
-        case .right: String(localized: "\(spot.part), côté droit")
-        case .none: spot.part
-        }
-    }
-}
-
-/// The athlete's figure as declared: it moves the arm spots in for a woman. The body itself is the
-/// exercise sheet's muscle map (`MuscleFigure`), the same for everyone since 2026-11-28 — the
-/// athlete preferred it to the two plain silhouettes. Anything else, or nothing declared, is the man's.
-nonisolated enum SensitiveZoneFigure: Sendable {
-    case male, female
-
-    init(sex: AthleteSex?) {
-        self = sex == .female ? .female : .male
     }
 }

@@ -34,16 +34,6 @@ struct MuscleFreshnessTests {
         #expect(MuscleFreshnessReadout.ranked(try reading().muscles, filter: .fatigued).map(\.muscle) == ["pectorals"])
     }
 
-    @Test func theCardLeavesOutMusclesStillCalibrating() throws {
-        #expect(!MuscleFreshnessReadout.highlights(try reading().muscles).contains { $0.state == .calibrating })
-    }
-
-    @Test func theBarLightsOneStepPerFifthAndNeverNone() {
-        #expect(MuscleFreshnessReadout.litSteps(0) == 1)
-        #expect(MuscleFreshnessReadout.litSteps(55) == 3)
-        #expect(MuscleFreshnessReadout.litSteps(100) == 5)
-    }
-
     @Test @MainActor func theStoreReadsTheDayItIsAskedFor() async throws {
         let store = MuscleFreshnessStore(
             client: StubFreshnessClient(answer: Data(payload.utf8)),

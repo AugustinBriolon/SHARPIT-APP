@@ -7,15 +7,6 @@ enum SharpitChartStyle {
     static let line = SharpitColor.foreground
     static let lineWidth: CGFloat = 3
 
-    /// The wash under a line, lime to clear.
-    static var area: LinearGradient {
-        LinearGradient(
-            colors: [SharpitColor.foreground.opacity(0.14), SharpitColor.foreground.opacity(0)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
     static var gridStroke: StrokeStyle { StrokeStyle(lineWidth: 1, dash: [3, 3]) }
 }
 

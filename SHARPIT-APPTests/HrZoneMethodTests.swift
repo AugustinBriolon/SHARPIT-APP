@@ -20,19 +20,6 @@ import Testing
     #expect(HrZoneBounds.bpm(.hrReserve, maxHr: 190, lthr: nil, restingHr: nil) == nil)
 }
 
-@Test func theBoundsLineFallsBackToPercentages() {
-    #expect(HrZoneBounds.line(.maxHr, maxHr: 190, lthr: nil, restingHr: nil)
-        == "Z1 < 114 · Z2 114–133 · Z3 133–152 · Z4 152–171 · Z5 ≥ 171 bpm")
-    #expect(HrZoneBounds.line(.hrReserve, maxHr: 190, lthr: nil, restingHr: nil)
-        == "Z1 < 60 · Z2 60–70 · Z3 70–80 · Z4 80–90 · Z5 ≥ 90 % de la réserve")
-}
-
-@Test func theSinceLineNamesTheDayAndThePreviousMethod() {
-    #expect(HrZoneBounds.sinceLine(since: "2026-11-30", before: .lthr)
-        == "Depuis le 30 novembre 2026 · avant : Seuil lactique (LTHR)")
-    #expect(HrZoneBounds.sinceLine(since: nil, before: nil) == nil)
-}
-
 @Test func theProfileDecodesTheZoneMethod() throws {
     let json = #"{ "hrZoneMethod": "MAX_HR", "hrZoneMethodSince": "2026-11-30", "hrZoneMethodBefore": "LTHR" }"#
     let profile = try JSONDecoder().decode(V1AthleteProfile.self, from: Data(json.utf8))

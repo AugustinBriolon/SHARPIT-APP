@@ -40,8 +40,6 @@ final class OnboardingStore {
 
     private(set) var phase: Phase = .loading
     private(set) var step: OnboardingStep = OnboardingStep.order[0]
-    /// Which way the last move went, so a step slides in from the side the athlete is heading.
-    private(set) var isMovingForward = true
     /// Set while a write is in flight, so the actions refuse a second tap.
     private(set) var isBusy = false
     private(set) var error: String?
@@ -55,12 +53,6 @@ final class OnboardingStore {
     private(set) var firstWeekSetAside: [(session: V1GeneratedSession, reason: String?)] = []
     /// Free athlete: the week is ready to see, but « Ajouter » needs SharpIt Pro (ADR-097).
     private(set) var firstWeekNeedsPro = false
-
-    /// The week the coach wrote, once it is ready to show.
-    var firstWeekSessions: [V1GeneratedSession]? {
-        if case .ready(_, let sessions) = firstWeek { return sessions }
-        return nil
-    }
 
     var identity = OnboardingIdentityDraft()
     /// Catalog order, as the web stores it.
@@ -250,8 +242,6 @@ final class OnboardingStore {
     var title: String {
         step == .goalDetail && intention.kind == .metric ? String(localized: "Ton chiffre") : step.title
     }
-
-    var intro: String { step.intro }
 
     var canContinueFromSports: Bool { PracticedSportCatalog.isPlannable(sports) }
 
@@ -673,40 +663,6 @@ final class OnboardingStore {
         practice[sport] = answer
     }
 
-    /// The word the docked staircase answers; the page opens on the first one unanswered.
-    var practiceFocus: PracticeFocus?
-
-    /// Every word of the page, sport by sport, in reading order.
-    private var practiceWords: [PracticeFocus] {
-        practiceSports.flatMap { sport in PracticeField.allCases.map { PracticeFocus(sport: sport, field: $0) } }
-    }
-
-    private func isAnswered(_ word: PracticeFocus) -> Bool {
-        practice[word.sport]?.isAnswered(word.field, sport: word.sport) == true
-    }
-
-    /// Opens the page on the first word left to answer, or the first word when all are.
-    func focusFirstPracticeWord() {
-        if let focus = practiceFocus, practiceWords.contains(focus) { return }
-        practiceFocus = practiceWords.first { !isAnswered($0) } ?? practiceWords.first
-    }
-
-    /// Sets the focused word to a step of its staircase, as the finger crosses it.
-    func pickPractice(_ index: Int) {
-        guard let focus = practiceFocus else { return }
-        setPractice(focus.sport) { $0.set(focus.field, index: index, sport: focus.sport) }
-    }
-
-    /// Once the finger lifts: on to the next word left to answer, reading on from this one; with
-    /// none left, the word stays focused.
-    func advancePracticeFocus() {
-        guard let focus = practiceFocus, isAnswered(focus) else { return }
-        let words = practiceWords
-        guard let at = words.firstIndex(of: focus) else { return }
-        let ahead = words[(at + 1)...] + words[..<at]
-        if let next = ahead.first(where: { !isAnswered($0) }) { practiceFocus = next }
-    }
-
     private func leavePractice() {
         record(.practice)
         moveNext()
@@ -853,7 +809,6 @@ final class OnboardingStore {
         firstWeekSetAside = []
         error = nil
         replayFloor = nil
-        isMovingForward = false
         // A guest left behind is erased by the server after two days.
         guestToken = nil
         keptWeek = nil
@@ -1183,8 +1138,6 @@ final class OnboardingStore {
         if target == .goal { chosenGoal = nil }
         // The coach writes while the page is read; the same answers never ask twice.
         if target == .firstWeek { startFirstWeek() }
-        let forward = (path.firstIndex(of: target) ?? 0) > (path.firstIndex(of: step) ?? 0)
-        isMovingForward = forward
         SharpitMotion.run {
             step = target
         }

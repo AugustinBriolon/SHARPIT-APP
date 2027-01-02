@@ -153,10 +153,6 @@ enum CoachDataCardFormat {
         return String(format: "%d h %02d", total / 60, total % 60)
     }
 
-    static func band(_ band: CoachDataCard.Band) -> String {
-        "\(score(band.low))–\(score(band.high))"
-    }
-
     static func status(_ status: String?) -> String? {
         switch status {
         case "below": String(localized: "sous la cible")
@@ -164,22 +160,5 @@ enum CoachDataCardFormat {
         case "above": String(localized: "au-dessus de la cible")
         default: nil
         }
-    }
-
-    /// What follows a figure eaten: « / 140 g » against its goal, « g » alone without one.
-    static func goalSuffix(_ intake: CoachDataCard.Intake, unit: String) -> String {
-        intakeShare(intake) == nil ? " \(unit)" : " / \(SharpitFigureFormat.kcal(intake.goal)) \(unit)"
-    }
-
-    /// The share of its goal a figure has reached, for its bar; nil without a goal to read against.
-    static func intakeShare(_ intake: CoachDataCard.Intake) -> Double? {
-        guard let goal = intake.goal, goal > 0, intake.consumed.isFinite else { return nil }
-        return min(max(intake.consumed / goal, 0), 1)
-    }
-
-    /// « lun. 26 » from a `yyyy-MM-dd` day id; the id itself when it does not parse.
-    static func day(_ trainingDayId: String) -> String {
-        guard let date = APIDate.day(trainingDayId) else { return trainingDayId }
-        return date.formatted(.dateTime.weekday(.abbreviated).day().locale(AppLanguage.locale))
     }
 }

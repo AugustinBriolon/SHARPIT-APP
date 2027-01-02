@@ -31,19 +31,6 @@ import Testing
     #expect(response.verdict?.limiter == "subjective")
 }
 
-@Test func localStoreDismissesPerAthleteAndDay() throws {
-    let url = FileManager.default.temporaryDirectory
-        .appending(path: "wellness-local-\(UUID().uuidString).json")
-    defer { try? FileManager.default.removeItem(at: url) }
-    let store = WellnessCheckInLocalStore(fileURL: url)
-
-    #expect(!store.isDismissed(athleteId: "lea", localDate: "2026-10-15"))
-    store.dismiss(athleteId: "lea", localDate: "2026-10-15")
-    #expect(store.isDismissed(athleteId: "lea", localDate: "2026-10-15"))
-    #expect(!store.isDismissed(athleteId: "lea", localDate: "2026-10-16"))
-    #expect(!store.isDismissed(athleteId: "a2", localDate: "2026-10-15"))
-}
-
 @Test func localStoreDraftClearsAfterErase() throws {
     let url = FileManager.default.temporaryDirectory
         .appending(path: "wellness-draft-\(UUID().uuidString).json")

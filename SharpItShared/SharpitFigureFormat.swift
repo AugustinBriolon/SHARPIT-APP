@@ -2,14 +2,6 @@ import Foundation
 
 /// Figures as the app writes them, French-grouped: shared with the widgets so a kilocalorie or a
 /// kilogram reads the same on the home screen as in the app.
-extension Sequence where Element == String {
-    /// « Jeu. 13 · 12,4 km · 58 min »: facts split by a point, each one kept whole — a line may
-    /// break between two facts, never between a figure and its unit.
-    nonisolated func joinedAsFacts() -> String {
-        map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: " · ")
-    }
-}
-
 nonisolated enum SharpitFigureFormat {
     private static let locale = AppLanguage.locale
 
@@ -20,13 +12,6 @@ nonisolated enum SharpitFigureFormat {
         guard let value, let whole = Int(exactly: value.rounded()) else { return "—" }
         guard abs(whole) >= 10_000 else { return "\(whole)" }
         return whole.formatted(.number.locale(locale))
-    }
-
-    /// What the remaining calories say: left to eat, or past the goal.
-    static func remainingKcal(_ remaining: Double?) -> String? {
-        guard let remaining, let rounded = Int(exactly: remaining.rounded()) else { return nil }
-        if rounded >= 0 { return String(localized: "Reste \(kcal(Double(rounded))) kcal") }
-        return String(localized: "\(kcal(Double(-rounded))) kcal au-delà")
     }
 
     /// `72,4` — one decimal.

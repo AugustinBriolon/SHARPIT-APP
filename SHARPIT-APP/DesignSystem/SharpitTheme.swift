@@ -5,7 +5,7 @@ import SwiftUI
 /// `design.md` describes three densities — dense for metrics (12–16), standard for
 /// panels (20–24), airy for explanations (32–48). The ladder below is those tiers
 /// snapped to the grid the platform already aligns everything else to.
-enum SharpitSpacing {
+nonisolated enum SharpitSpacing {
     /// Hairline gaps inside a control.
     static let xxs: CGFloat = 4
     /// Dense — between a figure and its label.
@@ -27,15 +27,8 @@ enum SharpitSpacing {
     static let pageInset: CGFloat = md
     /// Reading width on a wide screen (an iPad, the iPhone Duo open): a phone column, centred.
     static let regularColumn: CGFloat = 680
-    /// Gap between the causal-column sections of a screen.
-    static let section: CGFloat = lg
     /// Card padding (`--space-card`).
     static let cardPadding: CGFloat = SharpitTokens.cardPadding
-    /// Grey inset group padding and the gap between its rows.
-    static let insetPadding: CGFloat = SharpitTokens.insetPadding
-    static let rowGap: CGFloat = SharpitTokens.rowGap
-    /// Horizontal padding inside a row.
-    static let rowPaddingX: CGFloat = SharpitTokens.rowPaddingX
     /// The Human Interface Guidelines' smallest tappable size, in points (`docs/adr/0008`).
     static let minimumTouchTarget: CGFloat = 44
     /// Button height (`--size-control`).
@@ -43,8 +36,6 @@ enum SharpitSpacing {
     /// Row minimum height (`--size-row`).
     static let rowHeight: CGFloat = SharpitTokens.rowHeight
 
-    /// Card / panel corner — matches the ink verdict continuous radius.
-    static let cardRadius: CGFloat = SharpitRadius.panel
     /// Radius for neutral chips nested inside a card.
     static let chipRadius: CGFloat = SharpitTokens.radius * 0.75
 }

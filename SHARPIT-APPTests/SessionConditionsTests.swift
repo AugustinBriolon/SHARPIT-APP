@@ -70,12 +70,9 @@ private let hotWetContext = #"""
     """#)
     let weather = try #require(item.conditions?.weather)
     #expect(SessionWeatherReadout.temperature(weather) == "4–5 °C")
-    #expect(SessionWeatherReadout.rain(weather)?.hasPrefix("70 % · 1") == true)
-    #expect(SessionWeatherReadout.figures(weather).map(\.label) == ["Temp.", "Pluie", "Vent"])
 }
 
 @Test func aDryWindowSaysNoRainAndAnOlderContextNoFigures() throws {
-    #expect(SessionWeatherReadout.rain(V1SessionWeather(minTemperatureC: 4, totalPrecipitationMm: 0, maxPrecipitationProbabilityPct: 0)) == nil)
     let older = try session(#"{"id":"s1","date":"2026-11-27T00:00:00.000Z","environmentContext":{"advisories":[],"weather":{"maxPrecipitationMm":null,"minTemperatureC":null,"maxWindMps":null}}}"#)
     #expect(older.conditions?.weather == nil)
 }

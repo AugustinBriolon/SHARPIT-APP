@@ -2,13 +2,6 @@ import SwiftUI
 
 /// How a generated week words its lines and its total.
 nonisolated enum GeneratedWeekReadout {
-    /// « 55 min · charge 68 »; the length alone without a load.
-    static func detail(_ session: V1GeneratedSession) -> String {
-        [session.durationMin > 0 ? duration(session.durationMin) : nil,
-         session.load > 0 ? String(localized: "charge \(Int(session.load.rounded()))") : nil]
-            .compactMap(\.self).joined(separator: " · ")
-    }
-
     /// A line of the week: a session, or a day without one.
     struct Row: Identifiable, Equatable {
         let day: String
@@ -45,16 +38,6 @@ nonisolated enum GeneratedWeekReadout {
         return Set(asked + sessions.map(\.date)).sorted()
     }
 
-    /// « Mar. 22 · 18:30 », « 2ᵉ séance » for another on the same day.
-    @MainActor static func overline(_ session: V1GeneratedSession, rank: Int) -> String {
-        [rank == 0 ? dayLabel(session.date) : String(localized: "\(rank + 1)ᵉ séance"), session.startTime]
-            .compactMap(\.self).joined(separator: " · ")
-    }
-
-    @MainActor static func dayLabel(_ day: String) -> String {
-        TrainingDayId.date(day).map { PlanTimelineReadout.dayLabel($0) } ?? day
-    }
-
     @MainActor static func initial(_ day: String) -> String {
         TrainingDayId.date(day)?.sharpitFormatted(.dateTime.weekday(.narrow)).uppercased() ?? ""
     }
@@ -87,11 +70,6 @@ nonisolated enum GeneratedWeekReadout {
     /// « Ajouter à mon plan », or how many when some were set aside.
     static func add(_ count: Int) -> String {
         count == 1 ? String(localized: "Ajouter 1 séance") : String(localized: "Ajouter \(count) séances")
-    }
-
-    /// « 45 min », « 1 h 30 », « 2 h ».
-    static func duration(_ minutes: Double) -> String {
-        SharpitFigureFormat.duration(minutes: minutes)
     }
 
     /// « Semaine du 17 novembre », from the first session's day; nil when it cannot be read.

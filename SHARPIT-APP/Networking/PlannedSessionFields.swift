@@ -52,10 +52,6 @@ nonisolated struct PlannedSessionFields: Encodable, Equatable, Sendable {
         values["isKey"] = .bool(isKey)
     }
 
-    mutating func setGoal(_ goalId: String?) {
-        values["goalId"] = Self.text(goalId)
-    }
-
     /// What the athlete did with the session's warm-up or stretches (SHARPIT ADR-115).
     mutating func setRoutineStatus(_ status: V1RoutineStatus?, for part: V1RoutinePart) {
         values[part.statusField] = status.map { .string($0.rawValue) } ?? .null

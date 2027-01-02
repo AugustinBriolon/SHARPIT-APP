@@ -97,25 +97,6 @@ struct TriathlonCourseTests {
         #expect(tracks[4].route.isEmpty)
     }
 
-    // MARK: Selection
-
-    @Test func theSelectorReadsTheWholeCourseThenEachLeg() {
-        let tracks = TriathlonCourse.tracks(legs: legs, parent: parent(), legStreams: [])
-        let options = TriathlonCourse.options(tracks)
-        #expect(options.map { $0.label } == ["Tout", "Natation", "T1", "Vélo", "T2", "Course"])
-        #expect(options.map { $0.value } == [.overview, .leg(0), .leg(1), .leg(2), .leg(3), .leg(4)])
-        #expect(TriathlonCourse.track(for: .leg(2), in: tracks)?.leg.kind == "bike")
-        #expect(TriathlonCourse.track(for: .overview, in: tracks) == nil)
-    }
-
-    @Test func theCameraFramesTheLegOrTheCourseAndStaysForALegWithoutGPS() {
-        let tracks = TriathlonCourse.tracks(legs: legs, parent: parent(), legStreams: [])
-        #expect(TriathlonCourse.route(for: .leg(4), in: tracks).first?.latitude == 80)
-        #expect(TriathlonCourse.route(for: .overview, in: tracks).count == tracks.map(\.route.count).reduce(0, +))
-        let noGPS = TriathlonCourse.tracks(legs: legs, parent: nil, legStreams: [])
-        #expect(TriathlonCourse.route(for: .leg(0), in: noGPS).isEmpty)
-    }
-
     // MARK: Framing
 
     @Test func aRouteIsFramedInTheBandAboveThePanel() throws {
@@ -157,11 +138,4 @@ struct TriathlonCourseTests {
 }
 
 struct TriathlonLegTapTests {
-    @Test func aTappedLegRowSelectsItsLegInPlaceAndAnUnknownOneDoesNot() {
-        var run = leg("run", 60, label: "Course", distance: 900)
-        run.sourceActivityId = "apple-run"
-        let tracks = TriathlonCourse.tracks(legs: [leg("swim", 40, label: "Natation"), run], parent: nil, legStreams: [])
-        #expect(TriathlonCourse.selection(forLegSource: "apple-run", in: tracks) == .leg(1))
-        #expect(TriathlonCourse.selection(forLegSource: "elsewhere", in: tracks) == nil)
-    }
 }

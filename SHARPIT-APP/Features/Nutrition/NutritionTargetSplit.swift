@@ -93,16 +93,6 @@ nonisolated struct NutritionTargetSplit: Equatable, Sendable {
         return shares(kcal: kcal, proteinG: targets.proteinG, carbsG: targets.carbsG, fatG: targets.fatG)
     }
 
-    /// The grams form switched to « % »: the shares its grams make of its energy. Nil when the
-    /// energy is not known yet or no macro is typed, so the « % » fields keep what they held.
-    static func fromGramsForm(kcal: String, protein: String, carbs: String, fat: String) -> NutritionTargetSplit? {
-        guard let kcalValue = NutritionTargetsInput.requiredKcal(kcal),
-              let grams = NutritionTargetsInput.parse(kcal: kcal, protein: protein, carbs: carbs, fat: fat),
-              grams.proteinG != nil || grams.carbsG != nil || grams.fatG != nil
-        else { return nil }
-        return shares(kcal: kcalValue, proteinG: grams.proteinG, carbsG: grams.carbsG, fatG: grams.fatG)
-    }
-
     /// Whole shares totalling exactly 100, each as close as can be to its exact value.
     private static func largestRemainder(_ values: [Double]) -> [Int] {
         let sum = values.reduce(0, +)

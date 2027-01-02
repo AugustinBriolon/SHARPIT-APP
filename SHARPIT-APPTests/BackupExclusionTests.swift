@@ -24,7 +24,7 @@ struct BackupExclusionTests {
         let url = try temporaryDirectory().appending(path: "WellnessCheckInLocal.json")
         let store = WellnessCheckInLocalStore(fileURL: url)
         store.saveDraft(.init(feeling: 3), athleteId: "a", localDate: "2026-10-17")
-        store.dismiss(athleteId: "a", localDate: "2026-10-16")
+        store.saveDraft(.init(feeling: 4), athleteId: "a", localDate: "2026-10-17")
 
         #expect(BackupExclusion.isExcluded(url))
     }

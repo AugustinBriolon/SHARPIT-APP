@@ -33,32 +33,6 @@ private let streamsJSON = #"""
     #expect(analysis.thresholds?.source == "profile")
 }
 
-@Test func theExpertRowsFollowTheWebsOrderAndWords() throws {
-    let payload = try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(streamsJSON.utf8))
-    let rows = ActivityTechnicalReadout.rows(try #require(payload.analysis))
-
-    #expect(rows.map(\.label) == ["NP", "IF", "VI", "TSS", "EF (NP/FC)", "Découplage"])
-    #expect(rows[0].value == "212 W")
-    #expect(rows[0].note == "moy 198 W")
-    #expect(rows[1].value == "0,81")
-    #expect(rows[1].note == "FTP 250 W")
-    #expect(rows[2].note == "effort régulier")
-    #expect(rows[3].value == "82")
-    #expect(rows[5].value == "+6,2 %")
-    #expect(rows[5].note == "Correct pour une sortie longue")
-}
-
-@Test func anEmptyZoneListIsNoDistribution() {
-    #expect(ActivityTechnicalReadout.zones([]).isEmpty)
-    #expect(ActivityTechnicalReadout.zones(nil).isEmpty)
-}
-
-@Test func theThresholdsSayWhereTheyCameFrom() {
-    let analysis = V1ActivityAnalysis(thresholds: .init(ftp: 250, maxHr: nil, lthr: 168, source: "estimate"))
-
-    #expect(ActivityTechnicalReadout.thresholdsLine(analysis) == "FTP 250 W · LTHR 168 bpm · seuils estimés")
-}
-
 @Test func aPayloadWithoutAnalysisStillDecodes() throws {
     let json = #"{ "available": true, "path": null, "samples": [], "stats": null }"#
     let payload = try JSONDecoder().decode(V1ActivityStreamPayload.self, from: Data(json.utf8))

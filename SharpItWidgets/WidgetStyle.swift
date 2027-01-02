@@ -110,17 +110,6 @@ struct WidgetFigureRow: View {
     }
 }
 
-/// Done: a filled check — a status mark, the one place a symbol is filled.
-struct DoneSeal: View {
-    var body: some View {
-        Image(systemName: "checkmark.circle.fill")
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(SharpitColor.pillarRecovery)
-            .widgetAccentable()
-            .accessibilityLabel("Faite")
-    }
-}
-
 /// The day the widget speaks of — « Lun. 28 ».
 /// Every home-screen widget's frame: one header — its name and one glyph, the same height on
 /// every widget — then the body, anchored to the bottom, inside the system's content margins.
@@ -174,8 +163,6 @@ enum WidgetMetrics {
     static let headerGap: CGFloat = 8
     /// Between the hero figure and the lines under it.
     static let lineGap: CGFloat = 4
-    /// Nested panels — same continuous corner as the app ink verdict (`SharpitRadius.panel`).
-    static let panelRadius: CGFloat = 18
 }
 
 /// The widget's main number, the same face and size on every widget, its unit beside it.

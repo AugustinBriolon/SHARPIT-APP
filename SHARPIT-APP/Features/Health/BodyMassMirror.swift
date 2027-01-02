@@ -19,14 +19,4 @@ nonisolated enum BodyMassMirror {
                 && abs(sample.kg - kg) < kgTolerance
         }
     }
-
-    /// Own samples at the same timestamp that should be replaced before writing a new kg.
-    static func ownSamplesToReplace(
-        at date: Date,
-        existingOwn: [(id: String, kg: Double, at: Date)]
-    ) -> [String] {
-        existingOwn.compactMap { sample in
-            abs(sample.at.timeIntervalSince(date)) < dateTolerance ? sample.id : nil
-        }
-    }
 }

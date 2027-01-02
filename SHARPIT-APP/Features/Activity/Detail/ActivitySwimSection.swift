@@ -96,14 +96,6 @@ nonisolated enum SwimReadout {
         }
     }
 
-    /// « 41 longueurs · 18 séries ».
-    static func headline(lengths: [V1SwimLength], intervals: [SwimInterval]) -> String {
-        let swum = lengths.filter(\.active).count
-        let lengthWord = swum <= 1 ? String(localized: "\(swum) longueur") : String(localized: "\(swum) longueurs")
-        let setWord = intervals.count <= 1 ? String(localized: "\(intervals.count) série") : String(localized: "\(intervals.count) séries")
-        return "\(lengthWord) · \(setWord)"
-    }
-
     /// The FIT profile's stroke in words.
     static func strokeLabel(_ stroke: String?) -> String {
         switch stroke {

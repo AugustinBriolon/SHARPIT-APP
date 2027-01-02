@@ -21,7 +21,7 @@ Sommeil `/sleep` and Nutrition `/nutrition` are pushed on Résumé (`ShellRouter
 decides, tested in `WidgetLinkTests`. The app hears every URL (`IncomingLinkInbox`) and `RootView`
 follows it once it shows, so a widget tapped on a cold launch, while the gates still check the
 session, is not lost; Paramètres is closed first. How a section reads (the dial's figure, the target line) is in `WidgetSnapshotReadout`, shared
-and tested; the energy and sleep dials are the app's `SharpitTickGauge` (`DialReadout`). A widget never calls the API — no Clerk session, a small reload
+and tested; the energy and sleep dials read `DialReadout`. A widget never calls the API — no Clerk session, a small reload
 budget: the app writes a `WidgetSnapshot` into the App Group `group.app.sharpit.ios`
 (`WidgetSnapshotStore`) from Résumé's fold each time it reads today, and on a silent push the
 server sends after each scheduled sync (`refresh: today`), then reloads the timelines. A snapshot

@@ -25,7 +25,6 @@ import Testing
     let draft = try #require(line.draft(trainingDayId: "2026-10-08", meal: .lunch))
     #expect(draft.grams == 150)
     #expect(draft.meal == .lunch)
-    #expect(line.matchCaption == "Estimation (sans note)")
     if case .quick(let quick) = draft.source {
         #expect(quick.name == "Faux-filet")
         #expect(quick.kcal == 300)
@@ -81,7 +80,6 @@ import Testing
         match: "generic"
     )
     let line = DescribedFoodLine(from: food)
-    #expect(line.matchCaption == "Table Ciqual")
     let draft = try #require(line.draft(trainingDayId: "2026-10-08", meal: .dinner))
     if case .product(let logged) = draft.source {
         #expect(logged.id == "c1")

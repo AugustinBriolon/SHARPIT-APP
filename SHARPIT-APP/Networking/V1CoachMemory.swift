@@ -165,24 +165,6 @@ nonisolated struct CoachMemoryEntry: Identifiable, Codable, Sendable, Hashable {
         if let locationLabel, !locationLabel.isEmpty { return locationLabel }
         return type.label
     }
-
-    var formattedDateRange: String {
-        let fmt = DateFormatter()
-        fmt.locale = AppLanguage.locale
-        // The server keeps a day as a UTC midnight: read in local time, it is yesterday west of Greenwich.
-        fmt.timeZone = TimeZone(identifier: "UTC")
-        fmt.dateFormat = "d MMM"
-        let startStr = fmt.string(from: startDate)
-        if MemoryEntryDraft.isOpenEnd(endDate) {
-            // An injury with no return date yet: since when, not « until 2099 ».
-            return type.isOpenEnded ? String(localized: "Durable") : String(localized: "Depuis le \(startStr)")
-        }
-        let endStr = fmt.string(from: endDate)
-        if startStr == endStr {
-            return startStr
-        }
-        return "\(startStr) → \(endStr)"
-    }
 }
 
 nonisolated struct CoachMemorySnapshot: Codable, Sendable, Equatable {

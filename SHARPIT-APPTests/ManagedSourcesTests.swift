@@ -4,27 +4,6 @@ import Testing
 
 // MARK: - Sources: connected list and « + »
 
-@Test func connectedSourcesComeFirstAndTheRestAreOffered() {
-    let lists = ConnectionsReadout.split(linked: [.strava, .appleHealth])
-
-    #expect(lists.connected == [.appleHealth, .strava])
-    #expect(lists.available == [.appleCalendar, .withings, .google, .garmin])
-}
-
-@Test func aSourceTheDeviceCannotRunIsNeverOffered() {
-    let lists = ConnectionsReadout.split(linked: [], unavailable: [.appleHealth])
-
-    #expect(!lists.available.contains(.appleHealth))
-    #expect(lists.connected.isEmpty)
-}
-
-@Test func everySourceIsEitherConnectedOrOffered() {
-    let lists = ConnectionsReadout.split(linked: [.withings])
-
-    #expect(Set(lists.connected + lists.available) == Set(ManagedSource.allCases))
-    #expect(lists.connected.count + lists.available.count == ManagedSource.allCases.count)
-}
-
 @Test func theOAuthSourcesKeepTheirDisconnectCopy() {
     #expect(ManagedSource.strava.oauth == .strava)
     #expect(ManagedSource.appleHealth.oauth == nil)

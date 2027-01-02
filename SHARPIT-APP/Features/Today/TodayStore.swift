@@ -15,18 +15,11 @@ final class TodayStore {
     }
 
     var phase: Phase = .loading
-    var pulseScores = false
-    var sessionDoneCelebrations: Set<String> = []
-    var hasCompletedArrival = false
     /// A past day the athlete opened from the title; nil follows today, midnight included.
     private(set) var selectedDayId: String?
 
     var dayId: String { selectedDayId ?? TrainingDayId.today() }
     var isToday: Bool { selectedDayId == nil }
-
-    func markArrivalCompleted() {
-        hasCompletedArrival = true
-    }
 
     private let client: any TodayServing
     private let proposals: any MorningProposalServing
@@ -80,16 +73,6 @@ final class TodayStore {
     var showsWholeDay: Bool {
         if case .loaded(let fold) = phase { return !fold.isPlateOnly && fold.trainingDayId == dayId }
         return false
-    }
-
-    var phaseIdentity: String {
-        switch phase {
-        case .loading: "loading"
-        case .loaded: "loaded"
-        case .empty: "empty"
-        case .failed: "failed"
-        case .unauthorized: "unauthorized"
-        }
     }
 
     var navigationTitle: String {
@@ -215,17 +198,6 @@ final class TodayStore {
     func refresh() async {
         dayReads.expire(day: dayId)
         await load(resetToLoading: false, force: true)
-        if case .loaded(let fold) = phase {
-            flashScores()
-            markNewSessionDones(in: fold)
-        }
-    }
-
-    func handleArrivalWins(fold: TodayFold) {
-        markNewSessionDones(in: fold)
-        if let confidence = fold.plate.confidencePct {
-            SharpitWinStore.setLastConfidence(confidence, trainingDayId: fold.trainingDayId)
-        }
     }
 
     @discardableResult
@@ -291,35 +263,6 @@ final class TodayStore {
             try TodaySnapshotRepository.save(fold, context: modelContext)
         } catch {
             // Persistence failure must not break the live fold.
-        }
-    }
-
-    private func markNewSessionDones(in fold: TodayFold) {
-        var fresh: Set<String> = []
-        for session in fold.sessions where session.kind == .done {
-            let doneKey = SharpitWinStore.sessionDoneKey(
-                trainingDayId: fold.trainingDayId,
-                sessionId: session.id
-            )
-            if SharpitWinStore.consume(doneKey) {
-                fresh.insert(session.id)
-            }
-        }
-        if !fresh.isEmpty {
-            sessionDoneCelebrations.formUnion(fresh)
-        }
-    }
-
-    private func flashScores() {
-        SharpitMotion.run(.easeOut(duration: 0.18)) {
-            pulseScores = true
-        }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(220))
-            guard !Task.isCancelled else { return }
-            SharpitMotion.run(.easeOut(duration: 0.22)) {
-                pulseScores = false
-            }
         }
     }
 

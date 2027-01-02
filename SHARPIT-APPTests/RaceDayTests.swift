@@ -43,16 +43,6 @@ private func todayJSON(race: String?) throws -> V1TodayResponse {
     #expect(RaceLegsTimeline.segments([leg("swim", 0), leg("run", 600)]).map(\.label) == ["Course"])
 }
 
-@Test func barWidthsFillTheWidthAndKeepTransitionsVisible() {
-    let segments = RaceLegsTimeline.segments(triathlonLegs)
-    let widths = RaceLegsTimeline.widths(segments, in: 300, minimum: 3, gap: 2)
-    let drawn: Double = widths.reduce(0, +)
-    #expect(abs(drawn - 292) < 0.000_001)
-    #expect(widths[3] == 3)
-    #expect(widths[2] > widths[4])
-    #expect(widths[4] > widths[0])
-}
-
 // MARK: - Target and delta
 
 @Test func targetTimesAreReadFromTheGoalsWords() {

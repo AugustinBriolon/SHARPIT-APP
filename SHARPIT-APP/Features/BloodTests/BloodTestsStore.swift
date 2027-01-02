@@ -59,17 +59,8 @@ final class BloodTestsStore {
         }
     }
 
-    func test(_ id: String) -> V1BloodTest? {
-        tests.first { $0.id == id }
-    }
-
     var followedMarkers: [BloodMarkerHistory] {
         BloodMarkerHistory.followed(in: tests)
-    }
-
-    /// A test's athlete reading, under the same session.
-    func makeReadingStore() -> BloodTestReadingStore {
-        BloodTestReadingStore(tokenProvider: tokenProvider)
     }
 
     func history(of markerKey: String) -> BloodMarkerHistory {

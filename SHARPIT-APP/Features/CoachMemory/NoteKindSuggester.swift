@@ -91,15 +91,6 @@ nonisolated enum NoteKindSuggestionPolicy {
         }
     }
 
-    static func action(_ kind: CoachMemoryType) -> String {
-        switch kind {
-        case .injury: String(localized: "La noter comme blessure")
-        case .travel: String(localized: "La noter comme déplacement")
-        case .constraint: String(localized: "La noter comme contrainte")
-        case .preference, .note: ""
-        }
-    }
-
     private static func isLongEnough(_ text: String) -> Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).count >= minimumLength
     }
@@ -139,7 +130,7 @@ nonisolated struct OnDeviceNoteKindSuggester: NoteKindSuggesting {
             let session = LanguageModelSession(instructions: Self.instructions)
             // Greedy: the same note always reads the same, and it answers sooner (`speed.swift`).
             let answer = try? await session.respond(
-                to: text, generating: NoteKindAnswer.self, options: GenerationOptions(sampling: .greedy)
+                to: text, generating: NoteKindAnswer.self, options: GenerationOptions(samplingMode: .greedy)
             ).content
             return answer?.kind.memoryType
         }
@@ -212,22 +203,11 @@ final class NoteKindReader {
     private(set) var lastAsked = ""
 
     nonisolated static let workHold: Duration = .milliseconds(700)
-    /// How much a note must have changed for a reading ahead: about two words. Reading at every
-    /// word kept the model busy the whole time the athlete typed.
-    nonisolated static let readAheadStep = 12
 
     @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private var answers: [String: CoachMemoryType?] = [:]
     @ObservationIgnored private var waiting: String?
     @ObservationIgnored private var loop: Task<Void, Never>?
-
-    /// A note is read ahead, without waiting for a pause, when a word has just been finished and
-    /// the note has moved enough since the last one asked for.
-    nonisolated static func isWorthReadingAhead(_ text: String, since last: String) -> Bool {
-        guard let end = text.last, end.isWhitespace || end.isPunctuation else { return false }
-        let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return abs(note.count - last.count) >= readAheadStep
-    }
 
     func read(_ text: String, with suggester: any NoteKindSuggesting) {
         let note = text.trimmingCharacters(in: .whitespacesAndNewlines)

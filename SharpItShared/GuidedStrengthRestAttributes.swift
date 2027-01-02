@@ -93,7 +93,6 @@ nonisolated struct GuidedStrengthRestAttributes: ActivityAttributes {
 
 /// French copy on the guided-strength Live Activity surfaces.
 nonisolated enum GuidedStrengthRestLiveActivityCopy {
-    static let restTitle = String(localized: "Repos")
     static let activeTitle = String(localized: "Séance")
 
     static func subtitle(nextExercise: String, nextSetLine: String) -> String {
@@ -102,10 +101,6 @@ nonisolated enum GuidedStrengthRestLiveActivityCopy {
         if name.isEmpty { return line.isEmpty ? String(localized: "Séance en cours") : line }
         if line.isEmpty { return name }
         return "\(name) · \(line)"
-    }
-
-    static func eyebrow(kind: GuidedStrengthRestAttributes.Kind) -> String {
-        kind == .resting ? restTitle : activeTitle
     }
 
     static func pausedLabel(seconds: Int) -> String {

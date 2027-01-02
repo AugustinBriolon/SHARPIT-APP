@@ -19,12 +19,8 @@ final class GoalStore {
     /// The goals were read at least once, from the server or from the iPhone: an empty list
     /// is then the athlete's, not a page still loading.
     private(set) var hasAnswer = false
-    /// Objectifs draws its skeleton only while nothing is known yet.
-    var showsSkeleton: Bool { isLoading && !hasAnswer }
     private(set) var sessions: [V1PlannedSessionItem] = []
     private(set) var activities: [V1ActivityListItem] = []
-    /// Each time a goal was reached, newest first — « Réalisations récentes », at the foot of Objectifs.
-    private(set) var achievements: [V1GoalAchievement] = []
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     /// Set when a goal was just marked reached and the server took it: a win the page can follow.
@@ -32,31 +28,19 @@ final class GoalStore {
 
     private let client: any GoalServing
     private let plannedSessionClient: (any PlannedSessionServing)?
-    private let profileClient: (any AthleteProfileServing)?
     private let activityClient: (any ActivityServing)?
     let tokenProvider: () async throws -> String
     /// Where the goals are kept between launches, once a page handed it over.
     @ObservationIgnored private var keptContext: ModelContext?
 
-    /// What an achievement's session opens with, pushed in the Objectifs stack.
-    var sessionReader: (any ActivityServing)? { activityClient }
-
-    /// What « Compléter mes seuils » opens with, pushed in the Objectifs stack.
-    var thresholdsClient: (any AthleteProfileServing)? { profileClient }
-
-    /// How many achievements the page lists, as the web's history does.
-    static let achievementsLimit = 15
-
     init(
         client: any GoalServing,
         plannedSessionClient: (any PlannedSessionServing)? = PlannedSessionClient(),
-        profileClient: (any AthleteProfileServing)? = AthleteProfileClient(),
         activityClient: (any ActivityServing)? = ActivityClient(),
         tokenProvider: @escaping () async throws -> String
     ) {
         self.client = client
         self.plannedSessionClient = plannedSessionClient
-        self.profileClient = profileClient
         self.activityClient = activityClient
         self.tokenProvider = tokenProvider
     }
@@ -67,12 +51,6 @@ final class GoalStore {
 
     var completedGoals: [V1Goal] {
         goals.filter(\.isReached)
-    }
-
-    /// « Réalisations récentes » without a reached goal's single result, which its « Atteints »
-    /// card already reads: the list keeps the periods of goals reached again and again.
-    var recentAchievements: [V1GoalAchievement] {
-        GoalOrdering.recentAchievements(achievements, reachedGoalIds: Set(completedGoals.map(\.id)))
     }
 
     /// Races past their day with no result yet: « Ta course est passée ».
@@ -109,11 +87,6 @@ final class GoalStore {
     /// upcoming race of any role. Nil when no race lies ahead.
     var nextRace: V1Goal? {
         GoalOrdering.nextRace(in: goals)
-    }
-
-    /// The principal ahead and the races leading to it; nil without a principal.
-    var seasonTimeline: GoalSeason.Timeline? {
-        GoalSeason.timeline(in: goals)
     }
 
     var seasonConflicts: [GoalSeason.Conflict] {
@@ -165,7 +138,6 @@ final class GoalStore {
             async let fetchedGoals = client.goals(token: token)
             async let fetchedSessions = fetchSessions(token: token)
             async let fetchedActivities = fetchActivities(token: token)
-            async let fetchedAchievements = fetchAchievements(token: token)
 
             let (s, a) = await (fetchedSessions, fetchedActivities)
             // A read that failed leaves what was shown.
@@ -175,8 +147,6 @@ final class GoalStore {
             // The goals have their own copy, which a change made here reaches at once.
             if !SharpitLastAnswer.isRecalling || !hasAnswer { goals = read }
             hasAnswer = true
-            // A history that failed to read keeps what was shown: it is never the page's error.
-            if let reached = await fetchedAchievements { self.achievements = reached }
         } catch is CancellationError {
         } catch SharpitAPIError.unauthorized {
             errorMessage = String(localized: "Session expirée")
@@ -195,15 +165,6 @@ final class GoalStore {
         return try? await client.plannedSessions(from: from, to: to, token: token)
     }
 
-    func refreshAchievements() async {
-        guard let token = try? await tokenProvider() else { return }
-        if let reached = await fetchAchievements(token: token) { achievements = reached }
-    }
-
-    private func fetchAchievements(token: String) async -> [V1GoalAchievement]? {
-        try? await client.achievements(limit: Self.achievementsLimit, token: token)
-    }
-
     private func fetchActivities(token: String) async -> [V1ActivityListItem]? {
         guard let client = activityClient else { return [] }
         // The same year back as the planned sessions beside them: what a goal's volume reads.
@@ -212,12 +173,6 @@ final class GoalStore {
 
     func volumeStats(for goal: V1Goal) -> GoalVolumeStats {
         GoalAnalyticsEngine.computeVolumeStats(goal: goal, sessions: sessions, activities: activities)
-    }
-
-    /// The server's projection, read as the page shows it; nil for a goal that is not a race.
-    func raceProjection(for goal: V1Goal) -> RaceProjectionReadout? {
-        guard goal.kind == .race else { return nil }
-        return goal.projection.map { RaceProjectionReadout($0) }
     }
 
     @discardableResult
@@ -279,8 +234,6 @@ final class GoalStore {
                 goals[idx] = updated
             }
             if newAchieved { lastReachedAt = .now }
-            // Marking a goal reached writes an achievement server-side.
-            await refreshAchievements()
         } catch {
             // Revert on error
             if let idx = goals.firstIndex(where: { $0.id == goal.id }) {
@@ -305,13 +258,6 @@ final class GoalStore {
 }
 
 nonisolated enum GoalOrdering {
-    static func recentAchievements(
-        _ achievements: [V1GoalAchievement],
-        reachedGoalIds: Set<String>
-    ) -> [V1GoalAchievement] {
-        achievements.filter { !($0.periodKey == "_performance" && reachedGoalIds.contains($0.goal.id)) }
-    }
-
     static func nextRace(in goals: [V1Goal], now: Date = Date(), calendar: Calendar = .current) -> V1Goal? {
         let today = calendar.startOfDay(for: now)
         let upcoming = goals

@@ -104,7 +104,6 @@ struct LaunchMarkFlight: ViewModifier, Animatable {
     /// or it freezes on departure and jumps.
     static let delay: TimeInterval = 0.3
     static let travel: TimeInterval = 0.55
-    static let duration = delay + travel
 
     /// Fast then slow (the athlete's call): it leaves at once and settles onto the landing.
     static var animation: Animation { .timingCurve(0.23, 1, 0.32, 1, duration: travel).delay(delay) }

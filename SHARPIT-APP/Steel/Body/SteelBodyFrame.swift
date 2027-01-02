@@ -66,21 +66,6 @@ struct SteelPart<Content: View>: View {
     }
 }
 
-/// A line that opens what is behind it.
-struct SteelSetting: View {
-    let name: String
-    let value: String
-
-    var body: some View {
-        SteelItem(name: name) {
-            HStack(spacing: 8) {
-                Text(value).font(SteelType.font(16)).foregroundStyle(SharpitColor.slate)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(SharpitColor.slate)
-            }
-        }
-    }
-}
-
 /// The night on one line: each stage has its name, its time and its share of the night on the same row, and the
 /// blocks are tied, so the eye follows the sleeper down and up. Under it, on the same hours, the heart as the watch read it.
 struct SteelNightStair: View {

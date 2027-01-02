@@ -196,8 +196,6 @@ nonisolated enum V1NutritionCoachReading: Decodable, Sendable, Equatable {
         let findings: [Finding]
         let action: Action
         let flaggedEntries: [FlaggedEntry]
-
-        var isProvisional: Bool { status == "PROVISIONAL" }
     }
 
     nonisolated struct Verdict: Decodable, Sendable, Equatable {
@@ -237,12 +235,6 @@ nonisolated enum V1NutritionCoachReading: Decodable, Sendable, Equatable {
         case "ready": self = .ready(try Ready(from: decoder))
         default: self = .unavailable
         }
-    }
-}
-
-nonisolated extension V1NutritionResponse: V1DayResource {
-    var dataByDay: [String: Bool] {
-        Dictionary(history.map { ($0.date, $0.calories != nil) }, uniquingKeysWith: { $1 })
     }
 }
 

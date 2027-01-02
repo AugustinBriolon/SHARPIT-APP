@@ -9,9 +9,6 @@ Feature notes, loaded when working in this directory. Repo-wide rules live in th
 then — further down, only when there are any — the goals reached. Its `GoalStore` is owned by
 `PlanView`, so reopening Objectifs shows the goals at once and refreshes them quietly.
 
-*A reached goal's single result (`_performance`) is left out
-(`GoalOrdering.recentAchievements`): its « Atteints » card already reads it.
-
 **A race run.** The server reads where each race stands (`status`: upcoming / raceDay / done /
 awaitingResult, and `result`: the linked session and its time, from `raceGoalStanding`) and marks a
 race reached when a session is linked once its day has come; unlinking never un-reaches it. A done

@@ -34,9 +34,6 @@ nonisolated enum SharpitElevatedColor {
         darkLift: 0.06
     )
 
-    /// A row inside an inset group: white on light, one step above the group on dark.
-    static let row = adaptive(light: SharpitColor.card, dark: SharpitColor.tile)
-
     /// The resting pill of a segmented control: white on light, a lifted track on dark.
     static let control = adaptive(
         light: SharpitColor.tile,

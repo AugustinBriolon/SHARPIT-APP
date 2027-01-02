@@ -13,22 +13,12 @@ struct SharpitStateMessage: View {
         case empty
         case offline
         case failed
-        case notFound
         case session
-
-        var wash: CliniqueWash {
-            switch self {
-            case .empty, .notFound: .neutral
-            case .offline, .failed: .watch
-            case .session: .coach
-            }
-        }
 
         var hue: Color {
             switch self {
             case .empty: SharpitColor.outline
             case .offline, .failed: SharpitColor.statusWatchMark
-            case .notFound: SharpitColor.pillarSleep
             case .session: SharpitColor.pillarCoach
             }
         }
@@ -39,7 +29,6 @@ struct SharpitStateMessage: View {
             case .empty: 1
             case .offline: 0.62
             case .failed: 0.78
-            case .notFound: 0.5
             case .session: 0.86
             }
         }
@@ -128,10 +117,5 @@ extension SharpitStateMessage {
             retry: retry,
             kind: isOffline ? .offline : .failed
         )
-    }
-
-    /// The thing asked for is gone or never was — the app's « 404 ».
-    static func notFound(_ title: String, detail: String, retry: (() -> Void)? = nil) -> SharpitStateMessage {
-        SharpitStateMessage(title: title, symbol: "questionmark", detail: detail, retry: retry, kind: .notFound)
     }
 }

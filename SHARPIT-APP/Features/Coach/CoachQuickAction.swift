@@ -124,26 +124,12 @@ enum CoachAttachment: CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    /// The « + » card's lines; the camera only where there is one.
-    static func menuRows(hasCamera: Bool) -> [CoachAttachment] {
-        allCases.filter { hasCamera || $0 != .camera }
-    }
-
     var label: String {
         switch self {
         case .camera: String(localized: "Prendre une photo")
         case .library: String(localized: "Choisir une photo")
         case .plannedSession: String(localized: "Une séance prévue")
         case .doneSession: String(localized: "Une séance faite")
-        }
-    }
-
-    /// In the « + » card, as short as ChatGPT's: the card itself becomes the camera or the photos.
-    var menuLabel: String {
-        switch self {
-        case .camera: String(localized: "Appareil photo")
-        case .library: String(localized: "Photos")
-        case .plannedSession, .doneSession: label
         }
     }
 
@@ -207,9 +193,6 @@ struct CoachSubjectSection: Identifiable, Equatable {
 }
 
 extension CoachQuickAction {
-    /// The starting points that first ask which session.
-    var picksASession: Bool { self == .adjustSession || self == .tiredOrHurt }
-
     /// The picker's question.
     var pickerTitle: String {
         self == .tiredOrHurt ? String(localized: "Après quelle séance ?") : String(localized: "Quelle séance ?")

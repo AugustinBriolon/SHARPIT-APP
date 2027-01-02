@@ -15,7 +15,7 @@ struct SteelMusclesCard: View {
     @ScaledMetric(relativeTo: .headline) private var percentWidth: CGFloat = 46
 
     private static let shown = 5
-    private static let figure = CGSize(width: 170, height: 392)
+    private nonisolated static let figure = CGSize(width: 170, height: 392)
 
     /// What the figures are drawn from: drawn again when one of them changes.
     private struct Drawn: Equatable {

@@ -196,7 +196,7 @@ struct SteelPicture: Transferable {
     let image: UIImage
 
     static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .png) { await $0.png() }
+        DataRepresentation(exportedContentType: .png) { $0.png() }
     }
 
     func png() -> Data { image.pngData() ?? Data() }

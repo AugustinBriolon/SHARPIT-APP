@@ -143,25 +143,6 @@ private extension StubReviewClient {
     #expect(sections.wins.isEmpty)
 }
 
-@Test func theStripReadsSessionsVolumeAndLoadAndTheWeekIsNamedByItsDays() {
-    var stats = V1WeeklyStats()
-    stats.sessionsDone = 5
-    stats.sessionsPlanned = 6
-    stats.totalLoad = 411.6
-    stats.totalDurationMin = 550
-    #expect(WeeklyReviewReadout.strip(stats) == [
-        ReviewHeroFigure(caption: "Séances", value: "5", unit: "/ 6"),
-        ReviewHeroFigure(caption: "Volume", value: "9 h 10", unit: nil),
-        ReviewHeroFigure(caption: "Charge", value: "412", unit: nil),
-    ])
-    #expect(WeeklyReviewReadout.standing(stats)?.text == "Semaine presque pleine")
-    stats.sessionsDone = 6
-    #expect(WeeklyReviewReadout.standing(stats)?.status == .good)
-    stats.sessionsDone = 2
-    #expect(WeeklyReviewReadout.standing(stats)?.text == "Semaine légère")
-    #expect(WeeklyReviewReadout.standing(nil) == nil)
-}
-
 @MainActor @Test func theReviewIsTitledByItsWeek() {
     let french = Locale(identifier: "fr_FR")
     #expect(WeeklyReviewReadout.title(weekStart: "2026-11-02", locale: french) == "Bilan du 2 au 8 novembre")
@@ -195,7 +176,6 @@ private extension StubReviewClient {
     let stats = V1WeeklyStats(sessionsDone: 2, sessionsPlanned: 4, sessionsCompleted: 4)
     #expect(WeeklyReviewReadout.sessions(stats)! == (4, 4))
     #expect(WeeklyReviewReadout.isFull(stats))
-    #expect(WeeklyReviewReadout.strip(stats).first == ReviewHeroFigure(caption: "Séances", value: "4", unit: "/ 4"))
 }
 
 @Test func aSportShareIsReadByKeyOrByItsFrenchName() {
@@ -203,8 +183,6 @@ private extension StubReviewClient {
     #expect(WeeklyReviewReadout.sport("Renfo") == .strength)
     #expect(WeeklyReviewReadout.sport("Natation") == .swim)
     #expect(WeeklyReviewReadout.sport("Yoga") == nil)
-    #expect(WeeklyReviewReadout.duration(minutes: 52) == "52 min")
-    #expect(WeeklyReviewReadout.duration(minutes: 77) == "1 h 17")
 }
 
 @Test func aPoolSwimReadsAsSetsSplitByItsRests() {
@@ -219,7 +197,6 @@ private extension StubReviewClient {
     #expect(sets[0].paceSecPer100m == 104)
     #expect(sets[0].swolf == 42) // (52 s + 31 strokes) / 2 lengths
     #expect(sets[1].stroke == "drill" && sets[1].restSec == 0)
-    #expect(SwimReadout.headline(lengths: lengths, intervals: sets) == "5 longueurs · 2 séries")
     #expect(SwimReadout.clock(45) == "45 s" && SwimReadout.clock(104) == "1:44")
 }
 

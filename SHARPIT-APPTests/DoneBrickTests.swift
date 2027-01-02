@@ -50,15 +50,6 @@ private let run = V1TodayBrickLeg(id: "leg-run", type: "RUN", title: "Course", d
     #expect(DoneBrickPreview(card: card(legs: [bike])) == nil)
 }
 
-@Test func aDoneLegReadsItsDurationAndRPE() throws {
-    let brick = try #require(DoneBrickPreview(card: card(legs: [bike, run])))
-}
-
-@Test func aTransitionReadsAsTheWebWritesIt() {
-    #expect(DoneBrickFormat.transition(124) == "2 min 04")
-    #expect(DoneBrickFormat.transition(45) == "45 s")
-}
-
 @Test func aBrickLegDecodesWithAndWithoutWhatItWas() throws {
     let done = try JSONDecoder().decode(V1TodayBrickLeg.self, from: Data("""
     {"id":"leg-bike","type":"BIKE","title":"Vélo","durationMin":85,"completed":true,"activityId":"act-bike",

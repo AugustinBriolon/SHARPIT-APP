@@ -77,10 +77,4 @@ import UIKit
         #expect(CoachMessage(role: .user, text: "Sans").hadPhoto == false)
     }
 
-    @Test func theCardListsTheCameraOnlyWhereThereIsOne() {
-        #expect(CoachAttachment.menuRows(hasCamera: false) == [.library, .plannedSession, .doneSession])
-        #expect(CoachAttachment.menuRows(hasCamera: true).first == .camera)
-        #expect(Set(CoachAttachment.allCases.map(\.menuLabel)).isDisjoint(with: Set(CoachQuickAction.allCases.map(\.label))))
-    }
-
 }

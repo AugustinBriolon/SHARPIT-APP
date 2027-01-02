@@ -26,27 +26,6 @@ nonisolated enum ActivityStatusId: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// How planning and the coach bias while the mode is on, in the web's words.
-    var planningImpact: String {
-        switch self {
-        case .active: String(localized: "Charge et séances suivent le plan.")
-        case .paused: String(localized: "Pas de charge volontaire. Plan en veille jusqu'à reprise.")
-        case .injured: String(localized: "Priorité sécurité : adapter ou reporter les séances à risque.")
-        case .sick: String(localized: "Repos avant la charge. Reprendre seulement quand le corps suit.")
-        }
-    }
-
-    /// One-line alert copy shown under the Today verdict plate when the mode is not active.
-    /// Reuses `planningImpact` so the wording never drifts from the coach's own rationale.
-    var alertLine: String {
-        switch self {
-        case .active: ""
-        case .paused: String(localized: "En pause. Le plan est en veille jusqu'à reprise.")
-        case .injured: String(localized: "Blessé : priorité sécurité, les séances à risque sont adaptées ou reportées.")
-        case .sick: String(localized: "Repos. Reprenez quand le corps suit.")
-        }
-    }
-
     var symbolName: String {
         switch self {
         case .active: "figure.run"

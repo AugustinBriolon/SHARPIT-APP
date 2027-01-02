@@ -43,11 +43,6 @@ final class DataDaysMarker {
 
     subscript(dayId: String) -> Bool? { byDay[dayId] }
 
-    /// What a payload or an edit already knows about a day — newer than any window read.
-    func note(_ dayId: String, hasData: Bool) {
-        byDay[dayId] = hasData
-    }
-
     /// Reads the window holding `day` now, then every other window in the background.
     func ensure(around day: Date = .now) async {
         await read(window: window(containing: day))

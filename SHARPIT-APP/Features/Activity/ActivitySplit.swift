@@ -15,16 +15,6 @@ extension V1ActivityType {
 
     /// Metres per split: a ride is read every 5 km.
     nonisolated var splitDistance: Double { self == .bike ? 5_000 : 1_000 }
-
-    /// The sports the coach can read on request — the server answers 422 for the others.
-    var supportsCoachAnalysis: Bool {
-        switch self {
-        case .run, .bike, .swim, .triathlon, .strength:
-            true
-        case .hike, .other:
-            false
-        }
-    }
 }
 
 nonisolated struct ActivitySplit: Identifiable, Equatable {

@@ -20,28 +20,6 @@ private func result(_ key: String, _ value: Double, low: Double?, high: Double?)
     #expect(SanteReadout.leading(Array(results.prefix(2))).count == 2)
 }
 
-private func week(_ start: Date, _ index: Int, _ phase: V1PlanPhase, load: Double = 400) -> V1PlanWeek {
-    V1PlanWeek(weekStart: start, weekIndex: index, phase: phase, targetLoad: load)
-}
-
-@Test func theMacroPlanGathersItsWeeksByPhaseAndMarksTheCurrentOne() {
-    let now = Date(timeIntervalSince1970: 1_794_700_800) // mid-November 2026
-    let day: TimeInterval = 86_400
-    let weeks = [
-        week(now.addingTimeInterval(-14 * day), 0, .base),
-        week(now.addingTimeInterval(-7 * day), 1, .base),
-        week(now, 2, .build),
-        week(now.addingTimeInterval(7 * day), 3, .build),
-        week(now.addingTimeInterval(14 * day), 4, .taper),
-    ]
-    let runs = MacroPlanReadout.runs(weeks, now: now)
-    #expect(runs.map(\.phase) == [.base, .build, .taper])
-    #expect(runs.map(\.weeks.count) == [2, 2, 1])
-    #expect(runs.map(\.isCurrent) == [false, true, false])
-    #expect(MacroPlanReadout.standing(weeks, now: now) == "Semaine 3 sur 5")
-    #expect(MacroPlanReadout.standing(weeks, now: now.addingTimeInterval(90 * day)) == "5 semaines")
-}
-
 @Test func santeSharesOnlyTheCardsItCanFill() {
     let empty = V1HealthOverview(synthesis: V1HealthSynthesis(normed: 0, inNorm: 0))
     #expect(SanteShareCard.available(for: empty).isEmpty)
@@ -56,18 +34,6 @@ private func week(_ start: Date, _ index: Int, _ phase: V1PlanPhase, load: Doubl
     #expect(JournalAmountFormat.volume(0, locale: french) == "0 cl")
     #expect(JournalAmountFormat.volume(1_250, locale: french) == "1,25 L")
     #expect(JournalAmountFormat.volume(2_000, locale: french) == "2 L")
-}
-
-@Test func eachMeasuredLineHasItsOwnGlyph() {
-    #expect(JournalCatalogue.emoji(forAuto: "steps_10k") == "👣")
-    #expect(JournalCatalogue.emoji(forAuto: "sleep_target") != JournalCatalogue.emoji(forAuto: "steps_10k"))
-    #expect(JournalCatalogue.emoji(forAuto: "unknown_line") == "📈")
-}
-
-@Test func routinesAreReadFromTheLinkedPlanSession() {
-    let sessions = [V1PlannedSessionItem(id: "s1", date: .now, type: "RUN")]
-    #expect(ActivityRoutinesReadout.routines(of: "s1", in: sessions) == nil)
-    #expect(ActivityRoutinesReadout.routines(of: "missing", in: sessions) == nil)
 }
 
 @Test func aSessionIsOnlyLinkedToARaceStillToRun() {
@@ -92,35 +58,19 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
     )
 }
 
-@Test func anExercisesHistoryReadsItsLastSessionAndItsBest() {
-    let bench = history("Développé couché", best: .init(weightKg: 70, reps: 5))
-    #expect(StrengthHistoryReadout.line(bench) == "Dernière fois 4 × 8 · 60 kg · Meilleur 70 kg × 5")
-    let plank = history("Gainage", weight: nil, duration: 45, best: .init(durationSec: 90))
-    #expect(StrengthHistoryReadout.line(plank) == "Dernière fois 4 × 45 s · Meilleur 1 min 30 s")
-    #expect(StrengthHistoryReadout.best(history("Pompes", weight: nil)) == nil)
-    #expect(bench.id == history("developpe  COUCHE").id)
+@Test func anExercisesHistoryIsKeyedByItsNameWhateverItsAccents() {
+    #expect(history("Développé couché").id == history("developpe  COUCHE").id)
 }
 
 @Test func aSetOpensOnTheLastLoadOnlyWhereThePlanGivesNone() {
     var session = GuidedStrengthSession.logging(title: "Libre", exercises: [])
-    session.addExercise(name: "Squat")
-    session.addExercise(name: "Développé couché", history: history("Développé couché", weight: 55))
+    session.insertExercises([ExercisePick(name: "Squat"), ExercisePick(name: "Développé couché", history: history("Développé couché", weight: 55))], .end)
     session.applyHistory([history("Squat", weight: 80), history("Développé couché", weight: 90)])
     let squat = session.targets.filter { $0.exerciseName == "Squat" }
     #expect(squat.count == 3)
     #expect(squat.allSatisfy { $0.loggedWeightKg == 80 })
     // Added from its history, the exercise already carries a figure: it is kept.
     #expect(session.targets.filter { $0.exerciseName == "Développé couché" }.allSatisfy { $0.loggedWeightKg == 55 })
-}
-
-@Test func anExerciseAddedTwiceGetsOneMoreSetNotASecondBlock() {
-    var session = GuidedStrengthSession.logging(title: "Libre", exercises: [])
-    session.addExercise(name: "Tractions")
-    session.addExercise(name: " tractions ")
-    #expect(session.exerciseGroups.map(\.name) == ["Tractions"])
-    #expect(session.targets.count == 4)
-    session.addExercise(name: "   ")
-    #expect(session.targets.count == 4)
 }
 
 @Test func aLoggedSessionReopensOnItsExercisesAndHandsThemBack() {
@@ -240,9 +190,6 @@ private func history(_ name: String, weight: Double? = 60, duration: Int? = nil,
 }
 
 @Test func anExerciseSaysWhereItStandsInTheSession() {
-    #expect(GuidedStrengthReadout.standing(done: 0, total: 4) == nil)
-    #expect(GuidedStrengthReadout.standing(done: 2, total: 4)?.label == "En cours")
-    #expect(GuidedStrengthReadout.standing(done: 4, total: 4)?.label == "Terminé")
     #expect(GuidedStrengthReadout.finishTitle(done: 0, isLogging: true) == "Aucune série encore")
     #expect(GuidedStrengthReadout.finishTitle(done: 2, isLogging: true) == "Valider les exercices")
     #expect(GuidedStrengthReadout.finishTitle(done: 2, isLogging: false) == "Terminer la séance")

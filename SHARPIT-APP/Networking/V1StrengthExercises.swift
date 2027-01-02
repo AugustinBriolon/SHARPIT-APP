@@ -262,16 +262,6 @@ enum StrengthProgressionMerge {
 
 /// How an exercise's history reads beside it.
 enum StrengthHistoryReadout {
-    /// « Dernière fois 4 × 8 · 60 kg », or « 3 × 45 s » for a hold.
-    static func last(_ exercise: V1StrengthExercise) -> String {
-        String(localized: "Dernière fois \(block(sets: exercise.last.sets, reps: exercise.last.reps, weightKg: exercise.last.weightKg, durationSec: exercise.last.durationSec))")
-    }
-
-    /// « Meilleur 70 kg × 5 », « Meilleur 1 min 30 s »; nil when nothing was ever loaded or timed.
-    static func best(_ exercise: V1StrengthExercise) -> String? {
-        bestFigure(exercise).map { String(localized: "Meilleur \($0)") }
-    }
-
     /// The same without its name, for a column that carries it: « 3 × 12 · 8 kg ».
     static func lastFigure(_ exercise: V1StrengthExercise) -> String {
         block(sets: exercise.last.sets, reps: exercise.last.reps, weightKg: exercise.last.weightKg, durationSec: exercise.last.durationSec)
@@ -294,10 +284,6 @@ enum StrengthHistoryReadout {
     static func lastSets(_ exercise: V1StrengthExercise) -> String {
         let block = block(sets: exercise.last.sets, reps: exercise.last.reps, weightKg: nil, durationSec: exercise.last.durationSec)
         return String(localized: "Dernière fois \(block)")
-    }
-
-    static func line(_ exercise: V1StrengthExercise) -> String {
-        [last(exercise), best(exercise)].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func block(sets: Int, reps: Int, weightKg: Double?, durationSec: Int?) -> String {

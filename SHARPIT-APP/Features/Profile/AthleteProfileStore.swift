@@ -21,9 +21,6 @@ final class AthleteProfileStore {
     private(set) var phase: Phase = .idle
     private(set) var profile = V1AthleteProfile()
     private(set) var history: [V1ThresholdSnapshot] = []
-    /// Set when a refresh over a painted cache failed. The profile stays on screen either
-    /// way — a screen never trades known content for an error banner (`docs/adr/0038`).
-    private(set) var refreshFailure: String?
 
     private let client: any AthleteProfileServing
     private let tokenProvider: () async throws -> String
@@ -62,16 +59,12 @@ final class AthleteProfileStore {
             let token = try await tokenProvider()
             profile = try await client.athleteProfile(token: token)
             phase = .loaded
-            refreshFailure = nil
             persistCache()
         } catch SharpitAPIError.unauthorized {
             phase = .unauthorized
         } catch {
-            if hadCache {
-                refreshFailure = String(localized: "Profil non actualisé.")
-            } else {
-                phase = .failed(String(localized: "Chargement du profil impossible."))
-            }
+            // A screen never trades known content for an error banner (`docs/adr/0038`).
+            if !hadCache { phase = .failed(String(localized: "Chargement du profil impossible.")) }
         }
     }
 

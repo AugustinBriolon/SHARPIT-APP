@@ -48,18 +48,4 @@ struct PlanWeekTotals: Equatable, Sendable {
         totalMinutes += minutes ?? 0
         totalLoad += load ?? 0
     }
-
-    /// Nil for an empty denominator: a ring with nothing to measure draws no arc.
-    static func fraction(_ done: Double, of total: Double) -> Double? {
-        total > 0 ? min(done / total, 1) : nil
-    }
-
-    var sessionsFraction: Double? { Self.fraction(Double(doneSessions), of: Double(totalSessions)) }
-    var volumeFraction: Double? { Self.fraction(Double(doneMinutes), of: Double(totalMinutes)) }
-    var loadFraction: Double? { Self.fraction(doneLoad, of: totalLoad) }
-
-    /// « 6 h 40 », « 45 min », « 2 h ».
-    static func duration(minutes: Int) -> String {
-        SharpitFigureFormat.duration(minutes: Double(minutes))
-    }
 }

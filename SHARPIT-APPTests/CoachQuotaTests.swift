@@ -25,17 +25,6 @@ private func quota(
     #expect(CoachQuotaReadout.level(quota(remaining: 2, usedRatio: 0.8)) == .low)
     #expect(CoachQuotaReadout.level(quota(remaining: 0, usedRatio: 0.97)) == .spent)
     #expect(CoachQuotaReadout.level(quota(remaining: 3, usedRatio: 1, retryAfter: 60)) == .spent)
-    #expect(CoachQuotaReadout.symbol(.ample) == "gauge.with.dots.needle.33percent")
-    #expect(CoachQuotaReadout.symbol(.low) == "gauge.with.dots.needle.67percent")
-    #expect(CoachQuotaReadout.symbol(.spent) == "gauge.with.dots.needle.100percent")
-    #expect(CoachQuotaReadout.accessibilityValue(.ample) == nil)
-    #expect(CoachQuotaReadout.accessibilityValue(.low) == "Budget presque épuisé")
-}
-
-@Test func theUsageSheetCountsTheExchangesLeft() {
-    #expect(CoachQuotaReadout.remainingCaption(quota(remaining: 1, usedRatio: 0.9)) == "échange restant")
-    #expect(CoachQuotaReadout.remainingCaption(quota(remaining: 24, usedRatio: 0.6)) == "échanges restants")
-    #expect(CoachQuotaReadout.window(quota(isPro: true, remaining: 24, usedRatio: 0.6)) == "sur 62 · 24 h glissantes")
 }
 
 @Test func theUsageSheetSpeaksOnlyWhenTheBudgetAsksSomething() {
@@ -79,9 +68,4 @@ private struct StubQuota: CoachQuotaServing {
     #expect(!CoachQuotaReadout.isSpent(spent, readAt: readAt, now: readAt.addingTimeInterval(601)))
     #expect(!CoachQuotaReadout.isSpent(quota(remaining: 2, usedRatio: 0.7), readAt: readAt, now: readAt))
     #expect(!CoachQuotaReadout.isSpent(nil, readAt: nil))
-}
-
-@Test func settingsReadTheSpentShare() {
-    #expect(CoachQuotaReadout.usedPercent(quota(remaining: 4, usedRatio: 0.384)) == "38 %")
-    #expect(CoachQuotaReadout.usedPercent(quota(remaining: 0, usedRatio: 1.2)) == "100 %")
 }

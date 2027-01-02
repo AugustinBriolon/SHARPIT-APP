@@ -43,15 +43,6 @@ private func replacing(_ key: String, with value: JSONValue, in part: JSONValue)
 
     #expect(workout.type == .swim)
     #expect(workout.endurancePrescription == nil && workout.strengthPrescription == nil)
-    #expect(CoachWorkoutFormat.summary(workout, isExpertReading: false) == nil)
-}
-
-@MainActor
-@Test func theSummaryNamesLoadInTheReadingsWords() throws {
-    let workout = try #require(CoachWorkout(part: try cardPart("workout-run-intervals.json")))
-
-    #expect(CoachWorkoutFormat.summary(workout, isExpertReading: false) == "60 min · charge 72")
-    #expect(CoachWorkoutFormat.summary(workout, isExpertReading: true) == "60 min · 72 TSS")
 }
 
 @Test func anInvalidOrUnfinishedCardIsLeftOut() throws {
@@ -98,7 +89,6 @@ private func dataCardPart(_ name: String) throws -> JSONValue {
     guard case .dayScores(let scores) = card else { Issue.record("not a day scores card"); return }
     #expect(scores.energyBank == .init(value: 71, typicalBaseline: 64))
     #expect(scores.stress == 38 && scores.readiness == 66)
-    #expect(CoachDataCardFormat.band(try #require(scores.targetBand)) == "8–12")
 }
 
 @Test func theSleepCardReadsAMissingNightAsAbsentNotZero() throws {
@@ -212,19 +202,6 @@ private func laidPart(card: JSONValue, schemaVersion: Double = 1) -> JSONValue {
     let wire = try #require(CoachChatClient.wireMessage(message)["parts"] as? [Any])
     let sent = try JSONDecoder().decode(JSONValue.self, from: JSONSerialization.data(withJSONObject: wire[0]))
     #expect(sent == laid)
-}
-
-@Test func anIntakeIsReadAgainstItsGoalAndAloneWithoutOne() {
-    let protein = CoachDataCard.Intake(consumed: 92, goal: 140)
-    #expect(CoachDataCardFormat.goalSuffix(protein, unit: "g") == " / 140 g")
-    #expect(CoachDataCardFormat.intakeShare(protein) == 92.0 / 140)
-    // No goal, or a goal of nothing: the figure alone, no bar, never « / 0 ».
-    for goal in [nil, 0.0] {
-        let fat = CoachDataCard.Intake(consumed: 48, goal: goal)
-        #expect(CoachDataCardFormat.goalSuffix(fat, unit: "g") == " g")
-        #expect(CoachDataCardFormat.intakeShare(fat) == nil)
-    }
-    #expect(CoachDataCardFormat.intakeShare(.init(consumed: 3000, goal: 2350)) == 1)
 }
 
 @Test func questionsDecodeWithTheirAnswers() throws {

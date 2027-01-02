@@ -6,19 +6,6 @@ nonisolated enum GoalSeason {
     /// Two principal races closer than this compete for the same taper.
     static let windowMonths = 6
 
-    /// The principal ahead, then the races before it, soonest first, each with the days to
-    /// the next node (the following step, or the principal).
-    struct Timeline: Equatable, Sendable {
-        let principal: V1Goal
-        let steps: [Step]
-    }
-
-    struct Step: Equatable, Sendable, Identifiable {
-        let goal: V1Goal
-        let daysToNext: Int
-        var id: String { goal.id }
-    }
-
     /// Two principals in one season, and the one to pass as a step (the shorter, else the sooner).
     struct Conflict: Equatable, Sendable, Identifiable {
         let kept: V1Goal
@@ -59,18 +46,6 @@ nonisolated enum GoalSeason {
 
     // MARK: - Objectifs
 
-    /// The nearest principal race ahead and the races leading to it; nil without a principal.
-    static func timeline(in goals: [V1Goal], now: Date = .now, calendar: Calendar = .current) -> Timeline? {
-        let ahead = upcoming(goals, now: now, calendar: calendar)
-        guard let principal = ahead.first(where: { $0.role == .primary }), let end = principal.targetDate else { return nil }
-        let before = ahead.filter { ($0.targetDate ?? end) < end && $0.role != .primary }
-        let steps = before.enumerated().map { index, goal in
-            let next = index + 1 < before.count ? before[index + 1].targetDate ?? end : end
-            return Step(goal: goal, daysToNext: days(from: goal.targetDate ?? end, to: next, calendar: calendar))
-        }
-        return Timeline(principal: principal, steps: steps)
-    }
-
     /// Every pair of principals ahead that share a season, once each. The server's
     /// `seasonConflict` when it sends the roles, else the same rule read here.
     static func conflicts(in goals: [V1Goal], now: Date = .now, calendar: Calendar = .current) -> [Conflict] {
@@ -85,21 +60,6 @@ nonisolated enum GoalSeason {
     }
 
     // MARK: - Reading
-
-    /// « dans 5 mois », « dans 3 semaines », « dans 4 jours ».
-    static func until(days: Int) -> String {
-        days <= 0 ? String(localized: "aujourd’hui") : "dans \(span(days: days))"
-    }
-
-    /// « 5 mois », « 3 semaines », « 4 jours ».
-    static func span(days: Int) -> String {
-        if days >= 60 {
-            let months = Int((Double(days) / 30.44).rounded())
-            return "\(months) mois"
-        }
-        if days >= 14 { return "\(Int((Double(days) / 7).rounded())) semaines" }
-        return days == 1 ? String(localized: "1 jour") : "\(days) jours"
-    }
 
     /// How long a format is, for « the longest race » only: an order, never a distance.
     // shortcut: keywords only (Ironman, XXL, 70.3, marathon…); read a parsed distance if the server ever sends one.
@@ -157,9 +117,5 @@ nonisolated enum GoalSeason {
             guard goal.id != id, let day = goal.targetDate else { return false }
             return day >= from && day <= to
         }
-    }
-
-    private static func days(from start: Date, to end: Date, calendar: Calendar) -> Int {
-        calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day ?? 0
     }
 }

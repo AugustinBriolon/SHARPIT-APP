@@ -186,19 +186,6 @@ private extension Date {
     }
 }
 
-@Test func durationStepsStayInsideTheRange() {
-    var draft = ActivityDraft(date: .now)
-    draft.durationMin = nil
-    draft.adjustDuration(by: 5)
-    #expect(draft.durationMin == 50)
-    draft.durationMin = 5
-    draft.adjustDuration(by: -5)
-    #expect(draft.durationMin == 5)
-    draft.durationMin = 1440
-    draft.adjustDuration(by: 5)
-    #expect(draft.durationMin == 1440)
-}
-
 @Test func movingTheDayKeepsTheTimeOfDay() {
     let calendar = Calendar.current
     let now = calendar.date(from: DateComponents(year: 2026, month: 10, day: 23, hour: 20, minute: 0))!
@@ -216,11 +203,6 @@ private extension Date {
     var draft = ActivityDraft(date: started)
     draft.move(toDaysAgo: 0, now: now)
     #expect(draft.date == now)
-}
-
-@Test func effortWordsCoverTheScale() {
-    #expect(ActivityDraft.effortWord(1) != ActivityDraft.effortWord(10))
-    #expect((1...10).allSatisfy { !ActivityDraft.effortWord($0).isEmpty })
 }
 
 @Test func aBlocksKindGoesOutWithItsSetsAndAWorkingOneSaysNothing() throws {

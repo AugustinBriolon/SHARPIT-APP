@@ -52,15 +52,3 @@ private actor Reads {
 
     #expect(marker[today] == true)
 }
-
-@MainActor
-@Test func whatAnEditSaidOutlivesTheRangeRead() async throws {
-    let now = ISO8601DateFormatter().date(from: "2026-09-30T10:00:00Z")!
-    let yesterday = TrainingDayId.today(now: Calendar.current.date(byAdding: .day, value: -1, to: now)!)
-    let marker = DataDaysMarker(tokenProvider: { "t" }, now: { now }) { _, _, _ in [] }
-
-    marker.note(yesterday, hasData: true)
-    await marker.ensure(around: now)
-
-    #expect(marker[yesterday] == true)
-}

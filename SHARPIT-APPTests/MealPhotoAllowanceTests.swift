@@ -45,7 +45,6 @@ import Testing
         #expect(answer.items.first?.source == nil)
         // No source told: the food reads as before, an estimate no table knows.
         let food = DescribedFoodLine(from: try #require(answer.items.first))
-        #expect(food.matchCaption == "Estimation (sans note)")
         #expect(food.needsCheck)
     }
 
@@ -117,7 +116,6 @@ import Testing
 
     // MARK: The store
 
-
     @Test func theAllowanceIsSpentOnlyUntilTheNextPhotoOpens() {
         let allowance = MealPhotoAllowance(client: FoodLogClient(), tokenProvider: { "t" })
         // Not read yet: the camera opens and the server decides.
@@ -156,24 +154,6 @@ import Testing
         #expect(FoodDescribeFlow.sentWords("salade, poulet", isPro: true) == "salade, poulet")
     }
 
-    @Test func aFailedPhotoNeverOffersWordsBelowPro() {
-        #expect(FoodDescribeFlow.failedPhotoStep(isPro: false, refused: false) == .retry)
-        #expect(FoodDescribeFlow.failedPhotoStep(isPro: false, refused: true) == .anotherPhoto)
-        #expect(FoodDescribeFlow.failedPhotoStep(isPro: true, refused: false) == .retry)
-        #expect(FoodDescribeFlow.failedPhotoStep(isPro: true, refused: true) == .words)
-    }
-
-    @Test func refiningNeverTradesAReadForARefusal() {
-        // A re-read counts as a photo: not offered once the allowance is spent; words always are.
-        #expect(!FoodDescribeFlow.offersRefine(hasPhoto: true, photoSpent: true))
-        #expect(FoodDescribeFlow.offersRefine(hasPhoto: true, photoSpent: false))
-        #expect(FoodDescribeFlow.offersRefine(hasPhoto: false, photoSpent: true))
-        // A re-read that fails returns to the read kept.
-        #expect(FoodDescribeFlow.keepsReview(hasPhoto: true, hasRead: true))
-        #expect(!FoodDescribeFlow.keepsReview(hasPhoto: true, hasRead: false))
-        #expect(!FoodDescribeFlow.keepsReview(hasPhoto: false, hasRead: true))
-    }
-
     // MARK: Sources, confidence, alternatives
 
     private func food(source: String?, confidence: String? = nil, alternatives: [V1DescribedFoodAlternative]? = nil) -> V1DescribedFood {
@@ -184,31 +164,12 @@ import Testing
         )
     }
 
-    @Test func everyFoodNamesItsSourceInPlainWords() {
-        let words = ["ciqual": "Table Ciqual", "product": "Open Food Facts", "eaten": "Déjà mangé", "own": "Ton aliment", "menu": "Donnée de l’enseigne", "estimate": "Estimation"]
-        for (source, label) in words {
-            #expect(DescribedFoodLine(from: food(source: source)).matchCaption == label)
-        }
-        // What `match` already says is kept: the catalogue's name, a chain's country.
-        func matched(_ match: String, confidence: String? = nil) -> String? {
-            DescribedFoodLine(from: V1DescribedFood(
-                name: "Yaourt nature", grams: 125, kcal: 80, protein: 5, carbs: 6, fat: 4,
-                per100g: .init(kcal: 64, protein: 4, carbs: 4.8, fat: 3.2), match: match, source: match, confidence: confidence
-            )).matchCaption
-        }
-        #expect(matched("product", confidence: "medium") == "Open Food Facts · à vérifier")
-        #expect(matched("own") == "Tes aliments")
-        // A source this version does not know reads as none told.
-        #expect(DescribedFoodLine(from: food(source: "lab")).source == nil)
-    }
-
     @Test func onlyAnUnsureReadOrAnEstimateIsToCheck() {
         #expect(!DescribedFoodLine(from: food(source: "ciqual")).needsCheck)
         #expect(!DescribedFoodLine(from: food(source: "ciqual", confidence: "high")).needsCheck)
         #expect(DescribedFoodLine(from: food(source: "estimate")).needsCheck)
         let unsure = DescribedFoodLine(from: food(source: "ciqual", confidence: "medium"))
         #expect(unsure.needsCheck)
-        #expect(unsure.matchCaption == "Table Ciqual · à vérifier")
     }
 
     @Test func alternativesAreOfferedOnlyWhenUnsureAndTwoAtMost() {

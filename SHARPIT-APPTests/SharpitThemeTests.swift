@@ -66,7 +66,7 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
     #expect(channels(SharpitColor.analysisBorder).alpha < 1)
 }
 
-/// docs/adr/0043: each sport its own hue, apart from the others and from every pillar, its text ink.
+/// docs/adr/0043: each sport its own hue, apart from the others and from every pillar.
 @Test func everySportHasItsOwnHueApartFromThePillars() {
     let sports: [V1ActivityType] = [.run, .bike, .swim, .strength, .hike, .triathlon]
     let pillars = [SharpitColor.pillarSleep, SharpitColor.pillarRecovery].map { hex($0) }
@@ -74,9 +74,6 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
         let hues = sports.map { hex(SharpitSportTone.hue(for: $0), style: style) }
         #expect(Set(hues).count == sports.count)
         #expect(Set(hues).isDisjoint(with: pillars))
-    }
-    for type in sports {
-        #expect(hex(SharpitSportTone.label(for: type)) == hex(SharpitColor.foreground))
     }
 }
 
@@ -110,8 +107,7 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
     #expect(SharpitSpacing.regularColumn > 440)
 }
 
-@Test func cardRadiusMatchesThePanelRadius() {
-    #expect(SharpitSpacing.cardRadius == SharpitRadius.panel)
+@Test func thePanelRadiusIsTheTokens() {
     #expect(SharpitTokens.radius == 16)
 }
 
@@ -127,8 +123,6 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
 
 @Test func cardGeometryFollowsTheReferences() {
     #expect(SharpitSpacing.cardPadding == 24)
-    #expect(SharpitSpacing.insetPadding == 12)
-    #expect(SharpitSpacing.rowGap == 8)
     #expect(SharpitSpacing.controlHeight == 52)
     #expect(SharpitSpacing.rowHeight == 56)
     #expect(SharpitTokens.tileSize == 44)
@@ -139,12 +133,10 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
 @Test func trackingIsRelativeToFontSize() {
     // CSS tracking is in em; SwiftUI's is absolute, so the ramp has to convert.
     #expect(SharpitTypography.tracking(em: -0.02, size: 20) == -0.4)
-    #expect(SharpitTypography.verdictTracking == SharpitTypography.tracking(em: -0.02, size: 19))
 }
 
 @Test func labelsAreTrackedOutAndHeadingsAreTrackedIn() {
     #expect(SharpitTypography.labelTracking > 0)
-    #expect(SharpitTypography.verdictTracking < 0)
     #expect(SharpitTypography.sectionTitleTracking < 0)
 }
 
@@ -152,7 +144,6 @@ private func hex(_ color: Color, style: UIUserInterfaceStyle = .light) -> String
     #expect(SharpitFontWeight.semibold.uiKit.rawValue > SharpitFontWeight.regular.uiKit.rawValue)
     let font = UIFont.systemFont(ofSize: 16).fontDescriptor.withDesign(.rounded)
     #expect(font != nil)
-    #expect(SharpitTypography.heroScoreTracking < SharpitTypography.pageTitleTracking)
 }
 
 // MARK: - Elevation
@@ -186,14 +177,6 @@ private func luminance(_ color: Color, style: UIUserInterfaceStyle) -> CGFloat {
     #expect(hex(SharpitSurfaceStyle.panel.fill(at: .base)) == hex(SharpitColor.card))
     #expect(SharpitSurfaceStyle.panel.radius == SharpitTokens.cardShapeRadius)
     #expect(SharpitRadius.panel == 20)
-}
-
-@Test func aRowSitsWhiteInsideTheGreyGroup() {
-    #expect(hex(SharpitElevatedColor.row) == "#ffffff")
-    #expect(
-        luminance(SharpitElevatedColor.row, style: .dark)
-            > luminance(SharpitColor.insetGroup, style: .dark)
-    )
 }
 
 /// The Human Interface Guidelines' floor for anything tappable (`docs/adr/0008`).

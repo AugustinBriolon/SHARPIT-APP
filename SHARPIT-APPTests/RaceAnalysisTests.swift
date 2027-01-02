@@ -101,26 +101,6 @@ struct RaceAnalysisTests {
         try JSONDecoder().decode(V1RaceAnalysis.self, from: Data(analysisJSON.utf8))
     }
 
-    @Test func theObjectiveBlockReadsTheTotalAndEachLeg() throws {
-        let analysis = try analysis()
-        #expect(RaceAnalysisReadout.objectiveTitle(analysis) == "Par rapport à l'objectif")
-        #expect(RaceAnalysisReadout.totalLine(analysis) == "5:40:03 · +10:03 vs objectif Sub 5h30")
-        let rows = RaceAnalysisReadout.legRows(analysis)
-        #expect(rows.map(\.segment.label) == ["Natation", "T1", "Vélo", "T2", "Course"])
-        #expect(rows.map(\.sourceActivityId) == ["swim-1", "t1", nil, nil, "run-1"])
-        #expect(rows[0].detail == "1,9 km · FC moy 142")
-        #expect(rows[3].detail == nil)
-    }
-
-    @Test func zonesAreSharesOfLegsWithHeartRate() throws {
-        let rows = RaceAnalysisReadout.zoneRows(try analysis())
-        #expect(rows.map(\.label) == ["Natation"])
-        let shares = try #require(rows.first?.shares)
-        let total: Double = shares.reduce(0, +)
-        #expect(abs(total - 1) < 0.000_001)
-        #expect(rows.first?.averageLine == "FC moy 142")
-    }
-
     @Test func effortReadsHalvesAndDrift() throws {
         let rows = RaceAnalysisReadout.effortRows(try analysis())
         #expect(rows.map(\.label) == ["Natation", "Vélo", "Dérive cardiaque"])
@@ -130,21 +110,6 @@ struct RaceAnalysisTests {
         #expect(rows[1].note == "km/h · Allure tenue")
         #expect(rows[2].value == "+7,2 %" || rows[2].value == "+7,3 %")
         #expect(RaceAnalysisReadout.changeNote(-3) == "Accéléré de 3 % en 2e moitié")
-    }
-
-    @Test func loadIsNamedForTheReading() throws {
-        let analysis = try analysis()
-        #expect(RaceAnalysisReadout.loadRows(analysis, isExpertReading: false).map(\.label) == ["Charge", "Récupération"])
-        #expect(RaceAnalysisReadout.loadRows(analysis, isExpertReading: true).first?.label == "TSS")
-        #expect(RaceAnalysisReadout.loadRows(analysis, isExpertReading: false).map(\.value) == ["312", "≈ 36 h"])
-    }
-
-    @Test func withoutATargetTheBlockIsTheChain() throws {
-        var analysis = try analysis()
-        analysis.target = nil
-        analysis.total.deltaSec = nil
-        #expect(RaceAnalysisReadout.objectiveTitle(analysis) == "Enchaînement")
-        #expect(RaceAnalysisReadout.totalLine(analysis) == "5:40:03")
     }
 }
 

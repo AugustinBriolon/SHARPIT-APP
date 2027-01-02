@@ -67,7 +67,7 @@ import Testing
     session.completeSet(id: first.id)
     #expect(session.current?.exerciseName == "Rowing haltère")
     #expect(GuidedRestPolicy.seconds(after: first, next: session.current) == 30)
-    while session.current != nil { session.completeCurrent() }
+    while let set = session.current { session.completeSet(id: set.id) }
     #expect(session.activityExercises().map(\.sets) == [2, 3, 1, 1])
 
     // A pair is two exercises while both are there; its sets read round by round, added ones too.
@@ -125,13 +125,13 @@ import Testing
     // Two squat sets at 70 kg / 6 reps, skip the third; one plank hold.
     session.targets[0].loggedReps = 6
     session.targets[0].loggedWeightKg = 70
-    session.completeCurrent()
+    session.completeSet(id: try #require(session.current).id)
     session.targets[1].loggedReps = 6
     session.targets[1].loggedWeightKg = 70
-    session.completeCurrent()
+    session.completeSet(id: try #require(session.current).id)
     session.skipCurrent()
     session.targets[3].loggedDurationSec = 40
-    session.completeCurrent()
+    session.completeSet(id: try #require(session.current).id)
     session.skipCurrent()
 
     let draft = session.activityDraft(
@@ -180,7 +180,7 @@ import Testing
     ))
     session.targets[0].loggedReps = 4
     session.targets[0].loggedWeightKg = 110
-    session.completeCurrent()
+    session.completeSet(id: try #require(session.current).id)
     #expect(session.targets[1].loggedReps == 4)
     #expect(session.targets[1].loggedWeightKg == 110)
 }
@@ -287,7 +287,6 @@ import Testing
         strengthPrescription: prescription
     )
     let preview = PlannedSessionPreview(session: session)
-    #expect(preview.canFollowOnPhone)
     #expect(preview.strengthPrescription != nil)
 }
 
@@ -329,7 +328,7 @@ import Testing
     #expect(GuidedStrengthSetTarget.volumeFigure(3_200).count < template.count)
 }
 
-@Test func theSetInHandIsSteppedInPlaceAndGivesWayToTheNext() throws {
+@Test func theSetInHandGivesWayToTheNext() throws {
     let prescription: JSONValue = .object([
         "sets": .array([
             .object([
@@ -342,26 +341,14 @@ import Testing
         ]),
     ])
     var session = try #require(GuidedStrengthSession.make(title: "DL", plannedSessionId: nil, prescription: prescription))
-    let first = try #require(session.nextSet(ofExercise: "Deadlift"))
+    let first = try #require(session.setInHand(ofExercise: "Deadlift"))
     #expect(first.setNumber == 1)
 
-    session.stepReps(id: first.id, by: -1)
-    session.stepWeight(id: first.id, by: 2.5)
-    #expect(session.targets[0].loggedReps == 4)
-    #expect(session.targets[0].loggedWeightKg == 102.5)
-
-    // Stepped down to nothing, the load is unset rather than « 0 kg »; reps stop at zero.
-    session.stepWeight(id: first.id, by: -200)
-    session.stepReps(id: first.id, by: -50)
-    #expect(session.targets[0].loggedWeightKg == nil)
-    #expect(session.targets[0].loggedReps == 0)
-
     session.completeSet(id: first.id)
-    #expect(session.nextSet(ofExercise: "Deadlift")?.setNumber == 2)
-    session.completeCurrent()
-    #expect(session.nextSet(ofExercise: "Deadlift") == nil)
-    // A hold has its own page, so it is never the set in hand.
-    #expect(session.nextSet(ofExercise: "Planche") == nil)
+    #expect(session.setInHand(ofExercise: "Deadlift")?.setNumber == 2)
+    session.completeSet(id: try #require(session.current).id)
+    #expect(session.setInHand(ofExercise: "Deadlift") == nil)
+    #expect(session.setInHand(ofExercise: "Planche") == nil)
 }
 
 @Test func anExerciseIsInsertedBeforeOrAfterAnotherOrAtTheEnd() throws {

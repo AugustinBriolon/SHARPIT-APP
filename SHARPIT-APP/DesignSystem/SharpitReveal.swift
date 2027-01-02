@@ -11,10 +11,4 @@ extension View {
                 value: isVisible
             )
     }
-
-    /// Content arriving in order, with the capped stagger `SharpitMotion` owns, so a screen
-    /// composes itself rather than popping in at once.
-    func revealed(_ isVisible: Bool, index: Int) -> some View {
-        arrived(isVisible, delay: SharpitMotion.staggerDelay(index: index))
-    }
 }

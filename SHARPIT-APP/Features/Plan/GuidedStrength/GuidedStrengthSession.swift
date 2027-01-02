@@ -272,18 +272,6 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         return session
     }
 
-    /// Adds an exercise at the end — outside the plan if need be: better noted than left out. Its
-    /// sets open on what the athlete last did (`history`), else on three sets of ten. An exercise
-    /// already in the session gets one more set instead of a second block.
-    mutating func addExercise(name rawName: String, catalogId: String? = nil, note: String? = nil, history: V1StrengthExercise? = nil) {
-        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let existing = targets.first(where: { StrengthExerciseKey.of($0.exerciseName) == StrengthExerciseKey.of(name) }) {
-            addSet(toExercise: existing.exerciseName)
-            return
-        }
-        insertExercise(ExercisePick(name: name, catalogId: catalogId, note: note, history: history), .end)
-    }
-
     /// Puts an exercise's block at a place in the session: at the end, or just before or after
     /// another exercise's. One block per exercise, so one already in the session is left alone
     /// (false). Its sets open on what the athlete last did, else on three sets of ten.
@@ -464,12 +452,6 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         renumber(exercise: targets[index].exerciseName)
     }
 
-    /// The set an exercise's page asks for next: its first one neither done nor skipped, when it
-    /// is counted in reps (a hold has its own page).
-    func nextSet(ofExercise name: String) -> GuidedStrengthSetTarget? {
-        targets.first { $0.exerciseName == name && !$0.isDone && !$0.isSkipped }.flatMap { $0.isHold ? nil : $0 }
-    }
-
     /// An exercise's set in hand: its first one neither done nor skipped, a hold included.
     func setInHand(ofExercise name: String) -> GuidedStrengthSetTarget? {
         targets.first { $0.exerciseName == name && !$0.isDone && !$0.isSkipped }
@@ -480,29 +462,10 @@ struct GuidedStrengthSession: Equatable, Codable, Sendable {
         exerciseGroups.reduce(0) { $0 + $1.volumeKg(in: targets) }
     }
 
-    /// One repetition more or fewer, never below zero.
-    mutating func stepReps(id: UUID, by delta: Int) {
-        guard let index = targets.firstIndex(where: { $0.id == id }) else { return }
-        targets[index].loggedReps = min(max(targets[index].loggedReps + delta, 0), 500)
-    }
-
-    /// The load moved by a plate's step; stepped down to nothing it is unset, not « 0 kg ».
-    mutating func stepWeight(id: UUID, by deltaKg: Double) {
-        guard let index = targets.firstIndex(where: { $0.id == id }) else { return }
-        let next = (targets[index].loggedWeightKg ?? 0) + deltaKg
-        targets[index].loggedWeightKg = next > 0 ? next : nil
-    }
-
     mutating func uncompleteSet(id: UUID) {
         guard let index = targets.firstIndex(where: { $0.id == id }) else { return }
         targets[index].isDone = false
         targets[index].isSkipped = false
-    }
-
-    mutating func completeCurrent() {
-        let index = currentIndex
-        guard targets.indices.contains(index) else { return }
-        completeSet(id: targets[index].id)
     }
 
     mutating func skipCurrent() {
@@ -668,15 +631,6 @@ enum GuidedStrengthPlacement: Equatable, Sendable {
 }
 
 nonisolated enum GuidedStrengthReadout {
-    /// Where an exercise stands in the session: « En cours » once a set is done, « Terminé » when
-    /// all are; nothing before the first.
-    static func standing(done: Int, total: Int) -> (label: String, status: CliniqueStatus)? {
-        guard total > 0, done > 0 else { return nil }
-        return done >= total
-            ? (String(localized: "Terminé"), .good)
-            : (String(localized: "En cours"), .watch)
-    }
-
     /// Under an exercise's name on its card: « 3 séries », then « 1 sur 3 séries » once one is
     /// done, « 3 séries faites » at the end.
     static func setsLine(done: Int, total: Int) -> String {

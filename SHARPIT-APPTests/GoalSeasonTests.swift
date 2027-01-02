@@ -127,31 +127,4 @@ struct GoalSeasonTests {
         let flagged = [goals[0], race("Tri L", in: 180, .a, role: .primary, conflict: "Ironman")]
         #expect(GoalSeason.conflicts(in: flagged, now: now, calendar: calendar).count == 1)
     }
-
-    // MARK: Timeline
-
-    @Test func stepsLeadToThePrincipalInOrderWithTheirGaps() throws {
-        let goals = [
-            race("Ironman", in: 360, .a),
-            race("Tri L", in: 180, .b),
-            race("10 km", in: 30, .c),
-            race("Après", in: 400, .b),
-            race("Passée", in: -10, .b),
-        ]
-        let timeline = try #require(GoalSeason.timeline(in: goals, now: now, calendar: calendar))
-        #expect(timeline.principal.title == "Ironman")
-        #expect(timeline.steps.map(\.goal.title) == ["10 km", "Tri L"])
-        #expect(timeline.steps.map(\.daysToNext) == [150, 180])
-    }
-
-    @Test func withoutAPrincipalThereIsNoTimeline() {
-        #expect(GoalSeason.timeline(in: [race("Tri L", in: 180, .b)], now: now, calendar: calendar) == nil)
-    }
-
-    @Test func spansReadInDaysWeeksOrMonths() {
-        #expect(GoalSeason.until(days: 150) == "dans 5 mois")
-        #expect(GoalSeason.until(days: 21) == "dans 3 semaines")
-        #expect(GoalSeason.until(days: 4) == "dans 4 jours")
-        #expect(GoalSeason.span(days: 1) == "1 jour")
-    }
 }

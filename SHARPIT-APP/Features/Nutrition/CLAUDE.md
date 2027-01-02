@@ -113,7 +113,7 @@ food's page). The bar now stays on the root: the meal's menu is its leading item
 (`sharedBackgroundVisibility(.hidden)`), the close button its trailing one. Never hide the bar on
 this stack's root again.
 
-**Scanner (2026-12-03).** The camera sits under an aiming frame (`BarcodeScannerView.aimRect`), the
+**Scanner (2026-12-03).** The camera sits under an aiming frame, the
 rest of the picture dimmed, and only a code inside the frame is read (`regionOfInterest`). The bar
 holds the lamp (`setTorch`, on the camera the scanner already holds) and a keyboard that takes the
 digits by hand (`FoodBarcode.normalized`). The scan button is offered whenever the iPhone can scan

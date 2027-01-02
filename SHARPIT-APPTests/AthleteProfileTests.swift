@@ -172,41 +172,14 @@ import Testing
 
 @Test func aPaceRoundTripsBetweenSecondsAndTheTypedValue() {
     #expect(ProfileFieldFormat.pace(255) == "4:15")
-    #expect(ProfileFieldFormat.parsePace("4:15") == 255)
     // A swim CSS is the same format, per 100 m.
     #expect(ProfileFieldFormat.pace(98) == "1:38")
-    #expect(ProfileFieldFormat.parsePace("1:38") == 98)
-}
-
-@Test func aHalfTypedPaceDoesNotParse() {
-    #expect(ProfileFieldFormat.parsePace("4") == nil)
-    #expect(ProfileFieldFormat.parsePace("4:") == nil)
-    #expect(ProfileFieldFormat.parsePace("4:75") == nil)
-    #expect(ProfileFieldFormat.parsePace("") == nil)
 }
 
 @Test func anUnsetThresholdReadsAsAnEmptyField() {
     #expect(ProfileFieldFormat.pace(nil).isEmpty)
     #expect(ProfileFieldFormat.pace(0).isEmpty)
-    #expect(ProfileFieldFormat.integer(nil).isEmpty)
     #expect(ProfileFieldFormat.decimal(nil).isEmpty)
-}
-
-@Test func aBedtimeRoundTripsAsATimeOfDay() {
-    #expect(ProfileFieldFormat.clock(1350) == "22:30")
-    #expect(ProfileFieldFormat.parseClock("22:30") == 1350)
-    #expect(ProfileFieldFormat.parseClock("06:05") == 365)
-}
-
-@Test func aBedtimePastTheDayDoesNotParse() {
-    #expect(ProfileFieldFormat.parseClock("24:00") == nil)
-    #expect(ProfileFieldFormat.parseClock("22:60") == nil)
-}
-
-@Test func aSleepTargetReadsAsADurationNotAClock() {
-    #expect(ProfileFieldFormat.duration(510) == "8 h 30")
-    #expect(ProfileFieldFormat.duration(480) == "8 h")
-    #expect(ProfileFieldFormat.duration(45) == "45 min")
 }
 
 @Test func aWeightIsWrittenAndReadWithTheFrenchComma() {
@@ -216,66 +189,7 @@ import Testing
     #expect(ProfileFieldFormat.parseDecimal("abc") == nil)
 }
 
-// MARK: - Form state
-
-private let loadedProfile = V1AthleteProfile(
-    displayMode: "essential",
-    heightCm: 178,
-    targetWeightKg: 72,
-    sleepTargetMinutes: 480,
-    sleepBedtimeTargetMin: 1350,
-    ftpW: 245,
-    maxHr: 190,
-    lthr: 168,
-    runThresholdPaceSecPerKm: 255,
-    swimCssSecPer100m: 98,
-    defaultPoolLengthM: 25
-)
-
 // MARK: - Body composition
-
-private actor StubBodyClient: BodyCompositionServing {
-    private let measurements: [V1BodyMeasurement]
-    private let fails: Bool
-
-    init(_ measurements: [V1BodyMeasurement], fails: Bool = false) {
-        self.measurements = measurements
-        self.fails = fails
-    }
-
-    func bodyComposition(days _: Int, token _: String) async throws -> [V1BodyMeasurement] {
-        if fails { throw SharpitAPIError.server }
-        return measurements
-    }
-}
-
-private func weighIn(_ daysAgo: Int, _ weightKg: Double) -> V1BodyMeasurement {
-    V1BodyMeasurement(
-        id: "m\(daysAgo)",
-        measuredAt: Date(timeIntervalSince1970: 1_800_000_000 - Double(daysAgo) * 86_400),
-        source: "WITHINGS",
-        weightKg: weightKg
-    )
-}
-
-@Test func onlyTheMetricsTheScaleWroteBecomeTiles() {
-    let full = V1BodyMeasurement(
-        id: "m1",
-        measuredAt: .now,
-        weightKg: 72.4,
-        bodyFatPct: 14.2,
-        musclePct: 42.1,
-        waterPct: 58.3,
-        boneKg: 3.1,
-        bmi: 22.4
-    )
-    #expect(BodyCompositionReadout.tiles(full).map(\.caption)
-            == ["Masse grasse", "Muscle", "Eau corporelle", "Masse osseuse", "IMC"])
-
-    // A scale that only weighs must not show five empty tiles.
-    let weightOnly = V1BodyMeasurement(id: "m2", measuredAt: .now, weightKg: 72.4)
-    #expect(BodyCompositionReadout.tiles(weightOnly).isEmpty)
-}
 
 @Test func anUnknownScaleIsNotNamed() {
     #expect(BodyCompositionReadout.scaleLabel("WITHINGS") == "Withings")

@@ -1,82 +1,12 @@
 import Foundation
 
-/// One leg of the race as « Par rapport à l'objectif » lists it.
-struct RaceLegRow: Sendable, Equatable, Identifiable {
-    let id: Int
-    let segment: RaceLegSegment
-    /// « 1,9 km · FC moy 142 »; nil for a transition with nothing more to say.
-    let detail: String?
-    /// The leg's own recording, which the row opens.
-    let sourceActivityId: String?
-}
-
-/// One leg's heart rate, zone by zone.
-struct RaceZoneRow: Sendable, Equatable, Identifiable {
-    let id: Int
-    let label: String
-    /// Share of the leg in each of the five zones, summing to one.
-    let shares: [Double]
-    let averageLine: String?
-    let spokenLabel: String
-}
-
 /// How the race blocks word the server's `raceAnalysis`: the figures are the server's, this only
 /// says them.
 enum RaceAnalysisReadout {
     private static let locale = AppLanguage.locale
 
-    static func objectiveTitle(_ analysis: V1RaceAnalysis) -> String {
-        analysis.target?.seconds != nil ? String(localized: "Par rapport à l'objectif") : String(localized: "Enchaînement")
-    }
-
-    /// « 5:40:03 · +10:03 vs objectif Sub 5h30 », or the time alone without a target.
-    static func totalLine(_ analysis: V1RaceAnalysis) -> String {
-        let time = RaceTime.clock(analysis.total.seconds)
-        guard let delta = analysis.total.deltaSec else { return time }
-        let target = analysis.target?.label.map { " \($0)" } ?? ""
-        return "\(time) · \(RaceDelta(seconds: delta).label)\(target)"
-    }
-
     static func segments(_ analysis: V1RaceAnalysis) -> [RaceLegSegment] {
         RaceLegsTimeline.segments(analysis.legs.map(\.multisportLeg))
-    }
-
-    static func legRows(_ analysis: V1RaceAnalysis) -> [RaceLegRow] {
-        legRows(analysis.legs.map(\.multisportLeg))
-    }
-
-    /// The same rows from a session's own legs, when the server sent no race reading.
-    static func legRows(_ legs: [V1MultisportLeg]) -> [RaceLegRow] {
-        let timed = legs.filter { $0.durationSec > 0 }
-        return zip(timed, RaceLegsTimeline.segments(legs)).map { leg, segment in
-            let parts = [leg.distanceM.map(distance), leg.avgHr.map { String(localized: "FC moy \(Int($0.rounded()))") }].compactMap { $0 }
-            return RaceLegRow(
-                id: segment.id,
-                segment: segment,
-                detail: parts.isEmpty ? nil : parts.joined(separator: " · "),
-                sourceActivityId: leg.sourceActivityId
-            )
-        }
-    }
-
-    static func zoneRows(_ analysis: V1RaceAnalysis) -> [RaceZoneRow] {
-        let labelled = zip(analysis.legs.filter { $0.durationSec > 0 }, segments(analysis))
-        return labelled.compactMap { leg, segment in
-            guard !leg.isTransition, let zones = leg.hrZonesSec, zones.count == 5 else { return nil }
-            let total = zones.reduce(0, +)
-            guard total > 0 else { return nil }
-            let shares = zones.map { $0 / total }
-            let spoken = shares.enumerated()
-                .map { String(localized: "zone \($0.offset + 1) \(Int(($0.element * 100).rounded())) %") }
-                .joined(separator: ", ")
-            return RaceZoneRow(
-                id: segment.id,
-                label: segment.label,
-                shares: shares,
-                averageLine: leg.avgHr.map { String(localized: "FC moy \(Int($0.rounded()))") },
-                spokenLabel: "\(segment.label) : \(spoken)"
-            )
-        }
     }
 
     /// Each leg's first half against its second, then the run's cardiac drift.
@@ -96,17 +26,6 @@ enum RaceAnalysisReadout {
                 value: "\(drift > 0 ? "+" : "")\(percent(drift)) %",
                 note: ActivityTechnicalReadout.decouplingNote(abs(drift))
             ))
-        }
-        return rows
-    }
-
-    static func loadRows(_ analysis: V1RaceAnalysis, isExpertReading: Bool) -> [ActivityTechnicalRow] {
-        var rows: [ActivityTechnicalRow] = []
-        if let tss = analysis.load?.tss {
-            rows.append(ActivityTechnicalRow(label: isExpertReading ? "TSS" : String(localized: "Charge"), value: "\(Int(tss.rounded()))"))
-        }
-        if let hours = analysis.load?.recoveryHours, hours > 0 {
-            rows.append(ActivityTechnicalRow(label: String(localized: "Récupération"), value: "≈ \(Int(hours.rounded())) h"))
         }
         return rows
     }
@@ -136,12 +55,6 @@ enum RaceAnalysisReadout {
 
     private static func percent(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
-    }
-
-    private static func distance(_ meters: Double) -> String {
-        meters >= 1_000
-            ? "\((meters / 1_000).formatted(.number.precision(.fractionLength(1)).locale(locale))) km"
-            : "\(Int(meters.rounded())) m"
     }
 }
 

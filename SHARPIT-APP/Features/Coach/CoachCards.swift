@@ -157,15 +157,6 @@ enum CoachWorkoutFormat {
         return [work + side, weight, rest].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// « 60 min · charge 72 », or nil when the coach gave neither.
-    static func summary(_ workout: CoachWorkout, isExpertReading: Bool) -> String? {
-        let parts = [
-            workout.durationMin.map(duration),
-            workout.load.map { ActivityFormat.trainingLoad($0, isExpertReading: isExpertReading) },
-        ].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
     static func duration(_ minutes: Double) -> String {
         guard minutes.isFinite, minutes >= 1 else { return "\(Int(exactly: (minutes * 60).rounded()) ?? 0) s" }
         return "\(Int(exactly: minutes.rounded()) ?? 0) min"
@@ -179,10 +170,4 @@ enum CoachWorkoutFormat {
     private static func number(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))
     }
-
-    private static let strokes = [
-        "free": String(localized: "Crawl"), "back": String(localized: "Dos"), "breast": String(localized: "Brasse"),
-        "fly": String(localized: "Papillon"), "im": String(localized: "4 nages"), "drill": String(localized: "Éducatif"),
-        "mixed": String(localized: "Nage au choix"),
-    ]
 }

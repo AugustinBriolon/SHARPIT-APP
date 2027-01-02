@@ -133,11 +133,6 @@ final class AppleCalendarSync {
         return store.calendars(for: .event).filter(\.allowsContentModifications)
     }
 
-    func selectedWriteCalendarTitle() -> String? {
-        guard let id = writeCalendarIdentifier else { return nil }
-        return writableCalendars().first(where: { $0.calendarIdentifier == id })?.title
-    }
-
     /// Athletes who used Paramètres › Calendrier de l'iPhone: link on the web, keep the SharpIt calendar id.
     @discardableResult
     func migrateLegacyPlanCalendarSync(calendarLinker: any AppleCalendarLinking, token: String) async -> Bool {
@@ -158,13 +153,6 @@ final class AppleCalendarSync {
         defaults.set(true, forKey: Self.legacyMigrationDoneKey)
         defaults.set(false, forKey: Self.enabledKey)
         return true
-    }
-
-    /// Asks iOS for the calendar, then turns the copy on. False when the athlete refused.
-    func enable() async -> Bool {
-        let granted = await requestAccess()
-        defaults.set(granted, forKey: Self.enabledKey)
-        return granted
     }
 
     /// Turns the copy off and removes the SharpIt calendar with every event it held.

@@ -24,19 +24,6 @@ private var utcCalendar: Calendar {
     #expect(DisconnectableSource.google.confirmationTitle == "Déconnecter Google Agenda ?")
 }
 
-@Test func connectedSourcesAreReadFromTheSyncStatusInTheScreensOrder() {
-    let status = V1SyncStatus(
-        lastSyncAt: nil,
-        providers: [
-            V1SyncProvider(key: "google", label: "Google Agenda", lastSyncAt: nil),
-            V1SyncProvider(key: "strava", label: "Strava", lastSyncAt: nil),
-            V1SyncProvider(key: "withings", label: "Withings", lastSyncAt: nil),
-        ]
-    )
-    #expect(DisconnectableSource.connected(in: status) == [.strava, .withings, .google])
-    #expect(DisconnectableSource.connected(in: nil).isEmpty)
-}
-
 @Test func theSourcesFooterSaysSourcesConnectInApp() {
     #expect(DisconnectableSource.oauthConnectable == [.withings, .google, .strava, .garmin])
 }
@@ -125,71 +112,4 @@ struct SourcesNetworkTests {
     let url = try PrivacyExport.write(data, on: .now, in: directory)
     #expect(try Data(contentsOf: url) == data)
     #expect(url.pathExtension == "json")
-}
-
-// MARK: - Travel in Plan's week
-
-@Test func onlyTripsOverlappingTheWeekShowOnPlan() {
-    let week = (0..<7).map { utcDate("2026-10-05T00:00:00Z").addingTimeInterval(Double($0) * 86_400) }
-    let lisbon = CoachMemoryEntry(
-        type: .travel, label: "Lisbonne",
-        startDate: utcDate("2026-10-10T00:00:00Z"), endDate: utcDate("2026-10-14T00:00:00Z")
-    )
-    let before = CoachMemoryEntry(
-        type: .travel, locationLabel: "Lyon",
-        startDate: utcDate("2026-09-28T00:00:00Z"), endDate: utcDate("2026-10-04T00:00:00Z")
-    )
-    let edge = CoachMemoryEntry(
-        type: .travel, locationLabel: "Nantes",
-        startDate: utcDate("2026-10-01T00:00:00Z"), endDate: utcDate("2026-10-05T00:00:00Z")
-    )
-    let constraint = CoachMemoryEntry(
-        type: .constraint, label: "Genou",
-        startDate: utcDate("2026-10-05T00:00:00Z"), endDate: utcDate("2026-10-08T00:00:00Z")
-    )
-    let trips = PlanTravel.trips([lisbon, before, edge, constraint], overlapping: week, calendar: utcCalendar)
-    #expect(trips.map(\.displayTitle) == ["Nantes", "Lisbonne"])
-    // A day belongs to the trip that covers it; a day at home to none.
-    #expect(PlanTravel.trip(on: week[0], in: trips, calendar: utcCalendar)?.displayTitle == "Nantes")
-    #expect(PlanTravel.trip(on: week[6], in: trips, calendar: utcCalendar)?.displayTitle == "Lisbonne")
-    #expect(PlanTravel.trip(on: utcDate("2026-10-09T12:00:00Z"), in: trips, calendar: utcCalendar) == nil)
-}
-
-@Test func aTripRunningPastTheWeekLeavesByItsEdge() {
-    let week = (5...11).map { utcDate("2026-10-\(String(format: "%02d", $0))T12:00:00Z") }
-    func trip(_ start: String, _ end: String) -> CoachMemoryEntry {
-        CoachMemoryEntry(type: .travel, startDate: utcDate("\(start)T00:00:00Z"), endDate: utcDate("\(end)T00:00:00Z"))
-    }
-    let inside = PlanTravel.overflow(of: trip("2026-10-05", "2026-10-11"), beyond: week, calendar: utcCalendar)
-    #expect(!inside.before && !inside.after)
-    let through = PlanTravel.overflow(of: trip("2026-10-01", "2026-10-14"), beyond: week, calendar: utcCalendar)
-    #expect(through.before && through.after)
-    let leaving = PlanTravel.overflow(of: trip("2026-10-09", "2026-10-12"), beyond: week, calendar: utcCalendar)
-    #expect(!leaving.before && leaving.after)
-}
-
-@Test func aTripStopSaysWhereWhenAndWhatTrainingBecomes() {
-    let start = utcDate("2026-10-08T00:00:00Z")
-    let end = utcDate("2026-10-11T00:00:00Z")
-    let named = CoachMemoryEntry(type: .travel, label: "Séminaire", locationLabel: "Lyon", startDate: start, endDate: end)
-    let place = CoachMemoryEntry(type: .travel, locationLabel: "Lisbonne", startDate: start, endDate: end)
-    let bare = CoachMemoryEntry(type: .travel, startDate: start, endDate: end)
-    // The place stands over a trip's own name; a trip named by its place is a « Déplacement ».
-    #expect(PlanTravel.overline(named) == "Lyon · \(named.formattedDateRange)")
-    #expect(PlanTravel.overline(place) == "Déplacement · \(place.formattedDateRange)")
-    #expect(PlanTravel.overline(bare) == bare.formattedDateRange)
-
-    // The sports are named only when the trip narrows them and the badge does not say it.
-    var trip = place
-    #expect(PlanTravel.sports(trip) == nil)
-    trip.allowedDisciplines = ["RUN", "MOBILITY"]
-    #expect(PlanTravel.sports(trip)?.hasSuffix("seulement") == true)
-    #expect(PlanTravel.sports(trip)?.contains("Course") == true)
-    trip.allowedDisciplines = ["MOBILITY"]
-    #expect(PlanTravel.sports(trip) == nil)
-    trip.allowedDisciplines = ["RUN", "BIKE", "SWIM", "STRENGTH", "MOBILITY"]
-    #expect(PlanTravel.sports(trip) == nil)
-    trip.allowedDisciplines = ["RUN"]
-    trip.trainingConstraint = .none
-    #expect(PlanTravel.sports(trip) == nil)
 }

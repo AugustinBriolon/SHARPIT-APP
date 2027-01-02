@@ -52,30 +52,6 @@ private func store(
     #expect(entries.isEmpty)
 }
 
-@MainActor
-@Test func planFocusSessionIgnoresPastAndDoneSessions() {
-    let planStore = store()
-    let calendar = Calendar(identifier: .gregorian)
-    let now = Date()
-    let today = calendar.startOfDay(for: now)
-    let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
-    let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
-
-    let past = PlanEntry.missed(
-        V1PlannedSessionItem(id: "past", date: yesterday, title: "Hier", type: "RUN")
-    )
-    let upcoming = PlanEntry.planned(
-        V1PlannedSessionItem(id: "next", date: tomorrow, title: "Demain", type: "BIKE")
-    )
-    let todaySession = PlanEntry.planned(
-        V1PlannedSessionItem(id: "today", date: today, title: "Aujourd'hui", type: "SWIM")
-    )
-
-    #expect(planStore.focusSession(from: [past], now: now) == nil)
-    #expect(planStore.focusSession(from: [past, upcoming], now: now)?.id == "session-next")
-    #expect(planStore.focusSession(from: [upcoming, todaySession], now: now)?.id == "session-today")
-}
-
 // MARK: - Paging
 
 @MainActor

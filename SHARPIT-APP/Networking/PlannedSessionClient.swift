@@ -140,14 +140,6 @@ actor PlannedSessionClient: PlannedSessionServing, PlannedSessionLinking, Planne
         }
     }
 
-    /// Exposed for tests: GET list status mapping.
-    nonisolated static func mapListStatus(_ status: Int) throws {
-        guard status == 200 else {
-            try SharpitHTTPStatus.throwIfUnauthorized(status)
-            throw SharpitAPIError.server
-        }
-    }
-
     func createSession(_ fields: PlannedSessionFields, token: String) async throws -> V1PlannedSessionItem {
         let data = try await write(path: "/api/v1/planned-sessions", method: "POST", fields: fields, token: token)
         return try decodeSession(data)

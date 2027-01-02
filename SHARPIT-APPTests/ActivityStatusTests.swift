@@ -84,36 +84,7 @@ private func encodedWrite(_ write: V1ActivityStatusWrite) throws -> [String: Any
 @Test func aDayStringRoundTrips() {
     let date = ActivityStatusDate.date(from: "2026-10-02")
     #expect(date != nil)
-    #expect(ActivityStatusDate.string(from: date!) == "2026-10-02")
-}
-
-/// A mode ending today would expire on the next read and look like an accident.
-@Test func afreshDeadlineIsAWeekOut() {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
-    let now = calendar.date(from: DateComponents(year: 2026, month: 9, day: 20, hour: 8))!
-
-    let until = ActivityStatusDate.defaultUntil(from: now, calendar: calendar)
-
-    #expect(ActivityStatusDate.string(from: until, calendar: calendar) == "2026-09-27")
-}
-
-// MARK: - Alert line
-
-@Test func alertLineIsEmptyForActive() {
-    #expect(ActivityStatusId.active.alertLine == "")
-}
-
-@Test func alertLineIsFrenchForPaused() {
-    #expect(ActivityStatusId.paused.alertLine == "En pause. Le plan est en veille jusqu'à reprise.")
-}
-
-@Test func alertLineIsFrenchForInjured() {
-    #expect(ActivityStatusId.injured.alertLine == "Blessé : priorité sécurité, les séances à risque sont adaptées ou reportées.")
-}
-
-@Test func alertLineIsFrenchForSick() {
-    #expect(ActivityStatusId.sick.alertLine == "Repos. Reprenez quand le corps suit.")
+    #expect(APIDate.dayString(date!) == "2026-10-02")
 }
 
 // MARK: - Store.current visibility
@@ -160,25 +131,6 @@ private func encodedWrite(_ write: V1ActivityStatusWrite) throws -> [String: Any
     #expect(store.current == .paused)
     #expect(store.phase == .ready)
     #expect(store.current != .active)
-}
-
-@MainActor
-@Test func alertLineIsNotEmptyOnlyForNonActiveStatuses() {
-    // The visibility rule: alert shows when current != .active and phase is not .loading.
-    for status in ActivityStatusId.allCases where status != .active {
-        #expect(!status.alertLine.isEmpty, "alertLine must be non-empty for \\(status)")
-    }
-    #expect(ActivityStatusId.active.alertLine.isEmpty)
-}
-
-@MainActor
-@Test func alertLineReusesPlanningImpactConcept() {
-    // Every non-active alert line should convey the same intent as planningImpact,
-    // without being an exact copy (the alert is shorter).
-    for status in ActivityStatusId.allCases where status != .active {
-        #expect(!status.alertLine.isEmpty)
-        #expect(!status.planningImpact.isEmpty)
-    }
 }
 
 private actor StubActivityStatusClient: ActivityStatusServing {

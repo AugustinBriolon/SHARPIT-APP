@@ -369,8 +369,4 @@ nonisolated enum JournalCatalogue {
     static func inCategory(_ category: JournalCategory) -> [JournalTrackable] {
         all.filter { $0.category == category }
     }
-
-    static func inWindow(_ window: JournalDayWindow) -> [JournalTrackable] {
-        all.filter { $0.window == window }
-    }
 }

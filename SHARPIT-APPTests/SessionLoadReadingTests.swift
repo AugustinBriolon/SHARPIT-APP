@@ -5,12 +5,6 @@ import Testing
 // Session load is shown in both readings and only named differently (ADR 0006). These
 // cover the naming and the surfaces that carry it, not the density itself.
 
-/// Both readings show the number; only the word changes (ADR 0006).
-@Test func sessionLoadIsNamedForTheReadingItIsShownIn() {
-    #expect(ActivityFormat.trainingLoad(78.4, isExpertReading: false) == "charge 78")
-    #expect(ActivityFormat.trainingLoad(78.4, isExpertReading: true) == "78 TSS")
-}
-
 @Test func aPlannedSessionStatesWhatItWillCost() {
     let session = V1PlannedSessionItem(
         id: "p1",

@@ -50,26 +50,6 @@ extension V1SessionAdvisory {
 /// The forecast's figures as the drawer reads them: the temperature over the window, the chance of
 /// rain and what falls, the wind — each only when the server read it.
 nonisolated enum SessionWeatherReadout {
-    struct Figure: Hashable {
-        let label: String
-        let value: String
-        let emoji: String
-    }
-
-    static func figures(_ weather: V1SessionWeather) -> [Figure] {
-        var figures: [Figure] = []
-        if let temperature = temperature(weather) {
-            figures.append(Figure(label: String(localized: "Temp."), value: temperature, emoji: "🌡️"))
-        }
-        if let rain = rain(weather) {
-            figures.append(Figure(label: String(localized: "Pluie"), value: rain, emoji: "🌧️"))
-        }
-        if let wind = weather.maxWindMps, wind >= 1, let kmh = Int(exactly: (wind * 3.6).rounded()) {
-            figures.append(Figure(label: String(localized: "Vent"), value: "\(kmh) km/h", emoji: "💨"))
-        }
-        return figures
-    }
-
     /// « 4 °C », or « 4–7 °C » when the window warms.
     static func temperature(_ weather: V1SessionWeather) -> String? {
         let low = weather.minTemperatureC.flatMap { Int(exactly: $0.rounded()) }
@@ -80,17 +60,5 @@ nonisolated enum SessionWeatherReadout {
         case let (nil, high?): return "\(high) °C"
         default: return nil
         }
-    }
-
-    /// « 70 % · 1,2 mm », the chance first; « 0 % » never said, nor a trace under 0,1 mm.
-    static func rain(_ weather: V1SessionWeather) -> String? {
-        var parts: [String] = []
-        if let chance = weather.maxPrecipitationProbabilityPct.flatMap({ Int(exactly: $0.rounded()) }), chance > 0 {
-            parts.append("\(chance) %")
-        }
-        if let total = weather.totalPrecipitationMm, total >= 0.1 {
-            parts.append("\(total.formatted(.number.precision(.fractionLength(0...1)))) mm")
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

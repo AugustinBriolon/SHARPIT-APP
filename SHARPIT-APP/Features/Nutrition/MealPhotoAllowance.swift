@@ -100,19 +100,6 @@ nonisolated enum MealPhotoAllowanceReadout {
 /// everyone, on every food.
 nonisolated enum DescribedFoodSource: String, Sendable {
     case ciqual, product, own, eaten, menu, estimate
-
-    /// The words the `match` captions already use: a product is named by its catalogue (ODbL
-    /// asks for Open Food Facts' name wherever its products are listed), never as « scanned ».
-    var label: String {
-        switch self {
-        case .ciqual: String(localized: "Table Ciqual")
-        case .product: String(localized: "Open Food Facts")
-        case .own: String(localized: "Ton aliment")
-        case .eaten: String(localized: "Déjà mangé")
-        case .menu: String(localized: "Donnée de l’enseigne")
-        case .estimate: String(localized: "Estimation")
-        }
-    }
 }
 
 /// When the coach's reading of a photographed meal still holds: the server computed it against

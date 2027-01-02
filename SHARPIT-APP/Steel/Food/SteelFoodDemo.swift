@@ -34,7 +34,7 @@ private struct SteelFoodDemoPage: View {
 
     @ViewBuilder
     private var page: some View {
-        let food = store.food, fuel = String(localized: "Carburant")
+        let food = store.food
         switch state {
         case .meal: SteelMealPage(store: food, meal: .dinner)
         case .dish: SteelAddFoodPage(store: food, meal: .dinner)

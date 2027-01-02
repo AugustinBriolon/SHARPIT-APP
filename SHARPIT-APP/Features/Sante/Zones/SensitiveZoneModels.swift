@@ -28,23 +28,11 @@ nonisolated enum SensitiveZoneOptions {
         }
     }
 
-    /// Same threshold as the onboarding pain track: above it, the coach lightens load on the zone.
-    static let painThreshold = 5
-
     static let sides = [
         Choice(value: "NA", label: String(localized: "Sans objet")),
         Choice(value: "LEFT", label: String(localized: "Gauche")),
         Choice(value: "RIGHT", label: String(localized: "Droite")),
         Choice(value: "BILATERAL", label: String(localized: "Les deux")),
-    ]
-
-    /// What the athlete can still do — the web reads it with the severity to grade the plan.
-    static let impacts = [
-        Choice(value: "NONE", label: String(localized: "Aucune gêne")),
-        Choice(value: "MILD", label: String(localized: "Gêne légère")),
-        Choice(value: "MODERATE", label: String(localized: "Gêne modérée")),
-        Choice(value: "LIMITING", label: String(localized: "Limite l'entraînement")),
-        Choice(value: "STOPPED", label: String(localized: "Empêche de s'entraîner")),
     ]
 
     /// Posture and mobility are worked on, not avoided: their impact question reads differently.
@@ -115,9 +103,6 @@ nonisolated struct SensitiveZoneDraft: Equatable, Sendable {
         let custom = customBodyPart.trimmingCharacters(in: .whitespacesAndNewlines)
         return custom.isEmpty ? nil : custom
     }
-
-    /// Off-map regions still need an explicit side; the silhouette already set it for mapped ones.
-    var asksForSide: Bool { region != nil && !SensitiveZoneBody.isOnMap(region) }
 
     /// The name the athlete gave, or « Douleur · Genou » when they gave none.
     var resolvedTitle: String {
@@ -305,15 +290,6 @@ nonisolated enum ZoneAlarmReadout {
         default: nil
         }
     }
-
-    /// « Mardi · après la séance · Seuil 40 min ».
-    @MainActor static func when(_ entry: V1ZoneTimelineEntry, now: Date = Date(), locale: Locale = SharpitLocale.current) -> String {
-        let day = Calendar.current.isDate(entry.date, inSameDayAs: now)
-            ? String(localized: "Aujourd'hui")
-            : entry.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(locale)).capitalizedFirst
-        let moment = PainMoment.from(entry.moment).map { $0.label.lowercased() }
-        return [day, moment, entry.sessionTitle].compactMap { $0 }.joined(separator: " · ")
-    }
 }
 
 /// The status changes a zone offers, in the order they read.
@@ -352,33 +328,6 @@ nonisolated enum ZoneStatusAction: String, CaseIterable, Identifiable, Sendable 
 
 /// The lines Santé shows about the zones, before opening them.
 nonisolated enum SensitiveZoneReadout {
-    /// « 1 à protéger · 2 à corriger », or nil when nothing is open.
-    static func summary(_ zones: [V1SensitiveZone]) -> String? {
-        let open = zones.filter { !$0.isResolved }
-        guard !open.isEmpty else { return nil }
-        let groups: [(V1SensitiveZone.Strategy, String)] = [
-            (.protect, String(localized: "à protéger")),
-            (.progressive, String(localized: "en reprise")),
-            (.correct, String(localized: "à corriger")),
-        ]
-        let parts = groups.compactMap { strategy, words -> String? in
-            let count = open.filter { $0.strategy == strategy }.count
-            return count > 0 ? "\(count) \(words)" : nil
-        }
-        return parts.isEmpty ? plural(open.count, String(localized: "zone suivie"), String(localized: "zones suivies")) : parts.joined(separator: " · ")
-    }
-
-    /// The question that leads Santé's card, when one is owed.
-    static func prompt(_ zones: [V1SensitiveZone]) -> String? {
-        let suggested = zones.filter(\.resolutionSuggested)
-        if let first = suggested.first {
-            return suggested.count == 1
-                ? String(localized: "« \(first.title) » ne fait plus mal : c'est résolu ?")
-                : String(localized: "\(suggested.count) zones ne font plus mal : à clore ?")
-        }
-        return zones.first { $0.followUpQuestion != nil }?.followUpQuestion
-    }
-
     /// « 2 ouvertes · 1 résolue », with only what there is.
     static func count(open: Int, resolved: Int) -> String {
         let parts = [
@@ -386,32 +335,6 @@ nonisolated enum SensitiveZoneReadout {
             resolved > 0 ? plural(resolved, String(localized: "résolue"), String(localized: "résolues")) : nil,
         ].compactMap(\.self)
         return parts.isEmpty ? String(localized: "Aucune zone déclarée") : parts.joined(separator: " · ")
-    }
-
-    /// The last eight readings, oldest first, for the row's bars.
-    static func levels(_ readings: [V1ZoneTimelineEntry]) -> [Int] {
-        Array(readings.sorted { $0.date < $1.date }.compactMap(\.severity).suffix(8))
-    }
-
-    /// « gêne 2 / 10 · en baisse », the trend from the last two readings; the place without a reading.
-    static func standing(_ zone: V1SensitiveZone) -> String {
-        guard let severity = zone.severity else { return "\(zone.categoryLabel) · \(zone.place)" }
-        let level = String(localized: "gêne \(severity) / 10")
-        let levels = levels(zone.readings)
-        guard levels.count >= 2 else { return "\(level) · \(zone.place)" }
-        let last = levels[levels.count - 1], before = levels[levels.count - 2]
-        let trend = last < before ? String(localized: "en baisse") : last > before ? String(localized: "en hausse") : String(localized: "stable")
-        return "\(level) · \(trend)"
-    }
-
-    /// « résolue en juin ».
-    @MainActor static func resolved(_ date: Date?, locale: Locale = SharpitLocale.current) -> String {
-        guard let date else { return String(localized: "résolue") }
-        return String(localized: "résolue en \(date.formatted(.dateTime.month(.wide).locale(locale)))")
-    }
-
-    static func severity(_ value: Int?) -> String {
-        value.map { "\($0)/10" } ?? "—"
     }
 
     static func upcoming(_ count: Int) -> String? {

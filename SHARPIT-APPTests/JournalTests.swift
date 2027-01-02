@@ -204,7 +204,6 @@ private actor StubJournalClient: JournalServing {
     await store.load()
 
     #expect(store.visibleTrackables.map(\.id) == ["alcohol", "sauna"])
-    #expect(!store.hasNothingToShow)
 }
 
 /// Cycling a signal through its three states must cost one request, not three.
@@ -276,7 +275,7 @@ private actor StubJournalClient: JournalServing {
 }
 
 @MainActor
-@Test func caffeineAndHydrationStepTheWaySheWebDoesAndStopAtZero() async {
+@Test func caffeineAndHydrationStopAtZero() async {
     let store = JournalStore(
         client: StubJournalClient(),
         tokenProvider: { "token" },
@@ -285,13 +284,12 @@ private actor StubJournalClient: JournalServing {
     )
     await store.load()
 
-    store.adjustCaffeine(by: 40)
-    store.adjustCaffeine(by: 40)
-    store.adjustHydration(by: 250)
-    store.adjustHydration(by: -250)
-    store.adjustHydration(by: -250)
+    store.setCaffeine(80)
+    store.setCaffeine(-40)
+    store.setHydration(250)
+    store.setHydration(-250)
 
-    #expect(store.entry.caffeineMg == 80)
+    #expect(store.entry.caffeineMg == 0)
     #expect(store.entry.hydrationMl == 0)
 }
 
@@ -334,25 +332,6 @@ private actor StubJournalClient: JournalServing {
 }
 
 // MARK: - Which window a signal belongs to
-
-/// The seven ids are listed by hand rather than derived: this is the parity contract with
-/// `../SHARPIT/src/lib/journal/day-context-factors.ts`, and it has to break if one moves.
-@Test func theNightWindowHoldsExactlyTheWebsSevenSignals() {
-    #expect(JournalCatalogue.inWindow(.priorNight).map(\.id) == [
-        "late_meal", "device_in_bed", "shared_bed", "earplugs",
-        "sleep_mask", "pet_in_room", "melatonin"
-    ])
-}
-
-/// Everything the seven do not name belongs to the day. Stated as its own expectation so a
-/// new signal has to declare its window rather than inheriting the wrong one by accident.
-@Test func everySignalOutsideTheNightBelongsToTheDay() {
-    let night = Set(JournalCatalogue.inWindow(.priorNight).map(\.id))
-    let day = JournalCatalogue.inWindow(.calendarDay)
-
-    #expect(day.allSatisfy { !night.contains($0.id) })
-    #expect(night.count + day.count == JournalCatalogue.all.count)
-}
 
 @MainActor
 @Test func aNightSignalIsAskedApartFromTheDay() async throws {
@@ -480,8 +459,6 @@ private func daySignals(_ json: String) throws -> V1JournalDaySignals {
     await store.load()
 
     #expect(store.checklist.map(\.label) == ["Pas (objectif)"])
-    // An athlete who enabled only a derived line still has something to read.
-    #expect(!store.hasNothingToShow)
 }
 
 /// An athlete with no derived line enabled must not pay for a request whose answer would
@@ -921,30 +898,6 @@ private struct FailingJournalClient: JournalServing {
 // MARK: - Calendar marks
 
 @MainActor
-@Test func thePickerMarksAnsweredDaysAndEmptyOnesFromTheServer() async throws {
-    let calendar = Calendar.current
-    let today = calendar.startOfDay(for: .now)
-    let twoDaysAgo = calendar.date(byAdding: .day, value: -2, to: today)!
-    let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
-    let answered = TrainingDayId.today(now: twoDaysAgo)
-    let store = JournalStore(
-        client: StubJournalClient(),
-        tokenProvider: { "token" },
-        journalDays: { _, _, _ in [answered] }
-    )
-
-    #expect(store.hasAnswer(on: twoDaysAgo) == nil)
-    await store.markAnsweredDays()
-
-    #expect(store.hasAnswer(on: twoDaysAgo) == true)
-    // Read and empty: a ring, not nothing.
-    #expect(store.hasAnswer(on: yesterday) == false)
-    // Beyond the history the picker reaches, nothing is claimed.
-    let longAgo = calendar.date(byAdding: .year, value: -5, to: today)!
-    #expect(store.hasAnswer(on: longAgo) == nil)
-}
-
-@MainActor
 @Test func theMoodComesFromTheMorningCheckinWhenTheJournalCarriesNone() async throws {
     // The mood lives on the check-in; the journal row only echoes it when answered from here.
     let store = JournalStore(
@@ -957,8 +910,6 @@ private struct FailingJournalClient: JournalServing {
     await store.load()
 
     #expect(store.moodLabel == "Bien")
-    // A day with only a check-in is a day with something noted.
-    #expect(store.hasAnswer(on: TrainingDayId.date("2026-09-21")!) == true)
 }
 
 @MainActor
@@ -995,7 +946,6 @@ private struct FailingJournalClient: JournalServing {
 
     #expect(store.prefs.isEnabled("diet_vegetarian"))
     #expect(store.dayTrackables.isEmpty)
-    #expect(store.hasNothingToShow)
 }
 
 @MainActor

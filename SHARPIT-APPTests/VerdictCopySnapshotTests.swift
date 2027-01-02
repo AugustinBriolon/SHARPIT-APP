@@ -23,8 +23,8 @@ import Testing
     let tainted = "Repos car {limiter} est bas"
     #expect(VerdictCopySanitizer.containsUnresolvedPlaceholder(tainted))
     #expect(
-        VerdictCopySanitizer.display(tainted, fallback: VerdictCopySanitizer.fallbackExplanation)
-            == VerdictCopySanitizer.fallbackExplanation
+        VerdictCopySanitizer.display(tainted, fallback: VerdictCopySanitizer.fallbackInstruction)
+            == VerdictCopySanitizer.fallbackInstruction
     )
     #expect(
         VerdictCopySanitizer.display("Privilégie le repos.", fallback: "x")

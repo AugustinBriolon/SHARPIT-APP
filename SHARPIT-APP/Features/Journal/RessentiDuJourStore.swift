@@ -89,11 +89,6 @@ final class RessentiDuJourStore {
         )
     }
 
-    func dismissForLater() {
-        persistDraft()
-        local.dismiss(athleteId: athleteId, localDate: trainingDayId)
-    }
-
     /// Builds the wire entry: feeling → mood; unset detail scales default to the mid tile.
     func makeEntry() -> V1WellnessEntry? {
         guard let feeling else { return nil }
@@ -146,13 +141,12 @@ final class RessentiDuJourStore {
                     self?.submittedVerdict = response.verdict
                     self?.phase = .idle
                 }
-                await onConfirmed(response.verdict)
+                onConfirmed(response.verdict)
             } catch is SharpitOutbox.Kept {
                 // Safe on the iPhone: answered, as far as the athlete is concerned.
                 local.clearDraft(athleteId: athleteId)
-                local.dismiss(athleteId: athleteId, localDate: trainingDayId)
                 await MainActor.run { self?.phase = .idle }
-                await onConfirmed(nil)
+                onConfirmed(nil)
             } catch is CancellationError {
             } catch {
                 // Draft stays on disk — the host reopens the sheet with it.
@@ -160,7 +154,7 @@ final class RessentiDuJourStore {
                     self?.didSave = false
                     self?.phase = .failed(Self.saveFailureMessage)
                 }
-                await onFailed()
+                onFailed()
             }
         }
         return true

@@ -20,17 +20,4 @@ nonisolated enum OnDeviceSuggestionsCopy {
     static var steelDetail: String {
         String(localized: "Ta note est lue sur ton appareil pour proposer de la ranger en blessure, déplacement ou contrainte, et le nom d'un plat pour choisir son image. Rien n'est envoyé.")
     }
-
-    /// What the athlete can do while the model is not ready, or nil when there is nothing to do:
-    /// ready, the switch shows instead; on an iPhone without Apple Intelligence, nothing is promised.
-    static func pending(_ state: OnDeviceModelState) -> String? {
-        switch state {
-        case .notEnabled:
-            String(localized: "Active Apple Intelligence dans Réglages › Apple Intelligence et Siri : SharpIt repérera une blessure, un déplacement ou une contrainte dans tes notes, sans rien envoyer.")
-        case .downloading:
-            String(localized: "Apple Intelligence se télécharge sur ton appareil. Les suggestions arrivent dès qu'il est prêt.")
-        case .ready, .unsupported:
-            nil
-        }
-    }
 }

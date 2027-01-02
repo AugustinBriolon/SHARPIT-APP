@@ -144,25 +144,6 @@ struct LiveActivityActions<Content: View>: View {
     }
 }
 
-/// A thin track and its ink share; slate when dimmed.
-struct LiveActivityBar: View {
-    let fraction: Double
-    @Environment(\.isLuminanceReduced) private var dimmed
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(LiveActivityStyle.track)
-                Capsule()
-                    .fill(dimmed ? LiveActivityStyle.slate : LiveActivityStyle.ink)
-                    .frame(width: proxy.size.width * min(max(fraction, 0), 1))
-            }
-        }
-        .frame(height: 4)
-        .accessibilityHidden(true)
-    }
-}
-
 /// One pip per set of the exercise: the good status for those done, ink for the one in hand.
 struct LiveActivitySetPips: View {
     let done: Int

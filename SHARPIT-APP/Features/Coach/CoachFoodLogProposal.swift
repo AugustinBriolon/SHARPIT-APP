@@ -99,27 +99,6 @@ nonisolated struct CoachFoodLogProposal: Equatable, Identifiable {
         return .object(next)
     }
 
-    /// The card's energy: each food's whole kcal at the grams shown, so it equals the figures above it.
-    /// A line whose grams do not parse counts at the coach's weight, as its own figure does.
-    static func totalKcal(of lines: [(gramsText: String, source: Item)]) -> Double {
-        lines.reduce(0) { sum, line in
-            let grams = FoodLogForm.grams(line.gramsText) ?? line.source.grams
-            return sum + (line.source.kcalPer100g * grams / 100).rounded()
-        }
-    }
-
-    /// Parses edited grams back into proposal items. Nil when any line is empty or out of range.
-    static func readyItems(from lines: [(gramsText: String, source: Item)]) -> [Item]? {
-        var items: [Item] = []
-        for line in lines {
-            guard let grams = FoodLogForm.grams(line.gramsText), grams > 0 else { return nil }
-            var item = line.source
-            item.grams = grams
-            items.append(item)
-        }
-        return items.isEmpty ? nil : items
-    }
-
     /// Quick picks for a proposed weight: the coach's portion when distinct, then 100 g and 200 g.
     static func gramPresets(proposedGrams: Double) -> [FoodPortion.Preset] {
         var presets: [FoodPortion.Preset] = []

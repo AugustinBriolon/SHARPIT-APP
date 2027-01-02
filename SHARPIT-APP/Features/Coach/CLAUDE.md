@@ -95,7 +95,7 @@ window has no reset date to show.
 
 *VoiceOver's double tap confirms. No haptic: a
 confirmation is not a notch under the finger. A change carried out is a line with a chevron
-that opens Plan on its day (`CoachProposal.day`, `ShellRouter.openPlan(on:)`); a deletion, a
+that opens Plan on its day (`CoachProposal.day`); a deletion, a
 refusal or a failure opens nothing. Every
 card fades in once as it arrives in an answer being written (`sharpitStreamArrival`).
 
